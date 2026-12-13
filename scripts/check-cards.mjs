@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 const entries = JSON.parse(
   readFileSync(new URL("../data/cases.json", import.meta.url)),
 );
-const base = process.env.PUBBUG_API_URL || "https://pubbug.vercel.app";
+const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
 const results = await Promise.allSettled(
   entries.map(async ({ id }) => {
     const res = await fetch(base + "/api/og/" + id, {

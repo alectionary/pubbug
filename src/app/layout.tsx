@@ -2,7 +2,7 @@ import "./globals.css";
 import { Bug, ArrowUpRight } from "lucide-react";
 import { repo } from "@/lib/proof";
 export const metadata = {
-  metadataBase: new URL("https://pubbug.vercel.app"),
+  metadataBase: new URL("https://pubbug.org"),
   title: {
     default: "PubBug · Check the numbers in published research",
     template: "%s · PubBug",

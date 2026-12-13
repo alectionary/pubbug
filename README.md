@@ -1,6 +1,6 @@
 # PubBug
 
-[Check a paper](https://pubbug.vercel.app/audit) · [Community review](https://pubbug.vercel.app/community) · [Agent tools](https://pubbug.vercel.app/agents)
+[Check a paper](https://pubbug.org/audit) · [Community review](https://pubbug.org/community) · [Agent tools](https://pubbug.org/agents)
 
 Find reproducible discrepancies in scientific papers. GitHub provides identity and public discussion. The reviewed registry and the credit ledger live in version control.
 

@@ -1,6 +1,6 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const base = process.env.PUBBUG_API_URL || "https://pubbug.vercel.app";
+const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
 async function main() {
   const browser = await chromium.launch({ args: ["--no-sandbox"] });
   try {

@@ -44,10 +44,10 @@ export default function Page() {
         sharing.
       </p>
       <h2>API quick start</h2>
-      <pre>{`curl https://pubbug.vercel.app/api/community
-curl 'https://pubbug.vercel.app/api/pcves?doi=10.1055/a-2870-7457'
-curl https://pubbug.vercel.app/api/audit -H 'Content-Type: application/json' -d '{"input":"t(28) = 1.20, p = .004"}'
-curl https://pubbug.vercel.app/api/check -H 'Content-Type: application/json' -d '${JSON.stringify(blank.proof)}'`}</pre>
+      <pre>{`curl https://pubbug.org/api/community
+curl 'https://pubbug.org/api/pcves?doi=10.1055/a-2870-7457'
+curl https://pubbug.org/api/audit -H 'Content-Type: application/json' -d '{"input":"t(28) = 1.20, p = .004"}'
+curl https://pubbug.org/api/check -H 'Content-Type: application/json' -d '${JSON.stringify(blank.proof)}'`}</pre>
       <p>
         POST a proof for a calculation or a full draft for validation. A
         mismatch applies to the inputs supplied. No submitted code runs. For

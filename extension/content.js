@@ -1,5 +1,5 @@
 (async () => {
-  const apiBase = "https://pubbug.vercel.app";
+  const apiBase = "https://pubbug.org";
   const metaDoi =
     document.querySelector('meta[name="citation_doi"]')?.getAttribute("content") ||
     document.querySelector('meta[name="dc.identifier"]')?.getAttribute("content") ||

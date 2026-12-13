@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline";
-const base = process.env.PUBBUG_API_URL || "https://pubbug.vercel.app";
+const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
 const tools = [
   [
     "lookup",

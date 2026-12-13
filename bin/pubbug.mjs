@@ -4,7 +4,7 @@ const [cmd, ...args] = process.argv.slice(2);
 const base =
   process.env.PUBBUG_API_URL ||
   process.env.PAPERCVE_API_URL ||
-  "https://pubbug.vercel.app";
+  "https://pubbug.org";
 const input = args.join(" ");
 const endpoints = {
   audit: "/api/audit",

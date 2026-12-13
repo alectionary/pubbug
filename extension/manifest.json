@@ -5,7 +5,7 @@
   "description": "Displays PubBug advisories and reproducible error banners directly on Nature, ScienceDirect, PubMed, Lancet, JAMA, and arXiv.",
   "permissions": [],
   "host_permissions": [
-    "https://pubbug.vercel.app/*"
+    "https://pubbug.org/*"
   ],
   "content_scripts": [
     {
