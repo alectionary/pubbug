@@ -300,13 +300,31 @@ async function resolveDoiOrPmid(
   const digits = ids?.pmcid?.match(/(?:^|\/)(?:PMC)?(\d+)\/?$/i)?.[1];
   const pmcid = digits ? "PMC" + digits : undefined;
   if (pmcid) {
-    const epmcXml = await fetchTextWithTimeout(
-      `https://www.ebi.ac.uk/europepmc/webservices/rest/${encodeURIComponent(pmcid)}/fullTextXML`,
-      7000,
+    const collection = await fetchJsonWithTimeout(
+      `https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/pmcoa.cgi/BioC_json/${pmcid}/unicode`,
+      5000,
     );
-    if (epmcXml && epmcXml.length > 2000) {
-      fullTextExcerpt = stripTags(epmcXml).slice(0, 32000);
-      fullTextSource = `Europe PMC excerpt (${pmcid})`;
+    const doc = Array.isArray(collection)
+      ? collection[0]?.documents?.[0]
+      : null;
+    const text =
+      doc?.id === pmcid && Array.isArray(doc.passages)
+        ? doc.passages
+            .map((passage: { text?: string }) => passage.text || "")
+            .join("\n")
+        : "";
+    if (text.length > 2000) {
+      fullTextExcerpt = text.slice(0, 32000);
+      fullTextSource = `PMC BioC excerpt (${pmcid})`;
+    } else {
+      const epmcXml = await fetchTextWithTimeout(
+        `https://www.ebi.ac.uk/europepmc/webservices/rest/${encodeURIComponent(pmcid)}/fullTextXML`,
+        7000,
+      );
+      if (epmcXml && epmcXml.length > 2000) {
+        fullTextExcerpt = stripTags(epmcXml).slice(0, 32000);
+        fullTextSource = `Europe PMC excerpt (${pmcid})`;
+      }
     }
   }
 

@@ -21,11 +21,11 @@ export async function GET(
           fontSize: 35,
         }}
       >
-        <div style={{ color: "#80e5c4" }}>PubBug / {c.id}</div>
+        <div
+          style={{ display: "flex", color: "#80e5c4" }}
+        >{`PubBug / ${c.id}`}</div>
         <div style={{ fontSize: 62 }}>{c.title}</div>
-        <div>
-          {c.journal} · {c.year}
-        </div>
+        <div style={{ display: "flex" }}>{`${c.journal} · ${c.year}`}</div>
       </div>
     ),
     { width: 1200, height: 630 },

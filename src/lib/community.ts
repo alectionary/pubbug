@@ -89,3 +89,28 @@ export function proposals(tickets: Ticket[]) {
     }
   });
 }
+export function reviews(tickets: Ticket[]) {
+  return tickets.flatMap((t) => {
+    if (t.pull_request || !t.body || t.body.length > 8000) return [];
+    try {
+      const { finding, action, independentCalculation, evidence } = JSON.parse(
+        t.body
+          .trim()
+          .replace(/^~~~json\s*/, "")
+          .replace(/\s*~~~$/, ""),
+      );
+      if (
+        typeof finding !== "string" ||
+        !/^PB-\d+$/.test(finding) ||
+        !["Verify", "Challenge"].includes(action) ||
+        [independentCalculation, evidence].some(
+          (f) => typeof f !== "string" || f.trim().length < 8 || f.length > 500,
+        )
+      )
+        return [];
+      return [{ number: t.number, handle: t.user.login, finding, action }];
+    } catch {
+      return [];
+    }
+  });
+}

@@ -1,3 +1,4 @@
+import { checkLayout } from "./card-layout.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -87,3 +88,46 @@ assert.deepEqual(
   ["30", "98.1 or 100.0", "420000"],
 );
 assert.equal(validate({ ...items[0], doi: "PMID:42344379" }).mismatch, true);
+
+assert.throws(
+  () => checkLayout("<div>Finding {id}</div>"),
+  /Multiple card children/,
+);
+assert.throws(
+  () => checkLayout("<section><b>Paper</b><span>2026</span></section>"),
+  /Multiple card children/,
+);
+const realFetch = globalThis.fetch;
+try {
+  globalThis.fetch = async (url) =>
+    Response.json(
+      url.includes("openalex.org")
+        ? {
+            ids: {
+              pmcid: "https://www.ncbi.nlm.nih.gov/pmc/articles/13289828",
+            },
+          }
+        : url.includes("/PMC13289828/unicode")
+          ? [
+              {
+                documents: [
+                  {
+                    id: "PMC13289828",
+                    passages: [
+                      { text: "Results ".repeat(310) + "99.7% of 52 patients" },
+                    ],
+                  },
+                ],
+              },
+            ]
+          : {},
+    );
+  const report = await runDeterministicAudit("10.1055/a-2870-7457");
+  assert.match(report.paper.fullTextSource, /BioC/);
+  assert.equal(report.numberChecks.length, 1);
+} finally {
+  globalThis.fetch = realFetch;
+}
+const {reviews}=require("../src/lib/community.ts")
+const review={finding:"PB-003",action:"Challenge",independentCalculation:"Counted 51 of 52",evidence:"See table 2"}
+assert.equal(reviews([{body:JSON.stringify(review),user},{body:JSON.stringify({...review,evidence:""}),user}]).length,1)

@@ -2,7 +2,9 @@ import { findCase } from "@/lib/registry";
 import { Replay } from "@/components/Explorer";
 import { Copy } from "@/components/Submit";
 import { notFound } from "next/navigation";
-import { issue } from "@/lib/proof";
+import { Review } from "@/components/Review";
+import credits from "../../../../data/credits.json";
+import { leaderboard, type Credit } from "@/lib/community";
 type Props = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Props) {
   const c = findCase((await params).id);
@@ -51,26 +53,17 @@ export default async function Page({ params }: Props) {
         handled the assumptions. Cite the section or correction. Reviews are
         public on GitHub.
       </p>
-      <div className="actions">
-        {["Verify", "Challenge"].map((action) => (
-          <a
-            className="cta"
-            key={action}
-            href={issue(action + " " + c.id, {
-              finding: c.id,
-              action,
-              source: c.source,
-              location: c.location,
-              independentCalculation: "",
-              evidence: "",
-              agent: "",
-            })}
-          >
-            {action} {c.id} ↗
-          </a>
-        ))}
-        <a href={"/contribute?example=" + c.id}>Change inputs</a>
-      </div>
+      <Review id={c.id} source={c.source} location={c.location} />
+      {leaderboard(credits as Credit[]).flatMap((person) =>
+        person.work
+          .filter((w) => w.id === c.id)
+          .map((w) => (
+            <p key={person.handle}>
+              {w.role} ·{" "}
+              <a href={"/people/" + person.handle}>@{person.handle}</a>
+            </p>
+          )),
+      )}
       <p>
         <a href={"/audit?q=" + encodeURIComponent(c.doi)}>
           Check the rest of the paper
