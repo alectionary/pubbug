@@ -1,50 +1,11 @@
-import { z } from "zod";
-import type { AiAuditFinding } from "./forensics/audit";
-
+import { validate, type Draft } from "./proof";
 export type AiProvider = "openai" | "anthropic" | "gemini";
-
-const AiFindingSchema = z.object({
-  title: z.string(),
-  category: z.enum([
-    "ARITHMETIC",
-    "STATISTICAL_NHST",
-    "STATISTICAL_GRIM",
-    "SPREADSHEET_CODE",
-    "DATA_IMPOSSIBILITY",
-    "CITATION_MISMATCH",
-    "AI_FABRICATION",
-  ]),
-  severity: z.enum(["CRITICAL", "HIGH", "MEDIUM", "LOW"]),
-  locationInPaper: z.string().default("Manuscript"),
-  quotedPassage: z.string(),
-  paperClaimed: z.string(),
-  recomputed: z.string(),
-  discrepancy: z.string(),
-  explanation: z.string(),
-  reproCode: z.string(),
-});
-
-const AiResponseSchema = z.object({
-  findings: z.array(AiFindingSchema),
-});
-
-function extractJsonBlock(raw: string): unknown {
-  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1].trim() : raw.trim();
-  const start = candidate.indexOf("{");
-  const end = candidate.lastIndexOf("}");
-  if (start === -1 || end === -1) {
-    throw new Error("Model response did not contain JSON.");
-  }
-  return JSON.parse(candidate.slice(start, end + 1));
-}
-
 export async function runByokAiAudit(params: {
   provider: AiProvider;
   apiKey: string;
   model?: string;
   prompt: string;
-}): Promise<AiAuditFinding[]> {
+}): Promise<Draft[]> {
   const { provider, apiKey, prompt } = params;
   let textOutput = "";
 
@@ -70,7 +31,7 @@ export async function runByokAiAudit(params: {
       }),
     });
     if (!res.ok) {
-      throw new Error(`OpenAI API error (${res.status}): ${(await res.text()).slice(0, 200)}`);
+      throw new Error(`OpenAI API error (${res.status})`);
     }
     const data = (await res.json()) as {
       choices?: Array<{ message?: { content?: string } }>;
@@ -92,7 +53,7 @@ export async function runByokAiAudit(params: {
       }),
     });
     if (!res.ok) {
-      throw new Error(`Anthropic API error (${res.status}): ${(await res.text()).slice(0, 200)}`);
+      throw new Error(`Anthropic API error (${res.status})`);
     }
     const data = (await res.json()) as {
       content?: Array<{ type?: string; text?: string }>;
@@ -101,10 +62,13 @@ export async function runByokAiAudit(params: {
   } else {
     const model = params.model || "gemini-2.5-flash";
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
@@ -112,10 +76,10 @@ export async function runByokAiAudit(params: {
             responseMimeType: "application/json",
           },
         }),
-      }
+      },
     );
     if (!res.ok) {
-      throw new Error(`Gemini API error (${res.status}): ${(await res.text()).slice(0, 200)}`);
+      throw new Error(`Gemini API error (${res.status})`);
     }
     const data = (await res.json()) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
@@ -123,9 +87,13 @@ export async function runByokAiAudit(params: {
     textOutput = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
   }
 
-  const parsed = AiResponseSchema.parse(extractJsonBlock(textOutput));
-  return parsed.findings.map((f, idx) => ({
-    ...f,
-    id: `ai-${idx + 1}`,
-  }));
+  const draft = JSON.parse(
+    textOutput
+      .trim()
+      .replace(/^```json\s*/, "")
+      .replace(/\s*```$/, ""),
+  );
+  if (!draft) return [];
+  validate(draft);
+  return [draft];
 }

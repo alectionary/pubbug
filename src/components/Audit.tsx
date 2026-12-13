@@ -1,0 +1,213 @@
+"use client";
+import { useState, useEffect, useRef } from "react";
+import type { PaperAuditReport } from "@/lib/forensics/audit";
+import { blank, methods, type Proof, type Draft } from "@/lib/proof";
+import { Submit, Copy } from "./Submit";
+import { byDoi } from "@/lib/registry";
+export function Audit({ query }: { query: string }) {
+  const [input, set] = useState(query),
+    [extra, add] = useState(""),
+    [busy, wait] = useState(false),
+    [error, warn] = useState(""),
+    [report, show] = useState<PaperAuditReport>(),
+    [draft, choose] = useState<Draft>();
+  const once = useRef(false);
+  async function scan() {
+    wait(true);
+    warn("");
+    show(undefined);
+    choose(undefined);
+    try {
+      const r = await fetch("/api/audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input: input.trim(), extraText: extra }),
+      });
+      const data = await r.json();
+      if (!r.ok) throw Error(data.error || "Could not scan this paper");
+      show(data);
+    } catch (e) {
+      warn((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  useEffect(() => {
+    if (query && !once.current) {
+      once.current = true;
+      void scan();
+    }
+  }, []);
+  const paper = report?.paper;
+  function open(excerpt = "", proof: Proof = blank.proof, assumption = "") {
+    choose({
+      ...blank,
+      doi: paper?.doi.startsWith("10.") ? paper.doi : "",
+      excerpt,
+      proof,
+      assumption,
+    });
+    requestAnimationFrame(() =>
+      document.querySelector("#draft")?.scrollIntoView(),
+    );
+  }
+  return (
+    <div className="narrow">
+      <h1>Check a paper</h1>
+      <p>
+        Paste a DOI, PubMed ID, arXiv ID or public results text from any
+        discipline. Include the table or paragraph for the best coverage.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void scan();
+        }}
+      >
+        <textarea
+          required
+          minLength={3}
+          maxLength={80000}
+          aria-label="Paper identifier or text"
+          value={input}
+          onChange={(e) => set(e.target.value)}
+          placeholder="10.1055/a-2870-7457 or paste results here"
+        />
+        <details>
+          <summary>Add text from the paper or supplement</summary>
+          <textarea
+            aria-label="Supplement"
+            value={extra}
+            maxLength={40000}
+            onChange={(e) => add(e.target.value)}
+          />
+        </details>
+        <div className="actions">
+          <button disabled={busy}>{busy ? "Checking…" : "Run checks"}</button>
+          <button
+            type="button"
+            className="run"
+            onClick={() => {
+              set(
+                "Example only. For the 12 students, M = 3.43, n = 12. The test gave t(28) = 1.20, p = .004.",
+              );
+              add("");
+            }}
+          >
+            Try example text
+          </button>
+        </div>
+      </form>
+      <small>
+        Text goes to the PubBug server for analysis. Identifiers go to scholarly
+        indexes. Nothing is published automatically. Use public material only.
+      </small>
+      <p role="status">{error}</p>
+      {report && paper && (
+        <section>
+          <h2>{paper.title}</h2>
+          <p>
+            {paper.fullTextSource} · {report.scannedCharCount.toLocaleString()}{" "}
+            characters · {paper.totalReferencesChecked} references checked
+          </p>
+          {byDoi(paper.doi).map((c) => (
+            <p key={c.id}>
+              <a href={"/pcve/" + c.id}>Existing finding · {c.title}</a>
+            </p>
+          ))}
+          {!report.scannedCharCount && (
+            <p>
+              No readable text retrieved. Add an excerpt above to scan the
+              actual results.
+            </p>
+          )}
+          <h3>{report.totalFlags} leads to review</h3>
+          <p>
+            These are screening signals. Check rounding, test direction,
+            weighting and the original source. A clear scan cannot establish
+            accuracy.
+          </p>
+          {paper.isRetracted && (
+            <p>
+              OpenAlex marks this paper as retracted. Check the publisher’s
+              notice.
+            </p>
+          )}
+          {paper.retractedReferences.map((r) => (
+            <p key={r.openAlexId}>
+              Reference marked retracted ·{" "}
+              <a href={r.doi ? "https://doi.org/" + r.doi : r.openAlexId}>
+                {r.title}
+              </a>
+            </p>
+          ))}
+          {report.statChecks.map((s) => (
+            <article key={s.id}>
+              <code>{s.rawMatch}</code>
+              <p>{s.explanation}</p>
+              <button
+                className="run"
+                onClick={() =>
+                  open(
+                    s.rawMatch,
+                    {
+                      method: s.testType,
+                      inputs: [s.statistic, s.df1, s.df2 as number].slice(
+                        0,
+                        methods[s.testType].length - 1,
+                      ),
+                      reported:
+                        s.rawMatch.match(/\d*\.\d+$/)?.[0] ||
+                        String(s.reportedP),
+                      operator: s.reportedOperator,
+                    },
+                    "Standard test using printed values. Check rounding and tail choice.",
+                  )
+                }
+              >
+                Inspect calculation
+              </button>
+            </article>
+          ))}
+          {report.grimChecks.map((g) => (
+            <article key={g.id}>
+              <code>{g.rawMatch}</code>
+              <p>{g.explanation}</p>
+              <button
+                className="run"
+                onClick={() =>
+                  open(
+                    g.rawMatch,
+                    {
+                      method: "grim",
+                      inputs: [g.n],
+                      reported: g.mean.toFixed(2),
+                      operator: "=",
+                    },
+                    "Assumes one unweighted integer observation per participant.",
+                  )
+                }
+              >
+                Inspect calculation
+              </button>
+            </article>
+          ))}
+          {report.phraseChecks.map((f) => (
+            <p key={f.id}>Language lead · {f.snippet}</p>
+          ))}
+          <div className="actions">
+            <button onClick={() => open()}>Build report</button>
+            <Copy label="Copy agent task" value={report.adversarialPrompt} />
+          </div>
+          <details>
+            <summary>Inspect agent instructions and source text</summary>
+            <pre>{report.adversarialPrompt}</pre>
+          </details>
+          <div id="draft">
+            {draft && <Submit key={JSON.stringify(draft)} initial={draft} />}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

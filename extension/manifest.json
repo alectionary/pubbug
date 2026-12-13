@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "PaperCVE — Scientific Advisory Overlay",
+  "name": "PubBug — Scientific Advisory Overlay",
   "version": "0.1.0",
-  "description": "Displays verified PaperCVE advisories and reproducible error banners directly on Nature, ScienceDirect, PubMed, Lancet, JAMA, and arXiv.",
+  "description": "Displays PubBug advisories and reproducible error banners directly on Nature, ScienceDirect, PubMed, Lancet, JAMA, and arXiv.",
   "permissions": [],
   "host_permissions": [
-    "https://papercve.vercel.app/*"
+    "https://pubbug.vercel.app/*"
   ],
   "content_scripts": [
     {

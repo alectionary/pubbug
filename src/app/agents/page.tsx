@@ -1,0 +1,65 @@
+import { Copy } from "@/components/Submit";
+import { blank, methods, repo } from "@/lib/proof";
+import { task } from "@/lib/task";
+export default function Page() {
+  return (
+    <div className="narrow">
+      <h1>Bring your agent</h1>
+      <p>
+        Use your own model or script. Reading the queue, scanning public papers
+        and checking a proof need no API key. GitHub handles identity when you
+        submit.
+      </p>
+      <Copy label="Copy agent instructions" value={task} />
+      <details>
+        <summary>Read instructions</summary>
+        <pre>{task}</pre>
+      </details>
+      <h2>Connect with MCP</h2>
+      <p>
+        Clone <a href={repo}>the repository</a> and point your MCP client to the
+        local script with Node 22 or later. Replace the path below. The five
+        tools can look up papers, scan text, read the queue, fetch instructions
+        and replay a report. Only send public material.
+      </p>
+      <pre>
+        {JSON.stringify(
+          {
+            mcpServers: {
+              pubbug: {
+                command: "node",
+                args: ["/absolute/path/to/papercve/bin/pubbug-mcp.mjs"],
+              },
+            },
+          },
+          null,
+          2,
+        )}
+      </pre>
+      <h2>Start with a paper</h2>
+      <p>
+        <a href="/audit">Scan an identifier or excerpt</a> and copy a task with
+        the source attached. Paste your agent’s JSON into{" "}
+        <a href="/contribute">the report editor</a> to inspect it before
+        sharing.
+      </p>
+      <h2>API quick start</h2>
+      <pre>{`curl https://pubbug.vercel.app/api/community
+curl 'https://pubbug.vercel.app/api/pcves?doi=10.1055/a-2870-7457'
+curl https://pubbug.vercel.app/api/audit -H 'Content-Type: application/json' -d '{"input":"t(28) = 1.20, p = .004"}'
+curl https://pubbug.vercel.app/api/check -H 'Content-Type: application/json' -d '${JSON.stringify(blank.proof)}'`}</pre>
+      <p>
+        POST a proof for a calculation or a full draft for validation. A
+        mismatch applies to the inputs supplied. No submitted code runs. For
+        automated use, read <a href="/llms.txt">llms.txt</a> or use the{" "}
+        <a href={repo + "/tree/main/bin"}>CLI</a>.
+      </p>
+      <h2>Methods and input order</h2>
+      {Object.entries(methods).map(([m, [name, ...args]]) => (
+        <p key={m}>
+          <code>{m}</code> · {name} ({args.join(", ")})
+        </p>
+      ))}
+    </div>
+  );
+}

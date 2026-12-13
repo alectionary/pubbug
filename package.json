@@ -1,12 +1,11 @@
 {
-  "name": "papercve",
+  "name": "pubbug",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "verify:registry": "node scripts/verify-registry.mjs"
   },
@@ -24,5 +23,6 @@
     "@types/react-dom": "^19.0.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.2"
-  }
+  },
+  "packageManager": "pnpm@10.34.10"
 }

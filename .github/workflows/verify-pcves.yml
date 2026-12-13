@@ -1,21 +1,14 @@
-name: Verify PaperCVE Registry
-
-on:
-  pull_request:
-    paths:
-      - "data/pcves/**"
-      - "scripts/verify-registry.mjs"
-  push:
-    branches:
-      - main
-
+name: Replay PubBug proofs
+on: [pull_request]
+permissions:
+  contents: read
 jobs:
-  verify-proofs:
+  replay:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Execute all PaperCVE deterministic proofs
-        run: node scripts/verify-registry.mjs
+      - run: corepack pnpm install --frozen-lockfile
+      - run: node scripts/verify-registry.mjs

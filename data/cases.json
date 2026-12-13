@@ -1,0 +1,62 @@
+[
+  {
+    "id": "PB-003",
+    "title": "99.7% cannot be a whole-patient count out of 52",
+    "paperTitle": "Patient-reported experience in device-assisted enteroscopy: Conscious sedation vs. general anesthesia",
+    "journal": "Endoscopy International Open",
+    "year": 2026,
+    "doi": "10.1055/a-2870-7457",
+    "location": "Results · comfort scores 0–1",
+    "excerpt": "99.7% vs. 68.5%",
+    "assumption": "Assumes 52 patients in the general anesthesia group, one unweighted response per patient and rounding to one decimal place. A different denominator or weighting could change the result.",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13289828/",
+    "credit": "https://bunsen.science/audits/ohara-2026-enteroscopy-sedation/",
+    "proof": {
+      "method": "frequency",
+      "inputs": [52],
+      "operator": "=",
+      "reported": "99.7"
+    }
+  },
+  {
+    "id": "PB-002",
+    "title": "The F statistic gives a larger p-value than reported",
+    "paperTitle": "Artificial intelligence in language instruction: impact on English learning achievement, L2 motivation, and self-regulated learning",
+    "journal": "Frontiers in Psychology",
+    "year": 2023,
+    "doi": "10.3389/fpsyg.2023.1261955",
+    "location": "Results · self-regulation, group effect after Table 2",
+    "excerpt": "F(1, 58) = 11.36, p < 0.001",
+    "assumption": "Standard upper-tail F test with the printed degrees of freedom. Rounding F to two decimal places leaves the result above .001. It remains below .05.",
+    "agent": "",
+    "source": "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2023.1261955/full",
+    "credit": "https://bunsen.science/audits/wei-2023-ai-language-instruction/",
+    "proof": {
+      "method": "F",
+      "inputs": [11.36, 1, 58],
+      "operator": "<",
+      "reported": "0.001"
+    }
+  },
+  {
+    "id": "PB-001",
+    "legacy": "PCVE-2024-0001",
+    "title": "A missing zero in the black plastic reference dose",
+    "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",
+    "journal": "Chemosphere",
+    "year": 2024,
+    "doi": "10.1016/j.chemosphere.2024.143319",
+    "location": "Exposure comparison · original reference dose",
+    "excerpt": "7,000 ng/kg/day × 60 kg, reported as 42,000 ng/day",
+    "assumption": "Historical arithmetic error addressed in a corrigendum. This calculation checks the unit conversion alone. It does not evaluate exposure or health risk.",
+    "agent": "",
+    "source": "https://doi.org/10.1016/j.chemosphere.2024.143903",
+    "proof": {
+      "method": "product",
+      "inputs": [7000, 60],
+      "operator": "=",
+      "reported": "42000"
+    }
+  }
+]

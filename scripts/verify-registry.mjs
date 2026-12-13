@@ -1,75 +1,80 @@
-#!/usr/bin/env node
+import { createRequire } from "node:module";
+import assert from "node:assert/strict";
 import fs from "node:fs";
-import path from "node:path";
-import vm from "node:vm";
-
-const registryDir = path.join(process.cwd(), "data", "pcves");
-const files = fs
-  .readdirSync(registryDir)
-  .filter((f) => f.endsWith(".json"))
-  .sort();
-
-const requiredFields = [
-  "id",
-  "title",
-  "paperTitle",
-  "doi",
-  "journal",
-  "publishedYear",
-  "authors",
-  "category",
-  "severity",
-  "status",
-  "summary",
-  "quotedPassage",
-  "proof",
-];
-
-let failed = 0;
-
-for (const file of files) {
-  const fullPath = path.join(registryDir, file);
-  const entry = JSON.parse(fs.readFileSync(fullPath, "utf-8"));
-  const expectedId = file.replace(/\.json$/, "");
-
-  for (const field of requiredFields) {
-    if (entry[field] === undefined || entry[field] === null) {
-      console.error(`FAIL ${file}: missing required field "${field}"`);
-      failed++;
-    }
-  }
-
-  if (entry.id !== expectedId) {
-    console.error(`FAIL ${file}: id "${entry.id}" does not match filename "${expectedId}"`);
-    failed++;
-    continue;
-  }
-
-  if (!Array.isArray(entry.proof?.assertions) || entry.proof.assertions.length === 0) {
-    console.error(`FAIL ${file}: proof.assertions must contain at least one assertion`);
-    failed++;
-    continue;
-  }
-
-  try {
-    const sandbox = Object.create(null);
-    const wrapped = `(function() { "use strict";\n${entry.proof.code}\n})()`;
-    const output = vm.runInNewContext(wrapped, sandbox, { timeout: 1000 });
-    if (!output || output.discrepancyConfirmed !== true) {
-      console.error(`FAIL ${file}: proof executed but discrepancyConfirmed !== true`, output);
-      failed++;
-    } else {
-      console.log(`PASS ${entry.id} [${entry.severity}] (${entry.category})`);
-    }
-  } catch (err) {
-    console.error(`FAIL ${file}: proof execution threw:`, err.message);
-    failed++;
-  }
+import ts from "typescript";
+const require = createRequire(import.meta.url);
+require.extensions[".ts"] = (m, file) =>
+  m._compile(
+    ts.transpileModule(fs.readFileSync(file, "utf8"), {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+      },
+    }).outputText,
+    file,
+  );
+const { validate, calculate, issue } = require("../src/lib/proof.ts");
+const { leaderboard, proposals } = require("../src/lib/community.ts");
+const { runDeterministicAudit } = require("../src/lib/forensics/audit.ts");
+const items = require("../data/cases.json");
+const credits = require("../data/credits.json");
+assert.ok(items.length);
+assert.equal(new Set(items.map((i) => i.id)).size, items.length);
+for (const item of items) {
+  assert.match(item.id, /^PB-\d+$/);
+  assert.equal(new URL(item.source).protocol, "https:");
+  assert.ok(validate(item).mismatch);
 }
-
-if (failed > 0) {
-  console.error(`\nRegistry verification failed with ${failed} error(s).`);
-  process.exit(1);
-}
-
-console.log(`\nVerified ${files.length} PaperCVE entries. All deterministic proofs passed.`);
+for (const c of credits) assert.ok(items.some((i) => i.id === c.id));
+assert.equal(
+  leaderboard(credits).flatMap((u) => u.work).length,
+  credits.length,
+);
+const run = (method, inputs, reported, operator = "=") =>
+  calculate({ method, inputs, reported, operator });
+assert.equal(run("frequency", [52], "99.7").result, "98.1 or 100.0");
+assert.equal(run("frequency", [286], "99.7").mismatch, false);
+assert.equal(run("product", [7000, 60], "420000").mismatch, false);
+assert.equal(run("grim", [12], "3.42").mismatch, false);
+assert.equal(run("grim", [12], "3.43").mismatch, true);
+assert.equal(run("ratio", [1, 3], ".33").mismatch, false);
+assert.throws(() => run("ratio", [1, 0], "1"));
+assert.throws(() => run("constructor", [1, 1], "1"));
+for (const [m, args, reported] of [
+  ["t", [2, 10], ".07339"],
+  ["chi2", [3.841459, 1], ".05"],
+  ["z", [1.96], ".05"],
+  ["F", [11.36, 1, 58], ".0013"],
+  ["r", [0.5, 10], ".09785"],
+])
+  assert.equal(run(m, args, reported).mismatch, false, m);
+const user = { login: "test" };
+const body = new URL(issue("test", items[0])).searchParams.get("body");
+assert.equal(
+  proposals([
+    { body, user },
+    { body: "unstructured", user },
+    { body: '{"proof":{"code":"return true"}}', user },
+  ]).length,
+  1,
+);
+const credit = { id: "PB-001", handle: "Test", role: "report", issue: 1 };
+assert.deepEqual(
+  leaderboard([
+    credit,
+    { ...credit, handle: "test", role: "verify" },
+    credit,
+    { ...credit, handle: "other", role: "verify" },
+  ]).map((u) => u.points),
+  [10, 4],
+);
+const audit = await runDeterministicAudit(
+  "Example DOI 10.1055/a-2870-7457. M = 3.43, n = 12. t(28) = 1.20, p = .004. F(1, 58) = 11.36, p < .001",
+);
+assert.equal(audit.paper.source, "raw");
+assert.equal(audit.statChecks.length, 2);
+assert.equal(audit.grimChecks.length, 1);
+console.log(
+  items.length +
+    " records replayed. Calculation, audit, import and credit checks passed.",
+);

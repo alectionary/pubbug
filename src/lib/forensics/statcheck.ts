@@ -12,21 +12,14 @@ export interface StatCheckFinding {
   isDecisionError: boolean;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   explanation: string;
-  reproCode: string;
 }
 
 function logGamma(z: number): number {
   const g = 7;
   const p = [
-    0.99999999999980993,
-    676.5203681218851,
-    -1259.1392167224028,
-    771.32342877765313,
-    -176.61502916214059,
-    12.507343278686905,
-    -0.13857109526572012,
-    9.9843695780195716e-6,
-    1.5056327351493116e-7,
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+    771.32342877765313, -176.61502916214059, 12.507343278686905,
+    -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
   ];
   if (z < 0.5) {
     return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
@@ -37,7 +30,12 @@ function logGamma(z: number): number {
     x += p[i] / (shifted + i);
   }
   const t = shifted + g + 0.5;
-  return 0.5 * Math.log(2 * Math.PI) + (shifted + 0.5) * Math.log(t) - t + Math.log(x);
+  return (
+    0.5 * Math.log(2 * Math.PI) +
+    (shifted + 0.5) * Math.log(t) -
+    t +
+    Math.log(x)
+  );
 }
 
 function betacf(a: number, b: number, x: number): number {
@@ -78,7 +76,11 @@ function regularizedBeta(x: number, a: number, b: number): number {
   if (x <= 0) return 0;
   if (x >= 1) return 1;
   const bt = Math.exp(
-    logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x)
+    logGamma(a + b) -
+      logGamma(a) -
+      logGamma(b) +
+      a * Math.log(x) +
+      b * Math.log(1 - x),
   );
   if (x < (a + 1) / (a + b + 2)) {
     return (bt * betacf(a, b, x)) / a;
@@ -141,7 +143,9 @@ function erfc(x: number): number {
                           (0.27886807 +
                             t *
                               (-1.13520398 +
-                                t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))
+                                t *
+                                  (1.48851587 +
+                                    t * (-0.82215223 + t * 0.17087277)))))))),
     );
   return x >= 0 ? r : 2 - r;
 }
@@ -185,19 +189,20 @@ function normalizeOp(raw: string): "=" | "<" | ">" | "<=" | ">=" {
 function checkInconsistency(
   computedP: number,
   reportedP: number,
-  op: "=" | "<" | ">" | "<=" | ">="
+  op: "=" | "<" | ">" | "<=" | ">=",
+  places: number,
 ): { isError: boolean; isDecisionError: boolean } {
   if (!Number.isFinite(computedP) || !Number.isFinite(reportedP)) {
     return { isError: false, isDecisionError: false };
   }
-  const tolerance = Math.max(0.005, reportedP * 0.08);
+  const tolerance = 0.5 * 10 ** -places + 1e-7;
   let isError = false;
   if (op === "=") {
     isError = Math.abs(computedP - reportedP) > tolerance;
   } else if (op === "<" || op === "<=") {
-    isError = computedP > reportedP + 0.002;
+    isError = computedP > reportedP + 1e-7;
   } else if (op === ">" || op === ">=") {
-    isError = computedP < reportedP - 0.002;
+    isError = computedP < reportedP - 1e-7;
   }
   const claimedSignificant =
     (op === "<" || op === "<=" || op === "=") && reportedP < 0.05;
@@ -227,7 +232,12 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
     const compP = pFromT(stat, df);
-    const { isError, isDecisionError } = checkInconsistency(compP, repP, op);
+    const { isError, isDecisionError } = checkInconsistency(
+      compP,
+      repP,
+      op,
+      m[0].split(".").pop()!.length,
+    );
     if (isError) {
       findings.push({
         id: `statcheck-${findings.length + 1}`,
@@ -244,7 +254,6 @@ export function runStatCheck(text: string): StatCheckFinding[] {
         explanation: isDecisionError
           ? `Decision error: paper reports p ${op} ${repP} but t(${df}) = ${stat} yields two-tailed p = ${compP.toFixed(4)} (crosses α = 0.05).`
           : `Reported p ${op} ${repP} diverges from recomputed two-tailed p = ${compP.toFixed(4)} for t(${df}) = ${stat}.`,
-        reproCode: `const df = ${df}, t = ${stat}, reportedP = ${repP};\nconst computedP = ${Number(compP.toFixed(5))};\nreturn { test: "t(${df}) = ${stat}", reported: "p ${op} ${repP}", computedP, decisionError: ${isDecisionError}, discrepancyConfirmed: true };`,
       });
     }
   }
@@ -261,7 +270,12 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
     const compP = pFromF(stat, df1, df2);
-    const { isError, isDecisionError } = checkInconsistency(compP, repP, op);
+    const { isError, isDecisionError } = checkInconsistency(
+      compP,
+      repP,
+      op,
+      m[0].split(".").pop()!.length,
+    );
     if (isError) {
       findings.push({
         id: `statcheck-${findings.length + 1}`,
@@ -279,7 +293,6 @@ export function runStatCheck(text: string): StatCheckFinding[] {
         explanation: isDecisionError
           ? `Decision error: paper reports p ${op} ${repP} but F(${df1}, ${df2}) = ${stat} yields p = ${compP.toFixed(4)} (crosses α = 0.05).`
           : `Reported p ${op} ${repP} diverges from recomputed p = ${compP.toFixed(4)} for F(${df1}, ${df2}) = ${stat}.`,
-        reproCode: `const df1 = ${df1}, df2 = ${df2}, F = ${stat}, reportedP = ${repP};\nconst computedP = ${Number(compP.toFixed(5))};\nreturn { test: "F(${df1}, ${df2}) = ${stat}", reported: "p ${op} ${repP}", computedP, decisionError: ${isDecisionError}, discrepancyConfirmed: true };`,
       });
     }
   }
@@ -295,7 +308,12 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     if (seen.has(key) || repP > 1 || Math.abs(stat) >= 1) continue;
     seen.add(key);
     const compP = pFromR(stat, df);
-    const { isError, isDecisionError } = checkInconsistency(compP, repP, op);
+    const { isError, isDecisionError } = checkInconsistency(
+      compP,
+      repP,
+      op,
+      m[0].split(".").pop()!.length,
+    );
     if (isError) {
       findings.push({
         id: `statcheck-${findings.length + 1}`,
@@ -310,7 +328,6 @@ export function runStatCheck(text: string): StatCheckFinding[] {
         isDecisionError,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
         explanation: `Reported p ${op} ${repP} contradicts r(${df}) = ${stat}, which yields two-tailed p = ${compP.toFixed(4)}.`,
-        reproCode: `const df = ${df}, r = ${stat}, reportedP = ${repP};\nconst computedP = ${Number(compP.toFixed(5))};\nreturn { test: "r(${df}) = ${stat}", reported: "p ${op} ${repP}", computedP, decisionError: ${isDecisionError}, discrepancyConfirmed: true };`,
       });
     }
   }
@@ -326,7 +343,12 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
     const compP = pFromChi2(stat, df);
-    const { isError, isDecisionError } = checkInconsistency(compP, repP, op);
+    const { isError, isDecisionError } = checkInconsistency(
+      compP,
+      repP,
+      op,
+      m[0].split(".").pop()!.length,
+    );
     if (isError) {
       findings.push({
         id: `statcheck-${findings.length + 1}`,
@@ -341,7 +363,6 @@ export function runStatCheck(text: string): StatCheckFinding[] {
         isDecisionError,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
         explanation: `Reported p ${op} ${repP} contradicts χ²(${df}) = ${stat}, which yields p = ${compP.toFixed(4)}.`,
-        reproCode: `const df = ${df}, chi2 = ${stat}, reportedP = ${repP};\nconst computedP = ${Number(compP.toFixed(5))};\nreturn { test: "χ²(${df}) = ${stat}", reported: "p ${op} ${repP}", computedP, decisionError: ${isDecisionError}, discrepancyConfirmed: true };`,
       });
     }
   }
@@ -356,7 +377,12 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
     const compP = pFromZ(stat);
-    const { isError, isDecisionError } = checkInconsistency(compP, repP, op);
+    const { isError, isDecisionError } = checkInconsistency(
+      compP,
+      repP,
+      op,
+      m[0].split(".").pop()!.length,
+    );
     if (isError) {
       findings.push({
         id: `statcheck-${findings.length + 1}`,
@@ -371,7 +397,6 @@ export function runStatCheck(text: string): StatCheckFinding[] {
         isDecisionError,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
         explanation: `Reported p ${op} ${repP} contradicts z = ${stat}, which yields two-tailed p = ${compP.toFixed(4)}.`,
-        reproCode: `const z = ${stat}, reportedP = ${repP};\nconst computedP = ${Number(compP.toFixed(5))};\nreturn { test: "z = ${stat}", reported: "p ${op} ${repP}", computedP, decisionError: ${isDecisionError}, discrepancyConfirmed: true };`,
       });
     }
   }

@@ -8,13 +8,12 @@ export interface GrimFinding {
   nearestPossibleHigh: number;
   severity: "HIGH" | "MEDIUM";
   explanation: string;
-  reproCode: string;
 }
 
 export function checkGrimSingle(
   mean: number,
   n: number,
-  decimals = 2
+  decimals = 2,
 ): { possible: boolean; low: number; high: number } {
   if (!Number.isInteger(n) || n <= 0 || n >= Math.pow(10, decimals)) {
     return { possible: true, low: mean, high: mean };
@@ -65,7 +64,6 @@ export function runGrimScan(text: string): GrimFinding[] {
           nearestPossibleHigh: result.high,
           severity: "HIGH",
           explanation: `For an integer scale with N = ${n}, mean M = ${meanStr} is mathematically impossible (closest possible integer-sum means are ${result.low.toFixed(2)} and ${result.high.toFixed(2)}).`,
-          reproCode: `const mean = ${mean}, n = ${n};\nconst low = Number((Math.floor(mean * n) / n).toFixed(2));\nconst high = Number((Math.ceil(mean * n) / n).toFixed(2));\nconst possible = Math.abs(Math.floor(mean * n) / n - mean) <= 0.005 || Math.abs(Math.ceil(mean * n) / n - mean) <= 0.005;\nreturn { mean, n, nearestPossible: [low, high], possible, discrepancyConfirmed: !possible };`,
         });
       }
     }

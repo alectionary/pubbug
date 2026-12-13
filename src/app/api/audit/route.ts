@@ -4,8 +4,11 @@ import { runDeterministicAudit } from "@/lib/forensics/audit";
 import { runByokAiAudit } from "@/lib/ai-audit";
 
 const AuditRequestSchema = z.object({
-  input: z.string().min(3, "Provide a DOI, arXiv ID, PubMed ID, or paper text."),
-  extraText: z.string().optional(),
+  input: z
+    .string()
+    .max(80000)
+    .min(3, "Provide a DOI, arXiv ID, PubMed ID, or paper text."),
+  extraText: z.string().max(40000).optional(),
   ai: z
     .object({
       provider: z.enum(["openai", "anthropic", "gemini"]),
@@ -22,11 +25,14 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "Invalid request" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    const report = await runDeterministicAudit(parsed.data.input, parsed.data.extraText);
+    const report = await runDeterministicAudit(
+      parsed.data.input,
+      parsed.data.extraText,
+    );
 
     if (parsed.data.ai) {
       try {
@@ -50,7 +56,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Audit failed" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
