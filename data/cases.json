@@ -14,10 +14,13 @@
     "credit": "https://bunsen.science/audits/ohara-2026-enteroscopy-sedation/",
     "proof": {
       "method": "frequency",
-      "inputs": [52],
+      "inputs": [
+        52
+      ],
       "operator": "=",
       "reported": "99.7"
-    }
+    },
+    "question": "Do the methods describe a different denominator or weighting for the comfort scores?"
   },
   {
     "id": "PB-002",
@@ -34,10 +37,15 @@
     "credit": "https://bunsen.science/audits/wei-2023-ai-language-instruction/",
     "proof": {
       "method": "F",
-      "inputs": [11.36, 1, 58],
+      "inputs": [
+        11.36,
+        1,
+        58
+      ],
       "operator": "<",
       "reported": "0.001"
-    }
+    },
+    "question": "Does the paper specify another test or different degrees of freedom for this comparison?"
   },
   {
     "id": "PB-001",
@@ -54,9 +62,211 @@
     "source": "https://doi.org/10.1016/j.chemosphere.2024.143903",
     "proof": {
       "method": "product",
-      "inputs": [7000, 60],
+      "inputs": [
+        7000,
+        60
+      ],
       "operator": "=",
       "reported": "42000"
+    },
+    "question": "Does the published correction resolve the conversion in every place the dose is compared?"
+  },
+  {
+    "id": "PB-004",
+    "title": "302 part-time workers, but the two answers add up to 402",
+    "paperTitle": "COVID-19 Vaccination Hesitancy in the United States: A Rapid National Assessment",
+    "journal": "Journal of Community Health",
+    "year": 2021,
+    "doi": "10.1007/s10900-020-00958-x",
+    "location": "Table 1 · Current employment status · Part-time",
+    "excerpt": "Total 302 (16%). Likely 234 (78%). Unlikely 168 (22%).",
+    "assumption": "The two response groups should partition the same sample. The sum alone cannot tell us which cell is wrong.",
+    "question": "Can you reconcile the part-time counts with the employment column totals and the printed percentages?",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7778842/#Tab1",
+    "credit": "https://bunsen.science/audits/khubchandani-2021-vaccine-hesitancy/",
+    "proof": {
+      "method": "sum",
+      "inputs": [
+        234,
+        168
+      ],
+      "operator": "=",
+      "reported": "302"
+    }
+  },
+  {
+    "id": "PB-005",
+    "title": "An ICU table reports 5 out of 14 as 38%",
+    "paperTitle": "Troponin T clearance via continuous renal replacement therapies in the ICU",
+    "journal": "Journal of Intensive Care",
+    "year": 2026,
+    "doi": "10.1186/s40560-026-00900-8",
+    "location": "Table 1 · CVVHD column · Chronic kidney disease (CKD)",
+    "excerpt": "CKD, n/total (%) · 5/14 (38%)",
+    "assumption": "For an unweighted count, 5 divided by 14 rounds to 36%. A denominator of 13 would give 38%.",
+    "question": "Does the paper document missing observations that would justify using 13 for this row?",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13501787/#Tab1",
+    "credit": "https://bunsen.science/audits/boyd-2026-troponin-t-crrt/",
+    "proof": {
+      "method": "percent",
+      "inputs": [
+        5,
+        14
+      ],
+      "operator": "=",
+      "reported": "38"
+    }
+  },
+  {
+    "id": "PB-006",
+    "title": "The resilience row gives a mean square ten times the quotient",
+    "paperTitle": "Younger people are more vulnerable to stress, anxiety and depression during COVID-19 pandemic: A global cross-sectional survey",
+    "journal": "Progress in Neuro-Psychopharmacology & Biological Psychiatry",
+    "year": 2021,
+    "doi": "10.1016/j.pnpbp.2020.110236",
+    "location": "Table 2 · BRCS resilience scale",
+    "excerpt": "Sum of squares 10.552, degrees of freedom 2, mean square 52.76.",
+    "assumption": "For the same effect, the mean square equals the sum of squares divided by its degrees of freedom. This check cannot identify which cell needs correction.",
+    "question": "Do the other columns or a correction clarify where the decimal point belongs?",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7834119/#t0010",
+    "credit": "https://bunsen.science/audits/varma-2021-covid-age-distress/",
+    "proof": {
+      "method": "ratio",
+      "inputs": [
+        10.552,
+        2
+      ],
+      "operator": "=",
+      "reported": "52.76"
+    }
+  },
+  {
+    "id": "PB-007",
+    "title": "Four placebo groups add up to 1 case. The total says 5.",
+    "paperTitle": "Safety and immunogenicity of an inactivated SARS-CoV-2 vaccine, BBIBP-CorV: a randomised, double-blind, placebo-controlled, phase 1/2 trial",
+    "journal": "The Lancet Infectious Diseases",
+    "year": 2021,
+    "doi": "10.1016/s1473-3099(20)30831-8",
+    "location": "Table 5 · Overall adverse events within 0 to 28 days · Grade 3 · Placebo",
+    "excerpt": "Placebo counts by schedule are 0, 0, 1 and 0. The total column shows 5 (1%).",
+    "assumption": "The four schedules must be disjoint and count the same outcome over the same window. This checks a table total only. It cannot establish the true event count or assess vaccine safety.",
+    "question": "Does the total use the same unit as the schedule columns? Check participants versus events and the footnotes.",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7561304/#tbl5",
+    "credit": "https://bunsen.science/audits/xia-2021-bbibp-placebo-counts/",
+    "proof": {
+      "method": "sum4",
+      "inputs": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "operator": "=",
+      "reported": "5"
+    }
+  },
+  {
+    "id": "PB-008",
+    "title": "Can an injury model score 0.65 on F1 with precision of 0.41?",
+    "paperTitle": "Effective injury forecasting in soccer with GPS training data and machine learning",
+    "journal": "PLOS ONE",
+    "year": 2018,
+    "doi": "10.1371/journal.pone.0201264",
+    "location": "Table 2 · Random forest (RF) · Injury class (I)",
+    "excerpt": "Mean precision 0.41, recall 0.87 and F1 score 0.65.",
+    "assumption": "F1 is the harmonic mean of precision and recall. Its mean cannot exceed the harmonic mean of their means when runs and weights match. The bound allows half a last digit of rounding in each input.",
+    "question": "Were F1, precision and recall averaged over the same runs with the same weights and class definition?",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6059460/#pone.0201264.t002",
+    "credit": "https://bunsen.science/audits/rossi-2018-soccer-injury-ml/",
+    "proof": {
+      "method": "f1Bound",
+      "inputs": [
+        0.41,
+        0.87,
+        2
+      ],
+      "operator": "=",
+      "reported": "0.65"
+    }
+  },
+  {
+    "id": "PB-009",
+    "title": "A diabetes model reports F1 of 0.719, above the rounding limit",
+    "paperTitle": "A diabetes prediction model based on Boruta feature selection and ensemble learning",
+    "journal": "BMC Bioinformatics",
+    "year": 2023,
+    "doi": "10.1186/s12859-023-05300-5",
+    "location": "Table 7 · Logistic regression (LR) · Pima dataset",
+    "excerpt": "Precision 0.615, recall 0.674, F1 index 0.719 and accuracy 0.719.",
+    "assumption": "Under the standard F1 definition, averaging across the same folds and classes with identical weights gives an upper bound. This check allows rounding in all three numbers.",
+    "question": "Does the software use different averaging rules for precision, recall and F1? Compare the F1 and accuracy columns.",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10236811/#Tab7",
+    "credit": "https://bunsen.science/audits/zhou-2023-boruta-diabetes-ml/",
+    "proof": {
+      "method": "f1Bound",
+      "inputs": [
+        0.615,
+        0.674,
+        3
+      ],
+      "operator": "=",
+      "reported": "0.719"
+    }
+  },
+  {
+    "id": "PB-010",
+    "title": "ProTox reports 99.70% accuracy with both class rates at 98% or less",
+    "paperTitle": "ProTox 3.0: a webserver for the prediction of toxicity of chemicals",
+    "journal": "Nucleic Acids Research",
+    "year": 2024,
+    "doi": "10.1093/nar/gkae303",
+    "location": "Table 2 · External validation · NIS",
+    "excerpt": "Accuracy 99.70%, sensitivity 97.89%, specificity 98.00%.",
+    "assumption": "For one binary confusion matrix, accuracy is a weighted average of sensitivity and specificity. The calculation allows rounding to two decimal places.",
+    "question": "Were all three metrics calculated from the same external set at one decision threshold?",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11223834/#tbl2",
+    "credit": "https://bunsen.science/audits/banerjee-2024-protox-3-0/",
+    "proof": {
+      "method": "accuracyRange",
+      "inputs": [
+        97.89,
+        98,
+        2
+      ],
+      "operator": "=",
+      "reported": "99.70"
+    }
+  },
+  {
+    "id": "PB-011",
+    "title": "Both class rates are 79%. How does overall accuracy reach 82%?",
+    "paperTitle": "Development and Validation of the Quick COVID-19 Severity Index: A Prognostic Tool for Early Clinical Decompensation",
+    "journal": "Annals of Emergency Medicine",
+    "year": 2020,
+    "doi": "10.1016/j.annemergmed.2020.07.022",
+    "location": "Table 3 · Independent validation · qCSI",
+    "excerpt": "Accuracy 0.82, sensitivity 0.79, specificity 0.79.",
+    "assumption": "Accuracy must lie between sensitivity and specificity at a common threshold on one sample. Separate bootstrap summaries need not satisfy this identity. The check concerns the printed estimates only.",
+    "question": "Does the estimation method combine results from different resamples or thresholds? Check the note on Youden’s index.",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7373004/#tbl3",
+    "credit": "https://bunsen.science/audits/haimovich-2020-qcsi-covid-triage/",
+    "proof": {
+      "method": "accuracyRange",
+      "inputs": [
+        0.79,
+        0.79,
+        2
+      ],
+      "operator": "=",
+      "reported": "0.82"
     }
   }
 ]

@@ -1,10 +1,11 @@
 import { Queue } from "@/components/Queue";
 import { community } from "@/lib/store";
-import { items } from "@/lib/registry";
+import { reviewQueue } from "@/lib/registry";
 export const dynamic = "force-dynamic";
 export default async function Page() {
   const data = await community().catch(() => null);
   const people = data?.people || [];
+  const order = reviewQueue(data?.reviews || []);
   return (
     <>
       <h1>Community review</h1>
@@ -14,9 +15,11 @@ export default async function Page() {
       </p>
       <div className="grid">
         <section>
-          <Queue queue={data?.queue} reviews={data?.reviews} />
+          {data?.queue.length !== 0 && (
+            <Queue queue={data?.queue} reviews={data?.reviews} />
+          )}
           <h2>Ready for a second look</h2>
-          {items.map((c) => (
+          {order.map((c) => (
             <article key={c.id}>
               <small>
                 {c.id} · {c.journal}
@@ -24,11 +27,24 @@ export default async function Page() {
               <h3>
                 <a href={"/pcve/" + c.id}>{c.title}</a>
               </h3>
-              <a href={"/pcve/" + c.id}>Verify or challenge →</a>
+              <p>{c.question}</p>
+              <div className="actions">
+                <a href={"/pcve/" + c.id}>Verify or challenge →</a>
+                {data && (
+                  <small>
+                    {c.publishedReviews === 0
+                      ? "Awaiting first review"
+                      : c.publishedReviews +
+                        " published review" +
+                        (c.publishedReviews === 1 ? "" : "s")}
+                  </small>
+                )}
+              </div>
             </article>
           ))}
         </section>
         <aside>
+          <a href="/contribute">Start a new report →</a>
           <a href="/me">My submissions and points →</a>
           <h2>Contributors</h2>
           {people.map((p) => (

@@ -70,6 +70,9 @@ export function Explorer() {
       c.category,
       c.paperTitle,
       c.location,
+      c.excerpt,
+      c.question,
+      c.credit ? "Bunsen" : "",
       c.year,
     ]
       .join(" ")
@@ -103,12 +106,17 @@ export function Explorer() {
           {results.map((c) => (
             <article key={c.id}>
               <div className="meta">
-                <span>{c.category}</span> {c.id} {c.legacy && <b>Corrected</b>}
+                <span>{c.category}</span> {c.id}{" "}
+                {c.credit && <a href={c.credit}>Bunsen ↗</a>}{" "}
+                {c.legacy && <b>Corrected</b>}
               </div>
               <h3>
                 <a href={"/pcve/" + c.id}>{c.title}</a>
               </h3>
               <p>{c.paperTitle}</p>
+              <a className="prompt" href={"/pcve/" + c.id + "#review"}>
+                {c.question}
+              </a>
               <small>
                 {c.journal} · {c.year}
               </small>
@@ -156,6 +164,12 @@ export function Explorer() {
             <ClipboardCheck />
             Review a finding
             <small>Check the source, earn credit or flag a correction.</small>
+          </a>
+          <a href="/feed.xml">
+            Follow new findings via RSS{" "}
+            <small>
+              Get the calculation and review question in your feed reader.
+            </small>
           </a>
           <a href="/agents">
             <SquareTerminal />

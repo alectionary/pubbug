@@ -136,3 +136,18 @@ assert.equal(
   ]).people[0].points,
   8,
 );
+for (const item of items) assert.ok(item.question.endsWith("?"));
+assert.equal(run("sum4", [0, 0, 1, 0], "5").result, "1");
+assert.equal(run("accuracyRange", [0.79, 0.79, 2], "0.82").mismatch, true);
+assert.equal(run("accuracyRange", [0.79, 0.79, 2], "0.80").mismatch, false);
+assert.equal(run("accuracyRange", [98, 97, 2], "97.50").mismatch, false);
+assert.equal(run("f1Bound", [0.41, 0.87, 2], "0.65").mismatch, true);
+assert.equal(run("f1Bound", [0.41, 0.87, 2], "0.56").mismatch, false);
+assert.equal(run("f1Bound", [0.41, 0.87, 2], "0.20").mismatch, false);
+assert.throws(() => run("f1Bound", [0.411, 0.87, 2], "0.65"));
+
+const { reviewQueue } = require("../src/lib/registry.ts");
+const first = reviewQueue([])[0];
+const ordered = reviewQueue([{ finding: first.id }]);
+assert.equal(ordered.at(-1).id, first.id);
+assert.equal(ordered[0].publishedReviews, 0);

@@ -10,6 +10,19 @@ export const methods = {
   ratio: ["Ratio", "Numerator", "Denominator"],
   percent: ["Percentage", "Count", "Total"],
   sum: ["Sum", "First value", "Second value"],
+  sum4: ["Four-group total", "Group 1", "Group 2", "Group 3", "Group 4"],
+  f1Bound: [
+    "Mean F1 upper bound",
+    "Precision (0–1)",
+    "Recall (0–1)",
+    "Input decimal places",
+  ],
+  accuracyRange: [
+    "Binary accuracy range",
+    "Sensitivity",
+    "Specificity",
+    "Input decimal places",
+  ],
   difference: ["Difference", "First value", "Second value"],
   frequency: ["Whole-person percentage", "Group size"],
   grim: ["GRIM integer mean", "Sample size"],
@@ -66,6 +79,53 @@ export function calculate(p: Proof) {
     y = Number(reported),
     places = reported.split(".")[1]?.length || 0;
   const tolerance = 0.5 * 10 ** -places;
+  if (m === "accuracyRange" || m === "f1Bound") {
+    const scale = m === "f1Bound" ? 1 : 100;
+    if (
+      op !== "=" ||
+      !Number.isInteger(c) ||
+      c < 0 ||
+      c > 9 ||
+      [a, b, y].some((n) => n < 0 || n > scale) ||
+      [a, b].some((n) => Number(n.toFixed(c)) !== n)
+    )
+      throw Error(
+        "Use matching input precision and an equality. F1 uses values from 0 to 1.",
+      );
+    const pad = 0.5 * 10 ** -c;
+    const lo = Math.max(0, Math.min(a, b) - pad),
+      hi = Math.min(scale, Math.max(a, b) + pad);
+    if (m === "accuracyRange")
+      return {
+        formula:
+          "Accuracy lies between sensitivity and specificity (" +
+          a +
+          ", " +
+          b +
+          "), allowing ±" +
+          pad +
+          " for input rounding.",
+        result: Number(lo.toFixed(c + 1)) + " to " + Number(hi.toFixed(c + 1)),
+        mismatch: y + tolerance < lo - 1e-12 || y - tolerance > hi + 1e-12,
+      };
+    const p = Math.min(1, a + pad),
+      r = Math.min(1, b + pad),
+      upper = (2 * p * r) / (p + r);
+    return {
+      formula:
+        "Mean F1 ≤ 2 × " +
+        Number(p.toFixed(c + 1)) +
+        " × " +
+        Number(r.toFixed(c + 1)) +
+        " ÷ (" +
+        Number(p.toFixed(c + 1)) +
+        " + " +
+        Number(r.toFixed(c + 1)) +
+        ") with common weights",
+      result: "≤ " + Math.ceil(upper * 1e10) / 1e10,
+      mismatch: y - tolerance > upper + 1e-12,
+    };
+  }
   if (m === "grim" || m === "frequency") {
     if (
       !Number.isInteger(a) ||
@@ -102,6 +162,7 @@ export function calculate(p: Proof) {
   const [v, formula]: [number, string] = (
     {
       product: () => [a * b, a + " × " + b],
+      sum4: () => [inputs.reduce((s, n) => s + n, 0), inputs.join(" + ")],
       sum: () => [a + b, a + " + " + b],
       difference: () => [a - b, a + " − " + b],
       ratio: () => [a / b, a + " ÷ " + b],

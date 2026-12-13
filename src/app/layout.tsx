@@ -2,6 +2,7 @@ import "./globals.css";
 import { Bug, ArrowUpRight } from "lucide-react";
 import { repo } from "@/lib/proof";
 export const metadata = {
+  alternates: { types: { "application/rss+xml": "/feed.xml" } },
   metadataBase: new URL("https://pubbug.org"),
   title: {
     default: "PubBug · Check the numbers in published research",
@@ -34,6 +35,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <b>PubBug</b>
           <a href="/contribute">Report a finding</a>
           <a href="/community">Review queue</a>
+          <a href="/feed.xml">Follow via RSS</a>
           <a href={repo}>
             Source on GitHub <ArrowUpRight size={14} />
           </a>

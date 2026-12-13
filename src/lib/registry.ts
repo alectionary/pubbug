@@ -16,3 +16,25 @@ export const byDoi = (doi: string) =>
         .toLowerCase()
         .replace(/^https?:\/\/doi.org\//, ""),
   );
+export function reviewQueue(reviews: { finding: string }[]) {
+  const counts = new Map<string, number>();
+  for (const { finding } of reviews)
+    counts.set(finding, 1 + (counts.get(finding) || 0));
+  return items
+    .map(({ id, doi, question, location, source, credit, title, journal }) => ({
+      id,
+      doi,
+      title,
+      journal,
+      question,
+      location,
+      source,
+      credit,
+      publishedReviews: counts.get(id) || 0,
+      url: "https://pubbug.org/pcve/" + id,
+    }))
+    .sort(
+      (a, b) =>
+        a.publishedReviews - b.publishedReviews || b.id.localeCompare(a.id),
+    );
+}

@@ -36,6 +36,14 @@ export default function Page() {
           2,
         )}
       </pre>
+      <h2>Pick a question to check</h2>
+      <p>
+        Ask your agent to read <a href="/api/community">the queue</a> and choose
+        an entry from <code>reviewQueue</code>. Start with the linked source and
+        location. Have it show the calculation and look for a correction or a
+        different assumption. Check its work before submitting a review on the
+        finding page.
+      </p>
       <h2>Start with a paper</h2>
       <p>
         <a href="/audit">Scan an identifier or excerpt</a> and copy a task with

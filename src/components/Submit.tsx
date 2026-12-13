@@ -147,7 +147,11 @@ export function Submit({ initial = blank }: { initial?: Draft }) {
       </div>
       <small>
         Keep printed trailing zeros. For GRIM use one integer observation per
-        participant. For percentages use 0–100.
+        participant. For percentages use 0–100.{" "}
+        {p.method === "accuracyRange" &&
+          "Use the same scale for all rates and a single binary confusion matrix."}
+        {p.method === "f1Bound" &&
+          "Use fractions for all three metrics and the same weights across observations."}
       </small>
       <div className="output" role="status">
         {message}
