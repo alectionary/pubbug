@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { blank, methods, type Proof, type Draft } from "@/lib/proof";
 import { Submit, Copy } from "./Submit";
-import { byDoi } from "@/lib/registry";
+
 export function Audit({ query }: { query: string }) {
   const [input, set] = useState(query),
     [extra, add] = useState(""),
@@ -120,7 +120,7 @@ export function Audit({ query }: { query: string }) {
             {paper.fullTextSource} · {report.scannedCharCount.toLocaleString()}{" "}
             characters · {paper.totalReferencesChecked} references checked
           </p>
-          {byDoi(paper.doi).map((c) => (
+          {report.existingFindings.map((c) => (
             <p key={c.id}>
               <a href={"/pcve/" + c.id}>Existing finding · {c.title}</a>
             </p>
@@ -131,7 +131,17 @@ export function Audit({ query }: { query: string }) {
               actual results.
             </p>
           )}
-          <h3>{report.totalFlags} leads to review</h3>
+          <h3>
+            {report.totalFlags
+              ? `${report.totalFlags} ${report.totalFlags === 1 ? "lead" : "leads"} to review`
+              : "No automated flags in the text checked"}
+          </h3>
+          {report.existingFindings.length > 0 && (
+            <p>
+              The registry findings above come from separate reviews. Automated
+              checks can miss discrepancies across tables or sections.
+            </p>
+          )}
           <p>
             These are screening signals. Check rounding, test direction,
             weighting and the original source. A clear scan cannot establish

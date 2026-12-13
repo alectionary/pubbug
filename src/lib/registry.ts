@@ -10,7 +10,7 @@ export const findCase = (id: string) =>
 export const byDoi = (doi: string) =>
   items.filter(
     (c) =>
-      c.doi ===
+      c.doi.toLowerCase() ===
       doi
         .trim()
         .toLowerCase()

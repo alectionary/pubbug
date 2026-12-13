@@ -1,3 +1,4 @@
+import { byDoi } from "../registry";
 import { scanNumbers } from "./numbers";
 import { task } from "../task";
 import { resolvePaperInput, type ResolvedPaper } from "./paper-fetch";
@@ -8,6 +9,7 @@ import { runPhraseScan, type PhraseFinding } from "./phrases";
 import type { Draft } from "../proof";
 export interface PaperAuditReport {
   paper: ResolvedPaper;
+  existingFindings: ReturnType<typeof byDoi>;
   numberChecks: ReturnType<typeof scanNumbers>;
   statChecks: StatCheckFinding[];
   grimChecks: GrimFinding[];
@@ -46,6 +48,7 @@ export async function runDeterministicAudit(
 
   return {
     paper,
+    existingFindings: byDoi(paper.doi),
     numberChecks,
     statChecks,
     grimChecks,

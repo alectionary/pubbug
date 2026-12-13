@@ -9,6 +9,7 @@ require.extensions[".ts"] = (m, file) =>
     ts.transpileModule(fs.readFileSync(file, "utf8"), {
       compilerOptions: {
         module: ts.ModuleKind.CommonJS,
+        esModuleInterop: true,
         target: ts.ScriptTarget.ES2022,
       },
     }).outputText,
@@ -123,11 +124,23 @@ try {
           : {},
     );
   const report = await runDeterministicAudit("10.1055/a-2870-7457");
+  assert.equal(report.existingFindings[0].id, "PB-003");
   assert.match(report.paper.fullTextSource, /BioC/);
   assert.equal(report.numberChecks.length, 1);
 } finally {
   globalThis.fetch = realFetch;
 }
-const {reviews}=require("../src/lib/community.ts")
-const review={finding:"PB-003",action:"Challenge",independentCalculation:"Counted 51 of 52",evidence:"See table 2"}
-assert.equal(reviews([{body:JSON.stringify(review),user},{body:JSON.stringify({...review,evidence:""}),user}]).length,1)
+const { reviews } = require("../src/lib/community.ts");
+const review = {
+  finding: "PB-003",
+  action: "Challenge",
+  independentCalculation: "Counted 51 of 52",
+  evidence: "See table 2",
+};
+assert.equal(
+  reviews([
+    { body: JSON.stringify(review), user },
+    { body: JSON.stringify({ ...review, evidence: "" }), user },
+  ]).length,
+  1,
+);

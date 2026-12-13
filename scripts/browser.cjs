@@ -21,6 +21,20 @@ async function main() {
       await page.getByText("98.1 or 100.0", { exact: true }).waitFor();
       await fit();
       await page.getByText("Check source").first().click();
+      await page.getByText("Write a verification or challenge").waitFor();
+      await page.waitForLoadState("networkidle");
+      await page.getByText("Write a verification or challenge").click();
+      await page
+        .getByLabel("Independent calculation")
+        .fill("51 divided by 52 gives 98.1%");
+      await page
+        .getByLabel("Source and assumptions")
+        .fill("Results, unweighted groups");
+      const review = new URL(
+        await page.getByText("Review draft on GitHub").getAttribute("href"),
+      );
+      assert.match(review.searchParams.get("body"), /51 divided by 52/);
+      await fit();
       await page.getByText("Change inputs").click();
       await page.waitForLoadState("networkidle");
       const draft = page.getByText("Review draft on GitHub");
@@ -29,7 +43,7 @@ async function main() {
       assert.match(link.searchParams.get("body"), /10.1055\/a-2870-7457/);
       await fit();
       await page.getByLabel("Reported value").fill("100.0");
-      console.log(await page.getByRole("status").innerText(),errors);
+      assert.match(await page.getByRole("status").innerText(), /Consistent/);
       await page.getByText("Complete report to submit").waitFor();
       await page.goto(base + "/audit", { waitUntil: "networkidle" });
       await page.getByText("Try example text").click();
