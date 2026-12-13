@@ -3,13 +3,24 @@ import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { store } from "@/lib/store";
 import { findCase, items } from "@/lib/registry";
-import { validate } from "@/lib/proof";
+import { normalizeIdentifier, validate } from "@/lib/proof";
+import { lookupPaperMetadata } from "@/lib/forensics/paper-fetch";
+
 const name = "pubbug_session";
 const text = z.string().trim();
 const review = text.min(8).max(500);
 const agent = text.max(60).default("");
 const command = z.union([
-  z.object({ op: z.literal("desk"), as: text.max(24) }),
+  z.object({
+    op: z.literal("desk"),
+    as: text.max(24),
+    offset: z.number().int().min(0).optional(),
+  }),
+  z.object({
+    op: z.literal("withdraw"),
+    as: text.max(24),
+    number: z.number().int().positive(),
+  }),
   z.object({
     op: z.literal("qualify"),
     as: text.max(24),
@@ -65,6 +76,19 @@ const command = z.union([
 const headers = { "Cache-Control": "private, no-store" };
 const fail = (error: string, status = 400) =>
   NextResponse.json({ error }, { status, headers });
+
+function validationHint(op: unknown) {
+  if (op === "register" || op === "login")
+    return "Check your fields. Names use 3–24 letters, numbers or hyphens and start with a letter. Passwords need 12–128 characters.";
+  if (op === "submit")
+    return "Check your submission fields. Calculations and evidence need 8–500 characters.";
+  if (op === "decide")
+    return "Confirm an independent review and choose a decision reason.";
+  if (op === "qualify")
+    return "Answer all three practice questions before continuing.";
+  return "Check the submitted fields and try again.";
+}
+
 async function request(req: NextRequest) {
   const token = req.cookies.get(name)?.value;
   let data: object = { op: "me" };
@@ -81,10 +105,7 @@ async function request(req: NextRequest) {
     if (payload?.op === "submit" && payload.consent !== true)
       return fail("Reload this page to review the community submission terms.");
     const parsed = command.safeParse(payload);
-    if (!parsed.success)
-      return fail(
-        "Check your fields. Names use 3–24 letters, numbers or hyphens and start with a letter. Passwords need 12–128 characters.",
-      );
+    if (!parsed.success) return fail(validationHint(payload?.op));
     const input = parsed.data;
     if (
       input.op === "register" &&
@@ -93,9 +114,13 @@ async function request(req: NextRequest) {
       )
     )
       return fail("Choose a different name.");
+    let forward: object = input;
     if (input.op === "submit") {
       if ("draft" in input.body) {
-        const d = input.body.draft;
+        const d = {
+          ...input.body.draft,
+          doi: normalizeIdentifier(input.body.draft.doi),
+        };
         try {
           validate(d);
         } catch (e) {
@@ -116,18 +141,24 @@ async function request(req: NextRequest) {
               ". Open that finding to verify or challenge it.",
             409,
           );
+        const meta = await lookupPaperMetadata(d.doi).catch(() => undefined);
+        forward = {
+          ...input,
+          body: { draft: meta ? { ...d, meta } : d },
+        };
       } else if (
         input.body.finding.startsWith("PB-") &&
         !findCase(input.body.finding)
       )
         return fail("Unknown finding.");
     }
-    data = input;
+    data = forward;
   }
   const ip = createHmac("sha256", process.env.PUBBUG_STORE_KEY!)
     .update(
       req.headers.get("x-real-ip") ||
-        req.headers.get("x-vercel-forwarded-for")?.split(",")[0] ||
+        req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
         "local",
     )
     .digest("hex");

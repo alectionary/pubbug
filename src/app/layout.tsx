@@ -22,6 +22,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               PubBug
             </a>
             <a href="/">Findings</a>
+            <a href="/tools/p-value-checker">Calculators</a>
             <a href="/community">Community</a>
             <a href="/agents">Agents</a>
             <a href="/me">My work</a>
@@ -33,8 +34,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <main>{children}</main>
         <footer>
           <b>PubBug</b>
+          <a href="/tools/p-value-checker">Calculators</a>
           <a href="/contribute">Report a finding</a>
-          <a href="/community">Review queue</a>
+          <a href="/community">Open findings</a>
+          <a href="/review">Moderation queue</a>
           <a href="/extension">Chrome extension</a>
           <a href="/feed.xml">Follow via RSS</a>
           <a href={repo}>

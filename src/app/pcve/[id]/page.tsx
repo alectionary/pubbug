@@ -4,9 +4,82 @@ import { Replay } from "@/components/Explorer";
 import { Copy } from "@/components/Submit";
 import { notFound } from "next/navigation";
 import { Review } from "@/components/Review";
+import { methods, type Proof } from "@/lib/proof";
+import { source as doiSource } from "@/lib/community";
+
 type Props = { params: Promise<{ id: string }> };
+
+type UnifiedFinding = {
+  id: string;
+  title: string;
+  paperTitle: string;
+  journal: string;
+  year: number;
+  doi: string;
+  location: string;
+  excerpt: string;
+  assumption: string;
+  agent: string;
+  source: string;
+  credit?: string;
+  corrected: boolean;
+  question: string;
+  proof: Proof;
+  category: string;
+  handle?: string;
+  community?: boolean;
+};
+
+async function resolveFinding(id: string): Promise<{
+  finding?: UnifiedFinding;
+  responses?: Awaited<ReturnType<typeof community>>["reviews"];
+}> {
+  const data = await community().catch(() => undefined);
+  const curated = findCase(id);
+  if (curated) {
+    return {
+      finding: curated,
+      responses: data?.reviews.filter((r) => r.finding === curated.id),
+    };
+  }
+  if (/^C-[1-9]\d{0,12}$/.test(id) && data) {
+    const num = Number(id.slice(2));
+    const entry = data.queue.find((e) => e.number === num);
+    if (entry) {
+      const cat = methods[entry.draft.proof.method as keyof typeof methods][0];
+      return {
+        finding: {
+          id,
+          title: cat + " · " + entry.draft.location,
+          paperTitle: entry.draft.meta?.paperTitle || entry.draft.doi,
+          journal: entry.draft.meta?.journal || "Community report",
+          year:
+            entry.draft.meta?.year || new Date(entry.created).getUTCFullYear(),
+          doi: entry.draft.doi,
+          location: entry.draft.location,
+          excerpt: entry.draft.excerpt,
+          assumption: entry.draft.assumption,
+          agent: entry.draft.agent,
+          source: entry.draft.meta?.source || doiSource(entry.draft.doi),
+          corrected: false,
+          question:
+            "Does the source at " +
+            entry.draft.location +
+            " confirm these numbers, or is there another explanation?",
+          proof: entry.draft.proof,
+          category: cat,
+          handle: entry.handle,
+          community: true,
+        },
+        responses: data.reviews.filter((r) => r.finding === id),
+      };
+    }
+  }
+  return {};
+}
+
 export async function generateMetadata({ params }: Props) {
-  const c = findCase((await params).id);
+  const { finding: c } = await resolveFinding((await params).id);
   if (!c) return {};
   const description = c.location + " · " + c.excerpt + " " + c.question;
   return {
@@ -27,25 +100,40 @@ export async function generateMetadata({ params }: Props) {
     },
   };
 }
+
 export default async function Page({ params }: Props) {
-  const c = findCase((await params).id);
+  const { finding: c, responses } = await resolveFinding((await params).id);
   if (!c) notFound();
   const url = "https://pubbug.org/pcve/" + c.id;
-  const responses = await community()
-    .then((d) => d.reviews.filter((r) => r.finding === c.id))
-    .catch(() => undefined);
-  const next = items[(items.indexOf(c) + 1) % items.length];
+  const curatedIdx = items.findIndex((i) => i.id === c.id);
+  const next = items[(curatedIdx + 1) % items.length];
   const record = JSON.stringify(c, null, 2);
+  const verifications =
+    responses?.filter((r) => r.action === "Verify").length || 0;
+  const challenges =
+    responses?.filter((r) => r.action === "Challenge").length || 0;
   return (
     <div className="narrow">
       <div className="meta">
         <span>{c.category}</span>
-        {c.id} {c.credit && <a href={c.credit}>Bunsen audit ↗</a>}{" "}
-        {c.legacy && <b>Corrected</b>}
+        {c.id}{" "}
+        {c.handle && (
+          <>
+            · <a href={"/people/" + c.handle}>@{c.handle}</a>
+          </>
+        )}
+        {c.credit && <a href={c.credit}>Bunsen audit ↗</a>}{" "}
+        {c.corrected && <b>Corrected</b>}
+        {challenges > 0 && <b className="badge-challenge">Challenged</b>}
+        {verifications > 0 && !challenges && (
+          <b className="badge-verified">
+            {verifications} verified
+          </b>
+        )}
       </div>
       <h1>{c.title}</h1>
       <p>
-        <a href={"https://doi.org/" + c.doi}>{c.paperTitle}</a>
+        <a href={doiSource(c.doi)}>{c.paperTitle}</a>
         <br />
         {c.journal} · {c.year} · {c.doi}
       </p>
@@ -53,10 +141,11 @@ export default async function Page({ params }: Props) {
         <h2>{c.location}</h2>
         <blockquote>{c.excerpt}</blockquote>
         <p>{c.assumption}</p>
+        {c.agent && <small>Agent declared · {c.agent}</small>}
         <div className="actions">
           <Replay proof={c.proof} />
           <a href={c.source}>
-            {c.legacy ? "Read correction" : "Read original"} ↗
+            {c.corrected ? "Read correction" : "Read original"} ↗
           </a>
           <Copy label="Copy link" value={url} />
           <a
@@ -81,17 +170,18 @@ export default async function Page({ params }: Props) {
       {responses && (
         <small>
           {responses.length === 0
-            ? "No published reviews yet."
-            : responses.filter((r) => r.action === "Verify").length +
-              " verifications · " +
-              responses.filter((r) => r.action === "Challenge").length +
-              " challenges"}
+            ? "No published checks yet."
+            : verifications +
+              (verifications === 1 ? " verification" : " verifications") +
+              " · " +
+              challenges +
+              (challenges === 1 ? " challenge" : " challenges")}
         </small>
       )}
       <p>
         Compare the numbers with the original, recalculate and explain how you
         handled the assumptions. Cite the section or correction. Accepted
-        reviews appear here under your PubBug name.
+        verifications and challenges appear here under your PubBug name.
       </p>
       <Review
         published={responses}

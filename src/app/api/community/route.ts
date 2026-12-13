@@ -5,7 +5,7 @@ export async function GET() {
   try {
     const data = await community();
     return Response.json(
-      { ...data, reviewQueue: reviewQueue(data.reviews) },
+      { ...data, reviewQueue: reviewQueue(data.reviews, data.queue) },
       {
         headers: { "Cache-Control": "no-store" },
       },

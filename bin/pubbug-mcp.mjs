@@ -4,7 +4,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
 const tools = [
   [
     "lookup",
-    "Find reviewed calculations by DOI. Omit doi for all findings.",
+    "Find curated and published community findings by DOI, PMID or PMCID. Omit doi for all findings.",
     { doi: { type: "string" } },
     [],
   ],
@@ -43,7 +43,7 @@ const tools = [
   },
   annotations: { readOnlyHint: true },
 }));
-async function invoke({ name, arguments: args = {} }) {
+async function invoke({ name, arguments: args = {} } = {}) {
   const path = {
     lookup: "/api/pcves?doi=" + encodeURIComponent(args.doi || ""),
     queue: "/api/community",
@@ -52,6 +52,10 @@ async function invoke({ name, arguments: args = {} }) {
     instructions: "/llms.txt",
   };
   if (!Object.hasOwn(path, name)) throw Error("Unknown tool");
+  if (name === "audit" && (typeof args.input !== "string" || !args.input.trim()))
+    throw Error("audit requires a non-empty input string");
+  if (name === "check" && (!args.draft || typeof args.draft !== "object"))
+    throw Error("check requires a draft object");
   const body =
     name === "check"
       ? args.draft
@@ -73,7 +77,7 @@ async function invoke({ name, arguments: args = {} }) {
     content: [{ type: "text", text: await res.text() }],
   };
 }
-async function handle({ method, params }) {
+async function handle({ method, params } = {}) {
   if (method === "initialize")
     return {
       protocolVersion: [
@@ -81,7 +85,7 @@ async function handle({ method, params }) {
         "2025-03-26",
         "2025-06-18",
         "2025-11-25",
-      ].includes(params.protocolVersion)
+      ].includes(params?.protocolVersion)
         ? params.protocolVersion
         : "2025-06-18",
       capabilities: { tools: {} },

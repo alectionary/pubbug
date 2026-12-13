@@ -14,9 +14,14 @@ export interface ResolvedPaper {
   publishedYear: number;
   doi: string;
   arxivId?: string;
+  pmid?: string;
+  pmcid?: string;
   abstract: string;
   fullTextExcerpt: string;
   fullTextSource: string;
+  fullTextTruncated?: boolean;
+  fullTextOriginalLength?: number;
+  fullTextFallbackReason?: string;
   citedByCount: number;
   isRetracted: boolean;
   retractedReferences: RetractedReference[];
@@ -180,6 +185,9 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
 
   let fullTextExcerpt = abstract;
   let fullTextSource = "arXiv Atom Abstract";
+  let fullTextTruncated = false;
+  let fullTextOriginalLength: number | undefined;
+  let fullTextFallbackReason: string | undefined;
   const htmlDoc = await fetchTextWithTimeout(
     `https://arxiv.org/html/${encodeURIComponent(arxivId)}`,
     7000,
@@ -187,9 +195,15 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
   if (htmlDoc && htmlDoc.length > 2000 && !htmlDoc.includes("No HTML for")) {
     const cleaned = stripTags(htmlDoc);
     if (cleaned.length > abstract.length) {
+      if (cleaned.length > 32000) {
+        fullTextTruncated = true;
+        fullTextOriginalLength = cleaned.length;
+      }
       fullTextExcerpt = cleaned.slice(0, 32000);
       fullTextSource = "arXiv HTML excerpt";
     }
+  } else {
+    fullTextFallbackReason = "arXiv HTML full text was unavailable or timed out; only the abstract was scanned.";
   }
 
   const doi = `10.48550/arXiv.${arxivId.replace(/v\d+$/i, "")}`;
@@ -215,6 +229,9 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
     abstract,
     fullTextExcerpt,
     fullTextSource,
+    fullTextTruncated,
+    fullTextOriginalLength,
+    fullTextFallbackReason,
     citedByCount:
       typeof oa?.cited_by_count === "number" ? oa.cited_by_count : 0,
     isRetracted: Boolean(oa?.is_retracted),
@@ -295,8 +312,14 @@ async function resolveDoiOrPmid(
   let fullTextSource = abstract
     ? "OpenAlex / Crossref Abstract"
     : "Metadata Only";
+  let fullTextTruncated = false;
+  let fullTextOriginalLength: number | undefined;
+  let fullTextFallbackReason: string | undefined;
 
-  const ids = oa?.ids as { pmcid?: string } | undefined;
+  const ids = oa?.ids as { pmcid?: string; pmid?: string } | undefined;
+  const pmidDigits =
+    (source === "pmid" ? value : undefined) ||
+    ids?.pmid?.match(/(\d{5,9})\/?$/)?.[1];
   const digits = ids?.pmcid?.match(/(?:^|\/)(?:PMC)?(\d+)\/?$/i)?.[1];
   const pmcid = digits ? "PMC" + digits : undefined;
   if (pmcid) {
@@ -314,6 +337,10 @@ async function resolveDoiOrPmid(
             .join("\n")
         : "";
     if (text.length > 2000) {
+      if (text.length > 32000) {
+        fullTextTruncated = true;
+        fullTextOriginalLength = text.length;
+      }
       fullTextExcerpt = text.slice(0, 32000);
       fullTextSource = `PMC BioC excerpt (${pmcid})`;
     } else {
@@ -322,10 +349,23 @@ async function resolveDoiOrPmid(
         7000,
       );
       if (epmcXml && epmcXml.length > 2000) {
-        fullTextExcerpt = stripTags(epmcXml).slice(0, 32000);
+        const cleaned = stripTags(epmcXml);
+        if (cleaned.length > 32000) {
+          fullTextTruncated = true;
+          fullTextOriginalLength = cleaned.length;
+        }
+        fullTextExcerpt = cleaned.slice(0, 32000);
         fullTextSource = `Europe PMC excerpt (${pmcid})`;
+      } else {
+        fullTextFallbackReason =
+          "PMC full-text retrieval timed out or was unavailable for " +
+          pmcid +
+          "; only the abstract was scanned. Retry or paste the results table above.";
       }
     }
+  } else if (abstract) {
+    fullTextFallbackReason =
+      "No open-access PMC full text was found for this paper; only the abstract was scanned. Paste tables or results text above for full coverage.";
   }
 
   const refs = Array.isArray(oa?.referenced_works)
@@ -341,15 +381,54 @@ async function resolveDoiOrPmid(
     journal,
     publishedYear,
     doi: doi || "PMID:" + value,
+    pmid: pmidDigits,
+    pmcid,
     abstract,
     fullTextExcerpt,
     fullTextSource,
+    fullTextTruncated,
+    fullTextOriginalLength,
+    fullTextFallbackReason,
     citedByCount:
       typeof oa?.cited_by_count === "number" ? oa.cited_by_count : 0,
     isRetracted: Boolean(oa?.is_retracted),
     retractedReferences: retracted,
     totalReferencesChecked: checked,
   };
+}
+
+export async function lookupPaperMetadata(identifier: string) {
+  const parsed = parseIdentifier(identifier);
+  if (parsed.source !== "doi" && parsed.source !== "pmid") return undefined;
+  const oaUrl =
+    parsed.source === "doi"
+      ? `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(parsed.value)}`
+      : `https://api.openalex.org/works/pmid:${encodeURIComponent(parsed.value)}`;
+  const oa = await fetchJsonWithTimeout(oaUrl, 3000);
+  if (!oa) return undefined;
+  const ids = oa.ids as { pmcid?: string; pmid?: string } | undefined;
+  const pmid =
+    (parsed.source === "pmid" ? parsed.value : undefined) ||
+    ids?.pmid?.match(/(\d{5,9})\/?$/)?.[1];
+  const pmcDigits = ids?.pmcid?.match(/(?:^|\/)(?:PMC)?(\d+)\/?$/i)?.[1];
+  const pmcid = pmcDigits ? "PMC" + pmcDigits : undefined;
+  const primaryLoc = oa.primary_location as
+    | { source?: { display_name?: string } }
+    | undefined;
+  const paperTitle = typeof oa.title === "string" ? oa.title.slice(0, 300) : undefined;
+  const journal =
+    typeof primaryLoc?.source?.display_name === "string"
+      ? primaryLoc.source.display_name.slice(0, 140)
+      : undefined;
+  const year =
+    typeof oa.publication_year === "number" ? oa.publication_year : undefined;
+  const source = pmcid
+    ? `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`
+    : parsed.source === "pmid"
+      ? `https://pubmed.ncbi.nlm.nih.gov/${parsed.value}/`
+      : `https://doi.org/${parsed.value}`;
+  if (!paperTitle && !journal && !pmid && !pmcid) return undefined;
+  return { paperTitle, journal, year, source, pmid, pmcid };
 }
 
 export async function resolvePaperInput(

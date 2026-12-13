@@ -19,7 +19,7 @@ if (
   (["audit", "check", "lookup"].includes(cmd) && !input)
 ) {
   console.error(
-    "pubbug audit <identifier or text> | lookup <doi> | check <draft.json> | list | queue | task",
+    "pubbug audit <identifier or text> | lookup <doi|pmid|pmcid> | check <draft.json> | list | queue | task",
   );
   process.exit(1);
 }
@@ -35,7 +35,17 @@ const res = await fetch(
     ? { method: "POST", headers: { "Content-Type": "application/json" }, body }
     : {},
 );
-console.log(
-  cmd === "task" ? await res.text() : JSON.stringify(await res.json(), null, 2),
-);
+const raw = await res.text();
+if (cmd === "task") {
+  console.log(raw);
+} else {
+  try {
+    console.log(JSON.stringify(JSON.parse(raw), null, 2));
+  } catch {
+    console.error(
+      `HTTP ${res.status} (${res.statusText || "unexpected response"}): ${raw.slice(0, 240)}`,
+    );
+    process.exitCode = 1;
+  }
+}
 if (!res.ok) process.exitCode = 1;

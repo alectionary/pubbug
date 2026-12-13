@@ -49,10 +49,15 @@ async function run() {
     await card.getByRole("button").click();
     await card.waitFor({ state: "detached" });
     await article(
-      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6059460/",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6059460/table/T2/",
       "<body>Full text</body>",
     );
     await card.getByText(/PB-008/).waitFor();
+    await article(
+      "https://www.nature.com/articles/multi-meta",
+      '<head><meta name="citation_doi" content="10.1055/a-2870-7457"><meta name="dc.identifier" content="10.9999/other"></head><body>Article</body>',
+    );
+    await card.getByText(/PB-003/).waitFor();
     await article(
       "https://pubmed.ncbi.nlm.nih.gov/?term=example",
       '<body><article class="full-docsum"><span class="docsum-pmid">39271080</span></article><article class="full-docsum"><span class="docsum-pmid">11111111</span></article></body>',
@@ -90,7 +95,7 @@ async function run() {
     await card.getByText(/Challenge published/).waitFor();
     assert.equal(
       await card.getByRole("link").getAttribute("href"),
-      "https://pubbug.org/community#C-123",
+      "https://pubbug.org/pcve/C-123",
     );
     const popup = await context.newPage();
     await popup.goto("chrome-extension://" + ext + "/popup.html");

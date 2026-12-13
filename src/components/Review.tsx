@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import { Account } from "./Account";
 import { Copy } from "./Submit";
 import type { publicData } from "@/lib/community";
+
+const RESUBMIT_REVIEW_KEY = "pubbug_resubmit_review";
+
 export function Review({
   id,
   source,
@@ -16,13 +19,54 @@ export function Review({
   question?: string;
   published?: ReturnType<typeof publicData>["reviews"];
 }) {
+  const storageKey = "pubbug_review_" + id;
   const [action, select] = useState<"Verify" | "Challenge">("Verify");
   const [independentCalculation, set] = useState("");
   const [evidence, note] = useState("");
   const [agent, tool] = useState("");
+  const [open, setOpen] = useState(false);
   const [pending, update] = useState<ReturnType<typeof publicData>["reviews"]>(
     [],
   );
+
+  useEffect(() => {
+    try {
+      const resubmit = sessionStorage.getItem(RESUBMIT_REVIEW_KEY);
+      if (resubmit) {
+        const parsed = JSON.parse(resubmit);
+        if (parsed?.finding === id) {
+          sessionStorage.removeItem(RESUBMIT_REVIEW_KEY);
+          select(parsed.action === "Challenge" ? "Challenge" : "Verify");
+          set(parsed.independentCalculation || "");
+          note(parsed.evidence || "");
+          tool(parsed.agent || "");
+          setOpen(true);
+          return;
+        }
+      }
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.independentCalculation || parsed.evidence) {
+          select(parsed.action === "Challenge" ? "Challenge" : "Verify");
+          set(parsed.independentCalculation || "");
+          note(parsed.evidence || "");
+          tool(parsed.agent || "");
+        }
+      }
+    } catch {}
+  }, [id, storageKey]);
+
+  useEffect(() => {
+    if (!independentCalculation && !evidence && !agent) return;
+    try {
+      sessionStorage.setItem(
+        storageKey,
+        JSON.stringify({ action, independentCalculation, evidence, agent }),
+      );
+    } catch {}
+  }, [action, independentCalculation, evidence, agent, storageKey]);
+
   useEffect(() => {
     if (published) return;
     fetch("/api/community")
@@ -36,6 +80,7 @@ export function Review({
       )
       .catch(() => {});
   }, [id, published]);
+
   const draft = {
     finding: id,
     action,
@@ -67,12 +112,12 @@ export function Review({
         </article>
       ))}
       <div className="actions">
-        <Copy label="Copy independent review task" value={task} />
+        <Copy label="Copy independent check task" value={task} />
         {id.startsWith("PB-") && (
           <a href={"/contribute?example=" + id}>Change inputs</a>
         )}
       </div>
-      <details>
+      <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary>Write a verification or challenge</summary>
         <label>
           What did you find?
@@ -116,7 +161,14 @@ export function Review({
         </label>
         {independentCalculation.trim().length >= 8 &&
         evidence.trim().length >= 8 ? (
-          <Account body={draft} />
+          <Account
+            body={draft}
+            submitted={() => {
+              try {
+                sessionStorage.removeItem(storageKey);
+              } catch {}
+            }}
+          />
         ) : (
           <p>
             Include your calculation and source before sharing. Only accepted

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { runDeterministicAudit } from "@/lib/forensics/audit";
-import { runByokAiAudit } from "@/lib/ai-audit";
+import { community } from "@/lib/store";
 
 const AuditRequestSchema = z.object({
   input: z
@@ -9,16 +9,38 @@ const AuditRequestSchema = z.object({
     .max(80000)
     .min(3, "Provide a DOI, arXiv ID, PubMed ID, or paper text."),
   extraText: z.string().max(40000).optional(),
-  ai: z
-    .object({
-      provider: z.enum(["openai", "anthropic", "gemini"]),
-      apiKey: z.string().min(8),
-      model: z.string().optional(),
-    })
-    .optional(),
 });
 
+const buckets = new Map<string, { count: number; reset: number }>();
+
+function checkRateLimit(req: NextRequest) {
+  const key =
+    req.headers.get("x-real-ip") ||
+    req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "local";
+  if (key === "local") return true;
+  const now = Date.now();
+  if (buckets.size > 500) {
+    for (const [k, v] of buckets) if (v.reset <= now) buckets.delete(k);
+  }
+  const current = buckets.get(key);
+  if (!current || current.reset <= now) {
+    buckets.set(key, { count: 1, reset: now + 300000 });
+    return true;
+  }
+  if (current.count >= 25) return false;
+  current.count += 1;
+  return true;
+}
+
 export async function POST(request: NextRequest) {
+  if (!checkRateLimit(request)) {
+    return NextResponse.json(
+      { error: "Too many paper checks from this network. Try again in a few minutes." },
+      { status: 429 },
+    );
+  }
   try {
     const body = await request.json();
     const parsed = AuditRequestSchema.safeParse(body);
@@ -29,28 +51,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const communityData = await community().catch(() => null);
     const report = await runDeterministicAudit(
       parsed.data.input,
       parsed.data.extraText,
+      communityData?.queue || [],
     );
-
-    if (parsed.data.ai) {
-      try {
-        const aiFindings = await runByokAiAudit({
-          provider: parsed.data.ai.provider,
-          apiKey: parsed.data.ai.apiKey,
-          model: parsed.data.ai.model,
-          prompt: report.adversarialPrompt,
-        });
-        report.aiFindings = aiFindings;
-        report.totalFlags += aiFindings.length;
-      } catch (aiErr) {
-        return NextResponse.json({
-          ...report,
-          aiError: aiErr instanceof Error ? aiErr.message : "AI audit failed",
-        });
-      }
-    }
 
     return NextResponse.json(report);
   } catch (err) {

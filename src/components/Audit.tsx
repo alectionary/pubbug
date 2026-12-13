@@ -4,24 +4,31 @@ import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { blank, methods, type Proof, type Draft } from "@/lib/proof";
 import { Submit, Copy } from "./Submit";
 
+const EXAMPLE_TEXT =
+  "Example only. For the 12 students, M = 3.43, n = 12. The test gave t(28) = 1.20, p = .004.";
+
 export function Audit({ query }: { query: string }) {
   const [input, set] = useState(query),
     [extra, add] = useState(""),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [report, show] = useState<PaperAuditReport>(),
+    [stale, markStale] = useState(false),
     [draft, choose] = useState<Draft>();
   const once = useRef(false);
-  async function scan() {
+  async function scan(nextInput = input, nextExtra = extra) {
     wait(true);
     warn("");
-    show(undefined);
+    markStale(false);
     choose(undefined);
     try {
       const r = await fetch("/api/audit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: input.trim(), extraText: extra }),
+        body: JSON.stringify({
+          input: nextInput.trim(),
+          extraText: nextExtra,
+        }),
       });
       const data = await r.json();
       if (!r.ok) throw Error(data.error || "Could not scan this paper");
@@ -35,7 +42,7 @@ export function Audit({ query }: { query: string }) {
   useEffect(() => {
     if (query && !once.current) {
       once.current = true;
-      void scan();
+      void scan(query, "");
     }
   }, []);
   const paper = report?.paper;
@@ -73,7 +80,7 @@ export function Audit({ query }: { query: string }) {
           disabled={busy}
           onChange={(e) => {
             set(e.target.value);
-            show(undefined);
+            if (report) markStale(true);
           }}
           placeholder="10.1055/a-2870-7457 or paste results here"
         />
@@ -86,7 +93,7 @@ export function Audit({ query }: { query: string }) {
             disabled={busy}
             onChange={(e) => {
               add(e.target.value);
-              show(undefined);
+              if (report) markStale(true);
             }}
           />
         </details>
@@ -97,11 +104,9 @@ export function Audit({ query }: { query: string }) {
             disabled={busy}
             className="run"
             onClick={() => {
-              set(
-                "Example only. For the 12 students, M = 3.43, n = 12. The test gave t(28) = 1.20, p = .004.",
-              );
+              set(EXAMPLE_TEXT);
               add("");
-              show(undefined);
+              void scan(EXAMPLE_TEXT, "");
             }}
           >
             Try example text
@@ -112,7 +117,12 @@ export function Audit({ query }: { query: string }) {
         Text goes to the PubBug server for analysis. Identifiers go to scholarly
         indexes. Nothing is published automatically. Use public material only.
       </small>
-      <p role="status">{error}</p>
+      {error && <p role="alert">{error}</p>}
+      {stale && report && (
+        <p role="status">
+          Input changed. Run checks again to refresh the results below.
+        </p>
+      )}
       {report && paper && (
         <section>
           <h2>{paper.title}</h2>
@@ -120,9 +130,22 @@ export function Audit({ query }: { query: string }) {
             {paper.fullTextSource} · {report.scannedCharCount.toLocaleString()}{" "}
             characters · {paper.totalReferencesChecked} references checked
           </p>
+          {paper.fullTextTruncated && paper.fullTextOriginalLength && (
+            <p className="notice">
+              Scanned the first 32,000 of{" "}
+              {paper.fullTextOriginalLength.toLocaleString()} characters. Paste
+              later tables or results above to check them directly.
+            </p>
+          )}
+          {paper.fullTextFallbackReason && (
+            <p className="notice">{paper.fullTextFallbackReason}</p>
+          )}
           {report.existingFindings.map((c) => (
             <p key={c.id}>
-              <a href={"/pcve/" + c.id}>Existing finding · {c.title}</a>
+              <a href={"/pcve/" + c.id}>
+                Existing {c.community ? "community " : ""}finding ({c.id}) ·{" "}
+                {c.title}
+              </a>
             </p>
           ))}
           {!report.scannedCharCount && (

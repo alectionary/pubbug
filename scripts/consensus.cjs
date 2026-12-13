@@ -64,6 +64,9 @@ async function setup() {
   assert.equal((await c("decide", vote(id, "math"))).status, "pending");
   assert.equal((await d("decide", vote(id, "source"))).status, "declined");
   assert.equal((await request({ op: "public" })).entries.length, 0);
+  const withdrawnId = await submit("PB-003");
+  assert.equal((await author("withdraw", { number: withdrawnId })).withdrawn, withdrawnId);
+  await a("decide", vote(withdrawnId), 409);
   const target = await submit("PB-001");
   return {
     target,

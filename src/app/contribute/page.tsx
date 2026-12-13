@@ -16,6 +16,7 @@ export default async function Page({
         step. Independent review comes next.
       </p>
       <Submit
+        persist={!match}
         initial={
           match && {
             doi: match.doi,

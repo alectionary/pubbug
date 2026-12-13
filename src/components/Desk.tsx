@@ -5,6 +5,7 @@ import { source, reasons, type ReviewData } from "@/lib/community";
 import { findCase } from "@/lib/registry";
 import type { Draft } from "@/lib/proof";
 import { Replay } from "./Explorer";
+
 type Job = { number: number; parent?: Draft } & (
   | { draft: Draft; finding?: never }
   | (ReviewData & { draft?: never })
@@ -12,8 +13,10 @@ type Job = { number: number; parent?: Draft } & (
 type State = {
   exercise?: { a: number; b: number; c: number };
   available: number;
+  offset?: number;
   work: Job[];
 };
+
 export function Desk() {
   const [user, set] = useState<string | null>(),
     [data, load] = useState<State>(),
@@ -21,30 +24,38 @@ export function Desk() {
     [error, warn] = useState(""),
     [message, say] = useState(""),
     [index, select] = useState(0);
+
   useEffect(() => {
     api()
       .then((r) => set(r.handle))
       .catch(() => warn("Could not load your account. Reload this page."));
   }, []);
-  async function run(cmd: Record<string, unknown>) {
+
+  async function run(cmd: Record<string, unknown>, nextOffset = 0) {
     wait(true);
     warn("");
     say("");
     try {
+      if (cmd.op === "logout") {
+        await api({ op: "logout" });
+        set(null);
+        load(undefined);
+        return;
+      }
       if (cmd.op !== "desk") {
         const result = await api({ ...cmd, as: user });
         say(
           result.qualified
-            ? "Reviewer check passed."
+            ? "Moderator check passed."
             : result.status === "pending"
-              ? "Vote recorded. More reviews are needed."
+              ? "Vote recorded. More votes are needed."
               : result.status === "published"
                 ? "Vote recorded. The submission is now public."
                 : "Vote recorded. The submission was returned to its author.",
         );
         load(undefined);
       }
-      const next = await api({ op: "desk", as: user });
+      const next = await api({ op: "desk", as: user, offset: nextOffset });
       select(0);
       load(next);
     } catch (e) {
@@ -53,21 +64,51 @@ export function Desk() {
       wait(false);
     }
   }
+
   useEffect(() => {
-    if (user) run({ op: "desk" });
+    if (user) run({ op: "desk" }, 0);
   }, [user]);
+
   const test = data?.exercise;
   const item = data?.work?.[index];
   const original = item?.finding ? findCase(item.finding) : undefined;
   const draft = item?.draft || item?.parent || original;
+  const currentOffset = data?.offset || 0;
+
+  function skip() {
+    if (!data) return;
+    if (index + 1 < data.work.length) {
+      select(index + 1);
+    } else if (data.available > data.work.length) {
+      const nextOffset =
+        currentOffset + data.work.length < data.available
+          ? currentOffset + data.work.length
+          : 0;
+      void run({ op: "desk" }, nextOffset);
+    } else {
+      select(0);
+    }
+  }
+
   return (
     <>
       {user === null ? (
         <Account joined={set} />
       ) : user ? (
-        <p>
-          Reviewing as <b>@{user}</b> · <a href="/me">My work</a>
-        </p>
+        <div className="actions">
+          <span>
+            Moderating as <b>@{user}</b>
+          </span>
+          <a href="/me">My work</a>
+          <button
+            type="button"
+            className="run"
+            disabled={busy}
+            onClick={() => run({ op: "logout" })}
+          >
+            Sign out
+          </button>
+        </div>
       ) : null}
       {error && (
         <p role="alert">
@@ -101,7 +142,8 @@ export function Desk() {
         >
           <h2>Practice check</h2>
           <p>
-            These are fictional examples. Answer all three to unlock the queue.
+            These are fictional examples. Answer all three to unlock the
+            moderation queue.
           </p>
           <label>
             Two separate groups have {test.a} and {test.b} participants. What is
@@ -144,21 +186,33 @@ export function Desk() {
                   ? "Verification"
                   : "Challenge"}
             </span>
-            #{item.number} · {data?.available} available
+            #{item.number} · {currentOffset + index + 1} of {data?.available}{" "}
+            available
           </div>
-          <h2>{original?.title || draft.doi}</h2>
+          <h2>
+            {original?.title ||
+              ("meta" in draft && draft.meta?.paperTitle) ||
+              draft.doi}
+          </h2>
           <p>{draft.location}</p>
           <blockquote>{draft.excerpt}</blockquote>
           <p>{draft.assumption}</p>
+          {original?.question && (
+            <p className="question">{original.question}</p>
+          )}
           <div className="actions">
             <a
               target="_blank"
               rel="noreferrer"
-              href={original?.source || source(draft.doi)}
+              href={
+                original?.source ||
+                ("meta" in draft && draft.meta?.source) ||
+                source(draft.doi)
+              }
             >
               Read original ↗
             </a>
-            <Replay proof={draft.proof} />
+            <Replay key={item.number} proof={draft.proof} defaultOpen />
           </div>
           {item.finding && (
             <>
@@ -205,12 +259,8 @@ export function Desk() {
             </label>
             <div className="actions">
               <button disabled={busy}>Record decision</button>
-              {data && data.work.length > 1 ? (
-                <button
-                  type="button"
-                  className="run"
-                  onClick={() => select((index + 1) % data.work.length)}
-                >
+              {data && data.available > 1 ? (
+                <button type="button" className="run" onClick={skip}>
                   Skip
                 </button>
               ) : (
@@ -223,10 +273,10 @@ export function Desk() {
         <section className="panel">
           <h2>You’re caught up</h2>
           <p>
-            No eligible submissions are waiting for you. You can still check a
-            published finding.
+            No eligible submissions are waiting for moderation. You can still
+            verify or challenge a published finding.
           </p>
-          <a href="/community">Browse open questions →</a>
+          <a href="/community">Browse open findings →</a>
         </section>
       ) : null}
     </>

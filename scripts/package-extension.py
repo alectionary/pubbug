@@ -13,7 +13,7 @@ for case in json.loads((root / "data/cases.json").read_text()):
         keys.append("pmid:" + extra["pmid"])
     if extra.get("pmcid"):
         keys.append(extra["pmcid"].lower())
-    items.append(dict(id=case["id"], keys=keys, title=case["title"], corrected=bool(case.get("legacy"))))
+    items.append(dict(id=case["id"], keys=keys, title=case["title"], corrected=bool(case.get("corrected"))))
 (folder / "index.json").write_text(json.dumps(items, ensure_ascii=False, indent=2) + "\n")
 with zipfile.ZipFile(root / "public/pubbug-extension.zip", "w") as archive:
     for name in ("manifest.json", "content.js", "worker.js", "popup.html", "popup.css", "popup.js", "index.json", "icon16.png", "icon32.png", "icon48.png", "icon128.png"):

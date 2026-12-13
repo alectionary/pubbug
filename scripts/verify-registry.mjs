@@ -19,7 +19,6 @@ const { validate, calculate } = require("../src/lib/proof.ts");
 const { leaderboard, publicData } = require("../src/lib/community.ts");
 const { runDeterministicAudit } = require("../src/lib/forensics/audit.ts");
 const items = require("../data/cases.json");
-const credits = require("../data/credits.json");
 assert.ok(items.length);
 assert.equal(new Set(items.map((i) => i.id)).size, items.length);
 for (const item of items) {
@@ -27,11 +26,6 @@ for (const item of items) {
   assert.equal(new URL(item.source).protocol, "https:");
   assert.ok(validate(item).mismatch);
 }
-for (const c of credits) assert.ok(items.some((i) => i.id === c.id));
-assert.equal(
-  leaderboard(credits).flatMap((u) => u.work).length,
-  credits.length,
-);
 const run = (method, inputs, reported, operator = "=") =>
   calculate({ method, inputs, reported, operator });
 assert.equal(run("frequency", [52], "99.7").result, "98.1 or 100.0");
@@ -141,12 +135,28 @@ assert.equal(run("sum4", [0, 0, 1, 0], "5").result, "1");
 assert.equal(run("accuracyRange", [0.79, 0.79, 2], "0.82").mismatch, true);
 assert.equal(run("accuracyRange", [0.79, 0.79, 2], "0.80").mismatch, false);
 assert.equal(run("accuracyRange", [98, 97, 2], "97.50").mismatch, false);
+assert.throws(() => run("accuracyRange", [0.79, 0.79, 2], "50"));
+assert.throws(() => run("accuracyRange", [0.99, 1.0, 2], "1.005"));
+assert.equal(run("accuracyRange", [0.99, 1.0, 2], "1.00").result, "0.985 to 1");
+assert.equal(run("sum", [2, 2], "4", "<").mismatch, true);
+assert.equal(run("sum", [2, 2], "4", "<=").mismatch, false);
+assert.equal(run("grim", [100], "3.43").inconclusive, true);
+assert.equal(run("frequency", [1000], "99.7").inconclusive, true);
+assert.equal(
+  validate({ ...items[0], doi: "https://doi.org/10.1055/a-2870-7457 " })
+    .mismatch,
+  true,
+);
+const roundedStat = await runDeterministicAudit("F(1, 58) = 12.0, p < .001");
+assert.equal(roundedStat.statChecks.length, 0);
 assert.equal(run("f1Bound", [0.41, 0.87, 2], "0.65").mismatch, true);
 assert.equal(run("f1Bound", [0.41, 0.87, 2], "0.56").mismatch, false);
 assert.equal(run("f1Bound", [0.41, 0.87, 2], "0.20").mismatch, false);
 assert.throws(() => run("f1Bound", [0.411, 0.87, 2], "0.65"));
 
-const { reviewQueue } = require("../src/lib/registry.ts");
+const { reviewQueue, byDoi } = require("../src/lib/registry.ts");
+assert.equal(byDoi("PMID:42344379")[0].id, "PB-003");
+assert.equal(byDoi("PMC13289828")[0].id, "PB-003");
 const first = reviewQueue([])[0];
 const ordered = reviewQueue([{ finding: first.id }]);
 assert.equal(ordered.at(-1).id, first.id);

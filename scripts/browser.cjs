@@ -88,7 +88,6 @@ async function main() {
       await page.getByText("Complete report to submit").waitFor();
       await page.goto(base + "/audit", { waitUntil: "networkidle" });
       await page.getByText("Try example text").click();
-      await page.getByText("Run checks").click();
       await page.getByText("2 leads to review").waitFor();
       await page.getByText("Inspect calculation").first().click();
       await page.getByText("Build a reproducible report").waitFor();
@@ -100,15 +99,17 @@ async function main() {
           .locator("article")
           .filter({ hasText: "fixture-390" })
           .first();
-        await report.getByText("Write a verification or challenge").click();
-        await report.getByLabel("What did you find?").selectOption("Challenge");
-        await report
+        await report.getByText("Verify or challenge").click();
+        await page.waitForLoadState("networkidle");
+        await page.getByText("Write a verification or challenge").click();
+        await page.getByLabel("What did you find?").selectOption("Challenge");
+        await page
           .getByLabel("Independent calculation")
           .fill("Independent calculation with weighting");
-        await report
+        await page
           .getByLabel("Source and assumptions")
           .fill("Table 1, weighted percentages");
-        await report.getByText("Submit challenge").click();
+        await page.getByText("Submit challenge").click();
         if (width === 390)
           await page.getByText(/Choose another contributor/).waitFor();
         else {
@@ -173,7 +174,11 @@ async function main() {
         "3.44",
       );
       await fit();
-      for (const path of ["p-value-checker", "f1-score-checker"]) {
+      for (const path of [
+        "p-value-checker",
+        "f1-score-checker",
+        "accuracy-checker",
+      ]) {
         await page.goto(base + "/tools/" + path, { waitUntil: "networkidle" });
         assert.match(await output.innerText(), /Discrepancy/);
         await fit();

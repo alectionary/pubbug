@@ -186,32 +186,50 @@ function normalizeOp(raw: string): "=" | "<" | ">" | "<=" | ">=" {
   return "=";
 }
 
+function statHalfStep(raw: string): number {
+  const idx = raw.indexOf(".");
+  const decimals = idx === -1 ? 0 : raw.length - idx - 1;
+  return 0.5 * 10 ** -decimals;
+}
+
 function checkInconsistency(
   computedP: number,
+  pMin: number,
+  pMax: number,
   reportedP: number,
   op: "=" | "<" | ">" | "<=" | ">=",
   places: number,
 ): { isError: boolean; isDecisionError: boolean } {
-  if (!Number.isFinite(computedP) || !Number.isFinite(reportedP)) {
+  if (
+    !Number.isFinite(computedP) ||
+    !Number.isFinite(pMin) ||
+    !Number.isFinite(pMax) ||
+    !Number.isFinite(reportedP)
+  ) {
     return { isError: false, isDecisionError: false };
   }
   const tolerance = 0.5 * 10 ** -places + 1e-7;
   let isError = false;
   if (op === "=") {
-    isError = Math.abs(computedP - reportedP) > tolerance;
-  } else if (op === "<" || op === "<=") {
-    isError = computedP > reportedP + 1e-7;
-  } else if (op === ">" || op === ">=") {
-    isError = computedP < reportedP - 1e-7;
+    isError = reportedP + tolerance < pMin || reportedP - tolerance > pMax;
+  } else if (op === "<") {
+    isError = pMin >= reportedP - 1e-7;
+  } else if (op === "<=") {
+    isError = pMin > reportedP + 1e-7;
+  } else if (op === ">") {
+    isError = pMax <= reportedP + 1e-7;
+  } else if (op === ">=") {
+    isError = pMax < reportedP - 1e-7;
   }
   const claimedSignificant =
     (op === "<" || op === "<=" || op === "=") && reportedP < 0.05;
   const claimedNonSignificant =
     (op === ">" || op === ">=" || op === "=") && reportedP >= 0.05;
-  const actuallySignificant = computedP < 0.05;
+  const actuallySignificant = pMax < 0.05;
+  const actuallyNonSignificant = pMin >= 0.05;
   const isDecisionError =
     isError &&
-    ((claimedSignificant && !actuallySignificant) ||
+    ((claimedSignificant && actuallyNonSignificant) ||
       (claimedNonSignificant && actuallySignificant));
   return { isError, isDecisionError };
 }
@@ -232,8 +250,14 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
     const compP = pFromT(stat, df);
+    const half = statHalfStep(m[2]);
+    const absStat = Math.abs(stat);
+    const pMin = pFromT(absStat + half, df);
+    const pMax = pFromT(Math.max(0, absStat - half), df);
     const { isError, isDecisionError } = checkInconsistency(
       compP,
+      pMin,
+      pMax,
       repP,
       op,
       m[0].split(".").pop()!.length,
@@ -270,8 +294,13 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
     const compP = pFromF(stat, df1, df2);
+    const half = statHalfStep(m[3]);
+    const pMin = pFromF(stat + half, df1, df2);
+    const pMax = pFromF(Math.max(0, stat - half), df1, df2);
     const { isError, isDecisionError } = checkInconsistency(
       compP,
+      pMin,
+      pMax,
       repP,
       op,
       m[0].split(".").pop()!.length,
@@ -308,8 +337,14 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     if (seen.has(key) || repP > 1 || Math.abs(stat) >= 1) continue;
     seen.add(key);
     const compP = pFromR(stat, df);
+    const half = statHalfStep(m[2]);
+    const absStat = Math.abs(stat);
+    const pMin = absStat + half >= 1 ? 0 : pFromR(absStat + half, df);
+    const pMax = pFromR(Math.max(0, absStat - half), df);
     const { isError, isDecisionError } = checkInconsistency(
       compP,
+      pMin,
+      pMax,
       repP,
       op,
       m[0].split(".").pop()!.length,
@@ -343,8 +378,13 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
     const compP = pFromChi2(stat, df);
+    const half = statHalfStep(m[2]);
+    const pMin = pFromChi2(stat + half, df);
+    const pMax = pFromChi2(Math.max(0, stat - half), df);
     const { isError, isDecisionError } = checkInconsistency(
       compP,
+      pMin,
+      pMax,
       repP,
       op,
       m[0].split(".").pop()!.length,
@@ -377,8 +417,14 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
     const compP = pFromZ(stat);
+    const half = statHalfStep(m[1]);
+    const absStat = Math.abs(stat);
+    const pMin = pFromZ(absStat + half);
+    const pMax = pFromZ(Math.max(0, absStat - half));
     const { isError, isDecisionError } = checkInconsistency(
       compP,
+      pMin,
+      pMax,
       repP,
       op,
       m[0].split(".").pop()!.length,

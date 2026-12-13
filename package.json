@@ -2,6 +2,10 @@
   "name": "pubbug",
   "version": "0.1.0",
   "private": true,
+  "bin": {
+    "pubbug": "./bin/pubbug.mjs",
+    "pubbug-mcp": "./bin/pubbug-mcp.mjs"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

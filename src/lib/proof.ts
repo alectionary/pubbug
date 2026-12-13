@@ -39,6 +39,14 @@ export type Proof = {
   reported: string;
   operator: string;
 };
+export type DraftMeta = {
+  paperTitle?: string;
+  journal?: string;
+  year?: number;
+  source?: string;
+  pmid?: string;
+  pmcid?: string;
+};
 export type Draft = {
   doi: string;
   location: string;
@@ -46,7 +54,20 @@ export type Draft = {
   assumption: string;
   agent: string;
   proof: Proof;
+  meta?: DraftMeta;
 };
+export function normalizeIdentifier(raw: string) {
+  const trimmed = raw.trim();
+  const pmid = trimmed.match(
+    /^(?:pmid[:\s]*|https?:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/)(\d{5,9})\/?$/i,
+  );
+  if (pmid) return "PMID:" + pmid[1];
+  const doi = trimmed.match(
+    /^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?(10\.\d{4,9}\/[-._;()/:a-z0-9]+)$/i,
+  );
+  if (doi) return doi[1];
+  return trimmed;
+}
 export const repo = "https://github.com/dnncha/papercve";
 export const blank: Draft = {
   doi: "",
@@ -80,15 +101,30 @@ export function calculate(p: Proof) {
     places = reported.split(".")[1]?.length || 0;
   const tolerance = 0.5 * 10 ** -places;
   if (m === "accuracyRange" || m === "f1Bound") {
-    const scale = m === "f1Bound" ? 1 : 100;
     if (
       op !== "=" ||
       !Number.isInteger(c) ||
       c < 0 ||
       c > 9 ||
-      [a, b, y].some((n) => n < 0 || n > scale) ||
+      [a, b, y].some((n) => n < 0) ||
       [a, b].some((n) => Number(n.toFixed(c)) !== n)
     )
+      throw Error(
+        "Use matching input precision and an equality. F1 uses values from 0 to 1.",
+      );
+    let scale = 1;
+    if (m === "accuracyRange") {
+      if (
+        (Math.max(a, b) <= 1 && y > 1) ||
+        (Math.min(a, b) > 1 && y <= 1) ||
+        (Math.min(a, b) <= 1 && Math.max(a, b) > 1 && Math.max(a, b) >= 10)
+      )
+        throw Error(
+          "Use one scale throughout for sensitivity, specificity and accuracy (either 0–1 or 0–100).",
+        );
+      scale = Math.max(a, b, y) <= 1 ? 1 : 100;
+    }
+    if ([a, b, y].some((n) => n > scale))
       throw Error(
         "Use matching input precision and an equality. F1 uses values from 0 to 1.",
       );
@@ -107,10 +143,11 @@ export function calculate(p: Proof) {
           " for input rounding.",
         result: Number(lo.toFixed(c + 1)) + " to " + Number(hi.toFixed(c + 1)),
         mismatch: y + tolerance < lo - 1e-12 || y - tolerance > hi + 1e-12,
+        inconclusive: false,
       };
     const p = Math.min(1, a + pad),
       r = Math.min(1, b + pad),
-      upper = (2 * p * r) / (p + r);
+      upper = p + r === 0 ? 0 : (2 * p * r) / (p + r);
     return {
       formula:
         "Mean F1 ≤ 2 × " +
@@ -124,6 +161,7 @@ export function calculate(p: Proof) {
         ") with common weights",
       result: "≤ " + Math.ceil(upper * 1e10) / 1e10,
       mismatch: y - tolerance > upper + 1e-12,
+      inconclusive: false,
     };
   }
   if (m === "grim" || m === "frequency") {
@@ -136,6 +174,23 @@ export function calculate(p: Proof) {
       (m === "frequency" && (y < 0 || y > 100))
     )
       throw Error("Use an integer sample size and an exact reported value.");
+    const ceiling = (m === "frequency" ? 100 : 1) * 10 ** places;
+    if (a >= ceiling)
+      return {
+        mismatch: false,
+        inconclusive: true,
+        result: "Inconclusive",
+        formula:
+          "With N = " +
+          a +
+          " at " +
+          places +
+          " decimal place" +
+          (places === 1 ? "" : "s") +
+          ", every rounded value is achievable (granularity test requires N < " +
+          ceiling +
+          ").",
+      };
     const step = (m === "frequency" ? 100 : 1) / a;
     const n = Math.round(y / step),
       possible = Math.abs(n * step - y) <= tolerance + 1e-9;
@@ -143,6 +198,7 @@ export function calculate(p: Proof) {
       high = Math.ceil(y / step);
     return {
       mismatch: !possible,
+      inconclusive: false,
       result: possible
         ? "Possible"
         : [low, high].map((i) => (i * step).toFixed(places)).join(" or "),
@@ -190,26 +246,44 @@ export function calculate(p: Proof) {
   const mismatch =
     op === "="
       ? Math.abs(v - y) > tolerance + eps
-      : op.startsWith("<")
-        ? v > y + eps
-        : v < y - eps;
-  return { mismatch, result: String(Number(v.toPrecision(10))), formula };
+      : op === "<"
+        ? v >= y - eps
+        : op === "<="
+          ? v > y + eps
+          : op === ">"
+            ? v <= y + eps
+            : v < y - eps;
+  return {
+    mismatch,
+    inconclusive: false,
+    result: String(Number(v.toPrecision(10))),
+    formula,
+  };
+}
+export function missingFields(d: Draft) {
+  const missing: string[] = [];
+  const id = typeof d.doi === "string" ? normalizeIdentifier(d.doi) : "";
+  if (
+    id.length < 6 ||
+    id.length > 180 ||
+    (!/^PMID:\d{5,9}$/i.test(id) &&
+      !/^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(id))
+  )
+    missing.push("Paper DOI or PMID");
+  if (typeof d.location !== "string" || d.location.trim().length < 3 || d.location.length > 120)
+    missing.push("Location");
+  if (typeof d.excerpt !== "string" || d.excerpt.trim().length < 8 || d.excerpt.length > 400)
+    missing.push("Source values");
+  if (typeof d.assumption !== "string" || d.assumption.trim().length < 8 || d.assumption.length > 320)
+    missing.push("Assumptions");
+  if (typeof d.agent !== "string" || d.agent.length > 60)
+    missing.push("Agent used");
+  return missing;
 }
 export function validate(d: Draft) {
-  const fields = [d.doi, d.location, d.excerpt, d.assumption, d.agent];
-  if (
-    fields.some(
-      (f, i) =>
-        typeof f !== "string" ||
-        f.trim().length < [6, 3, 8, 8, 0][i] ||
-        f.length > [180, 120, 400, 320, 60][i],
-    ) ||
-    (!/^PMID:\d{5,9}$/i.test(d.doi) &&
-      !/^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(d.doi))
-  )
-    throw Error(
-      "Add a DOI or PMID, precise location, short source excerpt and assumptions.",
-    );
+  const missing = missingFields(d);
+  if (missing.length)
+    throw Error("Check or add: " + missing.join(", ") + ".");
   const run = calculate(d.proof);
   if (!run.mismatch)
     throw Error("These values are consistent at the supplied precision.");

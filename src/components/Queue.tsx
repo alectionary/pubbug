@@ -1,8 +1,7 @@
-import { source, type publicData } from "@/lib/community";
+import { type publicData } from "@/lib/community";
 import { methods } from "@/lib/proof";
 import { Replay } from "./Explorer";
-import { Copy } from "./Submit";
-import { Review } from "./Review";
+
 export function Queue({
   queue,
   reviews,
@@ -23,30 +22,43 @@ export function Queue({
       ) : (
         queue.map(({ draft, number, handle }) => {
           const id = "C-" + number;
+          const findingReviews = reviews?.filter((r) => r.finding === id) || [];
+          const challenges = findingReviews.filter(
+            (r) => r.action === "Challenge",
+          ).length;
           return (
             <article key={number} id={id}>
               <div className="meta">
-                {id} · <a href={"/people/" + handle}>@{handle}</a>
+                <span>Community</span> {id} ·{" "}
+                <a href={"/people/" + handle}>@{handle}</a>
+                {challenges > 0 && <b className="badge-challenge">Challenged</b>}
               </div>
               <h3>
-                {methods[draft.proof.method as keyof typeof methods][0]} ·{" "}
-                <a href={source(draft.doi)}>{draft.doi}</a>
+                <a href={"/pcve/" + id}>
+                  {methods[draft.proof.method as keyof typeof methods][0]} ·{" "}
+                  {draft.meta?.paperTitle || draft.doi}
+                </a>
               </h3>
               <p>
                 {draft.location} · {draft.excerpt}
               </p>
-              <p>{draft.assumption}</p>
-              {draft.agent && <small>Agent declared · {draft.agent}</small>}
+              {draft.meta?.journal && (
+                <small>
+                  {draft.meta.journal}
+                  {draft.meta.year ? " · " + draft.meta.year : ""}
+                </small>
+              )}
               <div className="actions">
                 <Replay proof={draft.proof} />
-                <Copy value={JSON.stringify(draft, null, 2)} />
+                <a href={"/pcve/" + id}>Verify or challenge →</a>
+                <small>
+                  {findingReviews.length === 0
+                    ? "Awaiting first check"
+                    : findingReviews.length +
+                      " published check" +
+                      (findingReviews.length === 1 ? "" : "s")}
+                </small>
               </div>
-              <Review
-                id={id}
-                published={reviews?.filter((r) => r.finding === id)}
-                source={source(draft.doi)}
-                location={draft.location}
-              />
             </article>
           );
         })

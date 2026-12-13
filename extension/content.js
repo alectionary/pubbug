@@ -25,30 +25,46 @@
       keys.push("pmid:" + id);
     }
     if (pmc) {
-      const id = location.pathname.match(/^\/articles\/(PMC\d+)\/?$/i)?.[1];
+      const id = location.pathname.match(/^\/articles\/(PMC\d+)(?:\/|$)/i)?.[1];
       if (!id) return keys;
       keys.push(id.toLowerCase());
     }
-    const metas = [
+    const citationDoi = [
+      ...document.querySelectorAll('head meta[name="citation_doi" i]'),
+    ]
+      .map((m) => doi(m.content))
+      .filter(Boolean);
+    const otherMetas = [
       ...document.querySelectorAll(
-        'head meta[name="citation_doi" i],head meta[name="dc.identifier" i],head meta[name="dc.identifier.doi" i],head meta[name="prism.doi" i]',
+        'head meta[name="dc.identifier" i],head meta[name="dc.identifier.doi" i],head meta[name="prism.doi" i]',
       ),
     ]
       .map((m) => doi(m.content))
       .filter(Boolean);
+    const pageDois = [];
     if (pubmed)
-      metas.push(
+      pageDois.push(
         doi(
           document.querySelector(".full-view .identifiers .doi .id-link")
             ?.textContent,
         ),
       );
     if (location.hostname === "doi.org")
-      metas.push(doi(location.pathname.slice(1)));
+      pageDois.push(doi(location.pathname.slice(1)));
     if (location.hostname === "journals.plos.org")
-      metas.push(doi(new URLSearchParams(location.search).get("id")));
-    const unique = [...new Set(metas.filter(Boolean))];
-    if (unique.length === 1) keys.unshift(unique[0]);
+      pageDois.push(doi(new URLSearchParams(location.search).get("id")));
+    const primary = [...new Set(pageDois.filter(Boolean))];
+    const uniqueCitation = [...new Set(citationDoi)];
+    const uniqueOther = [...new Set(otherMetas)];
+    const picked =
+      primary.length === 1
+        ? primary[0]
+        : uniqueCitation.length === 1
+          ? uniqueCitation[0]
+          : uniqueOther.length === 1
+            ? uniqueOther[0]
+            : null;
+    if (picked) keys.unshift(picked);
     if (location.hostname === "arxiv.org") {
       const id = location.pathname.match(
         /^\/(?:abs|html)\/(\d{4}\.\d{4,5})(?:v\d+)?\/?$/,
@@ -65,7 +81,7 @@
     ];
   }
   function link(r) {
-    return base + (r.id.startsWith("C-") ? "/community#" : "/pcve/") + r.id;
+    return base + "/pcve/" + r.id;
   }
   function element(tag, text) {
     const node = document.createElement(tag);

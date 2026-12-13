@@ -50,6 +50,7 @@
   {
     "id": "PB-001",
     "legacy": "PCVE-2024-0001",
+    "corrected": true,
     "title": "A missing zero in the black plastic reference dose",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",
     "journal": "Chemosphere",

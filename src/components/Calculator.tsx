@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { calculators, allowed, initialProof } from "@/lib/tools";
+import { calculators, allowed, initialProof, testDefaults } from "@/lib/tools";
 import { calculate, methods, type Proof, blank } from "@/lib/proof";
 import { Copy, Submit } from "./Submit";
 export function Calculator({ slug }: { slug: string }) {
@@ -45,11 +45,15 @@ export function Calculator({ slug }: { slug: string }) {
     encodeURIComponent(
       JSON.stringify([p.method, p.inputs, p.operator, p.reported]),
     );
+  const incomplete =
+    p.inputs.some((n) => !Number.isFinite(n)) || !p.reported.trim();
   let result, error;
-  try {
-    result = calculate(p);
-  } catch (e) {
-    error = (e as Error).message;
+  if (!incomplete) {
+    try {
+      result = calculate(p);
+    } catch (e) {
+      error = (e as Error).message;
+    }
   }
   const label =
     tool.method === "F"
@@ -58,7 +62,9 @@ export function Calculator({ slug }: { slug: string }) {
         ? "Reported percentage"
         : p.method === "grim"
           ? "Reported mean"
-          : "Reported F1";
+          : p.method === "accuracyRange"
+            ? "Reported accuracy"
+            : "Reported F1";
   return (
     <section className="calculator">
       {notice && <p role="alert">{notice}</p>}
@@ -70,14 +76,17 @@ export function Calculator({ slug }: { slug: string }) {
               value={p.method}
               onChange={(e) => {
                 const method = e.target.value;
-                change({
-                  method,
-                  inputs: methods[method as keyof typeof methods]
-                    .slice(1)
-                    .map(() => NaN),
-                  reported: "",
-                  operator: "=",
-                });
+                const preset = testDefaults[method];
+                change(
+                  preset || {
+                    method,
+                    inputs: methods[method as keyof typeof methods]
+                      .slice(1)
+                      .map(() => NaN),
+                    reported: "",
+                    operator: "=",
+                  },
+                );
               }}
             >
               {tests.map((m) => (
@@ -130,19 +139,25 @@ export function Calculator({ slug }: { slug: string }) {
       </div>
       <small>Keep trailing zeros. They set the rounding precision.</small>
       <div role="status" className="output">
-        {result ? (
+        {incomplete ? (
+          "Enter all inputs and the reported value to run the check."
+        ) : result ? (
           <>
             <b>
-              {result.mismatch
-                ? "Discrepancy under these assumptions"
-                : "Compatible with this check"}
+              {result.inconclusive
+                ? "Inconclusive at this sample size and precision"
+                : result.mismatch
+                  ? "Discrepancy under these assumptions"
+                  : "Compatible with this check"}
             </b>
             <code>{result.formula}</code>
-            {p.method === "frequency" || p.method === "grim"
-              ? result.mismatch
-                ? "Nearest values"
-                : "Result"
-              : "Calculated"}{" "}
+            {result.inconclusive
+              ? "Result"
+              : p.method === "frequency" || p.method === "grim"
+                ? result.mismatch
+                  ? "Nearest values"
+                  : "Result"
+                : "Calculated"}{" "}
             · <strong>{result.result}</strong>
           </>
         ) : (

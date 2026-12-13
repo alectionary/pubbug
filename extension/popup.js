@@ -20,10 +20,7 @@ async function show() {
   el("results").append(detail);
   for (const row of rows) {
     const a = document.createElement("a");
-    a.href =
-      "https://pubbug.org/" +
-      (row.id.startsWith("C-") ? "community#" : "pcve/") +
-      row.id;
+    a.href = "https://pubbug.org/pcve/" + row.id;
     a.textContent =
       (row.corrected
         ? "Corrected · "

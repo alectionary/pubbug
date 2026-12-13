@@ -81,7 +81,7 @@ export function publicData(entries: Entry[]) {
   return { queue, reviews, people };
 }
 export function link(id: string) {
-  return id.startsWith("C-") ? "/community#" + id : "/pcve/" + id;
+  return "/pcve/" + id;
 }
 export function source(doi: string) {
   return /^PMID:/i.test(doi)

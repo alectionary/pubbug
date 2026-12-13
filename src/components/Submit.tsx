@@ -1,7 +1,20 @@
 "use client";
 import { Account } from "./Account";
-import { useState } from "react";
-import { blank, methods, calculate, validate, type Draft } from "@/lib/proof";
+import { useEffect, useState } from "react";
+import {
+  blank,
+  methods,
+  calculate,
+  validate,
+  missingFields,
+  normalizeIdentifier,
+  type Draft,
+} from "@/lib/proof";
+
+const EQUALITY_ONLY = new Set(["grim", "frequency", "f1Bound", "accuracyRange"]);
+const STORAGE_KEY = "pubbug_draft";
+const RESUBMIT_KEY = "pubbug_resubmit_draft";
+
 export function Copy({
   value,
   label = "Copy JSON",
@@ -28,30 +41,87 @@ export function Copy({
     </button>
   );
 }
-export function Submit({ initial = blank }: { initial?: Draft }) {
+
+export function Submit({
+  initial = blank,
+  persist = false,
+}: {
+  initial?: Draft;
+  persist?: boolean;
+}) {
   const [d, set] = useState(initial),
     [raw, edit] = useState(""),
-    [error, warn] = useState("");
+    [error, warn] = useState(""),
+    [restored, markRestored] = useState(false);
+
+  useEffect(() => {
+    try {
+      const resubmit = sessionStorage.getItem(RESUBMIT_KEY);
+      if (resubmit) {
+        sessionStorage.removeItem(RESUBMIT_KEY);
+        const parsed = JSON.parse(resubmit) as Draft;
+        if (parsed?.proof) {
+          set(parsed);
+          markRestored(true);
+          return;
+        }
+      }
+      if (persist && initial === blank) {
+        const saved = sessionStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as Draft;
+          if (parsed?.proof) {
+            set(parsed);
+            markRestored(true);
+          }
+        }
+      }
+    } catch {}
+  }, [persist, initial]);
+
+  useEffect(() => {
+    if (!persist) return;
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+    } catch {}
+  }, [d, persist]);
+
   const p = d.proof;
   const change = (patch: Partial<typeof p>) =>
     set({ ...d, proof: { ...p, ...patch } });
-  let message = "",
-    ready = false;
+  const normalizedDraft: Draft = {
+    ...d,
+    doi: normalizeIdentifier(d.doi),
+  };
+  let calcMessage = "";
+  let calcError = "";
+  let calcMismatch = false;
   try {
     const r = calculate(p);
-    message =
+    calcMismatch = r.mismatch;
+    calcMessage =
       r.formula +
       " → " +
       r.result +
-      (r.mismatch ? " · Discrepancy" : " · Consistent");
-    ready = validate(d).mismatch;
+      (r.inconclusive
+        ? " · Inconclusive"
+        : r.mismatch
+          ? " · Discrepancy"
+          : " · Consistent");
   } catch (e) {
-    message += " " + (e as Error).message;
+    calcError = (e as Error).message;
   }
+  const missing = missingFields(normalizedDraft);
+  const ready = calcMismatch && missing.length === 0;
+
   function load() {
     try {
       const obj = JSON.parse(raw);
-      validate(obj);
+      const clean = {
+        ...obj,
+        doi: typeof obj.doi === "string" ? normalizeIdentifier(obj.doi) : "",
+      };
+      validate(clean);
       const {
         doi,
         location,
@@ -59,7 +129,7 @@ export function Submit({ initial = blank }: { initial?: Draft }) {
         assumption,
         agent,
         proof: { method, reported, operator, inputs },
-      } = obj;
+      } = clean;
       set({
         doi,
         location,
@@ -76,6 +146,24 @@ export function Submit({ initial = blank }: { initial?: Draft }) {
   return (
     <section className="panel">
       <h2>Build a reproducible report</h2>
+      {restored && (
+        <p className="notice">
+          Restored your saved draft.{" "}
+          <button
+            type="button"
+            className="run"
+            onClick={() => {
+              set(blank);
+              markRestored(false);
+              try {
+                sessionStorage.removeItem(STORAGE_KEY);
+              } catch {}
+            }}
+          >
+            Clear draft
+          </button>
+        </p>
+      )}
       <details>
         <summary>Import an agent’s JSON</summary>
         <textarea
@@ -126,17 +214,19 @@ export function Submit({ initial = blank }: { initial?: Draft }) {
             />
           </label>
         ))}
-        <label>
-          Relation
-          <select
-            value={p.operator}
-            onChange={(e) => change({ operator: e.target.value })}
-          >
-            {["=", "<", ">", "<=", ">="].map((o) => (
-              <option key={o}>{o}</option>
-            ))}
-          </select>
-        </label>
+        {!EQUALITY_ONLY.has(p.method) && (
+          <label>
+            Relation
+            <select
+              value={p.operator}
+              onChange={(e) => change({ operator: e.target.value })}
+            >
+              {["=", "<", ">", "<=", ">="].map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           Reported value
           <input
@@ -149,16 +239,16 @@ export function Submit({ initial = blank }: { initial?: Draft }) {
         Keep printed trailing zeros. For GRIM use one integer observation per
         participant. For percentages use 0–100.{" "}
         {p.method === "accuracyRange" &&
-          "Use the same scale for all rates and a single binary confusion matrix."}
+          "Use the same scale for all rates (0–1 or 0–100) and a single binary confusion matrix."}
         {p.method === "f1Bound" &&
           "Use fractions for all three metrics and the same weights across observations."}
       </small>
       <div className="output" role="status">
-        {message}
+        {calcMessage || calcError}
       </div>
       {(
         [
-          ["doi", "Paper DOI or PMID", "10.… or PMID:12345678"],
+          ["doi", "Paper DOI or PMID", "10.…, https://doi.org/…, or PMID:12345678"],
           ["location", "Location", "Table, row and page"],
           [
             "excerpt",
@@ -203,18 +293,35 @@ export function Submit({ initial = blank }: { initial?: Draft }) {
               }
               value={d[k]}
               placeholder={hint}
+              onBlur={
+                k === "doi"
+                  ? () => set({ ...d, doi: normalizeIdentifier(d.doi) })
+                  : undefined
+              }
               onChange={(e) => set({ ...d, [k]: e.target.value })}
             />
           )}
         </label>
       ))}
       {ready ? (
-        <Account body={{ draft: d }} />
+        <Account
+          body={{ draft: normalizedDraft }}
+          submitted={() => {
+            try {
+              sessionStorage.removeItem(STORAGE_KEY);
+            } catch {}
+          }}
+        />
       ) : (
-        <button disabled>Complete report to submit</button>
+        <>
+          {missing.length > 0 && calcMismatch && (
+            <small>Still needed: {missing.join(", ")}.</small>
+          )}
+          <button disabled>Complete report to submit</button>
+        </>
       )}
       <div className="actions">
-        <Copy value={JSON.stringify(d, null, 2)} />
+        <Copy value={JSON.stringify(normalizedDraft, null, 2)} />
       </div>
     </section>
   );

@@ -123,6 +123,7 @@ async function run({
   answers,
   consent,
   independent,
+  offset = 0,
 }) {
   if (op === "public")
     return {
@@ -195,10 +196,15 @@ async function run({
       };
     }
     const available = eligible(as, ip);
+    const start =
+      Number.isInteger(offset) && offset > 0 && offset < available.length
+        ? offset
+        : 0;
     return {
       available: available.length,
+      offset: start,
       work: available
-        .slice(0, 12)
+        .slice(start, start + 12)
         .map(({ handle, created, status, ...work }) =>
           work.finding?.startsWith("C-")
             ? {
@@ -211,6 +217,27 @@ async function run({
             : work,
         ),
     };
+  }
+  if (op === "withdraw") {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const target = sql(
+        "SELECT number FROM entries WHERE number=? AND handle=? AND status='pending'",
+      ).get(number, as);
+      if (!target)
+        fail("Only your own pending submissions can be withdrawn.", 404);
+      sql("DELETE FROM votes WHERE entry=?").run(number);
+      sql("DELETE FROM submitted WHERE entry=?").run(number);
+      sql("DELETE FROM entries WHERE number=? AND handle=? AND status='pending'").run(
+        number,
+        as,
+      );
+      db.exec("COMMIT");
+      return { withdrawn: number };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
   }
   if (op === "qualify") {
     limit("quiz:" + as, 4);

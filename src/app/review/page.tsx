@@ -1,15 +1,15 @@
 import { Desk } from "@/components/Desk";
 export const metadata = {
-  title: "Review submissions",
+  title: "Moderate submissions",
   robots: { index: false },
 };
 export default function Page() {
   return (
     <div className="narrow">
       <div className="meta">
-        <a href="/community">Community</a> / Review submissions
+        <a href="/community">Community</a> / Moderation queue
       </div>
-      <h1>Check a submission</h1>
+      <h1>Moderate a submission</h1>
       <p>
         Read the original, repeat the calculation and look for another
         explanation. Skip anything outside your expertise or where you have a

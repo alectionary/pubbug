@@ -64,7 +64,30 @@ export const calculators = [
     limits:
       "F1 is the harmonic mean of precision and recall. Its concavity gives this upper bound only for matching classes, runs and weights. Scores below the bound may still be wrong.",
   },
+  {
+    slug: "accuracy-checker",
+    label: "Accuracy",
+    title: "Binary accuracy range calculator",
+    summary:
+      "For a single binary confusion matrix, overall accuracy must lie between sensitivity and specificity. Use the same scale (either 0–1 or 0–100) for all three metrics.",
+    method: "accuracyRange",
+    inputs: [97.89, 98, 2],
+    reported: "99.70",
+    operator: "=",
+    caseId: "PB-010",
+    example:
+      "With sensitivity 97.89% and specificity 98.00%, accuracy on the same dataset and threshold must fall between 97.885% and 98.005%. A reported 99.70% exceeds the bound.",
+    limits:
+      "Accuracy lies between sensitivity and specificity only on one dataset at a single decision threshold. Separate resamples, multi-class macro averages or different thresholds can break the bound.",
+  },
 ];
+export const testDefaults: Record<string, Proof> = {
+  t: { method: "t", inputs: [1.2, 28], operator: "=", reported: "0.004" },
+  F: { method: "F", inputs: [11.36, 1, 58], operator: "<", reported: "0.001" },
+  chi2: { method: "chi2", inputs: [3.84, 1], operator: "=", reported: "0.05" },
+  r: { method: "r", inputs: [0.5, 10], operator: "=", reported: "0.098" },
+  z: { method: "z", inputs: [1.96], operator: "=", reported: "0.05" },
+};
 export function initialProof(tool: (typeof calculators)[number]): Proof {
   const { method, inputs, reported, operator } = tool;
   return { method, inputs, reported, operator };
