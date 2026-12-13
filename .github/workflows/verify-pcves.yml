@@ -1,0 +1,21 @@
+name: Verify PaperCVE Registry
+
+on:
+  pull_request:
+    paths:
+      - "data/pcves/**"
+      - "scripts/verify-registry.mjs"
+  push:
+    branches:
+      - main
+
+jobs:
+  verify-proofs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Execute all PaperCVE deterministic proofs
+        run: node scripts/verify-registry.mjs

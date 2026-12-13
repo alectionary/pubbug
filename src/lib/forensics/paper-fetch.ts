@@ -1,0 +1,314 @@
+export interface RetractedReference {
+  openAlexId: string;
+  doi?: string;
+  title: string;
+  year?: number;
+}
+
+export interface ResolvedPaper {
+  source: "doi" | "arxiv" | "pmid" | "raw";
+  identifier: string;
+  title: string;
+  authors: string[];
+  journal: string;
+  publishedYear: number;
+  doi: string;
+  arxivId?: string;
+  abstract: string;
+  fullTextExcerpt: string;
+  fullTextSource: string;
+  citedByCount: number;
+  isRetracted: boolean;
+  retractedReferences: RetractedReference[];
+  totalReferencesChecked: number;
+}
+
+function stripTags(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function reconstructAbstract(invertedIndex: Record<string, number[]> | null | undefined): string {
+  if (!invertedIndex) return "";
+  const pairs: Array<[number, string]> = [];
+  for (const [word, positions] of Object.entries(invertedIndex)) {
+    for (const pos of positions) {
+      pairs.push([pos, word]);
+    }
+  }
+  pairs.sort((a, b) => a[0] - b[0]);
+  return pairs.map((p) => p[1]).join(" ");
+}
+
+function parseIdentifier(input: string): { source: "doi" | "arxiv" | "pmid" | "raw"; value: string } {
+  const trimmed = input.trim();
+  const doiMatch = trimmed.match(/10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+/);
+  if (doiMatch) {
+    return { source: "doi", value: doiMatch[0].replace(/[.,;)\]]+$/, "") };
+  }
+  const arxivUrlMatch = trimmed.match(/arxiv\.org\/(?:abs|pdf|html)\/(\d{4}\.\d{4,5}(?:v\d+)?)/i);
+  if (arxivUrlMatch) {
+    return { source: "arxiv", value: arxivUrlMatch[1] };
+  }
+  const arxivIdMatch = trimmed.match(/^(?:arxiv:)?(\d{4}\.\d{4,5}(?:v\d+)?)$/i);
+  if (arxivIdMatch) {
+    return { source: "arxiv", value: arxivIdMatch[1] };
+  }
+  const pmidMatch = trimmed.match(/(?:pmid[:\s]*|pubmed\.ncbi\.nlm\.nih\.gov\/)(\d{5,9})/i);
+  if (pmidMatch) {
+    return { source: "pmid", value: pmidMatch[1] };
+  }
+  return { source: "raw", value: trimmed };
+}
+
+async function fetchJsonWithTimeout(url: string, timeoutMs = 8000): Promise<Record<string, unknown> | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent": "PaperCVE/0.1 (https://github.com/dnncha/papercve; mailto:audit@papercve.org)",
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchTextWithTimeout(url: string, timeoutMs = 8000): Promise<string | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent": "PaperCVE/0.1 (https://github.com/dnncha/papercve)",
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    return await res.text();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function checkRetractedReferences(referencedWorks: string[]): Promise<{
+  retracted: RetractedReference[];
+  checked: number;
+}> {
+  const sample = referencedWorks
+    .slice(0, 40)
+    .map((id) => id.replace("https://openalex.org/", ""))
+    .filter(Boolean);
+  if (sample.length === 0) {
+    return { retracted: [], checked: 0 };
+  }
+  const filter = `openalex:${sample.join("|")},is_retracted:true`;
+  const data = await fetchJsonWithTimeout(
+    `https://api.openalex.org/works?filter=${encodeURIComponent(filter)}&select=id,doi,title,publication_year&per-page=40`
+  );
+  const results = Array.isArray(data?.results) ? (data.results as Array<Record<string, unknown>>) : [];
+  const retracted: RetractedReference[] = results.map((w) => ({
+    openAlexId: String(w.id ?? ""),
+    doi: typeof w.doi === "string" ? w.doi.replace("https://doi.org/", "") : undefined,
+    title: String(w.title ?? "Untitled retracted work"),
+    year: typeof w.publication_year === "number" ? w.publication_year : undefined,
+  }));
+  return { retracted, checked: sample.length };
+}
+
+async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
+  const atomXml = await fetchTextWithTimeout(
+    `https://export.arxiv.org/api/query?id_list=${encodeURIComponent(arxivId)}`
+  );
+  const entryMatch = atomXml?.match(/<entry>([\s\S]*?)<\/entry>/i);
+  const entry = entryMatch ? entryMatch[1] : "";
+  const title = stripTags(entry.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ?? `arXiv:${arxivId}`);
+  const abstract = stripTags(entry.match(/<summary>([\s\S]*?)<\/summary>/i)?.[1] ?? "");
+  const published = entry.match(/<published>(\d{4})/i)?.[1];
+  const authors = [...entry.matchAll(/<name>([\s\S]*?)<\/name>/gi)].map((m) => stripTags(m[1]));
+
+  let fullTextExcerpt = abstract;
+  let fullTextSource = "arXiv Atom Abstract";
+  const htmlDoc = await fetchTextWithTimeout(`https://arxiv.org/html/${encodeURIComponent(arxivId)}`, 7000);
+  if (htmlDoc && htmlDoc.length > 2000 && !htmlDoc.includes("No HTML for")) {
+    const cleaned = stripTags(htmlDoc);
+    if (cleaned.length > abstract.length) {
+      fullTextExcerpt = cleaned.slice(0, 32000);
+      fullTextSource = "arXiv HTML Full Text";
+    }
+  }
+
+  const doi = `10.48550/arXiv.${arxivId.replace(/v\d+$/i, "")}`;
+  const oa = await fetchJsonWithTimeout(
+    `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(doi)}`
+  );
+  const refs = Array.isArray(oa?.referenced_works) ? (oa.referenced_works as string[]) : [];
+  const { retracted, checked } = await checkRetractedReferences(refs);
+
+  return {
+    source: "arxiv",
+    identifier: arxivId,
+    title,
+    authors: authors.length > 0 ? authors : ["Unknown authors"],
+    journal: "arXiv Preprint",
+    publishedYear: published ? parseInt(published, 10) : new Date().getFullYear(),
+    doi,
+    arxivId,
+    abstract,
+    fullTextExcerpt,
+    fullTextSource,
+    citedByCount: typeof oa?.cited_by_count === "number" ? oa.cited_by_count : 0,
+    isRetracted: Boolean(oa?.is_retracted),
+    retractedReferences: retracted,
+    totalReferencesChecked: checked,
+  };
+}
+
+async function resolveDoiOrPmid(
+  source: "doi" | "pmid",
+  value: string
+): Promise<ResolvedPaper> {
+  const oaUrl =
+    source === "doi"
+      ? `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(value)}`
+      : `https://api.openalex.org/works/pmid:${encodeURIComponent(value)}`;
+  const oa = await fetchJsonWithTimeout(oaUrl);
+
+  let doi = source === "doi" ? value : "";
+  if (!doi && typeof oa?.doi === "string") {
+    doi = oa.doi.replace("https://doi.org/", "");
+  }
+
+  const cr = doi
+    ? await fetchJsonWithTimeout(`https://api.crossref.org/works/${encodeURIComponent(doi)}`)
+    : null;
+  const crMsg = (cr?.message as Record<string, unknown> | undefined) ?? undefined;
+
+  const crTitle = Array.isArray(crMsg?.title) ? String(crMsg.title[0] ?? "") : "";
+  const title =
+    (typeof oa?.title === "string" && oa.title) ||
+    crTitle ||
+    `${source.toUpperCase()}: ${value}`;
+
+  const oaAuthors = Array.isArray(oa?.authorships)
+    ? (oa.authorships as Array<{ author?: { display_name?: string } }>)
+        .map((a) => a.author?.display_name ?? "")
+        .filter(Boolean)
+    : [];
+  const crAuthors = Array.isArray(crMsg?.author)
+    ? (crMsg.author as Array<{ given?: string; family?: string }>)
+        .map((a) => [a.given, a.family].filter(Boolean).join(" ").trim())
+        .filter(Boolean)
+    : [];
+  const authors = oaAuthors.length > 0 ? oaAuthors : crAuthors.length > 0 ? crAuthors : ["Unknown authors"];
+
+  const primaryLoc = oa?.primary_location as
+    | { source?: { display_name?: string } }
+    | undefined;
+  const crJournal = Array.isArray(crMsg?.["container-title"])
+    ? String(crMsg["container-title"][0] ?? "")
+    : "";
+  const journal = primaryLoc?.source?.display_name || crJournal || "Published Literature";
+
+  const publishedYear =
+    (typeof oa?.publication_year === "number" && oa.publication_year) ||
+    new Date().getFullYear();
+
+  const oaAbstract = reconstructAbstract(
+    oa?.abstract_inverted_index as Record<string, number[]> | undefined
+  );
+  const crAbstract = typeof crMsg?.abstract === "string" ? stripTags(crMsg.abstract) : "";
+  const abstract = oaAbstract || crAbstract || "";
+
+  let fullTextExcerpt = abstract;
+  let fullTextSource = abstract ? "OpenAlex / Crossref Abstract" : "Metadata Only";
+
+  const ids = oa?.ids as { pmcid?: string } | undefined;
+  const pmcid = ids?.pmcid?.replace("https://www.ncbi.nlm.nih.gov/pmc/articles/", "").replace(/\//g, "");
+  if (pmcid) {
+    const epmcXml = await fetchTextWithTimeout(
+      `https://www.ebi.ac.uk/europepmc/webservices/rest/${encodeURIComponent(pmcid)}/fullTextXML`,
+      7000
+    );
+    if (epmcXml && epmcXml.length > 2000) {
+      fullTextExcerpt = stripTags(epmcXml).slice(0, 32000);
+      fullTextSource = `Europe PMC Open Access Full Text (${pmcid})`;
+    }
+  }
+
+  const refs = Array.isArray(oa?.referenced_works) ? (oa.referenced_works as string[]) : [];
+  const { retracted, checked } = await checkRetractedReferences(refs);
+
+  return {
+    source,
+    identifier: value,
+    title,
+    authors,
+    journal,
+    publishedYear,
+    doi: doi || value,
+    abstract,
+    fullTextExcerpt,
+    fullTextSource,
+    citedByCount: typeof oa?.cited_by_count === "number" ? oa.cited_by_count : 0,
+    isRetracted: Boolean(oa?.is_retracted),
+    retractedReferences: retracted,
+    totalReferencesChecked: checked,
+  };
+}
+
+export async function resolvePaperInput(input: string, extraText?: string): Promise<ResolvedPaper> {
+  const parsed = parseIdentifier(input);
+  let resolved: ResolvedPaper;
+  if (parsed.source === "arxiv") {
+    resolved = await resolveArxiv(parsed.value);
+  } else if (parsed.source === "doi" || parsed.source === "pmid") {
+    resolved = await resolveDoiOrPmid(parsed.source, parsed.value);
+  } else {
+    resolved = {
+      source: "raw",
+      identifier: "raw-manuscript-excerpt",
+      title: "Pasted Manuscript / Results Excerpt",
+      authors: ["Submitted Excerpt"],
+      journal: "Direct Text Audit",
+      publishedYear: new Date().getFullYear(),
+      doi: "unassigned-excerpt",
+      abstract: parsed.value.slice(0, 600),
+      fullTextExcerpt: parsed.value.slice(0, 40000),
+      fullTextSource: "User-Supplied Text",
+      citedByCount: 0,
+      isRetracted: false,
+      retractedReferences: [],
+      totalReferencesChecked: 0,
+    };
+  }
+
+  if (extraText && extraText.trim().length > 0) {
+    resolved = {
+      ...resolved,
+      fullTextExcerpt: `${resolved.fullTextExcerpt}\n\n${extraText.trim()}`.slice(0, 45000),
+      fullTextSource: `${resolved.fullTextSource} + User Excerpt`,
+    };
+  }
+
+  return resolved;
+}

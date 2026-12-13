@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+:root {
+  --paper-bg: #f8f7f4;
+  --paper-card: #ffffff;
+  --paper-muted: #f1efe9;
+  --ink: #111110;
+  --ink-muted: #57534e;
+  --border: #e4e2dc;
+  --crimson: #d92d20;
+  --emerald: #067647;
+  --amber: #b54708;
+}
+
+@layer base {
+  body {
+    background-color: var(--paper-bg);
+    color: var(--ink);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-serif-display {
+  font-family: var(--font-newsreader), Georgia, Cambria, "Times New Roman", serif;
+}
+
+.font-mono-code {
+  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}

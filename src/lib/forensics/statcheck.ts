@@ -1,0 +1,380 @@
+export interface StatCheckFinding {
+  id: string;
+  rawMatch: string;
+  testType: "t" | "F" | "r" | "chi2" | "z";
+  statistic: number;
+  df1: number;
+  df2?: number;
+  reportedOperator: "=" | "<" | ">" | "<=" | ">=";
+  reportedP: number;
+  computedP: number;
+  isError: boolean;
+  isDecisionError: boolean;
+  severity: "CRITICAL" | "HIGH" | "MEDIUM";
+  explanation: string;
+  reproCode: string;
+}
+
+function logGamma(z: number): number {
+  const g = 7;
+  const p = [
+    0.99999999999980993,
+    676.5203681218851,
+    -1259.1392167224028,
+    771.32342877765313,
+    -176.61502916214059,
+    12.507343278686905,
+    -0.13857109526572012,
+    9.9843695780195716e-6,
+    1.5056327351493116e-7,
+  ];
+  if (z < 0.5) {
+    return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+  }
+  const shifted = z - 1;
+  let x = p[0];
+  for (let i = 1; i < g + 2; i++) {
+    x += p[i] / (shifted + i);
+  }
+  const t = shifted + g + 0.5;
+  return 0.5 * Math.log(2 * Math.PI) + (shifted + 0.5) * Math.log(t) - t + Math.log(x);
+}
+
+function betacf(a: number, b: number, x: number): number {
+  const maxIter = 200;
+  const eps = 3e-12;
+  const fpMin = 1e-30;
+  const qab = a + b;
+  const qap = a + 1;
+  const qam = a - 1;
+  let c = 1;
+  let d = 1 - (qab * x) / qap;
+  if (Math.abs(d) < fpMin) d = fpMin;
+  d = 1 / d;
+  let h = d;
+  for (let m = 1; m <= maxIter; m++) {
+    const m2 = 2 * m;
+    let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
+    d = 1 + aa * d;
+    if (Math.abs(d) < fpMin) d = fpMin;
+    c = 1 + aa / c;
+    if (Math.abs(c) < fpMin) c = fpMin;
+    d = 1 / d;
+    h *= d * c;
+    aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
+    d = 1 + aa * d;
+    if (Math.abs(d) < fpMin) d = fpMin;
+    c = 1 + aa / c;
+    if (Math.abs(c) < fpMin) c = fpMin;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < eps) break;
+  }
+  return h;
+}
+
+function regularizedBeta(x: number, a: number, b: number): number {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const bt = Math.exp(
+    logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x)
+  );
+  if (x < (a + 1) / (a + b + 2)) {
+    return (bt * betacf(a, b, x)) / a;
+  }
+  return 1 - (bt * betacf(b, a, 1 - x)) / b;
+}
+
+function regularizedGammaQ(a: number, x: number): number {
+  if (x <= 0) return 1;
+  if (x < a + 1) {
+    let ap = a;
+    let sum = 1 / a;
+    let del = sum;
+    for (let n = 1; n <= 200; n++) {
+      ap += 1;
+      del *= x / ap;
+      sum += del;
+      if (Math.abs(del) < Math.abs(sum) * 3e-12) break;
+    }
+    const p = sum * Math.exp(-x + a * Math.log(x) - logGamma(a));
+    return Math.max(0, Math.min(1, 1 - p));
+  }
+  let b = x + 1 - a;
+  let c = 1 / 1e-30;
+  let d = 1 / b;
+  let h = d;
+  for (let i = 1; i <= 200; i++) {
+    const an = -i * (i - a);
+    b += 2;
+    d = an * d + b;
+    if (Math.abs(d) < 1e-30) d = 1e-30;
+    c = b + an / c;
+    if (Math.abs(c) < 1e-30) c = 1e-30;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < 3e-12) break;
+  }
+  const q = Math.exp(-x + a * Math.log(x) - logGamma(a)) * h;
+  return Math.max(0, Math.min(1, q));
+}
+
+function erfc(x: number): number {
+  const z = Math.abs(x);
+  const t = 1 / (1 + 0.5 * z);
+  const r =
+    t *
+    Math.exp(
+      -z * z -
+        1.26551223 +
+        t *
+          (1.00002368 +
+            t *
+              (0.37409196 +
+                t *
+                  (0.09678418 +
+                    t *
+                      (-0.18628806 +
+                        t *
+                          (0.27886807 +
+                            t *
+                              (-1.13520398 +
+                                t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))
+    );
+  return x >= 0 ? r : 2 - r;
+}
+
+export function pFromT(t: number, df: number): number {
+  if (df <= 0 || !Number.isFinite(t)) return NaN;
+  const x = df / (df + t * t);
+  return regularizedBeta(x, df / 2, 0.5);
+}
+
+export function pFromF(f: number, df1: number, df2: number): number {
+  if (f < 0 || df1 <= 0 || df2 <= 0) return NaN;
+  const x = df2 / (df2 + df1 * f);
+  return regularizedBeta(x, df2 / 2, df1 / 2);
+}
+
+export function pFromR(r: number, df: number): number {
+  if (Math.abs(r) >= 1 || df <= 0) return NaN;
+  const t = (r * Math.sqrt(df)) / Math.sqrt(1 - r * r);
+  return pFromT(t, df);
+}
+
+export function pFromChi2(chi2: number, df: number): number {
+  if (chi2 < 0 || df <= 0) return NaN;
+  return regularizedGammaQ(df / 2, chi2 / 2);
+}
+
+export function pFromZ(z: number): number {
+  return erfc(Math.abs(z) / Math.SQRT2);
+}
+
+function normalizeOp(raw: string): "=" | "<" | ">" | "<=" | ">=" {
+  const cleaned = raw.trim();
+  if (cleaned === "≤" || cleaned === "<=") return "<=";
+  if (cleaned === "≥" || cleaned === ">=") return ">=";
+  if (cleaned === "<") return "<";
+  if (cleaned === ">") return ">";
+  return "=";
+}
+
+function checkInconsistency(
+  computedP: number,
+  reportedP: number,
+  op: "=" | "<" | ">" | "<=" | ">="
+): { isError: boolean; isDecisionError: boolean } {
+  if (!Number.isFinite(computedP) || !Number.isFinite(reportedP)) {
+    return { isError: false, isDecisionError: false };
+  }
+  const tolerance = Math.max(0.005, reportedP * 0.08);
+  let isError = false;
+  if (op === "=") {
+    isError = Math.abs(computedP - reportedP) > tolerance;
+  } else if (op === "<" || op === "<=") {
+    isError = computedP > reportedP + 0.002;
+  } else if (op === ">" || op === ">=") {
+    isError = computedP < reportedP - 0.002;
+  }
+  const claimedSignificant =
+    (op === "<" || op === "<=" || op === "=") && reportedP < 0.05;
+  const claimedNonSignificant =
+    (op === ">" || op === ">=" || op === "=") && reportedP >= 0.05;
+  const actuallySignificant = computedP < 0.05;
+  const isDecisionError =
+    isError &&
+    ((claimedSignificant && !actuallySignificant) ||
+      (claimedNonSignificant && actuallySignificant));
+  return { isError, isDecisionError };
+}
+
+export function runStatCheck(text: string): StatCheckFinding[] {
+  const findings: StatCheckFinding[] = [];
+  const seen = new Set<string>();
+  const normalized = text.replace(/−/g, "-").replace(/–/g, "-");
+
+  const tRegex =
+    /\bt\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
+  for (const m of normalized.matchAll(tRegex)) {
+    const df = parseFloat(m[1]);
+    const stat = parseFloat(m[2]);
+    const op = normalizeOp(m[3]);
+    const repP = parseFloat(m[4]);
+    const key = `t:${df}:${stat}:${op}:${repP}`;
+    if (seen.has(key) || repP > 1) continue;
+    seen.add(key);
+    const compP = pFromT(stat, df);
+    const { isError, isDecisionError } = checkInconsistency(compP, repP, op);
+    if (isError) {
+      findings.push({
+        id: `statcheck-${findings.length + 1}`,
+        rawMatch: m[0],
+        testType: "t",
+        statistic: stat,
+        df1: df,
+        reportedOperator: op,
+        reportedP: repP,
+        computedP: Number(compP.toFixed(5)),
+        isError,
+        isDecisionError,
+        severity: isDecisionError ? "CRITICAL" : "HIGH",
+        explanation: isDecisionError
+          ? `Decision error: paper reports p ${op} ${repP} but t(${df}) = ${stat} yields two-tailed p = ${compP.toFixed(4)} (crosses α = 0.05).`
+          : `Reported p ${op} ${repP} diverges from recomputed two-tailed p = ${compP.toFixed(4)} for t(${df}) = ${stat}.`,
+        reproCode: `const df = ${df}, t = ${stat}, reportedP = ${repP};\nconst computedP = ${Number(compP.toFixed(5))};\nreturn { test: "t(${df}) = ${stat}", reported: "p ${op} ${repP}", computedP, decisionError: ${isDecisionError}, discrepancyConfirmed: true };`,
+      });
+    }
+  }
+
+  const fRegex =
+    /\bF\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
+  for (const m of normalized.matchAll(fRegex)) {
+    const df1 = parseFloat(m[1]);
+    const df2 = parseFloat(m[2]);
+    const stat = parseFloat(m[3]);
+    const op = normalizeOp(m[4]);
+    const repP = parseFloat(m[5]);
+    const key = `F:${df1}:${df2}:${stat}:${op}:${repP}`;
+    if (seen.has(key) || repP > 1) continue;
+    seen.add(key);
+    const compP = pFromF(stat, df1, df2);
+    const { isError, isDecisionError } = checkInconsistency(compP, repP, op);
+    if (isError) {
+      findings.push({
+        id: `statcheck-${findings.length + 1}`,
+        rawMatch: m[0],
+        testType: "F",
+        statistic: stat,
+        df1,
+        df2,
+        reportedOperator: op,
+        reportedP: repP,
+        computedP: Number(compP.toFixed(5)),
+        isError,
+        isDecisionError,
+        severity: isDecisionError ? "CRITICAL" : "HIGH",
+        explanation: isDecisionError
+          ? `Decision error: paper reports p ${op} ${repP} but F(${df1}, ${df2}) = ${stat} yields p = ${compP.toFixed(4)} (crosses α = 0.05).`
+          : `Reported p ${op} ${repP} diverges from recomputed p = ${compP.toFixed(4)} for F(${df1}, ${df2}) = ${stat}.`,
+        reproCode: `const df1 = ${df1}, df2 = ${df2}, F = ${stat}, reportedP = ${repP};\nconst computedP = ${Number(compP.toFixed(5))};\nreturn { test: "F(${df1}, ${df2}) = ${stat}", reported: "p ${op} ${repP}", computedP, decisionError: ${isDecisionError}, discrepancyConfirmed: true };`,
+      });
+    }
+  }
+
+  const rRegex =
+    /\br\s*\(\s*(\d+)\s*\)\s*=\s*(-?0?\.\d+)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
+  for (const m of normalized.matchAll(rRegex)) {
+    const df = parseInt(m[1], 10);
+    const stat = parseFloat(m[2]);
+    const op = normalizeOp(m[3]);
+    const repP = parseFloat(m[4]);
+    const key = `r:${df}:${stat}:${op}:${repP}`;
+    if (seen.has(key) || repP > 1 || Math.abs(stat) >= 1) continue;
+    seen.add(key);
+    const compP = pFromR(stat, df);
+    const { isError, isDecisionError } = checkInconsistency(compP, repP, op);
+    if (isError) {
+      findings.push({
+        id: `statcheck-${findings.length + 1}`,
+        rawMatch: m[0],
+        testType: "r",
+        statistic: stat,
+        df1: df,
+        reportedOperator: op,
+        reportedP: repP,
+        computedP: Number(compP.toFixed(5)),
+        isError,
+        isDecisionError,
+        severity: isDecisionError ? "CRITICAL" : "HIGH",
+        explanation: `Reported p ${op} ${repP} contradicts r(${df}) = ${stat}, which yields two-tailed p = ${compP.toFixed(4)}.`,
+        reproCode: `const df = ${df}, r = ${stat}, reportedP = ${repP};\nconst computedP = ${Number(compP.toFixed(5))};\nreturn { test: "r(${df}) = ${stat}", reported: "p ${op} ${repP}", computedP, decisionError: ${isDecisionError}, discrepancyConfirmed: true };`,
+      });
+    }
+  }
+
+  const chiRegex =
+    /(?:χ2|χ²|chi2|chi-square)\s*\(\s*(\d+)\s*(?:,\s*N\s*=\s*\d+)?\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
+  for (const m of normalized.matchAll(chiRegex)) {
+    const df = parseInt(m[1], 10);
+    const stat = parseFloat(m[2]);
+    const op = normalizeOp(m[3]);
+    const repP = parseFloat(m[4]);
+    const key = `chi2:${df}:${stat}:${op}:${repP}`;
+    if (seen.has(key) || repP > 1) continue;
+    seen.add(key);
+    const compP = pFromChi2(stat, df);
+    const { isError, isDecisionError } = checkInconsistency(compP, repP, op);
+    if (isError) {
+      findings.push({
+        id: `statcheck-${findings.length + 1}`,
+        rawMatch: m[0],
+        testType: "chi2",
+        statistic: stat,
+        df1: df,
+        reportedOperator: op,
+        reportedP: repP,
+        computedP: Number(compP.toFixed(5)),
+        isError,
+        isDecisionError,
+        severity: isDecisionError ? "CRITICAL" : "HIGH",
+        explanation: `Reported p ${op} ${repP} contradicts χ²(${df}) = ${stat}, which yields p = ${compP.toFixed(4)}.`,
+        reproCode: `const df = ${df}, chi2 = ${stat}, reportedP = ${repP};\nconst computedP = ${Number(compP.toFixed(5))};\nreturn { test: "χ²(${df}) = ${stat}", reported: "p ${op} ${repP}", computedP, decisionError: ${isDecisionError}, discrepancyConfirmed: true };`,
+      });
+    }
+  }
+
+  const zRegex =
+    /\bz\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
+  for (const m of normalized.matchAll(zRegex)) {
+    const stat = parseFloat(m[1]);
+    const op = normalizeOp(m[2]);
+    const repP = parseFloat(m[3]);
+    const key = `z:${stat}:${op}:${repP}`;
+    if (seen.has(key) || repP > 1) continue;
+    seen.add(key);
+    const compP = pFromZ(stat);
+    const { isError, isDecisionError } = checkInconsistency(compP, repP, op);
+    if (isError) {
+      findings.push({
+        id: `statcheck-${findings.length + 1}`,
+        rawMatch: m[0],
+        testType: "z",
+        statistic: stat,
+        df1: 0,
+        reportedOperator: op,
+        reportedP: repP,
+        computedP: Number(compP.toFixed(5)),
+        isError,
+        isDecisionError,
+        severity: isDecisionError ? "CRITICAL" : "HIGH",
+        explanation: `Reported p ${op} ${repP} contradicts z = ${stat}, which yields two-tailed p = ${compP.toFixed(4)}.`,
+        reproCode: `const z = ${stat}, reportedP = ${repP};\nconst computedP = ${Number(compP.toFixed(5))};\nreturn { test: "z = ${stat}", reported: "p ${op} ${repP}", computedP, decisionError: ${isDecisionError}, discrepancyConfirmed: true };`,
+      });
+    }
+  }
+
+  return findings;
+}

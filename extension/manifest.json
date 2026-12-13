@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "PaperCVE — Scientific Advisory Overlay",
+  "version": "0.1.0",
+  "description": "Displays verified PaperCVE advisories and reproducible error banners directly on Nature, ScienceDirect, PubMed, Lancet, JAMA, and arXiv.",
+  "permissions": [],
+  "host_permissions": [
+    "https://papercve.vercel.app/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.nature.com/*",
+        "https://www.sciencedirect.com/*",
+        "https://pubmed.ncbi.nlm.nih.gov/*",
+        "https://arxiv.org/*",
+        "https://www.thelancet.com/*",
+        "https://jamanetwork.com/*",
+        "https://www.frontiersin.org/*",
+        "https://www.aeaweb.org/*",
+        "https://doi.org/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
