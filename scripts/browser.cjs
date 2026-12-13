@@ -22,12 +22,14 @@ async function main() {
       await fit();
       await page.getByText("Check source").first().click();
       await page.getByText("Change inputs").click();
+      await page.waitForLoadState("networkidle");
       const draft = page.getByText("Review draft on GitHub");
       const link = new URL(await draft.getAttribute("href"));
       assert.equal(link.hostname, "github.com");
       assert.match(link.searchParams.get("body"), /10.1055\/a-2870-7457/);
       await fit();
       await page.getByLabel("Reported value").fill("100.0");
+      console.log(await page.getByRole("status").innerText(),errors);
       await page.getByText("Complete report to submit").waitFor();
       await page.goto(base + "/audit", { waitUntil: "networkidle" });
       await page.getByText("Try example text").click();
