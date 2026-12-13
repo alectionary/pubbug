@@ -390,3 +390,37 @@ footer b {
   flex-shrink: 0;
   margin: 0;
 }
+
+.tool-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 15px;
+  align-items: center;
+  margin: 15px 0 24px;
+}
+.intro .tool-links {
+  margin-bottom: 0;
+}
+.tool-links a[aria-current] {
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+.calculator {
+  border-block: 1px solid var(--line);
+  margin: 24px 0;
+  padding: 14px 0 24px;
+}
+.calculator small {
+  display: block;
+  margin-top: 10px;
+}
+.calculator .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+}
+.calculator .output strong {
+  font:
+    600 24px Georgia,
+    serif;
+}

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { calculators } from "@/lib/tools";
 import { items } from "@/lib/registry";
 import {
   Search,
@@ -84,7 +85,8 @@ export function Explorer() {
       <section className="intro">
         <h1>Find the bugs in published science.</h1>
         <p>
-          Check a paper, reproduce a finding or bring your own AI agent to help.
+          Check a paper’s numbers for free. Paste a DOI or try a calculator. No
+          account needed.
         </p>
         <form action="/audit" className="search">
           <Search size={22} />
@@ -99,6 +101,14 @@ export function Explorer() {
             Check paper <ArrowRight size={16} />
           </button>
         </form>
+        <div className="tool-links">
+          <strong>Quick checks</strong>
+          {calculators.map((c) => (
+            <a key={c.slug} href={"/tools/" + c.slug}>
+              {c.label}
+            </a>
+          ))}
+        </div>
       </section>
       <div className="grid">
         <section>

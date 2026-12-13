@@ -144,6 +144,40 @@ async function main() {
         await consensus.finish();
         await fit();
       }
+      await page.goto(base, { waitUntil: "networkidle" });
+      await page.getByRole("link", { name: "GRIM test", exact: true }).click();
+      await page.waitForLoadState("networkidle");
+      const output = page.locator(".calculator .output");
+      assert.match(await output.innerText(), /3.42 or 3.50/);
+      await page.getByLabel("Reported mean").fill("3.42");
+      await page.getByText("Compatible with this check").waitFor();
+      await fit();
+      await page.getByLabel("Reported mean").fill("3.44");
+      await page
+        .context()
+        .grantPermissions(["clipboard-read", "clipboard-write"]);
+      await button("Copy calculation link").click();
+      const share = await page.evaluate(() => navigator.clipboard.readText());
+      assert.ok(share.startsWith("https://pubbug.org/tools/grim-test#check="));
+      await page.goto(base + "/tools/percentage-checker", {
+        waitUntil: "networkidle",
+      });
+      assert.match(await output.innerText(), /98.1 or 100.0/);
+      await page.goto(share.replace("https://pubbug.org", base), {
+        waitUntil: "networkidle",
+      });
+      assert.equal(await page.getByLabel("Reported mean").inputValue(), "3.44");
+      await button("Build a report").click();
+      assert.equal(
+        await page.getByLabel("Reported value").inputValue(),
+        "3.44",
+      );
+      await fit();
+      for (const path of ["p-value-checker", "f1-score-checker"]) {
+        await page.goto(base + "/tools/" + path, { waitUntil: "networkidle" });
+        assert.match(await output.innerText(), /Discrepancy/);
+        await fit();
+      }
       await page.goto(base + "/agents", { waitUntil: "networkidle" });
       await fit();
       assert.deepEqual(errors, []);
