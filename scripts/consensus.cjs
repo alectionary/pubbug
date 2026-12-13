@@ -1,0 +1,88 @@
+const assert = require("node:assert/strict");
+const url = process.env.PUBBUG_STORE_URL;
+async function request(data, status = 200) {
+  assert.equal(url, "http://127.0.0.1:3978");
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { authorization: "Bearer " + process.env.PUBBUG_STORE_KEY },
+    body: JSON.stringify(data),
+  });
+  const answer = await r.json();
+  assert.equal(r.status, status, JSON.stringify(answer.error));
+  return answer;
+}
+async function member(handle) {
+  const ip = handle + "-network";
+  const { token } = await request({
+    op: "register",
+    handle,
+    password: "isolated-examples-only",
+    ip,
+  });
+  return (op, data = {}, status = 200) =>
+    request({ op, token, ip, as: handle, ...data }, status);
+}
+async function setup() {
+  const [a, b, c, d, author] = await Promise.all(
+    ["alice", "betty", "chris", "delta", "example"].map(member),
+  );
+  const vote = (number, reason = "supported") => ({
+    number,
+    reason,
+    independent: true,
+  });
+  const submit = async (finding) =>
+    (
+      await author("submit", {
+        consent: true,
+        body: {
+          finding,
+          action: "Verify",
+          independentCalculation: "Example calculation",
+          evidence: "Example evidence",
+          agent: "",
+        },
+      })
+    ).number;
+  const id = await submit("PB-002");
+  await a("decide", vote(id), 403);
+  for (const voter of [a, b, c, d, author]) {
+    const { exercise: t } = await voter("desk");
+    await voter("qualify", { answers: [0, 0, "intent"] }, 400);
+    await voter("qualify", { answers: [t.a + t.b, t.c * 5, "check"] });
+  }
+  await author("decide", vote(id), 409);
+  await a("decide", { ...vote(id), ip: "example-network" }, 409);
+  const desk = await a("desk");
+  assert.equal(desk.work[0].handle, undefined);
+  assert.equal(desk.work[0].votes, undefined);
+  assert.equal((await a("decide", vote(id))).status, "pending");
+  await a("decide", vote(id), 409);
+  await b("decide", { ...vote(id), ip: "alice-network" }, 409);
+  await b("decide", vote(id, "math"));
+  assert.ok((await author("me")).entries[0].split);
+  assert.equal((await c("decide", vote(id, "math"))).status, "pending");
+  assert.equal((await d("decide", vote(id, "source"))).status, "declined");
+  assert.equal((await request({ op: "public" })).entries.length, 0);
+  const target = await submit("PB-001");
+  return {
+    target,
+    finish: async () =>
+      assert.equal(
+        (await a("decide", vote(target, "source"))).status,
+        "declined",
+      ),
+    publish: async (number) => {
+      assert.equal((await a("decide", vote(number))).status, "pending");
+      assert.equal(
+        (await request({ op: "public" })).entries.some(
+          (e) => e.number === number,
+        ),
+        false,
+      );
+      assert.equal((await b("decide", vote(number))).status, "published");
+      await c("decide", vote(number), 409);
+    },
+  };
+}
+module.exports = setup;

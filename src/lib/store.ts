@@ -17,6 +17,9 @@ export async function store(data: object) {
 export async function community() {
   const res = await store({ op: "public" });
   if (!res.ok) throw Error("Community temporarily unavailable");
-  const { entries }: { entries: Entry[] } = await res.json();
-  return publicData(entries);
+  const {
+    entries,
+    pendingCount = 0,
+  }: { entries: Entry[]; pendingCount: number } = await res.json();
+  return { ...publicData(entries), pendingCount };
 }

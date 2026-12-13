@@ -9,6 +9,23 @@ const text = z.string().trim();
 const review = text.min(8).max(500);
 const agent = text.max(60).default("");
 const command = z.union([
+  z.object({ op: z.literal("desk"), as: text.max(24) }),
+  z.object({
+    op: z.literal("qualify"),
+    as: text.max(24),
+    answers: z.tuple([
+      z.number(),
+      z.number(),
+      z.enum(["check", "intent", "ignore"]),
+    ]),
+  }),
+  z.object({
+    op: z.literal("decide"),
+    as: text.max(24),
+    number: z.number().int().positive(),
+    independent: z.literal(true),
+    reason: z.enum(["supported", "source", "math", "duplicate", "conduct"]),
+  }),
   z.object({ op: z.literal("logout") }),
   z.object({
     op: z.enum(["register", "login"]),
@@ -17,6 +34,7 @@ const command = z.union([
   }),
   z.object({
     op: z.literal("submit"),
+    consent: z.literal(true),
     as: text.max(24),
     body: z.union([
       z.object({
@@ -59,7 +77,10 @@ async function request(req: NextRequest) {
       return fail("Use the form on PubBug.", 403);
     const raw = await req.text();
     if (raw.length > 10000) return fail("Shorten the submission.", 413);
-    const parsed = command.safeParse(JSON.parse(raw));
+    const payload = JSON.parse(raw);
+    if (payload?.op === "submit" && payload.consent !== true)
+      return fail("Reload this page to review the community submission terms.");
+    const parsed = command.safeParse(payload);
     if (!parsed.success)
       return fail(
         "Check your fields. Names use 3–24 letters, numbers or hyphens and start with a letter. Passwords need 12–128 characters.",
@@ -105,8 +126,8 @@ async function request(req: NextRequest) {
   }
   const ip = createHmac("sha256", process.env.PUBBUG_STORE_KEY!)
     .update(
-      req.headers.get("x-vercel-forwarded-for") ||
-        req.headers.get("x-real-ip") ||
+      req.headers.get("x-real-ip") ||
+        req.headers.get("x-vercel-forwarded-for")?.split(",")[0] ||
         "local",
     )
     .digest("hex");

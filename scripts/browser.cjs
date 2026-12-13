@@ -4,6 +4,8 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
 async function main() {
   const browser = await chromium.launch({ args: ["--no-sandbox"] });
   try {
+    const local = base === "http://127.0.0.1:3973" && process.env.PUBBUG_DB;
+    const consensus = local ? await require("./consensus.cjs")() : null;
     for (const width of [390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 860 } });
       const errors = [];
@@ -35,7 +37,7 @@ async function main() {
       await page
         .getByLabel("Source and assumptions")
         .fill("Results, unweighted groups");
-      const local = base === "http://127.0.0.1:3973" && process.env.PUBBUG_DB;
+
       const handle = "finch-" + width;
       const password = "example-long-passphrase";
       const button = (name) => page.getByRole("button", { name, exact: true });
@@ -52,11 +54,7 @@ async function main() {
         assert.ok(
           !JSON.stringify(await visible()).includes('"number":' + number + ","),
         );
-        require("node:child_process").execFileSync(process.execPath, [
-          "store/store.mjs",
-          "publish",
-          number,
-        ]);
+        await consensus.publish(Number(number));
         assert.ok((await visible()).people.some((p) => p.handle === handle));
       };
       if (local) {
@@ -121,6 +119,30 @@ async function main() {
           await page.getByText(/22 points/).waitFor();
           await fit();
         }
+      }
+      if (local && width === 390) {
+        await page.goto(base + "/review", { waitUntil: "networkidle" });
+        const sum = await page.getByText(/Two separate groups/).innerText();
+        const percent = await page.getByText(/What percentage is/).innerText();
+        await page.locator("input[name=sum]").fill(
+          String(
+            sum
+              .match(/\d+/g)
+              .map(Number)
+              .reduce((a, b) => a + b),
+          ),
+        );
+        await page
+          .locator("input[name=percent]")
+          .fill(String(Number(percent.match(/\d+/)[0]) * 5));
+        await page.locator("select[name=interpret]").selectOption("check");
+        await button("Check answers").click();
+        await page.locator("select[name=reason]").selectOption("source");
+        await page.getByRole("checkbox").check();
+        await button("Record decision").click();
+        await page.getByText(/Vote recorded/).waitFor();
+        await consensus.finish();
+        await fit();
       }
       await page.goto(base + "/agents", { waitUntil: "networkidle" });
       await fit();

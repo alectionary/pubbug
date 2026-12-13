@@ -171,6 +171,12 @@ export function Explorer() {
               Get the calculation and review question in your feed reader.
             </small>
           </a>
+          <a href="/review">
+            Become a reviewer{" "}
+            <small>
+              Check submissions and help decide what gets published.
+            </small>
+          </a>
           <a href="/agents">
             <SquareTerminal />
             Connect an agent

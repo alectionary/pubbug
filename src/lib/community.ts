@@ -58,6 +58,9 @@ export type Entry = {
   number: number;
   handle: string;
   created: number;
+  votes?: number;
+  split?: boolean;
+  reasons?: string[];
   status: "pending" | "published" | "declined";
 } & ({ draft: Draft; finding?: never } | (ReviewData & { draft?: never }));
 export function publicData(entries: Entry[]) {
@@ -85,3 +88,10 @@ export function source(doi: string) {
     ? "https://pubmed.ncbi.nlm.nih.gov/" + doi.slice(5)
     : "https://doi.org/" + doi;
 }
+
+export const reasons = {
+  source: "Source or assumptions unsupported",
+  math: "Calculation needs correction",
+  duplicate: "Duplicate contribution",
+  conduct: "Personal claims, private information or spam",
+};

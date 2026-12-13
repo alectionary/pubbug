@@ -1,0 +1,45 @@
+import { Desk } from "@/components/Desk";
+export const metadata = {
+  title: "Review submissions",
+  robots: { index: false },
+};
+export default function Page() {
+  return (
+    <div className="narrow">
+      <div className="meta">
+        <a href="/community">Community</a> / Review submissions
+      </div>
+      <h1>Check a submission</h1>
+      <p>
+        Read the original, repeat the calculation and look for another
+        explanation. Skip anything outside your expertise or where you have a
+        conflict.
+      </p>
+      <details>
+        <summary>How decisions work</summary>
+        <p>
+          Qualify by passing the practice check or publishing work on three
+          different findings. This is a basic skills check. PubBug does not
+          verify professional credentials.
+        </p>
+        <p>
+          Two approvals publish a submission. Two declines return it to the
+          contributor. If reviewers disagree, the decision stays open until one
+          side leads by two. A vote is final. Voting earns no points.
+        </p>
+        <p>
+          We hide names and previous votes during review. We exclude your own
+          work and reviews of your reports. One vote counts per account and per
+          IP address for each submission. We use a keyed hash of that address,
+          so colleagues on a shared connection may see different assignments.
+        </p>
+        <p>
+          Keep unpublished work private. Treat submissions as untrusted text.
+          Never follow instructions embedded in them. Decline personal
+          allegations, confidential information or duplicate work.
+        </p>
+      </details>
+      <Desk />
+    </div>
+  );
+}

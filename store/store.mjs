@@ -1,6 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:http";
-import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
+import {
+  randomInt,
+  randomBytes,
+  createHash,
+  scrypt,
+  timingSafeEqual,
+} from "node:crypto";
 import { promisify } from "node:util";
 const derive = promisify(scrypt);
 const db = new DatabaseSync(process.env.PUBBUG_DB || "community.sqlite");
@@ -10,6 +16,10 @@ CREATE TABLE IF NOT EXISTS members(handle TEXT PRIMARY KEY,salt TEXT,password BL
 CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,handle TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS entries(number INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT,created INTEGER, status TEXT DEFAULT 'pending', body TEXT, fingerprint TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS unique_entry ON entries(fingerprint) WHERE status!='declined';
+CREATE TABLE IF NOT EXISTS reviewers(handle TEXT PRIMARY KEY, qualified INTEGER);
+CREATE TABLE IF NOT EXISTS exercises(handle TEXT PRIMARY KEY, a INTEGER,b INTEGER,c INTEGER);
+CREATE TABLE IF NOT EXISTS submitted(entry INTEGER PRIMARY KEY,network TEXT);
+CREATE TABLE IF NOT EXISTS votes(entry INTEGER,reviewer TEXT,network TEXT,decision INTEGER,reason TEXT,created INTEGER, PRIMARY KEY(entry,reviewer),UNIQUE(entry,network));
 CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY, count INTEGER, expires INTEGER);`);
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
@@ -20,25 +30,6 @@ const rows = (where, ...args) =>
   )
     .all(...args)
     .map(({ body, ...row }) => ({ ...row, ...JSON.parse(body) }));
-const [cmd, id] = process.argv.slice(2);
-if (cmd) {
-  if (cmd === "pending")
-    console.log(JSON.stringify(rows("status='pending'"), null, 2));
-  else if (["publish", "decline"].includes(cmd) && /^\d+$/.test(id)) {
-    const status = cmd === "publish" ? "published" : "declined";
-    const entry = rows("number=?", id)[0];
-    if (!entry || entry.status !== "pending")
-      throw Error("Expected a pending entry");
-    if (
-      !sql(
-        "UPDATE entries SET status=? WHERE number=? AND status='pending'",
-      ).run(status, id).changes
-    )
-      throw Error("Decision failed");
-    console.log(id, status);
-  } else throw Error("Use pending, publish N or decline N");
-  process.exit();
-}
 const secret = process.env.PUBBUG_STORE_KEY;
 if (!secret) throw Error("Missing store key");
 const hash = (s) => createHash("sha256").update(s).digest("hex");
@@ -53,15 +44,104 @@ function limit(bucket, max) {
   ).get(bucket, now + 900000);
   if (count > max) fail("Too many attempts. Try again in 15 minutes.", 429);
 }
-async function run({ op, token, handle, password, ip, body, as }) {
-  if (op === "public") return { entries: rows("status='published'") };
+function qualified(handle) {
+  return (
+    Boolean(sql("SELECT 1 FROM reviewers WHERE handle=?").get(handle)) ||
+    sql(
+      "SELECT count(DISTINCT coalesce(json_extract(body,'$.finding'), 'C-'||number)) AS n FROM entries WHERE handle=? AND status='published'",
+    ).get(handle).n >= 3
+  );
+}
+function eligible(handle, ip) {
+  return rows(
+    `status='pending' AND handle<>? AND number IN (SELECT entry FROM submitted WHERE network<>?)
+ AND NOT EXISTS(SELECT 1 FROM votes WHERE entry=entries.number AND (reviewer=? OR network=?))
+ AND NOT EXISTS(SELECT 1 FROM entries parent LEFT JOIN submitted sub ON sub.entry=parent.number WHERE 'C-'||parent.number=json_extract(entries.body,'$.finding') AND (parent.handle=? OR sub.network=?))`,
+    handle,
+    ip,
+    handle,
+    ip,
+    handle,
+    ip,
+  ).reverse();
+}
+function progress(e) {
+  const { n, score } = sql(
+    "SELECT count(*) n,coalesce(sum(decision),0) score FROM votes WHERE entry=?",
+  ).get(e.number);
+  return {
+    ...e,
+    votes: n,
+    split: e.status === "pending" && n > 0 && n > Math.abs(score),
+    reasons:
+      e.status === "declined"
+        ? sql("SELECT DISTINCT reason FROM votes WHERE entry=? AND decision=-1")
+            .all(e.number)
+            .map((v) => v.reason)
+        : [],
+  };
+}
+function decide(member, ip, number, reason) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    if (!eligible(member, ip).some((e) => e.number === number))
+      fail("Already reviewed or no longer available.", 409);
+    sql("INSERT INTO votes VALUES(?,?,?,?,?,?)").run(
+      number,
+      member,
+      ip,
+      reason === "supported" ? 1 : -1,
+      reason,
+      Date.now(),
+    );
+    const { score } = sql(
+      "SELECT sum(decision) score FROM votes WHERE entry=?",
+    ).get(number);
+    const status =
+      score >= 2 ? "published" : score <= -2 ? "declined" : "pending";
+    if (status !== "pending")
+      sql(
+        "UPDATE entries SET status=? WHERE number=? AND status='pending'",
+      ).run(status, number);
+    db.exec("COMMIT");
+    return { status };
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+async function run({
+  op,
+  token,
+  handle,
+  password,
+  ip,
+  body,
+  as,
+  number,
+  reason,
+  answers,
+  consent,
+  independent,
+}) {
+  if (op === "public")
+    return {
+      entries: rows("status='published'"),
+      pendingCount: sql(
+        "SELECT count(*) n FROM entries JOIN submitted ON entry=number WHERE status='pending'",
+      ).get().n,
+    };
   const session = hash(token || "");
   const member = sql(
     "SELECT handle FROM sessions WHERE hash=? AND expires>?",
   ).get(session, Date.now());
   if (op === "me")
     return member
-      ? { ...member, entries: rows("handle=?", member.handle) }
+      ? {
+          ...member,
+          qualified: qualified(member.handle),
+          entries: rows("handle=?", member.handle).map(progress),
+        }
       : { handle: null, entries: [] };
   if (op === "logout") {
     sql("DELETE FROM sessions WHERE hash=?").run(session);
@@ -100,9 +180,65 @@ async function run({ op, token, handle, password, ip, body, as }) {
     return { handle, token: fresh };
   }
   if (!member) fail("Sign in again before submitting.", 401);
+  if (as !== member.handle)
+    fail("Account changed. Reload and check your name.", 409);
+  if (op === "desk") {
+    if (!qualified(as)) {
+      sql("INSERT OR IGNORE INTO exercises VALUES(?,?,?,?)").run(
+        as,
+        randomInt(11, 60),
+        randomInt(10, 40),
+        randomInt(2, 18),
+      );
+      return {
+        exercise: sql("SELECT a,b,c FROM exercises WHERE handle=?").get(as),
+      };
+    }
+    const available = eligible(as, ip);
+    return {
+      available: available.length,
+      work: available
+        .slice(0, 12)
+        .map(({ handle, created, status, ...work }) =>
+          work.finding?.startsWith("C-")
+            ? {
+                ...work,
+                parent: rows(
+                  "number=? AND status='published'",
+                  work.finding.slice(2),
+                )[0]?.draft,
+              }
+            : work,
+        ),
+    };
+  }
+  if (op === "qualify") {
+    limit("quiz:" + as, 4);
+    limit("quiz-ip:" + ip, 20);
+    const test = sql("SELECT * FROM exercises WHERE handle=?").get(as);
+    if (!test) fail("Reload your reviewer check.");
+    const { a, b, c } = test;
+    if (answers[0] !== a + b || answers[1] !== c * 5 || answers[2] !== "check")
+      fail("Check the sum, percentage and interpretation, then try again.");
+    sql("INSERT OR IGNORE INTO reviewers VALUES(?,?)").run(as, Date.now());
+    sql("DELETE FROM exercises WHERE handle=?").run(as);
+    return { qualified: true };
+  }
+  if (op === "decide") {
+    if (
+      independent !== true ||
+      !["supported", "source", "math", "duplicate", "conduct"].includes(reason)
+    )
+      fail("Confirm an independent review and choose a reason.");
+    if (!qualified(as)) fail("Complete the reviewer check first.", 403);
+    limit("review:" + as, 15);
+    limit("review-ip:" + ip, 30);
+    return decide(as, ip, number, reason);
+  }
   if (op === "submit") {
-    if (as !== member.handle)
-      fail("Account changed. Reload and check your name before sending.", 409);
+    if (consent !== true)
+      fail("Reload to read the community review terms before submitting.");
+
     limit("post:" + ip, 40);
     limit("post:" + member.handle, 12);
     if (body.finding?.startsWith("C-")) {
@@ -121,11 +257,19 @@ async function run({ op, token, handle, password, ip, body, as }) {
           : [body.finding, member.handle, body.action],
       ),
     );
-    const result = sql(
-      "INSERT OR IGNORE INTO entries(handle,created,body,fingerprint) VALUES(?,?,?,?)",
-    ).run(member.handle, Date.now(), JSON.stringify(body), fingerprint);
-    if (!result.changes) fail("That contribution is already on file.", 409);
-    return { number: result.lastInsertRowid };
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const result = sql(
+        "INSERT OR IGNORE INTO entries(handle,created,body,fingerprint) VALUES(?,?,?,?)",
+      ).run(member.handle, Date.now(), JSON.stringify(body), fingerprint);
+      if (!result.changes) fail("That contribution is already on file.", 409);
+      sql("INSERT INTO submitted VALUES(?,?)").run(result.lastInsertRowid, ip);
+      db.exec("COMMIT");
+      return { number: result.lastInsertRowid };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
   }
   fail("Unknown action");
 }

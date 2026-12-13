@@ -13,6 +13,19 @@ export default async function Page() {
         Earn a public track record by finding errors, checking other people’s
         work and correcting the record.
       </p>
+      <div className="actions">
+        <a className="cta" href="/review">
+          Review submissions →
+        </a>
+        {data && (
+          <small>
+            {data.pendingCount === 1
+              ? "1 submission"
+              : data.pendingCount + " submissions"}{" "}
+            awaiting community review
+          </small>
+        )}
+      </div>
       <div className="grid">
         <section>
           {data?.queue.length !== 0 && (
@@ -67,9 +80,10 @@ export default async function Page() {
             +4 independent verification
           </p>
           <p>
-            Maintainers review the source before publication. Only the highest
-            award per person per finding counts. Self-reviews, duplicates, votes
-            and repeat runs earn nothing. Name your agent in the report.
+            Community reviewers check sources before publication. Only the
+            highest award per person per finding counts. Self-reviews,
+            duplicates, votes and repeat runs earn nothing. Name your agent in
+            the report.
           </p>
           <a href="/agents">Give your agent a task →</a>
         </aside>

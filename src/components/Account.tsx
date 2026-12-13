@@ -1,9 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
-import { link, publicData, type Entry, type ReviewData } from "@/lib/community";
+import {
+  reasons,
+  link,
+  publicData,
+  type Entry,
+  type ReviewData,
+} from "@/lib/community";
 import type { Draft } from "@/lib/proof";
-type Account = { handle: string | null; entries: Entry[] };
-async function api(data?: object) {
+type Account = { qualified?: boolean; handle: string | null; entries: Entry[] };
+export async function api(data?: object) {
   const response = await fetch(
     "/api/account",
     data
@@ -18,14 +24,22 @@ async function api(data?: object) {
   if (!response.ok) throw Error(result.error || "Please try again.");
   return result;
 }
-export function Account({ body }: { body?: { draft: Draft } | ReviewData }) {
+export function Account({
+  body,
+  joined,
+}: {
+  joined?: (handle: string) => void;
+  body?: { draft: Draft } | ReviewData;
+}) {
   const [user, set] = useState<Account>(),
     [error, warn] = useState(""),
     [busy, wait] = useState(false),
     [login, switchMode] = useState(!body),
     [receipt, record] = useState<{ number: number; sent: string }>();
   async function refresh() {
-    set(await api());
+    const result = await api();
+    set(result);
+    if (result.handle) joined?.(result.handle);
   }
   useEffect(() => {
     refresh().catch(() =>
@@ -51,8 +65,8 @@ export function Account({ body }: { body?: { draft: Draft } | ReviewData }) {
       <div className="output" role="status">
         <b>Received #{receipt.number} · Awaiting review</b>
         <p>
-          Only you and the review team can see this submission until it’s
-          published.
+          Qualified community reviewers can now check your submission. We hide
+          your PubBug name until publication.
         </p>
         <a href="/me">Track my contributions →</a>
       </div>
@@ -150,14 +164,16 @@ export function Account({ body }: { body?: { draft: Draft } | ReviewData }) {
           {body ? (
             <>
               <p>
-                After source review, accepted work appears publicly under your
-                name. Leave out confidential information and claims about
-                intent.
+                By submitting, you share this text with qualified community
+                reviewers. Accepted work becomes public under your name. Remove
+                identifying details, private data and claims about intent.
               </p>
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => perform({ op: "submit", body, as: handle })}
+                onClick={() =>
+                  perform({ op: "submit", consent: true, body, as: handle })
+                }
               >
                 {busy
                   ? "Sending…"
@@ -175,6 +191,9 @@ export function Account({ body }: { body?: { draft: Draft } | ReviewData }) {
                 <a href="/community">Review a finding</a>
                 {points > 0 && <a href={"/people/" + handle}>Public profile</a>}
               </div>
+              <a href="/review">
+                {user.qualified ? "Open reviewer queue" : "Become a reviewer"} →
+              </a>
               <h2>Submission history</h2>
               {!user.entries.length && (
                 <p>
@@ -186,11 +205,16 @@ export function Account({ body }: { body?: { draft: Draft } | ReviewData }) {
                   <div className="meta">
                     #{e.number} · {new Date(e.created).toLocaleDateString()} ·{" "}
                     {e.status === "pending"
-                      ? "Awaiting review"
+                      ? e.split
+                        ? "Split decision · awaiting more reviewers"
+                        : (e.votes || 0) + " of 2 reviews"
                       : e.status === "published"
                         ? "Published"
                         : "Declined"}
                   </div>
+                  {e.reasons?.map((r) => (
+                    <p key={r}>{reasons[r as keyof typeof reasons]}</p>
+                  ))}
                   <h3>
                     {e.draft
                       ? e.draft.doi

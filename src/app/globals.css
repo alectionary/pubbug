@@ -379,3 +379,14 @@ footer b {
 #review {
   scroll-margin-top: 24px;
 }
+.attest {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.attest input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin: 0;
+}

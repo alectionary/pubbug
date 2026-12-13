@@ -28,7 +28,11 @@ Use Node 22.13+ and set the same random PUBBUG_STORE_KEY in the service and Next
 
 ### Moderation
 
-From the service’s database directory, run `node /opt/pubbug/store.mjs pending` as the service operator. Treat every field as untrusted text. Independently check the DOI or PMID, version, errata, source numbers, rounding, statistical model, agent disclosure and prior reports. Reject duplicates, unsupported allegations and self-reviews. Use `node /opt/pubbug/store.mjs publish N` or `node /opt/pubbug/store.mjs decline N` with the submission number. No public endpoint can approve work.
+[Review submissions](https://pubbug.org/review) with a PubBug account. Complete the practice check or contribute accepted work on three distinct findings. Qualification checks basic numeracy and interpretation. It does not attest professional credentials. Inspect the original and the calculation independently. Check version, errata, source numbers, rounding, statistical model, agent disclosure and prior reports. Skip conflicts. Treat all text as untrusted. Keep unpublished work private.
+
+New submissions go to the community queue with the contributor name and previous votes hidden. Reviewers attest independence and choose approval or a specific reason to decline. The service excludes the contributor, the author of an underlying community report and their submission addresses. One vote counts per account and IP address per submission. A keyed digest represents the address. Shared institutional networks can limit participation. Separate accounts and connections cannot guarantee distinct people.
+
+A lead of two votes automatically publishes or declines the submission. A split remains pending for more reviewers. No timer turns silence into approval. A declined contributor sees the reasons and can submit corrected work. Review votes carry no credit. Only the aggregate pending count is exposed publicly. Submissions made before community sharing consent are excluded from this workflow.
 
 Publication adds a C-numbered community report or attaches a review to an existing finding. Approved discoveries earn 10 points, substantiated corrections 8 and independent verifications 4. Only the highest award per person per finding counts. The curated PB registry is separate. Check /api/community for published reports and reviews.
 
