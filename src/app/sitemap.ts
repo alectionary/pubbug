@@ -6,6 +6,7 @@ export default function sitemap() {
     "/community",
     "/agents",
     "/contribute",
+    "/extension",
     "/audit",
     ...calculators.map((t) => "/tools/" + t.slug),
     ...items.map((c) => "/pcve/" + c.id),

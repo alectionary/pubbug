@@ -175,6 +175,10 @@ export function Explorer() {
             Review a finding
             <small>Check the source, earn credit or flag a correction.</small>
           </a>
+          <a href="/extension">
+            Get PubBug for Chrome
+            <small>See findings on PubMed and journal pages as you read.</small>
+          </a>
           <a href="/feed.xml">
             Follow new findings via RSS{" "}
             <small>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PubBug</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icon32.png" width="28" height="28" alt="" />PubBug
+    </header>
+    <main>
+      <h1 id="summary">Checking this page…</h1>
+      <div id="results"></div>
+      <a
+        id="audit"
+        class="button"
+        rel="noreferrer"
+        target="_blank"
+        href="https://pubbug.org/audit"
+        >Check a paper ↗</a
+      >
+      <p>
+        <a
+          target="_blank"
+          rel="noreferrer"
+          href="https://pubbug.org/tools/p-value-checker"
+          >P-values</a
+        >
+        ·
+        <a
+          target="_blank"
+          rel="noreferrer"
+          href="https://pubbug.org/tools/grim-test"
+          >GRIM test</a
+        >
+        ·
+        <a
+          target="_blank"
+          rel="noreferrer"
+          href="https://pubbug.org/tools/percentage-checker"
+          >Percentages</a
+        >
+      </p>
+    </main>
+    <footer>
+      <span id="status"></span><button id="refresh">Refresh</button>
+    </footer>
+    <script src="popup.js"></script>
+  </body>
+</html>

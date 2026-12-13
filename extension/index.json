@@ -1,0 +1,111 @@
+[
+  {
+    "id": "PB-003",
+    "keys": [
+      "10.1055/a-2870-7457",
+      "pmid:42344379",
+      "pmc13289828"
+    ],
+    "title": "99.7% cannot be a whole-patient count out of 52",
+    "corrected": false
+  },
+  {
+    "id": "PB-002",
+    "keys": [
+      "10.3389/fpsyg.2023.1261955",
+      "pmid:38023040",
+      "pmc10658009"
+    ],
+    "title": "The F statistic gives a larger p-value than reported",
+    "corrected": false
+  },
+  {
+    "id": "PB-001",
+    "keys": [
+      "10.1016/j.chemosphere.2024.143319",
+      "pmid:39271080"
+    ],
+    "title": "A missing zero in the black plastic reference dose",
+    "corrected": true
+  },
+  {
+    "id": "PB-004",
+    "keys": [
+      "10.1007/s10900-020-00958-x",
+      "pmid:33389421",
+      "pmc7778842"
+    ],
+    "title": "302 part-time workers, but the two answers add up to 402",
+    "corrected": false
+  },
+  {
+    "id": "PB-005",
+    "keys": [
+      "10.1186/s40560-026-00900-8",
+      "pmid:42410486",
+      "pmc13501787"
+    ],
+    "title": "An ICU table reports 5 out of 14 as 38%",
+    "corrected": false
+  },
+  {
+    "id": "PB-006",
+    "keys": [
+      "10.1016/j.pnpbp.2020.110236",
+      "pmid:33373680",
+      "pmc7834119"
+    ],
+    "title": "The resilience row gives a mean square ten times the quotient",
+    "corrected": false
+  },
+  {
+    "id": "PB-007",
+    "keys": [
+      "10.1016/s1473-3099(20)30831-8",
+      "pmid:33069281",
+      "pmc7561304"
+    ],
+    "title": "Four placebo groups add up to 1 case. The total says 5.",
+    "corrected": false
+  },
+  {
+    "id": "PB-008",
+    "keys": [
+      "10.1371/journal.pone.0201264",
+      "pmid:30044858",
+      "pmc6059460"
+    ],
+    "title": "Can an injury model score 0.65 on F1 with precision of 0.41?",
+    "corrected": false
+  },
+  {
+    "id": "PB-009",
+    "keys": [
+      "10.1186/s12859-023-05300-5",
+      "pmid:37264332",
+      "pmc10236811"
+    ],
+    "title": "A diabetes model reports F1 of 0.719, above the rounding limit",
+    "corrected": false
+  },
+  {
+    "id": "PB-010",
+    "keys": [
+      "10.1093/nar/gkae303",
+      "pmid:38647086",
+      "pmc11223834"
+    ],
+    "title": "ProTox reports 99.70% accuracy with both class rates at 98% or less",
+    "corrected": false
+  },
+  {
+    "id": "PB-011",
+    "keys": [
+      "10.1016/j.annemergmed.2020.07.022",
+      "pmid:33012378",
+      "pmc7373004"
+    ],
+    "title": "Both class rates are 79%. How does overall accuracy reach 82%?",
+    "corrected": false
+  }
+]

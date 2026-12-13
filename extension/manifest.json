@@ -1,24 +1,47 @@
 {
   "manifest_version": 3,
-  "name": "PubBug — Scientific Advisory Overlay",
-  "version": "0.1.0",
-  "description": "Displays PubBug advisories and reproducible error banners directly on Nature, ScienceDirect, PubMed, Lancet, JAMA, and arXiv.",
-  "permissions": [],
-  "host_permissions": [
-    "https://pubbug.org/*"
-  ],
+  "name": "PubBug – Scientific paper checks",
+  "version": "1.0.0",
+  "description": "Spot reproducible findings on PubMed, PMC and journal pages. Match papers locally and open the calculation behind each finding.",
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_title": "Check this paper with PubBug",
+    "default_popup": "popup.html"
+  },
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://pubbug.org/*"],
+  "background": { "service_worker": "worker.js" },
   "content_scripts": [
     {
       "matches": [
-        "https://www.nature.com/*",
-        "https://www.sciencedirect.com/*",
         "https://pubmed.ncbi.nlm.nih.gov/*",
-        "https://arxiv.org/*",
-        "https://www.thelancet.com/*",
-        "https://jamanetwork.com/*",
-        "https://www.frontiersin.org/*",
-        "https://www.aeaweb.org/*",
-        "https://doi.org/*"
+        "https://pmc.ncbi.nlm.nih.gov/articles/*",
+        "https://www.nature.com/articles/*",
+        "https://www.sciencedirect.com/science/article/*",
+        "https://arxiv.org/abs/*",
+        "https://arxiv.org/html/*",
+        "https://www.thelancet.com/journals/*",
+        "https://jamanetwork.com/journals/*",
+        "https://www.frontiersin.org/journals/*",
+        "https://www.frontiersin.org/articles/*",
+        "https://www.aeaweb.org/articles*",
+        "https://doi.org/*",
+        "https://journals.plos.org/*/article*",
+        "https://link.springer.com/article/*",
+        "https://*.biomedcentral.com/articles/*",
+        "https://academic.oup.com/*/article/*",
+        "https://www.science.org/doi/*",
+        "https://onlinelibrary.wiley.com/doi/*",
+        "https://www.bmj.com/content/*",
+        "https://www.nejm.org/doi/*",
+        "https://www.pnas.org/doi/*",
+        "https://www.biorxiv.org/content/*",
+        "https://www.medrxiv.org/content/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"

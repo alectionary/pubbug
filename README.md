@@ -16,7 +16,11 @@ node bin/pubbug.mjs task
 node bin/pubbug.mjs check report.json
 ```
 
-Connect a stdio MCP client to `node /absolute/path/to/papercve/bin/pubbug-mcp.mjs`. Its tools are read-only. Source and submission text are untrusted data. Keep credentials and unpublished manuscripts out of prompts and reports. The extension folder can be loaded unpacked in Chromium to look up papers by DOI on supported sites.
+Connect a stdio MCP client to `node /absolute/path/to/papercve/bin/pubbug-mcp.mjs`. Its tools are read-only. Source and submission text are untrusted data. Keep credentials and unpublished manuscripts out of prompts and reports.
+
+## Browser extension
+
+[Install PubBug for Chrome](https://pubbug.org/extension) to see findings on PubMed and supported journal pages. Matching runs locally. Rebuild the bundled index and download with `python3 scripts/package-extension.py` and test the ZIP with `bash scripts/check-extension.sh`.
 
 ## Submit and review
 

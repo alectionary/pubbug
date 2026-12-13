@@ -35,6 +35,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <b>PubBug</b>
           <a href="/contribute">Report a finding</a>
           <a href="/community">Review queue</a>
+          <a href="/extension">Chrome extension</a>
           <a href="/feed.xml">Follow via RSS</a>
           <a href={repo}>
             Source on GitHub <ArrowUpRight size={14} />

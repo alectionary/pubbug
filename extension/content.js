@@ -1,34 +1,214 @@
-(async () => {
-  const apiBase = "https://pubbug.org";
-  const metaDoi =
-    document.querySelector('meta[name="citation_doi"]')?.getAttribute("content") ||
-    document.querySelector('meta[name="dc.identifier"]')?.getAttribute("content") ||
-    document.querySelector('meta[name="DC.Identifier"]')?.getAttribute("content") ||
-    "";
-  const textMatch = document.body?.innerText?.match(/10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+/)?.[0] || "";
-  const doi = (metaDoi || textMatch).replace(/^doi:\s*/i, "").replace(/[.,;)\]]+$/, "").trim();
-  if (!doi) return;
-
-  try {
-    const res = await fetch(`${apiBase}/api/pcves?doi=${encodeURIComponent(doi)}`);
-    if (!res.ok) return;
-    const data = await res.json();
-    const match = data.items?.[0];
-    if (!match) return;
-
-    const banner = document.createElement("div");
-    banner.style.cssText =
-      "position:fixed;bottom:16px;right:16px;z-index:2147483647;max-width:400px;background:#111110;color:#f8f7f4;border:2px solid #d92d20;border-radius:10px;padding:14px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 12px 32px rgba(0,0,0,0.35);font-size:12px;line-height:1.45;";
-    banner.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-        <span style="background:#d92d20;color:#fff;padding:2px 6px;border-radius:4px;font-weight:700;">${match.id} · ${match.category}</span>
-        <button id="papercve-close" style="background:none;border:none;color:#a8a29e;cursor:pointer;font-size:14px;">✕</button>
-      </div>
-      <div style="font-weight:700;margin-bottom:6px;font-family:system-ui,sans-serif;font-size:13px;">${match.title}</div>
-      <a href="${apiBase}/pcve/${match.id}" target="_blank" rel="noreferrer" style="color:#a6f4c5;text-decoration:underline;font-weight:600;">Run Deterministic Proof on PubBug →</a>
-    `;
-    document.body.appendChild(banner);
-    banner.querySelector("#papercve-close")?.addEventListener("click", () => banner.remove());
-  } catch {
+(() => {
+  const pubmed = location.hostname === "pubmed.ncbi.nlm.nih.gov";
+  const pmc = location.hostname === "pmc.ncbi.nlm.nih.gov";
+  const base = "https://pubbug.org";
+  const byKey = new Map();
+  const dismissed = new Set();
+  let current = { keys: [], matches: [] },
+    signature = "",
+    box,
+    timer;
+  function doi(value) {
+    const normalized = value
+      ?.trim()
+      .toLowerCase()
+      .replace(/^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)/, "");
+    return /^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/.test(normalized)
+      ? normalized
+      : null;
   }
+  function identify() {
+    const keys = [];
+    if (pubmed) {
+      const id = location.pathname.match(/^\/(\d{5,9})\/?$/)?.[1];
+      if (!id) return keys;
+      keys.push("pmid:" + id);
+    }
+    if (pmc) {
+      const id = location.pathname.match(/^\/articles\/(PMC\d+)\/?$/i)?.[1];
+      if (!id) return keys;
+      keys.push(id.toLowerCase());
+    }
+    const metas = [
+      ...document.querySelectorAll(
+        'head meta[name="citation_doi" i],head meta[name="dc.identifier" i],head meta[name="dc.identifier.doi" i],head meta[name="prism.doi" i]',
+      ),
+    ]
+      .map((m) => doi(m.content))
+      .filter(Boolean);
+    if (pubmed)
+      metas.push(
+        doi(
+          document.querySelector(".full-view .identifiers .doi .id-link")
+            ?.textContent,
+        ),
+      );
+    if (location.hostname === "doi.org")
+      metas.push(doi(location.pathname.slice(1)));
+    if (location.hostname === "journals.plos.org")
+      metas.push(doi(new URLSearchParams(location.search).get("id")));
+    const unique = [...new Set(metas.filter(Boolean))];
+    if (unique.length === 1) keys.unshift(unique[0]);
+    if (location.hostname === "arxiv.org") {
+      const id = location.pathname.match(
+        /^\/(?:abs|html)\/(\d{4}\.\d{4,5})(?:v\d+)?\/?$/,
+      )?.[1];
+      if (id) keys.push("10.48550/arxiv." + id);
+    }
+    return keys;
+  }
+  function matches(keys) {
+    return [
+      ...new Map(
+        keys.flatMap((k) => byKey.get(k) || []).map((r) => [r.id, r]),
+      ).values(),
+    ];
+  }
+  function link(r) {
+    return base + (r.id.startsWith("C-") ? "/community#" : "/pcve/") + r.id;
+  }
+  function element(tag, text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  }
+  function anchor(r, text) {
+    const a = element("a", text);
+    a.href = link(r);
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return a;
+  }
+  function render() {
+    const keys = identify(),
+      rows = matches(keys);
+    const next = JSON.stringify([keys, rows]);
+    let count = rows.length;
+    if (pubmed && !keys.length) {
+      for (const el of document.querySelectorAll("article.full-docsum")) {
+        const id =
+          el.querySelector(".docsum-pmid")?.textContent.trim() ||
+          el.querySelector("a.docsum-title")?.dataset.articleId;
+        const hits = matches(["pmid:" + id]);
+        const old = el.querySelector("[data-pubbug-results]");
+        const stamp = JSON.stringify(hits);
+        count += hits.length;
+        if (old?.dataset.pubbugResults === stamp) continue;
+        old?.remove();
+        if (!hits.length) continue;
+        const slot = document.createElement("div");
+        slot.dataset.pubbugResults = stamp;
+        for (const hit of hits) {
+          const a = anchor(
+            hit,
+            "PubBug · " +
+              (hit.corrected
+                ? "Corrected · "
+                : hit.challenged
+                  ? "Challenge published · "
+                  : "") +
+              hit.title +
+              " ↗",
+          );
+          a.style.cssText =
+            "display:block;color:#006553;font:600 14px/1.5 system-ui;margin:6px 0";
+          slot.append(a);
+        }
+        (el.querySelector(".docsum-content") || el).append(slot);
+      }
+    }
+    if (current.count !== count)
+      chrome.runtime.sendMessage({ count }).catch(() => {});
+    current = { keys, matches: rows, count };
+    if (signature === next && (!box || box.isConnected)) return;
+    signature = next;
+    box?.remove();
+    box = undefined;
+    if (!rows.length || dismissed.has(keys.join())) return;
+    box = document.createElement("div");
+    box.dataset.pubbug = "finding";
+    const shadow = box.attachShadow({ mode: "open" });
+    const style = element(
+      "style",
+      `:host{all:initial;position:fixed;bottom:18px;right:18px;z-index:2147483646;width:min(365px,calc(100vw - 36px));color:#132e3b;font:15px/1.45 system-ui;text-align:left}section{background:white;border:1px solid #adcbc6;border-top:4px solid #006553;padding:16px 19px;border-radius:12px;box-shadow:0 6px 32px #102e3d30;max-height:42vh;overflow:auto}b,a{color:#006553}button{float:right;border:0;background:#edf7f4;color:#006553;border-radius:50%;font:20px/28px system-ui;width:30px;cursor:pointer}p{font:600 20px/1.2 Georgia;margin:9px 0}a{font-weight:600}small{display:block;color:#52666e;margin-top:8px}article+article{border-top:1px solid #ccc;margin-top:14px;padding-top:10px}`,
+    );
+    const card = element("section", "");
+    card.setAttribute("aria-label", "PubBug findings");
+    const close = element("button", "×");
+    close.setAttribute("aria-label", "Dismiss PubBug");
+    close.onclick = () => {
+      dismissed.add(keys.join());
+      box.remove();
+    };
+    card.append(
+      close,
+      element(
+        "b",
+        "PubBug · " +
+          rows.length +
+          (rows.length === 1 ? " finding" : " findings"),
+      ),
+    );
+    for (const row of rows) {
+      const entry = element("article", "");
+      entry.append(
+        element(
+          "small",
+          row.id +
+            (row.corrected
+              ? " · Corrected"
+              : row.challenged
+                ? " · Challenge published"
+                : ""),
+        ),
+        element("p", row.title),
+        anchor(row, "Inspect calculation ↗"),
+      );
+      card.append(entry);
+    }
+    shadow.append(style, card);
+    document.body.append(box);
+  }
+  function update(rows) {
+    byKey.clear();
+    for (const row of rows)
+      for (const k of row.keys) {
+        if (!byKey.has(k)) byKey.set(k, []);
+        byKey.get(k).push(row);
+      }
+    render();
+  }
+  chrome.runtime.onMessage.addListener((msg, _, send) => {
+    if (msg === "paper") {
+      render();
+      send(current);
+    }
+  });
+  chrome.storage.onChanged.addListener((changes) => {
+    if (changes.rows) update(changes.rows.newValue || []);
+  });
+  chrome.runtime
+    .sendMessage("index")
+    .then(update)
+    .catch(() => {});
+  function queue() {
+    clearTimeout(timer);
+    timer = setTimeout(render, 180);
+  }
+  const observer = new MutationObserver(queue);
+  observer.observe(document.head, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["content", "href"],
+  });
+  if (pubmed)
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  addEventListener("pageshow", queue);
+  addEventListener("popstate", queue);
+  window.navigation?.addEventListener("navigatesuccess", queue);
 })();
