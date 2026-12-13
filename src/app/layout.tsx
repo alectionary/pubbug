@@ -15,6 +15,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://papercve.vercel.app"),
   title: "PaperCVE — Open CVE Database for Scientific Papers",
   description:
     "AI discovers errors in scientific publications. Executable math, statistical checks, and forensic diffs prove them. Open-source, GitHub-verified, anti-slop.",
