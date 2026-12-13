@@ -47,70 +47,41 @@ export function leaderboard(rows: Credit[]) {
     (a, b) => b.points - a.points || a.handle.localeCompare(b.handle),
   );
 }
-export type Ticket = {
-  number: number;
-  user: { login: string };
-  body: string;
-  comments: number;
-  pull_request?: unknown;
+export type ReviewData = {
+  finding: string;
+  action: "Verify" | "Challenge";
+  independentCalculation: string;
+  evidence: string;
+  agent: string;
 };
-export function proposals(tickets: Ticket[]) {
-  return tickets.flatMap((t) => {
-    try {
-      if (t.pull_request || !t.body || t.body.length > 8000) return [];
-      const obj = JSON.parse(
-        t.body
-          .trim()
-          .replace(/^~~~json\s*/, "")
-          .replace(/\s*~~~$/, ""),
-      );
-      const { doi, location, excerpt, assumption, agent, proof } = obj as Draft;
-      const { inputs, operator, reported, method } = proof;
-      const draft = {
-        doi,
-        location,
-        excerpt,
-        assumption,
-        agent,
-        proof: { inputs, operator, reported, method },
-      };
-      const run = validate(draft);
-      return [
-        {
-          number: t.number,
-          handle: t.user.login,
-          comments: t.comments,
-          draft,
-          run,
-        },
-      ];
-    } catch {
-      return [];
-    }
-  });
+export type Entry = {
+  number: number;
+  handle: string;
+  created: number;
+  status: "pending" | "published" | "declined";
+} & ({ draft: Draft; finding?: never } | (ReviewData & { draft?: never }));
+export function publicData(entries: Entry[]) {
+  const queue = entries.flatMap((e) =>
+    e.draft ? [{ ...e, draft: e.draft, run: validate(e.draft) }] : [],
+  );
+  const reviews = entries.flatMap((e) =>
+    e.finding ? [{ ...e, finding: e.finding }] : [],
+  );
+  const people = leaderboard(
+    entries.map((e) => ({
+      issue: e.number,
+      handle: e.handle,
+      id: e.finding || "C-" + e.number,
+      role: e.draft ? "report" : e.action === "Verify" ? "verify" : "correct",
+    })),
+  );
+  return { queue, reviews, people };
 }
-export function reviews(tickets: Ticket[]) {
-  return tickets.flatMap((t) => {
-    if (t.pull_request || !t.body || t.body.length > 8000) return [];
-    try {
-      const { finding, action, independentCalculation, evidence } = JSON.parse(
-        t.body
-          .trim()
-          .replace(/^~~~json\s*/, "")
-          .replace(/\s*~~~$/, ""),
-      );
-      if (
-        typeof finding !== "string" ||
-        !/^PB-\d+$/.test(finding) ||
-        !["Verify", "Challenge"].includes(action) ||
-        [independentCalculation, evidence].some(
-          (f) => typeof f !== "string" || f.trim().length < 8 || f.length > 500,
-        )
-      )
-        return [];
-      return [{ number: t.number, handle: t.user.login, finding, action }];
-    } catch {
-      return [];
-    }
-  });
+export function link(id: string) {
+  return id.startsWith("C-") ? "/community#" + id : "/pcve/" + id;
+}
+export function source(doi: string) {
+  return /^PMID:/i.test(doi)
+    ? "https://pubmed.ncbi.nlm.nih.gov/" + doi.slice(5)
+    : "https://doi.org/" + doi;
 }

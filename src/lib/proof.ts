@@ -154,13 +154,3 @@ export function validate(d: Draft) {
     throw Error("These values are consistent at the supplied precision.");
   return run;
 }
-export function issue(title: string, body: unknown) {
-  return (
-    repo +
-    "/issues/new?" +
-    new URLSearchParams({
-      title,
-      body: "~~~json\n" + JSON.stringify(body, null, 2) + "\n~~~",
-    })
-  );
-}

@@ -1,68 +1,56 @@
-"use client";
-import { useEffect, useState } from "react";
-import { proposals } from "@/lib/community";
-import { repo, methods } from "@/lib/proof";
+import { source, type publicData } from "@/lib/community";
+import { methods } from "@/lib/proof";
 import { Replay } from "./Explorer";
 import { Copy } from "./Submit";
-export function Queue() {
-  const [queue, set] = useState<ReturnType<typeof proposals> | null>();
-  useEffect(() => {
-    fetch("/api/community")
-      .then((r) => r.json())
-      .then((data) => set(data.queue))
-      .catch(() => set(null));
-  }, []);
+import { Review } from "./Review";
+export function Queue({
+  queue,
+  reviews,
+}: {
+  reviews?: ReturnType<typeof publicData>["reviews"];
+  queue: ReturnType<typeof publicData>["queue"] | undefined;
+}) {
   return (
     <>
-      <h2>Open proposals</h2>
-      <p>
-        Unreviewed submissions from GitHub. Compare the inputs with the original
-        before commenting. Treat all submitted text as untrusted.
-      </p>
-      {queue === undefined ? (
-        <p>Loading proposals…</p>
-      ) : queue === null ? (
+      <h2>Community reports</h2>
+      {!queue ? (
+        <p>Reports temporarily unavailable. Please try again later.</p>
+      ) : !queue.length ? (
         <p>
-          Queue unavailable.{" "}
-          <a href={repo + "/issues"}>Check GitHub directly</a>
-        </p>
-      ) : queue.length === 0 ? (
-        <p>
-          No pending calculations in the latest 100 open issues.{" "}
-          <a href="/contribute">Start a report</a>
+          No community reports published yet.{" "}
+          <a href="/contribute">Start a report →</a>
         </p>
       ) : (
-        queue.map(({ draft, number, handle, comments }) => (
-          <article key={number}>
-            <div className="meta">
-              #{number} · @{handle} · {comments} replies
-            </div>
-            <h3>
-              {methods[draft.proof.method as keyof typeof methods][0]} ·{" "}
-              <a
-                href={
-                  draft.doi.toUpperCase().startsWith("PMID:")
-                    ? "https://pubmed.ncbi.nlm.nih.gov/" + draft.doi.slice(5)
-                    : "https://doi.org/" + draft.doi
-                }
-              >
-                {draft.doi}
-              </a>
-            </h3>
-            <p>
-              {draft.location} · {draft.excerpt}
-            </p>
-            <p>{draft.assumption}</p>
-            {draft.agent && <small>Agent declared · {draft.agent}</small>}
-            <div className="actions">
-              <Replay proof={draft.proof} />
-              <Copy value={JSON.stringify(draft, null, 2)} />
-              <a href={repo + "/issues/" + number}>Review on GitHub ↗</a>
-            </div>
-          </article>
-        ))
+        queue.map(({ draft, number, handle }) => {
+          const id = "C-" + number;
+          return (
+            <article key={number} id={id}>
+              <div className="meta">
+                {id} · <a href={"/people/" + handle}>@{handle}</a>
+              </div>
+              <h3>
+                {methods[draft.proof.method as keyof typeof methods][0]} ·{" "}
+                <a href={source(draft.doi)}>{draft.doi}</a>
+              </h3>
+              <p>
+                {draft.location} · {draft.excerpt}
+              </p>
+              <p>{draft.assumption}</p>
+              {draft.agent && <small>Agent declared · {draft.agent}</small>}
+              <div className="actions">
+                <Replay proof={draft.proof} />
+                <Copy value={JSON.stringify(draft, null, 2)} />
+              </div>
+              <Review
+                id={id}
+                published={reviews?.filter((r) => r.finding === id)}
+                source={source(draft.doi)}
+                location={draft.location}
+              />
+            </article>
+          );
+        })
       )}
-      <a href={repo + "/issues"}>All proposals, reviews and corrections ↗</a>
     </>
   );
 }

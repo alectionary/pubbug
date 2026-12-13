@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { items } from "@/lib/registry";
 import {
   Search,
@@ -8,7 +8,8 @@ import {
   SquareTerminal,
   ClipboardCheck,
 } from "lucide-react";
-import { calculate, type Proof } from "@/lib/proof";
+import type { publicData } from "@/lib/community";
+import { calculate, methods, type Proof } from "@/lib/proof";
 export function Replay({ proof }: { proof: Proof }) {
   const [run, setRun] = useState<ReturnType<typeof calculate>>();
   return (
@@ -36,10 +37,30 @@ export function Replay({ proof }: { proof: Proof }) {
 }
 export function Explorer() {
   const [query, set] = useState("");
+  const [reports, show] = useState<ReturnType<typeof publicData>["queue"]>([]);
+  useEffect(() => {
+    fetch("/api/community")
+      .then((r) => r.json())
+      .then((data) => show(data.queue || []))
+      .catch(() => {});
+  }, []);
   const q = query
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\/doi.org\//, "");
+  const matching = reports.filter(({ draft, handle, number }) =>
+    [
+      draft.doi,
+      draft.location,
+      draft.excerpt,
+      handle,
+      "C-" + number,
+      methods[draft.proof.method as keyof typeof methods][0],
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(q),
+  );
   const results = items.filter((c) =>
     [
       c.title,
@@ -99,7 +120,27 @@ export function Explorer() {
               </div>
             </article>
           ))}
-          {!results.length && (
+          {matching.map(({ number, draft, handle }) => (
+            <article key={number}>
+              <div className="meta">
+                <span>Community</span> C-{number} · @{handle}
+              </div>
+              <h3>
+                <a href={"/community#C-" + number}>
+                  {methods[draft.proof.method as keyof typeof methods][0]} ·{" "}
+                  {draft.doi}
+                </a>
+              </h3>
+              <p>
+                {draft.location} · {draft.excerpt}
+              </p>
+              <div className="actions">
+                <Replay proof={draft.proof} />
+                <a href={"/community#C-" + number}>Verify or challenge →</a>
+              </div>
+            </article>
+          ))}
+          {!results.length && !matching.length && (
             <p>
               No match in the registry.{" "}
               <a href={"/audit?q=" + encodeURIComponent(query)}>

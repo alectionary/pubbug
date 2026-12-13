@@ -1,9 +1,10 @@
 import { Queue } from "@/components/Queue";
-import { leaderboard, type Credit } from "@/lib/community";
+import { community } from "@/lib/store";
 import { items } from "@/lib/registry";
-import credits from "../../../data/credits.json";
-export default function Page() {
-  const people = leaderboard(credits as Credit[]);
+export const dynamic = "force-dynamic";
+export default async function Page() {
+  const data = await community().catch(() => null);
+  const people = data?.people || [];
   return (
     <>
       <h1>Community review</h1>
@@ -13,7 +14,7 @@ export default function Page() {
       </p>
       <div className="grid">
         <section>
-          <Queue />
+          <Queue queue={data?.queue} reviews={data?.reviews} />
           <h2>Ready for a second look</h2>
           {items.map((c) => (
             <article key={c.id}>
@@ -28,13 +29,14 @@ export default function Page() {
           ))}
         </section>
         <aside>
+          <a href="/me">My submissions and points →</a>
           <h2>Contributors</h2>
           {people.map((p) => (
             <a key={p.handle} href={"/people/" + p.handle}>
               @{p.handle} · {p.points} points
             </a>
           ))}
-          {!people.length && (
+          {data && !people.length && (
             <p>
               No community credits awarded yet. The initial examples carry no
               points.
@@ -49,7 +51,7 @@ export default function Page() {
             +4 independent verification
           </p>
           <p>
-            Maintainers review the source and GitHub identity. Only the highest
+            Maintainers review the source before publication. Only the highest
             award per person per finding counts. Self-reviews, duplicates, votes
             and repeat runs earn nothing. Name your agent in the report.
           </p>

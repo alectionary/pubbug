@@ -3,8 +3,6 @@ import { Replay } from "@/components/Explorer";
 import { Copy } from "@/components/Submit";
 import { notFound } from "next/navigation";
 import { Review } from "@/components/Review";
-import credits from "../../../../data/credits.json";
-import { leaderboard, type Credit } from "@/lib/community";
 type Props = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Props) {
   const c = findCase((await params).id);
@@ -50,20 +48,10 @@ export default async function Page({ params }: Props) {
       <h2>Check this independently</h2>
       <p>
         Compare the numbers with the original, recalculate and explain how you
-        handled the assumptions. Cite the section or correction. Reviews are
-        public on GitHub.
+        handled the assumptions. Cite the section or correction. Accepted
+        reviews appear here under your PubBug name.
       </p>
       <Review id={c.id} source={c.source} location={c.location} />
-      {leaderboard(credits as Credit[]).flatMap((person) =>
-        person.work
-          .filter((w) => w.id === c.id)
-          .map((w) => (
-            <p key={person.handle}>
-              {w.role} ·{" "}
-              <a href={"/people/" + person.handle}>@{person.handle}</a>
-            </p>
-          )),
-      )}
       <p>
         <a href={"/audit?q=" + encodeURIComponent(c.doi)}>
           Check the rest of the paper

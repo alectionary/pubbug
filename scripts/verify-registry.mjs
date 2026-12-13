@@ -15,8 +15,8 @@ require.extensions[".ts"] = (m, file) =>
     }).outputText,
     file,
   );
-const { validate, calculate, issue } = require("../src/lib/proof.ts");
-const { leaderboard, proposals } = require("../src/lib/community.ts");
+const { validate, calculate } = require("../src/lib/proof.ts");
+const { leaderboard, publicData } = require("../src/lib/community.ts");
 const { runDeterministicAudit } = require("../src/lib/forensics/audit.ts");
 const items = require("../data/cases.json");
 const credits = require("../data/credits.json");
@@ -50,15 +50,15 @@ for (const [m, args, reported] of [
   ["r", [0.5, 10], ".09785"],
 ])
   assert.equal(run(m, args, reported).mismatch, false, m);
-const user = { login: "test" };
-const body = new URL(issue("test", items[0])).searchParams.get("body");
 assert.equal(
-  proposals([
-    { body, user },
-    { body: "unstructured", user },
-    { body: '{"proof":{"code":"return true"}}', user },
-  ]).length,
-  1,
+  publicData([{ number: 1, handle: "test", draft: items[0] }]).queue[0].run
+    .mismatch,
+  true,
+);
+assert.throws(() =>
+  publicData([
+    { number: 1, handle: "test", draft: { proof: { code: "return true" } } },
+  ]),
 );
 const credit = { id: "PB-001", handle: "Test", role: "report", issue: 1 };
 assert.deepEqual(
@@ -130,17 +130,9 @@ try {
 } finally {
   globalThis.fetch = realFetch;
 }
-const { reviews } = require("../src/lib/community.ts");
-const review = {
-  finding: "PB-003",
-  action: "Challenge",
-  independentCalculation: "Counted 51 of 52",
-  evidence: "See table 2",
-};
 assert.equal(
-  reviews([
-    { body: JSON.stringify(review), user },
-    { body: JSON.stringify({ ...review, evidence: "" }), user },
-  ]).length,
-  1,
+  publicData([
+    { number: 2, handle: "other", finding: "PB-003", action: "Challenge" },
+  ]).people[0].points,
+  8,
 );

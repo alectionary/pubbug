@@ -1,0 +1,19 @@
+[Unit]
+Description=PubBug community
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=pubbug
+WorkingDirectory=/var/lib/pubbug
+EnvironmentFile=/etc/pubbug.env
+ExecStart=/usr/local/bin/node /opt/pubbug/store.mjs
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

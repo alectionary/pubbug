@@ -7,6 +7,11 @@ async function main() {
     for (const width of [390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 860 } });
       const errors = [];
+      page.setDefaultTimeout(12000);
+      page.on("response", async (r) => {
+        if (r.url().endsWith("/api/account") && r.status() >= 400)
+          console.log("Account response", r.status(), (await r.json()).error);
+      });
       page.on("pageerror", (e) => errors.push(e.message));
       const fit = async () =>
         assert.ok(
@@ -30,17 +35,55 @@ async function main() {
       await page
         .getByLabel("Source and assumptions")
         .fill("Results, unweighted groups");
-      const review = new URL(
-        await page.getByText("Review draft on GitHub").getAttribute("href"),
-      );
-      assert.match(review.searchParams.get("body"), /51 divided by 52/);
+      const local = base === "http://127.0.0.1:3973" && process.env.PUBBUG_DB;
+      const handle = "finch-" + width;
+      const password = "example-long-passphrase";
+      const button = (name) => page.getByRole("button", { name, exact: true });
+      const auth = async (name) => {
+        await page.getByLabel("PubBug name").fill(handle);
+        await page.getByLabel("Password", { exact: true }).fill(password);
+        await button(name).click();
+      };
+      const publish = async () => {
+        const entry = await page.getByText(/Received #/).innerText();
+        const number = entry.match(/#(\d+)/)[1];
+        const visible = async () =>
+          await (await page.request.get(base + "/api/community")).json();
+        assert.ok(
+          !JSON.stringify(await visible()).includes('"number":' + number + ","),
+        );
+        require("node:child_process").execFileSync(process.execPath, [
+          "store/store.mjs",
+          "publish",
+          number,
+        ]);
+        assert.ok((await visible()).people.some((p) => p.handle === handle));
+      };
+      if (local) {
+        await auth("Create account");
+        await button("Submit verification").click();
+        await publish();
+      }
       await fit();
       await page.getByText("Change inputs").click();
       await page.waitForLoadState("networkidle");
-      const draft = page.getByText("Review draft on GitHub");
-      const link = new URL(await draft.getAttribute("href"));
-      assert.equal(link.hostname, "github.com");
-      assert.match(link.searchParams.get("body"), /10.1055\/a-2870-7457/);
+      if (local) {
+        await button("Submit report").click();
+        await page.getByText(/Already listed/).waitFor();
+        await page
+          .getByLabel("Paper DOI or PMID")
+          .fill("10.1234/fixture-" + width);
+        await button("Submit report").click();
+        await publish();
+        await page.getByText("Track my contributions").click();
+        await page.getByText(/14 points/).waitFor();
+        await button("Sign out").click();
+        await auth("Sign in");
+        await page.getByText(/14 points/).waitFor();
+        await page.goto(base + "/contribute?example=PB-003", {
+          waitUntil: "networkidle",
+        });
+      }
       await fit();
       await page.getByLabel("Reported value").fill("100.0");
       assert.match(await page.getByRole("status").innerText(), /Consistent/);
@@ -54,6 +97,31 @@ async function main() {
       await fit();
       await page.goto(base + "/community", { waitUntil: "networkidle" });
       await fit();
+      if (local) {
+        const report = page
+          .locator("article")
+          .filter({ hasText: "fixture-390" })
+          .first();
+        await report.getByText("Write a verification or challenge").click();
+        await report.getByLabel("What did you find?").selectOption("Challenge");
+        await report
+          .getByLabel("Independent calculation")
+          .fill("Independent calculation with weighting");
+        await report
+          .getByLabel("Source and assumptions")
+          .fill("Table 1, weighted percentages");
+        await report.getByText("Submit challenge").click();
+        if (width === 390)
+          await page.getByText(/Choose another contributor/).waitFor();
+        else {
+          await publish();
+          await page.goto(base + "/people/" + handle, {
+            waitUntil: "networkidle",
+          });
+          await page.getByText(/22 points/).waitFor();
+          await fit();
+        }
+      }
       await page.goto(base + "/agents", { waitUntil: "networkidle" });
       await fit();
       assert.deepEqual(errors, []);

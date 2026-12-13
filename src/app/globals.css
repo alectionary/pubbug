@@ -335,3 +335,26 @@ footer b {
     gap: 0 10px;
   }
 }
+.account {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 18px;
+}
+.credentials {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 0 16px;
+}
+.account small {
+  margin-top: 14px;
+}
+.account [role="alert"] {
+  color: #963409;
+}
+@media (max-width: 850px) {
+  nav {
+    gap: 12px 16px;
+    flex-wrap: wrap;
+    font-size: 14px;
+  }
+}

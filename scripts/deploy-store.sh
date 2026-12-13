@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+ssh root@atlas 'mkdir -p /opt/pubbug'
+scp store/{store.mjs,pubbug.service,pubbug.caddy} root@atlas:/opt/pubbug/
+ssh root@atlas 'set -eu
+cd /opt/pubbug
+node --check store.mjs
+install -m 644 pubbug.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable pubbug
+systemctl restart pubbug
+curl -fsS --retry 5 --retry-connrefused --retry-delay 1 http://127.0.0.1:3978/health
+if ! cmp -s pubbug.caddy /etc/caddy/sites/pubbug.caddy; then
+install -m 644 pubbug.caddy /etc/caddy/sites/
+caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1
+systemctl reload caddy
+fi'
+curl -fsS --retry 10 --retry-all-errors --retry-delay 3 https://store.pubbug.org/health

@@ -1,0 +1,6 @@
+store.pubbug.org {
+    request_body {
+        max_size 32KB
+    }
+    reverse_proxy 127.0.0.1:3978
+}

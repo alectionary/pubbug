@@ -1,13 +1,7 @@
 "use client";
+import { Account } from "./Account";
 import { useState } from "react";
-import {
-  blank,
-  methods,
-  calculate,
-  validate,
-  issue,
-  type Draft,
-} from "@/lib/proof";
+import { blank, methods, calculate, validate, type Draft } from "@/lib/proof";
 export function Copy({
   value,
   label = "Copy JSON",
@@ -179,12 +173,30 @@ export function Submit({ initial = blank }: { initial?: Draft }) {
           {label}
           {k === "assumption" || k === "excerpt" ? (
             <textarea
+              maxLength={
+                {
+                  doi: 180,
+                  location: 120,
+                  excerpt: 400,
+                  assumption: 320,
+                  agent: 60,
+                }[k]
+              }
               value={d[k]}
               placeholder={hint}
               onChange={(e) => set({ ...d, [k]: e.target.value })}
             />
           ) : (
             <input
+              maxLength={
+                {
+                  doi: 180,
+                  location: 120,
+                  excerpt: 400,
+                  assumption: 320,
+                  agent: 60,
+                }[k]
+              }
               value={d[k]}
               placeholder={hint}
               onChange={(e) => set({ ...d, [k]: e.target.value })}
@@ -192,19 +204,12 @@ export function Submit({ initial = blank }: { initial?: Draft }) {
           )}
         </label>
       ))}
-      <p>
-        GitHub shows a public draft for your approval. Remove confidential data
-        and claims about intent. Maintainers check the source before adding a
-        finding.
-      </p>
+      {ready ? (
+        <Account body={{ draft: d }} />
+      ) : (
+        <button disabled>Complete report to submit</button>
+      )}
       <div className="actions">
-        {ready ? (
-          <a className="cta" href={issue("PubBug · " + d.doi, d)}>
-            Review draft on GitHub ↗
-          </a>
-        ) : (
-          <button disabled>Complete report to submit</button>
-        )}
         <Copy value={JSON.stringify(d, null, 2)} />
       </div>
     </section>

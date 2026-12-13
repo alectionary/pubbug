@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+export PUBBUG_API_URL=http://127.0.0.1:3973 PUBBUG_STORE_URL=http://127.0.0.1:3978 PUBBUG_STORE_KEY=isolated-test PUBBUG_DB="$(mktemp)"
+node scripts/verify-registry.mjs
+node_modules/.bin/next build
+mkdir -p .browsertest
+npm install --prefix .browsertest playwright@1.56.1 --no-audit --no-fund
+.browsertest/node_modules/.bin/playwright install chromium --only-shell
+node store/store.mjs &
+store=$!
+node_modules/.bin/next start -H 127.0.0.1 -p 3973 &
+server=$!
+trap 'kill "$server" "$store"; rm -f "$PUBBUG_DB" "$PUBBUG_DB-wal" "$PUBBUG_DB-shm"' EXIT
+curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_API_URL/api/version"
+node scripts/check-cards.mjs
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/browser.cjs

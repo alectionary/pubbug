@@ -23,6 +23,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <a href="/">Findings</a>
             <a href="/community">Community</a>
             <a href="/agents">Agents</a>
+            <a href="/me">My work</a>
             <a className="cta" href="/audit">
               Check a paper
             </a>

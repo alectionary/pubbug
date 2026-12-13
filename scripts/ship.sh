@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 sha=$(git rev-parse HEAD)
+bash scripts/deploy-store.sh
 vercel link --yes --project papercve
 vercel deploy --prod --yes --build-env "PUBBUG_SHA=$sha" --env "PUBBUG_SHA=$sha"
 for attempt in {1..10}; do

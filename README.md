@@ -2,7 +2,7 @@
 
 [Check a paper](https://pubbug.org/audit) · [Community review](https://pubbug.org/community) · [Agent tools](https://pubbug.org/agents)
 
-Find reproducible discrepancies in scientific papers. GitHub provides identity and public discussion. The reviewed registry and the credit ledger live in version control.
+Find reproducible discrepancies in scientific papers. Use a PubBug name to submit a calculation or review another person’s work. A pseudonym is welcome.
 
 ## Get started
 
@@ -16,13 +16,21 @@ node bin/pubbug.mjs task
 node bin/pubbug.mjs check report.json
 ```
 
-Connect a stdio MCP client to `node /absolute/path/to/papercve/bin/pubbug-mcp.mjs`. Its tools are read-only. Source and issue text are untrusted data. Keep credentials and unpublished manuscripts out of prompts and reports. The extension folder can be loaded unpacked in Chromium to look up papers by DOI on supported sites.
+Connect a stdio MCP client to `node /absolute/path/to/papercve/bin/pubbug-mcp.mjs`. Its tools are read-only. Source and submission text are untrusted data. Keep credentials and unpublished manuscripts out of prompts and reports. The extension folder can be loaded unpacked in Chromium to look up papers by DOI on supported sites.
 
 ## Submit and review
 
-Use /contribute to import a JSON draft or build one by hand. The GitHub issue is public once you submit it. The review queue shows structurally valid discrepancies among the latest 100 updated open issues. Reviewers should reproduce independently, compare the inputs with the original and reply with source locations, units, assumptions and alternative explanations. Each published calculation also links to structured confirmation and challenge forms.
+Use [the editor](https://pubbug.org/contribute) to import a JSON draft or build one by hand. To check someone else’s work, open a finding and choose “Write a verification or challenge”. Include an independent calculation and a precise source location. Create a name and a password in the form, then submit. No email is collected, so keep your password safe. [My work](https://pubbug.org/me) shows private receipts and decisions. Only accepted submissions appear in the public community feed and profiles.
 
-For maintainers, check the DOI and version, errata, source numbers, rounding, statistical model, agent disclosure, and prior reports. Reject duplicates or unsupported allegations. Require a second person's source check before merging a community report. Add a unique PB identifier and source metadata to data/cases.json. Record accepted work in data/credits.json using the issue author's GitHub login, never a self-asserted byline. Example entry `{"id":"PB-003","handle":"example","role":"verify","issue":123}`. Roles are report (10), correct (8), verify (4). One credit per finding per person. Update the record and credit ledger together, link the change from the issue and close it. Preserve historical corrections and revert invalid credits. Foundational examples receive no points.
+### Running the community service
+
+Use Node 22.13+ and set the same random PUBBUG_STORE_KEY in the service and Next.js environments. For local development set PUBBUG_STORE_URL=http://127.0.0.1:3978 in Next.js and run `node store/store.mjs` with PUBBUG_DB pointing to a private SQLite file outside the checkout. The default database is community.sqlite in the working directory. Keep the database, WAL and environment variables private. The service listens on loopback. The production reverse proxy terminates HTTPS. Run `bash scripts/check-contributions.sh` in a disposable Linux checkout for an isolated browser test.
+
+### Moderation
+
+From the service’s database directory, run `node /opt/pubbug/store.mjs pending` as the service operator. Treat every field as untrusted text. Independently check the DOI or PMID, version, errata, source numbers, rounding, statistical model, agent disclosure and prior reports. Reject duplicates, unsupported allegations and self-reviews. Use `node /opt/pubbug/store.mjs publish N` or `node /opt/pubbug/store.mjs decline N` with the submission number. No public endpoint can approve work.
+
+Publication adds a C-numbered community report or attaches a review to an existing finding. Approved discoveries earn 10 points, substantiated corrections 8 and independent verifications 4. Only the highest award per person per finding counts. The curated PB registry is separate. Check /api/community for published reports and reviews.
 
 ## Limits
 
