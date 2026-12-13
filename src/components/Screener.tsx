@@ -1,0 +1,454 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { Download, FileUp, ListChecks, ShieldAlert } from "lucide-react";
+import { paperLink } from "@/lib/community";
+
+type LookupFinding = {
+  id: string;
+  title: string;
+  category: string;
+  corrected: boolean;
+  challenged: boolean;
+  url: string;
+};
+
+type LookupRow = {
+  query: string;
+  doi: string;
+  title: string;
+  journal: string;
+  year?: number;
+  paperUrl: string;
+  findingsCount: number;
+  commentsCount: number;
+  authorResponsesCount: number;
+  corrected: boolean;
+  challenged: boolean;
+  retracted: boolean;
+  findings: LookupFinding[];
+};
+
+type LookupResponse = {
+  sourcePaper?: { title: string; doi: string };
+  count: number;
+  flaggedCount: number;
+  retractedCount: number;
+  results: LookupRow[];
+  error?: string;
+};
+
+const SAMPLE_LIST = [
+  "10.1055/a-2870-7457",
+  "10.1161/CIR.0000000000001193",
+  "10.1038/s41591-020-1124-9",
+  "10.1016/j.chemosphere.2024.143319",
+  "10.1016/s0140-6736(07)60669-2",
+  "10.1038/nature12373",
+].join("\n");
+
+function extractIdentifiers(raw: string): string[] {
+  const found: string[] = [];
+  const seen = new Set<string>();
+  const add = (id: string) => {
+    const clean = id.replace(/[.,;)\]}'"]+$/, "").trim();
+    const key = clean.toLowerCase();
+    if (!clean || seen.has(key)) return;
+    seen.add(key);
+    found.push(clean);
+  };
+  for (const m of raw.matchAll(
+    /\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/gi,
+  )) {
+    add(m[1]);
+  }
+  for (const m of raw.matchAll(
+    /(?:pmid\s*[:=]\s*|pubmed\.ncbi\.nlm\.nih\.gov\/)(\d{5,9})/gi,
+  )) {
+    add("PMID:" + m[1]);
+  }
+  for (const m of raw.matchAll(
+    /(?:arxiv\s*[:=]\s*|arxiv\.org\/(?:abs|pdf|html)\/)(\d{4}\.\d{4,5})/gi,
+  )) {
+    add("10.48550/arXiv." + m[1]);
+  }
+  for (const line of raw.split(/\r?\n/)) {
+    const t = line.trim();
+    if (/^\d{6,9}$/.test(t)) add("PMID:" + t);
+  }
+  return found.slice(0, 100);
+}
+
+function downloadBlob(content: string, filename: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function Screener({ initialSource = "" }: { initialSource?: string }) {
+  const [mode, setMode] = useState<"list" | "references">(
+    initialSource ? "references" : "list",
+  );
+  const [text, setText] = useState("");
+  const [sourceDoi, setSourceDoi] = useState(initialSource);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [data, setData] = useState<LookupResponse | null>(null);
+  const [filter, setFilter] = useState<"all" | "flagged" | "retracted" | "clean">(
+    "all",
+  );
+  const ranInitial = useRef(false);
+
+  async function runScreen(opts?: { listText?: string; refDoi?: string; nextMode?: "list" | "references" }) {
+    const activeMode = opts?.nextMode || mode;
+    setBusy(true);
+    setError("");
+    try {
+      let body: Record<string, unknown>;
+      if (activeMode === "references") {
+        const id = (opts?.refDoi ?? sourceDoi).trim();
+        if (!id) throw Error("Enter a paper DOI or PMID to screen its references.");
+        body = { sourceDoi: id, checkRetractions: true };
+      } else {
+        const ids = extractIdentifiers(opts?.listText ?? text);
+        if (!ids.length)
+          throw Error(
+            "No DOIs, PMIDs or arXiv IDs found. Paste one per line or upload a .bib / .ris file.",
+          );
+        body = { identifiers: ids, checkRetractions: true };
+      }
+      const res = await fetch("/api/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = (await res.json()) as LookupResponse;
+      if (!res.ok) throw Error(json.error || "Screening failed.");
+      setData(json);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (initialSource && !ranInitial.current) {
+      ranInitial.current = true;
+      void runScreen({ refDoi: initialSource, nextMode: "references" });
+    }
+  }, [initialSource]);
+
+  function handleFile(file: File | undefined) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = String(reader.result || "");
+      const ids = extractIdentifiers(content);
+      if (!ids.length) {
+        setError("No DOIs, PMIDs or arXiv IDs found in " + file.name + ".");
+        return;
+      }
+      setMode("list");
+      setText(ids.join("\n"));
+      setError("");
+      void runScreen({ listText: ids.join("\n"), nextMode: "list" });
+    };
+    reader.readAsText(file);
+  }
+
+  const rows = (data?.results || []).filter((r) => {
+    const flagged = r.findingsCount > 0 || r.commentsCount > 0 || r.retracted;
+    if (filter === "flagged") return flagged;
+    if (filter === "retracted") return r.retracted;
+    if (filter === "clean") return !flagged;
+    return true;
+  });
+
+  function exportCsv() {
+    if (!data) return;
+    const esc = (v: unknown) =>
+      '"' + String(v ?? "").replaceAll('"', '""') + '"';
+    const header = [
+      "doi",
+      "title",
+      "journal",
+      "year",
+      "retracted",
+      "findings_count",
+      "comments_count",
+      "corrected",
+      "paper_url",
+    ];
+    const lines = [
+      header.join(","),
+      ...data.results.map((r) =>
+        [
+          r.doi,
+          r.title,
+          r.journal,
+          r.year || "",
+          r.retracted,
+          r.findingsCount,
+          r.commentsCount,
+          r.corrected,
+          r.paperUrl,
+        ]
+          .map(esc)
+          .join(","),
+      ),
+    ];
+    downloadBlob(lines.join("\n"), "pubbug-screening.csv", "text/csv;charset=utf-8");
+  }
+
+  return (
+    <div className="narrow">
+      <div className="intro-compact">
+        <h1>Screen a reference list or library</h1>
+        <p>
+          Check up to 100 papers at once for PubBug reproducible findings,
+          post-publication comments, and OpenAlex retractions. Free, no account
+          needed. Works with Zotero, EndNote, and Mendeley exports.
+        </p>
+      </div>
+
+      <div className="filter-pills" role="tablist" aria-label="Screening mode">
+        <button
+          type="button"
+          className={mode === "list" ? "pill-btn active" : "pill-btn"}
+          onClick={() => setMode("list")}
+        >
+          <ListChecks size={15} /> Paste DOIs / Upload BibTeX or RIS
+        </button>
+        <button
+          type="button"
+          className={mode === "references" ? "pill-btn active" : "pill-btn"}
+          onClick={() => setMode("references")}
+        >
+          Screen a paper’s references
+        </button>
+      </div>
+
+      <form
+        className="card screen-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void runScreen();
+        }}
+      >
+        {mode === "list" ? (
+          <>
+            <label>
+              DOIs, PMIDs, arXiv IDs, or pasted BibTeX / RIS text (up to 100)
+              <textarea
+                rows={6}
+                value={text}
+                disabled={busy}
+                onChange={(e) => setText(e.target.value)}
+                placeholder={"10.1055/a-2870-7457\n10.1038/s41591-020-1124-9\nPMID:32972554"}
+              />
+            </label>
+            <div className="actions">
+              <button disabled={busy}>
+                {busy ? "Screening…" : "Screen papers"}
+              </button>
+              <label className="run file-btn">
+                <FileUp size={15} /> Upload .bib / .ris / .txt
+                <input
+                  type="file"
+                  accept=".bib,.ris,.txt,.csv"
+                  hidden
+                  onChange={(e) => handleFile(e.target.files?.[0])}
+                />
+              </label>
+              <button
+                type="button"
+                className="run"
+                disabled={busy}
+                onClick={() => {
+                  setText(SAMPLE_LIST);
+                  void runScreen({ listText: SAMPLE_LIST, nextMode: "list" });
+                }}
+              >
+                Try sample library
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <label>
+              Paper DOI or PMID whose cited references you want to screen
+              <input
+                value={sourceDoi}
+                disabled={busy}
+                onChange={(e) => setSourceDoi(e.target.value)}
+                placeholder="e.g. 10.1038/s41591-020-1124-9"
+              />
+            </label>
+            <div className="actions">
+              <button disabled={busy}>
+                {busy ? "Fetching references…" : "Screen reference list"}
+              </button>
+            </div>
+          </>
+        )}
+      </form>
+
+      {error && <p role="alert" className="alert-text">{error}</p>}
+
+      {data && (
+        <section className="section-block">
+          {data.sourcePaper && (
+            <p>
+              References cited by{" "}
+              <a href={paperLink(data.sourcePaper.doi)}>
+                <b>{data.sourcePaper.title}</b>
+              </a>
+            </p>
+          )}
+          <div className="stats-strip">
+            <div className="stat-box">
+              <strong>{data.count}</strong>
+              <span>Papers checked</span>
+            </div>
+            <div className="stat-box stat-warn">
+              <strong>{data.flaggedCount}</strong>
+              <span>With findings or alerts</span>
+            </div>
+            <div className="stat-box stat-danger">
+              <strong>{data.retractedCount}</strong>
+              <span>Marked retracted</span>
+            </div>
+            <div className="stat-box stat-ok">
+              <strong>{data.count - data.flaggedCount}</strong>
+              <span>No records found</span>
+            </div>
+          </div>
+
+          <div className="section-head">
+            <div className="filter-pills">
+              <button
+                type="button"
+                className={filter === "all" ? "pill-btn active" : "pill-btn"}
+                onClick={() => setFilter("all")}
+              >
+                All ({data.count})
+              </button>
+              <button
+                type="button"
+                className={filter === "flagged" ? "pill-btn active" : "pill-btn"}
+                onClick={() => setFilter("flagged")}
+              >
+                Flagged ({data.flaggedCount})
+              </button>
+              <button
+                type="button"
+                className={filter === "retracted" ? "pill-btn active" : "pill-btn"}
+                onClick={() => setFilter("retracted")}
+              >
+                Retracted ({data.retractedCount})
+              </button>
+              <button
+                type="button"
+                className={filter === "clean" ? "pill-btn active" : "pill-btn"}
+                onClick={() => setFilter("clean")}
+              >
+                Unflagged ({data.count - data.flaggedCount})
+              </button>
+            </div>
+            <div className="actions">
+              <button type="button" className="run" onClick={exportCsv}>
+                <Download size={14} /> Export CSV
+              </button>
+              <button
+                type="button"
+                className="run"
+                onClick={() =>
+                  downloadBlob(
+                    JSON.stringify(data, null, 2),
+                    "pubbug-screening.json",
+                    "application/json",
+                  )
+                }
+              >
+                <Download size={14} /> JSON
+              </button>
+            </div>
+          </div>
+
+          {rows.map((r) => (
+            <article
+              key={r.doi + r.query}
+              className={
+                r.retracted
+                  ? "card screen-row row-retracted"
+                  : r.findingsCount > 0 || r.commentsCount > 0
+                    ? "card screen-row row-flagged"
+                    : "card screen-row"
+              }
+            >
+              <div className="meta">
+                {r.retracted && (
+                  <b className="pill pill-retracted">
+                    <ShieldAlert size={13} /> Retracted
+                  </b>
+                )}
+                {r.findingsCount > 0 && (
+                  <b className="pill pill-challenge">
+                    {r.findingsCount} finding{r.findingsCount === 1 ? "" : "s"}
+                  </b>
+                )}
+                {r.commentsCount > 0 && (
+                  <b className="pill">
+                    {r.commentsCount} comment{r.commentsCount === 1 ? "" : "s"}
+                  </b>
+                )}
+                {r.corrected && <b className="pill pill-corrected">Corrected</b>}
+                {!r.retracted && r.findingsCount === 0 && r.commentsCount === 0 && (
+                  <span className="pill pill-muted">No PubBug reports</span>
+                )}
+                {r.journal && <span>{r.journal}</span>}
+                {r.year && <span>{r.year}</span>}
+              </div>
+              <h3>
+                <a href={paperLink(r.doi)}>{r.title}</a>
+              </h3>
+              <small>{r.doi}</small>
+              {r.findings.length > 0 && (
+                <ul className="finding-mini-list">
+                  {r.findings.map((f) => (
+                    <li key={f.id}>
+                      <a href={"/pcve/" + f.id}>
+                        <b>{f.id}</b> · {f.title} →
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="actions">
+                <a href={paperLink(r.doi)}>Open dossier &amp; discussion →</a>
+                <a href={"/audit?q=" + encodeURIComponent(r.doi)}>
+                  Run automated scan
+                </a>
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+
+      <details>
+        <summary>Public batch API for Zotero, publishers &amp; CI</summary>
+        <p>
+          Query up to 100 DOIs, PMIDs or arXiv IDs in one CORS-enabled request
+          with no API key:
+        </p>
+        <pre>{`curl -X POST https://pubbug.org/api/lookup \\
+  -H 'Content-Type: application/json' \\
+  -d '{"identifiers":["10.1055/a-2870-7457","10.1161/CIR.0000000000001193"],"checkRetractions":true}'`}</pre>
+      </details>
+    </div>
+  );
+}

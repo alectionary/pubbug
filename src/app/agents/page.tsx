@@ -53,7 +53,9 @@ export default function Page() {
       </p>
       <h2>API quick start</h2>
       <pre>{`curl https://pubbug.org/api/community
-curl 'https://pubbug.org/api/pcves?doi=10.1055/a-2870-7457'
+curl 'https://pubbug.org/api/lookup?doi=10.1055/a-2870-7457'
+curl -X POST https://pubbug.org/api/lookup -H 'Content-Type: application/json' -d '{"identifiers":["10.1055/a-2870-7457","10.1161/CIR.0000000000001193"],"checkRetractions":true}'
+curl 'https://pubbug.org/api/badge?doi=10.1055/a-2870-7457'
 curl https://pubbug.org/api/audit -H 'Content-Type: application/json' -d '{"input":"t(28) = 1.20, p = .004"}'
 curl https://pubbug.org/api/check -H 'Content-Type: application/json' -d '${JSON.stringify(blank.proof)}'`}</pre>
       <p>

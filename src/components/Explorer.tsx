@@ -1,9 +1,22 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { calculators } from "@/lib/tools";
 import { items } from "@/lib/registry";
-import { Search, ArrowRight, Play } from "lucide-react";
-import type { publicData } from "@/lib/community";
+import {
+  Search,
+  ArrowRight,
+  Play,
+  FileText,
+  FlaskConical,
+  ListChecks,
+  Chrome,
+  MessageSquare,
+} from "lucide-react";
+import {
+  commentKinds,
+  paperLink,
+  type publicData,
+} from "@/lib/community";
 import {
   calculate,
   methods,
@@ -52,84 +65,240 @@ export function Replay({
   );
 }
 
-function looksLikePaperCheck(raw: string) {
+function isDirectIdentifier(raw: string) {
   const t = raw.trim();
-  if (!t) return true;
+  if (!t) return false;
   if (/^10\.\d{4,9}\//i.test(normalizeIdentifier(t))) return true;
   if (/^(?:pmid[:\s]*|https?:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/)?\d{5,9}\/?$/i.test(t))
     return true;
   if (/^(?:arxiv:|https?:\/\/arxiv\.org\/)?\d{4}\.\d{4,5}/i.test(t)) return true;
+  return false;
+}
+
+function looksLikePaperCheck(raw: string) {
+  const t = raw.trim();
+  if (!t) return true;
+  if (isDirectIdentifier(t)) return true;
   if (t.length >= 24 || /[=%<>()]/.test(t)) return true;
   return false;
 }
 
+type GroupKey = "all" | "stats" | "diagnostic" | "counts" | "ci" | "comments";
+
+function methodGroup(method: string): Exclude<GroupKey, "all" | "comments"> {
+  if (["t", "F", "chi2", "r", "z", "eta", "fisher2x2", "oddsRatio2x2"].includes(method))
+    return "stats";
+  if (["accuracyRange", "f1Bound", "ppv", "npv"].includes(method))
+    return "diagnostic";
+  if (["frequency", "grim", "percent", "sum", "sum4"].includes(method))
+    return "counts";
+  return "ci";
+}
+
 export function Explorer() {
   const [query, set] = useState("");
+  const [group, setGroup] = useState<GroupKey>("all");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "open" | "verified" | "challenged" | "corrected"
+  >("all");
+  const [journalFilter, setJournalFilter] = useState("");
+  const [sortBy, setSortBy] = useState<"newest" | "year" | "verified" | "open">(
+    "newest",
+  );
   const [reports, show] = useState<ReturnType<typeof publicData>["queue"]>([]);
   const [reviews, setReviews] = useState<
     ReturnType<typeof publicData>["reviews"]
   >([]);
+  const [comments, setComments] = useState<
+    ReturnType<typeof publicData>["comments"]
+  >([]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const qParam = params.get("q");
+    const jParam = params.get("journal");
+    const sParam = params.get("status");
+    if (qParam) set(qParam);
+    if (jParam) setJournalFilter(jParam);
+    if (
+      sParam === "open" ||
+      sParam === "verified" ||
+      sParam === "challenged" ||
+      sParam === "corrected"
+    )
+      setStatusFilter(sParam);
+  }, []);
+
   useEffect(() => {
     fetch("/api/community")
       .then((r) => r.json())
       .then((data) => {
         show(data.queue || []);
         setReviews(data.reviews || []);
+        setComments(data.comments || []);
       })
       .catch(() => {});
   }, []);
-  const challengedIds = new Set(
-    reviews.filter((r) => r.action === "Challenge").map((r) => r.finding),
+
+  const challengedIds = useMemo(
+    () =>
+      new Set(
+        reviews.filter((r) => r.action === "Challenge").map((r) => r.finding),
+      ),
+    [reviews],
   );
-  const verifiedCounts = new Map<string, number>();
-  for (const r of reviews) {
-    if (r.action === "Verify")
-      verifiedCounts.set(r.finding, 1 + (verifiedCounts.get(r.finding) || 0));
-  }
+
+  const verifiedCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const r of reviews) {
+      if (r.action === "Verify")
+        map.set(r.finding, 1 + (map.get(r.finding) || 0));
+    }
+    return map;
+  }, [reviews]);
+
+  const commentsByDoi = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of comments) {
+      const k = normalizeIdentifier(c.comment.doi).toLowerCase();
+      map.set(k, 1 + (map.get(k) || 0));
+    }
+    return map;
+  }, [comments]);
+
+  const journals = useMemo(() => {
+    const setJ = new Set<string>();
+    for (const c of items) if (c.journal) setJ.add(c.journal);
+    for (const r of reports) if (r.draft.meta?.journal) setJ.add(r.draft.meta.journal);
+    return [...setJ].sort((a, b) => a.localeCompare(b));
+  }, [reports]);
+
+  const uniquePaperCount = useMemo(() => {
+    const dois = new Set<string>();
+    for (const c of items) dois.add(c.doi.toLowerCase());
+    for (const r of reports) dois.add(normalizeIdentifier(r.draft.doi).toLowerCase());
+    for (const cm of comments) dois.add(normalizeIdentifier(cm.comment.doi).toLowerCase());
+    return dois.size;
+  }, [reports, comments]);
+
   const q = normalizeIdentifier(query).toLowerCase();
-  const matching = reports.filter(({ draft, handle, number }) =>
-    [
-      draft.doi,
-      draft.meta?.paperTitle || "",
-      draft.meta?.journal || "",
-      draft.location,
-      draft.excerpt,
-      handle,
-      "C-" + number,
-      methods[draft.proof.method as keyof typeof methods][0],
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(q),
-  );
-  const results = items.filter((c) =>
-    [
-      c.title,
-      c.journal,
-      c.doi,
-      c.pmid || "",
-      c.pmcid || "",
-      c.id,
-      c.category,
-      c.paperTitle,
-      c.location,
-      c.excerpt,
-      c.question,
-      c.credit ? "Bunsen" : "",
-      c.year,
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(q),
-  );
-  const totalMatches = results.length + matching.length;
+  const directId = isDirectIdentifier(query) ? normalizeIdentifier(query) : "";
+
+  const matchesStatus = (id: string, corrected: boolean) => {
+    if (statusFilter === "all") return true;
+    const isChallenged = challengedIds.has(id);
+    const vCount = verifiedCounts.get(id) || 0;
+    if (statusFilter === "corrected") return corrected;
+    if (statusFilter === "challenged") return isChallenged;
+    if (statusFilter === "verified") return vCount > 0 && !isChallenged;
+    if (statusFilter === "open") return vCount === 0 && !isChallenged && !corrected;
+    return true;
+  };
+
+  const results = useMemo(() => {
+    if (group === "comments") return [];
+    const list = items.filter((c) => {
+      if (group !== "all" && methodGroup(c.proof.method) !== group) return false;
+      if (journalFilter && c.journal !== journalFilter) return false;
+      if (!matchesStatus(c.id, c.corrected)) return false;
+      if (!q) return true;
+      return [
+        c.title,
+        c.journal,
+        c.doi,
+        c.pmid || "",
+        c.pmcid || "",
+        c.id,
+        c.category,
+        c.paperTitle,
+        c.location,
+        c.excerpt,
+        c.question,
+        c.credit ? "Bunsen" : "",
+        c.year,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+    const orderNum = (id: string) => parseInt(id.replace(/\D/g, ""), 10) || 0;
+    return [...list].sort((a, b) => {
+      if (sortBy === "year") return b.year - a.year || orderNum(b.id) - orderNum(a.id);
+      if (sortBy === "verified")
+        return (
+          (verifiedCounts.get(b.id) || 0) - (verifiedCounts.get(a.id) || 0) ||
+          orderNum(b.id) - orderNum(a.id)
+        );
+      if (sortBy === "open")
+        return (
+          (verifiedCounts.get(a.id) || 0) - (verifiedCounts.get(b.id) || 0) ||
+          orderNum(b.id) - orderNum(a.id)
+        );
+      return orderNum(b.id) - orderNum(a.id);
+    });
+  }, [group, journalFilter, statusFilter, q, sortBy, challengedIds, verifiedCounts]);
+
+  const matchingReports = useMemo(() => {
+    if (group === "comments") return [];
+    return reports.filter(({ draft, handle, number }) => {
+      const id = "C-" + number;
+      if (group !== "all" && methodGroup(draft.proof.method) !== group)
+        return false;
+      if (journalFilter && (draft.meta?.journal || "") !== journalFilter)
+        return false;
+      if (!matchesStatus(id, false)) return false;
+      if (!q) return true;
+      return [
+        draft.doi,
+        draft.meta?.paperTitle || "",
+        draft.meta?.journal || "",
+        draft.location,
+        draft.excerpt,
+        handle,
+        id,
+        methods[draft.proof.method as keyof typeof methods][0],
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [reports, group, journalFilter, statusFilter, q, challengedIds, verifiedCounts]);
+
+  const matchingComments = useMemo(() => {
+    if (group !== "all" && group !== "comments") return [];
+    if (statusFilter !== "all") return [];
+    return comments.filter(({ comment, handle, number }) => {
+      if (journalFilter && (comment.meta?.journal || "") !== journalFilter)
+        return false;
+      if (!q) return true;
+      return [
+        comment.doi,
+        comment.meta?.paperTitle || "",
+        comment.meta?.journal || "",
+        comment.location,
+        comment.excerpt,
+        comment.body,
+        commentKinds[comment.kind] || "",
+        handle,
+        "D-" + number,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [comments, group, journalFilter, statusFilter, q]);
+
+  const totalMatches =
+    results.length + matchingReports.length + matchingComments.length;
+
   return (
     <>
       <section className="intro">
-        <h1>Find the bugs in published science.</h1>
+        <h1>Post-publication peer review with executable proofs.</h1>
         <p>
-          Check a paper’s numbers for free. Paste a DOI or try a calculator. No
-          account needed.
+          Verify numbers in published papers in one click, run automated
+          statistical forensics, screen Zotero/BibTeX libraries, or open any DOI
+          to discuss evidence.
         </p>
         <form
           action="/audit"
@@ -143,11 +312,11 @@ export function Explorer() {
             }
           }}
         >
-          <Search size={22} />
+          <Search size={20} />
           <input
-            aria-label="Search papers"
+            aria-label="Search papers or paste DOI"
             name="q"
-            placeholder="Search findings or paste a DOI, PMID or arXiv ID"
+            placeholder="Search findings, journals, or paste any DOI, PMID or arXiv ID"
             value={query}
             onChange={(e) => set(e.target.value)}
           />
@@ -158,62 +327,226 @@ export function Explorer() {
             <ArrowRight size={16} />
           </button>
         </form>
+
+        {directId && (
+          <div className="direct-actions">
+            <span>
+              Identifier detected: <code>{directId}</code>
+            </span>
+            <a className="cta" href={paperLink(directId)}>
+              <FileText size={15} /> Open paper dossier &amp; comments
+            </a>
+            <a className="run" href={"/audit?q=" + encodeURIComponent(directId)}>
+              <FlaskConical size={15} /> Run automated forensics
+            </a>
+          </div>
+        )}
+
         <div className="tool-links">
-          <strong>Quick checks</strong>
+          <strong>Calculators</strong>
           {calculators.map((c) => (
             <a key={c.slug} href={"/tools/" + c.slug}>
               {c.label}
             </a>
           ))}
         </div>
+
+        <div className="stats-strip">
+          <div className="stat-box">
+            <strong>{items.length + reports.length}</strong>
+            <span>Executable proofs</span>
+          </div>
+          <div className="stat-box">
+            <strong>{uniquePaperCount}</strong>
+            <span>Papers indexed</span>
+          </div>
+          <div className="stat-box">
+            <strong>{journals.length}</strong>
+            <span>Journals covered</span>
+          </div>
+          <div className="stat-box">
+            <strong>{reviews.length + comments.length}</strong>
+            <span>Peer reviews &amp; comments</span>
+          </div>
+        </div>
       </section>
+
       <div className="grid">
         <section id="findings">
-          <h2>{q ? "Matching findings" : "Reproducible findings"}</h2>
-          {results.map((c) => (
-            <article key={c.id}>
-              <div className="meta">
-                <span>{c.category}</span> {c.id}{" "}
-                {c.credit && <a href={c.credit}>Bunsen ↗</a>}{" "}
-                {c.corrected && <b>Corrected</b>}
-                {challengedIds.has(c.id) && (
-                  <b className="badge-challenge">Challenged</b>
-                )}
-                {!challengedIds.has(c.id) && verifiedCounts.get(c.id) && (
-                  <b className="badge-verified">
-                    {verifiedCounts.get(c.id)} verified
-                  </b>
-                )}
-              </div>
-              <h3>
-                <a href={"/pcve/" + c.id}>{c.title}</a>
-              </h3>
-              <p>{c.paperTitle}</p>
-              <a className="prompt" href={"/pcve/" + c.id + "#review"}>
-                {c.question}
-              </a>
-              <small>
-                {c.journal} · {c.year}
-              </small>
-              <div className="actions">
-                <Replay proof={c.proof} />
-                <a href={"/pcve/" + c.id}>
-                  Check source <ArrowRight size={14} />
+          <div className="filter-bar">
+            <div className="filter-pills" role="tablist" aria-label="Category filter">
+              {(
+                [
+                  ["all", "All"],
+                  ["stats", "Statistics & 2×2"],
+                  ["diagnostic", "Diagnostic & ML"],
+                  ["counts", "Counts & %"],
+                  ["ci", "CIs & arithmetic"],
+                  ["comments", `Discussions (${comments.length})`],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={group === key ? "pill-btn active" : "pill-btn"}
+                  onClick={() => setGroup(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="filter-selects">
+              <select
+                aria-label="Filter by journal"
+                value={journalFilter}
+                onChange={(e) => setJournalFilter(e.target.value)}
+              >
+                <option value="">All journals ({journals.length})</option>
+                {journals.map((j) => (
+                  <option key={j} value={j}>
+                    {j}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(e) =>
+                  setStatusFilter(
+                    e.target.value as
+                      | "all"
+                      | "open"
+                      | "verified"
+                      | "challenged"
+                      | "corrected",
+                  )
+                }
+              >
+                <option value="all">All statuses</option>
+                <option value="open">Awaiting verification</option>
+                <option value="verified">Verified</option>
+                <option value="challenged">Challenged</option>
+                <option value="corrected">Corrected</option>
+              </select>
+              <select
+                aria-label="Sort findings"
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(
+                    e.target.value as "newest" | "year" | "verified" | "open",
+                  )
+                }
+              >
+                <option value="newest">Newest added</option>
+                <option value="year">Publication year</option>
+                <option value="verified">Most verified</option>
+                <option value="open">Needs review first</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="results-head">
+            <h2>
+              {q || journalFilter || statusFilter !== "all" || group !== "all"
+                ? `${totalMatches} matching ${totalMatches === 1 ? "record" : "records"}`
+                : "Reproducible findings"}
+            </h2>
+            {(q || journalFilter || statusFilter !== "all" || group !== "all") && (
+              <button
+                type="button"
+                className="run"
+                onClick={() => {
+                  set("");
+                  setGroup("all");
+                  setStatusFilter("all");
+                  setJournalFilter("");
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+
+          {results.map((c) => {
+            const commentCount =
+              commentsByDoi.get(normalizeIdentifier(c.doi).toLowerCase()) || 0;
+            return (
+              <article key={c.id} className="card finding-card">
+                <div className="meta">
+                  <span className="pill">{c.category}</span>
+                  <span>{c.id}</span>
+                  <button
+                    type="button"
+                    className="journal-link"
+                    onClick={() => setJournalFilter(c.journal)}
+                  >
+                    {c.journal} · {c.year}
+                  </button>
+                  {c.credit && (
+                    <a href={c.credit} target="_blank" rel="noreferrer">
+                      Bunsen ↗
+                    </a>
+                  )}
+                  {c.corrected && (
+                    <b className="pill pill-corrected">Corrected</b>
+                  )}
+                  {challengedIds.has(c.id) && (
+                    <b className="pill pill-challenge">Challenged</b>
+                  )}
+                  {!challengedIds.has(c.id) && verifiedCounts.get(c.id) && (
+                    <b className="pill pill-verified">
+                      {verifiedCounts.get(c.id)} verified
+                    </b>
+                  )}
+                  {commentCount > 0 && (
+                    <a
+                      className="pill"
+                      href={paperLink(c.doi) + "#discussion"}
+                    >
+                      {commentCount} comment{commentCount === 1 ? "" : "s"}
+                    </a>
+                  )}
+                </div>
+                <h3>
+                  <a href={"/pcve/" + c.id}>{c.title}</a>
+                </h3>
+                <p className="paper-ref">
+                  <a href={paperLink(c.doi)}>{c.paperTitle}</a>
+                </p>
+                <a className="prompt" href={"/pcve/" + c.id + "#review"}>
+                  {c.question}
                 </a>
-              </div>
-            </article>
-          ))}
-          {matching.map(({ number, draft, handle }) => {
+                <small>{c.location}</small>
+                <div className="actions">
+                  <Replay proof={c.proof} />
+                  <a href={"/pcve/" + c.id}>
+                    Verify / challenge <ArrowRight size={14} />
+                  </a>
+                  <a href={paperLink(c.doi)}>Paper dossier</a>
+                </div>
+              </article>
+            );
+          })}
+
+          {matchingReports.map(({ number, draft, handle }) => {
             const id = "C-" + number;
             return (
-              <article key={number}>
+              <article key={number} className="card finding-card">
                 <div className="meta">
-                  <span>Community</span> {id} · @{handle}
+                  <span className="pill">Community</span>
+                  <span>{id}</span>
+                  <a href={"/people/" + handle}>@{handle}</a>
+                  {draft.meta?.journal && (
+                    <span>
+                      {draft.meta.journal}
+                      {draft.meta.year ? " · " + draft.meta.year : ""}
+                    </span>
+                  )}
                   {challengedIds.has(id) && (
-                    <b className="badge-challenge">Challenged</b>
+                    <b className="pill pill-challenge">Challenged</b>
                   )}
                   {!challengedIds.has(id) && verifiedCounts.get(id) && (
-                    <b className="badge-verified">
+                    <b className="pill pill-verified">
                       {verifiedCounts.get(id)} verified
                     </b>
                   )}
@@ -227,47 +560,121 @@ export function Explorer() {
                 <p>
                   {draft.location} · {draft.excerpt}
                 </p>
-                {draft.meta?.journal && (
-                  <small>
-                    {draft.meta.journal}
-                    {draft.meta.year ? " · " + draft.meta.year : ""}
-                  </small>
-                )}
                 <div className="actions">
                   <Replay proof={draft.proof} />
                   <a href={"/pcve/" + id}>Verify or challenge →</a>
+                  <a href={paperLink(draft.doi)}>Paper dossier</a>
                 </div>
               </article>
             );
           })}
-          {!results.length && !matching.length && (
-            <p>
-              No match in the registry.{" "}
-              <a href={"/audit?q=" + encodeURIComponent(query)}>
-                Start a check
-              </a>{" "}
-              with an identifier or excerpt.
-            </p>
-          )}
+
+          {matchingComments.map(({ number, comment, handle, created }) => {
+            const isAuthor =
+              comment.kind === "author-response" || comment.authorDeclared;
+            return (
+              <article
+                key={"d-" + number}
+                className={
+                  isAuthor
+                    ? "card finding-card author-card"
+                    : "card finding-card"
+                }
+              >
+                <div className="meta">
+                  <span className={isAuthor ? "pill pill-author" : "pill"}>
+                    {commentKinds[comment.kind] || "Comment"}
+                  </span>
+                  <span>D-{number}</span>
+                  <a href={"/people/" + handle}>@{handle}</a>
+                  <span>{new Date(created).toLocaleDateString()}</span>
+                </div>
+                <h3>
+                  <a href={paperLink(comment.doi) + "#comment-" + number}>
+                    {comment.meta?.paperTitle || comment.doi}
+                  </a>
+                </h3>
+                <p>
+                  <b>{comment.location}</b> · {comment.body.slice(0, 220)}
+                  {comment.body.length > 220 ? "…" : ""}
+                </p>
+                <div className="actions">
+                  <a href={paperLink(comment.doi) + "#comment-" + number}>
+                    Read discussion →
+                  </a>
+                </div>
+              </article>
+            );
+          })}
+
+          {!results.length &&
+            !matchingReports.length &&
+            !matchingComments.length && (
+              <div className="card">
+                <p>
+                  No existing record matches those filters.
+                  {query.trim() && (
+                    <>
+                      {" "}
+                      You can{" "}
+                      <a href={"/audit?q=" + encodeURIComponent(query)}>
+                        run an automated paper scan
+                      </a>
+                      {directId && (
+                        <>
+                          {" "}
+                          or{" "}
+                          <a href={paperLink(directId)}>
+                            open the paper dossier to start a discussion
+                          </a>
+                        </>
+                      )}
+                      .
+                    </>
+                  )}
+                </p>
+              </div>
+            )}
         </section>
+
         <aside>
-          <h2>Contribute</h2>
+          <h2>Tools &amp; workflows</h2>
+          <a href="/screen">
+            <ListChecks size={17} /> Screen a reference list
+            <small>
+              Upload BibTeX / RIS from Zotero or paste 100 DOIs for free bulk
+              screening and retraction checks.
+            </small>
+          </a>
           <a href="/contribute">
-            Report a discrepancy
-            <small>Submit a source-linked calculation for community review.</small>
+            <MessageSquare size={17} /> Report a proof or comment
+            <small>
+              Submit a verifiable calculation or open any DOI to post figure,
+              methods, data or author notes.
+            </small>
           </a>
           <a href="/community">
-            Verify or challenge a finding
-            <small>Check an open finding, earn credit or flag a correction.</small>
+            <FlaskConical size={17} /> Verify or challenge
+            <small>
+              Independently reproduce open findings, earn public credit or
+              moderate new submissions.
+            </small>
           </a>
           <a href="/extension">
-            Get PubBug for Chrome
-            <small>See findings on PubMed and journal pages as you read.</small>
+            <Chrome size={17} /> Browser extension
+            <small>
+              See findings inline on Google Scholar, PubMed, Europe PMC, arXiv,
+              and 30+ journal sites. Local-first privacy.
+            </small>
           </a>
-          <p>
-            Every calculation has limits. A mismatch alone cannot establish
-            fraud.
-          </p>
+          <div className="aside-note">
+            <b>Why PubBug?</b>
+            <p>
+              Unlike plain comment boards, every mathematical finding on PubBug
+              re-executes live in your browser, exposes its exact assumptions,
+              and invites structured challenges and author responses.
+            </p>
+          </div>
         </aside>
       </div>
     </>

@@ -22,6 +22,17 @@ const command = z.union([
     number: z.number().int().positive(),
   }),
   z.object({
+    op: z.literal("watch"),
+    as: text.max(24),
+    doi: text.min(4).max(180),
+    title: text.max(240).optional(),
+  }),
+  z.object({
+    op: z.literal("unwatch"),
+    as: text.max(24),
+    doi: text.min(4).max(180),
+  }),
+  z.object({
     op: z.literal("qualify"),
     as: text.max(24),
     answers: z.tuple([
@@ -61,6 +72,29 @@ const command = z.union([
             operator: text,
             reported: text,
           }),
+        }),
+      }),
+      z.object({
+        comment: z.object({
+          doi: text.min(6).max(180),
+          kind: z.enum([
+            "statistical",
+            "figure",
+            "methodology",
+            "data",
+            "trial",
+            "citation",
+            "author-response",
+            "correction",
+            "general",
+          ]),
+          location: text.min(2).max(120),
+          excerpt: text.max(500).default(""),
+          body: text.min(12).max(2000),
+          evidenceUrl: text.max(300).optional(),
+          replyTo: z.number().int().positive().optional(),
+          authorDeclared: z.boolean().optional(),
+          agent,
         }),
       }),
       z.object({
@@ -146,11 +180,41 @@ async function request(req: NextRequest) {
           ...input,
           body: { draft: meta ? { ...d, meta } : d },
         };
+      } else if ("comment" in input.body) {
+        const cm = {
+          ...input.body.comment,
+          doi: normalizeIdentifier(input.body.comment.doi),
+        };
+        if (
+          !/^PMID:\d{5,9}$/i.test(cm.doi) &&
+          !/^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(cm.doi)
+        )
+          return fail("Provide a valid DOI, PMID or arXiv identifier.");
+        if (cm.evidenceUrl) {
+          try {
+            const parsedUrl = new URL(cm.evidenceUrl);
+            if (!["http:", "https:"].includes(parsedUrl.protocol))
+              return fail("Evidence URL must use http or https.");
+          } catch {
+            return fail("Enter a valid evidence URL or leave it blank.");
+          }
+        }
+        const meta = await lookupPaperMetadata(cm.doi).catch(() => undefined);
+        forward = {
+          ...input,
+          body: { comment: meta ? { ...cm, meta } : cm },
+        };
       } else if (
         input.body.finding.startsWith("PB-") &&
         !findCase(input.body.finding)
       )
         return fail("Unknown finding.");
+    }
+    if (input.op === "watch" || input.op === "unwatch") {
+      forward = {
+        ...input,
+        doi: normalizeIdentifier(input.doi),
+      };
     }
     data = forward;
   }

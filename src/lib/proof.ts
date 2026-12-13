@@ -23,6 +23,33 @@ export const methods = {
     "Specificity",
     "Input decimal places",
   ],
+  ciBound: ["Confidence interval bound", "Lower limit", "Upper limit"],
+  oddsRatio2x2: [
+    "2×2 odds ratio",
+    "Group 1 events",
+    "Group 1 non-events",
+    "Group 2 events",
+    "Group 2 non-events",
+  ],
+  fisher2x2: [
+    "2×2 Fisher exact test",
+    "Group 1 events",
+    "Group 1 total",
+    "Group 2 events",
+    "Group 2 total",
+  ],
+  ppv: [
+    "Positive predictive value",
+    "Sensitivity",
+    "Specificity",
+    "Prevalence",
+  ],
+  npv: [
+    "Negative predictive value",
+    "Sensitivity",
+    "Specificity",
+    "Prevalence",
+  ],
   difference: ["Difference", "First value", "Second value"],
   frequency: ["Whole-person percentage", "Group size"],
   grim: ["GRIM integer mean", "Sample size"],
@@ -62,11 +89,64 @@ export function normalizeIdentifier(raw: string) {
     /^(?:pmid[:\s]*|https?:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/)(\d{5,9})\/?$/i,
   );
   if (pmid) return "PMID:" + pmid[1];
+  const arxiv = trimmed.match(
+    /^(?:arxiv:\s*|https?:\/\/arxiv\.org\/(?:abs|pdf|html)\/)(\d{4}\.\d{4,5})(?:v\d+)?\/?$/i,
+  );
+  if (arxiv) return "10.48550/arXiv." + arxiv[1];
   const doi = trimmed.match(
     /^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?(10\.\d{4,9}\/[-._;()/:a-z0-9]+)$/i,
   );
   if (doi) return doi[1];
   return trimmed;
+}
+function logFactorial(n: number): number {
+  if (n <= 1) return 0;
+  let sum = 0;
+  if (n <= 50) {
+    for (let i = 2; i <= n; i++) sum += Math.log(i);
+    return sum;
+  }
+  const x = n + 1;
+  return (
+    (x - 0.5) * Math.log(x) -
+    x +
+    0.5 * Math.log(2 * Math.PI) +
+    1 / (12 * x) -
+    1 / (360 * x * x * x) +
+    1 / (1260 * x * x * x * x * x)
+  );
+}
+function logChoose(n: number, k: number): number {
+  if (k < 0 || k > n) return -Infinity;
+  return logFactorial(n) - logFactorial(k) - logFactorial(n - k);
+}
+export function pFromFisher2x2(a: number, n1: number, b: number, n2: number): number {
+  if (
+    !Number.isInteger(a) ||
+    !Number.isInteger(n1) ||
+    !Number.isInteger(b) ||
+    !Number.isInteger(n2) ||
+    a < 0 ||
+    b < 0 ||
+    n1 <= 0 ||
+    n2 <= 0 ||
+    a > n1 ||
+    b > n2 ||
+    n1 + n2 > 200000
+  )
+    return NaN;
+  const s = a + b;
+  const lo = Math.max(0, s - n2);
+  const hi = Math.min(n1, s);
+  const logDenom = logChoose(n1 + n2, s);
+  const logObs = logChoose(n1, a) + logChoose(n2, b) - logDenom;
+  const cutoff = logObs + 1e-12;
+  let p = 0;
+  for (let k = lo; k <= hi; k++) {
+    const lp = logChoose(n1, k) + logChoose(n2, s - k) - logDenom;
+    if (lp <= cutoff) p += Math.exp(lp);
+  }
+  return Math.min(1, p);
 }
 export const repo = "https://github.com/dnncha/papercve";
 export const blank: Draft = {
@@ -96,10 +176,119 @@ export function calculate(p: Proof) {
     !["=", "<", ">", "<=", ">="].includes(op)
   )
     throw Error("Check the input numbers and reported precision.");
-  const [a, b, c] = inputs,
+  const [a, b, c, d] = inputs,
     y = Number(reported),
     places = reported.split(".")[1]?.length || 0;
   const tolerance = 0.5 * 10 ** -places;
+  if (m === "ciBound") {
+    if (op !== "=" || a > b)
+      throw Error("Use an equality and ensure lower limit ≤ upper limit.");
+    const lo = a;
+    const hi = b;
+    return {
+      formula: "Point estimate must sit inside [" + lo + ", " + hi + "]",
+      result: lo + " to " + hi,
+      mismatch: y + tolerance < lo - 1e-12 || y - tolerance > hi + 1e-12,
+      inconclusive: false,
+    };
+  }
+  if (m === "ppv" || m === "npv") {
+    if ([a, b, c, y].some((n) => n < 0))
+      throw Error("Use non-negative values for sensitivity, specificity, prevalence and predictive value.");
+    const isPercent = Math.max(a, b, c, y) > 1;
+    const scale = isPercent ? 100 : 1;
+    if ([a, b, c, y].some((n) => n > scale))
+      throw Error("Use one scale throughout (either 0–1 or 0–100).");
+    const sens = a / scale;
+    const spec = b / scale;
+    const prev = c / scale;
+    const denom =
+      m === "ppv"
+        ? sens * prev + (1 - spec) * (1 - prev)
+        : spec * (1 - prev) + (1 - sens) * prev;
+    if (denom <= 0) throw Error("Undefined predictive value for these inputs.");
+    const val =
+      (m === "ppv" ? (sens * prev) / denom : (spec * (1 - prev)) / denom) *
+      scale;
+    const eps = Math.max(1, Math.abs(val), Math.abs(y)) * Number.EPSILON * 8 + 1e-7;
+    const mismatch =
+      op === "="
+        ? Math.abs(val - y) > tolerance + eps
+        : op === "<"
+          ? val >= y - eps
+          : op === "<="
+            ? val > y + eps
+            : op === ">"
+              ? val <= y + eps
+              : val < y - eps;
+    return {
+      mismatch,
+      inconclusive: false,
+      result: String(Number(val.toPrecision(6))) + (isPercent ? "%" : ""),
+      formula:
+        m === "ppv"
+          ? "PPV = (Sens × Prev) ÷ (Sens × Prev + (1 − Spec) × (1 − Prev))"
+          : "NPV = (Spec × (1 − Prev)) ÷ (Spec × (1 − Prev) + (1 − Sens) × Prev)",
+    };
+  }
+  if (m === "oddsRatio2x2") {
+    if (
+      [a, b, c, d].some((n) => !Number.isInteger(n) || n < 0) ||
+      b === 0 ||
+      c === 0
+    )
+      throw Error("Use non-negative integer counts with non-zero denominators.");
+    const val = (a * d) / (b * c);
+    const eps = Math.max(1, Math.abs(val), Math.abs(y)) * Number.EPSILON * 8;
+    const mismatch =
+      op === "="
+        ? Math.abs(val - y) > tolerance + eps
+        : op === "<"
+          ? val >= y - eps
+          : op === "<="
+            ? val > y + eps
+            : op === ">"
+              ? val <= y + eps
+              : val < y - eps;
+    return {
+      mismatch,
+      inconclusive: false,
+      result: String(Number(val.toPrecision(6))),
+      formula: "(" + a + " × " + d + ") ÷ (" + b + " × " + c + ")",
+    };
+  }
+  if (m === "fisher2x2") {
+    if (y < 0 || y > 1)
+      throw Error("Reported p-value must be between 0 and 1.");
+    const val = pFromFisher2x2(a, b, c, d);
+    if (!Number.isFinite(val))
+      throw Error("Use non-negative integer event counts ≤ group totals.");
+    const eps = 1e-7;
+    const mismatch =
+      op === "="
+        ? Math.abs(val - y) > tolerance + eps
+        : op === "<"
+          ? val >= y - eps
+          : op === "<="
+            ? val > y + eps
+            : op === ">"
+              ? val <= y + eps
+              : val < y - eps;
+    return {
+      mismatch,
+      inconclusive: false,
+      result: String(Number(val.toPrecision(6))),
+      formula:
+        "Two-sided Fisher exact test for " +
+        a +
+        "/" +
+        b +
+        " vs. " +
+        c +
+        "/" +
+        d,
+    };
+  }
   if (m === "accuracyRange" || m === "f1Bound") {
     if (
       op !== "=" ||

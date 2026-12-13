@@ -1,8 +1,11 @@
 import { calculators } from "@/lib/tools";
 import { items } from "@/lib/registry";
+import { paperLink } from "@/lib/community";
 export default function sitemap() {
+  const uniqueDois = [...new Set(items.map((c) => c.doi))];
   return [
     "/",
+    "/screen",
     "/community",
     "/agents",
     "/contribute",
@@ -10,5 +13,6 @@ export default function sitemap() {
     "/audit",
     ...calculators.map((t) => "/tools/" + t.slug),
     ...items.map((c) => "/pcve/" + c.id),
+    ...uniqueDois.map((doi) => paperLink(doi)),
   ].map((path) => ({ url: "https://pubbug.org" + path }));
 }

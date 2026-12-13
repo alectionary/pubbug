@@ -3,9 +3,13 @@ import { useEffect, useId, useState } from "react";
 import {
   reasons,
   link,
+  paperLink,
+  commentKinds,
   publicData,
+  type CommentData,
   type Entry,
   type ReviewData,
+  type WatchItem,
 } from "@/lib/community";
 import type { Draft } from "@/lib/proof";
 
@@ -13,10 +17,13 @@ type AccountState = {
   qualified?: boolean;
   handle: string | null;
   entries: Entry[];
+  watchlist?: WatchItem[];
 };
 
 const RESUBMIT_DRAFT_KEY = "pubbug_resubmit_draft";
 const RESUBMIT_REVIEW_KEY = "pubbug_resubmit_review";
+const RESUBMIT_COMMENT_KEY = "pubbug_resubmit_comment";
+const LOCAL_WATCH_KEY = "pubbug_local_watchlist";
 
 export async function api(data?: object) {
   const response = await fetch(
@@ -41,10 +48,11 @@ export function Account({
 }: {
   joined?: (handle: string) => void;
   submitted?: () => void;
-  body?: { draft: Draft } | ReviewData;
+  body?: { draft: Draft } | ReviewData | { comment: CommentData };
 }) {
   const pwId = useId();
   const [user, set] = useState<AccountState>(),
+    [localWatch, setLocalWatch] = useState<WatchItem[]>([]),
     [error, warn] = useState(""),
     [busy, wait] = useState(false),
     [login, switchMode] = useState(!body),
@@ -57,6 +65,13 @@ export function Account({
     if (result.handle) joined?.(result.handle);
   }
   useEffect(() => {
+    try {
+      const raw = localStorage.getItem(LOCAL_WATCH_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setLocalWatch(parsed);
+      }
+    } catch {}
     refresh().catch(() =>
       warn("Could not load your account. Reload to try again."),
     );
@@ -83,6 +98,9 @@ export function Account({
       if (e.draft) {
         sessionStorage.setItem(RESUBMIT_DRAFT_KEY, JSON.stringify(e.draft));
         location.href = "/contribute";
+      } else if (e.comment) {
+        sessionStorage.setItem(RESUBMIT_COMMENT_KEY, JSON.stringify(e.comment));
+        location.href = paperLink(e.comment.doi) + "#compose-comment";
       } else {
         sessionStorage.setItem(
           RESUBMIT_REVIEW_KEY,
@@ -97,7 +115,11 @@ export function Account({
         location.href = link(e.finding) + "#review";
       }
     } catch {
-      location.href = e.draft ? "/contribute" : link(e.finding) + "#review";
+      location.href = e.draft
+        ? "/contribute"
+        : e.comment
+          ? paperLink(e.comment.doi) + "#compose-comment"
+          : link(e.finding) + "#review";
     }
   }
   if (receipt && receipt.sent === JSON.stringify(body))
@@ -231,15 +253,18 @@ export function Account({
                   ? "Sending…"
                   : "draft" in body
                     ? "Submit report"
-                    : body.action === "Verify"
-                      ? "Submit verification"
-                      : "Submit challenge"}
+                    : "comment" in body
+                      ? "Submit comment"
+                      : body.action === "Verify"
+                        ? "Submit verification"
+                        : "Submit challenge"}
               </button>
             </>
           ) : (
             <>
               <div className="actions">
                 <a href="/contribute">Report a finding</a>
+                <a href="/screen">Screen references</a>
                 <a href="/community">Verify or challenge findings</a>
                 {points > 0 && <a href={"/people/" + handle}>Public profile</a>}
               </div>
@@ -249,14 +274,66 @@ export function Account({
                   : "Qualify as a moderator"}{" "}
                 →
               </a>
+              {((user.watchlist && user.watchlist.length > 0) ||
+                localWatch.length > 0) && (
+                <section className="section-block">
+                  <h2>Watched papers</h2>
+                  {(user.watchlist?.length ? user.watchlist : localWatch).map(
+                    (w) => (
+                      <article key={w.doi} className="card">
+                        <div className="meta">
+                          <code>{w.doi}</code> ·{" "}
+                          {new Date(w.created).toLocaleDateString()}
+                        </div>
+                        <h3>
+                          <a href={paperLink(w.doi)}>{w.title}</a>
+                        </h3>
+                        <div className="actions">
+                          <a href={paperLink(w.doi)}>Open dossier →</a>
+                          <a href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}>
+                            RSS
+                          </a>
+                          <button
+                            type="button"
+                            className="run"
+                            disabled={busy}
+                            onClick={() => {
+                              if (user.watchlist?.length) {
+                                void perform({
+                                  op: "unwatch",
+                                  as: handle,
+                                  doi: w.doi,
+                                });
+                              } else {
+                                const next = localWatch.filter(
+                                  (x) =>
+                                    x.doi.toLowerCase() !== w.doi.toLowerCase(),
+                                );
+                                localStorage.setItem(
+                                  LOCAL_WATCH_KEY,
+                                  JSON.stringify(next),
+                                );
+                                setLocalWatch(next);
+                              }
+                            }}
+                          >
+                            Unwatch
+                          </button>
+                        </div>
+                      </article>
+                    ),
+                  )}
+                </section>
+              )}
               <h2>Submission history</h2>
               {!user.entries.length && (
                 <p>
-                  Your reports, verifications and challenges will appear here.
+                  Your reports, comments, verifications and challenges will
+                  appear here.
                 </p>
               )}
               {user.entries.map((e) => (
-                <article key={e.number}>
+                <article key={e.number} className="card">
                   <div className="meta">
                     #{e.number} · {new Date(e.created).toLocaleDateString()} ·{" "}
                     {e.status === "pending"
@@ -273,9 +350,15 @@ export function Account({
                   <h3>
                     {e.draft
                       ? e.draft.meta?.paperTitle || e.draft.doi
-                      : (e.action === "Verify" ? "Verification" : "Challenge") +
-                        " · " +
-                        e.finding}
+                      : e.comment
+                        ? (commentKinds[e.comment.kind] || "Comment") +
+                          " · " +
+                          (e.comment.meta?.paperTitle || e.comment.doi)
+                        : (e.action === "Verify"
+                            ? "Verification"
+                            : "Challenge") +
+                          " · " +
+                          e.finding}
                   </h3>
                   {e.draft ? (
                     <>
@@ -289,6 +372,13 @@ export function Account({
                         {e.draft.proof.operator} {e.draft.proof.reported}
                       </code>
                     </>
+                  ) : e.comment ? (
+                    <>
+                      <p>
+                        <b>{e.comment.location}</b> · {e.comment.doi}
+                      </p>
+                      <p>{e.comment.body}</p>
+                    </>
                   ) : (
                     <>
                       <p>{e.independentCalculation}</p>
@@ -297,8 +387,14 @@ export function Account({
                   )}
                   <div className="actions">
                     {(e.finding || e.status === "published") && (
-                      <a href={link(e.finding || "C-" + e.number)}>
-                        View finding →
+                      <a
+                        href={
+                          e.comment
+                            ? paperLink(e.comment.doi) + "#comment-" + e.number
+                            : link(e.finding || "C-" + e.number)
+                        }
+                      >
+                        {e.comment ? "View discussion →" : "View finding →"}
                       </a>
                     )}
                     {e.status === "pending" && (

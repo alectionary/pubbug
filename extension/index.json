@@ -1,111 +1,271 @@
 [
   {
     "id": "PB-003",
+    "doi": "10.1055/a-2870-7457",
+    "paperTitle": "Patient-reported experience in device-assisted enteroscopy: Conscious sedation vs. general anesthesia",
     "keys": [
       "10.1055/a-2870-7457",
       "pmid:42344379",
       "pmc13289828"
     ],
     "title": "99.7% cannot be a whole-patient count out of 52",
-    "corrected": false
+    "corrected": false,
+    "kind": "finding"
   },
   {
     "id": "PB-002",
+    "doi": "10.3389/fpsyg.2023.1261955",
+    "paperTitle": "Artificial intelligence in language instruction: impact on English learning achievement, L2 motivation, and self-regulated learning",
     "keys": [
       "10.3389/fpsyg.2023.1261955",
       "pmid:38023040",
       "pmc10658009"
     ],
     "title": "The F statistic gives a larger p-value than reported",
-    "corrected": false
+    "corrected": false,
+    "kind": "finding"
   },
   {
     "id": "PB-001",
+    "doi": "10.1016/j.chemosphere.2024.143319",
+    "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",
     "keys": [
       "10.1016/j.chemosphere.2024.143319",
       "pmid:39271080"
     ],
     "title": "A missing zero in the black plastic reference dose",
-    "corrected": true
+    "corrected": true,
+    "kind": "finding"
   },
   {
     "id": "PB-004",
+    "doi": "10.1007/s10900-020-00958-x",
+    "paperTitle": "COVID-19 Vaccination Hesitancy in the United States: A Rapid National Assessment",
     "keys": [
       "10.1007/s10900-020-00958-x",
       "pmid:33389421",
       "pmc7778842"
     ],
     "title": "302 part-time workers, but the two answers add up to 402",
-    "corrected": false
+    "corrected": false,
+    "kind": "finding"
   },
   {
     "id": "PB-005",
+    "doi": "10.1186/s40560-026-00900-8",
+    "paperTitle": "Troponin T clearance via continuous renal replacement therapies in the ICU",
     "keys": [
       "10.1186/s40560-026-00900-8",
       "pmid:42410486",
       "pmc13501787"
     ],
     "title": "An ICU table reports 5 out of 14 as 38%",
-    "corrected": false
+    "corrected": false,
+    "kind": "finding"
   },
   {
     "id": "PB-006",
+    "doi": "10.1016/j.pnpbp.2020.110236",
+    "paperTitle": "Younger people are more vulnerable to stress, anxiety and depression during COVID-19 pandemic: A global cross-sectional survey",
     "keys": [
       "10.1016/j.pnpbp.2020.110236",
       "pmid:33373680",
       "pmc7834119"
     ],
     "title": "The resilience row gives a mean square ten times the quotient",
-    "corrected": false
+    "corrected": false,
+    "kind": "finding"
   },
   {
     "id": "PB-007",
+    "doi": "10.1016/s1473-3099(20)30831-8",
+    "paperTitle": "Safety and immunogenicity of an inactivated SARS-CoV-2 vaccine, BBIBP-CorV: a randomised, double-blind, placebo-controlled, phase 1/2 trial",
     "keys": [
       "10.1016/s1473-3099(20)30831-8",
       "pmid:33069281",
       "pmc7561304"
     ],
     "title": "Four placebo groups add up to 1 case. The total says 5.",
-    "corrected": false
+    "corrected": false,
+    "kind": "finding"
   },
   {
     "id": "PB-008",
+    "doi": "10.1371/journal.pone.0201264",
+    "paperTitle": "Effective injury forecasting in soccer with GPS training data and machine learning",
     "keys": [
       "10.1371/journal.pone.0201264",
       "pmid:30044858",
       "pmc6059460"
     ],
     "title": "Can an injury model score 0.65 on F1 with precision of 0.41?",
-    "corrected": false
+    "corrected": false,
+    "kind": "finding"
   },
   {
     "id": "PB-009",
+    "doi": "10.1186/s12859-023-05300-5",
+    "paperTitle": "A diabetes prediction model based on Boruta feature selection and ensemble learning",
     "keys": [
       "10.1186/s12859-023-05300-5",
       "pmid:37264332",
       "pmc10236811"
     ],
     "title": "A diabetes model reports F1 of 0.719, above the rounding limit",
-    "corrected": false
+    "corrected": false,
+    "kind": "finding"
   },
   {
     "id": "PB-010",
+    "doi": "10.1093/nar/gkae303",
+    "paperTitle": "ProTox 3.0: a webserver for the prediction of toxicity of chemicals",
     "keys": [
       "10.1093/nar/gkae303",
       "pmid:38647086",
       "pmc11223834"
     ],
     "title": "ProTox reports 99.70% accuracy with both class rates at 98% or less",
-    "corrected": false
+    "corrected": false,
+    "kind": "finding"
   },
   {
     "id": "PB-011",
+    "doi": "10.1016/j.annemergmed.2020.07.022",
+    "paperTitle": "Development and Validation of the Quick COVID-19 Severity Index: A Prognostic Tool for Early Clinical Decompensation",
     "keys": [
       "10.1016/j.annemergmed.2020.07.022",
       "pmid:33012378",
       "pmc7373004"
     ],
     "title": "Both class rates are 79%. How does overall accuracy reach 82%?",
-    "corrected": false
+    "corrected": false,
+    "kind": "finding"
+  },
+  {
+    "id": "PB-012",
+    "doi": "10.1093/ageing/afag204",
+    "paperTitle": "Immediate orthostatic hypotension and cardiovascular disease in older adults",
+    "keys": [
+      "10.1093/ageing/afag204",
+      "pmid:42462204",
+      "pmc13375103"
+    ],
+    "title": "An ageing study prints an odds ratio of 2.24 outside its 0.88–1.53 confidence interval",
+    "corrected": false,
+    "kind": "finding"
+  },
+  {
+    "id": "PB-013",
+    "doi": "10.1161/CIR.0000000000001193",
+    "paperTitle": "2023 ACC/AHA/ACCP/HRS Guideline for the Diagnosis and Management of Atrial Fibrillation: A Report of the American College of Cardiology/American Heart Association Joint Committee on Clinical Practice Guidelines",
+    "keys": [
+      "10.1161/cir.0000000000001193",
+      "pmid:38033089",
+      "pmc11095842"
+    ],
+    "title": "The ACC/AHA atrial fibrillation guideline prints HR 1.27 inside a 1.64–2.48 CI",
+    "corrected": false,
+    "kind": "finding"
+  },
+  {
+    "id": "PB-014",
+    "doi": "10.1038/s41591-020-1124-9",
+    "paperTitle": "A global survey of potential acceptance of a COVID-19 vaccine",
+    "keys": [
+      "10.1038/s41591-020-1124-9",
+      "pmid:33082575",
+      "pmc7573523"
+    ],
+    "title": "A Nature Medicine vaccine survey prints OR 1.43 where the table counts give 0.864",
+    "corrected": false,
+    "kind": "finding"
+  },
+  {
+    "id": "PB-015",
+    "doi": "10.1016/j.jacep.2020.04.034",
+    "paperTitle": "Left Ventricular Lead Electrical Delay Is Associated With Improved Outcomes in Cardiac Resynchronization Therapy",
+    "keys": [
+      "10.1016/j.jacep.2020.04.034",
+      "pmid:32972554"
+    ],
+    "title": "A heart-pacing registry reports P = 0.001 where the counts give Fisher P = 0.506",
+    "corrected": false,
+    "kind": "finding"
+  },
+  {
+    "id": "PB-016",
+    "doi": "10.1097/aln.0b013e3181b6a783",
+    "paperTitle": "Prevalence of Delirium with Dexmedetomidine Compared with Morphine Based Therapy after Cardiac Surgery: A Randomized Controlled Trial (DEXCOM Study)",
+    "keys": [
+      "10.1097/aln.0b013e3181b6a783",
+      "pmid:19786862"
+    ],
+    "title": "A cardiac surgery delirium trial reports P = 0.001 for 3/20 vs. 9/25 cases",
+    "corrected": false,
+    "kind": "finding"
+  },
+  {
+    "id": "PB-017",
+    "doi": "10.1089/met.2008.0034",
+    "paperTitle": "The product of fasting glucose and triglycerides as surrogate for identifying insulin resistance in apparently healthy subjects",
+    "keys": [
+      "10.1089/met.2008.0034",
+      "pmid:19067533"
+    ],
+    "title": "The foundational TyG index paper prints 81.1% PPV where Bayes’ rule gives 42.1%",
+    "corrected": false,
+    "kind": "finding"
+  },
+  {
+    "id": "PB-018",
+    "doi": "10.1136/gutjnl-2018-316204",
+    "paperTitle": "Deep learning Radiomics of shear wave elastography significantly improved diagnostic performance for assessing liver fibrosis in chronic hepatitis B: a prospective multicentre study",
+    "keys": [
+      "10.1136/gutjnl-2018-316204",
+      "pmid:29730602",
+      "pmc6580779"
+    ],
+    "title": "A Gut liver-fibrosis AI study prints 51.2% NPV with 100.0% sensitivity",
+    "corrected": false,
+    "kind": "finding"
+  },
+  {
+    "id": "PB-019",
+    "doi": "10.1111/nmo.12382",
+    "paperTitle": "Sensitivity and specificity of the Eating Assessment Tool and the Volume-Viscosity Swallow Test for clinical evaluation of oropharyngeal dysphagia",
+    "keys": [
+      "10.1111/nmo.12382",
+      "pmid:24909661",
+      "pmc4282313"
+    ],
+    "title": "EAT-10 dysphagia Table 2 prints 0.847 NPV where the cohort prevalence gives 0.449",
+    "corrected": false,
+    "kind": "finding"
+  },
+  {
+    "id": "PB-020",
+    "doi": "10.1093/nar/gky318",
+    "paperTitle": "ProTox-II: a webserver for the prediction of toxicity of chemicals",
+    "keys": [
+      "10.1093/nar/gky318",
+      "pmid:29718510",
+      "pmc6031011"
+    ],
+    "title": "ProTox-II prints 83.30% balanced accuracy from 79% sensitivity and 78% specificity",
+    "corrected": false,
+    "kind": "finding"
+  },
+  {
+    "id": "PB-021",
+    "doi": "10.1038/s41746-021-00438-z",
+    "paperTitle": "Diagnostic accuracy of deep learning in medical imaging: a systematic review and meta-analysis",
+    "keys": [
+      "10.1038/s41746-021-00438-z",
+      "pmid:33828217",
+      "pmc8027892"
+    ],
+    "title": "A 1,267-citation medical AI review prints 0.797 accuracy below both 0.924 and 0.973",
+    "corrected": false,
+    "kind": "finding"
   }
 ]

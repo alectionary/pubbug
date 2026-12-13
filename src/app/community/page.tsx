@@ -90,6 +90,8 @@ export default async function Page() {
             <br />
             +8 substantiated correction
             <br />
+            +5 published paper comment
+            <br />
             +4 independent verification
           </p>
           <p>

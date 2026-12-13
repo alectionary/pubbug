@@ -129,13 +129,40 @@ export function Audit({ query }: { query: string }) {
           <p>
             {paper.fullTextSource} · {report.scannedCharCount.toLocaleString()}{" "}
             characters · {paper.totalReferencesChecked} references checked
+            {paper.source !== "raw" && (
+              <>
+                {" "}
+                ·{" "}
+                <a href={"/paper/" + encodeURIComponent(paper.doi)}>
+                  Open paper dossier &amp; discussion →
+                </a>
+              </>
+            )}
           </p>
           {paper.fullTextTruncated && paper.fullTextOriginalLength && (
             <p className="notice">
-              Scanned the first 32,000 of{" "}
+              Scanned the first 180,000 of{" "}
               {paper.fullTextOriginalLength.toLocaleString()} characters. Paste
               later tables or results above to check them directly.
             </p>
+          )}
+          {paper.updates?.length > 0 && (
+            <div className="notice">
+              <b>Publisher notices recorded in Crossref:</b>
+              {paper.updates.map((u) => (
+                <div key={u.doi}>
+                  {u.label}
+                  {u.date ? " (" + u.date + ")" : ""} ·{" "}
+                  <a
+                    href={"https://doi.org/" + u.doi}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {u.doi} ↗
+                  </a>
+                </div>
+              ))}
+            </div>
           )}
           {paper.fullTextFallbackReason && (
             <p className="notice">{paper.fullTextFallbackReason}</p>

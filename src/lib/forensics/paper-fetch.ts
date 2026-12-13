@@ -5,6 +5,13 @@ export interface RetractedReference {
   year?: number;
 }
 
+export interface CrossrefUpdate {
+  type: string;
+  label: string;
+  doi: string;
+  date?: string;
+}
+
 export interface ResolvedPaper {
   source: "doi" | "arxiv" | "pmid" | "raw";
   identifier: string;
@@ -16,6 +23,7 @@ export interface ResolvedPaper {
   arxivId?: string;
   pmid?: string;
   pmcid?: string;
+  openAccessUrl?: string;
   abstract: string;
   fullTextExcerpt: string;
   fullTextSource: string;
@@ -24,8 +32,35 @@ export interface ResolvedPaper {
   fullTextFallbackReason?: string;
   citedByCount: number;
   isRetracted: boolean;
+  updates: CrossrefUpdate[];
   retractedReferences: RetractedReference[];
   totalReferencesChecked: number;
+}
+
+const MAX_SCAN_CHARS = 180000;
+
+function extractCrossrefUpdates(
+  crMsg: Record<string, unknown> | undefined,
+): CrossrefUpdate[] {
+  if (!crMsg) return [];
+  const list: CrossrefUpdate[] = [];
+  const seen = new Set<string>();
+  const rawUpdatedBy = Array.isArray(crMsg["updated-by"])
+    ? (crMsg["updated-by"] as Array<Record<string, unknown>>)
+    : [];
+  for (const item of rawUpdatedBy) {
+    const doi = typeof item.DOI === "string" ? item.DOI : "";
+    const type = typeof item.type === "string" ? item.type : "update";
+    const label = typeof item.label === "string" ? item.label : type;
+    if (!doi || seen.has(doi.toLowerCase())) continue;
+    seen.add(doi.toLowerCase());
+    const parts = (
+      item.updated as { "date-parts"?: number[][] } | undefined
+    )?.["date-parts"]?.[0];
+    const date = parts ? parts.join("-") : undefined;
+    list.push({ type, label, doi, date });
+  }
+  return list;
 }
 
 function stripTags(html: string): string {
@@ -195,12 +230,12 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
   if (htmlDoc && htmlDoc.length > 2000 && !htmlDoc.includes("No HTML for")) {
     const cleaned = stripTags(htmlDoc);
     if (cleaned.length > abstract.length) {
-      if (cleaned.length > 32000) {
+      if (cleaned.length > MAX_SCAN_CHARS) {
         fullTextTruncated = true;
         fullTextOriginalLength = cleaned.length;
       }
-      fullTextExcerpt = cleaned.slice(0, 32000);
-      fullTextSource = "arXiv HTML excerpt";
+      fullTextExcerpt = cleaned.slice(0, MAX_SCAN_CHARS);
+      fullTextSource = "arXiv HTML full text";
     }
   } else {
     fullTextFallbackReason = "arXiv HTML full text was unavailable or timed out; only the abstract was scanned.";
@@ -226,6 +261,7 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
       : new Date().getFullYear(),
     doi,
     arxivId,
+    openAccessUrl: `https://arxiv.org/abs/${arxivId}`,
     abstract,
     fullTextExcerpt,
     fullTextSource,
@@ -235,6 +271,7 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
     citedByCount:
       typeof oa?.cited_by_count === "number" ? oa.cited_by_count : 0,
     isRetracted: Boolean(oa?.is_retracted),
+    updates: [],
     retractedReferences: retracted,
     totalReferencesChecked: checked,
   };
@@ -337,12 +374,12 @@ async function resolveDoiOrPmid(
             .join("\n")
         : "";
     if (text.length > 2000) {
-      if (text.length > 32000) {
+      if (text.length > MAX_SCAN_CHARS) {
         fullTextTruncated = true;
         fullTextOriginalLength = text.length;
       }
-      fullTextExcerpt = text.slice(0, 32000);
-      fullTextSource = `PMC BioC excerpt (${pmcid})`;
+      fullTextExcerpt = text.slice(0, MAX_SCAN_CHARS);
+      fullTextSource = `PMC BioC full text (${pmcid})`;
     } else {
       const epmcXml = await fetchTextWithTimeout(
         `https://www.ebi.ac.uk/europepmc/webservices/rest/${encodeURIComponent(pmcid)}/fullTextXML`,
@@ -350,12 +387,12 @@ async function resolveDoiOrPmid(
       );
       if (epmcXml && epmcXml.length > 2000) {
         const cleaned = stripTags(epmcXml);
-        if (cleaned.length > 32000) {
+        if (cleaned.length > MAX_SCAN_CHARS) {
           fullTextTruncated = true;
           fullTextOriginalLength = cleaned.length;
         }
-        fullTextExcerpt = cleaned.slice(0, 32000);
-        fullTextSource = `Europe PMC excerpt (${pmcid})`;
+        fullTextExcerpt = cleaned.slice(0, MAX_SCAN_CHARS);
+        fullTextSource = `Europe PMC full text (${pmcid})`;
       } else {
         fullTextFallbackReason =
           "PMC full-text retrieval timed out or was unavailable for " +
@@ -372,6 +409,13 @@ async function resolveDoiOrPmid(
     ? (oa.referenced_works as string[])
     : [];
   const { retracted, checked } = await checkRetractedReferences(refs);
+  const updates = extractCrossrefUpdates(crMsg);
+  const openAccessUrl = pmcid
+    ? `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`
+    : ((oa?.open_access as { oa_url?: string } | undefined)?.oa_url ?? undefined);
+  const isRetracted =
+    Boolean(oa?.is_retracted) ||
+    updates.some((u) => /retract/i.test(u.type) || /retract/i.test(u.label));
 
   return {
     source,
@@ -383,6 +427,7 @@ async function resolveDoiOrPmid(
     doi: doi || "PMID:" + value,
     pmid: pmidDigits,
     pmcid,
+    openAccessUrl,
     abstract,
     fullTextExcerpt,
     fullTextSource,
@@ -391,7 +436,8 @@ async function resolveDoiOrPmid(
     fullTextFallbackReason,
     citedByCount:
       typeof oa?.cited_by_count === "number" ? oa.cited_by_count : 0,
-    isRetracted: Boolean(oa?.is_retracted),
+    isRetracted,
+    updates,
     retractedReferences: retracted,
     totalReferencesChecked: checked,
   };
@@ -455,6 +501,7 @@ export async function resolvePaperInput(
       fullTextSource: "User-Supplied Text",
       citedByCount: 0,
       isRetracted: false,
+      updates: [],
       retractedReferences: [],
       totalReferencesChecked: 0,
     };
@@ -469,4 +516,178 @@ export async function resolvePaperInput(
   }
 
   return resolved;
+}
+
+export interface PaperDossierMeta {
+  doi: string;
+  pmid?: string;
+  pmcid?: string;
+  title: string;
+  authors: string[];
+  journal: string;
+  year?: number;
+  abstract: string;
+  citedByCount: number;
+  isRetracted: boolean;
+  updates: CrossrefUpdate[];
+  openAccessUrl?: string;
+  sourceUrl: string;
+  referencedDois: string[];
+}
+
+export async function fetchPaperDossier(
+  identifier: string,
+): Promise<PaperDossierMeta | null> {
+  const parsed = parseIdentifier(identifier);
+  if (parsed.source === "raw") return null;
+  if (parsed.source === "arxiv") {
+    const arxivDoi = `10.48550/arXiv.${parsed.value.replace(/v\d+$/i, "")}`;
+    const [atomXml, oa] = await Promise.all([
+      fetchTextWithTimeout(
+        `https://export.arxiv.org/api/query?id_list=${encodeURIComponent(parsed.value)}`,
+        4500,
+      ),
+      fetchJsonWithTimeout(
+        `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(arxivDoi)}`,
+        4500,
+      ),
+    ]);
+    const entry = atomXml?.match(/<entry>([\s\S]*?)<\/entry>/i)?.[1] ?? "";
+    const title = stripTags(
+      entry.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ??
+        (typeof oa?.title === "string" ? oa.title : `arXiv:${parsed.value}`),
+    );
+    const abstract = stripTags(
+      entry.match(/<summary>([\s\S]*?)<\/summary>/i)?.[1] ?? "",
+    );
+    const authors = [...entry.matchAll(/<name>([\s\S]*?)<\/name>/gi)].map((m) =>
+      stripTags(m[1]),
+    );
+    const yearMatch = entry.match(/<published>(\d{4})/i)?.[1];
+    return {
+      doi: arxivDoi,
+      title,
+      authors,
+      journal: "arXiv Preprint",
+      year: yearMatch
+        ? parseInt(yearMatch, 10)
+        : typeof oa?.publication_year === "number"
+          ? oa.publication_year
+          : undefined,
+      abstract,
+      citedByCount:
+        typeof oa?.cited_by_count === "number" ? oa.cited_by_count : 0,
+      isRetracted: Boolean(oa?.is_retracted),
+      updates: [],
+      openAccessUrl: `https://arxiv.org/abs/${parsed.value}`,
+      sourceUrl: `https://arxiv.org/abs/${parsed.value}`,
+      referencedDois: [],
+    };
+  }
+  const oaUrl =
+    parsed.source === "doi"
+      ? `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(parsed.value)}`
+      : `https://api.openalex.org/works/pmid:${encodeURIComponent(parsed.value)}`;
+  const [oa, crDirect] = await Promise.all([
+    fetchJsonWithTimeout(oaUrl, 4500),
+    parsed.source === "doi"
+      ? fetchJsonWithTimeout(
+          `https://api.crossref.org/works/${encodeURIComponent(parsed.value)}`,
+          4500,
+        )
+      : Promise.resolve(null),
+  ]);
+  const doi =
+    parsed.source === "doi"
+      ? parsed.value
+      : typeof oa?.doi === "string"
+        ? oa.doi.replace("https://doi.org/", "")
+        : "PMID:" + parsed.value;
+  const cr =
+    crDirect ??
+    (doi.startsWith("10.")
+      ? await fetchJsonWithTimeout(
+          `https://api.crossref.org/works/${encodeURIComponent(doi)}`,
+          4000,
+        )
+      : null);
+  const crMsg =
+    (cr?.message as Record<string, unknown> | undefined) ?? undefined;
+  if (!oa && !crMsg) return null;
+  const crTitle = Array.isArray(crMsg?.title)
+    ? String(crMsg.title[0] ?? "")
+    : "";
+  const title =
+    (typeof oa?.title === "string" && oa.title) || crTitle || doi;
+  const oaAuthors = Array.isArray(oa?.authorships)
+    ? (oa.authorships as Array<{ author?: { display_name?: string } }>)
+        .map((a) => a.author?.display_name ?? "")
+        .filter(Boolean)
+    : [];
+  const crAuthors = Array.isArray(crMsg?.author)
+    ? (crMsg.author as Array<{ given?: string; family?: string }>)
+        .map((a) => [a.given, a.family].filter(Boolean).join(" ").trim())
+        .filter(Boolean)
+    : [];
+  const authors = oaAuthors.length > 0 ? oaAuthors : crAuthors;
+  const primaryLoc = oa?.primary_location as
+    | { source?: { display_name?: string } }
+    | undefined;
+  const crJournal = Array.isArray(crMsg?.["container-title"])
+    ? String(crMsg["container-title"][0] ?? "")
+    : "";
+  const journal = primaryLoc?.source?.display_name || crJournal || "";
+  const year =
+    typeof oa?.publication_year === "number"
+      ? oa.publication_year
+      : ((
+          crMsg?.issued as { "date-parts"?: number[][] } | undefined
+        )?.["date-parts"]?.[0]?.[0] ?? undefined);
+  const abstract =
+    reconstructAbstract(
+      oa?.abstract_inverted_index as Record<string, number[]> | undefined,
+    ) ||
+    (typeof crMsg?.abstract === "string" ? stripTags(crMsg.abstract) : "");
+  const ids = oa?.ids as { pmcid?: string; pmid?: string } | undefined;
+  const pmid =
+    (parsed.source === "pmid" ? parsed.value : undefined) ||
+    ids?.pmid?.match(/(\d{5,9})\/?$/)?.[1];
+  const pmcDigits = ids?.pmcid?.match(/(?:^|\/)(?:PMC)?(\d+)\/?$/i)?.[1];
+  const pmcid = pmcDigits ? "PMC" + pmcDigits : undefined;
+  const updates = extractCrossrefUpdates(crMsg);
+  const isRetracted =
+    Boolean(oa?.is_retracted) ||
+    updates.some((u) => /retract/i.test(u.type) || /retract/i.test(u.label));
+  const openAccessUrl = pmcid
+    ? `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`
+    : ((oa?.open_access as { oa_url?: string } | undefined)?.oa_url ??
+      undefined);
+  const sourceUrl = pmcid
+    ? `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`
+    : doi.startsWith("PMID:")
+      ? `https://pubmed.ncbi.nlm.nih.gov/${doi.slice(5)}/`
+      : `https://doi.org/${doi}`;
+  const referencedDois = Array.isArray(crMsg?.reference)
+    ? (crMsg.reference as Array<{ DOI?: string }>)
+        .map((r) => (typeof r.DOI === "string" ? r.DOI.trim() : ""))
+        .filter((x) => /^10\.\d{4,9}\//.test(x))
+        .slice(0, 100)
+    : [];
+  return {
+    doi,
+    pmid,
+    pmcid,
+    title,
+    authors,
+    journal,
+    year,
+    abstract,
+    citedByCount:
+      typeof oa?.cited_by_count === "number" ? oa.cited_by_count : 0,
+    isRetracted,
+    updates,
+    openAccessUrl,
+    sourceUrl,
+    referencedDois,
+  };
 }

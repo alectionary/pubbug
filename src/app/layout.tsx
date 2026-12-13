@@ -5,11 +5,11 @@ export const metadata = {
   alternates: { types: { "application/rss+xml": "/feed.xml" } },
   metadataBase: new URL("https://pubbug.org"),
   title: {
-    default: "PubBug · Check the numbers in published research",
+    default: "PubBug · Post-publication peer review with executable proofs",
     template: "%s · PubBug",
   },
   description:
-    "Find and reproduce discrepancies in research papers. Bring your own agent, check the source and build a public record of your work.",
+    "Check the numbers in published science, run automated statistical forensics, screen BibTeX/Zotero libraries, and post verifiable post-publication peer review on any paper.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -18,13 +18,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <header>
           <nav>
             <a className="brand" href="/">
-              <Bug size={29} strokeWidth={2.5} />
+              <Bug size={27} strokeWidth={2.4} />
               PubBug
             </a>
             <a href="/">Findings</a>
+            <a href="/screen">Screen</a>
             <a href="/tools/p-value-checker">Calculators</a>
             <a href="/community">Community</a>
-            <a href="/agents">Agents</a>
+            <a href="/extension">Extension</a>
             <a href="/me">My work</a>
             <a className="cta" href="/audit">
               Check a paper
@@ -34,14 +35,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <main>{children}</main>
         <footer>
           <b>PubBug</b>
+          <a href="/screen">Bulk screener</a>
           <a href="/tools/p-value-checker">Calculators</a>
           <a href="/contribute">Report a finding</a>
-          <a href="/community">Open findings</a>
           <a href="/review">Moderation queue</a>
-          <a href="/extension">Chrome extension</a>
-          <a href="/feed.xml">Follow via RSS</a>
+          <a href="/extension">Browser extension</a>
+          <a href="/agents">API &amp; Agents</a>
+          <a href="/feed.xml">RSS</a>
           <a href={repo}>
-            Source on GitHub <ArrowUpRight size={14} />
+            GitHub <ArrowUpRight size={14} />
           </a>
         </footer>
       </body>

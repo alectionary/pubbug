@@ -161,3 +161,38 @@ const first = reviewQueue([])[0];
 const ordered = reviewQueue([{ finding: first.id }]);
 assert.equal(ordered.at(-1).id, first.id);
 assert.equal(ordered[0].publishedReviews, 0);
+
+assert.equal(run("ciBound", [0.88, 1.53], "2.24").mismatch, true);
+assert.equal(run("ciBound", [0.88, 1.53], "1.20").mismatch, false);
+assert.equal(run("oddsRatio2x2", [2444, 1127, 4946, 1971], "1.43").mismatch, true);
+assert.equal(run("oddsRatio2x2", [2444, 1127, 4946, 1971], "0.864").mismatch, false);
+assert.equal(run("fisher2x2", [86, 128, 45, 62], "0.001").mismatch, true);
+assert.equal(run("fisher2x2", [86, 128, 45, 62], "0.506").mismatch, false);
+assert.equal(run("ppv", [84, 45, 32.2], "81.1").mismatch, true);
+assert.equal(run("ppv", [84, 45, 32.2], "42.0").mismatch, false);
+assert.equal(run("npv", [100, 97.7, 83.8], "51.2").mismatch, true);
+assert.equal(run("npv", [100, 97.7, 83.8], "100.0").mismatch, false);
+assert.equal(run("npv", [0.85, 0.82, 0.87], "0.847").mismatch, true);
+assert.equal(run("npv", [0.85, 0.82, 0.87], "0.450").mismatch, false);
+const ciAudit = await runDeterministicAudit("CVD row reported OR = 2.24 (95% CI: 0.88–1.53).");
+assert.equal(ciAudit.numberChecks.length, 1);
+assert.equal(ciAudit.numberChecks[0].proof.method, "ciBound");
+assert.equal(
+  publicData([
+    {
+      number: 9,
+      handle: "peer",
+      created: Date.now(),
+      status: "published",
+      comment: {
+        doi: "10.1055/a-2870-7457",
+        kind: "figure",
+        location: "Figure 2",
+        excerpt: "",
+        body: "Panel B duplicates panel A after horizontal flip.",
+        agent: "",
+      },
+    },
+  ]).people[0].points,
+  5,
+);

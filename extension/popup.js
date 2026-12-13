@@ -6,9 +6,9 @@ async function show() {
     : null;
   const rows = state?.matches || [];
   el("summary").textContent = rows.length
-    ? "Findings on this paper"
+    ? "PubBug records on this paper"
     : state?.keys.length
-      ? "No matching finding"
+      ? "No matching record yet"
       : state?.count
         ? "Findings marked in search results"
         : "No paper identified";
@@ -16,29 +16,41 @@ async function show() {
   const detail = document.createElement("p");
   detail.textContent = state?.keys.length
     ? state.keys[0]
-    : "Open a supported article or enter a paper identifier on PubBug.";
+    : "Open a supported article or Google Scholar / PubMed results, or enter a DOI on PubBug.";
   el("results").append(detail);
   for (const row of rows) {
     const a = document.createElement("a");
-    a.href = "https://pubbug.org/pcve/" + row.id;
+    a.href =
+      row.id.startsWith("D-") && row.doi
+        ? "https://pubbug.org/paper/" +
+          encodeURIComponent(row.doi) +
+          "#comment-" +
+          row.id.slice(2)
+        : "https://pubbug.org/pcve/" + row.id;
     a.textContent =
       (row.corrected
         ? "Corrected · "
         : row.challenged
           ? "Challenge published · "
-          : "") + row.title;
+          : row.kind === "comment"
+            ? "Comment · "
+            : "") + row.title;
     a.target = "_blank";
     a.rel = "noreferrer";
     el("results").append(a);
   }
   const id =
     state?.keys.find((k) => !k.startsWith("pmc")) ??
+    rows[0]?.doi ??
     rows[0]?.keys.find((k) => k.startsWith("10."));
   if (id) {
     el("audit").href =
       "https://pubbug.org/audit?q=" +
       encodeURIComponent(id.replace(/^10\.48550\/arxiv\./, "arxiv:"));
-    el("audit").textContent = "Check this paper ↗";
+    el("audit").textContent = "Run automated checks ↗";
+    el("discuss").href =
+      "https://pubbug.org/paper/" + encodeURIComponent(id);
+    el("discuss").textContent = "Open dossier & comment ↗";
   }
   if (state?.keys.length && !rows.length)
     detail.append(

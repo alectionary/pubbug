@@ -56,7 +56,7 @@ export function Calculator({ slug }: { slug: string }) {
     }
   }
   const label =
-    tool.method === "F"
+    tool.method === "F" || p.method === "fisher2x2"
       ? "Reported p-value"
       : p.method === "frequency"
         ? "Reported percentage"
@@ -64,7 +64,15 @@ export function Calculator({ slug }: { slug: string }) {
           ? "Reported mean"
           : p.method === "accuracyRange"
             ? "Reported accuracy"
-            : "Reported F1";
+            : p.method === "ciBound"
+              ? "Reported point estimate"
+              : p.method === "oddsRatio2x2"
+                ? "Reported odds ratio"
+                : p.method === "ppv"
+                  ? "Reported PPV"
+                  : p.method === "npv"
+                    ? "Reported NPV"
+                    : "Reported F1";
   return (
     <section className="calculator">
       {notice && <p role="alert">{notice}</p>}

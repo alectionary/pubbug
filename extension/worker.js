@@ -16,7 +16,7 @@ async function refresh() {
       rows.some(
         (r) =>
           !r ||
-          !/^(PB|C)-\d+$/.test(r.id) ||
+          !/^(PB|C|D)-\d+$/.test(r.id) ||
           typeof r.title !== "string" ||
           !Array.isArray(r.keys) ||
           !r.keys.every((k) => typeof k === "string"),

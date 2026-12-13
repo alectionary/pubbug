@@ -58,5 +58,23 @@ export function scanNumbers(text: string) {
       "Assumes exact input factors, matching units and no omitted power of ten.",
     );
   }
+  for (const m of text.matchAll(
+    /\b(?:OR|aOR|HR|aHR|RR|aRR|IRR|PR)\s*(?:=|:)?\s*(-?\d+(?:\.\d+)?)\s*\(\s*(?:95%\s*CI\s*[:=]?\s*)?(-?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*(-?\d+(?:\.\d+)?)\s*\)/gi,
+  )) {
+    const lo = Number(m[2]);
+    const hi = Number(m[3]);
+    if (lo <= hi) {
+      add(
+        m[0],
+        {
+          method: "ciBound",
+          inputs: [lo, hi],
+          operator: "=",
+          reported: m[1],
+        },
+        "A point estimate must lie inside its own confidence interval.",
+      );
+    }
+  }
   return leads;
 }

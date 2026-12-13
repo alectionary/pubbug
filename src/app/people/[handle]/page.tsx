@@ -1,4 +1,4 @@
-import { link } from "@/lib/community";
+import { link, paperLink, commentKinds } from "@/lib/community";
 import { community } from "@/lib/store";
 import { findCase } from "@/lib/registry";
 import { methods } from "@/lib/proof";
@@ -35,22 +35,39 @@ export default async function Page({
           entry.draft.location
         );
     }
+    if (id.startsWith("D-")) {
+      const entry = data.comments.find((c) => "D-" + c.number === id);
+      if (entry)
+        return (
+          (commentKinds[entry.comment.kind] || "Comment") +
+          " · " +
+          (entry.comment.meta?.paperTitle || entry.comment.doi)
+        );
+    }
     return id;
+  };
+  const hrefFor = (id: string, doi?: string, issue?: number) => {
+    if (id.startsWith("D-") && doi) {
+      return paperLink(doi) + (issue ? "#comment-" + issue : "");
+    }
+    return link(id);
   };
   return (
     <div className="narrow">
       <h1>@{p.handle}</h1>
       <p>{p.points} points · PubBug contributor</p>
       {p.work.map((w) => (
-        <article key={w.id}>
+        <article key={w.id} className="card">
           <h3>
-            <a href={link(w.id)}>{titleFor(w.id)}</a>
+            <a href={hrefFor(w.id, w.doi, w.issue)}>{titleFor(w.id)}</a>
           </h3>
           {w.role === "report"
             ? "Discovery · +10"
             : w.role === "correct"
               ? "Correction · +8"
-              : "Verification · +4"}
+              : w.role === "comment"
+                ? "Paper comment · +5"
+                : "Verification · +4"}
         </article>
       ))}
     </div>

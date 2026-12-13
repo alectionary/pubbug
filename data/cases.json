@@ -269,5 +269,256 @@
       "operator": "=",
       "reported": "0.82"
     }
+  },
+  {
+    "id": "PB-012",
+    "title": "An ageing study prints an odds ratio of 2.24 outside its 0.88–1.53 confidence interval",
+    "paperTitle": "Immediate orthostatic hypotension and cardiovascular disease in older adults",
+    "journal": "Age and Ageing",
+    "year": 2026,
+    "doi": "10.1093/ageing/afag204",
+    "location": "Table 2 · Cardiovascular disease · Immediate orthostatic hypotension",
+    "excerpt": "OR = 2.24 (95% CI: 0.88–1.53)",
+    "assumption": "Any standard confidence interval must contain its point estimate. This check identifies an internal inconsistency between the printed odds ratio and interval limits without establishing which number is wrong.",
+    "question": "Do the supplementary models or raw counts show whether 2.24 or 0.88–1.53 belongs to another row?",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13375103/",
+    "credit": "https://bunsen.science/audits/reddin-2026-immediate-orthostatic-hypotension/",
+    "proof": {
+      "method": "ciBound",
+      "inputs": [
+        0.88,
+        1.53
+      ],
+      "operator": "=",
+      "reported": "2.24"
+    }
+  },
+  {
+    "id": "PB-013",
+    "title": "The ACC/AHA atrial fibrillation guideline prints HR 1.27 inside a 1.64–2.48 CI",
+    "paperTitle": "2023 ACC/AHA/ACCP/HRS Guideline for the Diagnosis and Management of Atrial Fibrillation: A Report of the American College of Cardiology/American Heart Association Joint Committee on Clinical Practice Guidelines",
+    "journal": "Circulation",
+    "year": 2024,
+    "doi": "10.1161/CIR.0000000000001193",
+    "location": "Table 6 · CHARGE-AF score · Diabetes row",
+    "excerpt": "Diabetes (yes): HR 1.27 (95% CI 1.64–2.48)",
+    "assumption": "A hazard ratio must fall inside its own 95% confidence interval. Comparing with the original CHARGE-AF derivation suggests adjacent rows were spliced when heart failure was omitted.",
+    "question": "Was a corrigendum issued for Table 6 in Circulation or the co-published JACC version?",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11095842/",
+    "credit": "https://bunsen.science/audits/joglar-2024-acc-aha-afib-charge-af/",
+    "proof": {
+      "method": "ciBound",
+      "inputs": [
+        1.64,
+        2.48
+      ],
+      "operator": "=",
+      "reported": "1.27"
+    }
+  },
+  {
+    "id": "PB-014",
+    "title": "A Nature Medicine vaccine survey prints OR 1.43 where the table counts give 0.864",
+    "paperTitle": "A global survey of potential acceptance of a COVID-19 vaccine",
+    "journal": "Nature Medicine",
+    "year": 2021,
+    "doi": "10.1038/s41591-020-1124-9",
+    "location": "Table 2 · Mortality per million · High vs. low (general vaccine question)",
+    "excerpt": "High group: 2,444 yes, 1,127 no (68.4%). Low group: 4,946 yes, 1,971 no (71.5%). Reported OR = 1.43 (1.30–1.56).",
+    "assumption": "Checks the unadjusted 2×2 odds ratio directly from the printed counts. Covariate adjustment or a reversed reference coding could produce a different ratio.",
+    "question": "Does the multivariable regression or a published correction explain why the reported odds ratio reverses the direction of the printed counts?",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7573523/",
+    "credit": "https://bunsen.science/audits/lazarus-2021-vaccine-acceptance/",
+    "proof": {
+      "method": "oddsRatio2x2",
+      "inputs": [
+        2444,
+        1127,
+        4946,
+        1971
+      ],
+      "operator": "=",
+      "reported": "1.43"
+    }
+  },
+  {
+    "id": "PB-015",
+    "title": "A heart-pacing registry reports P = 0.001 where the counts give Fisher P = 0.506",
+    "paperTitle": "Left Ventricular Lead Electrical Delay Is Associated With Improved Outcomes in Cardiac Resynchronization Therapy",
+    "journal": "JACC: Clinical Electrophysiology",
+    "year": 2020,
+    "doi": "10.1016/j.jacep.2020.04.034",
+    "location": "ClinicalTrials.gov primary outcome table · Improved responders",
+    "excerpt": "86 of 128 improved vs. 45 of 62 improved, reported Fisher exact P = 0.001.",
+    "assumption": "Checks the exact two-sided Fisher test on the printed 2×2 counts. One-sided tests on the same counts also exceed 0.25.",
+    "question": "Does the journal article or statistical analysis plan explain how P = 0.001 was obtained from 86/128 versus 45/62?",
+    "agent": "",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/32972554/",
+    "credit": "https://bunsen.science/audits/singh-2020-crt-registry/",
+    "proof": {
+      "method": "fisher2x2",
+      "inputs": [
+        86,
+        128,
+        45,
+        62
+      ],
+      "operator": "=",
+      "reported": "0.001"
+    }
+  },
+  {
+    "id": "PB-016",
+    "title": "A cardiac surgery delirium trial reports P = 0.001 for 3/20 vs. 9/25 cases",
+    "paperTitle": "Prevalence of Delirium with Dexmedetomidine Compared with Morphine Based Therapy after Cardiac Surgery: A Randomized Controlled Trial (DEXCOM Study)",
+    "journal": "Anesthesiology",
+    "year": 2009,
+    "doi": "10.1097/aln.0b013e3181b6a783",
+    "location": "Abstract and Table 2 · Delirium subgroup comparison",
+    "excerpt": "3 of 20 vs. 9 of 25 patients with delirium, reported P = 0.001.",
+    "assumption": "Two-sided Fisher exact test on the printed counts (3/20 vs. 9/25 gives P = 0.177; Pearson chi-square gives P = 0.114). A different test or time-to-event analysis could differ.",
+    "question": "Does the paper specify a longitudinal or time-to-event model for this subgroup P-value rather than a count test?",
+    "agent": "",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/19786862/",
+    "credit": "https://bunsen.science/audits/shehabi-2009-delirium/",
+    "proof": {
+      "method": "fisher2x2",
+      "inputs": [
+        3,
+        20,
+        9,
+        25
+      ],
+      "operator": "=",
+      "reported": "0.001"
+    }
+  },
+  {
+    "id": "PB-017",
+    "title": "The foundational TyG index paper prints 81.1% PPV where Bayes’ rule gives 42.1%",
+    "paperTitle": "The product of fasting glucose and triglycerides as surrogate for identifying insulin resistance in apparently healthy subjects",
+    "journal": "Metabolic Syndrome and Related Disorders",
+    "year": 2008,
+    "doi": "10.1089/met.2008.0034",
+    "location": "Abstract · Diagnostic performance (N = 748, 241 insulin-resistant)",
+    "excerpt": "Prevalence 32.2% (241/748), sensitivity 84.0%, specificity 45.0%, reported PPV 81.1%.",
+    "assumption": "Applies Bayes’ theorem using the printed sensitivity, specificity and cohort prevalence on the same sample. A different prevalence or a swapped column could alter PPV.",
+    "question": "Do the main text tables show a different denominator or subgroup prevalence for the 81.1% PPV?",
+    "agent": "",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/19067533/",
+    "credit": "https://bunsen.science/audits/simental-mendia-2008-tyg-index/",
+    "proof": {
+      "method": "ppv",
+      "inputs": [
+        84,
+        45,
+        32.2
+      ],
+      "operator": "=",
+      "reported": "81.1"
+    }
+  },
+  {
+    "id": "PB-018",
+    "title": "A Gut liver-fibrosis AI study prints 51.2% NPV with 100.0% sensitivity",
+    "paperTitle": "Deep learning Radiomics of shear wave elastography significantly improved diagnostic performance for assessing liver fibrosis in chronic hepatitis B: a prospective multicentre study",
+    "journal": "Gut",
+    "year": 2019,
+    "doi": "10.1136/gutjnl-2018-316204",
+    "location": "Table 3 row 36 · Significant fibrosis (≥F2), DLRE 5 images, training (n = 266)",
+    "excerpt": "Sensitivity 100.0%, specificity 97.7%, prevalence 83.8% (223/266), reported NPV 51.2% (95% CI 48.5–53.9).",
+    "assumption": "With 100.0% sensitivity and non-zero true negatives, false negatives equal zero so NPV is identically 100.0%. Table 2 prints 100.0% for the same model.",
+    "question": "Was Table 3 row 36 mis-transcribed from another comparator or corrected in an erratum?",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6580779/",
+    "credit": "https://bunsen.science/audits/wang-2019-gut-dlre-liver-fibrosis/",
+    "proof": {
+      "method": "npv",
+      "inputs": [
+        100,
+        97.7,
+        83.8
+      ],
+      "operator": "=",
+      "reported": "51.2"
+    }
+  },
+  {
+    "id": "PB-019",
+    "title": "EAT-10 dysphagia Table 2 prints 0.847 NPV where the cohort prevalence gives 0.449",
+    "paperTitle": "Sensitivity and specificity of the Eating Assessment Tool and the Volume-Viscosity Swallow Test for clinical evaluation of oropharyngeal dysphagia",
+    "journal": "Neurogastroenterology & Motility",
+    "year": 2014,
+    "doi": "10.1111/nmo.12382",
+    "location": "Table 2 · EAT-10 ≥ 3 · Oropharyngeal dysphagia (n = 131, VFS prevalence 87.0%)",
+    "excerpt": "Sensitivity 0.85, specificity 0.82, cohort prevalence 0.870 (114/131), reported NPV 0.847.",
+    "assumption": "Applies Bayes’ rule at the paper’s reported 87.0% gold-standard prevalence. Plugging a 50% prevalence gives 0.845, closely matching the printed 0.847.",
+    "question": "Does the Methods section state that predictive values in Table 2 were standardized to a 50% prevalence?",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4282313/",
+    "credit": "https://bunsen.science/audits/rofes-2014-eat10-vvst-dysphagia/",
+    "proof": {
+      "method": "npv",
+      "inputs": [
+        0.85,
+        0.82,
+        0.87
+      ],
+      "operator": "=",
+      "reported": "0.847"
+    }
+  },
+  {
+    "id": "PB-020",
+    "title": "ProTox-II prints 83.30% balanced accuracy from 79% sensitivity and 78% specificity",
+    "paperTitle": "ProTox-II: a webserver for the prediction of toxicity of chemicals",
+    "journal": "Nucleic Acids Research",
+    "year": 2018,
+    "doi": "10.1093/nar/gky318",
+    "location": "Table 2 · External validation · Carcinogenicity",
+    "excerpt": "Balanced accuracy 83.30%, sensitivity 79.00%, specificity 78.00%.",
+    "assumption": "Both balanced accuracy and overall binary accuracy must lie between sensitivity and specificity on a single holdout confusion matrix.",
+    "question": "Were sensitivity, specificity and balanced accuracy in Table 2 evaluated on different sets or thresholds?",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6031011/",
+    "credit": "https://bunsen.science/audits/banerjee-2018-protox-ii/",
+    "proof": {
+      "method": "accuracyRange",
+      "inputs": [
+        79,
+        78,
+        2
+      ],
+      "operator": "=",
+      "reported": "83.30"
+    }
+  },
+  {
+    "id": "PB-021",
+    "title": "A 1,267-citation medical AI review prints 0.797 accuracy below both 0.924 and 0.973",
+    "paperTitle": "Diagnostic accuracy of deep learning in medical imaging: a systematic review and meta-analysis",
+    "journal": "npj Digital Medicine",
+    "year": 2021,
+    "doi": "10.1038/s41746-021-00438-z",
+    "location": "Table 1 · Retinal fundus photography · Age-related macular degeneration",
+    "excerpt": "Pooled sensitivity 0.973, pooled specificity 0.924, pooled accuracy 0.797 (95% CI 0.719–0.875).",
+    "assumption": "On any single binary confusion matrix, accuracy lies between sensitivity and specificity. Independent univariate pooling across disjoint study subsets can break this bound.",
+    "question": "Does the supplement list how many studies contributed to the accuracy pool versus the sensitivity and specificity pools?",
+    "agent": "",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8027892/",
+    "credit": "https://bunsen.science/audits/aggarwal-2021-dl-medical-imaging/",
+    "proof": {
+      "method": "accuracyRange",
+      "inputs": [
+        0.973,
+        0.924,
+        3
+      ],
+      "operator": "=",
+      "reported": "0.797"
+    }
   }
 ]

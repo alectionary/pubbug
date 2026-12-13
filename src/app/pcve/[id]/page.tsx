@@ -5,7 +5,7 @@ import { Copy } from "@/components/Submit";
 import { notFound } from "next/navigation";
 import { Review } from "@/components/Review";
 import { methods, type Proof } from "@/lib/proof";
-import { source as doiSource } from "@/lib/community";
+import { source as doiSource, paperLink } from "@/lib/community";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -133,10 +133,22 @@ export default async function Page({ params }: Props) {
       </div>
       <h1>{c.title}</h1>
       <p>
-        <a href={doiSource(c.doi)}>{c.paperTitle}</a>
+        <a href={paperLink(c.doi)}>{c.paperTitle}</a>
         <br />
-        {c.journal} · {c.year} · {c.doi}
+        <a href={"/?journal=" + encodeURIComponent(c.journal)}>{c.journal}</a> ·{" "}
+        {c.year} ·{" "}
+        <a href={doiSource(c.doi)} target="_blank" rel="noreferrer">
+          {c.doi} ↗
+        </a>
       </p>
+      <div className="actions">
+        <a className="run" href={paperLink(c.doi)}>
+          Open full paper dossier &amp; discussion →
+        </a>
+        <a className="run" href={"/audit?q=" + encodeURIComponent(c.doi)}>
+          Scan full paper
+        </a>
+      </div>
       <article>
         <h2>{c.location}</h2>
         <blockquote>{c.excerpt}</blockquote>

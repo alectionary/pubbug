@@ -11,7 +11,13 @@ import {
   type Draft,
 } from "@/lib/proof";
 
-const EQUALITY_ONLY = new Set(["grim", "frequency", "f1Bound", "accuracyRange"]);
+const EQUALITY_ONLY = new Set([
+  "grim",
+  "frequency",
+  "f1Bound",
+  "accuracyRange",
+  "ciBound",
+]);
 const STORAGE_KEY = "pubbug_draft";
 const RESUBMIT_KEY = "pubbug_resubmit_draft";
 

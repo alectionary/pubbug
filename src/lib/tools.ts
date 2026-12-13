@@ -80,6 +80,54 @@ export const calculators = [
     limits:
       "Accuracy lies between sensitivity and specificity only on one dataset at a single decision threshold. Separate resamples, multi-class macro averages or different thresholds can break the bound.",
   },
+  {
+    slug: "ci-checker",
+    label: "Confidence intervals",
+    title: "Confidence interval bound checker",
+    summary:
+      "Does a reported odds ratio, hazard ratio or mean sit inside its own confidence interval? Enter the printed lower and upper bounds and the point estimate.",
+    method: "ciBound",
+    inputs: [0.88, 1.53],
+    reported: "2.24",
+    operator: "=",
+    caseId: "PB-012",
+    example:
+      "An odds ratio of 2.24 cannot fall inside a 95% confidence interval of 0.88 to 1.53. Either the point estimate or the interval came from a different row or calculation.",
+    limits:
+      "Passing this check only verifies containment. Always check symmetry on the appropriate scale (log scale for ratios) and the implied p-value.",
+  },
+  {
+    slug: "table-2x2-checker",
+    label: "2×2 Fisher & OR",
+    title: "2×2 Fisher exact test and odds ratio checker",
+    summary:
+      "Recompute a two-sided Fisher exact p-value or unadjusted odds ratio directly from printed event counts in two groups.",
+    method: "fisher2x2",
+    inputs: [86, 128, 45, 62],
+    reported: "0.001",
+    operator: "=",
+    caseId: "PB-015",
+    example:
+      "Comparing 86/128 improved versus 45/62 improved gives a two-sided Fisher exact p-value of 0.506, far above a printed P = 0.001.",
+    limits:
+      "Checks unadjusted 2×2 counts. Adjusted regression models, stratified tests or time-to-event models can legitimately differ from raw count tables.",
+  },
+  {
+    slug: "predictive-value-checker",
+    label: "PPV & NPV",
+    title: "Bayes PPV and NPV checker",
+    summary:
+      "Check whether a diagnostic paper’s positive or negative predictive value matches its printed sensitivity, specificity and cohort prevalence. Use either 0–1 or 0–100 throughout.",
+    method: "npv",
+    inputs: [100, 97.7, 83.8],
+    reported: "51.2",
+    operator: "=",
+    caseId: "PB-018",
+    example:
+      "With 100.0% sensitivity and 97.7% specificity, there are zero false negatives, so NPV is identically 100.0%, contradicting a printed 51.2%.",
+    limits:
+      "Bayes’ rule applies when sensitivity, specificity, prevalence and predictive values come from the same cohort at the same threshold. Check rounding of inputs.",
+  },
 ];
 export const testDefaults: Record<string, Proof> = {
   t: { method: "t", inputs: [1.2, 28], operator: "=", reported: "0.004" },
@@ -87,10 +135,40 @@ export const testDefaults: Record<string, Proof> = {
   chi2: { method: "chi2", inputs: [3.84, 1], operator: "=", reported: "0.05" },
   r: { method: "r", inputs: [0.5, 10], operator: "=", reported: "0.098" },
   z: { method: "z", inputs: [1.96], operator: "=", reported: "0.05" },
+  fisher2x2: {
+    method: "fisher2x2",
+    inputs: [86, 128, 45, 62],
+    operator: "=",
+    reported: "0.001",
+  },
+  oddsRatio2x2: {
+    method: "oddsRatio2x2",
+    inputs: [2444, 1127, 4946, 1971],
+    operator: "=",
+    reported: "1.43",
+  },
+  npv: {
+    method: "npv",
+    inputs: [100, 97.7, 83.8],
+    operator: "=",
+    reported: "51.2",
+  },
+  ppv: {
+    method: "ppv",
+    inputs: [84, 45, 32.2],
+    operator: "=",
+    reported: "81.1",
+  },
 };
 export function initialProof(tool: (typeof calculators)[number]): Proof {
   const { method, inputs, reported, operator } = tool;
   return { method, inputs, reported, operator };
 }
 export const allowed = (tool: (typeof calculators)[number]) =>
-  tool.method === "F" ? ["t", "F", "chi2", "r", "z"] : [tool.method];
+  tool.method === "F"
+    ? ["t", "F", "chi2", "r", "z"]
+    : tool.method === "fisher2x2"
+      ? ["fisher2x2", "oddsRatio2x2"]
+      : tool.method === "npv"
+        ? ["npv", "ppv"]
+        : [tool.method];

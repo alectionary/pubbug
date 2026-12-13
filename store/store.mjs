@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS reviewers(handle TEXT PRIMARY KEY, qualified INTEGER)
 CREATE TABLE IF NOT EXISTS exercises(handle TEXT PRIMARY KEY, a INTEGER,b INTEGER,c INTEGER);
 CREATE TABLE IF NOT EXISTS submitted(entry INTEGER PRIMARY KEY,network TEXT);
 CREATE TABLE IF NOT EXISTS votes(entry INTEGER,reviewer TEXT,network TEXT,decision INTEGER,reason TEXT,created INTEGER, PRIMARY KEY(entry,reviewer),UNIQUE(entry,network));
-CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY, count INTEGER, expires INTEGER);`);
+CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY, count INTEGER, expires INTEGER);
+CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created INTEGER, PRIMARY KEY(handle, doi));`);
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
@@ -48,7 +49,7 @@ function qualified(handle) {
   return (
     Boolean(sql("SELECT 1 FROM reviewers WHERE handle=?").get(handle)) ||
     sql(
-      "SELECT count(DISTINCT coalesce(json_extract(body,'$.finding'), 'C-'||number)) AS n FROM entries WHERE handle=? AND status='published'",
+      "SELECT count(DISTINCT coalesce(json_extract(body,'$.finding'), json_extract(body,'$.comment.doi'), 'C-'||number)) AS n FROM entries WHERE handle=? AND status='published'",
     ).get(handle).n >= 3
   );
 }
@@ -124,6 +125,8 @@ async function run({
   consent,
   independent,
   offset = 0,
+  doi,
+  title,
 }) {
   if (op === "public")
     return {
@@ -142,8 +145,11 @@ async function run({
           ...member,
           qualified: qualified(member.handle),
           entries: rows("handle=?", member.handle).map(progress),
+          watchlist: sql(
+            "SELECT doi,title,created FROM watchlist WHERE handle=? ORDER BY created DESC LIMIT 200",
+          ).all(member.handle),
         }
-      : { handle: null, entries: [] };
+      : { handle: null, entries: [], watchlist: [] };
   if (op === "logout") {
     sql("DELETE FROM sessions WHERE hash=?").run(session);
     return { handle: null };
@@ -218,6 +224,34 @@ async function run({
         ),
     };
   }
+  if (op === "watch") {
+    const cleanDoi = String(doi || "").trim().slice(0, 180);
+    if (!cleanDoi) fail("Provide a paper identifier.");
+    const count = sql("SELECT count(*) n FROM watchlist WHERE handle=?").get(as).n;
+    if (count >= 200) fail("Watchlist limit (200 papers) reached.");
+    sql(
+      "INSERT INTO watchlist(handle,doi,title,created) VALUES(?,?,?,?) ON CONFLICT(handle,doi) DO UPDATE SET title=excluded.title,created=excluded.created",
+    ).run(as, cleanDoi, String(title || cleanDoi).trim().slice(0, 240), Date.now());
+    return {
+      watched: cleanDoi,
+      watchlist: sql(
+        "SELECT doi,title,created FROM watchlist WHERE handle=? ORDER BY created DESC LIMIT 200",
+      ).all(as),
+    };
+  }
+  if (op === "unwatch") {
+    const cleanDoi = String(doi || "").trim().slice(0, 180);
+    sql("DELETE FROM watchlist WHERE handle=? AND lower(doi)=lower(?)").run(
+      as,
+      cleanDoi,
+    );
+    return {
+      unwatched: cleanDoi,
+      watchlist: sql(
+        "SELECT doi,title,created FROM watchlist WHERE handle=? ORDER BY created DESC LIMIT 200",
+      ).all(as),
+    };
+  }
   if (op === "withdraw") {
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -277,11 +311,20 @@ async function run({
         fail("Choose another contributor’s published report.");
     }
     const d = body.draft;
+    const cm = body.comment;
     const fingerprint = hash(
       JSON.stringify(
         d
           ? [d.doi.toLowerCase(), d.location.trim().toLowerCase(), d.proof]
-          : [body.finding, member.handle, body.action],
+          : cm
+            ? [
+                "comment",
+                cm.doi.toLowerCase(),
+                member.handle,
+                cm.location.trim().toLowerCase(),
+                cm.body.trim().slice(0, 160).toLowerCase(),
+              ]
+            : [body.finding, member.handle, body.action],
       ),
     );
     db.exec("BEGIN IMMEDIATE");

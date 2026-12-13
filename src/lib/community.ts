@@ -1,12 +1,42 @@
-import { validate, type Draft } from "./proof";
+import { validate, type Draft, type DraftMeta } from "./proof";
+
+export const commentKinds = {
+  statistical: "Statistical / numerical",
+  figure: "Figure / image",
+  methodology: "Methodology",
+  data: "Data / code",
+  trial: "Trial / registration",
+  citation: "Citation / reference",
+  "author-response": "Author response",
+  correction: "Correction / retraction",
+  general: "General discussion",
+} as const;
+
+export type CommentKind = keyof typeof commentKinds;
+
+export type CommentData = {
+  doi: string;
+  kind: CommentKind;
+  location: string;
+  excerpt: string;
+  body: string;
+  evidenceUrl?: string;
+  replyTo?: number;
+  authorDeclared?: boolean;
+  agent: string;
+  meta?: DraftMeta;
+};
+
 export type Credit = {
   id: string;
   handle: string;
-  role: "report" | "verify" | "correct";
+  role: "report" | "verify" | "correct" | "comment";
   issue: number;
+  doi?: string;
 };
+
 export function leaderboard(rows: Credit[]) {
-  const points = { report: 10, verify: 4, correct: 8 };
+  const points = { report: 10, correct: 8, comment: 5, verify: 4 };
   const seen = new Set<string>();
   const scores = new Map<
     string,
@@ -47,6 +77,7 @@ export function leaderboard(rows: Credit[]) {
     (a, b) => b.points - a.points || a.handle.localeCompare(b.handle),
   );
 }
+
 export type ReviewData = {
   finding: string;
   action: "Verify" | "Challenge";
@@ -54,6 +85,13 @@ export type ReviewData = {
   evidence: string;
   agent: string;
 };
+
+export type WatchItem = {
+  doi: string;
+  title: string;
+  created: number;
+};
+
 export type Entry = {
   number: number;
   handle: string;
@@ -62,7 +100,12 @@ export type Entry = {
   split?: boolean;
   reasons?: string[];
   status: "pending" | "published" | "declined";
-} & ({ draft: Draft; finding?: never } | (ReviewData & { draft?: never }));
+} & (
+  | { draft: Draft; finding?: never; comment?: never }
+  | (ReviewData & { draft?: never; comment?: never })
+  | { comment: CommentData; draft?: never; finding?: never }
+);
+
 export function publicData(entries: Entry[]) {
   const queue = entries.flatMap((e) =>
     e.draft ? [{ ...e, draft: e.draft, run: validate(e.draft) }] : [],
@@ -70,19 +113,35 @@ export function publicData(entries: Entry[]) {
   const reviews = entries.flatMap((e) =>
     e.finding ? [{ ...e, finding: e.finding }] : [],
   );
+  const comments = entries.flatMap((e) =>
+    e.comment ? [{ ...e, comment: e.comment }] : [],
+  );
   const people = leaderboard(
     entries.map((e) => ({
       issue: e.number,
       handle: e.handle,
-      id: e.finding || "C-" + e.number,
-      role: e.draft ? "report" : e.action === "Verify" ? "verify" : "correct",
+      id: e.finding || (e.comment ? "D-" + e.number : "C-" + e.number),
+      doi: e.comment?.doi || e.draft?.doi,
+      role: e.draft
+        ? "report"
+        : e.comment
+          ? "comment"
+          : e.action === "Verify"
+            ? "verify"
+            : "correct",
     })),
   );
-  return { queue, reviews, people };
+  return { queue, reviews, comments, people };
 }
+
 export function link(id: string) {
   return "/pcve/" + id;
 }
+
+export function paperLink(doi: string) {
+  return "/paper/" + encodeURIComponent(doi);
+}
+
 export function source(doi: string) {
   return /^PMID:/i.test(doi)
     ? "https://pubmed.ncbi.nlm.nih.gov/" + doi.slice(5)

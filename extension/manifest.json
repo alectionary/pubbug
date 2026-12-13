@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PubBug – Scientific paper checks",
-  "version": "1.0.0",
-  "description": "Spot reproducible findings on PubMed, PMC and journal pages. Match papers locally and open the calculation behind each finding.",
+  "name": "PubBug – Scientific paper checks & discussions",
+  "version": "1.1.0",
+  "description": "Spot reproducible findings and post-publication peer review on Google Scholar, PubMed, Europe PMC, arXiv and 35+ journal sites. Matching runs locally.",
   "icons": {
     "16": "icon16.png",
     "32": "icon32.png",
@@ -10,7 +10,7 @@
     "128": "icon128.png"
   },
   "action": {
-    "default_title": "Check this paper with PubBug",
+    "default_title": "Check or discuss this paper on PubBug",
     "default_popup": "popup.html"
   },
   "permissions": ["storage", "alarms"],
@@ -19,8 +19,16 @@
   "content_scripts": [
     {
       "matches": [
+        "https://scholar.google.com/*",
+        "https://scholar.google.co.uk/*",
+        "https://scholar.google.de/*",
+        "https://scholar.google.fr/*",
+        "https://scholar.google.ca/*",
+        "https://scholar.google.com.au/*",
         "https://pubmed.ncbi.nlm.nih.gov/*",
         "https://pmc.ncbi.nlm.nih.gov/articles/*",
+        "https://europepmc.org/*",
+        "https://www.semanticscholar.org/paper/*",
         "https://www.nature.com/articles/*",
         "https://www.sciencedirect.com/science/article/*",
         "https://arxiv.org/abs/*",
@@ -37,11 +45,25 @@
         "https://academic.oup.com/*/article/*",
         "https://www.science.org/doi/*",
         "https://onlinelibrary.wiley.com/doi/*",
-        "https://www.bmj.com/content/*",
+        "https://*.bmj.com/content/*",
         "https://www.nejm.org/doi/*",
         "https://www.pnas.org/doi/*",
         "https://www.biorxiv.org/content/*",
-        "https://www.medrxiv.org/content/*"
+        "https://www.medrxiv.org/content/*",
+        "https://www.cell.com/*",
+        "https://elifesciences.org/articles/*",
+        "https://www.ahajournals.org/doi/*",
+        "https://www.jacc.org/doi/*",
+        "https://pubs.asahq.org/*",
+        "https://www.mdpi.com/*",
+        "https://www.tandfonline.com/doi/*",
+        "https://journals.sagepub.com/doi/*",
+        "https://ieeexplore.ieee.org/document/*",
+        "https://pubs.acs.org/doi/*",
+        "https://www.cambridge.org/core/journals/*",
+        "https://www.liebertpub.com/doi/*",
+        "https://www.thieme-connect.com/*",
+        "https://karger.com/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"

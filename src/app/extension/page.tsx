@@ -12,11 +12,12 @@ export const metadata = {
 export default function Page() {
   return (
     <div className="narrow">
-      <h1>See findings while you read</h1>
+      <h1>See findings &amp; discussions while you read</h1>
       <p>
-        PubBug marks papers in PubMed search results and shows a small alert on
-        matching articles. Open the calculation to check it yourself, see
-        corrections or challenge the finding.
+        PubBug marks papers inline on Google Scholar and PubMed search results
+        and displays a clean alert on matching articles across 35+ journal
+        sites. Open the executable calculation, read post-publication comments,
+        or jump straight into automated checks.
       </p>
       <div className="actions">
         <a className="cta" href="/pubbug-extension.zip" download>
@@ -80,11 +81,13 @@ export default function Page() {
       </p>
       <h2>Which papers are covered?</h2>
       <p>
-        PubBug looks for a DOI, PubMed ID, PMC ID or arXiv identifier on
-        supported pages, including Nature, Science, PLOS, Springer,
-        ScienceDirect, bioRxiv and medRxiv. Missing metadata or gaps in the
-        index can mean no alert. A match flags a specific claim, not the entire
-        paper.
+        PubBug runs inline on Google Scholar, PubMed, Europe PMC, Semantic
+        Scholar, PMC, arXiv, bioRxiv, medRxiv, and major publisher domains
+        including Nature, Science, Cell, The Lancet, NEJM, JAMA, BMJ, Circulation,
+        JACC, PLOS, Springer, Elsevier/ScienceDirect, Oxford, Wiley, Cambridge,
+        Taylor &amp; Francis, SAGE, IEEE, ACS, MDPI and eLife. Missing metadata
+        or gaps in the index can mean no alert. A match flags a specific claim
+        or discussion, not the entire paper.
       </p>
       <a href={repo + "/blob/main/extension/manifest.json"}>
         See all supported sites

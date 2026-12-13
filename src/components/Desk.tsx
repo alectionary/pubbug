@@ -1,14 +1,22 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Account, api } from "./Account";
-import { source, reasons, type ReviewData } from "@/lib/community";
+import {
+  source,
+  reasons,
+  commentKinds,
+  paperLink,
+  type ReviewData,
+  type CommentData,
+} from "@/lib/community";
 import { findCase } from "@/lib/registry";
 import type { Draft } from "@/lib/proof";
 import { Replay } from "./Explorer";
 
 type Job = { number: number; parent?: Draft } & (
-  | { draft: Draft; finding?: never }
-  | (ReviewData & { draft?: never })
+  | { draft: Draft; finding?: never; comment?: never }
+  | (ReviewData & { draft?: never; comment?: never })
+  | { comment: CommentData; draft?: never; finding?: never }
 );
 type State = {
   exercise?: { a: number; b: number; c: number };
@@ -176,55 +184,102 @@ export function Desk() {
           </label>
           <button disabled={busy}>Check answers</button>
         </form>
-      ) : item && draft ? (
-        <article key={item.number}>
+      ) : item && (draft || item.comment) ? (
+        <article key={item.number} className="card">
           <div className="meta">
-            <span>
+            <span className="pill">
               {item.draft
                 ? "Report"
-                : item.action === "Verify"
-                  ? "Verification"
-                  : "Challenge"}
+                : item.comment
+                  ? commentKinds[item.comment.kind] || "Comment"
+                  : item.action === "Verify"
+                    ? "Verification"
+                    : "Challenge"}
             </span>
             #{item.number} · {currentOffset + index + 1} of {data?.available}{" "}
             available
           </div>
-          <h2>
-            {original?.title ||
-              ("meta" in draft && draft.meta?.paperTitle) ||
-              draft.doi}
-          </h2>
-          <p>{draft.location}</p>
-          <blockquote>{draft.excerpt}</blockquote>
-          <p>{draft.assumption}</p>
-          {original?.question && (
-            <p className="question">{original.question}</p>
-          )}
-          <div className="actions">
-            <a
-              target="_blank"
-              rel="noreferrer"
-              href={
-                original?.source ||
-                ("meta" in draft && draft.meta?.source) ||
-                source(draft.doi)
-              }
-            >
-              Read original ↗
-            </a>
-            <Replay key={item.number} proof={draft.proof} defaultOpen />
-          </div>
-          {item.finding && (
+          {item.comment ? (
             <>
-              <h3>Submitted working</h3>
-              <p>{item.independentCalculation}</p>
-              <h3>Evidence and assumptions</h3>
-              <p>{item.evidence}</p>
+              <h2>{item.comment.meta?.paperTitle || item.comment.doi}</h2>
+              <p>
+                <b>{item.comment.location}</b> · {item.comment.doi}
+              </p>
+              {item.comment.authorDeclared && (
+                <p className="notice">
+                  Contributor declared they are an author of this paper.
+                </p>
+              )}
+              {item.comment.excerpt && <blockquote>{item.comment.excerpt}</blockquote>}
+              <p>{item.comment.body}</p>
+              {item.comment.evidenceUrl && (
+                <p>
+                  Evidence link:{" "}
+                  <a
+                    target="_blank"
+                    rel="noreferrer"
+                    href={item.comment.evidenceUrl}
+                  >
+                    {item.comment.evidenceUrl} ↗
+                  </a>
+                </p>
+              )}
+              <div className="actions">
+                <a
+                  target="_blank"
+                  rel="noreferrer"
+                  href={item.comment.meta?.source || source(item.comment.doi)}
+                >
+                  Read original ↗
+                </a>
+                <a target="_blank" rel="noreferrer" href={paperLink(item.comment.doi)}>
+                  Paper dossier ↗
+                </a>
+              </div>
+              {item.comment.agent && <small>Agent · {item.comment.agent}</small>}
             </>
-          )}
-          {(item.draft ? item.draft.agent : item.agent) && (
-            <small>Agent · {item.draft ? item.draft.agent : item.agent}</small>
-          )}
+          ) : draft ? (
+            <>
+              <h2>
+                {original?.title ||
+                  ("meta" in draft && draft.meta?.paperTitle) ||
+                  draft.doi}
+              </h2>
+              <p>{draft.location}</p>
+              <blockquote>{draft.excerpt}</blockquote>
+              <p>{draft.assumption}</p>
+              {original?.question && (
+                <p className="question">{original.question}</p>
+              )}
+              <div className="actions">
+                <a
+                  target="_blank"
+                  rel="noreferrer"
+                  href={
+                    original?.source ||
+                    ("meta" in draft && draft.meta?.source) ||
+                    source(draft.doi)
+                  }
+                >
+                  Read original ↗
+                </a>
+                <Replay key={item.number} proof={draft.proof} defaultOpen />
+              </div>
+              {item.finding && (
+                <>
+                  <h3>Submitted working</h3>
+                  <p>{item.independentCalculation}</p>
+                  <h3>Evidence and assumptions</h3>
+                  <p>{item.evidence}</p>
+                </>
+              )}
+              {(item.draft ? item.draft.agent : item.agent) && (
+                <small>
+                  Agent · {item.draft ? item.draft.agent : item.agent}
+                </small>
+              )}
+            </>
+          ) : null}
           <form
             onSubmit={(e) => {
               e.preventDefault();
