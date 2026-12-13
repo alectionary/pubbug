@@ -160,7 +160,7 @@ export function Submit({ initial = blank }: { initial?: Draft }) {
       </div>
       {(
         [
-          ["doi", "Paper DOI", "10.…"],
+          ["doi", "Paper DOI or PMID", "10.… or PMID:12345678"],
           ["location", "Location", "Table, row and page"],
           [
             "excerpt",

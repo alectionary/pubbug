@@ -297,9 +297,8 @@ async function resolveDoiOrPmid(
     : "Metadata Only";
 
   const ids = oa?.ids as { pmcid?: string } | undefined;
-  const pmcid = ids?.pmcid
-    ?.replace("https://www.ncbi.nlm.nih.gov/pmc/articles/", "")
-    .replace(/\//g, "");
+  const digits = ids?.pmcid?.match(/(?:^|\/)(?:PMC)?(\d+)\/?$/i)?.[1];
+  const pmcid = digits ? "PMC" + digits : undefined;
   if (pmcid) {
     const epmcXml = await fetchTextWithTimeout(
       `https://www.ebi.ac.uk/europepmc/webservices/rest/${encodeURIComponent(pmcid)}/fullTextXML`,
@@ -323,7 +322,7 @@ async function resolveDoiOrPmid(
     authors,
     journal,
     publishedYear,
-    doi: doi || value,
+    doi: doi || "PMID:" + value,
     abstract,
     fullTextExcerpt,
     fullTextSource,

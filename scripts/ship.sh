@@ -2,6 +2,9 @@
 set -euo pipefail
 sha=$(git rev-parse HEAD)
 vercel link --yes --project papercve
-deployment=$(vercel deploy --prod --yes --build-env "PUBBUG_SHA=$sha" --env "PUBBUG_SHA=$sha")
-vercel alias set "$deployment" pubbug.vercel.app
-curl -fsS https://pubbug.vercel.app/api/version | grep -F "$sha"
+vercel deploy --prod --yes --build-env "PUBBUG_SHA=$sha" --env "PUBBUG_SHA=$sha"
+for attempt in {1..10}; do
+    if curl -fsS "https://pubbug.vercel.app/api/version?sha=$sha" | grep -F "$sha"; then exit 0; fi
+    sleep 2
+done
+exit 1

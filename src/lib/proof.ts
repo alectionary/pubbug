@@ -143,10 +143,11 @@ export function validate(d: Draft) {
         f.trim().length < [6, 3, 8, 8, 0][i] ||
         f.length > [180, 120, 400, 320, 60][i],
     ) ||
-    !/^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(d.doi)
+    (!/^PMID:\d{5,9}$/i.test(d.doi) &&
+      !/^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(d.doi))
   )
     throw Error(
-      "Add a DOI, precise location, short source excerpt and assumptions.",
+      "Add a DOI or PMID, precise location, short source excerpt and assumptions.",
     );
   const run = calculate(d.proof);
   if (!run.mismatch)

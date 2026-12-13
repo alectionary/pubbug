@@ -78,3 +78,12 @@ console.log(
   items.length +
     " records replayed. Calculation, audit, import and credit checks passed.",
 );
+
+const numbers = await runDeterministicAudit(
+  "99.7% of 52 patients. 3 of 10 (10%). 7000 × 60 = 42000. 3/10 (30%).",
+);
+assert.deepEqual(
+  numbers.numberChecks.map((n) => n.result),
+  ["30", "98.1 or 100.0", "420000"],
+);
+assert.equal(validate({ ...items[0], doi: "PMID:42344379" }).mismatch, true);

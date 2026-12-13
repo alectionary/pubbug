@@ -42,7 +42,7 @@ export function Audit({ query }: { query: string }) {
   function open(excerpt = "", proof: Proof = blank.proof, assumption = "") {
     choose({
       ...blank,
-      doi: paper?.doi.startsWith("10.") ? paper.doi : "",
+      doi: paper && paper.source !== "raw" ? paper.doi : "",
       excerpt,
       proof,
       assumption,
@@ -70,7 +70,11 @@ export function Audit({ query }: { query: string }) {
           maxLength={80000}
           aria-label="Paper identifier or text"
           value={input}
-          onChange={(e) => set(e.target.value)}
+          disabled={busy}
+          onChange={(e) => {
+            set(e.target.value);
+            show(undefined);
+          }}
           placeholder="10.1055/a-2870-7457 or paste results here"
         />
         <details>
@@ -79,19 +83,25 @@ export function Audit({ query }: { query: string }) {
             aria-label="Supplement"
             value={extra}
             maxLength={40000}
-            onChange={(e) => add(e.target.value)}
+            disabled={busy}
+            onChange={(e) => {
+              add(e.target.value);
+              show(undefined);
+            }}
           />
         </details>
         <div className="actions">
           <button disabled={busy}>{busy ? "Checking…" : "Run checks"}</button>
           <button
             type="button"
+            disabled={busy}
             className="run"
             onClick={() => {
               set(
                 "Example only. For the 12 students, M = 3.43, n = 12. The test gave t(28) = 1.20, p = .004.",
               );
               add("");
+              show(undefined);
             }}
           >
             Try example text
@@ -140,6 +150,20 @@ export function Audit({ query }: { query: string }) {
                 {r.title}
               </a>
             </p>
+          ))}
+          {report.numberChecks.map((n) => (
+            <article key={n.excerpt}>
+              <code>{n.excerpt}</code>
+              <p>
+                Recomputed {n.result}. {n.assumption}
+              </p>
+              <button
+                className="run"
+                onClick={() => open(n.excerpt, n.proof, n.assumption)}
+              >
+                Inspect calculation
+              </button>
+            </article>
           ))}
           {report.statChecks.map((s) => (
             <article key={s.id}>

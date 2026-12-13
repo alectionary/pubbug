@@ -1,3 +1,4 @@
+import { scanNumbers } from "./numbers";
 import { task } from "../task";
 import { resolvePaperInput, type ResolvedPaper } from "./paper-fetch";
 import { runStatCheck, type StatCheckFinding } from "./statcheck";
@@ -7,6 +8,7 @@ import { runPhraseScan, type PhraseFinding } from "./phrases";
 import type { Draft } from "../proof";
 export interface PaperAuditReport {
   paper: ResolvedPaper;
+  numberChecks: ReturnType<typeof scanNumbers>;
   statChecks: StatCheckFinding[];
   grimChecks: GrimFinding[];
   phraseChecks: PhraseFinding[];
@@ -24,7 +26,7 @@ export function buildAdversarialPrompt(paper: ResolvedPaper): string {
     JSON.stringify({
       title: paper.title,
       doi: paper.doi,
-      text: paper.fullTextExcerpt.slice(0, 14000),
+      text: paper.fullTextExcerpt.slice(0, 32000),
     })
   );
 }
@@ -35,6 +37,7 @@ export async function runDeterministicAudit(
 ): Promise<PaperAuditReport> {
   const paper = await resolvePaperInput(input, extraText);
   const scanBody = [paper.fullTextExcerpt].filter(Boolean).join("\n\n");
+  const numberChecks = scanNumbers(scanBody);
   const statChecks = runStatCheck(scanBody);
   const grimChecks = runGrimScan(scanBody);
   const phraseChecks = runPhraseScan(scanBody);
@@ -43,11 +46,13 @@ export async function runDeterministicAudit(
 
   return {
     paper,
+    numberChecks,
     statChecks,
     grimChecks,
     phraseChecks,
     aiFindings: [],
     totalFlags:
+      numberChecks.length +
       statChecks.length +
       grimChecks.length +
       phraseChecks.length +

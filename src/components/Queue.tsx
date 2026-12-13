@@ -39,7 +39,15 @@ export function Queue() {
             </div>
             <h3>
               {methods[draft.proof.method as keyof typeof methods][0]} ·{" "}
-              <a href={"https://doi.org/" + draft.doi}>{draft.doi}</a>
+              <a
+                href={
+                  draft.doi.toUpperCase().startsWith("PMID:")
+                    ? "https://pubmed.ncbi.nlm.nih.gov/" + draft.doi.slice(5)
+                    : "https://doi.org/" + draft.doi
+                }
+              >
+                {draft.doi}
+              </a>
             </h3>
             <p>
               {draft.location} · {draft.excerpt}
