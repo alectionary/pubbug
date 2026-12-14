@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { Download, RotateCcw } from "lucide-react";
-import { dataset, replay } from "@/lib/dataset";
+import { comparison, replay } from "@/lib/dataset";
 import { items } from "@/lib/registry";
 import { calculate, methods, repo, type Proof } from "@/lib/proof";
 import { Copy } from "./Submit";
@@ -38,7 +38,7 @@ export function Workbench() {
     error = (e as Error).message;
   }
   const changed = proof.inputs.some((n, i) => n !== item.proof.inputs[i]);
-  const json = JSON.stringify(dataset([item, { ...item, proof }]), null, 2);
+  const json = JSON.stringify(comparison(item, proof), null, 2);
   async function restore(file: File) {
     try {
       if (file.size > 50000) throw Error();
@@ -47,7 +47,7 @@ export function Workbench() {
       replay(data);
       const [original, scenario] = data.items;
       const match = items.find(i => i.id === original.id);
-      if (!match || match.id !== scenario.id || [original, scenario].some(i =>
+      if (original.scenario !== "registry" || scenario.scenario !== "hypothetical" || !match || match.id !== scenario.id || [original, scenario].some(i =>
         i.doi !== match.doi || i.proof.method !== match.proof.method ||
         i.proof.reported !== match.proof.reported || i.proof.operator !== match.proof.operator
       ) || JSON.stringify(match.proof.inputs) !== JSON.stringify(original.proof.inputs)) throw Error();

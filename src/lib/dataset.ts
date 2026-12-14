@@ -25,12 +25,27 @@ export function dataset(entries: Entry[]) {
   };
 }
 
+export function comparison(item: Entry, proof: Proof) {
+  const data = dataset([item, { ...item, proof }]);
+  return {
+    ...data,
+    items: data.items.map((row, i) => ({ ...row, scenario: i ? "hypothetical" : "registry" })),
+  };
+}
+
 export function replay(data: ReturnType<typeof dataset>) {
   if (data?.format !== "pubbug/v1" || !Array.isArray(data.items) || !data.items.length)
     throw Error("Expected a pubbug/v1 file with at least one calculation.");
-  return data.items.map(({ id, proof }) => {
+  return data.items.map(row => {
+    const { id, proof } = row;
     if (typeof id !== "string" || !/^PB-\d+$/.test(id))
       throw Error("Invalid finding ID.");
-    return { id, ...calculate(proof) };
+    const result = { id, ...calculate(proof) };
+    if ("scenario" in row) {
+      if (row.scenario !== "registry" && row.scenario !== "hypothetical")
+        throw Error("Invalid scenario.");
+      return { ...result, scenario: row.scenario };
+    }
+    return result;
   });
 }

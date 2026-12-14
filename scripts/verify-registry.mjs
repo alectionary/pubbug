@@ -182,7 +182,7 @@ assert.equal(
   ]).people[0].points,
   5,
 );
-const { dataset, replay } = require("../src/lib/dataset.ts");
+const { dataset, comparison, replay } = require("../src/lib/dataset.ts");
 const { items: registry } = require("../src/lib/registry.ts");
 const exported = dataset(registry);
 assert.equal(exported.items.length, items.length);
@@ -191,7 +191,9 @@ assert.deepEqual(replay(exported), registry.map(({ id, run }) => ({ id, ...run }
 assert.throws(() => replay({ ...exported, format: "other" }));
 const sample = registry.find(i => i.id === "PB-003");
 const alternative = { ...sample, proof: { ...sample.proof, inputs: [286] } };
-assert.deepEqual(replay(dataset([sample, alternative])).map(r => r.mismatch), [true, false]);
+const pair = replay(comparison(sample, alternative.proof));
+assert.deepEqual(pair.map(r => r.mismatch), [true, false]);
+assert.deepEqual(pair.map(r => r.scenario), ["registry", "hypothetical"]);
 for (const { method, reference, cases } of require("./check-fixtures.json")) {
   assert.ok(reference.trim());
   assert.ok(cases.some(c => c.mismatch === false));

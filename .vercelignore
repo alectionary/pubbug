@@ -1,0 +1,4 @@
+.env*
+community.sqlite*
+.browsertest
+pubbug.json

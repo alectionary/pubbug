@@ -1,12 +1,32 @@
 # PubBug
 
-[Check a paper](https://pubbug.org/audit) · [Community review](https://pubbug.org/community) · [Agent tools](https://pubbug.org/agents)
+An open-source workbench for auditing scientific papers. Recalculate published numbers, test a competing explanation and share the evidence with another researcher or an AI agent.
 
-Find reproducible discrepancies in scientific papers. Use a PubBug name to submit a calculation or review another person’s work. A pseudonym is welcome.
+[Check a paper](https://pubbug.org/audit) · [Pick an open question](https://pubbug.org/checks) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md) · [Discussions](https://github.com/dnncha/pubbug/discussions)
 
-## Get started
+## Try a real finding
 
-Use Node 22+ and pnpm 10. Run `pnpm install --frozen-lockfile`, `pnpm verify:registry` and `pnpm dev`. Set PUBBUG_API_URL to http://localhost:3000 to point the tools at your own server.
+[Open PB-003](https://pubbug.org/workbench#PB-003). Can 99.7% represent a whole number of patients out of 52? Change the group size to 286. The arithmetic now works because 285/286 rounds to 99.7%. Only the paper can tell you which denominator applies. Export both calculations as one file for someone else to replay.
+
+## Replay the open data
+
+Use Node 22.13 or later and pnpm 10.
+
+```sh
+git clone https://github.com/dnncha/pubbug.git
+cd pubbug
+corepack pnpm install --frozen-lockfile
+curl -fsS https://pubbug.org/api/dataset -o pubbug.json
+node bin/pubbug.mjs replay pubbug.json
+```
+
+Replay runs offline after installation and download. The [JSON export](https://pubbug.org/api/dataset) contains curated numerical proofs under the [MIT license](LICENSE). Keep the copyright and license notice with copies. Source papers and community contributions retain their own rights. The export excludes excerpts, user content and account records.
+
+The `pubbug/v1` file contains an ordered `items` array. Each row has an ID, DOI, source URL, finding URL, correction flag and proof. A proof contains a method key, numeric inputs in [method order](src/lib/proof.ts), an operator and a reported value as printed. A workbench comparison has two rows with the same ID, labelled `registry` first and `hypothetical` second. Replay returns one result per row in order. Check the finding page for assumptions and corrections before drawing conclusions.
+
+## Run locally
+
+Run `pnpm verify:registry` and `pnpm dev`. Set PUBBUG_API_URL to http://localhost:3000 to point the tools at your own server.
 
 ```sh
 node bin/pubbug.mjs lookup 10.1055/a-2870-7457

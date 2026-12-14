@@ -1,0 +1,28 @@
+name: Propose a scientific check
+description: Suggest a reproducible method or a regression case
+title: "[Check] "
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic or reusable public examples. Report individual papers at https://pubbug.org/contribute.
+  - type: textarea
+    id: method
+    attributes:
+      label: What can be tested, and under which assumptions?
+      placeholder: Include units, input order and conditions where the method fails.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Independent calculation or reference
+      placeholder: Give the formula, a hand calculation or a reproducible reference implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: cases
+    attributes:
+      label: Examples
+      placeholder: Include a consistent result, a discrepancy and an invalid or ambiguous case.
+    validations:
+      required: true
