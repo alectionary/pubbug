@@ -52,14 +52,6 @@ export function Account({
   body?: { draft: Draft } | ReviewData | { comment: CommentData };
 }) {
   const pwId = useId();
-  const [activity, setActivity] = useState<ReturnType<typeof publicData>>();
-  useEffect(() => {
-    if (body || !user?.handle) return;
-    fetch("/api/community")
-      .then((r) => (r.ok ? r.json() : undefined))
-      .then(setActivity)
-      .catch(() => setActivity(undefined));
-  }, [body, user?.handle]);
   const [user, set] = useState<AccountState>(),
     [localWatch, setLocalWatch] = useState<WatchItem[]>([]),
     [error, warn] = useState(""),
@@ -68,6 +60,14 @@ export function Account({
     [showPassword, setShowPassword] = useState(false),
     [receipt, record] = useState<{ number: number; sent: string }>();
 
+  const [activity, setActivity] = useState<ReturnType<typeof publicData>>();
+  useEffect(() => {
+    if (body || !user?.handle) return;
+    fetch("/api/community")
+      .then((r) => (r.ok ? r.json() : undefined))
+      .then(setActivity)
+      .catch(() => setActivity(undefined));
+  }, [body, user?.handle]);
   async function refresh() {
     const result = await api();
     set(result);
