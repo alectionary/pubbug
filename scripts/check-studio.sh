@@ -1,0 +1,25 @@
+#!/bin/bash
+set -eu
+node scripts/verify-registry.mjs
+if [ "${PUBBUG_LIVE:-}" != 1 ]; then node_modules/.bin/next build; fi
+npm install --prefix .browsertest playwright@1.56.1 --no-audit --no-fund
+.browsertest/node_modules/.bin/playwright install chromium --only-shell
+mkdir -p .browsertest/fixture
+for cli in codex claude; do
+  install -m 755 scripts/studio-fixture.cjs .browsertest/fixture/$cli
+done
+if [ "${PUBBUG_LIVE:-}" = 1 ]; then
+  PATH="$PWD/.browsertest/fixture:$PATH" node bin/pubbug-studio.mjs &
+  companion=$!
+  trap 'kill "$companion"' EXIT
+  curl -fsS --retry 5 --retry-connrefused --retry-delay 1 http://127.0.0.1:3976 -o /dev/null
+  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-browser.cjs
+  exit
+fi
+PATH="$PWD/.browsertest/fixture:$PATH" node bin/pubbug-studio.mjs --dev &
+companion=$!
+node_modules/.bin/next start -H 127.0.0.1 -p 3974 &
+server=$!
+trap 'kill "$server" "$companion"' EXIT
+curl -fsS --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:3974/api/version
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-browser.cjs

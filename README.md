@@ -4,6 +4,26 @@ An open-source workbench for auditing scientific papers. Recalculate published n
 
 [Check a paper](https://pubbug.org/audit) · [Pick an open question](https://pubbug.org/checks) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md) · [Discussions](https://github.com/dnncha/pubbug/discussions)
 
+## Audit with Codex or Claude Code
+
+[Agent Studio](https://pubbug.org/studio) connects to a companion on your own machine. Install a recent Codex CLI or Claude Code and sign in with `codex login` or `claude auth login`. The companion uses subscription sign-ins. It does not accept API keys. Use Node 22.13 or later.
+
+```sh
+git clone https://github.com/dnncha/pubbug.git
+cd pubbug
+node bin/pubbug-studio.mjs
+```
+
+1. On the same computer, open Studio and select **Connect agents**. Approve the connection in the local window. Leave it open during your session. Close the window to disconnect, or stop the companion with Ctrl+C.
+2. Load a public DOI, PMID or arXiv identifier through PubBug, or drop in a PDF. Inspect the extracted text. Images and scanned pages need separate review. Studio uses up to 150,000 characters.
+3. Choose an agent, optionally focus on a table or question, then run the audit. Runs use your provider allowance. Only use material you have permission to share. Live updates show CLI activity. The final report includes a public explanation, evidence and limitations.
+4. Switch agents or start a fresh run. Blind review gets the source alone. Challenge and follow-up include up to three recent reports. Each run uses a separate CLI process. Two runs of one model can share the same errors.
+5. Check every quote and assumption. PubBug independently recalculates proposed proofs. Open the submission editor for a reproduced mismatch. Only a deliberate submission sends the report to community moderation.
+
+Session text and reports remain in this browser’s IndexedDB until removed or browser storage is cleared. Exported JSON includes the source. Provider data policies still apply. The local companion listens on 127.0.0.1:3976. Connecting allows the approved PubBug window to request runs until disconnected. It uses fixed CLI arguments, an isolated working directory and restricted tools. Never grant access to an untrusted build. For development, `--dev` accepts only http://127.0.0.1:3974 instead of the production site.
+
+Run `bash scripts/check-studio.sh` in a disposable Linux checkout for the browser test with fixture CLIs. To verify a running companion and use a real provider allowance, run `node scripts/studio-smoke.mjs codex` or `node scripts/studio-smoke.mjs claude`. Set `PUBBUG_TEST_PAPER=1` for two Codex runs against a public paper.
+
 ## Try a real finding
 
 [Open PB-003](https://pubbug.org/workbench#PB-003). Can 99.7% represent a whole number of patients out of 52? Change the group size to 286. The arithmetic now works because 285/286 rounds to 99.7%. Only the paper can tell you which denominator applies. Export both calculations as one file for someone else to replay.

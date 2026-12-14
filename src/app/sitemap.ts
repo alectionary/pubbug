@@ -9,6 +9,7 @@ export default function sitemap() {
     "/checks",
     ...leads.map(c => "/checks/" + c.slug),
     "/workbench",
+    "/studio",
     "/screen",
     "/community",
     "/agents",

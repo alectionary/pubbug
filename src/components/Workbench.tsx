@@ -119,7 +119,7 @@ export function Workbench() {
         <h2>Reproduce it offline</h2>
         <p>In a <a href={repo}>PubBug checkout</a> with dependencies installed, replay either a comparison or <a href="/api/dataset">all {items.length} curated proofs</a>.</p>
         <pre>node bin/pubbug.mjs replay pubbug.json</pre>
-        <div className="actions"><a href={repo + "/blob/main/src/lib/proof.ts"}>Inspect the math</a><a href={repo + "/blob/main/CONTRIBUTING.md"}>Build a check</a><a href="/agents">Connect an agent</a></div>
+        <div className="actions"><a href={repo + "/blob/main/src/lib/proof.ts"}>Inspect the math</a><a href={repo + "/blob/main/CONTRIBUTING.md"}>Build a check</a><a href={"/studio?q="+encodeURIComponent(item.doi)}>Audit with an agent</a></div>
       </section>
     </div>
   </div>;

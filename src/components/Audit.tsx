@@ -61,6 +61,7 @@ export function Audit({ query }: { query: string }) {
   return (
     <div className="narrow">
       <h1>Check a paper</h1>
+      <a className="run" href={paper?.doi ? "/studio?q="+encodeURIComponent(paper.doi) : "/studio"}>Audit a DOI or PDF with Codex or Claude →</a>
       <p>
         Paste a DOI, PubMed ID, arXiv ID or public results text from any
         discipline. Include the table or paragraph for the best coverage.

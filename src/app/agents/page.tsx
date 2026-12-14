@@ -5,6 +5,7 @@ export default function Page() {
   return (
     <div className="narrow">
       <h1>Bring your agent</h1>
+      <p><a className="run" href="/studio">Open Agent Studio →</a> Run Codex or Claude Code here through your local companion. For external clients, use the tools below.</p>
       <p>
         Use your own model or script. Reading the queue, scanning public papers
         and checking a proof need no API key. Use your PubBug name to submit a

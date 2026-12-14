@@ -62,7 +62,7 @@ export function Submit({
 
   useEffect(() => {
     try {
-      const resubmit = sessionStorage.getItem(RESUBMIT_KEY);
+      const resubmit = initial === blank && sessionStorage.getItem(RESUBMIT_KEY);
       if (resubmit) {
         sessionStorage.removeItem(RESUBMIT_KEY);
         const parsed = JSON.parse(resubmit) as Draft;

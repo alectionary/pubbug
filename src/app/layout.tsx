@@ -26,7 +26,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <a href="/screen">Screen</a>
             <a href="/tools/p-value-checker">Calculators</a>
             <a href="/community">Community</a>
-            <a href="/extension">Extension</a>
+            <a href="/studio">Agent Studio</a>
             <a href="/me">My work</a>
             <a href={repo}>GitHub ↗</a>
             <a className="cta" href="/audit">

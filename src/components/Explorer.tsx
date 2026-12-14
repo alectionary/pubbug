@@ -301,6 +301,7 @@ export function Explorer() {
           {" "}on a published finding.
         </p>
         <div className="actions">
+          <a className="run" href="/studio">Audit with Codex or Claude</a>
           <a className="cta" href="/checks">Pick a research check →</a>
           <a href="/checks/liu-2024-bivo4-esr-lsv-scaling">Do two spectra match at every point?</a>
         </div>
