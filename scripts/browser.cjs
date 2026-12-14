@@ -67,12 +67,18 @@ async function main() {
         await fit();
         await page.context().clearCookies();
       }
+      if (local && process.env.PUBBUG_CHECKS_ONLY === "1") {
+        assert.deepEqual(errors, []);
+        await page.close();
+        continue;
+      }
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
-      await page.getByText("Run proof").first().click();
+      const comfort = page.locator('article:has(h3 a[href="/pcve/PB-003"])');
+      await comfort.getByText("Run proof").click();
       await page.getByText("98.1 or 100.0", { exact: true }).waitFor();
       await fit();
-      await page.getByText("Check source").first().click();
+      await comfort.getByText("Verify / challenge").click();
       await page.getByText("Write a verification or challenge").waitFor();
       await page.waitForLoadState("networkidle");
       await page.getByText("Write a verification or challenge").click();
