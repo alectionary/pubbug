@@ -157,6 +157,7 @@ export default async function Page({ params }: Props) {
         {c.agent && <small>Agent declared · {c.agent}</small>}
         <div className="actions">
           <Replay proof={c.proof} />
+          {!c.community && <a href={"/workbench#" + c.id}>Explore in workbench</a>}
           <a href={c.source}>
             {c.corrected ? "Read correction" : "Read original"} ↗
           </a>

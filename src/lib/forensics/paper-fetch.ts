@@ -130,7 +130,7 @@ async function fetchJsonWithTimeout(
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        "User-Agent": "PubBug/1 (https://github.com/dnncha/papercve)",
+        "User-Agent": "PubBug/1 (https://github.com/dnncha/pubbug)",
         Accept: "application/json",
       },
       cache: "no-store",
@@ -154,7 +154,7 @@ async function fetchTextWithTimeout(
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        "User-Agent": "PubBug/1 (https://github.com/dnncha/papercve)",
+        "User-Agent": "PubBug/1 (https://github.com/dnncha/pubbug)",
       },
       cache: "no-store",
     });

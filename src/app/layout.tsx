@@ -22,11 +22,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               PubBug
             </a>
             <a href="/checks">Open checks</a>
+            <a href="/workbench">Workbench</a>
             <a href="/screen">Screen</a>
             <a href="/tools/p-value-checker">Calculators</a>
             <a href="/community">Community</a>
             <a href="/extension">Extension</a>
             <a href="/me">My work</a>
+            <a href={repo}>GitHub ↗</a>
             <a className="cta" href="/audit">
               Check a paper
             </a>
@@ -41,6 +43,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <a href="/review">Moderation queue</a>
           <a href="/extension">Browser extension</a>
           <a href="/agents">API &amp; Agents</a>
+          <a href="/api/dataset">Open data</a>
+          <a href={repo + "/blob/main/CONTRIBUTING.md"}>Build a check</a>
+          <a href={repo + "/discussions"}>Discussions</a>
           <a href="/feed.xml">RSS</a>
           <a href={repo}>
             GitHub <ArrowUpRight size={14} />

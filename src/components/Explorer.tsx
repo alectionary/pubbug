@@ -296,7 +296,9 @@ export function Explorer() {
       <section className="intro">
         <h1>Check a paper together.</h1>
         <p>
-          Recalculate a published result, check a figure or bring a paper of your own. Share what you find under your PubBug name.
+          PubBug is an open-source workbench for scientific review. Scan a paper,
+          rerun a calculation or <a href="/workbench#PB-003">try a different denominator</a>
+          {" "}on a published finding.
         </p>
         <div className="actions">
           <a className="cta" href="/checks">Pick a research check →</a>

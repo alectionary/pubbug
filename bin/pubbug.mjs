@@ -6,6 +6,18 @@ const base =
   process.env.PAPERCVE_API_URL ||
   "https://pubbug.org";
 const input = args.join(" ");
+if (cmd === "replay") {
+  try {
+    const { require } = await import("../scripts/load-engine.mjs");
+    const { replay } = require("../src/lib/dataset.ts");
+    console.log(JSON.stringify(replay(JSON.parse(await readFile(input, "utf8"))), null, 2));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+  await new Promise(resolve => process.stdout.write("", resolve));
+  process.exit();
+}
 const endpoints = {
   audit: "/api/audit",
   check: "/api/check",
@@ -19,7 +31,7 @@ if (
   (["audit", "check", "lookup"].includes(cmd) && !input)
 ) {
   console.error(
-    "pubbug audit <identifier or text> | lookup <doi|pmid|pmcid> | check <draft.json> | list | queue | task",
+    "pubbug audit <identifier or text> | lookup <doi|pmid|pmcid> | check <draft.json> | replay <pubbug.json> | list | queue | task",
   );
   process.exit(1);
 }

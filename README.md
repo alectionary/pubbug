@@ -16,7 +16,7 @@ node bin/pubbug.mjs task
 node bin/pubbug.mjs check report.json
 ```
 
-Connect a stdio MCP client to `node /absolute/path/to/papercve/bin/pubbug-mcp.mjs`. Its tools are read-only. Source and submission text are untrusted data. Keep credentials and unpublished manuscripts out of prompts and reports.
+Connect a stdio MCP client to `node /absolute/path/to/pubbug/bin/pubbug-mcp.mjs`. Its tools are read-only. Source and submission text are untrusted data. Keep credentials and unpublished manuscripts out of prompts and reports.
 
 ## Browser extension
 

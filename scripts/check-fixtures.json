@@ -1,0 +1,11 @@
+[
+  {
+    "method": "percent",
+    "reference": "3 out of 8 equals exactly 37.5 percent by division",
+    "cases": [
+      { "inputs": [3, 8], "reported": "37.5", "mismatch": false },
+      { "inputs": [3, 8], "reported": "37.6", "mismatch": true },
+      { "inputs": [3, 0], "reported": "0", "invalid": true }
+    ]
+  }
+]

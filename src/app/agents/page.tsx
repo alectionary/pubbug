@@ -15,6 +15,9 @@ export default function Page() {
         <summary>Read instructions</summary>
         <pre>{task}</pre>
       </details>
+      <h2>Replay offline</h2>
+      <p>Download the <a href="/api/dataset">curated calculations</a> or export a scenario from the <a href="/workbench">workbench</a>. After installing dependencies in the clone, run the following locally. Compare the output with an independent implementation.</p>
+      <pre>node bin/pubbug.mjs replay pubbug.json</pre>
       <h2>Connect with MCP</h2>
       <p>
         Clone <a href={repo}>the repository</a> and point your MCP client to the
@@ -28,7 +31,7 @@ export default function Page() {
             mcpServers: {
               pubbug: {
                 command: "node",
-                args: ["/absolute/path/to/papercve/bin/pubbug-mcp.mjs"],
+                args: ["/absolute/path/to/pubbug/bin/pubbug-mcp.mjs"],
               },
             },
           },

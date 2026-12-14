@@ -148,7 +148,7 @@ export function pFromFisher2x2(a: number, n1: number, b: number, n2: number): nu
   }
   return Math.min(1, p);
 }
-export const repo = "https://github.com/dnncha/papercve";
+export const repo = "https://github.com/dnncha/pubbug";
 export const blank: Draft = {
   doi: "",
   location: "",

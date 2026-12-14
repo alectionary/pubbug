@@ -776,7 +776,7 @@ footer b {
   flex-shrink: 0;
   padding: 10px 14px;
 }
-@media (max-width: 850px) {
+@media (max-width: 1120px) {
   nav {
     gap: 10px 16px;
     flex-wrap: wrap;
@@ -853,4 +853,17 @@ footer b {
 #compose-comment,
 .comment-card {
   scroll-margin-top: 155px;
+}
+.bench { max-width: 1040px; margin: auto; }
+.bench h1 { font-size: clamp(30px, 5vw, 46px); }
+.bench-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 18px 0; }
+.bench-grid article { margin: 0; padding: 22px; background: white; border: 1px solid var(--line); border-radius: 12px; }
+.bench-grid h2 { margin: 6px 0 14px; }
+.bench-result { padding: 12px 16px; border-left: 3px solid var(--line); margin-top: 12px; }
+.bench-result code { display: block; margin-top: 5px; }
+.bench-result.scenario { background: var(--wash); border-color: var(--green); }
+.bench .actions { margin-bottom: 12px; }
+@media (max-width: 780px) {
+  .bench-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .bench-grid article { padding: 16px; }
 }

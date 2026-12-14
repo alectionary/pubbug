@@ -1,20 +1,6 @@
 import { checkLayout } from "./card-layout.mjs";
-import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import ts from "typescript";
-const require = createRequire(import.meta.url);
-require.extensions[".ts"] = (m, file) =>
-  m._compile(
-    ts.transpileModule(fs.readFileSync(file, "utf8"), {
-      compilerOptions: {
-        module: ts.ModuleKind.CommonJS,
-        esModuleInterop: true,
-        target: ts.ScriptTarget.ES2022,
-      },
-    }).outputText,
-    file,
-  );
+import { require } from "./load-engine.mjs";
 const { validate, calculate } = require("../src/lib/proof.ts");
 const { leaderboard, publicData } = require("../src/lib/community.ts");
 const { runDeterministicAudit } = require("../src/lib/forensics/audit.ts");
@@ -196,3 +182,28 @@ assert.equal(
   ]).people[0].points,
   5,
 );
+const { dataset, replay } = require("../src/lib/dataset.ts");
+const { items: registry } = require("../src/lib/registry.ts");
+const exported = dataset(registry);
+assert.equal(exported.items.length, items.length);
+assert.deepEqual(Object.keys(exported.items[0]), ["id", "doi", "source", "corrected", "finding", "proof"]);
+assert.deepEqual(replay(exported), registry.map(({ id, run }) => ({ id, ...run })));
+assert.throws(() => replay({ ...exported, format: "other" }));
+const sample = registry.find(i => i.id === "PB-003");
+const alternative = { ...sample, proof: { ...sample.proof, inputs: [286] } };
+assert.deepEqual(replay(dataset([sample, alternative])).map(r => r.mismatch), [true, false]);
+for (const { method, reference, cases } of require("./check-fixtures.json")) {
+  assert.ok(reference.trim());
+  assert.ok(cases.some(c => c.mismatch === false));
+  assert.ok(cases.some(c => c.mismatch === true));
+  assert.ok(cases.some(c => c.invalid));
+  for (const { inputs, reported, operator, invalid, mismatch } of cases) {
+    const evaluate = () => run(method, inputs, reported, operator);
+    if (invalid) assert.throws(evaluate);
+    else {
+      const result = evaluate();
+      assert.equal(result.inconclusive, false, reference);
+      assert.equal(result.mismatch, mismatch, reference);
+    }
+  }
+}
