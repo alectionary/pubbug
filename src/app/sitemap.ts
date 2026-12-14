@@ -1,3 +1,4 @@
+import { leads } from "@/lib/checks";
 import { calculators } from "@/lib/tools";
 import { items } from "@/lib/registry";
 import { paperLink } from "@/lib/community";
@@ -5,6 +6,8 @@ export default function sitemap() {
   const uniqueDois = [...new Set(items.map((c) => c.doi))];
   return [
     "/",
+    "/checks",
+    ...leads.map(c => "/checks/" + c.slug),
     "/screen",
     "/community",
     "/agents",

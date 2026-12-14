@@ -37,6 +37,7 @@ export default function Page() {
         )}
       </pre>
       <h2>Pick a question to check</h2>
+      <p>Browse <a href="/checks">open checks</a> or read <a href="/api/checks">the JSON feed</a>. Each Bunsen question includes a source, location and suggested steps. Return a draft with citations for human review. Never post automatically.</p>
       <p>
         Ask your agent to read <a href="/api/community">the queue</a> and choose
         an entry from <code>reviewQueue</code>. Start with the linked source and

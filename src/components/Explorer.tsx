@@ -294,12 +294,14 @@ export function Explorer() {
   return (
     <>
       <section className="intro">
-        <h1>Post-publication peer review with executable proofs.</h1>
+        <h1>Check a paper together.</h1>
         <p>
-          Verify numbers in published papers in one click, run automated
-          statistical forensics, screen Zotero/BibTeX libraries, or open any DOI
-          to discuss evidence.
+          Recalculate a published result, check a figure or bring a paper of your own. Share what you find under your PubBug name.
         </p>
+        <div className="actions">
+          <a className="cta" href="/checks">Pick a research check →</a>
+          <a href="/checks/liu-2024-bivo4-esr-lsv-scaling">Do two spectra match at every point?</a>
+        </div>
         <form
           action="/audit"
           className="search"
@@ -358,7 +360,7 @@ export function Explorer() {
           </div>
           <div className="stat-box">
             <strong>{uniquePaperCount}</strong>
-            <span>Papers indexed</span>
+            <span>Papers with findings or comments</span>
           </div>
           <div className="stat-box">
             <strong>{journals.length}</strong>

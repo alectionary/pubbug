@@ -1,0 +1,33 @@
+"use client";
+import { useState } from "react";
+import { Share2 } from "lucide-react";
+
+export function Invite({ question, url }: { question: string; url: string }) {
+  const [status, set] = useState("");
+  const text = "Can you check this independently? " + question;
+  const message = text + "\n" + url;
+  async function share() {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "PubBug", text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(message);
+      set("Invite copied");
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") set("Copy this invitation");
+    }
+  }
+  return (
+    <div>
+      <button onClick={share}>
+        <Share2 size={16} />
+        Invite a reviewer
+      </button>
+      {status && <small role="status">{status}</small>}
+      {status === "Copy this invitation" && (
+        <textarea readOnly value={message} onFocus={(e) => e.target.select()} />
+      )}
+    </div>
+  );
+}

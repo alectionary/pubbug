@@ -1,4 +1,5 @@
 "use client";
+import { Invite } from "./Invite";
 import { useEffect, useId, useState } from "react";
 import {
   reasons,
@@ -51,6 +52,14 @@ export function Account({
   body?: { draft: Draft } | ReviewData | { comment: CommentData };
 }) {
   const pwId = useId();
+  const [activity, setActivity] = useState<ReturnType<typeof publicData>>();
+  useEffect(() => {
+    if (body || !user?.handle) return;
+    fetch("/api/community")
+      .then((r) => (r.ok ? r.json() : undefined))
+      .then(setActivity)
+      .catch(() => setActivity(undefined));
+  }, [body, user?.handle]);
   const [user, set] = useState<AccountState>(),
     [localWatch, setLocalWatch] = useState<WatchItem[]>([]),
     [error, warn] = useState(""),
@@ -130,7 +139,23 @@ export function Account({
           Qualified community moderators can now check your submission. We hide
           your PubBug name until publication.
         </p>
-        <a href="/me">Track my contributions →</a>
+        <div className="actions">
+          <a href="/me">Track my contributions →</a>
+          <a href="/checks">Pick another check →</a>
+          {body && !("draft" in body) && (
+            <Invite
+              question="What do the original sources show?"
+              url={
+                "https://pubbug.org" +
+                (window.location.pathname.startsWith("/checks/")
+                  ? window.location.pathname
+                  : "comment" in body
+                    ? paperLink(body.comment.doi)
+                    : link(body.finding))
+              }
+            />
+          )}
+        </div>
       </div>
     );
   const handle = user?.handle;
@@ -290,7 +315,9 @@ export function Account({
                         </h3>
                         <div className="actions">
                           <a href={paperLink(w.doi)}>Open dossier →</a>
-                          <a href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}>
+                          <a
+                            href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}
+                          >
                             RSS
                           </a>
                           <button
@@ -325,6 +352,7 @@ export function Account({
                   )}
                 </section>
               )}
+              {activity && <Responses activity={activity} user={user} />}
               <h2>Submission history</h2>
               {!user.entries.length && (
                 <p>
@@ -397,13 +425,28 @@ export function Account({
                         {e.comment ? "View discussion →" : "View finding →"}
                       </a>
                     )}
+                    {e.status === "published" && (
+                      <Invite
+                        question="What do the original sources show?"
+                        url={
+                          "https://pubbug.org" +
+                          (e.comment
+                            ? paperLink(e.comment.doi) + "#comment-" + e.number
+                            : link(e.finding || "C-" + e.number))
+                        }
+                      />
+                    )}
                     {e.status === "pending" && (
                       <button
                         type="button"
                         className="run"
                         disabled={busy}
                         onClick={() =>
-                          perform({ op: "withdraw", as: handle, number: e.number })
+                          perform({
+                            op: "withdraw",
+                            as: handle,
+                            number: e.number,
+                          })
                         }
                       >
                         Withdraw
@@ -427,6 +470,53 @@ export function Account({
         </>
       )}
       {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}
+
+function Responses({
+  activity,
+  user,
+}: {
+  activity: ReturnType<typeof publicData>;
+  user: AccountState;
+}) {
+  const comments = new Set(
+    user.entries.filter((e) => e.comment).map((e) => e.number),
+  );
+  const reports = new Set(
+    user.entries.filter((e) => e.draft).map((e) => "C-" + e.number),
+  );
+  const responses = [
+    ...activity.comments
+      .filter((e) => e.comment.replyTo && comments.has(e.comment.replyTo))
+      .map((e) => ({
+        ...e,
+        url: paperLink(e.comment.doi) + "#comment-" + e.number,
+        label: "replied to your comment",
+      })),
+    ...activity.reviews
+      .filter((e) => reports.has(e.finding))
+      .map((e) => ({
+        ...e,
+        url: link(e.finding) + "#review",
+        label: "reviewed your finding",
+      })),
+  ]
+    .filter((e) => e.handle !== user.handle)
+    .sort((a, b) => b.created - a.created);
+  if (!responses.length) return null;
+  return (
+    <section className="check-call">
+      <h2>Replies to your work</h2>
+      {responses.map((e) => (
+        <p key={e.number}>
+          <a href={e.url}>
+            @{e.handle} {e.label} →
+          </a>{" "}
+          · {new Date(e.created).toLocaleDateString()}
+        </p>
+      ))}
     </section>
   );
 }

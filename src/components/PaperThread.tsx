@@ -17,15 +17,19 @@ const RESUBMIT_COMMENT_KEY = "pubbug_resubmit_comment";
 export function PaperThread({
   doi,
   initialComments,
+  startAt = "",
+  category = "statistical",
 }: {
   doi: string;
+  startAt?: string;
+  category?: CommentKind;
   initialComments: PublishedComment[];
 }) {
   const storageKey = "pubbug_comment_" + doi.toLowerCase();
   const [filter, setFilter] = useState<"all" | "concerns" | "author">("all");
-  const [open, setOpen] = useState(initialComments.length === 0);
-  const [kind, setKind] = useState<CommentKind>("statistical");
-  const [location, setLocation] = useState("");
+  const [open, setOpen] = useState(!!startAt || initialComments.length === 0);
+  const [kind, setKind] = useState<CommentKind>(category);
+  const [location, setLocation] = useState(startAt);
   const [excerpt, setExcerpt] = useState("");
   const [body, setBody] = useState("");
   const [evidenceUrl, setEvidenceUrl] = useState("");
@@ -68,7 +72,7 @@ export function PaperThread({
   }, [doi, storageKey]);
 
   useEffect(() => {
-    if (!body && !location && !excerpt) return;
+    if (!body && (!location || location === startAt) && !excerpt) return;
     try {
       sessionStorage.setItem(
         storageKey,
@@ -83,7 +87,7 @@ export function PaperThread({
         }),
       );
     } catch {}
-  }, [kind, location, excerpt, body, evidenceUrl, authorDeclared, agent, storageKey]);
+  }, [kind, location, excerpt, body, evidenceUrl, authorDeclared, agent, storageKey, startAt]);
 
   const filtered = initialComments.filter((c) => {
     const isAuthor =
@@ -308,7 +312,7 @@ export function PaperThread({
             checked={authorDeclared}
             onChange={(e) => {
               setAuthorDeclared(e.target.checked);
-              if (e.target.checked) setKind("author-response");
+              setKind(e.target.checked ? "author-response" : category);
             }}
           />
           I am an author of this paper posting an author response or

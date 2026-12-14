@@ -1,6 +1,7 @@
 import { community } from "@/lib/store";
 import { findCase, items } from "@/lib/registry";
 import { Replay } from "@/components/Explorer";
+import { Invite } from "@/components/Invite";
 import { Copy } from "@/components/Submit";
 import { notFound } from "next/navigation";
 import { Review } from "@/components/Review";
@@ -159,6 +160,7 @@ export default async function Page({ params }: Props) {
           <a href={c.source}>
             {c.corrected ? "Read correction" : "Read original"} ↗
           </a>
+          <Invite question={c.question} url={url} />
           <Copy label="Copy link" value={url} />
           <a
             href={

@@ -1,3 +1,4 @@
+import { leads } from "@/lib/checks";
 import { ImageResponse } from "next/og";
 import { findCase } from "@/lib/registry";
 import { community } from "@/lib/store";
@@ -10,6 +11,8 @@ export async function GET(
   const id = (await ctx.params).id;
   let record: { id: string; title: string; journal: string; year: number } | undefined =
     findCase(id);
+  const lead = leads.find(c => c.slug === id);
+  if (lead) record = {id: "Open check · " + lead.group, title: lead.question, journal: lead.journal, year: lead.year};
   if (!record && /^C-[1-9]\d{0,12}$/.test(id)) {
     const num = Number(id.slice(2));
     const entry = await community()

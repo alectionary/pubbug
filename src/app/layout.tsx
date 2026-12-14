@@ -21,7 +21,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <Bug size={27} strokeWidth={2.4} />
               PubBug
             </a>
-            <a href="/">Findings</a>
+            <a href="/checks">Open checks</a>
             <a href="/screen">Screen</a>
             <a href="/tools/p-value-checker">Calculators</a>
             <a href="/community">Community</a>

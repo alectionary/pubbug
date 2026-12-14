@@ -22,6 +22,51 @@ async function main() {
           ),
           page.url(),
         );
+      if (local) {
+        await page
+          .context()
+          .grantPermissions(["clipboard-read", "clipboard-write"]);
+        await page.goto(base + "/checks", { waitUntil: "networkidle" });
+        await fit();
+        await page.getByRole("button", { name: "Data" }).click();
+        await page.getByLabel("Search checks").fill("52161-4");
+        assert.equal(await page.locator(".check-row").count(), 1);
+        await page.locator(".check-row a").click();
+        await page.waitForLoadState("networkidle");
+        await fit();
+        await page.getByRole("button", { name: "Invite a reviewer" }).click();
+        const invite = await page.evaluate(() =>
+          navigator.clipboard.readText(),
+        );
+        assert.ok(
+          invite.includes(
+            "https://pubbug.org/checks/liu-2024-bivo4-esr-lsv-scaling",
+          ),
+        );
+        assert.match(
+          await page.getByLabel("Paper location").inputValue(),
+          /Fig. 3c/,
+        );
+        await page
+          .getByLabel("Observation, evidence or response")
+          .fill("Isolated check of aligned rows for browser test " + width);
+        await page.getByLabel("PubBug name").fill("researcher-" + width);
+        await page
+          .getByLabel("Password", { exact: true })
+          .fill("only-for-isolated-test");
+        await page.getByRole("button", { name: "Create account" }).click();
+        await page.getByRole("button", { name: "Submit comment" }).click();
+        const receipt = await page.getByText(/Awaiting moderation/).innerText();
+        await consensus.publish(Number(receipt.match(/#(\d+)/)[1]));
+        await page.reload({ waitUntil: "networkidle" });
+        await page
+          .getByText("Isolated check of aligned rows for browser test " + width)
+          .waitFor();
+        console.log("Published independent paper check at", width);
+        await page.getByText("All checks", { exact: true }).click();
+        await fit();
+        await page.context().clearCookies();
+      }
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
       await page.getByText("Run proof").first().click();

@@ -1,3 +1,4 @@
+import { leads } from "@/lib/checks";
 import { NextRequest } from "next/server";
 import { items } from "@/lib/registry";
 import { community } from "@/lib/store";
@@ -51,8 +52,7 @@ export async function GET(req: NextRequest) {
       const url =
         "https://pubbug.org" + paperLink(comment.doi) + "#comment-" + number;
       const label = commentKinds[comment.kind] || "Comment";
-      const title =
-        label + " · " + (comment.meta?.paperTitle || comment.doi);
+      const title = label + " · " + (comment.meta?.paperTitle || comment.doi);
       return `<item><title>${xml(title)}</title><link>${url}</link><guid>${url}</guid><pubDate>${new Date(created).toUTCString()}</pubDate><description>${xml([comment.doi, comment.location, comment.body, "By @" + handle].join(" · "))}</description></item>`;
     });
 
@@ -70,6 +70,17 @@ export async function GET(req: NextRequest) {
       return `<item><title>${xml(c.title)}</title><link>${url}</link><guid>${url}</guid><description>${xml([c.paperTitle, c.location, c.excerpt, c.assumption, c.question].join(" · "))}</description></item>`;
     });
 
+  const questions = leads
+    .filter(
+      (c) =>
+        (!normDoi || c.doi.toLowerCase() === normDoi) &&
+        (!normJournal || c.journal.toLowerCase().includes(normJournal)),
+    )
+    .map(
+      (c) =>
+        `<item><title>Open check · ${xml(c.question)}</title><link>${c.url}</link><guid>${c.url}</guid><description>${xml(c.location + " · " + c.steps)}</description></item>`,
+    );
+
   const feedTitle = doiFilter
     ? "PubBug · " + doiFilter
     : journalFilter
@@ -77,7 +88,7 @@ export async function GET(req: NextRequest) {
       : "PubBug findings & discussion";
 
   return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${xml(feedTitle)}</title><link>https://pubbug.org/</link><description>Reproducible calculations and post-publication peer review on PubBug</description>${[...communityLinks, ...commentLinks, ...curatedLinks].join("")}</channel></rss>`,
+    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${xml(feedTitle)}</title><link>https://pubbug.org/</link><description>Reproducible calculations and post-publication peer review on PubBug</description>${[...communityLinks, ...commentLinks, ...questions, ...curatedLinks].join("")}</channel></rss>`,
     {
       headers: {
         "Content-Type": "application/rss+xml; charset=utf-8",

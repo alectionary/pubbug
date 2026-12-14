@@ -1,3 +1,4 @@
+import { leads } from "@/lib/checks";
 import { byDoi } from "@/lib/registry";
 import { community } from "@/lib/store";
 import { methods, normalizeIdentifier } from "@/lib/proof";
@@ -56,6 +57,7 @@ export default async function Page({ params }: Props) {
 
   const canonicalDoi = meta?.doi || identifier;
   const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
+  const lead = leads.find(c => c.doi.toLowerCase() === norm);
   const inputNorm = normalizeIdentifier(identifier).toLowerCase();
 
   const curated = [
@@ -156,6 +158,7 @@ export default async function Page({ params }: Props) {
         </div>
 
         <h1>{title}</h1>
+        {lead && <div className="check-call">Open check · <a href={"/checks/"+lead.slug}>{lead.question} →</a></div>}
 
         {meta && meta.authors.length > 0 && (
           <p className="authors-line">

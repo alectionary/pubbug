@@ -17,6 +17,7 @@ export default async function Page() {
         work and correcting the record.
       </p>
       <div className="actions">
+        <a href="/checks">Pick a research check →</a>
         {pendingCount > 0 ? (
           <>
             <a className="cta" href="/review">
