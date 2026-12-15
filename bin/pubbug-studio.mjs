@@ -103,13 +103,14 @@ async function ready(provider) {
 }
 
 const page = `<!doctype html><meta charset="utf-8"><title>Connect PubBug</title>
-<style>body{font:15px/1.55 system-ui,-apple-system,sans-serif;color:#141413;background:#f6f5f1;margin:32px;max-width:480px}h2{margin:0 0 10px;letter-spacing:-0.02em}p{color:#57564f}button{font:inherit;font-weight:600;background:#2f5cf0;color:white;padding:10px 16px;border:0;border-radius:8px;cursor:pointer}button:disabled{opacity:.6;cursor:default}#jobs{margin-top:14px;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:#57564f}</style>
+<style>body{font:15px/1.55 system-ui,-apple-system,sans-serif;color:#141413;background:#f6f5f1;margin:28px;max-width:460px}h2{margin:0 0 10px;letter-spacing:-0.02em}p{color:#57564f}button{font:inherit;font-weight:600;background:#2f5cf0;color:white;padding:10px 16px;border:0;border-radius:8px;cursor:pointer}button:disabled{opacity:.6;cursor:default}#hint{margin-top:10px;font-size:13px;color:#13684b}#jobs{margin-top:14px;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:#57564f}</style>
 <h2>PubBug · Local agents</h2><p id="status">Allow this ${site} tab to run parallel audits using your signed-in tools until you close this window. Runs use your provider allowance. Only use papers you can share.</p>
 <button id="allow">Connect this tab</button>
+<div id="hint"></div>
 <div id="jobs"></div>
 <script>
 const originName = "${site}", openerTab = window.opener;
-const label = document.querySelector("#status"), button = document.querySelector("button"), jobsEl = document.querySelector("#jobs");
+const label = document.querySelector("#status"), button = document.querySelector("button"), hintEl = document.querySelector("#hint"), jobsEl = document.querySelector("#jobs");
 let connected = false;
 const active = new Map();
 function tell(message){openerTab.postMessage(message, originName)}
@@ -126,12 +127,14 @@ button.onclick=async()=>{
   try{
     const status=await (await call("/status",{})).json();
     const providers={codex:Boolean(status.codex),claude:Boolean(status.claude)};
+    const activeNames=[providers.codex?"Codex":"",providers.claude?"Claude Code":""].filter(Boolean).join(" + ") || "none signed in";
     connected=true;
     tell({kind:"connected",providers,version:status.version||2,capabilities:status.capabilities||{parallel:true,streaming:true,models:true}});
-    label.textContent="Connected. Keep this window open while working in PubBug. Close it to disconnect.";
+    label.textContent="Connected ("+activeNames+"). Keep this window open in the background while working in PubBug. Close it to disconnect.";
+    hintEl.textContent="Switch back to your PubBug tab now (click the tab behind this window or press Cmd+~ / Alt+Tab).";
     button.textContent="Return to PubBug";
     button.disabled=false;
-    button.onclick=()=>openerTab.focus();
+    button.onclick=()=>{openerTab.focus();hintEl.textContent="If your browser stayed on this window (common in Safari), click the PubBug window behind it or switch windows with Cmd+~.";};
     openerTab.focus();
   }catch{label.textContent="Could not connect. Close this window and reconnect."}
 };

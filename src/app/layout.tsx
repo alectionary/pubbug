@@ -71,37 +71,30 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </a>
             </div>
             <div className="footer-col">
-              <strong>Tools</strong>
-              <a href="/tools">All tools</a>
+              <strong>Check a paper</strong>
+              <a href="/studio">Audit studio</a>
               <a href="/lab">Forensic Lab</a>
-              <a href="/audit">Paper checker</a>
-              <a href="/tools/source-data-checker">Source Data checker</a>
-              <a href="/supplements">PRNG &amp; supplement screener</a>
-              <a href="/workbench">Audit workbench</a>
-              <a href="/studio">Agent Studio</a>
-              <a href="/screen">Bulk screener</a>
-              <a href="/tools#calculators">Calculators</a>
+              <a href="/audit">Quick paper scan</a>
+              <a href="/screen">Reference screener</a>
+              <a href="/tools">All tools &amp; calculators</a>
               <a href="/extension">Browser extension</a>
             </div>
             <div className="footer-col">
               <strong>Community</strong>
-              <a href="/weekly">Weekly review</a>
-              <a href="/join">How to contribute</a>
-              <a href="/participation">Participation &amp; metrics</a>
               <a href="/checks">Open checks</a>
+              <a href="/community">Community review</a>
               <a href="/contribute">Report a finding</a>
               <a href="/review">Moderation queue</a>
               <a href="/journal-club">Journal club guide</a>
               <a href="/me">My work</a>
             </div>
             <div className="footer-col">
-              <strong>Open project</strong>
-              <a href="/agents">API &amp; Agents</a>
+              <strong>Agents &amp; open data</strong>
+              <a href="/agents">Connect AI agents (MCP)</a>
               <a href="/api/dataset">Open data (JSON)</a>
+              <a href="/participation">Participation &amp; metrics</a>
               <a href={repo + "/blob/main/CONTRIBUTING.md"}>Build a check</a>
-              <a href={repo + "/discussions"}>Discussions</a>
               <a href="/companion#privacy">Companion privacy</a>
-              <a href="/companion#signing">Code signing policy</a>
               <a href="/feed.xml">RSS feed</a>
               <a href={repo}>
                 GitHub <ArrowUpRight size={13} />

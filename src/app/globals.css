@@ -4233,3 +4233,73 @@ nav .studio-link {
 .audit-library .library-paper {
   border-color: #394255;
 }
+
+main:has(.studio),
+main:has(.lab-root) {
+  width: min(1520px, 96%);
+}
+
+.studio-layout.studio-sidebar-hidden {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1280px) {
+  .studio-workspace {
+    grid-template-columns: minmax(0, 1.12fr) minmax(400px, 0.96fr);
+    gap: 18px;
+  }
+}
+
+.entry-doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.entry-doors a {
+  font-weight: 550;
+  text-decoration: none;
+}
+.entry-doors a:hover {
+  text-decoration: underline;
+}
+
+.studio-lab-bridge {
+  font-size: 12.5px;
+  font-weight: 550;
+  text-decoration: none;
+}
+.studio-lab-bridge:hover {
+  text-decoration: underline;
+}
+
+.thread-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.preflight-box {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  font-size: 13.5px;
+}
+.preflight-result {
+  margin-top: 10px;
+}
+.preflight-result p {
+  margin: 4px 0;
+}
+.preflight-item.blocker {
+  color: var(--red);
+}
+.preflight-item.warn {
+  color: var(--amber);
+}

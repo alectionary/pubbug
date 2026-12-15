@@ -4,6 +4,8 @@ import {
   ClipboardPaste,
   Download,
   FileText,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
   Plug,
@@ -90,6 +92,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
   const [pending, pair] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [showSetup, setShowSetup] = useState(false);
+  const [showSessions, setShowSessions] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("forensics");
   const [mobilePane, setMobilePane] = useState<"thread" | "inspector">("thread");
@@ -1043,6 +1046,21 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
           {session && (
             <button
               type="button"
+              className="chip-btn studio-sidebar-toggle"
+              onClick={() => setShowSessions((v) => !v)}
+              title="Toggle Papers sidebar"
+            >
+              {showSessions ? (
+                <PanelLeftClose size={15} />
+              ) : (
+                <PanelLeftOpen size={15} />
+              )}
+              <span>Papers</span>
+            </button>
+          )}
+          {session && (
+            <button
+              type="button"
               className="chip-btn studio-inspector-toggle"
               onClick={() => setShowInspector((v) => !v)}
               title="Toggle Paper & Forensics inspector"
@@ -1074,11 +1092,16 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
 
       <div
         className={
-          session && showInspector
-            ? "studio-layout studio-layout-3col"
-            : "studio-layout"
+          [
+            "studio-layout",
+            session && showInspector ? "studio-layout-3col" : "",
+            session && !showSessions ? "studio-sidebar-hidden" : "",
+          ]
+            .filter(Boolean)
+            .join(" ")
         }
       >
+        {(!session || showSessions) && (
         <div className={sessions.length ? "studio-sessions" : "studio-sessions empty-library"}>
           <div className="studio-sessions-top">
             <button
@@ -1219,6 +1242,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
             </div>
           )}
         </div>
+        )}
 
         <div className="studio-main">
           {session && (
@@ -1229,6 +1253,12 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                 <div className="studio-paper-meta-row">
                   {session.isRetracted && <span className="pill pill-retracted">Retracted</span>}
                   {session.existing.length > 0 && <span className="pill pill-challenge">{session.existing.length} existing reports</span>}
+                  <a
+                    className="studio-lab-bridge"
+                    href={session.doi ? "/lab?q=" + encodeURIComponent(session.doi) : "/lab"}
+                  >
+                    Inspect figures, spectra or spreadsheets in Forensic Lab →
+                  </a>
                 </div>
               </div>
               <span role="status" className="paper-save">
@@ -1439,11 +1469,32 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
               >
                 <ThreadView
                   key={session.id + "/" + activeThreadId}
+                  forensicCount={forensics.length}
+                  onOpenForensics={() => {
+                    setShowInspector(true);
+                    setInspectorTab("forensics");
+                    setMobilePane("inspector");
+                    requestAnimationFrame(() => {
+                      requestAnimationFrame(() => {
+                        const inspector = document.getElementById("studio-inspector-pane");
+                        inspector?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        const tab = inspector?.querySelector<HTMLElement>("[role=tab][aria-selected=true]");
+                        tab?.focus({ preventScroll: true });
+                      });
+                    });
+                  }}
                   onReview={() => {
                     setShowInspector(true);
                     setInspectorTab("findings");
                     setMobilePane("inspector");
-                    requestAnimationFrame(() => document.querySelector<HTMLElement>(".studio-inspector [role=tab][aria-selected=true]")?.focus());
+                    requestAnimationFrame(() => {
+                      requestAnimationFrame(() => {
+                        const inspector = document.getElementById("studio-inspector-pane");
+                        inspector?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        const tab = inspector?.querySelector<HTMLElement>("[role=tab][aria-selected=true]");
+                        tab?.focus({ preventScroll: true });
+                      });
+                    });
                   }}
                   onSetup={() => {
                     setShowSetup(true);

@@ -711,7 +711,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
                   className="cta"
                   href={"/checks/" + currentCheck.slug + "#evidence"}
                 >
-                  Submit check to challenge →
+                  Open check &amp; discussion →
                 </a>
                 <a
                   className="run"
@@ -726,9 +726,9 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
                 </a>
                 <a
                   className="run"
-                  href={"/studio?q=" + encodeURIComponent(currentCheck.doi)}
+                  href={"/studio?q=" + encodeURIComponent(currentCheck.doi) + "#load"}
                 >
-                  Audit with Codex / Claude →
+                  Open in Audit Studio →
                 </a>
                 <button
                   type="button"

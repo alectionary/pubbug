@@ -55,6 +55,7 @@ export function Nav() {
       </a>
       {navLink("/#findings", "Findings")}
       {navLink("/checks", "Open checks")}
+      {navLink("/lab", "Forensic Lab")}
       {navLink("/tools", "Tools")}
       {navLink("/community", "Community")}
       <details className="nav-more" ref={menuRef}>
@@ -65,21 +66,16 @@ export function Nav() {
         <div className="nav-menu-panel" onClick={e => { if ((e.target as Element).closest("a") && menuRef.current) menuRef.current.open = false; }}>
           <div className="nav-section">
             <strong>Check evidence</strong>
-            {navLink("/notebook", "Review a manuscript", "")}
-            {navLink("/start", "Guided audit", "")}
-            {navLink("/audit", "Quick paper scan", "")}
+            {navLink("/lab", "Forensic Lab", "mobile-only")}
             {navLink("/tools", "All tools", "mobile-only")}
-            {navLink("/lab", "Forensic Lab", "")}
-            {navLink("/workbench", "Audit workbench", "")}
-            {navLink("/tools#calculators", "Calculators", "")}
+            {navLink("/audit", "Quick paper scan", "")}
             {navLink("/screen", "Reference screener", "")}
-            {navLink("/supplements", "Spreadsheet screener", "")}
+            {navLink("/notebook", "Private manuscript review", "")}
             {navLink("/tools/source-data-checker", "Source data checker", "")}
+            {navLink("/tools#calculators", "Statistical calculators", "")}
           </div>
           <div className="nav-section">
             <strong>Participate</strong>
-            {navLink("/weekly", "Weekly review", "")}
-            {navLink("/join", "How to contribute", "")}
             {navLink("/#findings", "Findings", "mobile-only")}
             {navLink("/checks", "Open checks", "mobile-only")}
             {navLink("/community", "Community", "mobile-only")}
@@ -89,15 +85,15 @@ export function Nav() {
             {navLink("/me", "My work", "")}
           </div>
           <div className="nav-section nav-project">
-          <strong>Project</strong>
-          {navLink("/extension", "Browser extension", "")}
-          {navLink("/agents", "API & agents", "")}
-          <a href={repo} target="_blank" rel="noreferrer">
-            GitHub ↗
-          </a>
-          <a href="https://bunsen.science/" target="_blank" rel="noreferrer">
-            Bunsen ↗
-          </a>
+            <strong>Agents &amp; project</strong>
+            {navLink("/agents", "Connect AI agents (MCP)", "")}
+            {navLink("/extension", "Browser extension", "")}
+            <a href={repo} target="_blank" rel="noreferrer">
+              GitHub ↗
+            </a>
+            <a href="https://bunsen.science/" target="_blank" rel="noreferrer">
+              Bunsen ↗
+            </a>
           </div>
         </div>
       </details>

@@ -1,7 +1,7 @@
 "use client";
 import { Account } from "./Account";
 import { useEffect, useState } from "react";
-import { Check, Copy as CopyIcon } from "lucide-react";
+import { Check, Copy as CopyIcon, ShieldCheck } from "lucide-react";
 import {
   blank,
   methods,
@@ -11,6 +11,7 @@ import {
   normalizeIdentifier,
   type Draft,
 } from "@/lib/proof";
+import { sanitizeNeutralTone, type PreflightResult } from "@/lib/forensics/anti-fp";
 
 import { paperLink } from "@/lib/community";
 
@@ -78,7 +79,10 @@ export function Submit({
     [raw, edit] = useState(""),
     [error, warn] = useState(""),
     [dossierRedirect, setDossierRedirect] = useState(""),
-    [restored, markRestored] = useState(false);
+    [restored, markRestored] = useState(false),
+    [preflight, setPreflight] = useState<PreflightResult | null>(null),
+    [preflightBusy, setPreflightBusy] = useState(false),
+    [preflightError, setPreflightError] = useState("");
 
   useEffect(() => {
     try {
@@ -145,6 +149,38 @@ export function Submit({
   }
   const missing = missingFields(normalizedDraft);
   const ready = calcMismatch && missing.length === 0;
+  const toneCheck = sanitizeNeutralTone(d.assumption);
+
+  async function runPreflight() {
+    setPreflightBusy(true);
+    setPreflightError("");
+    try {
+      const res = await fetch("/api/preflight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          doi: normalizedDraft.doi,
+          lens: "Math / Tables",
+          location: normalizedDraft.location || "Reported calculation",
+          summary: normalizedDraft.assumption || normalizedDraft.excerpt,
+          excerpt: normalizedDraft.excerpt,
+          competingExplanationsTested: normalizedDraft.assumption
+            ? [normalizedDraft.assumption]
+            : [],
+          proof: normalizedDraft.proof,
+        }),
+      });
+      const json = (await res.json()) as PreflightResult & { error?: string };
+      if (!res.ok) throw Error(json.error || "Preflight check failed.");
+      setPreflight(json);
+    } catch (e) {
+      setPreflightError(
+        e instanceof Error ? e.message : "Could not run preflight check.",
+      );
+    } finally {
+      setPreflightBusy(false);
+    }
+  }
 
   function load() {
     setDossierRedirect("");
@@ -412,6 +448,74 @@ export function Submit({
           )}
         </label>
       ))}
+      {toneCheck.flaggedTerms.length > 0 && (
+        <div className="notice preflight-box" role="status">
+          <strong>Use factual wording:</strong>{" "}
+          Avoid attributing intent ({toneCheck.flaggedTerms.join(", ")}).{" "}
+          <button
+            type="button"
+            className="run"
+            onClick={() => set({ ...d, assumption: toneCheck.cleaned })}
+          >
+            Replace with neutral wording
+          </button>
+        </div>
+      )}
+      {ready && (
+        <div className="preflight-box">
+          <div className="actions">
+            <button
+              type="button"
+              className="run"
+              disabled={preflightBusy}
+              onClick={() => void runPreflight()}
+            >
+              <ShieldCheck size={14} aria-hidden="true" />
+              {preflightBusy
+                ? "Checking duplicates, errata & retractions…"
+                : "Run anti-false-flag preflight"}
+            </button>
+            <small>Checks PubBug records, Crossref errata and retractions for this DOI.</small>
+          </div>
+          {preflightError && <p role="alert">{preflightError}</p>}
+          {preflight && (
+            <div className="preflight-result" role="status">
+              <p>
+                <strong>
+                  {preflight.status === "PASS"
+                    ? "Preflight passed"
+                    : preflight.status === "WARN_CHECK_CONTEXT"
+                      ? "Check context before posting"
+                      : "Hold — likely false positive or duplicate"}
+                </strong>{" "}
+                ({preflight.readinessScore}/100)
+                {preflight.pubpeerSearchUrl && (
+                  <>
+                    {" · "}
+                    <a
+                      href={preflight.pubpeerSearchUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Search PubPeer ↗
+                    </a>
+                  </>
+                )}
+              </p>
+              {preflight.blockers.map((b) => (
+                <p key={b.id} className="preflight-item blocker">
+                  <b>{b.label}:</b> {b.detail}
+                </p>
+              ))}
+              {preflight.warnings.map((w) => (
+                <p key={w.id} className="preflight-item warn">
+                  <b>{w.label}:</b> {w.detail}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {ready ? (
         <Account
           body={{ draft: normalizedDraft }}

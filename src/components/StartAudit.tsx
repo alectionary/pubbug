@@ -7,7 +7,7 @@ import { Replay } from "./Replay";
 import { AuditLibrary } from "./AuditLibrary";
 
 export function StartAudit() {
-  const [agent, selectAgent] = useState("codex");
+  const [agent, selectAgent] = useState("local");
   const studio = "/studio?agent=" + agent;
   const [mode, choose] = useState("Paper ID");
   const [id, edit] = useState("");
@@ -47,13 +47,13 @@ export function StartAudit() {
   return <section className="intro audit-entry">
     <div className="opening">
       <div>
-        <h1>Audit a paper with <span>Codex or Claude</span></h1>
-        <p>Ask an agent to check a paper’s claims. Compare each finding with the original passage and PubBug’s calculations before you share it.</p>
+        <h1>Audit a scientific <span>paper</span></h1>
+        <p>Check statistics, counts, references and errata right in your browser, or invite Codex, Claude, Gemini or T3 Code to review with you.</p>
         <label className="agent-choice">Review with
           <select value={agent} disabled={busy} onChange={e => selectAgent(e.target.value)}>
+            <option value="local">Browser checks only (no install)</option>
             <option value="codex">Codex</option>
             <option value="claude">Claude Code</option>
-            <option value="local">Browser checks only</option>
           </select>
         </label>
         <div className="source-switch" role="group" aria-label="Choose a source">
@@ -98,7 +98,11 @@ export function StartAudit() {
           </section>}
         </div>}
         {error && <p role="alert">{error} <a href="/studio">Open Studio</a></p>}
-        <p className="entry-note">{agent === "local" ? "Review the numbers in your browser without an AI account." : <>Connect your {agent === "codex" ? "Codex" : "Claude Code"} account with <a href={studio + "#setup"}>PubBug Companion</a> on your computer. You decide when to send the text.</>} Nothing is published automatically.</p>
+        <p className="entry-note">{agent === "local" ? "Runs instant statistical and retraction checks in your browser with no AI account required. You can connect an agent later in Studio." : <>Connect your {agent === "codex" ? "Codex" : "Claude Code"} account with <a href={studio + "#setup"}>PubBug Companion</a> on your computer. You decide when to send the text.</>} Nothing is published automatically.</p>
+        <div className="entry-doors">
+          <a href="/lab">Inspect figures, spectra, spreadsheets or code in Forensic Lab →</a>
+          <a href="/agents">Connect Claude Code, Codex, Gemini or T3 Code via MCP →</a>
+        </div>
       </div>
       <AuditLibrary studio={studio}/>
     </div>

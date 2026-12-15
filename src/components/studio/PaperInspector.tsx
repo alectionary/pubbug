@@ -223,7 +223,7 @@ export function PaperInspector({
   const dossierMarkdown = () => exportDossierMarkdown(session);
 
   return (
-    <aside className="studio-inspector" aria-label="Paper inspector">
+    <aside id="studio-inspector-pane" className="studio-inspector" aria-label="Paper inspector">
       <div className="studio-inspector-tabs" role="tablist">
         <button
           type="button"

@@ -64,6 +64,8 @@ function LiveElapsed({ since }: { since: number }) {
 export function ThreadView({
   onSetup,
   onReview,
+  onOpenForensics,
+  forensicCount,
   session,
   threads,
   activeThreadId,
@@ -96,6 +98,8 @@ export function ThreadView({
   activeThreadId: string;
   onSetup: () => void;
   onReview: () => void;
+  onOpenForensics: () => void;
+  forensicCount: number;
   threadReviews: Review[];
   activeRuns: ActiveRun[];
   agents: Record<Provider, boolean>;
@@ -268,11 +272,24 @@ export function ThreadView({
           <div className="thread-empty-state">
             <div className="thread-empty-head">
               <Sparkles size={18} />
-              <strong>{connected ? "What should the agent check?" : "Get a second review"}</strong>
+              <strong>{connected ? "What should the agent check?" : "Browser checks are ready"}</strong>
             </div>
             {connected ? <p>Choose a focus below, then select Run audit. Check each answer against the quoted passage.</p> : <>
-              <p>Open Forensics to inspect the browser checks. To ask Codex or Claude Code to review the paper, connect through PubBug Companion on your computer.</p>
-              <button type="button" onClick={onSetup}>Set up Codex or Claude</button>
+              <p>
+                {forensicCount > 0
+                  ? `PubBug’s local scanner already flagged ${forensicCount} item${forensicCount === 1 ? "" : "s"} in this paper. Inspect them now, copy an audit prompt for ChatGPT, Claude or Gemini web, or connect local Codex/Claude Code.`
+                  : "No automated arithmetic mismatches were detected in this excerpt. Inspect the paper in Forensics, copy a prompt for ChatGPT, Claude or Gemini web, or connect local Codex/Claude Code."}
+              </p>
+              <div className="thread-empty-actions">
+                <button type="button" className="run" onClick={onOpenForensics}>
+                  {forensicCount > 0 ? `Inspect ${forensicCount} browser finding${forensicCount === 1 ? "" : "s"} →` : "Open Forensics & Paper →"}
+                </button>
+                <button type="button" onClick={onSetup}>Set up Codex or Claude</button>
+                <button type="button" className="chip-btn" onClick={copyManualPrompt}>
+                  <CopyIcon size={12} />
+                  {copiedPrompt ? "Prompt copied" : "Copy prompt for web AI"}
+                </button>
+              </div>
             </>}
           </div>
         )}
