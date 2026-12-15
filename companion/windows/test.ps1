@@ -1,3 +1,4 @@
+param([string]$Extracted)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $dir = "$env:LOCALAPPDATA\Programs\PubBug Companion"
@@ -6,8 +7,10 @@ function Invoke-Installer($file) {
     $result = Start-Process -FilePath $file -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait
     if ($result.ExitCode -ne 0) { throw "Installer exit $($result.ExitCode)" }
 }
-Invoke-Installer "$PWD\out\PubBug-Setup.exe"
-if (!(Test-Path $shortcut)) { throw 'Missing Start menu shortcut' }
+if ($Extracted) { $dir = $Extracted } else {
+    Invoke-Installer "$PWD\out\PubBug-Setup.exe"
+    if (!(Test-Path $shortcut)) { throw 'Missing Start menu shortcut' }
+}
 & "$dir\codex.exe" --version
 if ($LASTEXITCODE) { throw 'Bundled Codex failed' }
 $proc = Start-Process "$dir\PubBug.exe" -PassThru
@@ -32,6 +35,7 @@ try {
     if (!$proc.WaitForExit(10000)) { throw 'Quit failed' }
 }
 if (Get-NetTCPConnection -LocalPort 3976 -State Listen -ErrorAction SilentlyContinue) { throw 'Orphan server' }
+if ($Extracted) { return }
 Invoke-Installer "$dir\unins000.exe"
 if ((Test-Path "$dir\PubBug.exe") -or (Test-Path $shortcut)) { throw 'Removal failed' }
 Write-Host 'Quit and uninstall passed'

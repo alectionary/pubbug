@@ -19,3 +19,15 @@ jobs:
           path: companion/windows/out/PubBug-Setup.exe
           compression-level: 0
           if-no-files-found: error
+      - run: ./companion/windows/store.ps1
+        env:
+          STORE_IDENTITY: ${{ vars.STORE_IDENTITY }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME }}
+          STORE_PRODUCT_NAME: ${{ vars.STORE_PRODUCT_NAME }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-msix
+          path: companion/windows/out/*.msix
+          compression-level: 0
+          if-no-files-found: error
