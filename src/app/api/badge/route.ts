@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { byDoi } from "@/lib/registry";
+import { leads } from "@/lib/checks";
 import { community } from "@/lib/store";
 import { normalizeIdentifier } from "@/lib/proof";
 
@@ -29,7 +30,11 @@ export async function GET(req: NextRequest) {
       )
     : [];
 
+  const openChecks = raw
+    ? leads.filter((c) => normalizeIdentifier(c.doi).toLowerCase() === norm)
+    : [];
   const totalFindings = curated.length + commFindings.length;
+  const totalChecks = openChecks.length;
   const totalComments = commComments.length;
   const corrected = curated.some((c) => c.corrected);
 
@@ -43,6 +48,12 @@ export async function GET(req: NextRequest) {
       ? `${totalFindings} finding${totalFindings === 1 ? "" : "s"} (corrected)`
       : `${totalFindings} reproducible finding${totalFindings === 1 ? "" : "s"}`;
     color = corrected ? "#1d4ed8" : "#b45309";
+  } else if (totalChecks > 0 && totalComments > 0) {
+    status = `${totalChecks} open check${totalChecks === 1 ? "" : "s"} · ${totalComments} comment${totalComments === 1 ? "" : "s"}`;
+    color = "#b45309";
+  } else if (totalChecks > 0) {
+    status = `${totalChecks} open check${totalChecks === 1 ? "" : "s"}`;
+    color = "#b45309";
   } else if (totalComments > 0) {
     status = `${totalComments} community comment${totalComments === 1 ? "" : "s"}`;
     color = "#006553";

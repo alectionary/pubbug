@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { byDoi } from "@/lib/registry";
+import { leads } from "@/lib/checks";
 import { community } from "@/lib/store";
 import { methods, normalizeIdentifier } from "@/lib/proof";
 import { paperLink } from "@/lib/community";
@@ -214,6 +215,11 @@ async function resolveBatch(
       return false;
     });
 
+    const openChecks = leads.filter((c) => {
+      const d = normalizeIdentifier(c.doi).toLowerCase();
+      return d === key || d === canonicalLower;
+    });
+
     const findings = [
       ...curated.map((c) => ({
         id: c.id,
@@ -234,6 +240,14 @@ async function resolveBatch(
         challenged: challengedIds.has("C-" + e.number),
         url: "https://pubbug.org/pcve/C-" + e.number,
       })),
+      ...openChecks.map((c) => ({
+        id: "CHK-" + c.slug,
+        title: c.question,
+        category: c.group,
+        corrected: false,
+        challenged: false,
+        url: c.url,
+      })),
     ];
 
     const authorResponses = paperComments.filter(
@@ -242,23 +256,27 @@ async function resolveBatch(
 
     const firstCurated = curated[0];
     const firstComm = commFindings[0];
+    const firstCheck = openChecks[0];
     const firstComment = paperComments[0];
     const title =
       oa?.title ||
       firstCurated?.paperTitle ||
       firstComm?.draft.meta?.paperTitle ||
+      firstCheck?.title ||
       firstComment?.comment.meta?.paperTitle ||
       canonicalDoi;
     const journal =
       oa?.primary_location?.source?.display_name ||
       firstCurated?.journal ||
       firstComm?.draft.meta?.journal ||
+      firstCheck?.journal ||
       firstComment?.comment.meta?.journal ||
       "";
     const year =
       oa?.publication_year ||
       firstCurated?.year ||
       firstComm?.draft.meta?.year ||
+      firstCheck?.year ||
       firstComment?.comment.meta?.year;
 
     return {
