@@ -911,5 +911,27 @@
     "title": "Dynamic pigmentary and structural coloration within cephalopod chromatophore organs",
     "journal": "Nature Communications",
     "year": 2019
+  },
+  {
+    "slug": "su-2025-taf1-kctd9-image-duplication",
+    "group": "Figures",
+    "question": "Do the brown nuclei line up under two different marker labels in Case 1?",
+    "steps": "Open Figure 8A on page 15 of the publisher PDF. Extract the original image and compare the first and third stains in the top row. Move TAF1 15 pixels left and 11 up over KCTD9-K129bhb. Check the blue nuclei in the lower half separately and try the other stains. The comparison cannot verify the scores for the full cohort.",
+    "location": "Figure 8A · Case 1",
+    "doi": "10.1038/s41388-025-03644-1",
+    "title": "TAF1 acetyltransferase promotes colorectal carcinoma metastasis by catalyzing β-hydroxybutyrylation of KCTD9",
+    "journal": "Oncogene",
+    "year": 2025
+  },
+  {
+    "slug": "armstead-2009-hippocampus-image-duplication",
+    "group": "Figures",
+    "question": "Do the sham and treated hippocampus panels in the author manuscript share a group of cells?",
+    "steps": "Open Figure 5 in the author manuscript on PubMed Central (PMC2719676). Rotate panel A (sham) 3° clockwise and enlarge it by 4%. Slide its left side over the right side of panel I (H/I + U 0126). Check a second cluster of cells and compare the other panels. The final journal PDF remains unchecked.",
+    "location": "Figure 5 · Author manuscript",
+    "doi": "10.1038/jcbfm.2009.61",
+    "title": "Red Blood Cells-Coupled tPA Prevents Impairment of Cerebral Vasodilatory Responses and Tissue Injury in Pediatric Cerebral Hypoxia/Ischemia through Inhibition of ERK MAPK Activation",
+    "journal": "Journal of Cerebral Blood Flow & Metabolism",
+    "year": 2009
   }
 ]
