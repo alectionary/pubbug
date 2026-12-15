@@ -999,5 +999,27 @@
     "title": "Anomalous hydrogen evolution behavior in high-pH environment induced by locally generated hydronium ions",
     "journal": "Nature Communications",
     "year": 2019
+  },
+  {
+    "slug": "jiang-2020-pancreatic-cell-images",
+    "question": "Do the first and third images in Figure 6A show independent fields for the two treatments?",
+    "steps": "Extract the 1382 by 1382 image on PDF page 9. Compare 166 by 115 pixel crops starting at (267, 123) and (771, 7), measured from the top left. Compare the purple clusters and calculate the correlation in each colour channel. Shift the second crop five pixels right and repeat. Consider what this can tell you about the separate cell counts.",
+    "location": "Figure 6A, panels 1 and 3",
+    "doi": "10.1111/jcmm.15265",
+    "group": "Figures",
+    "title": "NGF from pancreatic stellate cells induces pancreatic cancer proliferation and invasion by PI3K/AKT/GSK signal pathway",
+    "journal": "Journal of Cellular and Molecular Medicine",
+    "year": 2020
+  },
+  {
+    "slug": "gao-jia-2020-endometrial-patient-ages",
+    "question": "Can both endometrial cancer studies reconcile their age tables with a mean of 46.1 years and a standard deviation of 4.9?",
+    "steps": "In Gao, assign 36 patients an age of 60 and the remaining 28 an age of 35. Calculate the lowest possible mean. Repeat with the counts in Table 1 and bound the standard deviation at the reported mean. In Jia (10.2147/OTT.S262661), use the age split at 50 and include both endpoints of the reported range. Allow for rounding in each study.",
+    "location": "Patients and methods and Table 1 in Gao and Jia",
+    "doi": "10.2147/OTT.S264642",
+    "group": "Data",
+    "title": "Silencing of Long Non-Coding RNA LINC01106 Suppresses the Proliferation, Migration and Invasion of Endometrial Cancer Cells Through Regulating the miR-449a/MET Axis",
+    "journal": "OncoTargets and Therapy",
+    "year": 2020
   }
 ]
