@@ -10,6 +10,11 @@ function verdict(run: ReturnType<typeof calculate>) {
   return run.inconclusive ? "Inconclusive" : run.mismatch ? "Discrepancy" : "Consistent";
 }
 
+function verdictState(run?: ReturnType<typeof calculate>) {
+  if (!run) return undefined;
+  return run.inconclusive ? "inconclusive" : run.mismatch ? "mismatch" : "consistent";
+}
+
 export function Workbench() {
   const [item, select] = useState(items[0]);
   const [values, edit] = useState(item.proof.inputs.map(String));
@@ -78,7 +83,10 @@ export function Workbench() {
         <div className="actions"><a href={"/pcve/" + item.id}>Review or challenge this finding →</a></div>
       </article>
       <article>
-        <small>Reported {proof.operator} {proof.reported}</small>
+        <div className="meta">
+          <span className="pill">Reported {proof.operator} {proof.reported}</span>
+          {changed ? <b className="pill pill-challenge">Hypothetical inputs</b> : <span className="pill pill-muted">Registry inputs</span>}
+        </div>
         <h2>{name}</h2>
         <div className="fields">{labels.map((label, i) =>
           <label key={label}>{label}
@@ -91,12 +99,12 @@ export function Workbench() {
           <small>Registry · {item.proof.inputs.join(", ")}</small>
           <b>{item.run.result} · {verdict(item.run)}</b>
         </div>
-        <div className="bench-result scenario" aria-live="polite">
+        <div className="bench-result scenario" data-state={verdictState(run)} aria-live="polite">
           <small>Your calculation</small>
           {run ? <><b>{run.result} · {verdict(run)}</b><code>{run.formula}</code></> : error}
         </div>
         <div className="actions">
-          <button disabled={!changed} onClick={() => open(item)}><RotateCcw size={15}/> Reset</button>
+          <button type="button" className="run" disabled={!changed} onClick={() => open(item)}><RotateCcw size={15}/> Reset</button>
           {run && <a className="cta" download="pubbug.json" href={"data:application/json;charset=utf-8," + encodeURIComponent(json)}><Download size={15}/> Export comparison</a>}
         </div>
         <small>Changing an input tests an assumption. Check which value the paper supports.</small>

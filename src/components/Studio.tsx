@@ -43,6 +43,7 @@ export function Studio() {
   const [log, record] = useState<string[]>([]);
   const [draft, review] = useState<number>();
   const [pending, pair] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const locked = busy || running;
   function show(next?: Session) {
     open(next);
@@ -221,18 +222,30 @@ export function Studio() {
     ];
   }, [session?.text]);
   const connected = agents.codex || agents.claude;
+  const connectedLabels = (["codex", "claude"] as const)
+    .filter((k) => agents[k])
+    .map((k) => names[k])
+    .join(" + ");
   return (
     <div className="studio">
       <div className="studio-head">
         <h1>Agent Studio</h1>
-        <button className="run" disabled={locked} onClick={link}>
-          <Plug size={16} />
-          {connected
-            ? "Reconnect"
-            : pending
-              ? "Retry connection"
-              : "Connect agents"}
-        </button>
+        <div className="studio-head-actions">
+          {connected && (
+            <span className="pill pill-verified">
+              <span className="status-dot" aria-hidden="true" />
+              Connected · {connectedLabels}
+            </span>
+          )}
+          <button className="run" disabled={locked} onClick={link}>
+            <Plug size={16} />
+            {connected
+              ? "Reconnect"
+              : pending
+                ? "Retry connection"
+                : "Connect agents"}
+          </button>
+        </div>
       </div>
       {!connected && (
         <div className="studio-connect">
@@ -323,15 +336,26 @@ export function Studio() {
                 </div>
               </form>
               <label
-                className="studio-drop"
-                onDragOver={(e) => e.preventDefault()}
+                className={dragging ? "studio-drop drop-active" : "studio-drop"}
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
                 onDrop={(e) => {
                   e.preventDefault();
+                  setDragging(false);
                   const f = e.dataTransfer.files[0];
                   if (f) void load(f);
                 }}
               >
-                <FileText size={24} /> Drop a PDF or choose a file
+                <FileText size={24} />
+                <span>Drop a PDF or choose a file</span>
+                <span className="run">Choose PDF file</span>
                 <input
                   disabled={busy}
                   type="file"

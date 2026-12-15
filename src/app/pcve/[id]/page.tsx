@@ -149,16 +149,23 @@ export default async function Page({ params }: Props) {
         <a className="run" href={"/audit?q=" + encodeURIComponent(c.doi)}>
           Scan full paper
         </a>
+        <a className="run" href={"/studio?q=" + encodeURIComponent(c.doi)}>
+          Audit in Studio
+        </a>
       </div>
-      <article>
+      <article className="card">
         <h2>{c.location}</h2>
         <blockquote>{c.excerpt}</blockquote>
         <p>{c.assumption}</p>
         {c.agent && <small>Agent declared · {c.agent}</small>}
         <div className="actions">
           <Replay proof={c.proof} />
-          {!c.community && <a href={"/workbench#" + c.id}>Explore in workbench</a>}
-          <a href={c.source}>
+          {!c.community && (
+            <a className="run" href={"/workbench#" + c.id}>
+              Explore in workbench
+            </a>
+          )}
+          <a className="run" href={c.source}>
             {c.corrected ? "Read correction" : "Read original"} ↗
           </a>
           <Invite question={c.question} url={url} />

@@ -60,13 +60,18 @@ export function Audit({ query }: { query: string }) {
   }
   return (
     <div className="narrow">
-      <h1>Check a paper</h1>
-      <a className="run" href={paper?.doi ? "/studio?q="+encodeURIComponent(paper.doi) : "/studio"}>Audit a DOI or PDF with Codex or Claude →</a>
-      <p>
+      <div className="page-head">
+        <h1>Check a paper</h1>
+        <a className="run" href={paper?.doi ? "/studio?q=" + encodeURIComponent(paper.doi) : "/studio"}>
+          Audit a DOI or PDF with Codex or Claude →
+        </a>
+      </div>
+      <p className="page-lead">
         Paste a DOI, PubMed ID, arXiv ID or public results text from any
         discipline. Include the table or paragraph for the best coverage.
       </p>
       <form
+        className="card"
         onSubmit={(e) => {
           e.preventDefault();
           void scan();
@@ -199,13 +204,18 @@ export function Audit({ query }: { query: string }) {
             accuracy.
           </p>
           {paper.isRetracted && (
-            <p>
-              OpenAlex marks this paper as retracted. Check the publisher’s
-              notice.
-            </p>
+            <div className="alert-retracted" role="alert">
+              <div>
+                <b>Retraction recorded</b>
+                <p>
+                  OpenAlex marks this paper as retracted. Check the publisher’s
+                  notice.
+                </p>
+              </div>
+            </div>
           )}
           {paper.retractedReferences.map((r) => (
-            <p key={r.openAlexId}>
+            <p key={r.openAlexId} className="notice">
               Reference marked retracted ·{" "}
               <a href={r.doi ? "https://doi.org/" + r.doi : r.openAlexId}>
                 {r.title}
@@ -213,12 +223,16 @@ export function Audit({ query }: { query: string }) {
             </p>
           ))}
           {report.numberChecks.map((n) => (
-            <article key={n.excerpt}>
+            <article key={n.excerpt} className="card">
+              <div className="meta">
+                <span className="pill pill-challenge">Arithmetic lead</span>
+              </div>
               <code>{n.excerpt}</code>
               <p>
                 Recomputed {n.result}. {n.assumption}
               </p>
               <button
+                type="button"
                 className="run"
                 onClick={() => open(n.excerpt, n.proof, n.assumption)}
               >
@@ -227,10 +241,14 @@ export function Audit({ query }: { query: string }) {
             </article>
           ))}
           {report.statChecks.map((s) => (
-            <article key={s.id}>
+            <article key={s.id} className="card">
+              <div className="meta">
+                <span className="pill pill-challenge">Statcheck</span>
+              </div>
               <code>{s.rawMatch}</code>
               <p>{s.explanation}</p>
               <button
+                type="button"
                 className="run"
                 onClick={() =>
                   open(
@@ -255,10 +273,14 @@ export function Audit({ query }: { query: string }) {
             </article>
           ))}
           {report.grimChecks.map((g) => (
-            <article key={g.id}>
+            <article key={g.id} className="card">
+              <div className="meta">
+                <span className="pill pill-challenge">GRIM</span>
+              </div>
               <code>{g.rawMatch}</code>
               <p>{g.explanation}</p>
               <button
+                type="button"
                 className="run"
                 onClick={() =>
                   open(

@@ -213,9 +213,10 @@ export function PaperThread({
           {initialComments.length})
         </h2>
         {initialComments.length > 0 && (
-          <div className="filter-pills" role="tablist" aria-label="Filter comments">
+          <div className="filter-pills" role="group" aria-label="Filter comments">
             <button
               type="button"
+              aria-pressed={filter === "all"}
               className={filter === "all" ? "pill-btn active" : "pill-btn"}
               onClick={() => setFilter("all")}
             >
@@ -223,6 +224,7 @@ export function PaperThread({
             </button>
             <button
               type="button"
+              aria-pressed={filter === "concerns"}
               className={filter === "concerns" ? "pill-btn active" : "pill-btn"}
               onClick={() => setFilter("concerns")}
             >
@@ -230,6 +232,7 @@ export function PaperThread({
             </button>
             <button
               type="button"
+              aria-pressed={filter === "author"}
               className={filter === "author" ? "pill-btn active" : "pill-btn"}
               onClick={() => setFilter("author")}
             >

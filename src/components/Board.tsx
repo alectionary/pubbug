@@ -24,10 +24,11 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
         value={query}
         onChange={(e) => search(e.target.value)}
       />
-      <div className="filter-pills">
+      <div className="filter-pills" role="group" aria-label="Check category">
         {["All", ...new Set(rows.map((c) => c.group))].map((g) => (
           <button
             key={g}
+            type="button"
             aria-pressed={g === group}
             className={"pill-btn" + (g === group ? " active" : "")}
             onClick={() => select(g)}
@@ -36,7 +37,7 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
           </button>
         ))}
       </div>
-      <div className="actions">
+      <div className="check-toolbar">
         <b>{matches.length} checks</b>
         {rows.some((c) => c.replies !== null) && (
           <label className="attest">
@@ -45,11 +46,12 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
               checked={first}
               onChange={(e) => toggle(e.target.checked)}
             />
-            No replies yet
+            <span>No replies yet</span>
           </label>
         )}
         {!!matches.length && (
           <button
+            type="button"
             className="run"
             onClick={() =>
               window.location.assign(
@@ -65,17 +67,30 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
         )}
       </div>
       {!matches.length && (
-        <p>
-          No matching checks. <a href="/checks">Clear filters</a>
-        </p>
+        <div className="empty-note">
+          <p>
+            No matching checks.{" "}
+            <button
+              type="button"
+              className="run"
+              onClick={() => {
+                select("All");
+                search("");
+                toggle(false);
+              }}
+            >
+              Clear filters
+            </button>
+          </p>
+        </div>
       )}
       {matches.map((c) => (
         <div className="check-row" key={c.url}>
           <div className="meta">
-            <b>{c.group}</b> · {c.journal}
+            <span className="pill">{c.group}</span>
+            <span>{c.journal}</span>
             {c.replies !== null && (
               <span>
-                {" "}
                 · {c.replies} {c.unit}
                 {c.replies === 1 ? "" : "s"}
               </span>

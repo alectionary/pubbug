@@ -128,6 +128,11 @@ function validationHint(op: unknown) {
 
 async function request(req: NextRequest) {
   const token = req.cookies.get(name)?.value;
+  if (req.method === "GET" && !token)
+    return NextResponse.json(
+      { handle: null, entries: [], watchlist: [] },
+      { headers },
+    );
   let data: object = { op: "me" };
   if (req.method === "POST") {
     if (

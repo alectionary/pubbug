@@ -9,7 +9,9 @@ export const metadata = {
 export default function Page() {
   return (
     <div className="narrow">
-      <a href="/challenge">The 100-check challenge →</a>
+      <a className="kicker" href="/challenge">
+        The 100-check challenge →
+      </a>
       <h1>One figure, two reviewers</h1>
       <p>
         30 minutes · Pairs · Spreadsheet or browser · No account needed to take

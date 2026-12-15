@@ -36,8 +36,15 @@ export function Replay({
   const [run, setRun] = useState<ReturnType<typeof calculate> | undefined>(() =>
     defaultOpen ? calculate(proof) : undefined,
   );
+  const state = run
+    ? run.inconclusive
+      ? "inconclusive"
+      : run.mismatch
+        ? "mismatch"
+        : "consistent"
+    : undefined;
   return (
-    <div>
+    <div className="replay-wrap">
       <button
         type="button"
         className="run"
@@ -47,7 +54,7 @@ export function Replay({
         {run ? "Hide proof" : "Run proof"}
       </button>
       {run && (
-        <div className="output" role="status">
+        <div className="output" data-state={state} role="status">
           <b>
             {run.inconclusive
               ? "Inconclusive"
@@ -344,9 +351,9 @@ export function Explorer() {
         )}
 
         <div className="actions">
-          <a className="cta" href="/challenge">Join the 100-check challenge →</a>
-          <a className="run" href="/checks">Pick a research check →</a>
-          <a href="/studio">Audit with Codex or Claude</a>
+          <a className="run" href="/challenge">100-check challenge →</a>
+          <a className="run" href="/checks">Pick a check →</a>
+          <a className="run" href="/studio">Audit with Codex or Claude</a>
         </div>
         </div>
         <Example/>
@@ -374,7 +381,7 @@ export function Explorer() {
       <div className="grid">
         <section id="findings">
           <div className="filter-bar">
-            <div className="filter-pills" role="tablist" aria-label="Category filter">
+            <div className="filter-pills" role="group" aria-label="Category filter">
               {(
                 [
                   ["all", "All"],
@@ -388,6 +395,7 @@ export function Explorer() {
                 <button
                   key={key}
                   type="button"
+                  aria-pressed={group === key}
                   className={group === key ? "pill-btn active" : "pill-btn"}
                   onClick={() => setGroup(key)}
                 >

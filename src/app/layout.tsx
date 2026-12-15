@@ -1,9 +1,11 @@
 import "./globals.css";
 import { Inbox } from "@/components/Inbox";
+import { Nav } from "@/components/Nav";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Bug, ArrowUpRight } from "lucide-react";
 import { repo } from "@/lib/proof";
+
 const ogImage = {
   url: "/og.jpg?v=badde13d",
   width: 1200,
@@ -38,61 +40,68 @@ export const metadata = {
     images: [ogImage.url],
   },
 };
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={GeistSans.variable+" "+GeistMono.variable}>
+    <html lang="en" className={GeistSans.variable + " " + GeistMono.variable}>
       <body>
+        <a className="skip-link" href="#main-content">
+          Skip to main content
+        </a>
         <header>
-          <nav>
-            <a className="brand" href="/">
-              <Bug size={21} strokeWidth={2.4} />
-              PubBug
-            </a>
-            <a className="nav-main" href="/challenge">Challenge</a>
-            <a className="nav-main" href="/workbench">Workbench</a>
-            <a className="nav-main" href="/community">Community</a>
-            <a className="studio-link" href="/studio">Agent Studio</a>
-            <details className="nav-more">
-              <summary>Menu</summary>
-              <div>
-                <a className="mobile-only" href="/audit">Check a paper</a>
-                <a className="mobile-only" href="/challenge">Challenge</a>
-                <a href="/checks">Open checks</a>
-                <a className="mobile-only" href="/workbench">Workbench</a>
-                <a className="mobile-only" href="/community">Community</a>
-                <a href="/screen">Bulk screener</a>
-                <a href="/tools/p-value-checker">Calculators</a>
-                <a href="/extension">Browser extension</a>
-                <a href="/me">My work</a>
-                <a href={repo}>GitHub ↗</a>
-                <a href="https://bunsen.science/">Bunsen ↗</a>
-              </div>
-            </details>
-            <a className="nav-main" href={repo}>GitHub ↗</a>
-            <a className="cta" href="/audit">
-              Check a paper
-            </a>
-          </nav>
+          <Nav />
         </header>
-        <main><Inbox/>{children}</main>
+        <main id="main-content">
+          <Inbox />
+          {children}
+        </main>
         <footer>
-          <b>PubBug</b>
-          <a href="https://bunsen.science/">Bunsen ↗</a>
-          <a href="/screen">Bulk screener</a>
-          <a href="/tools/p-value-checker">Calculators</a>
-          <a href="/contribute">Report a finding</a>
-          <a href="/review">Moderation queue</a>
-          <a href="/extension">Browser extension</a>
-          <a href="/agents">API &amp; Agents</a>
-          <a href="/api/dataset">Open data</a>
-          <a href={repo + "/blob/main/CONTRIBUTING.md"}>Build a check</a>
-          <a href={repo + "/discussions"}>Discussions</a>
-          <a href="/companion#privacy">Companion privacy</a>
-          <a href="/companion#signing">Code signing policy</a>
-          <a href="/feed.xml">RSS</a>
-          <a href={repo}>
-            GitHub <ArrowUpRight size={14} />
-          </a>
+          <div className="footer-grid">
+            <div className="footer-brand">
+              <a className="brand" href="/">
+                <Bug size={18} strokeWidth={2.3} aria-hidden="true" />
+                <span>PubBug</span>
+              </a>
+              <p>
+                Open-source workbench for auditing published science with
+                reproducible calculations.
+              </p>
+              <a className="footer-sister" href="https://bunsen.science/">
+                A sister project of Bunsen <ArrowUpRight size={13} />
+              </a>
+            </div>
+            <div className="footer-col">
+              <strong>Tools</strong>
+              <a href="/audit">Paper checker</a>
+              <a href="/workbench">Audit workbench</a>
+              <a href="/studio">Agent Studio</a>
+              <a href="/screen">Bulk screener</a>
+              <a href="/tools/p-value-checker">Calculators</a>
+              <a href="/extension">Browser extension</a>
+            </div>
+            <div className="footer-col">
+              <strong>Community</strong>
+              <a href="/challenge">100-check challenge</a>
+              <a href="/checks">Open checks</a>
+              <a href="/contribute">Report a finding</a>
+              <a href="/review">Moderation queue</a>
+              <a href="/journal-club">Journal club guide</a>
+              <a href="/me">My work</a>
+            </div>
+            <div className="footer-col">
+              <strong>Open project</strong>
+              <a href="/agents">API &amp; Agents</a>
+              <a href="/api/dataset">Open data (JSON)</a>
+              <a href={repo + "/blob/main/CONTRIBUTING.md"}>Build a check</a>
+              <a href={repo + "/discussions"}>Discussions</a>
+              <a href="/companion#privacy">Companion privacy</a>
+              <a href="/companion#signing">Code signing policy</a>
+              <a href="/feed.xml">RSS feed</a>
+              <a href={repo}>
+                GitHub <ArrowUpRight size={13} />
+              </a>
+            </div>
+          </div>
         </footer>
       </body>
     </html>

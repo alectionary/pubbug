@@ -137,7 +137,7 @@
     const slot = document.createElement("div");
     slot.dataset.pubbugResults = stamp;
     slot.style.cssText =
-      "margin:6px 0;padding:6px 10px;background:#ebf6f3;border-left:3px solid #006553;border-radius:0 6px 6px 0";
+      "margin:6px 0;padding:7px 11px;background:#e5ecff;border-left:3px solid #2f5cf0;border-radius:0 6px 6px 0";
     for (const hit of hits) {
       const a = anchor(
         hit,
@@ -153,7 +153,7 @@
           " ↗",
       );
       a.style.cssText =
-        "display:block;color:#006553;font:600 13.5px/1.45 system-ui;margin:2px 0;text-decoration:none";
+        "display:block;color:#294fd1;font:600 13.5px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;margin:2px 0;text-decoration:none";
       slot.append(a);
     }
     container.append(slot);
@@ -200,7 +200,7 @@
     const shadow = box.attachShadow({ mode: "open" });
     const style = element(
       "style",
-      `:host{all:initial;position:fixed;bottom:18px;right:18px;z-index:2147483646;width:min(375px,calc(100vw - 36px));color:#0f2633;font:14.5px/1.45 system-ui;text-align:left}section{background:white;border:1px solid #adcbc6;border-top:4px solid #006553;padding:16px 19px;border-radius:12px;box-shadow:0 8px 32px rgba(15,38,51,0.18);max-height:46vh;overflow:auto}b,a{color:#006553}button{float:right;border:0;background:#ebf6f3;color:#006553;border-radius:50%;font:20px/28px system-ui;width:30px;cursor:pointer}p{font:600 18px/1.25 Georgia,serif;margin:8px 0}a{font-weight:600;text-decoration:none}a:hover{text-decoration:underline}small{display:block;color:#4c626d;margin-top:6px}article+article{border-top:1px solid #dce6e4;margin-top:12px;padding-top:10px}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}`,
+      `:host{all:initial;position:fixed;bottom:18px;right:18px;z-index:2147483646;width:min(375px,calc(100vw - 36px));color:#141413;font:14.5px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:left}section{background:#fffefa;border:1px solid #dcdad2;border-top:3px solid #2f5cf0;padding:16px 19px;border-radius:12px;box-shadow:0 12px 32px rgba(10,14,24,0.16);max-height:46vh;overflow:auto}b,a{color:#294fd1}button{float:right;border:1px solid #dcdad2;background:#f6f5f1;color:#141413;border-radius:50%;font:18px/26px system-ui;width:28px;height:28px;cursor:pointer}p{font:600 17px/1.28 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-0.015em;margin:8px 0;color:#141413}a{font-weight:600;text-decoration:none}a:hover{text-decoration:underline}small{display:block;color:#57564f;font-family:ui-monospace,Menlo,monospace;font-size:12px;margin-top:6px}article+article{border-top:1px solid #dcdad2;margin-top:12px;padding-top:10px}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}`,
     );
     const card = element("section", "");
     card.setAttribute("aria-label", "PubBug findings");

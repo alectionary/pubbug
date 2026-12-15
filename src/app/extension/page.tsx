@@ -32,21 +32,12 @@ export default function Page() {
           account required
         </small>
       </p>
-      <div
-        style={{
-          border: "1px solid #adcbc6",
-          borderTop: "4px solid var(--green)",
-          borderRadius: 12,
-          padding: "18px 22px",
-          maxWidth: 440,
-          margin: "28px 0",
-        }}
-      >
-        <b style={{ color: "var(--green)" }}>PubBug · 1 finding</b>
-        <div>
-          <small>PB-003</small>
+      <div className="ext-preview">
+        <div className="ext-preview-head">
+          <b>PubBug · 1 finding</b>
+          <span>PB-003</span>
         </div>
-        <p style={{ font: "bold 22px/1.2 Georgia", margin: "8px 0" }}>
+        <p className="ext-preview-title">
           99.7% cannot be a whole-patient count out of 52
         </p>
         <a href="/pcve/PB-003">Inspect calculation ↗</a>

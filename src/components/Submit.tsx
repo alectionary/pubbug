@@ -102,9 +102,15 @@ export function Submit({
   let calcMessage = "";
   let calcError = "";
   let calcMismatch = false;
+  let calcState: "mismatch" | "consistent" | "inconclusive" | undefined;
   try {
     const r = calculate(p);
     calcMismatch = r.mismatch;
+    calcState = r.inconclusive
+      ? "inconclusive"
+      : r.mismatch
+        ? "mismatch"
+        : "consistent";
     calcMessage =
       r.formula +
       " → " +
@@ -249,7 +255,7 @@ export function Submit({
         {p.method === "f1Bound" &&
           "Use fractions for all three metrics and the same weights across observations."}
       </small>
-      <div className="output" role="status">
+      <div className="output" data-state={calcState} role="status">
         {calcMessage || calcError}
       </div>
       {(

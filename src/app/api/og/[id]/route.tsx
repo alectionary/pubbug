@@ -12,13 +12,33 @@ export async function GET(
   const id = (await ctx.params).id;
   let record: { id: string; title: string; journal: string; year: number } | undefined =
     findCase(id);
-  if(id==="challenge")record={id:"100-check challenge",title:"Can one offset align all 501 readings?",journal:"Figure 1G · Nature Communications",year:2024};
-  if(/^record-[1-9]\d{0,12}$/.test(id)){
-    const r=records(await community()).find(r=>r.entry.number===Number(id.slice(7)));
-    if(r)record={id:"Record #"+r.entry.number,title:r.label+" by @"+r.entry.handle,journal:r.doi.slice(0,48),year:new Date(r.date).getUTCFullYear()};
+  if (id === "challenge")
+    record = {
+      id: "100-check challenge",
+      title: "Can one offset align all 501 readings?",
+      journal: "Figure 1G · Nature Communications",
+      year: 2024,
+    };
+  if (/^record-[1-9]\d{0,12}$/.test(id)) {
+    const r = records(await community()).find(
+      (r) => r.entry.number === Number(id.slice(7)),
+    );
+    if (r)
+      record = {
+        id: "Record #" + r.entry.number,
+        title: r.label + " by @" + r.entry.handle,
+        journal: r.doi.slice(0, 48),
+        year: new Date(r.date).getUTCFullYear(),
+      };
   }
-  const lead = leads.find(c => c.slug === id);
-  if (lead) record = {id: "Open check · " + lead.group, title: lead.question, journal: lead.journal, year: lead.year};
+  const lead = leads.find((c) => c.slug === id);
+  if (lead)
+    record = {
+      id: "Open check · " + lead.group,
+      title: lead.question,
+      journal: lead.journal,
+      year: lead.year,
+    };
   if (!record && /^C-[1-9]\d{0,12}$/.test(id)) {
     const num = Number(id.slice(2));
     const entry = await community()
@@ -43,19 +63,81 @@ export async function GET(
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: 75,
+          padding: "64px 72px",
           width: "100%",
           height: "100%",
-          background: "#122b38",
-          color: "white",
-          fontSize: 35,
+          background: "#0b0d12",
+          color: "#f6f5f1",
+          borderTop: "10px solid #2f5cf0",
         }}
       >
         <div
-          style={{ display: "flex", color: "#80e5c4" }}
-        >{`PubBug / ${record.id}`}</div>
-        <div style={{ fontSize: 62 }}>{record.title}</div>
-        <div style={{ display: "flex" }}>{`${record.journal} · ${record.year}`}</div>
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 14,
+              fontSize: 30,
+              fontWeight: 700,
+              color: "#f6f5f1",
+            }}
+          >
+            <span
+              style={{
+                width: 14,
+                height: 14,
+                borderRadius: 999,
+                background: "#2f5cf0",
+                display: "flex",
+              }}
+            />
+            <span>PubBug</span>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              fontSize: 24,
+              color: "#8cabff",
+              background: "#162245",
+              padding: "8px 18px",
+              borderRadius: 999,
+            }}
+          >
+            {record.id}
+          </div>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            fontSize: 58,
+            fontWeight: 600,
+            lineHeight: 1.12,
+            letterSpacing: "-0.03em",
+            color: "#f6f5f1",
+          }}
+        >
+          {record.title}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            borderTop: "1px solid #252936",
+            paddingTop: 24,
+            fontSize: 26,
+            color: "#a9a8a0",
+          }}
+        >
+          <div style={{ display: "flex" }}>{`${record.journal} · ${record.year}`}</div>
+          <div style={{ display: "flex", color: "#8cabff" }}>pubbug.org</div>
+        </div>
       </div>
     ),
     { width: 1200, height: 630 },

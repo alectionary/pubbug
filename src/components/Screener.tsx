@@ -215,9 +215,10 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
         </p>
       </div>
 
-      <div className="filter-pills" role="tablist" aria-label="Screening mode">
+      <div className="filter-pills" role="group" aria-label="Screening mode">
         <button
           type="button"
+          aria-pressed={mode === "list"}
           className={mode === "list" ? "pill-btn active" : "pill-btn"}
           onClick={() => setMode("list")}
         >
@@ -225,6 +226,7 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
         </button>
         <button
           type="button"
+          aria-pressed={mode === "references"}
           className={mode === "references" ? "pill-btn active" : "pill-btn"}
           onClick={() => setMode("references")}
         >

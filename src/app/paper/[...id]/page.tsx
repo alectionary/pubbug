@@ -147,7 +147,10 @@ export default async function Page({ params }: Props) {
           )}
           {year && <span>{year}</span>}
           {meta && meta.citedByCount > 0 && (
-            <span>{meta.citedByCount.toLocaleString()} citations</span>
+            <span>
+              {meta.citedByCount.toLocaleString()}{" "}
+              {meta.citedByCount === 1 ? "citation" : "citations"}
+            </span>
           )}
           {curated.some((c) => c.corrected) && (
             <b className="pill pill-corrected">Corrected</b>
@@ -219,6 +222,12 @@ export default async function Page({ params }: Props) {
             href={"/audit?q=" + encodeURIComponent(canonicalDoi)}
           >
             <FlaskConical size={16} /> Run automated scan
+          </a>
+          <a
+            className="run"
+            href={"/studio?q=" + encodeURIComponent(canonicalDoi)}
+          >
+            Audit in Studio
           </a>
           <a
             className="run"

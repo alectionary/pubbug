@@ -49,17 +49,25 @@ export default async function Page({ params }: Props) {
       <h1>{t.title}</h1>
       <p>{t.summary}</p>
       <Calculator slug={slug} />
-      <h2>Worked example</h2>
-      <p>{t.example}</p>
-      <h2>What to check in the paper</h2>
-      <p>{t.limits}</p>
-      <article>
-        <small>
-          {t.method === "grim"
-            ? "Related rounding check"
-            : "Check the published example"}{" "}
-          · {record.journal}
-        </small>
+      <div className="info-grid">
+        <section>
+          <h2>Worked example</h2>
+          <p>{t.example}</p>
+        </section>
+        <section>
+          <h2>What to check in the paper</h2>
+          <p>{t.limits}</p>
+        </section>
+      </div>
+      <article className="card">
+        <div className="meta">
+          <span className="pill">
+            {t.method === "grim"
+              ? "Related rounding check"
+              : "Check the published example"}
+          </span>
+          <span>{record.journal}</span>
+        </div>
         <h3>
           <a href={"/pcve/" + record.id}>{record.title} →</a>
         </h3>

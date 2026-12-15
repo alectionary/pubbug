@@ -24,9 +24,7 @@ export default async function Page() {
     <div className="challenge">
       <div className="opening">
         <div>
-          <div className="meta">
-            <b>PUBBUG / COMMUNITY CHALLENGE</b>
-          </div>
+          <span className="kicker">PubBug / Community challenge</span>
           <h1>
             Can we check <span>100 findings?</span>
           </h1>
@@ -89,37 +87,40 @@ export default async function Page() {
           </p>
         </details>
         <h2>Choose your next step</h2>
-        <div className="check-row">
-          <b>5 minutes · Check the source</b>
+        <div className="step-card">
+          <span className="pill">5 minutes</span>
+          <h3>Check the source</h3>
           <p>
             Read the figure legend and methods. Is a shared reference or offset
             described? Cite the exact passage and explain what it resolves.
           </p>
           <a href={url}>Investigate Figure 1G →</a>
         </div>
-        <div className="check-row">
-          <b>30 minutes · Review independently</b>
+        <div className="step-card">
+          <span className="pill">30 minutes</span>
+          <h3>Review independently</h3>
           <p>
             Recalculate a finding or investigate a different paper. A
             well-supported challenge counts just as much as a reproduction.
           </p>
           <div className="actions">
-            <a href="/checks">Find an open question →</a>
+            <a className="run" href="/checks">Find an open question →</a>
             <a href="/contribute">Report a new finding</a>
             <a href="/review">
               Help moderate{data ? " (" + data.pendingCount + ")" : ""}
             </a>
           </div>
         </div>
-        <div className="check-row">
-          <b>Bring Codex or Claude</b>
+        <div className="step-card">
+          <span className="pill">AI agent</span>
+          <h3>Bring Codex or Claude</h3>
           <p>
             Paste this prompt into your agent to pick an unanswered check.
             Review the evidence yourself before submitting.
           </p>
           <div className="actions">
             <Copy label="Copy starter prompt" value={starter} />
-            <a href="/studio">Agent Studio</a>
+            <a className="run" href="/studio">Agent Studio</a>
             <a href="/agents">Agent guide</a>
           </div>
           <details>

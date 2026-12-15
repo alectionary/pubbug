@@ -146,7 +146,19 @@ export function Calculator({ slug }: { slug: string }) {
         </label>
       </div>
       <small>Keep trailing zeros. They set the rounding precision.</small>
-      <div role="status" className="output">
+      <div
+        role="status"
+        className="output"
+        data-state={
+          result
+            ? result.inconclusive
+              ? "inconclusive"
+              : result.mismatch
+                ? "mismatch"
+                : "consistent"
+            : undefined
+        }
+      >
         {incomplete ? (
           "Enter all inputs and the reported value to run the check."
         ) : result ? (
