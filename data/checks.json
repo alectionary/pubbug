@@ -977,5 +977,27 @@
     "title": "Rejuvenated endothelial progenitor cells through overexpression of cellular prion protein effectively salvaged the critical limb ischemia in rats with preexisting chronic kidney disease",
     "journal": "Stem Cell Research & Therapy",
     "year": 2022
+  },
+  {
+    "slug": "yang-2019-membrane-diffraction",
+    "question": "Does the workbook show separate scans before and after 15 days in ethanol?",
+    "steps": "Open the source data workbook on Supplementary Figure 21. Compare columns C and E row by row from 4 through 2354. Count exact matches before rounding. Repeat with C and D, then shift E down one row. Can these columns establish that the samples were measured separately?",
+    "location": "Supplementary Figure 21, C4:C2354 and E4:E2354",
+    "doi": "10.1038/s41467-019-10157-5",
+    "group": "Data",
+    "title": "Covalent organic framework membranes through a mixed-dimensional assembly for molecular separations",
+    "journal": "Nature Communications",
+    "year": 2019
+  },
+  {
+    "slug": "wang-2019-catalyst-spectra",
+    "question": "Can the source data distinguish the cobalt and nickel catalysts at the first absorption edge?",
+    "steps": "Open Fig S7a in the source workbook. Compare G with M for energy and H with N for intensity from row 3 through 323. Count exact matches in both pairs. Check H against J, then repeat the original comparison on Fig S7b. Keep the two absorption edges separate.",
+    "location": "Supplementary Figure 7a, G3:H323 and M3:N323",
+    "doi": "10.1038/s41467-019-12773-7",
+    "group": "Data",
+    "title": "Anomalous hydrogen evolution behavior in high-pH environment induced by locally generated hydronium ions",
+    "journal": "Nature Communications",
+    "year": 2019
   }
 ]
