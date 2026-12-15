@@ -6,7 +6,7 @@ export default function sitemap() {
   const uniqueDois = [...new Set(items.map((c) => c.doi))];
   return [
     "/",
-    "/row", "/start", "/weekly", "/join", "/notebook",
+    "/start", "/weekly", "/join", "/notebook",
     "/lab",
     "/challenge",
     "/journal-club",

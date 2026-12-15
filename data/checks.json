@@ -904,8 +904,8 @@
   {
     "slug": "williams-2019-cephalopod-pigment-ph-duplication",
     "group": "Data",
-    "question": "How many readings agree at the final two pH values and the adjacent pair?",
-    "steps": "Figure 7A, rows 2 to 52. Compare W and X in rows 2 to 52 using the stored numbers. As a comparison, count matches between W and V in those same rows. Compare W3 through W52 with X2 through X51. Count equal numbers. Take the largest absolute difference between V and W over the same rows. Check row 17.",
+    "question": "Does the paper explain why the spectra at pH 10.1 and 10.27 are identical?",
+    "steps": "The source workbook lists the same absorbance at all 51 wavelengths in columns W and X. The neighbouring pH 9.88 and 10.1 spectra in V and W agree at 15 of 51 wavelengths. The numbers alone cannot tell us whether the final two columns represent separate measurements. Look for an explanation in the methods, figure legend or a correction. Cite the passage that supports your interpretation, or explain what information is missing.",
     "location": "Fig. 7A · UV-Vis absorbance (pH 10.1 vs pH 10.27)",
     "doi": "10.1038/s41467-019-08891-x",
     "title": "Dynamic pigmentary and structural coloration within cephalopod chromatophore organs",

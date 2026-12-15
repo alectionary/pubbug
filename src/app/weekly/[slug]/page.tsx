@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 type Props = {params:Promise<{slug:string}>};
 export async function generateMetadata({params}:Props) {
   const {slug} = await params;
-  return { title: slug === first ? "How many of 51 readings match?" : "Independent paper check", alternates: { canonical: "/weekly/"+slug } };
+  return { title: leads.find(row => row.slug === slug)?.question ?? "Independent paper check", alternates: { canonical: "/weekly/"+slug } };
 }
 export default async function Page({params}:Props) {
   const {slug} = await params;
@@ -20,14 +20,14 @@ export default async function Page({params}:Props) {
   if (!c) notFound();
   const data = await community().catch(() => null);
   const responses = data && records(data).filter(r => r.key === slug);
-  const title = slug === first ? "How many of 51 readings match?" : c.question;
+  const title = c.question;
   return <div className="narrow first-audit">
-    <div className="meta"><span className="pill">{slug === scheduled(week) ? "Weekly puzzle · " + (week+1) : "Independent check"}</span>{c.journal} · {c.year}</div>
+    <div className="meta"><span className="pill">{slug === scheduled(week) ? "Weekly review · " + (week+1) : "Independent check"}</span>{c.journal} · {c.year}</div>
     <h1>{title}</h1>
     <p>{c.title}</p>
     <Independent key={slug} check={c} workbook={slug === first ? workbook7 : undefined}>
-      <h2>Compare your reasoning</h2>
-      <p>{c.steps}</p>
+      <h2>Evidence and discussion</h2>
+      {slug !== first && <p>{c.steps}</p>}
       <p><a target="_blank" rel="noreferrer" href={c.credit}>Read the Bunsen analysis ↗</a></p>
       {!responses ? <p>Responses are unavailable.</p> : responses.length === 0 ? <p>No published responses yet. A different explanation is welcome.</p> :
         responses.map(r => <p key={r.entry.number}><a href={r.url}>{r.label} by @{r.entry.handle}</a> · {r.entry.comment?.body}</p>)}
@@ -38,7 +38,7 @@ export default async function Page({params}:Props) {
       <a href={"/checks/" + slug}>Full discussion →</a>
     </div>
     <h2>Another check next Monday</h2>
-    <p>Each Monday at 00:00 UTC, <a href="/weekly">the weekly puzzle</a> changes. Share this page to keep the same question.</p>
+    <p>Each Monday at 00:00 UTC, <a href="/weekly">the featured paper</a> changes. Share this page to keep the same question.</p>
     {Array.from({length:Math.min(week,8)},(_,i) => scheduled(week-i-1)).map(s => <p key={s}><a href={"/weekly/"+s}>{leads.find(l=>l.slug===s)?.question}</a></p>)}
   </div>;
 }

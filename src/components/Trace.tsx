@@ -95,7 +95,7 @@ export function Trace() {
           both traces?
         </p>
       )}
-      {done && <small>Practice complete · <a style={{color:"inherit"}} href="/start">Check the energy columns and contribute →</a> · <a style={{color:"inherit"}} href="/row">Check one row anonymously →</a></small>}
+      {done && <small>Practice complete · <a style={{color:"inherit"}} href="/start">Check the energy columns and contribute →</a></small>}
     </section>
   );
 }

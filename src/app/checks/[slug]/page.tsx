@@ -1,5 +1,5 @@
 import { NumericCheck } from "@/components/NumericCheck";
-import { first } from "@/lib/weekly";
+import { first, workbook7 } from "@/lib/weekly";
 import { PrivateNotes } from "@/components/studio/CommunityCheck";
 import { studioLink } from "@/lib/assignment";
 import { Guided } from "@/components/Guided";
@@ -98,6 +98,7 @@ export default async function Page(props: Props) {
           >
             Bunsen audit ↗
           </a>
+          {c.slug===first && <a className="run" href={workbook7}>Download Figure 7A workbook</a>}
           <a className="run" href="#evidence">
             Add evidence ↓
           </a>
@@ -135,7 +136,7 @@ export default async function Page(props: Props) {
         <Guided
           doi={c.doi}
           location={c.location}
-          source={c.slug === feature ? workbook : c.source}
+          source={c.slug === feature ? workbook : c.slug === first ? workbook7 : c.source}
           kind={
             c.group === "Figures"
               ? "figure"

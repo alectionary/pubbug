@@ -1,4 +1,3 @@
-import { rowTask } from "./rows.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:http";
 import {
@@ -14,7 +13,6 @@ const derive = promisify(scrypt);
 const db = new DatabaseSync(process.env.PUBBUG_DB || "community.sqlite");
 db.exec(`PRAGMA journal_mode=WAL;
 PRAGMA busy_timeout=5000;
-CREATE TABLE IF NOT EXISTS row_checks(mode TEXT,idx INTEGER,day TEXT,PRIMARY KEY(mode,idx));
 CREATE TABLE IF NOT EXISTS assessments(entry INTEGER PRIMARY KEY,state TEXT,lease TEXT,expires INTEGER,report TEXT,posted INTEGER,automatic INTEGER);
 CREATE TABLE IF NOT EXISTS reproductions(entry INTEGER, reviewer TEXT, PRIMARY KEY(entry,reviewer));
 CREATE TABLE IF NOT EXISTS participation(day TEXT,source TEXT,stage TEXT,n INTEGER,PRIMARY KEY(day,source,stage));
@@ -163,7 +161,7 @@ function count(source, stage) {
   sql("INSERT INTO participation VALUES(date('now'),?,?,1) ON CONFLICT(day,source,stage) DO UPDATE SET n=n+1").run(source,stage);
 }
 async function run({
-  index, mode, answer, stage, source, orcid, reproduced, aiReview, numeric,
+  stage, source, orcid, reproduced, aiReview, numeric,
   op,
   token,
   handle,
@@ -181,7 +179,6 @@ async function run({
   doi,
   title,
 }) {
-  if(op==="nextRow" || op==="answerRow") return rowTask(sql,limit,fail,count,{op,mode,index,answer,source,ip});
   if(op==="moderation") return activity();
   if (op === "count") {
     if (!["visit","club","start","finish","draft","signup","share","weekly","review"].includes(stage)) fail("Unknown step");

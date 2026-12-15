@@ -3,25 +3,56 @@ import { useState } from "react";
 import specs from "../../data/replays.json";
 import { Account } from "./Account";
 
-export function NumericCheck({id}:{id:keyof typeof specs}) {
-  const [values,set]=useState(["",""]);
+type Figure = keyof typeof specs;
+
+async function reproduce(file: File, id: Figure) {
+  if (file.size > 5000000) throw Error();
+  const bytes = await file.arrayBuffer();
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  if (Array.from(hash, b => b.toString(16).padStart(2, "0")).join("") !== specs[id].sha256) throw Error();
+  const { parseXlsx } = await import("@/lib/forensics/spreadsheet");
+  const sheets = await parseXlsx(new Uint8Array(bytes));
+  const spectra = id === "figure7a";
+  const sheet = sheets.find(s => s.name === (spectra ? "Figure 7A" : "Figure 1G"));
+  const n = spectra ? 51 : 501;
+  const rows = sheet?.rows.slice(1,n+1);
+  if (!rows || rows.length !== n) throw Error();
+  const [a,b] = specs[id].answers;
+  if (spectra) {
+    if (rows.some(r => ![r[21],r[22],r[23]].every(Number.isFinite))) throw Error();
+    return rows.filter(r => r[22] === r[23]).length === a &&
+      rows.filter(r => r[21] === r[22]).length === b;
+  }
+  return rows.every(r => [r[2],r[3],r[4],r[5]].every(Number.isFinite) &&
+    Math.abs(Number(r[2])-Number(r[4])-a) <= 0.000001 &&
+    Math.abs(Number(r[3])-Number(r[5])-b) <= 0.000001);
+}
+
+export function NumericCheck({id}:{id:Figure}) {
+  const [state,set]=useState<"idle"|"checking"|"verified"|"error">("idle");
   const [checked,confirm]=useState(false);
-  const {doi,location,evidenceUrl,excerpt,body,fields,answers}=specs[id];
-  const match=values.every((v,i)=>v.trim() && Number(v)===answers[i]);
+  const {doi,location,evidenceUrl,excerpt,body}=specs[id];
+  const figure = id==="figure7a" ? "Figure 7A" : "Figure 1G";
   return <details className="card" id="numerical">
-    <summary>Submit just the numbers · AI review</summary>
-    <p>Check {id==="figure7a"?"Figure 7A, rows 2–52":"Figure 1G, rows 2–502"} in the <a href={evidenceUrl}>original workbook</a>. Enter both results to preview the exact text that could go public.</p>
-    {fields.map((field,i)=><label key={field}>{field}
-      <input type="number" step="any" value={values[i]} onChange={event=>{
-        set(values.map((v,j)=>i===j?event.target.value:v));
+    <summary>Reproduce the calculation from the {figure} workbook</summary>
+    <p><a href={evidenceUrl}>Download the original workbook</a> and select the unedited file below. Your browser checks the file hash and {id==="figure7a"?"compares W with X and V with W across all 51 wavelengths":"calculates C − E and D − F for all 501 rows"}. The file stays on this device.</p>
+    <label>Source workbook (.xlsx)
+      <input type="file" accept=".xlsx" disabled={state==="checking"} onChange={async event=>{
+        const file=event.target.files?.[0];
         confirm(false);
+        if(!file) return set("idle");
+        set("checking");
+        try { set(await reproduce(file,id) ? "verified":"error"); }
+        catch { set("error"); }
       }}/>
-    </label>)}
-    {values.every(Boolean) && (match ? <>
-      <h3>Public preview</h3>
+    </label>
+    {state==="checking" && <p role="status">Reading {figure}…</p>}
+    {state==="error" && <p role="alert">Couldn’t verify this workbook. Check the file version. If the published data changed, describe the difference in your evidence.</p>}
+    {state==="verified" && <>
+      <h3>Calculation reproduced locally</h3>
       <p>{excerpt}</p><p>{body}</p>
-      <label className="attest"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>I checked these numbers myself and agree with this wording.</label>
+      <label className="attest"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>I reviewed the source and want to submit this numerical statement under my name.</label>
       {checked && <Account numeric body={{comment:{doi,location,evidenceUrl,excerpt,body,kind:"data",outcome:"Verify",agent:""}}}/>}
-    </> : <p role="status">Your values differ from the workbook check. Check the column order and units, or explain your result below for human review.</p>)}
+    </>}
   </details>;
 }

@@ -9,14 +9,20 @@ async function main(){
   try {
     const page=await browser.newPage({viewport:{width:390,height:840}});
     page.setDefaultTimeout(12000);
-    await page.goto(base+"/checks/williams-2019-cephalopod-pigment-ph-duplication",{waitUntil:"networkidle"});
+    await page.goto(base+"/row",{waitUntil:"networkidle"});
+    assert.ok(page.url().endsWith("/checks/williams-2019-cephalopod-pigment-ph-duplication"));
+    await page.getByRole("heading",{name:/Does the paper explain/}).waitFor();
+    assert.equal((await page.request.get(base+"/api/row")).status(),404);
     const form=page.locator("#numerical");
     await form.locator("summary").click();
-    await form.getByLabel(spec.fields[0]).fill("51");
-    await form.getByLabel(spec.fields[1]).fill("14");
-    await form.getByText(/Your values differ/).waitFor();
-    assert.equal(await form.locator("button").count(),0);
-    await form.getByLabel(spec.fields[1]).fill("15");
+    const file=form.locator('input[type="file"]');
+    await file.setInputFiles({name:"changed.xlsx",mimeType:"application/octet-stream",buffer:Buffer.from("changed")});
+    await form.getByRole("alert").waitFor();
+    assert.equal(await form.getByRole("checkbox").count(),0);
+    const workbook=await page.request.get(spec.evidenceUrl);
+    assert.ok(workbook.ok());
+    await file.setInputFiles({name:"original.xlsx",mimeType:"application/octet-stream",buffer:await workbook.body()});
+    await form.getByText("Calculation reproduced locally").waitFor();
     await form.getByRole("checkbox").check();
     await form.getByLabel("PubBug name").fill("worksheet-reader");
     await form.getByLabel("Password",{exact:true}).fill("only-for-isolated-test");

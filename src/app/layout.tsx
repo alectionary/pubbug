@@ -85,7 +85,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="footer-col">
               <strong>Community</strong>
-              <a href="/weekly">Weekly puzzle</a>
+              <a href="/weekly">Weekly review</a>
               <a href="/join">Founding contributors</a>
               <a href="/participation">Participation &amp; metrics</a>
               <a href="/challenge">100-check challenge</a>

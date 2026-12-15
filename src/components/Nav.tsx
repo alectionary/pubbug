@@ -80,7 +80,7 @@ export function Nav() {
           </div>
           <div className="nav-section">
             <strong>Participate</strong>
-            {navLink("/weekly", "Weekly puzzle", "")}
+            {navLink("/weekly", "Weekly review", "")}
             {navLink("/join", "Founding contributors", "")}
             {navLink("/#findings", "Findings", "mobile-only")}
             {navLink("/checks", "Open checks", "mobile-only")}

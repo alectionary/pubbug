@@ -10,7 +10,7 @@ export default async function Page() {
     <span className="pill">Founding contributors</span>
     <h1>Give one paper a second look.</h1>
     <p className="page-lead">The first 25 people with a human-reviewed contribution get founding credit on their profiles. A careful explanation that resolves a concern is just as welcome as a new finding.</p>
-    <div className="actions"><a className="cta" href="/weekly">Try this week’s puzzle →</a><a href="/start">Guide me through my first check →</a></div>
+    <div className="actions"><a className="cta" href="/weekly">Review this week’s paper →</a><a href="/start">Guide me through my first check →</a></div>
     <article className="card">
       <h2>What counts?</h2>
       <p>Give the source and exact location. Show how you checked it and explain what remains uncertain. Two independent approvals publish your contribution with a citable link, a share image and a downloadable record. A pseudonym is fine.</p>

@@ -56,7 +56,6 @@ export function FirstAudit(props: { doi: string; location: string; source: strin
           <p><b>{counts(energy)} of {rows.length} energy gaps</b> match row 2 ({energy(rows[0]).toFixed(2)} eV). The intensity gap is also constant across {counts(intensity)} rows ({Math.round(intensity(rows[0])).toLocaleString("en-US")} counts).</p>
           <p>We compared C − E and D − F separately, within 0.000001 of the first difference. This tells us how the values line up. It cannot explain why.</p>
           <p>Check another row in the workbook. Does the <a target="_blank" rel="noreferrer" href={"https://doi.org/" + props.doi}>paper ↗</a> describe calibration or shifting curves for display? Look for corrections too.</p>
-        <a href="/row">Prefer a smaller task? Check one row of another paper anonymously →</a>
         </article>
         <Guided {...props} kind="data" sample={excerpt} />
       </>}
