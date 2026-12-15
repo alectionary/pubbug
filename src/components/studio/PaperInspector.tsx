@@ -22,7 +22,8 @@ import {
   exportDossierMarkdown,
   extractSections,
   findQuoteSpan,
-  getReviewDrafts,
+  findings,
+  type Decision,
   type ForensicHit,
   type Session,
 } from "@/lib/studio";
@@ -38,13 +39,6 @@ const EQUALITY_ONLY = new Set([
   "ciBound",
 ]);
 
-type LedgerEntry = {
-  key: string;
-  draft: Draft;
-  sources: string[];
-  providers: string[];
-};
-
 export function PaperInspector({
   session,
   forensics,
@@ -54,6 +48,7 @@ export function PaperInspector({
   onClearHighlight,
   onJumpToQuote,
   onAskAbout,
+  onDecide,
   onPinDraft,
   onUpdateNotes,
 }: {
@@ -65,6 +60,7 @@ export function PaperInspector({
   onClearHighlight: () => void;
   onJumpToQuote: (quote: string) => void;
   onAskAbout: (promptText: string, excerpt?: string) => void;
+  onDecide: (key: string, decision: Decision) => void;
   onPinDraft: (draft: Draft) => void;
   onUpdateNotes: (notes: string) => void;
 }) {
@@ -89,34 +85,9 @@ export function PaperInspector({
 
   const sections = useMemo(() => extractSections(session.text), [session.text]);
 
-  const ledger = useMemo<LedgerEntry[]>(() => {
-    const map = new Map<string, LedgerEntry>();
-    const add = (draft: Draft, source: string, providerTag: string) => {
-      const key = JSON.stringify(draft.proof);
-      const existing = map.get(key);
-      if (existing) {
-        if (!existing.sources.includes(source)) existing.sources.push(source);
-        if (!existing.providers.includes(providerTag))
-          existing.providers.push(providerTag);
-      } else {
-        map.set(key, {
-          key,
-          draft,
-          sources: [source],
-          providers: [providerTag],
-        });
-      }
-    };
-    for (const d of session.pinnedDrafts || []) {
-      add(d, d.agent || "manual", d.agent || "manual");
-    }
-    for (const r of session.reviews) {
-      for (const d of getReviewDrafts(r)) {
-        add(d, `${r.provider} · ${r.mode}`, r.provider);
-      }
-    }
-    return [...map.values()];
-  }, [session.pinnedDrafts, session.reviews]);
+  const ledger = useMemo(() => findings(session), [session]);
+  const retained = ledger.filter(e => e.decision === "retain").length;
+  const pending = ledger.filter(e => e.decision === "pending").length;
 
   const highlightSpan = useMemo(() => {
     if (!highlightQuote) return null;
@@ -422,6 +393,17 @@ export function PaperInspector({
                           <button
                             type="button"
                             className="chip-btn"
+                            onClick={() => {
+                              onPinDraft(hit.draft!);
+                              onTabChange("findings");
+                            }}
+                          >
+                            <Pin size={12} />
+                            Pin to Findings
+                          </button>
+                          <button
+                            type="button"
+                            className="chip-btn"
                             onClick={() =>
                               setForensicSubmitId(
                                 forensicSubmitId === hit.id ? null : hit.id,
@@ -628,11 +610,13 @@ export function PaperInspector({
           <div className="inspector-pane">
             <div className="inspector-lead-bar">
               <small>
-                Verified discrepancies across all threads &amp; pinned proofs ·
-                every item passed deterministic recalculation
+                {pending} to review · {retained} retained · {ledger.length - retained - pending} explained
+                <br />
+                Check the quote and assumptions. The full dossier includes notes and agent reports.
               </small>
               <div className="forensic-actions">
-                <Copy label="Copy Markdown dossier" value={dossierMarkdown} />
+                {retained > 0 && <Copy label="Copy retained evidence" value={exportDossierMarkdown(session, true)} />}
+                <Copy label="Copy full dossier" value={dossierMarkdown} />
                 <button
                   type="button"
                   className="chip-btn"
@@ -658,7 +642,7 @@ export function PaperInspector({
             {ledger.length === 0 ? (
               <div className="inspector-empty">
                 <ClipboardCheck size={20} />
-                <strong>No verified findings yet</strong>
+                <strong>No calculations to review yet</strong>
                 <p>
                   Run an agent audit, verify a deterministic forensic lead, or
                   pin a proof from the Calculator tab to build your dossier.
@@ -671,9 +655,6 @@ export function PaperInspector({
                   try {
                     run = calculate(entry.draft.proof);
                   } catch {}
-                  const multiModel =
-                    entry.providers.includes("codex") &&
-                    entry.providers.includes("claude");
                   return (
                     <article
                       key={entry.key}
@@ -683,9 +664,9 @@ export function PaperInspector({
                         <span className="pill pill-retracted">
                           {entry.draft.location}
                         </span>
-                        {multiModel && (
+                        {entry.paired && (
                           <span className="pill pill-verified">
-                            Codex + Claude consensus
+                            Matched in both blind reviews
                           </span>
                         )}
                       </div>
@@ -702,11 +683,26 @@ export function PaperInspector({
                       <blockquote className="forensic-quote">
                         {entry.draft.excerpt}
                       </blockquote>
+                      <p className="proof-assumption">{entry.draft.assumption}</p>
                       <small>Sources: {entry.sources.join(" · ")}</small>
+                      <div className="forensic-actions" role="group" aria-label="Review decision">
+                        {(["pending", "retain", "explained"] as const).map((value, i) => (
+                          <button key={value} type="button" aria-pressed={entry.decision === value}
+                            className={entry.decision === value ? "chip-btn active" : "chip-btn"}
+                            onClick={() => {
+                              onDecide(entry.key, value);
+                              setSubmitDraftKey(null);
+                            }}>
+                            {["To review", "Retain", "Explained"][i]}
+                          </button>
+                        ))}
+                      </div>
+                      {!entry.located && <p className="proof-assumption">Quote missing from loaded text. Check the original and pin a corrected excerpt in the calculator.</p>}
                       <div className="forensic-actions">
                         <button
                           type="button"
                           className="chip-btn"
+                          disabled={!entry.located}
                           onClick={() => onJumpToQuote(entry.draft.excerpt)}
                         >
                           <Crosshair size={12} />
@@ -723,6 +719,7 @@ export function PaperInspector({
                         <button
                           type="button"
                           className="chip-btn active"
+                          disabled={entry.decision === "explained"}
                           onClick={() =>
                             setSubmitDraftKey(
                               submitDraftKey === entry.key ? null : entry.key,
@@ -732,7 +729,7 @@ export function PaperInspector({
                           <Send size={12} />
                           {submitDraftKey === entry.key
                             ? "Close editor"
-                            : "Submit to PubBug"}
+                            : "Review for submission"}
                         </button>
                       </div>
                       {submitDraftKey === entry.key && (

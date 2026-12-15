@@ -12,3 +12,4 @@
 | Date | Symptom | Root cause | Class | Caught by | Fixed (+siblings) | Class guard | Rung | Time to red | Proved |
 |---|---|---|---|---|---|---|---|---|---|
 | 2026-12-13 | All three share images returned HTTP 500 | Satori needs explicit layout for multiple JSX children | OG layout | live HTTP probe | Header and publication line both use single strings in flex containers | scripts/card-layout.mjs in registry replay plus PNG check on release | 3 rule | 1.7 s for live probe | Original route line 24 failed and two invalid JSX layouts exercise the rule |
+| 2026-12-15 | Partial quotes passed and unrelated calculations merged | Prefix matching and proof-only keys | Evidence identity | Studio replay | Full quote spans and common finding key for parser, pins, ledger and export | scripts/studio-evidence.mjs through registry replay | 2 API | 1.07 s | Original code accepted changed 25th token at line 6, covered different locations, challenge and imported reviews |

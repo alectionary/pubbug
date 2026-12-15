@@ -60,7 +60,11 @@ const assert = require("node:assert/strict");
     await page.getByRole("tab", { name: /Claude blind/ }).waitFor();
     await page.getByText("Arithmetic reproduced").first().waitFor();
     await page.getByRole("tab", { name: /Findings/ }).click();
-    await page.getByText("Codex + Claude consensus").waitFor();
+    await page.getByText("Matched in both blind reviews").waitFor();
+    await click("Explained");
+    assert.ok(await page.locator(".studio-inspector").getByRole("button", { name: "Review for submission" }).isDisabled());
+    await click("Retain");
+    await page.getByText("Copy retained evidence").waitFor();
     await page.getByRole("button", { name: "New audit" }).click();
     await page.getByRole("button", { name: /Instant demo manuscript/ }).click();
     await page.getByText(/StatCheck/).first().waitFor();
@@ -78,8 +82,12 @@ const assert = require("node:assert/strict");
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    await page.getByRole("tab", { name: /Paper & Forensics/ }).click();
+    await page.getByRole("tab", { name: /Findings/ }).click();
+    await page.getByText("Copy retained evidence").waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     console.log(
-      "PDF, pairing, parallel dual-blind, forensics, paper highlight, consensus, demo manuscript, reload and mobile layout passed",
+      "PDF, pairing, parallel dual-blind, forensics, paper highlight, blind matches, retained evidence, demo manuscript, reload and mobile layout passed",
     );
   } finally {
     await browser.close();

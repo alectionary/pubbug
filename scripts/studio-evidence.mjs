@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { require } from "./load-engine.mjs";
+const { findQuoteSpan, parseReview, findings, exportDossierMarkdown, restoreSession } = require("../src/lib/studio.ts");
+const prefix = "word ".repeat(24);
+for (const suffix of ["75%", "37%"]) {
+  assert.equal(findQuoteSpan(prefix + "38%", prefix + suffix), null, "Reject a changed quote ending");
+}
+assert.deepEqual(findQuoteSpan("İ 3 of\n8", "3 of 8"), { start: 2, end: 8 });
+const draft = { location: "Table 1", excerpt: "3 of 8 (75.0%)", assumption: "Unweighted counts", proof: { method: "percent", inputs: [3,8], reported: "75.0", operator: "=" } };
+const paper = { title: "Test", text: draft.excerpt, doi: "", existing: [], coverage: "Excerpt" };
+const response = { summary: "Check", evidence: "Replayed", limitations: "Unknown", drafts: [draft, {...draft, location:"Table 2"}, draft] };
+const review = parseReview(JSON.stringify(response), "codex", "Blind review", "", paper);
+assert.equal(review.drafts.length, 2);
+const session = {...paper, id:"prior", reviews:[review, {...review, provider:"claude", mode:"Challenge"}]};
+assert.equal(findings(session).length, 2);
+assert.equal(findings(session)[0].paired, false);
+session.reviews[1].mode = "Blind review";
+assert.equal(findings(session)[0].paired, true);
+const restored = restoreSession(session);
+assert.notEqual(restored.id, session.id);
+assert.equal(findings(restored)[0].paired, false);
+assert.match(exportDossierMarkdown(restored), /Imported/);
+assert.match(exportDossierMarkdown(session), /Table 2/);
+assert.throws(() => restoreSession({...session, pinnedDrafts:[{...draft, proof:{...draft.proof,reported:"37.5"}}]}));
+session.notes = "Private notebook";
+session.reviews[0].summary = "Private transcript";
+session.decisions = {[findings(session)[0].key]:"retain",[findings(session)[1].key]:"explained"};
+const brief = exportDossierMarkdown(session, true);
+assert.match(brief, /Table 1/);
+assert.doesNotMatch(brief, /Table 2|Private|Agent Audit Log|Forensic Screen/);
+assert.match(exportDossierMarkdown(session), /Private notebook/);
+assert.equal(findings({...session,text:"Other paper"})[0].paired,false);
+assert.equal(findQuoteSpan("13 of 8", "3 of 8"), null);
+assert.equal(findQuoteSpan("p = 0.045", "p = 0.04"), null);
+const {checkNumbers, scanNumbers} = require("../src/lib/forensics/numbers.ts");
+const sample = "3 of 8 (37.5%) and 3 of 8 (75.0%)";
+assert.deepEqual(checkNumbers(sample).map(c => c.mismatch), [false,true]);
+assert.equal(scanNumbers(sample).length, 1);

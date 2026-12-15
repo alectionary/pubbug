@@ -22,6 +22,7 @@ import {
   MODEL_OPTIONS,
   PLAYBOOKS,
   findQuoteSpan,
+  findingKey,
   getReviewDrafts,
   prompt as buildPrompt,
   type AuditThread,
@@ -303,8 +304,7 @@ export function ThreadView({
               {bothConnected
                 ? "parallel Codex + Claude dual-blind audit"
                 : "full forensic audit"}
-              . Every proposed discrepancy is automatically verified by PubBug’s
-              deterministic math engine and matched against the source text.
+              . PubBug recalculates proposed findings. Check the quote and assumptions in Findings before submitting.
             </p>
             <div className="starter-grid">
               {PLAYBOOKS.slice(0, 4).map((pb) => (
@@ -361,13 +361,13 @@ export function ThreadView({
                 <div className="turn-agent-head">
                   <div className="turn-agent-id">
                     <span className={`provider-badge ${r.provider}`}>
-                      {PROVIDER_NAMES[r.provider]}
+                      {r.imported ? "Imported result" : PROVIDER_NAMES[r.provider]}
                     </span>
                     {r.model && <code className="model-tag">{r.model}</code>}
                     <span className="pill pill-muted">{r.mode}</span>
                     {drafts.length > 0 ? (
                       <span className="pill pill-retracted">
-                        {drafts.length} verified bug
+                        {drafts.length} calculation
                         {drafts.length > 1 ? "s" : ""}
                       </span>
                     ) : r.verdict === "clean" ? (
@@ -394,6 +394,7 @@ export function ThreadView({
                       return (
                         <ProofCard
                           key={dKey}
+                          explained={session.decisions?.[findingKey(d)] === "explained"}
                           report={d}
                           text={session.text}
                           active={openDraftKey === dKey}
@@ -729,6 +730,7 @@ export function ThreadView({
 }
 
 function ProofCard({
+  explained,
   report,
   text,
   active,
@@ -738,6 +740,7 @@ function ProofCard({
   canChallenge,
   onChallenge,
 }: {
+  explained: boolean;
   report: Draft;
   text: string;
   active: boolean;
@@ -783,7 +786,7 @@ function ProofCard({
       <p className="proof-assumption">{report.assumption}</p>
 
       <div className="forensic-actions">
-        <button type="button" className="chip-btn" onClick={onJump}>
+        <button type="button" className="chip-btn" disabled={!span} onClick={onJump}>
           <Crosshair size={12} />
           Locate in paper
         </button>
@@ -796,12 +799,12 @@ function ProofCard({
           <Swords size={12} />
           {challengeLabel}
         </button>
-        <button type="button" className="run" onClick={toggle}>
-          {active ? "Close editor" : "Review for submission"}
+        <button type="button" className="run" disabled={explained} onClick={toggle}>
+          {explained ? "Explained in Findings" : active ? "Close editor" : "Review for submission"}
         </button>
       </div>
 
-      {active && (
+      {active && !explained && (
         <div className="inspector-inline-submit">
           <Submit initial={report} />
         </div>

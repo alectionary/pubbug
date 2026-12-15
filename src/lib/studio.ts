@@ -187,6 +187,7 @@ export type Session = Paper & {
   threads?: AuditThread[];
   pinnedDrafts?: Draft[];
   notes?: string;
+  decisions?: Record<string, Decision>;
 };
 
 export type ForensicHit = {
@@ -440,7 +441,7 @@ export function parseReview(
       });
       continue;
     }
-    const key = JSON.stringify(parsedCand.data.proof);
+    const key = findingKey(parsedCand.data);
     if (seenKeys.has(key)) continue;
     seenKeys.add(key);
     try {
@@ -486,7 +487,7 @@ export function parseReview(
     verdict:
       verifiedDrafts.length > 0
         ? "discrepancy"
-        : parsed.verdict || (rejectedDrafts.length > 0 ? "clean" : "needs_review"),
+        : !rawCandidates.length && parsed.verdict === "clean" ? "clean" : "needs_review",
     draft: verifiedDrafts[0],
     drafts: verifiedDrafts.length > 0 ? verifiedDrafts : undefined,
     rejectedDrafts: rejectedDrafts.length > 0 ? rejectedDrafts : undefined,
@@ -697,18 +698,12 @@ export function findQuoteSpan(
 ): { start: number; end: number } | null {
   const clean = quote.trim();
   if (!clean || !text) return null;
-  const direct = text.toLowerCase().indexOf(clean.toLowerCase());
-  if (direct !== -1) return { start: direct, end: direct + clean.length };
-
-  const tokens = clean
-    .replace(/\s+/g, " ")
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 24);
-  if (tokens.length === 0) return null;
+  const tokens = clean.split(/\s+/);
   const escaped = tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   try {
-    const re = new RegExp(escaped.join("\\s+"), "i");
+    const left = /^\d/.test(clean) ? "(?<![\\d.])" : "";
+    const right = /\d$/.test(clean) ? "(?!\\d|\\.\\d)" : "";
+    const re = new RegExp(left + escaped.join("\\s+") + right);
     const match = re.exec(text);
     if (match && match.index !== undefined) {
       return { start: match.index, end: match.index + match[0].length };
@@ -717,31 +712,96 @@ export function findQuoteSpan(
   return null;
 }
 
-export function exportDossierMarkdown(session: Session): string {
-  const forensics = runAllForensics(session);
-  const allDrafts: { source: string; draft: Draft }[] = [];
-  const seen = new Set<string>();
+export type Decision = "pending" | "retain" | "explained";
 
-  for (const d of session.pinnedDrafts || []) {
-    const k = JSON.stringify(d.proof);
-    if (!seen.has(k)) {
-      seen.add(k);
-      allDrafts.push({ source: d.agent || "manual", draft: d });
-    }
-  }
-  for (const r of session.reviews) {
-    for (const d of getReviewDrafts(r)) {
-      const k = JSON.stringify(d.proof);
-      if (!seen.has(k)) {
-        seen.add(k);
-        allDrafts.push({
-          source: `${r.provider}${r.model ? "/" + r.model : ""} (${r.mode})`,
-          draft: d,
-        });
-      }
-    }
-  }
+export function findingKey(d: Pick<Draft, "location" | "excerpt" | "proof" | "assumption">) {
+  const { method, inputs, reported, operator } = d.proof;
+  return JSON.stringify([d.location, d.excerpt, d.assumption, method, inputs, reported, operator]);
+}
 
+export function findings(session: Session) {
+  const entries = new Map<string, {
+    key: string;
+    draft: Draft;
+    sources: Set<string>;
+    blind: Set<Provider>;
+  }>();
+  function add(draft: Draft, review?: Review) {
+    const key = findingKey(draft);
+    const entry = entries.get(key) || { key, draft, sources: new Set<string>(), blind: new Set<Provider>() };
+    entry.sources.add(review
+      ? [review.imported ? "Imported" : review.provider, review.model, review.mode].filter(Boolean).join(" · ")
+      : draft.agent === "imported" ? "Imported pin" : draft.agent.startsWith("pubbug-") ? "Local scan" : "Calculator");
+    if (review?.mode === "Blind review" && !review.imported) entry.blind.add(review.provider);
+    entries.set(key, entry);
+  }
+  for (const draft of session.pinnedDrafts || []) add(draft);
+  for (const review of session.reviews) {
+    for (const draft of getReviewDrafts(review)) add(draft, review);
+  }
+  return [...entries.values()].map(({key, draft, sources, blind}) => {
+    const located = !!findQuoteSpan(session.text, draft.excerpt);
+    return {
+      key, draft, sources: [...sources], located,
+      paired: located && blind.has("codex") && blind.has("claude"),
+      decision: session.decisions?.[key] || "pending",
+    };
+  });
+}
+
+const savedDraft = candidateSchema.extend({
+  location: z.string(), excerpt: z.string(), assumption: z.string(),
+  meta: z.object({
+    paperTitle: z.string().optional(), journal: z.string().optional(), year: z.number().optional(),
+    source: z.string().url().regex(/^https?:\/\//i).optional(), pmid: z.string().optional(), pmcid: z.string().optional(),
+  }).optional(),
+});
+
+const providerSchema = z.enum(["codex", "claude"]);
+const savedSession = z.object({
+  title: z.string().min(1), doi: z.string(), text: z.string().min(1).max(150000),
+  coverage: z.string(), existing: z.array(z.string()).default([]),
+  authors: z.array(z.string()).optional(), journal: z.string().optional(), year: z.number().optional(),
+  pmid: z.string().optional(), pmcid: z.string().optional(), isRetracted: z.boolean().optional(),
+  openAccessUrl: z.string().url().regex(/^https?:\/\//i).optional(),
+  updates: z.array(z.object({type:z.string(), label:z.string(), doi:z.string(), date:z.string().optional()})).optional(),
+  retractedReferences: z.array(z.object({openAlexId:z.string(), title:z.string(), doi:z.string().optional(), year:z.number().optional()})).optional(),
+  notes: z.string().optional(),
+  threads: z.array(z.object({
+    id: z.string(), title: z.string(), createdAt: z.number(), provider: providerSchema, model: z.string().optional(),
+  })).optional(),
+  pinnedDrafts: z.array(savedDraft).default([]),
+  reviews: z.array(z.object({
+    id: z.string().optional(), threadId: z.string().optional(), provider: providerSchema,
+    model: z.string().optional(), time: z.number().int().min(0).max(8640000000000000),
+    durationMs: z.number().optional(), mode: z.enum(["Audit","Blind review","Challenge","Follow-up"]),
+    playbook: z.custom<PlaybookId>(value => PLAYBOOKS.some(p => p.id === value)).optional(),
+    question: z.string(), selection: z.string().optional(), summary: z.string(), evidence: z.string(),
+    limitations: z.string(), draft: savedDraft.optional(), drafts: z.array(savedDraft).optional(),
+    rejectedDrafts: z.array(z.object({location:z.string(), excerpt:z.string(), method:z.string(), reason:z.string()})).optional(),
+  })),
+});
+
+export function restoreSession(value: unknown): Session {
+  const parsed = savedSession.safeParse(value);
+  if (!parsed.success) throw Error("Invalid Studio session. Choose a session JSON exported by PubBug.");
+  const data = parsed.data;
+  function replay(d: z.infer<typeof savedDraft>): Draft {
+    const run = calculate(d.proof);
+    if (!run.mismatch || run.inconclusive) throw Error("Cannot reproduce the imported calculation at " + d.location);
+    return {...d, doi:data.doi, agent:"imported"};
+  }
+  return {
+    ...data, id: Date.now() + "-" + crypto.randomUUID(),
+    pinnedDrafts: data.pinnedDrafts.map(replay),
+    reviews: data.reviews.map(r => ({
+      ...r, imported:true, draft:r.draft && replay(r.draft), drafts:r.drafts?.map(replay),
+    })),
+  };
+}
+
+export function exportDossierMarkdown(session: Session, retainedOnly = false) {
+  const allDrafts = findings(session).filter(entry => !retainedOnly || entry.decision === "retain");
   const lines: string[] = [
     `# PubBug Audit Dossier: ${session.title}`,
     "",
@@ -753,8 +813,9 @@ export function exportDossierMarkdown(session: Session): string {
   ];
 
   if (allDrafts.length > 0) {
-    lines.push(`## Verified Arithmetic Discrepancies (${allDrafts.length})`, "");
-    allDrafts.forEach(({ source, draft }, idx) => {
+    lines.push(`## Recalculated mismatches (${allDrafts.length})`, "");
+    lines.push("Check the source, denominator and assumptions before drawing conclusions.", "");
+    allDrafts.forEach(({ sources, draft, decision, located }, idx) => {
       let calcSummary = "";
       try {
         const run = calculate(draft.proof);
@@ -762,7 +823,8 @@ export function exportDossierMarkdown(session: Session): string {
       } catch {}
       lines.push(
         `### ${idx + 1}. ${draft.location}`,
-        `- **Found by**: ${source}`,
+        `- **Sources**: ${sources.join(", ")}`,
+        `- **Reviewer decision**: ${decision} · ${located ? "Quote located" : "Quote missing from loaded text"}`,
         `- **Calculation**: ${calcSummary}`,
         `- **Excerpt**: > ${draft.excerpt}`,
         `- **Assumptions**: ${draft.assumption}`,
@@ -771,6 +833,8 @@ export function exportDossierMarkdown(session: Session): string {
     });
   }
 
+  if (retainedOnly) return lines.join("\n");
+  const forensics = runAllForensics(session);
   if (forensics.length > 0) {
     lines.push(`## Deterministic Forensic Screen (${forensics.length} leads)`, "");
     for (const f of forensics) {
@@ -783,7 +847,7 @@ export function exportDossierMarkdown(session: Session): string {
     lines.push(`## Agent Audit Log (${session.reviews.length} runs)`, "");
     for (const r of session.reviews) {
       lines.push(
-        `### ${r.provider}${r.model ? "/" + r.model : ""} · ${r.mode} (${new Date(r.time).toISOString()})`,
+        `### ${r.imported ? "Imported" : r.provider}${r.model ? "/" + r.model : ""} · ${r.mode} (${new Date(r.time).toISOString()})`,
         ...(r.question ? [`**Prompt**: ${r.question}`, ""] : []),
         `**Summary**: ${r.summary}`,
         "",

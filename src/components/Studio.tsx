@@ -20,7 +20,9 @@ import {
   ensureThreads,
   exportDossierMarkdown,
   extract,
+  findingKey,
   getReviewDrafts,
+  restoreSession,
   historyStore,
   parseReview,
   prompt,
@@ -184,6 +186,19 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
     setWindows(/Windows/i.test(navigator.userAgent));
     const q = new URLSearchParams(location.search).get("q") || "";
     if (q && !assignment) edit(q);
+    if (!assignment && location.hash === "#excerpt") {
+      try {
+        const excerpt = sessionStorage.getItem("pubbug-excerpt");
+        if (excerpt) {
+          setPasteText(excerpt);
+          setShowPaste(true);
+          sessionStorage.removeItem("pubbug-excerpt");
+          history.replaceState(null, "", location.pathname);
+        }
+      } catch {
+        warn("Paste the result again. Browser storage is unavailable.");
+      }
+    }
     historyStore()
       .then((stored) => {
         sessionsRef.current = stored;
@@ -393,8 +408,8 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
 
   function loadPasted() {
     const clean = pasteText.trim();
-    if (clean.length < 20) {
-      warn("Paste at least 20 characters of manuscript or table text.");
+    if (!clean) {
+      warn("Paste a result or table first.");
       return;
     }
     const doiMatch = clean.match(/\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/);
@@ -405,6 +420,10 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
       coverage: `Pasted text (${Math.min(clean.length, 150000).toLocaleString()} characters).`,
       existing: [],
     });
+    if (!connected) {
+      setShowInspector(true);
+      setMobilePane("inspector");
+    }
     setPasteTitle("");
     setPasteText("");
     setShowPaste(false);
@@ -412,18 +431,12 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
 
   async function importSessionFile(file: File) {
     try {
-      const parsed = JSON.parse(await file.text()) as Session;
-      if (!parsed || typeof parsed.text !== "string" || !parsed.title) {
-        throw Error("Not a valid PubBug Studio session JSON file.");
-      }
-      const imported: Session = {
-        ...parsed,
-        assignment: undefined,
-        id: parsed.id || Date.now() + "-" + crypto.randomUUID(),
-        reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
-      };
+      const imported = restoreSession(JSON.parse(await file.text()));
       persistSession(imported);
       show(imported);
+      setInspectorTab("findings");
+      setMobilePane("inspector");
+      setShowInspector(true);
     } catch (e) {
       warn((e as Error).message || "Could not import session file.");
     }
@@ -657,8 +670,8 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
   function handlePinDraft(draft: Draft) {
     if (!session) return;
     const existing = session.pinnedDrafts || [];
-    const key = JSON.stringify(draft.proof);
-    if (existing.some((d) => JSON.stringify(d.proof) === key)) return;
+    const key = findingKey(draft);
+    if (existing.some((d) => findingKey(d) === key)) return;
     persistSession({
       ...session,
       pinnedDrafts: [draft, ...existing],
@@ -915,7 +928,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
         </div>
       </div>
 
-      {((!connected && !session && !assignment) || showSetup || pending) && companionSetupCard}
+      {((!connected && !session && !assignment && !showPaste) || showSetup || pending) && companionSetupCard}
 
       {error && (
         <p role="alert" className="notice">
@@ -976,15 +989,14 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
           <h2>Papers ({sessions.length})</h2>
           {sessions.length === 0 && (
             <small>
-              Papers, threads, and verified proofs stay locally in this browser.
+              Imports open as separate copies. Review decisions start fresh.
             </small>
           )}
           <div className="session-list">
             {filteredSessions.map((s) => {
-              const bugCount = s.reviews.reduce(
-                (acc, r) => acc + getReviewDrafts(r).length,
-                0,
-              ) + (s.pinnedDrafts?.length || 0);
+              const bugCount = new Set([
+                ...(s.pinnedDrafts || []), ...s.reviews.flatMap(getReviewDrafts),
+              ].map(findingKey)).size;
               const isRunningHere = activeRuns.some(
                 (r) => r.sessionId === s.id,
               );
@@ -1001,7 +1013,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                   </span>
                   <small className="session-item-meta">
                     {s.assignment && "Community check · "}{s.reviews.length} runs
-                    {bugCount > 0 ? ` · ${bugCount} bugs` : ""} ·{" "}
+                    {bugCount > 0 ? ` · ${bugCount} finding${bugCount === 1 ? "" : "s"}` : ""} ·{" "}
                     {new Date(Number(s.id.split("-")[0])).toLocaleDateString()}
                   </small>
                 </button>
@@ -1125,7 +1137,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                   <div className="actions">
                     <button
                       type="button"
-                      disabled={pasteText.trim().length < 20}
+                      disabled={!pasteText.trim()}
                       onClick={loadPasted}
                     >
                       Open in Studio
@@ -1277,6 +1289,10 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                   }
                 >
                   <PaperInspector
+                    key={session.id}
+                    onDecide={(key, decision) => persistSession({
+                      ...session, decisions: {...session.decisions, [key]: decision},
+                    })}
                     session={session}
                     forensics={forensics}
                     tab={inspectorTab}

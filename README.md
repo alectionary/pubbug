@@ -4,6 +4,14 @@ An open-source workbench for auditing scientific papers. Recalculate published n
 
 [Check a paper](https://pubbug.org/audit) · [Pick an open question](https://pubbug.org/checks) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md) · [Discussions](https://github.com/dnncha/pubbug/discussions)
 
+## Check a result in your browser
+
+Paste `3 of 8 (75.0%)` on [PubBug](https://pubbug.org/) and choose **Check text**. The count gives 37.5%. Change the reported value to 37.5% and run it again. The local checker recognises counts, whole-person percentages, products and confidence bounds. An unrecognised format gives no conclusion.
+
+**Continue in Studio** transfers the excerpt within this tab. Choose **Open in Studio** to save a local session. Pin a lead to Findings, inspect the quote and assumptions, then mark it **Retain** or **Explained**. **Copy retained evidence** includes the selected excerpts, calculations, assumptions and source details. The full dossier also includes private notes and agent reports.
+
+Session JSON imports open as a separate copy. PubBug recalculates the proofs, marks imported reports and resets decisions for a fresh review. A match between two blind runs requires the same located quote, location, assumptions and calculation. Check the original paper even when both runs agree.
+
 ## Audit with Codex or Claude Code
 
 [Download for Windows](https://github.com/dnncha/pubbug/releases/download/windows-v1.0.0/PubBug-Setup.exe) · [Download PubBug Companion for Mac](https://github.com/dnncha/pubbug/releases/download/companion-v1.0.0/PubBug-Companion.dmg) · [Open Agent Studio](https://pubbug.org/studio)

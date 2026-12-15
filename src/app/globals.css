@@ -3783,3 +3783,29 @@ mark.studio-mark-active {
   max-height: 22rem;
   overflow: auto;
 }
+
+.quick-example {
+  margin-top: 10px;
+  padding: 5px 0;
+  color: var(--green);
+  font-size: 14px;
+  background: transparent;
+  border: 0;
+}
+.quick-check {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.quick-check > div {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.quick-check > button {
+  justify-self: start;
+}

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import questions from "../../data/checks.json";
+import { checkNumbers } from "@/lib/forensics/numbers";
 import { Example } from "./Example";
 import { calculators } from "@/lib/tools";
 import { items } from "@/lib/registry";
@@ -75,21 +76,7 @@ export function Replay({
 }
 
 function isDirectIdentifier(raw: string) {
-  const t = raw.trim();
-  if (!t) return false;
-  if (/^10\.\d{4,9}\//i.test(normalizeIdentifier(t))) return true;
-  if (/^(?:pmid[:\s]*|https?:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/)?\d{5,9}\/?$/i.test(t))
-    return true;
-  if (/^(?:arxiv:|https?:\/\/arxiv\.org\/)?\d{4}\.\d{4,5}/i.test(t)) return true;
-  return false;
-}
-
-function looksLikePaperCheck(raw: string) {
-  const t = raw.trim();
-  if (!t) return true;
-  if (isDirectIdentifier(t)) return true;
-  if (t.length >= 24 || /[=%<>()]/.test(t)) return true;
-  return false;
+  return /^(?:10\.\d{4,9}\/\S+|PMID:\d{5,9})$/i.test(normalizeIdentifier(raw));
 }
 
 type GroupKey = "all" | "stats" | "diagnostic" | "counts" | "ci" | "comments";
@@ -106,6 +93,18 @@ function methodGroup(method: string): Exclude<GroupKey, "all" | "comments"> {
 
 export function Explorer() {
   const [query, set] = useState("");
+  const [local, setLocal] = useState(false);
+  const [transferError, setTransferError] = useState(false);
+  const checks = useMemo(() => checkNumbers(query), [query]);
+  const mismatches = checks.filter(c => c.mismatch).length;
+  function continueInStudio() {
+    try {
+      sessionStorage.setItem("pubbug-excerpt", query);
+      location.assign("/studio#excerpt");
+    } catch {
+      setTransferError(true);
+    }
+  }
   const [group, setGroup] = useState<GroupKey>("all");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "open" | "verified" | "challenged" | "corrected"
@@ -306,35 +305,64 @@ export function Explorer() {
         <div className="opening">
         <div>
         <a className="sibling" href="https://bunsen.science/">A sister project of Bunsen ↗</a>
-        <h1>Verify bugs in <span>published science.</span></h1>
-        <p>Automated scans now flag hundreds of suspect papers a week. Replay published math in 30 seconds, screen source spreadsheets locally for PRNG seeds or cloned curves, or run cited checks with Claude Code and Codex.</p>
+        <h1>Check the numbers <span>in a paper.</span></h1>
+        <p>Find a paper by DOI, search the index, or paste a result to recalculate it in your browser.</p>
         <form
           action="/audit"
           className="search"
           onSubmit={(e) => {
-            if (!looksLikePaperCheck(query) && totalMatches > 0) {
-              e.preventDefault();
-              document
-                .querySelector("#findings")
-                ?.scrollIntoView({ behavior: "smooth" });
+            if (directId || !query.trim()) return;
+            e.preventDefault();
+            if (totalMatches > 0 && !checks.length) {
+              document.querySelector("#findings")?.scrollIntoView({ behavior: "smooth" });
+            } else {
+              setLocal(true);
             }
           }}
         >
           <Search size={20} />
           <input
             aria-label="Search papers or paste DOI"
-            name="q"
-            placeholder="DOI, PMID, arXiv ID or keyword"
+            name={directId ? "q" : undefined}
+            placeholder="DOI, keyword or result"
+            maxLength={10000}
             value={query}
-            onChange={(e) => set(e.target.value)}
+            onChange={(e) => {
+              set(e.target.value);
+              setLocal(false);
+              setTransferError(false);
+            }}
           />
           <button>
-            {query.trim() && !looksLikePaperCheck(query) && totalMatches > 0
-              ? `Show ${totalMatches} match${totalMatches === 1 ? "" : "es"}`
+            {query.trim() && !directId
+              ? totalMatches && !checks.length ? `Show ${totalMatches} match${totalMatches === 1 ? "" : "es"}` : "Check text"
               : "Check paper"}{" "}
             <ArrowRight size={16} />
           </button>
         </form>
+        {local ? (
+          <section aria-label="Local arithmetic" className="quick-check">
+            <strong role="status">{checks.length
+              ? `${checks.length} calculation${checks.length === 1 ? "" : "s"} · ${mismatches} mismatch${mismatches === 1 ? "" : "es"}`
+              : "No supported calculation found"}</strong>
+            {checks.slice(0, 5).map(({excerpt, proof, assumption}) => (
+              <div key={excerpt}>
+                <b>{excerpt}</b>
+                <Replay proof={proof} defaultOpen />
+                <small>{assumption}</small>
+              </div>
+            ))}
+            {checks.length > 5 && <small>Showing the first five. Review the rest in Studio.</small>}
+            {!checks.length && <small>Try “3 of 8 (75.0%)” or “12 × 5 = 65”. Studio also checks test statistics and means.</small>}
+            <button type="button" className="run" onClick={continueInStudio}>Continue in Studio →</button>
+            {transferError && <small role="alert">Browser storage unavailable. Copy your result and <a href="/studio">paste it in Studio</a>.</small>}
+          </section>
+        ) : !directId && (
+          <button className="quick-example" type="button" onClick={() => {
+            set("3 of 8 (75.0%)");
+            setLocal(true);
+          }}>Try a result · 3 of 8 (75.0%) →</button>
+        )}
 
         {directId && (
           <div className="direct-actions">
@@ -352,12 +380,9 @@ export function Explorer() {
         )}
 
         <div className="actions">
-          <a className="cta" href="/lab">Open Forensic Lab →</a>
-          <a className="run" href="/challenge">100-check challenge →</a>
+          <a className="cta" href="/studio">Audit a PDF with Codex or Claude →</a>
           <a className="run" href="/api/next?studio=1">Take an unanswered check →</a>
-          <a className="run" href="/supplements">Screen a spreadsheet →</a>
-          <a className="run" href="/checks">Pick a check →</a>
-          <a className="run" href="/studio">Audit with Codex or Claude</a>
+          <a className="run" href="/lab">Check figures and spreadsheets →</a>
         </div>
         </div>
         <Example/>
@@ -626,22 +651,15 @@ export function Explorer() {
               <div className="card">
                 <p>
                   No existing record matches those filters.
-                  {query.trim() && (
+                  {directId && (
                     <>
                       {" "}
                       You can{" "}
-                      <a href={"/audit?q=" + encodeURIComponent(query)}>
+                      <a href={"/audit?q=" + encodeURIComponent(directId)}>
                         run an automated paper scan
                       </a>
-                      {directId && (
-                        <>
-                          {" "}
-                          or{" "}
-                          <a href={paperLink(directId)}>
-                            open the paper dossier to start a discussion
-                          </a>
-                        </>
-                      )}
+                      {" "}or{" "}
+                      <a href={paperLink(directId)}>open the paper dossier to start a discussion</a>
                       .
                     </>
                   )}

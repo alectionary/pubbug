@@ -1,19 +1,24 @@
 import { calculate, type Proof } from "../proof";
 export function scanNumbers(text: string) {
+  return checkNumbers(text).filter(lead => lead.mismatch);
+}
+
+export function checkNumbers(text: string) {
   const leads: {
     excerpt: string;
     proof: Proof;
     assumption: string;
     result: string;
+    mismatch: boolean;
   }[] = [];
   const seen = new Set<string>();
   function add(excerpt: string, proof: Proof, assumption: string) {
-    const key = JSON.stringify(proof);
+    const key = JSON.stringify([excerpt, proof]);
     if (seen.has(key)) return;
     seen.add(key);
     try {
       const { mismatch, result } = calculate(proof);
-      if (mismatch) leads.push({ excerpt, proof, assumption, result });
+      leads.push({ excerpt, proof, assumption, result, mismatch });
     } catch {}
   }
   for (const m of text.matchAll(
