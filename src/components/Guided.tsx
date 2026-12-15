@@ -1,4 +1,5 @@
 "use client";
+import { count as track } from "@/lib/participation";
 import { useEffect, useState } from "react";
 import { Account } from "./Account";
 import type { CommentKind, CommentData } from "@/lib/community";
@@ -13,16 +14,18 @@ export function Guided({
   kind,
   source,
   sample,
+  initialReasoning = "",
 }: {
   doi: string;
   location: string;
   kind: CommentKind;
   source: string;
   sample?: string;
+  initialReasoning?: string;
 }) {
   const [outcome, set] = useState<CommentData["outcome"]>();
   const [excerpt, quote] = useState(""),
-    [body, write] = useState(""),
+    [body, write] = useState(initialReasoning),
     [agent, tool] = useState("");
   const key = checkDraftKey(doi, location);
   const [storage, status] = useState<"loading" | "ready" | "unavailable">("loading");

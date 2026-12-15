@@ -4174,3 +4174,20 @@ a.quick-example {
 #pattern {
   scroll-margin-top: 85px;
 }
+.intro .launch-line {
+  font-size: 15px;
+  max-width: none;
+  padding-top: 12px;
+}
+#comparison {
+  scroll-margin-top: 80px;
+  overflow-wrap: anywhere;
+}
+details.worksheet[open] {
+  max-height: 340px;
+  overflow: auto;
+}
+.worksheet[role=region] :is(th,td) {
+  padding: 10px 12px;
+  white-space: nowrap;
+}

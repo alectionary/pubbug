@@ -1,4 +1,5 @@
 "use client";
+import { channel, count } from "@/lib/participation";
 import { Invite } from "./Invite";
 import { useEffect, useId, useState } from "react";
 import {
@@ -16,6 +17,7 @@ import type { Draft } from "@/lib/proof";
 
 type AccountState = {
   qualified?: boolean;
+  orcid?: string;
   handle: string | null;
   entries: Entry[];
   watchlist?: WatchItem[];
@@ -32,7 +34,7 @@ export async function api(data?: object) {
     data
       ? {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-pubbug-source": channel() },
           body: JSON.stringify(data),
         }
       : { cache: "no-store" },
@@ -75,6 +77,7 @@ export function Account({
     const result = await api();
     set(result);
     if (result.handle) joined?.(result.handle);
+    else if (body) count("signup");
   }
   useEffect(() => {
     try {
@@ -306,6 +309,17 @@ export function Account({
                   : "Qualify as a moderator"}{" "}
                 →
               </a>
+              <details>
+                <summary>Public ORCID iD{user.orcid ? " · " + user.orcid : " (optional)"}</summary>
+                <p>Linking an ORCID iD can reveal your identity. It will appear as self-reported on your profile after publication. Clear the field and save to remove it.</p>
+                <form onSubmit={e => {
+                  e.preventDefault();
+                  perform({op:"profile",as:handle,orcid:String(new FormData(e.currentTarget).get("orcid")).trim().toUpperCase()});
+                }}>
+                  <label>ORCID iD<input name="orcid" key={user.orcid} defaultValue={user.orcid} maxLength={19} placeholder="0000-0000-0000-000X" /></label>
+                  <button disabled={busy}>Save profile</button>
+                </form>
+              </details>
               {((user.watchlist && user.watchlist.length > 0) ||
                 localWatch.length > 0) && (
                 <section className="section-block">

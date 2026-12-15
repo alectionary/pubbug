@@ -1,4 +1,5 @@
 "use client";
+import { count as track } from "@/lib/participation";
 import { useState } from "react";
 import { Share2 } from "lucide-react";
 

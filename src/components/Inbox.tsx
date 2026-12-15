@@ -1,10 +1,15 @@
 "use client";
+import { count as track } from "@/lib/participation";
 import { useEffect, useState } from "react";
 import type { Entry, publicData } from "@/lib/community";
 
 export function Inbox() {
   const [count, set] = useState(0);
   useEffect(() => {
+    track("visit");
+    if (location.pathname.startsWith("/weekly/")) track("weekly");
+    if (location.pathname === "/journal-club") track("club");
+    if (location.pathname === "/review") track("review");
     try {
       if (new URLSearchParams(location.search).get("via") === "invite")
         sessionStorage.setItem("pubbug_invite", "1");

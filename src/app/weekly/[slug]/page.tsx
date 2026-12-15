@@ -1,0 +1,45 @@
+import { notFound } from "next/navigation";
+import { first, scheduled, currentWeek, workbook7 } from "@/lib/weekly";
+import { leads } from "@/lib/checks";
+import { Independent } from "@/components/Independent";
+import { Invite } from "@/components/Invite";
+import { community } from "@/lib/store";
+import { records } from "@/lib/challenge";
+import { WatchButton } from "@/components/WatchButton";
+
+export const dynamic = "force-dynamic";
+type Props = {params:Promise<{slug:string}>};
+export async function generateMetadata({params}:Props) {
+  const {slug} = await params;
+  const week = currentWeek();
+  return { title: slug === first ? "How many of 51 readings match?" : "Independent paper check", alternates: { canonical: "/weekly/"+slug } };
+}
+export default async function Page({params}:Props) {
+  const {slug} = await params;
+  const week = currentWeek();
+  const c = leads.find(row => row.slug === slug);
+  if (!c) notFound();
+  const data = await community().catch(() => null);
+  const responses = data && records(data).filter(r => r.key === slug);
+  const title = slug === first ? "How many of 51 readings match?" : c.question;
+  return <div className="narrow first-audit">
+    <div className="meta"><span className="pill">{slug === scheduled(week) ? "Weekly puzzle · " + (week+1) : "Independent check"}</span>{c.journal} · {c.year}</div>
+    <h1>{title}</h1>
+    <p>{c.title}</p>
+    <Independent key={slug} check={c} workbook={slug === first ? workbook7 : undefined}>
+      <h2>Compare your reasoning</h2>
+      <p>{c.steps}</p>
+      <p><a target="_blank" rel="noreferrer" href={c.credit}>Read the Bunsen analysis ↗</a></p>
+      {!responses ? <p>Responses are unavailable.</p> : responses.length === 0 ? <p>No published responses yet. A different explanation is welcome.</p> :
+        responses.map(r => <p key={r.entry.number}><a href={r.url}>{r.label} by @{r.entry.handle}</a> · {r.entry.comment?.body}</p>)}
+    </Independent>
+    <div className="actions">
+      <Invite question={title} url={"https://pubbug.org/weekly/" + slug} />
+      <WatchButton doi={c.doi} title={c.title}/>
+      <a href={"/checks/" + slug}>Full discussion →</a>
+    </div>
+    <h2>Another check next Monday</h2>
+    <p>Each Monday at 00:00 UTC, <a href="/weekly">the weekly puzzle</a> changes. Share this page to keep the same question.</p>
+    {Array.from({length:Math.min(week,8)},(_,i) => scheduled(week-i-1)).map(s => <p key={s}><a href={"/weekly/"+s}>{leads.find(l=>l.slug===s)?.question}</a></p>)}
+  </div>;
+}

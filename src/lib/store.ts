@@ -18,11 +18,13 @@ export async function community() {
   const res = await store({ op: "public" });
   if (!res.ok) throw Error("Community temporarily unavailable");
   const {
+    profiles = [] as {handle:string;orcid:string}[],
     entries,
     pendingCount = 0,
     registrations30d = null,
     viaInvite30d = null,
   }: {
+    profiles?: {handle:string;orcid:string}[];
     entries: Entry[];
     pendingCount: number;
     registrations30d?: number | null;
@@ -30,6 +32,7 @@ export async function community() {
   } = await res.json();
   return {
     ...publicData(entries),
+    profiles,
     pendingCount,
     registrations30d,
     viaInvite30d,

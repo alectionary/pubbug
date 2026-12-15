@@ -1,4 +1,5 @@
 "use client";
+import { count as track } from "@/lib/participation";
 import { useState, useEffect, useRef } from "react";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { blank, methods, type Proof, type Draft } from "@/lib/proof";

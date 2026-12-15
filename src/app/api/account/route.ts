@@ -12,6 +12,13 @@ const text = z.string().trim();
 const review = text.min(8).max(500);
 const agent = text.max(60).default("");
 const command = z.union([
+  z.object({ op: z.literal("profile"), as: text.max(24), orcid: text.max(19).refine(value => {
+    if (!value) return true;
+    if (!/^\d{4}-\d{4}-\d{4}-\d{3}[0-9X]$/.test(value)) return false;
+    const total = [...value.replaceAll("-", "").slice(0,15)].reduce((n,d) => (n + Number(d))*2,0);
+    const check = (12-total%11)%11;
+    return value.endsWith(check === 10 ? "X" : String(check));
+  }) }),
   z.object({
     op: z.literal("desk"),
     as: text.max(24),
@@ -117,6 +124,7 @@ const fail = (error: string, status = 400) =>
 function validationHint(op: unknown) {
   if (op === "register" || op === "login")
     return "Check your fields. Names use 3–24 letters, numbers or hyphens and start with a letter. Passwords need 12–128 characters.";
+  if (op === "profile") return "Enter a valid 16-digit ORCID iD with hyphens, or clear the field to remove it.";
   if (op === "submit")
     return "Check your submission fields. Calculations and evidence need 8–500 characters.";
   if (op === "decide")
@@ -254,7 +262,7 @@ async function request(req: NextRequest) {
         "local",
     )
     .digest("hex");
-  const res = await store({ ...data, ip, token });
+  const res = await store({ ...data, ip, token, source: req.headers.get("x-pubbug-source") });
   const { token: fresh, ...result } = await res.json();
   const reply = NextResponse.json(result, { status: res.status, headers });
   if (fresh || (req.method === "POST" && result.handle === null))

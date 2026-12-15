@@ -12,6 +12,8 @@ const derive = promisify(scrypt);
 const db = new DatabaseSync(process.env.PUBBUG_DB || "community.sqlite");
 db.exec(`PRAGMA journal_mode=WAL;
 PRAGMA busy_timeout=5000;
+CREATE TABLE IF NOT EXISTS participation(day TEXT,source TEXT,stage TEXT,n INTEGER,PRIMARY KEY(day,source,stage));
+CREATE TABLE IF NOT EXISTS profiles(handle TEXT PRIMARY KEY,orcid TEXT);
 CREATE TABLE IF NOT EXISTS members(handle TEXT PRIMARY KEY,salt TEXT,password BLOB);
 CREATE TABLE IF NOT EXISTS registrations(handle TEXT PRIMARY KEY, created INTEGER, invited INTEGER);
 CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,handle TEXT,expires INTEGER);
@@ -112,7 +114,12 @@ function decide(member, ip, number, reason) {
     throw e;
   }
 }
+function count(source, stage) {
+  if (!["direct","bunsen","invite","club","x","bluesky","reddit","github"].includes(source)) source = "direct";
+  sql("INSERT INTO participation VALUES(date('now'),?,?,1) ON CONFLICT(day,source,stage) DO UPDATE SET n=n+1").run(source,stage);
+}
 async function run({
+  stage, source, orcid,
   op,
   token,
   handle,
@@ -130,8 +137,25 @@ async function run({
   doi,
   title,
 }) {
+  if (op === "count") {
+    if (!["visit","club","start","finish","draft","signup","share","weekly","review"].includes(stage)) fail("Unknown step");
+    count(source, stage);
+    return { ok: true };
+  }
+  if (op === "participation") {
+    const since = Date.parse(new Date().toISOString().slice(0,10)) - 29 * 86400000;
+    return {
+      totals: sql("SELECT source,stage,sum(n) n FROM participation WHERE day>=date('now','-29 days') GROUP BY source,stage").all(),
+      registrations: sql("SELECT count(*) n FROM registrations WHERE created>=?").get(since).n,
+      submissions: sql("SELECT count(*) n FROM entries WHERE created>=?").get(since).n,
+      pending: sql("SELECT count(*) n FROM entries WHERE status='pending'").get().n,
+      reviewers: sql("SELECT count(*) n FROM reviewers").get().n,
+      ...sql("SELECT coalesce(sum(n),0) published,count(*) people,coalesce(sum(n>1),0) repeat FROM (SELECT handle,count(*) n FROM entries WHERE status='published' AND (SELECT max(created) FROM votes WHERE entry=entries.number)>=? GROUP BY handle)").get(since),
+    };
+  }
   if (op === "public")
     return {
+      profiles: sql("SELECT handle,orcid FROM profiles WHERE EXISTS(SELECT 1 FROM entries WHERE handle=profiles.handle AND status='published')").all(),
       entries: rows("status='published'"),
       ...sql("SELECT count(*) registrations30d, coalesce(sum(invited),0) viaInvite30d FROM registrations WHERE created>=?").get(Date.now()-30*86400000),
       pendingCount: sql(
@@ -146,6 +170,7 @@ async function run({
     return member
       ? {
           ...member,
+          orcid: sql("SELECT orcid FROM profiles WHERE handle=?").get(member.handle)?.orcid || "",
           qualified: qualified(member.handle),
           entries: rows("handle=?", member.handle).map(progress),
           watchlist: sql(
@@ -175,6 +200,7 @@ async function run({
         ).changes
       )
         fail("That name is taken. Sign in or choose another.", 409);
+      count(source, "registered");
       sql("INSERT INTO registrations VALUES(?,?,?)").run(handle,Date.now(),invited===true?1:0);
     } else if (!user || !timingSafeEqual(user.password, key))
       fail("Check your name and password.", 401);
@@ -193,6 +219,11 @@ async function run({
   if (!member) fail("Sign in again before submitting.", 401);
   if (as !== member.handle)
     fail("Account changed. Reload and check your name.", 409);
+  if (op === "profile") {
+    if (!orcid) sql("DELETE FROM profiles WHERE handle=?").run(member.handle);
+    else sql("INSERT OR REPLACE INTO profiles VALUES(?,?)").run(member.handle,orcid);
+    return { ok:true };
+  }
   if (op === "desk") {
     if (!qualified(as)) {
       sql("INSERT OR IGNORE INTO exercises VALUES(?,?,?,?)").run(
@@ -342,6 +373,7 @@ async function run({
         "INSERT OR IGNORE INTO entries(handle,created,body,fingerprint) VALUES(?,?,?,?)",
       ).run(member.handle, Date.now(), JSON.stringify(body), fingerprint);
       if (!result.changes) fail("That contribution is already on file.", 409);
+      count(source, "submitted");
       sql("INSERT INTO submitted VALUES(?,?)").run(result.lastInsertRowid, ip);
       db.exec("COMMIT");
       return { number: result.lastInsertRowid };

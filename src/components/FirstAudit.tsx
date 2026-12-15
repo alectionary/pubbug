@@ -1,4 +1,5 @@
 "use client";
+import { count as track } from "@/lib/participation";
 import { useEffect, useState } from "react";
 import rows from "../../data/figure1g.json";
 import { Guided, checkDraftKey } from "./Guided";
