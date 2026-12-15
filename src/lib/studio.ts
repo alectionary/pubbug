@@ -7,7 +7,21 @@ import { runGrimScan } from "./forensics/grim";
 import { runPhraseScan } from "./forensics/phrases";
 import type { CrossrefUpdate, RetractedReference } from "./forensics/paper-fetch";
 
-export type Provider = "codex" | "claude";
+export type Provider = "codex" | "claude" | "agy";
+
+export const PROVIDERS: readonly Provider[] = ["codex", "claude", "agy"];
+
+export const PROVIDER_NAMES: Record<Provider, string> = {
+  codex: "Codex",
+  claude: "Claude Code",
+  agy: "Antigravity",
+};
+
+export const PROVIDER_SHORT: Record<Provider, string> = {
+  codex: "Codex",
+  claude: "Claude",
+  agy: "Antigravity",
+};
 
 export type PlaybookId =
   | "full"
@@ -125,6 +139,12 @@ export const MODEL_OPTIONS: Record<Provider, { value: string; label: string }[]>
     { value: "claude-sonnet-4-6", label: "Sonnet 4.6" },
     { value: "sonnet", label: "sonnet (alias)" },
     { value: "opus", label: "opus (alias)" },
+  ],
+  agy: [
+    { value: "", label: "CLI default" },
+    { value: "gemini-4-hydrogen-medium", label: "Gemini 4 Hydrogen (Medium)" },
+    { value: "gemini-4-carbon-high", label: "Gemini 4 Carbon (High · paid)" },
+    { value: "gemini-4-neon-high", label: "Gemini 4 Neon (High · paid)" },
   ],
 };
 
@@ -735,7 +755,7 @@ export function findings(session: Session) {
     const located = !!findQuoteSpan(session.text, draft.excerpt);
     return {
       key, draft, sources: [...sources], located,
-      paired: located && blind.has("codex") && blind.has("claude"),
+      paired: located && blind.size >= 2,
       decision: !located && session.decisions?.[key] === "retain" ? "pending" : session.decisions?.[key] || "pending",
     };
   });
@@ -749,7 +769,7 @@ const savedDraft = candidateSchema.extend({
   }).optional(),
 });
 
-const providerSchema = z.enum(["codex", "claude"]);
+const providerSchema = z.enum(["codex", "claude", "agy"]);
 const savedSession = z.object({
   title: z.string().min(1), doi: z.string(), text: z.string().min(1).max(150000),
   coverage: z.string(), existing: z.array(z.string()).default([]),

@@ -2296,6 +2296,10 @@ main:has(.studio) {
   background: var(--purple-bg);
   color: var(--purple);
 }
+.provider-badge.agy {
+  background: var(--blue-bg);
+  color: var(--blue);
+}
 .model-tag {
   font-family: var(--mono);
   font-size: 11px;

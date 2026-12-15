@@ -728,7 +728,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
                   className="run"
                   href={"/studio?q=" + encodeURIComponent(currentCheck.doi)}
                 >
-                  Audit with Codex / Claude →
+                  Audit in Agent Studio →
                 </a>
                 <button
                   type="button"

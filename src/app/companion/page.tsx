@@ -10,9 +10,9 @@ export default function Page() {
       </a>
       <h1>PubBug Companion</h1>
       <p className="page-lead">
-        The companion connects <a href="/studio">Agent Studio</a> to Codex or
-        Claude Code on your computer. You choose which tab can connect and which
-        provider reviews a paper.
+        The companion connects <a href="/studio">Agent Studio</a> to Codex,
+        Claude Code, or Google Antigravity CLI on your computer. You choose
+        which tab can connect and which provider reviews a paper.
       </p>
 
       <section className="card">
@@ -35,8 +35,9 @@ export default function Page() {
           checks local sign-in status. When you run a review, the selected tool
           sends paper text, instructions and any included prior reviews to its
           provider under your account. See the privacy policies for{" "}
-          <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> and{" "}
-          <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>. Only
+          <a href="https://openai.com/policies/privacy-policy/">OpenAI</a>,{" "}
+          <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, and{" "}
+          <a href="https://policies.google.com/privacy">Google</a>. Only
           use material you have permission to share. Provider retention and
           deletion settings apply separately.
         </p>

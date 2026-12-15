@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ArrowRight, FileText } from "lucide-react";
 import { normalizeIdentifier } from "@/lib/proof";
+import { PROVIDER_NAMES, type Provider } from "@/lib/studio";
 import { checkNumbers } from "@/lib/forensics/numbers";
 import { Replay } from "./Replay";
 import { AuditLibrary } from "./AuditLibrary";
@@ -53,6 +54,7 @@ export function StartAudit() {
           <select value={agent} disabled={busy} onChange={e => selectAgent(e.target.value)}>
             <option value="codex">Codex</option>
             <option value="claude">Claude Code</option>
+            <option value="agy">Antigravity</option>
             <option value="local">Browser checks only</option>
           </select>
         </label>
@@ -98,7 +100,7 @@ export function StartAudit() {
           </section>}
         </div>}
         {error && <p role="alert">{error} <a href="/studio">Open Studio</a></p>}
-        <p className="entry-note">{agent === "local" ? "Review the numbers in your browser without an AI account." : <>Connect your {agent === "codex" ? "Codex" : "Claude Code"} account with <a href={studio + "#setup"}>PubBug Companion</a> on your computer. You decide when to send the text.</>} Nothing is published automatically.</p>
+        <p className="entry-note">{agent === "local" ? "Review the numbers in your browser without an AI account." : <>Connect your {PROVIDER_NAMES[agent as Provider] || "Codex"} account with <a href={studio + "#setup"}>PubBug Companion</a> on your computer. You decide when to send the text.</>} Nothing is published automatically.</p>
       </div>
       <AuditLibrary studio={studio}/>
     </div>

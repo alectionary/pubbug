@@ -5,13 +5,13 @@ import { Studio } from "@/components/Studio";
 export const metadata = {
   title: "Audit studio",
   description:
-    "Load a paper, check the numbers and review the evidence with Codex or Claude Code.",
+    "Load a paper, check the numbers and review the evidence with Codex, Claude Code, or Google Antigravity.",
 };
 export default async function Page({ searchParams }: {
   searchParams: Promise<{ check?: string; agent?: string }>;
 }) {
   const { check, agent } = await searchParams;
-  if (!check) return <Studio initialAgent={agent === "claude" || agent === "codex" ? agent : undefined} />;
+  if (!check) return <Studio initialAgent={agent === "claude" || agent === "codex" || agent === "agy" ? agent : undefined} />;
   const data = typeof check === "string" && check.startsWith("C-")
     ? await community().catch(() => null) : null;
   const row = board(data).find(c => ("slug" in c ? c.slug : c.id) === check);

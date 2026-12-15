@@ -1,21 +1,29 @@
 #!/usr/bin/env node
 const claude = process.argv[1].endsWith("claude");
-if (process.argv.includes("status")) {
+const agy = process.argv[1].endsWith("agy");
+if (process.argv.includes("status") || process.argv.includes("--status")) {
   console.log(
     claude
       ? '{"loggedIn":true,"authMethod":"claude.ai"}'
-      : "Logged in using ChatGPT",
+      : agy
+        ? "Signed in as test@example.com (Google OAuth)."
+        : "Logged in using ChatGPT",
   );
   process.exit();
 }
 let prompt = "";
 process.stdin.on("data", (chunk) => (prompt += chunk));
 process.stdin.on("end", () => {
-  const data = JSON.parse(prompt.trim().split("\n").at(-1));
+  let rawPrompt = prompt;
+  if (agy) {
+    const envelope = JSON.parse(prompt.trim().split("\n")[0]);
+    rawPrompt = envelope.message?.content || "";
+  }
+  const data = JSON.parse(rawPrompt.trim().split("\n").at(-1));
   if (
     !data.text.includes("3 of 8") ||
     (data.text.includes(" Table 1: 3 of 8") && !data.question.includes("Treat the question as an unverified claim")) ||
-    (prompt.includes("Challenge the prior")
+    (rawPrompt.includes("Challenge the prior")
       ? !data.prior.length
       : data.prior.length)
   )
@@ -40,7 +48,9 @@ process.stdin.on("end", () => {
     JSON.stringify(
       claude
         ? { type: "result", result: text }
-        : { type: "item.completed", item: { type: "agent_message", text } },
+        : agy
+          ? { event: "result", result: { status: "SUCCESS", response: text } }
+          : { type: "item.completed", item: { type: "agent_message", text } },
     ),
   );
 });

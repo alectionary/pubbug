@@ -5,7 +5,7 @@ if [ "${PUBBUG_LIVE:-}" != 1 ]; then node_modules/.bin/next build; fi
 npm install --prefix .browsertest playwright@1.56.1 --no-audit --no-fund
 .browsertest/node_modules/.bin/playwright install chromium --only-shell
 mkdir -p .browsertest/fixture
-for cli in codex claude; do
+for cli in codex claude agy; do
   install -m 755 scripts/studio-fixture.cjs .browsertest/fixture/$cli
 done
 if [ "${PUBBUG_LIVE:-}" = 1 ]; then

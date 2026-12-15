@@ -16,6 +16,9 @@ import {
 import { normalizeIdentifier, repo, type Draft } from "@/lib/proof";
 import {
   PLAYBOOKS,
+  PROVIDERS,
+  PROVIDER_NAMES,
+  PROVIDER_SHORT,
   SAMPLE_PAPERS,
   ensureThreads,
   exportDossierMarkdown,
@@ -52,11 +55,11 @@ import {
 } from "./studio/CommandPalette";
 
 const bridge = "http://127.0.0.1:3976";
-const PROVIDER_NAMES: Record<Provider, string> = {
-  codex: "Codex",
-  claude: "Claude Code",
+const offline: Record<Provider, boolean> = {
+  codex: false,
+  claude: false,
+  agy: false,
 };
-const offline: Record<Provider, boolean> = { codex: false, claude: false };
 
 export function Studio({ assignment, initialAgent }: { assignment?: Assignment; initialAgent?: Provider }) {
   const heading = useRef<HTMLDivElement>(null);
@@ -72,7 +75,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
   const [provider, pick] = useState<Provider>(initialAgent || "codex");
   const [modelByProvider, setModelByProvider] = useState<
     Record<Provider, string>
-  >({ codex: "", claude: "" });
+  >({ codex: "", claude: "", agy: "" });
   const [playbook, setPlaybook] = useState<PlaybookId>("full");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | undefined>();
@@ -141,9 +144,11 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     [session?.id, session?.text, session?.doi, session?.updates, session?.isRetracted, session?.retractedReferences],
   );
 
-  const connected = agents.codex || agents.claude;
-  const connectedLabels = (["codex", "claude"] as const)
-    .filter((k) => agents[k])
+  const connectedProviders = PROVIDERS.filter((k) => agents[k]);
+  const connected = connectedProviders.length > 0;
+  const pairProviders = connectedProviders.slice(0, 2);
+  const canRunPair = pairProviders.length === 2 && canParallel;
+  const connectedLabels = connectedProviders
     .map((k) => PROVIDER_NAMES[k])
     .join(" + ");
 
@@ -327,19 +332,27 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       if (event.origin !== bridge || event.source !== companion.current) return;
       const data = event.data;
       if (data.kind === "connected") {
-        connect(data.providers);
+        const nextProviders: Record<Provider, boolean> = {
+          codex: Boolean(data.providers?.codex),
+          claude: Boolean(data.providers?.claude),
+          agy: Boolean(data.providers?.agy),
+        };
+        const firstConnected = PROVIDERS.find((k) => nextProviders[k]);
+        connect(nextProviders);
         setCanParallel(Boolean(data.capabilities?.parallel));
         pair(false);
         setShowSetup(false);
-        const available = data.providers.codex || data.providers.claude;
-        if (available) setMobilePane("thread");
-        pick(previous => data.providers[previous] ? previous : data.providers.codex ? "codex" : "claude");
+        if (firstConnected) setMobilePane("thread");
+        pick((previous) =>
+          nextProviders[previous] ? previous : firstConnected || "codex",
+        );
         warn(
-          available
-            ? initialAgent && !data.providers[initialAgent]
-              ? PROVIDER_NAMES[initialAgent] + " is unavailable. Check the selected agent before running."
+          firstConnected
+            ? initialAgent && !nextProviders[initialAgent]
+              ? PROVIDER_NAMES[initialAgent] +
+                " is unavailable. Check the selected agent before running."
               : ""
-            : "Sign in to Codex from PubBug Companion or sign in to Claude Code, then reconnect.",
+            : "Sign in to Codex, Claude Code, or Antigravity CLI (agy login), then reconnect.",
         );
         return;
       }
@@ -705,14 +718,14 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
   }
 
   function runPair(task?: Assignment) {
-    if (!session || !agents.codex || !agents.claude || !canParallel) return;
+    if (!session || !canRunPair) return;
     if (runsRef.current.size > 2) {
       warn("Wait for two free agent slots.");
       return;
     }
-    const pair = (["codex", "claude"] as const).map((provider) => ({
+    const pair = pairProviders.map((provider) => ({
       id: crypto.randomUUID(),
-      title: (provider === "codex" ? "Codex" : "Claude") + (task ? " check" : " blind"),
+      title: PROVIDER_SHORT[provider] + (task ? " check" : " blind"),
       createdAt: Date.now(),
       provider,
       model: modelByProvider[provider] || undefined,
@@ -780,11 +793,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
 
   function handleChallengeDraft(draft: Draft, originProvider: Provider) {
     const target: Provider =
-      originProvider === "codex" && agents.claude
-        ? "claude"
-        : originProvider === "claude" && agents.codex
-          ? "codex"
-          : provider;
+      PROVIDERS.find((k) => k !== originProvider && agents[k]) || provider;
     const q = `Challenge the finding at ${draft.location} ("${draft.excerpt.slice(0, 120)}"). Recalculate ${draft.proof.method} from the paper text and test whether rounding, subgroup denominators, or alternative definitions explain it.`;
     if (agents[target] && (canParallel || runsRef.current.size === 0)) {
       pick(target);
@@ -850,7 +859,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
         id: "connect-agents",
         group: "Agents",
         label: connected ? "Reconnect local companion" : "Connect local agents",
-        hint: "Codex / Claude Code",
+        hint: "Codex / Claude Code / Antigravity",
         run: () => link(),
       },
     ];
@@ -864,12 +873,12 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
             createThread();
           },
         },
-        ...(agents.codex && agents.claude && canParallel
+        ...(canRunPair
           ? [
               {
                 id: "dual-blind",
                 group: "Agents",
-                label: "Run independent Codex and Claude reviews",
+                label: `Run independent ${pairProviders.map((k) => PROVIDER_SHORT[k]).join(" and ")} reviews`,
                 hint: "Parallel blind threads",
                 run: () => runDualBlind(),
               },
@@ -931,10 +940,10 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       <strong>
         {pending
           ? "Choose “Connect this tab” and leave the window open."
-          : initialAgent ? "Connect " + PROVIDER_NAMES[initialAgent] : "Connect Codex or Claude Code"}
+          : initialAgent ? "Connect " + PROVIDER_NAMES[initialAgent] : "Connect Codex, Claude Code, or Antigravity"}
       </strong>
       <p>
-        Install and open PubBug Companion on this computer. For Codex, sign in with ChatGPT. For Claude, install and sign in to Claude Code separately. Then choose{" "}
+        Install and open PubBug Companion on this computer. For Codex, sign in with ChatGPT. For Claude or Antigravity, install and sign in to Claude Code or Antigravity CLI separately. Then choose{" "}
         <b>Connect agents</b>. Running an audit sends text to your provider and uses your account allowance.
       </p>
       <div className="companion-downloads">
@@ -972,9 +981,10 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       <details open={pending}>
         <summary>Terminal setup and connection help</summary>
         <p>
-          With Node 22.13+ and a signed-in Codex CLI or Claude Code on your
-          PATH, run this command and leave Terminal open for live streaming &amp;
-          parallel dual-agent audits:
+          With Node 22.13+ and a signed-in Codex CLI, Claude Code, or
+          Antigravity CLI (<code>agy</code>) on your PATH, run this command and
+          leave Terminal open for live streaming &amp; parallel dual-agent
+          audits:
         </p>
         <pre>npx -y https://pubbug.org/companion.tgz</pre>
         <Copy
@@ -982,7 +992,8 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
           value="npx -y https://pubbug.org/companion.tgz"
         />
         <p>
-          Claude Code requires a separate installation and sign-in. On Windows,
+          Claude Code and Antigravity CLI require separate installation and
+          sign-in. On Windows,
           run PubBug-Setup.exe, then open PubBug Companion from Start or the
           system tray. On Mac, drag the app into Applications and look for the
           ladybug in the menu bar. Run only one companion at a time and allow
@@ -1001,7 +1012,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
         <div className="studio-head-title">
           <h1>Audit studio</h1>
           <span className="studio-tagline">
-            {connected ? "Choose an agent and review its evidence before sharing." : "Use browser checks on their own or connect Codex or Claude Code."}
+            {connected ? "Choose an agent and review its evidence before sharing." : "Use browser checks on their own or connect Codex, Claude Code, or Antigravity."}
           </span>
         </div>
         <div className="studio-head-actions">
@@ -1260,7 +1271,8 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
           )}
           {session?.assignment ? (
             <CommunityCheck task={session.assignment} reviews={session.reviews}
-              pair={agents.codex && agents.claude && canParallel ? () => runPair(session.assignment) : undefined}
+              pair={canRunPair ? () => runPair(session.assignment) : undefined}
+              pairLabel={pairProviders.map((k) => PROVIDER_SHORT[k]).join(" + ")}
               focus={() => {
                 ask(assignmentPrompt(session.assignment!));
                 setMobilePane("thread");
