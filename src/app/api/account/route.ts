@@ -43,17 +43,15 @@ const command = z.union([
   z.object({
     op: z.literal("qualify"),
     as: text.max(24),
-    answers: z.tuple([
-      z.number(),
-      z.number(),
-      z.enum(["check", "intent", "ignore"]),
-    ]),
+    confidentiality:z.literal(true),
+    scope:z.literal(true),
   }),
   z.object({
     op: z.literal("decide"),
     as: text.max(24),
     number: z.number().int().positive(),
     independent: z.literal(true),
+    basis:text.min(12).max(600),
     reproduced:z.boolean().optional(),
     reason: z.enum(["supported", "source", "math", "duplicate", "conduct"]),
   }),
@@ -130,9 +128,9 @@ function validationHint(op: unknown) {
   if (op === "submit")
     return "Check your submission fields. Calculations and evidence need 8–500 characters.";
   if (op === "decide")
-    return "Confirm an independent review and choose a decision reason.";
+    return "Give a source note of 12–600 characters, choose a decision and confirm your independence.";
   if (op === "qualify")
-    return "Answer all three practice questions before continuing.";
+    return "Confirm both reviewer responsibilities before continuing.";
   return "Check the submitted fields and try again.";
 }
 

@@ -6,13 +6,13 @@ export default async function Page() {
   const response = await store({ op: "participation" }).catch(() => null);
   if (!response?.ok) return <p>Participation counts are temporarily unavailable.</p>;
   const { totals, registrations, submissions, published, people, repeat, pending, reviewers } = await response.json();
-  const labels = ["Visited", "Club guide", "Started a check", "Ran a check", "Began evidence", "Reached sign-up", "Shared an invitation", "Weekly review", "Review desk"];
+  const labels = ["Visited", "Club guide", "Started a check", "Calculation completed", "Began evidence", "Reached sign-up", "Shared an invitation", "Weekly review", "Review desk"];
   const events = [...stages, "registered", "submitted"];
   labels.push("Accounts created", "Submissions received");
   return <div className="narrow">
     <h1>Participation</h1>
     <p>Last 30 UTC dates. {registrations} registrations · {submissions} submissions · {published} published contributions by {people} people · {repeat} with multiple publications.</p>
-    <p>Right now, {pending} pending · {reviewers} accounts have passed the moderator exercise.</p>
+    <p>Right now, {pending} pending · {reviewers} accounts have accepted reviewer responsibilities.</p>
     <div className="worksheet" style={{overflowX:"auto"}} tabIndex={0} role="region" aria-label="Participation by source">
       <table>
         <caption>Activity by referral source</caption>

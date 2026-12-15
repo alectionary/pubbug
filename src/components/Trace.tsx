@@ -1,19 +1,11 @@
 "use client";
-import { count as track } from "@/lib/participation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import rows from "../../data/figure1g.json";
 
 export function Trace() {
-  const [offset, set] = useState(0);
-  const [done, save] = useState(false);
-  useEffect(() => {
-    try {
-      save(localStorage.getItem("figure1g") === "done");
-    } catch {}
-  }, []);
-  const matches = rows.filter(
-    ([, a, , b]) => Math.abs(a - b - offset) < 0.000001,
-  ).length;
+  const [aligned,align] = useState(false);
+  const gap = rows[0][1] - rows[0][3];
+  const offset = aligned ? gap : 0;
   const min = Math.min(...rows.map((r) => r[3])),
     max = Math.max(...rows.map((r) => r[1]));
   const line = (i: number, shift: number) =>
@@ -22,17 +14,6 @@ export function Trace() {
         [j * 1.2, 175 - (160 * (r[i] + shift - min)) / (max - min)].join(","),
       )
       .join(" ");
-  function move(value: number) {
-    track("start");
-    set(value);
-    if (rows.every(([, a, , b]) => Math.abs(a - b - value) < 0.000001)) {
-      track("finish");
-      save(true);
-      try {
-        localStorage.setItem("figure1g", "done");
-      } catch {}
-    }
-  }
   return (
     <section className="trace">
       <div>
@@ -66,36 +47,11 @@ export function Trace() {
           Cu HS + {offset.toLocaleString("en-US")}
         </span>
       </div>
-      <label>
-        Intensity offset in counts
-        <input
-          type="range"
-          min="0"
-          max="260000"
-          step="1000"
-          value={offset}
-          onChange={(e) => move(+e.target.value)}
-        />
-      </label>
-      <div>
-        <button onClick={() => move(Math.round(rows[0][1] - rows[0][3]))}>
-          Use first row’s offset
-        </button>
-        <button onClick={() => move(0)}>Reset</button>
-      </div>
-      <output aria-live="polite">{matches} / 501 rows match</output>
-      {matches === 501 ? (
-        <p>
-          The same offset works for every intensity pair. What does the paper
-          say about how these curves were processed?
-        </p>
-      ) : (
-        <p>
-          Slide the orange line onto the blue one. Can a single offset align
-          both traces?
-        </p>
-      )}
-      {done && <small>Practice complete · <a style={{color:"inherit"}} href="/start">Check the energy columns and contribute →</a></small>}
+      <p>Intensity in counts by spreadsheet row, from row 2 to row 502. The two samples have different energy coordinates.</p>
+      <button type="button" aria-pressed={aligned} onClick={()=>align(!aligned)}>
+        {aligned ? "Show original intensities" : "Overlay after correcting for the offset"}
+      </button>
+      {aligned && <p>Adding {gap.toLocaleString("en-US")} counts to Cu HS aligns the traces by row. This does not align the energy axes.</p>}
     </section>
   );
 }

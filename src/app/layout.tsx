@@ -11,7 +11,7 @@ const ogImage = {
   width: 1200,
   height: 630,
   type: "image/jpeg",
-  alt: "PubBug — Find bugs in published science. Check a paper's math in 30 seconds and share open proofs with researchers and AI.",
+  alt: "PubBug — Find bugs in published science. Audit published calculations and share reproducible evidence.",
 };
 
 export const metadata = {
@@ -86,9 +86,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="footer-col">
               <strong>Community</strong>
               <a href="/weekly">Weekly review</a>
-              <a href="/join">Founding contributors</a>
+              <a href="/join">How to contribute</a>
               <a href="/participation">Participation &amp; metrics</a>
-              <a href="/challenge">100-check challenge</a>
               <a href="/checks">Open checks</a>
               <a href="/contribute">Report a finding</a>
               <a href="/review">Moderation queue</a>

@@ -171,8 +171,7 @@ export function Review({
           />
         ) : (
           <p>
-            Include your calculation and source before sharing. Only accepted
-            independent work earns <a href="/community">credit</a>.
+            Include your calculation and source before sharing. Explain the assumptions behind your conclusion.
           </p>
         )}
       </details>

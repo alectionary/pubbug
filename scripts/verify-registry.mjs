@@ -4,7 +4,7 @@ import { checkLayout } from "./card-layout.mjs";
 import assert from "node:assert/strict";
 import { require } from "./load-engine.mjs";
 const { validate, calculate } = require("../src/lib/proof.ts");
-const { leaderboard, publicData } = require("../src/lib/community.ts");
+const { contributors, publicData } = require("../src/lib/community.ts");
 const { runDeterministicAudit } = require("../src/lib/forensics/audit.ts");
 const items = require("../data/cases.json");
 assert.ok(items.length);
@@ -44,13 +44,13 @@ assert.throws(() =>
 );
 const credit = { id: "PB-001", handle: "Test", role: "report", issue: 1 };
 assert.deepEqual(
-  leaderboard([
+  contributors([
     credit,
     { ...credit, handle: "test", role: "verify" },
     credit,
     { ...credit, handle: "other", role: "verify" },
-  ]).map((u) => u.points),
-  [10, 4],
+  ]).map((u) => [u.handle,u.work.length]),
+  [["other",1],["test",1]],
 );
 const audit = await runDeterministicAudit(
   "Example DOI 10.1055/a-2870-7457. M = 3.43, n = 12. t(28) = 1.20, p = .004. F(1, 58) = 11.36, p < .001",
@@ -115,8 +115,8 @@ try {
 assert.equal(
   publicData([
     { number: 2, handle: "other", finding: "PB-003", action: "Challenge" },
-  ]).people[0].points,
-  8,
+  ]).people[0].work[0].role,
+  "correct",
 );
 for (const item of items) assert.ok(item.question.endsWith("?"));
 assert.equal(run("sum4", [0, 0, 1, 0], "5").result, "1");
@@ -181,8 +181,8 @@ assert.equal(
         agent: "",
       },
     },
-  ]).people[0].points,
-  5,
+  ]).people[0].work[0].role,
+  "comment",
 );
 const { dataset, comparison, replay } = require("../src/lib/dataset.ts");
 const { items: registry } = require("../src/lib/registry.ts");
@@ -223,7 +223,8 @@ assert.equal(summary.completed,1);
 assert.equal(summary.both,1);
 assert.equal(summary.returningWeekly,1);
 assert.equal(summary.repeat30d,1);
-assert.equal(mixed.people.find(p=>p.handle==="peer").points,8);
+assert.deepEqual(mixed.people.find(p=>p.handle==="peer").work.map(w=>w.issue),[1,2]);
+assert.ok(!("leaders" in summary) && !("goal" in summary) && !("points" in mixed.people[0]));
 assert.equal(progress(publicData([publication(6,"peer","Unsure")])).completed,0);
 
 const { analyzeSheets, buildDemoWorkbook, parseDelimited } = require("../src/lib/forensics/spreadsheet.ts");

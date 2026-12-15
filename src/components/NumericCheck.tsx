@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { count } from "@/lib/participation";
 import specs from "../../data/replays.json";
 import { Account } from "./Account";
 
@@ -41,8 +42,13 @@ export function NumericCheck({id}:{id:Figure}) {
         const file=event.target.files?.[0];
         confirm(false);
         if(!file) return set("idle");
+        count("start");
         set("checking");
-        try { set(await reproduce(file,id) ? "verified":"error"); }
+        try {
+          const verified=await reproduce(file,id);
+          if(verified) count("finish");
+          set(verified ? "verified":"error");
+        }
         catch { set("error"); }
       }}/>
     </label>

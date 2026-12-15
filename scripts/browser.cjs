@@ -30,8 +30,9 @@ async function main() {
           waitUntil: "networkidle",
         });
         await fit();
-        await page.getByText("Use first row’s offset").click();
-        await page.getByText("501 / 501 rows match").waitFor();
+        await page.getByText("501 of 501 energy gaps").waitFor();
+        await page.getByText("Overlay after correcting for the offset").click();
+        await page.getByText(/aligns the traces by row/).waitFor();
         await page.getByText("Add a source check →").click();
         await page.waitForLoadState("networkidle");
         await fit();
@@ -138,7 +139,7 @@ async function main() {
         assert.equal(await page.locator(".inbox-alert").count(), 0);
         await fit();
         console.log(
-          "Published, credited, notified and cited challenge check at",
+          "Published, attributed, notified and cited source review at",
           width,
         );
         await page.context().clearCookies();
@@ -241,10 +242,10 @@ async function main() {
         await button("Submit report").click();
         await publish();
         await page.getByText("Track my contributions").click();
-        await page.getByText(/14 points/).waitFor();
+        await page.getByText("Public profile",{exact:true}).waitFor();
         await button("Sign out").click();
         await auth("Sign in");
-        await page.getByText(/14 points/).waitFor();
+        await page.getByText("Public profile",{exact:true}).waitFor();
         await page.goto(base + "/contribute?example=PB-003", {
           waitUntil: "networkidle",
         });
@@ -284,27 +285,16 @@ async function main() {
           await page.goto(base + "/people/" + handle, {
             waitUntil: "networkidle",
           });
-          await page.getByText(/22 points/).waitFor();
+          await page.getByRole("heading",{name:"Published contributions"}).waitFor();
           await fit();
         }
       }
       if (local && width === 390) {
         await page.goto(base + "/review", { waitUntil: "networkidle" });
-        const sum = await page.getByText(/Two separate groups/).innerText();
-        const percent = await page.getByText(/What percentage is/).innerText();
-        await page.locator("input[name=sum]").fill(
-          String(
-            sum
-              .match(/\d+/g)
-              .map(Number)
-              .reduce((a, b) => a + b),
-          ),
-        );
-        await page
-          .locator("input[name=percent]")
-          .fill(String(Number(percent.match(/\d+/)[0]) * 5));
-        await page.locator("select[name=interpret]").selectOption("check");
-        await button("Check answers").click();
+        await page.locator("input[name=confidentiality]").check();
+        await page.locator("input[name=scope]").check();
+        await button("Open moderation queue").click();
+        await page.locator("textarea[name=basis]").fill("The report did not locate the denominator in the source.");
         await page.locator("select[name=reason]").selectOption("source");
         await page.locator('input[type="checkbox"][required]').check();
         await button("Record decision").click();

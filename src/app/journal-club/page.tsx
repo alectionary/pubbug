@@ -9,9 +9,6 @@ export const metadata = {
 export default function Page() {
   return (
     <div className="narrow">
-      <a className="kicker" href="/challenge">
-        The 100-check challenge →
-      </a>
       <h1>One figure, two reviewers</h1>
       <a href="/weekly?via=club">Review this week’s paper →</a>
       <div className="meta">
@@ -23,8 +20,7 @@ export default function Page() {
         <span>No account needed to start</span>
       </div>
       <p className="page-lead">
-        Can a single offset align two intensity traces? If it can, what would
-        you need to know before interpreting that result?
+        Figure 1G shows a constant difference of 255,000 counts across 501 paired rows. The energy axes also differ by 0.05 eV. What does the paper tell us about how these spectra were processed?
       </p>
       <details>
         <summary>Running a group on shared Wi-Fi?</summary>
@@ -49,10 +45,7 @@ export default function Page() {
           <span className="pill">0–10 minutes</span>
           <h3>Work separately</h3>
           <p>
-            One person opens Figure 1G in the workbook. In G2 enter{" "}
-            <code>=D2-F2</code> and fill through G502. Compare the minimum with
-            the maximum. Repeat for C minus E. Record units, precision and
-            missing values.
+            One reviewer inspects the <a href="/start">calculation and original traces</a>. Check whether the two samples share the same energy coordinates and whether the comparison depends on aligning by row.
           </p>
           <p>
             The other person reads the figure legend, methods and any
@@ -66,7 +59,7 @@ export default function Page() {
           <span className="pill">10–20 minutes</span>
           <h3>Compare notes</h3>
           <p>
-            Open the <a href="/challenge">interactive plot</a>. Compare the
+            Open the <a href="/start">source comparison</a>. Compare the
             row-by-row result with the workbook. Discuss how alignment by energy
             would change the comparison. What could explain the observation?
             What further information would distinguish the alternatives?

@@ -22,12 +22,12 @@ export default async function Page({params}:Props) {
   const responses = data && records(data).filter(r => r.key === slug);
   const title = c.question;
   return <div className="narrow first-audit">
-    <div className="meta"><span className="pill">{slug === scheduled(week) ? "Weekly review · " + (week+1) : "Independent check"}</span>{c.journal} · {c.year}</div>
+    <div className="meta"><span className="pill">{slug === scheduled(week) ? "Weekly review" : "Independent check"}</span>{c.journal} · {c.year}</div>
     <h1>{title}</h1>
     <p>{c.title}</p>
     <Independent key={slug} check={c} workbook={slug === first ? workbook7 : undefined}>
       <h2>Evidence and discussion</h2>
-      {slug !== first && <p>{c.steps}</p>}
+      {slug !== first && <details><summary>Reproduction method</summary><p>{c.steps}</p></details>}
       <p><a target="_blank" rel="noreferrer" href={c.credit}>Read the Bunsen analysis ↗</a></p>
       {!responses ? <p>Responses are unavailable.</p> : responses.length === 0 ? <p>No published responses yet. A different explanation is welcome.</p> :
         responses.map(r => <p key={r.entry.number}><a href={r.url}>{r.label} by @{r.entry.handle}</a> · {r.entry.comment?.body}</p>)}
@@ -37,7 +37,7 @@ export default async function Page({params}:Props) {
       <WatchButton doi={c.doi} title={c.title}/>
       <a href={"/checks/" + slug}>Full discussion →</a>
     </div>
-    <h2>Another check next Monday</h2>
+    <h2>Previous reviews</h2>
     <p>Each Monday at 00:00 UTC, <a href="/weekly">the featured paper</a> changes. Share this page to keep the same question.</p>
     {Array.from({length:Math.min(week,8)},(_,i) => scheduled(week-i-1)).map(s => <p key={s}><a href={"/weekly/"+s}>{leads.find(l=>l.slug===s)?.question}</a></p>)}
   </div>;

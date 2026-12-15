@@ -54,12 +54,12 @@ try{
   assert.equal((await user("me")).entries[0].votes,0);
   for(const name of ["one","two","three","four"]){
     const vote=await account(name);
-    const {a,b,c}=(await vote("desk")).exercise;
-    await vote("qualify",{answers:[a+b,c*5,"check"]});
+    assert.deepEqual(await vote("desk"),{termsRequired:true});
+    await vote("qualify",{confidentiality:true,scope:true});
     const item=(await vote("desk")).work[0];
     assert.equal(item.number,number);
     assert.ok(!item.moderation && !item.handle && !item.reviewLabel);
-    await vote("decide",{number,independent:true,reproduced:true,reason:name==="one"?"math":"supported"});
+    await vote("decide",{number,basis:"Compared source sheet rows 2–52",independent:true,reproduced:true,reason:name==="one"?"math":"supported"});
     if(name==="one") assert.equal((await published()).length,0);
   }
   assert.equal((await published())[0].reviewLabel,"Independently reproduced by humans");

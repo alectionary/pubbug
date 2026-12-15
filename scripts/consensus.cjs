@@ -29,7 +29,7 @@ async function setup() {
   const vote = (number, reason = "supported") => ({
     number,
     reason,
-    independent: true,
+    independent: true, basis:"Checked source table and denominator.",
   });
   const submit = async (finding) =>
     (
@@ -47,11 +47,12 @@ async function setup() {
   const id = await submit("PB-002");
   await a("decide", vote(id), 403);
   for (const voter of [a, b, c, d, author]) {
-    const { exercise: t } = await voter("desk");
-    await voter("qualify", { answers: [0, 0, "intent"] }, 400);
-    await voter("qualify", { answers: [t.a + t.b, t.c * 5, "check"] });
+    assert.deepEqual(await voter("desk"),{termsRequired:true});
+    await voter("qualify",{confidentiality:true,scope:false},400);
+    await voter("qualify",{confidentiality:true,scope:true});
   }
   await author("decide", vote(id), 409);
+  await a("decide",{...vote(id),basis:"  "},400);
   await a("decide", { ...vote(id), ip: "example-network" }, 409);
   const desk = await a("desk");
   assert.equal(desk.work[0].handle, undefined);

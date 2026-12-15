@@ -4,7 +4,7 @@ import { leads } from "@/lib/checks";
 
 export const metadata = {
   title: "Your first paper audit",
-  description: "Compare two columns in Figure 1G, test all 501 rows and contribute a source check to PubBug.",
+  description: "Inspect the offset between the two XPS spectra in Figure 1G and review the published methods.",
   alternates: { canonical: "/start" },
 };
 
@@ -13,8 +13,8 @@ export default function Page() {
   return (
     <div className="narrow first-audit">
       <div className="meta"><span className="pill">Guided audit</span><a href="/audit">Use your own paper →</a></div>
-      <h1>Do these columns stay the same distance apart?</h1>
-      <p className="page-lead">Check a real figure in your browser. You only need an account if you decide to share your work.</p>
+      <h1>What explains the offset between the two spectra?</h1>
+      <p className="page-lead">Feng et al. (2024) · Figure 1G compares La-Cu HS and Cu HS. PubBug calculates the differences from the published spreadsheet. The open question is how the samples were measured and displayed.</p>
       <FirstAudit doi={check.doi} location={check.location} source={workbook} />
       <p>Source data from <a href={check.source} target="_blank" rel="noreferrer">Feng et al., Nature Communications (2024) ↗</a>. Figure 1G, columns C–F, rows 2–502. Adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
       <div className="actions">

@@ -81,11 +81,10 @@ export function Nav() {
           <div className="nav-section">
             <strong>Participate</strong>
             {navLink("/weekly", "Weekly review", "")}
-            {navLink("/join", "Founding contributors", "")}
+            {navLink("/join", "How to contribute", "")}
             {navLink("/#findings", "Findings", "mobile-only")}
             {navLink("/checks", "Open checks", "mobile-only")}
             {navLink("/community", "Community", "mobile-only")}
-            {navLink("/challenge", "100-check challenge", "")}
             {navLink("/contribute", "Report a finding", "")}
             {navLink("/review", "Review submissions", "")}
             {navLink("/journal-club", "Journal club", "")}

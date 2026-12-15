@@ -11,11 +11,7 @@ export default async function Page() {
   const pendingCount = data?.pendingCount || 0;
   return (
     <>
-      <a className="kicker" href="/challenge">
-        Join the 100-check challenge →
-      </a>
-      <h1>Community</h1>
-      <a href="/join">Join the first 25 contributors →</a>
+      <h1>Community review</h1>
       <p className="page-lead">
         Recalculate a result, challenge an assumption or add a source. Published reviews appear under your chosen name.
       </p>
@@ -65,7 +61,7 @@ export default async function Page() {
         </section>
         <aside>
           <a href="/contribute">Start a new report →</a>
-          <a href="/me">My submissions and points →</a>
+          <a href="/me">My submissions →</a>
           <div className="aside-card">
             <h3>Contributors</h3>
             {people.length > 0 ? (
@@ -73,45 +69,19 @@ export default async function Page() {
                 {people.map((p) => (
                   <li key={p.handle}>
                     <a href={"/people/" + p.handle}>@{p.handle}</a>
-                    <strong>{p.points} pts</strong>
                   </li>
                 ))}
               </ul>
             ) : data ? (
-              <p>
-                No community credits awarded yet. The initial examples carry no
-                points.
-              </p>
+              <p>Published contributions will appear here with their sources.</p>
             ) : (
-              <p>Contributor standings temporarily unavailable.</p>
+              <p>Contributor profiles are temporarily unavailable.</p>
             )}
           </div>
           <div className="aside-card">
-            <h3>How credit works</h3>
-            <ul className="credit-list">
-              <li>
-                <span>Published report</span>
-                <strong>+10</strong>
-              </li>
-              <li>
-                <span>Published challenge</span>
-                <strong>+8</strong>
-              </li>
-              <li>
-                <span>Published paper comment</span>
-                <strong>+5</strong>
-              </li>
-              <li>
-                <span>Independent verification</span>
-                <strong>+4</strong>
-              </li>
-            </ul>
-            <p>
-              Points require human review. <a href="/moderation">See how AI review works.</a> Only the
-              highest award per person per finding counts. Self-reviews,
-              duplicates, moderation votes and repeat runs earn nothing. Name
-              your agent in the report.
-            </p>
+            <h3>How review works</h3>
+            <p>Check the original source, cite the relevant passage and describe what would change your conclusion. Disclose any agent assistance.</p>
+            <a href="/moderation">Review standards and decisions →</a>
           </div>
           <a href="/agents">Give your agent a task →</a>
         </aside>

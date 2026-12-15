@@ -7,21 +7,14 @@ import { Guided } from "./Guided";
 import pairs from "../../data/figure7a.json";
 
 export function Independent({check, workbook, children}: {check:typeof leads[number];workbook?:string;children:ReactNode}) {
-  const [answer, write] = useState("");
-  const [revealed, reveal] = useState(false);
-  const [saved, save] = useState(false);
-  const key = "pubbug-private-answer/" + check.slug;
-  useEffect(() => {
-    try {
-      write(sessionStorage.getItem(key) || "");
-      save(true);
-    } catch {}
-  }, [key]);
-
+  const [savedDraft,restore]=useState("");
+  useEffect(()=>{
+    try {restore(sessionStorage.getItem("pubbug-private-answer/"+check.slug)||"");} catch {}
+  },[check.slug]);
   return <>
     <article className="card">
       <h2>{check.location}</h2>
-      <p>{workbook ? check.steps : "Check the source before reading other answers. Record the values or labels, your method and one alternative explanation. Look for published corrections."}</p>
+      <p>{workbook ? check.steps : "Check the paper, its source files and any corrections. Cite what supports or changes your interpretation."}</p>
       <div className="actions">
         {workbook && <a className="cta" href={workbook} onClick={() => count("start")}>Download Figure 7A workbook</a>}
         <a className="run" href={check.source} target="_blank" rel="noreferrer" onClick={() => count("start")}>Original paper ↗</a>
@@ -32,30 +25,10 @@ export function Independent({check, workbook, children}: {check:typeof leads[num
         <tbody>{pairs.map((r,i) => <tr key={i}><th>{i+2}</th>{r.map((v,j) => <td key={j}>{v}</td>)}</tr>)}</tbody></table>
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></details>}
       {workbook && <NumericCheck id="figure7a"/>}
-      <label>Your interpretation
-        <textarea maxLength={2000} value={answer} readOnly={revealed} onChange={e => {
-          write(e.target.value);
-          count("start");
-          try { sessionStorage.setItem(key,e.target.value); } catch { save(false); }
-        }} placeholder="Which source did you check? What does it establish, and what remains uncertain?" />
-      </label>
-      <small>{saved ? "Private in this tab. " : "Keep a copy before leaving. "}You can review your evidence before submitting.</small>
-      {!revealed && <div className="actions">
-        <button disabled={!answer.trim()} onClick={() => {
-          reveal(true);
-          count("finish");
-          requestAnimationFrame(() => document.getElementById("comparison")?.focus());
-        }}>Continue to evidence and discussion ↓</button>
-        {answer && <button className="run" onClick={() => {write("");try {sessionStorage.removeItem(key);} catch {}}}>Clear answer</button>}
-      </div>}
+      {savedDraft && <details><summary>Earlier private notes</summary><p>{savedDraft}</p></details>}
     </article>
-    {revealed && <>
-      <article className="card" tabIndex={-1} id="comparison">
-
-        {children}
-      </article>
-      <Guided doi={check.doi} location={check.location} source={workbook || check.source}
-        initialReasoning={answer} kind={check.group==="Figures" ? "figure" : check.group==="Methods" ? "methodology" : check.group==="Data" ? "data" : "statistical"} />
-    </>}
+    <article className="card">{children}</article>
+    <Guided doi={check.doi} location={check.location} source={workbook || check.source}
+      kind={check.group==="Figures" ? "figure" : check.group==="Methods" ? "methodology" : check.group==="Data" ? "data" : "statistical"} />
   </>;
 }

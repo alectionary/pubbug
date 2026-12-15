@@ -9,7 +9,6 @@ import {
   link,
   paperLink,
   commentKinds,
-  publicData,
   type CommentData,
   type Entry,
   type ReviewData,
@@ -153,9 +152,8 @@ export function Account({
         <b>Received #{receipt.number} · Awaiting moderation</b>
         {(assist || numeric) && <p><a href="/me">Follow your AI review and see feedback →</a></p>}
         <p>
-          Qualified community moderators can now check your submission. We hide
-          your PubBug name until publication. Qualifying as a reviewer takes 30
-          seconds and helps publish other people&apos;s checks faster.
+          Community moderators can now check your submission. We hide
+          your PubBug name until publication.
         </p>
         <div className="actions">
           <a className="run" href="/review">Help moderate another check →</a>
@@ -179,10 +177,7 @@ export function Account({
     );
   const handle = user?.handle;
   const publications = activity?.updates || [];
-  const points = user
-    ? publicData(user.entries.filter((e) => e.status === "published")).people[0]
-        ?.points || 0
-    : 0;
+  const published = user?.entries.some(e => e.status === "published");
   return (
     <section className={body ? "account" : "account account-standalone"}>
       {!user ? (
@@ -272,7 +267,7 @@ export function Account({
         <>
           <div className="actions">
             <b>@{handle}</b>
-            <a href="/me">{points} points · My work</a>
+            <a href="/me">My work</a>
             <button
               type="button"
               className="run"
@@ -285,7 +280,7 @@ export function Account({
           {body ? (
             <>
               <p>
-                By submitting, you share this text with qualified community
+                By submitting, you share this text with community
                 moderators. Accepted work becomes public under your name. Remove
                 identifying details, private data and claims about intent.
               </p>
@@ -315,12 +310,12 @@ export function Account({
                 <a href="/contribute">Report a finding</a>
                 <a href="/screen">Screen references</a>
                 <a href="/community">Verify or challenge findings</a>
-                {points > 0 && <a href={"/people/" + handle}>Public profile</a>}
+                {published && <a href={"/people/" + handle}>Public profile</a>}
               </div>
               <a href="/review">
                 {user.qualified
                   ? "Open moderation queue"
-                  : "Qualify as a moderator"}{" "}
+                  : "Review moderator responsibilities"}{" "}
                 →
               </a>
               <details>

@@ -1,4 +1,3 @@
-import { founders } from "@/lib/weekly";
 import { link, paperLink, commentKinds } from "@/lib/community";
 import { community } from "@/lib/store";
 import { findCase } from "@/lib/registry";
@@ -23,7 +22,7 @@ export default async function Page({
     );
   }
   const automatic=data.comments.filter(e=>e.handle===handle.toLowerCase() && e.reviewLabel==="AI reviewed");
-  const p = data.people.find((u) => u.handle === handle.toLowerCase()) ?? (automatic.length?{handle:handle.toLowerCase(),points:0,work:[]}:null);
+  const p = data.people.find((u) => u.handle === handle.toLowerCase()) ?? (automatic.length?{handle:handle.toLowerCase(),work:[]}:null);
   if (!p) notFound();
   const orcid = data.profiles.find(row => row.handle === p.handle)?.orcid;
   const titleFor = (id: string) => {
@@ -58,25 +57,24 @@ export default async function Page({
   return (
     <div className="narrow">
       <h1>@{p.handle}</h1>
-      {founders(data).includes(p.handle) && <a className="pill" href="/join">Founding contributor</a>}
       {orcid && <p>Self-reported ORCID iD · <a href={"https://orcid.org/"+orcid}>{orcid}</a></p>}
-      <p>{p.points} points · PubBug contributor</p>
+      <h2>Published contributions</h2>
       {automatic.map(e=><article className="card" key={e.number}>
         <a href={"/records/"+e.number}>{e.comment.location}</a>
-        <p>AI reviewed · Points require human approval.</p>
+        <p>AI reviewed</p>
       </article>)}
       {p.work.map((w) => (
-        <article key={w.id} className="card">
+        <article key={w.issue} className="card">
           <h3>
             <a href={hrefFor(w.id, w.doi, w.issue)}>{titleFor(w.id)}</a>
           </h3>
           {w.role === "report"
-            ? "Published report · +10"
+            ? "Published report"
             : w.role === "correct"
-              ? "Challenge · +8"
+              ? "Challenge"
               : w.role === "comment"
-                ? "Paper comment · +5"
-                : "Verification · +4"}
+                ? "Paper comment"
+                : "Verification"}
           <p><a href={"/records/"+w.issue}>Cite or share #{w.issue} →</a></p>
         </article>
       ))}

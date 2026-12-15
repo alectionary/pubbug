@@ -14,8 +14,8 @@ export async function GET(
     findCase(id);
   if (id === "challenge")
     record = {
-      id: "100-check challenge",
-      title: "Can one offset align all 501 readings?",
+      id: "Source data review",
+      title: "What explains the offset between these spectra?",
       journal: "Figure 1G · Nature Communications",
       year: 2024,
     };

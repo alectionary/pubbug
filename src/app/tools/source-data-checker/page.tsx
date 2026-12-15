@@ -74,7 +74,7 @@ export default function Page() {
             Browse {checksData.length} open Source Data &amp; paper checks →
           </a>
         </h3>
-        <a href="/challenge">Join the 100-check community challenge →</a>
+        <a href="/checks">Review published source data →</a>
       </article>
     </div>
   );

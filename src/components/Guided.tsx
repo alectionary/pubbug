@@ -66,7 +66,7 @@ export function Guided({
   };
   return (
     <article id="evidence" className="card">
-      <h2>{sample ? "3. Share your check" : "What did you find?"}</h2>
+      <h2>What did you find?</h2>
       {!sent && <>
       <p>
         Check{" "}
@@ -81,7 +81,7 @@ export function Guided({
             key={o}
             className={outcome === o ? "cta" : "run"}
             aria-pressed={outcome === o}
-            onClick={() => { track("draft"); set(o); }}
+            onClick={() => { track("start"); track("draft"); set(o); }}
           >
             {["I reproduced it", "I found a problem", "Still unclear"][i]}
           </button>
@@ -103,7 +103,7 @@ export function Guided({
             Your reasoning
             <textarea
               maxLength={2000}
-              placeholder="Show your calculation, assumptions and what could change the result."
+              placeholder="Explain what the source establishes, any alternatives and what remains uncertain."
               value={body}
               onChange={(e) => write(e.target.value)}
             />

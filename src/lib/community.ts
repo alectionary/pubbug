@@ -33,18 +33,13 @@ export type Credit = {
   handle: string;
   role: "report" | "verify" | "correct" | "comment";
   issue: number;
-  check?: string;
   doi?: string;
 };
 
-export function leaderboard(rows: Credit[]) {
-  const points = { report: 10, correct: 8, comment: 5, verify: 4 };
+export function contributors(rows: Credit[]) {
   const seen = new Set<string>();
-  const scores = new Map<
-    string,
-    { handle: string; points: number; work: Credit[] }
-  >();
-  for (const r of [...rows].sort((a, b) => points[b.role] - points[a.role])) {
+  const authors = new Map<string,{handle:string;work:Credit[]}>();
+  for (const r of rows) {
     if (
       r.role === "verify" &&
       rows.some(
@@ -56,27 +51,25 @@ export function leaderboard(rows: Credit[]) {
     )
       continue;
     const handle = r.handle.toLowerCase(),
-      key = handle + "/" + (r.check || r.id);
+      key = handle + "/" + r.issue;
     if (
       seen.has(key) ||
-      !Object.hasOwn(points, r.role) ||
+      !["report","correct","comment","verify"].includes(r.role) ||
       !/^[-a-z0-9]{1,39}$/.test(handle) ||
       !Number.isSafeInteger(r.issue) ||
       r.issue < 1
     )
       continue;
     seen.add(key);
-    const user = scores.get(handle) ?? {
+    const user = authors.get(handle) ?? {
       handle,
-      points: 0,
       work: [] as Credit[],
     };
-    user.points += points[r.role];
     user.work.push(r);
-    scores.set(handle, user);
+    authors.set(handle, user);
   }
-  return [...scores.values()].sort(
-    (a, b) => b.points - a.points || a.handle.localeCompare(b.handle),
+  return [...authors.values()].sort(
+    (a, b) => a.handle.localeCompare(b.handle),
   );
 }
 
@@ -123,15 +116,12 @@ export function publicData(entries: Entry[]) {
   const comments = entries.flatMap((e) =>
     e.comment ? [{ ...e, comment: e.comment }] : [],
   );
-  const people = leaderboard(
+  const people = contributors(
     entries.filter(e=>e.reviewLabel!=="AI reviewed").map((e) => ({
       issue: e.number,
       handle: e.handle,
       id: e.finding || (e.comment ? "D-" + e.number : "C-" + e.number),
       doi: e.comment?.doi || e.draft?.doi,
-      check: e.comment?.outcome
-        ? "source/" + e.comment.doi.toLowerCase()
-        : undefined,
       role: e.draft
         ? "report"
         : e.comment

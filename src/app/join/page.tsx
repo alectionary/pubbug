@@ -1,26 +1,20 @@
-import { community } from "@/lib/store";
-import { founders } from "@/lib/weekly";
-import { Invite } from "@/components/Invite";
-export const dynamic = "force-dynamic";
-export const metadata = {title:"Founding contributors"};
-export default async function Page() {
-  const data = await community().catch(() => null);
-  const names = data && founders(data);
-  return <div className="narrow first-audit">
-    <span className="pill">Founding contributors</span>
-    <h1>Give one paper a second look.</h1>
-    <p className="page-lead">The first 25 people with a human-reviewed contribution get founding credit on their profiles. A careful explanation that resolves a concern is just as welcome as a new finding.</p>
-    <div className="actions"><a className="cta" href="/weekly">Review this week’s paper →</a><a href="/start">Guide me through my first check →</a></div>
+export const metadata = { title: "How to contribute" };
+export default function Page() {
+  return <div className="narrow">
+    <h1>Contribute to a paper review</h1>
+    <p className="page-lead">A useful review gives another reader a source they can inspect and a reason to reconsider or confirm a conclusion.</p>
     <article className="card">
-      <h2>What counts?</h2>
-      <p>Give the source and exact location. Show how you checked it and explain what remains uncertain. Two independent approvals publish your contribution with a citable link, a share image and a downloadable record. A pseudonym is fine.</p>
-      <a href="/checks#first=1">Find a question without a reply →</a>
+      <h2>Investigate an open question</h2>
+      <p>Read the paper and any corrections. If a method, figure legend or earlier version explains a discrepancy, quote the passage and say how it changes the interpretation.</p>
+      <div className="actions"><a className="cta" href="/checks">Browse open questions →</a><a href="/start">See an example with source data</a></div>
     </article>
-    <h2>Help the next person publish</h2>
-    <p>Complete a short practice check and review someone else’s work against the original. Skip conflicts. Moderators need to be on different networks from the submitter and each other.</p>
-    <div className="actions"><a className="run" href="/review">Become a moderator →</a><a href="/journal-club">Host a journal club →</a></div>
-    <h2>Founding contributors {names && "· "+names.length+" of 25"}</h2>
-    {names ? names.length ? names.map(name => <p key={name}><a href={"/people/"+name}>@{name}</a></p>) : <p>The first places are open. Names appear after moderation.</p> : <p>Contributor list temporarily unavailable.</p>}
-    <Invite question="Can you investigate one published figure this week?" url="https://pubbug.org/join"/>
+    <article className="card">
+      <h2>Report a finding</h2>
+      <p>Start from a DOI or your own file. Include the exact location, inputs, assumptions and a competing explanation. Separate what the numbers establish from what remains uncertain.</p>
+      <div className="actions"><a href="/audit">Audit a paper →</a><a href="/contribute">Write a report →</a></div>
+    </article>
+    <h2>Before publication</h2>
+    <p>You can work privately without an account. Public contributions use your chosen name and have a citable record. Disclose any agent assistance. <a href="/moderation">Read the moderation policy.</a></p>
+    <div className="actions"><a href="/review">Review a submission →</a><a href="/journal-club">Discuss a paper with colleagues →</a></div>
   </div>;
 }

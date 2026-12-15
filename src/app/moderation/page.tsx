@@ -17,7 +17,7 @@ export default async function Page(){
     <p>All three must agree before publication. A changed file, missing evidence, disagreement or prior human vote leaves the decision with people. Open a record for the models, reasons and workbook results. A match says nothing about intent.</p>
     <div className="actions"><a href="/checks/williams-2019-cephalopod-pigment-ph-duplication#numerical">Compare 51 pairs</a><a href="/start#numerical">Check 501 rows</a></div>
     <h2>Human reviewed</h2>
-    <p>Free text, images, clinical interpretations and disputes require human decisions. With consent, OpenAI receives the submission for feedback without your account name. Keep private details out of the text. AI never votes or earns credit.</p>
+    <p>Free text, images, clinical interpretations and disputes require human decisions. With consent, OpenAI receives the submission for feedback without your account name. Keep private details out of the text. AI never casts a moderation vote.</p>
     <p>Human reviewers see the evidence without earlier votes or AI recommendations. A two-vote lead decides publication or return. A human objection puts an AI publication back on hold.</p>
     <h2>Independently reproduced by humans</h2>
     <p>Two approving reviewers also stated that they repeated the calculation from the source. This is a self-declaration. To dispute a result, add your evidence on the paper page.</p>

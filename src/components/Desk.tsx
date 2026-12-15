@@ -19,7 +19,7 @@ type Job = { number: number; parent?: Draft } & (
   | { comment: CommentData; draft?: never; finding?: never }
 );
 type State = {
-  exercise?: { a: number; b: number; c: number };
+  termsRequired?: boolean;
   available: number;
   offset?: number;
   work: Job[];
@@ -54,7 +54,7 @@ export function Desk() {
         const result = await api({ ...cmd, as: user });
         say(
           result.qualified
-            ? "Moderator check passed."
+            ? "Reviewer responsibilities accepted."
             : result.status === "pending"
               ? "Vote recorded. More votes are needed."
               : result.status === "published"
@@ -77,7 +77,6 @@ export function Desk() {
     if (user) run({ op: "desk" }, 0);
   }, [user]);
 
-  const test = data?.exercise;
   const item = data?.work?.[index];
   const original = item?.finding ? findCase(item.finding) : undefined;
   const draft = item?.draft || item?.parent || original;
@@ -132,57 +131,17 @@ export function Desk() {
         </p>
       )}
       {busy && <p>Loading…</p>}
-      {test ? (
-        <form
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            run({
-              op: "qualify",
-              answers: [
-                Number(f.get("sum")),
-                Number(f.get("percent")),
-                f.get("interpret"),
-              ],
-            });
-          }}
-        >
-          <h2>Practice check</h2>
-          <p>
-            These are fictional examples. Answer all three to unlock the
-            moderation queue.
-          </p>
-          <label>
-            Two separate groups have {test.a} and {test.b} participants. What is
-            the combined count?
-            <input required name="sum" type="number" />
-          </label>
-          <label>
-            What percentage is {test.c} out of 20? Enter the number without a
-            percent sign.
-            <input required name="percent" type="number" />
-          </label>
-          <label>
-            A paper reports a percentage that does not match the counts. What
-            follows?
-            <select name="interpret" required defaultValue="">
-              <option disabled value="">
-                Choose one
-              </option>
-              <option value="ignore">
-                Accept the percentage because the paper passed peer review.
-              </option>
-              <option value="check">
-                Check the denominator, weighting, rounding and corrections
-                before drawing conclusions.
-              </option>
-              <option value="intent">
-                A mismatch establishes deliberate manipulation.
-              </option>
-            </select>
-          </label>
-          <button disabled={busy}>Check answers</button>
+      {data?.termsRequired ? (
+        <form className="panel" onSubmit={e=>{
+          e.preventDefault();
+          const fields=new FormData(e.currentTarget);
+          run({op:"qualify",confidentiality:fields.has("confidentiality"),scope:fields.has("scope")});
+        }}>
+          <h2>Before viewing unpublished work</h2>
+          <p>Reviewers can see private submissions. Only review work you can assess independently. You can skip any submission.</p>
+          <label className="attest"><input required type="checkbox" name="confidentiality"/>I will keep submissions private and won’t paste them into external tools.</label>
+          <label className="attest"><input required type="checkbox" name="scope"/>I will check primary sources, disclose conflicts by stepping aside and stay within my expertise.</label>
+          <button disabled={busy}>Open moderation queue</button>
         </form>
       ) : item && (draft || item.comment) ? (
         <article key={item.number} className="card">
@@ -289,7 +248,7 @@ export function Desk() {
                 op: "decide",
                 number: item.number,
                 independent: true, reproduced:f.get("reproduced")==="on",
-                reason: f.get("reason"),
+                reason: f.get("reason"), basis:f.get("basis"),
               });
             }}
           >
@@ -309,6 +268,11 @@ export function Desk() {
                 ))}
               </select>
             </label>
+            <label>
+              Source and reason for your decision
+              <textarea name="basis" required minLength={12} maxLength={600} placeholder="Cite the table, passage or missing evidence and explain your decision."/>
+            </label>
+            <small>Saved privately with your vote. Leave out personal information.</small>
             <label className="attest">
               <input required type="checkbox" />I checked the evidence
               independently and have no conflict of interest.

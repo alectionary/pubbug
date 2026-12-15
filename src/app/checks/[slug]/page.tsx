@@ -79,13 +79,16 @@ export default async function Page(props: Props) {
       </p>
       {c.slug === feature && (
         <div className="check-call">
-          <a href="/start">Compare all 501 rows →</a> ·{" "}
+          <a href="/start">Inspect the spectra and calculated differences →</a> ·{" "}
           <a href={workbook}>Download Figure 1G workbook</a>
         </div>
       )}
       <article className="card">
         <h2>{c.location}</h2>
-        <p>{c.steps}</p>
+        {c.slug===first ? <p>{c.steps}</p> : <>
+          <p>Look for evidence in the paper, source files or corrections that could resolve this question. Cite the passage or data and explain whether it changes the interpretation.</p>
+          <details><summary>Reproduction method</summary><p>{c.steps}</p></details>
+        </>}
         {replay && (
           <details>
             <summary>Compare your result with Bunsen’s workbook checks</summary>

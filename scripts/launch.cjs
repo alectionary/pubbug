@@ -17,14 +17,12 @@ const slug = "williams-2019-cephalopod-pigment-ph-duplication";
       };
       if (local) await page.addInitScript(()=>Object.defineProperty(navigator,"webdriver",{get:()=>false}));
       await visit("/weekly/"+slug+"?via=club");
-      assert.equal(await page.getByRole("heading",{name:"Evidence and discussion",exact:true}).count(),0);
+      await page.getByRole("heading",{name:"Evidence and discussion",exact:true}).waitFor();
       await page.getByText("Inspect all 51 rows here").click();
       assert.equal(await page.locator("tbody tr").count(),51);
       const answer = "I compared the columns independently and checked the adjacent control. Sample "+width;
-      await page.getByLabel("Your interpretation").fill(answer);
-      await page.getByText("Continue to evidence and discussion").click();
-      await page.getByRole("heading",{name:"Evidence and discussion",exact:true}).waitFor();
       await page.getByText("Still unclear").click();
+      await page.getByLabel("Your reasoning").fill(answer);
       assert.equal(await page.getByLabel("Your reasoning").inputValue(),answer);
       await page.getByLabel("Source values or exact passage").fill("Figure 7A, W2 and X2 both read 0.833.");
       await page.getByLabel("PubBug name").waitFor();
@@ -59,7 +57,7 @@ const slug = "williams-2019-cephalopod-pigment-ph-duplication";
       await visit("/join");
       await visit("/participation");
       if (local) {
-        for(const label of ["Visited","Started a check","Ran a check","Began evidence","Reached sign-up","Accounts created","Submissions received"]) {
+        for(const label of ["Visited","Started a check","Began evidence","Reached sign-up","Accounts created","Submissions received"]) {
           const n=await page.getByRole("row").filter({hasText:label}).locator("td").nth(3).innerText();
           assert.ok(Number(n)>=1,label+" "+n);
         }

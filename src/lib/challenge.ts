@@ -68,39 +68,22 @@ export function progress(data: Data) {
   }
   const now = Date.now(),
     week = 7 * 86400000;
-  const month = new Date(now).toISOString().slice(0, 7);
   const recent = events.filter((r) => r.date >= now - 30 * 86400000);
-  const counts = new Map<string, number>(),
-    leaders = new Map<string, Set<string>>();
+  const counts = new Map<string, number>();
   const current = new Set<string>(),
     prior = new Set<string>();
   for (const r of events) {
     const name = r.entry.handle;
     if (r.date >= now - week) current.add(name);
     else if (r.date >= now - 2 * week) prior.add(name);
-    if (
-      r.key &&
-      (r.outcome === "Verify" || r.outcome === "Challenge") &&
-      new Date(r.date).toISOString().startsWith(month)
-    ) {
-      const keys = leaders.get(name) || new Set<string>();
-      keys.add(r.key);
-      leaders.set(name, keys);
-    }
   }
   for (const r of recent)
     counts.set(r.entry.handle, (counts.get(r.entry.handle) || 0) + 1);
   return {
-    goal: 100,
     completed: completed.size,
     verified: verified.size,
     challenged: challenged.size,
     both: [...verified].filter((k) => challenged.has(k)).length,
-    month,
-    leaders: [...leaders]
-      .map(([handle, keys]) => ({ handle, count: keys.size }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5),
     contributors30d: counts.size,
     repeat30d: [...counts.values()].filter((n) => n > 1).length,
     returningWeekly: [...current].filter((h) => prior.has(h)).length,

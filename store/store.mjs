@@ -1,7 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:http";
 import {
-  randomInt,
   randomBytes,
   createHash,
   scrypt,
@@ -22,8 +21,8 @@ CREATE TABLE IF NOT EXISTS registrations(handle TEXT PRIMARY KEY, created INTEGE
 CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,handle TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS entries(number INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT,created INTEGER, status TEXT DEFAULT 'pending', body TEXT, fingerprint TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS unique_entry ON entries(fingerprint) WHERE status!='declined';
-CREATE TABLE IF NOT EXISTS reviewers(handle TEXT PRIMARY KEY, qualified INTEGER);
-CREATE TABLE IF NOT EXISTS exercises(handle TEXT PRIMARY KEY, a INTEGER,b INTEGER,c INTEGER);
+CREATE TABLE IF NOT EXISTS reviewer_terms(handle TEXT PRIMARY KEY, accepted INTEGER);
+CREATE TABLE IF NOT EXISTS decision_notes(entry INTEGER, reviewer TEXT, basis TEXT, PRIMARY KEY(entry,reviewer));
 CREATE TABLE IF NOT EXISTS submitted(entry INTEGER PRIMARY KEY,network TEXT);
 CREATE TABLE IF NOT EXISTS votes(entry INTEGER,reviewer TEXT,network TEXT,decision INTEGER,reason TEXT,created INTEGER, PRIMARY KEY(entry,reviewer),UNIQUE(entry,network));
 CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY, count INTEGER, expires INTEGER);
@@ -89,12 +88,7 @@ function limit(bucket, max) {
   if (count > max) fail("Too many attempts. Try again in 15 minutes.", 429);
 }
 function qualified(handle) {
-  return (
-    Boolean(sql("SELECT 1 FROM reviewers WHERE handle=?").get(handle)) ||
-    sql(
-      "SELECT count(DISTINCT coalesce(json_extract(body,'$.finding'), json_extract(body,'$.comment.doi'), 'C-'||number)) AS n FROM entries WHERE handle=? AND status='published' AND number NOT IN (SELECT entry FROM assessments WHERE state='auto')",
-    ).get(handle).n >= 3
-  );
+  return Boolean(sql("SELECT 1 FROM reviewer_terms WHERE handle=?").get(handle));
 }
 function eligible(handle, ip) {
   return rows(
@@ -125,7 +119,7 @@ function progress(e) {
         : [],
   };
 }
-function decide(member, ip, number, reason, reproduced) {
+function decide(member, ip, number, reason, reproduced, basis) {
   db.exec("BEGIN IMMEDIATE");
   try {
     if (!eligible(member, ip).some((e) => e.number === number))
@@ -138,6 +132,7 @@ function decide(member, ip, number, reason, reproduced) {
       reason,
       Date.now(),
     );
+    sql("INSERT INTO decision_notes VALUES(?,?,?)").run(number,member,basis.trim());
     const { score } = sql(
       "SELECT sum(decision) score FROM votes WHERE entry=?",
     ).get(number);
@@ -171,7 +166,7 @@ async function run({
   as,
   number,
   reason,
-  answers,
+  confidentiality, scope, basis,
   consent,
   independent,
   invited,
@@ -192,7 +187,7 @@ async function run({
       registrations: sql("SELECT count(*) n FROM registrations WHERE created>=?").get(since).n,
       submissions: sql("SELECT count(*) n FROM entries WHERE created>=?").get(since).n,
       pending: sql("SELECT count(*) n FROM entries WHERE status='pending'").get().n,
-      reviewers: sql("SELECT count(*) n FROM reviewers").get().n,
+      reviewers: sql("SELECT count(*) n FROM reviewer_terms").get().n,
       ...sql("SELECT coalesce(sum(n),0) published,count(*) people,coalesce(sum(n>1),0) repeat FROM (SELECT handle,count(*) n FROM entries WHERE status='published' AND (SELECT max(created) FROM votes WHERE entry=entries.number)>=? GROUP BY handle)").get(since),
     };
   }
@@ -268,17 +263,7 @@ async function run({
     return { ok:true };
   }
   if (op === "desk") {
-    if (!qualified(as)) {
-      sql("INSERT OR IGNORE INTO exercises VALUES(?,?,?,?)").run(
-        as,
-        randomInt(11, 60),
-        randomInt(10, 40),
-        randomInt(2, 18),
-      );
-      return {
-        exercise: sql("SELECT a,b,c FROM exercises WHERE handle=?").get(as),
-      };
-    }
+    if (!qualified(as)) return {termsRequired:true};
     const available = eligible(as, ip);
     const start =
       Number.isInteger(offset) && offset > 0 && offset < available.length
@@ -340,6 +325,7 @@ async function run({
         fail("Only your own pending submissions can be withdrawn.", 404);
       sql("DELETE FROM assessments WHERE entry=?").run(number);
       sql("DELETE FROM reproductions WHERE entry=?").run(number);
+      sql("DELETE FROM decision_notes WHERE entry=?").run(number);
       sql("DELETE FROM votes WHERE entry=?").run(number);
       sql("DELETE FROM submitted WHERE entry=?").run(number);
       sql("DELETE FROM entries WHERE number=? AND handle=? AND status='pending'").run(
@@ -354,15 +340,10 @@ async function run({
     }
   }
   if (op === "qualify") {
-    limit("quiz:" + as, 4);
-    limit("quiz-ip:" + ip, 20);
-    const test = sql("SELECT * FROM exercises WHERE handle=?").get(as);
-    if (!test) fail("Reload your reviewer check.");
-    const { a, b, c } = test;
-    if (answers[0] !== a + b || answers[1] !== c * 5 || answers[2] !== "check")
-      fail("Check the sum, percentage and interpretation, then try again.");
-    sql("INSERT OR IGNORE INTO reviewers VALUES(?,?)").run(as, Date.now());
-    sql("DELETE FROM exercises WHERE handle=?").run(as);
+    limit("terms:" + as, 4);
+    limit("terms-ip:" + ip, 20);
+    if(confidentiality!==true || scope!==true) fail("Accept both reviewer responsibilities.");
+    sql("INSERT OR IGNORE INTO reviewer_terms VALUES(?,?)").run(as,Date.now());
     return { qualified: true };
   }
   if (op === "decide") {
@@ -371,10 +352,11 @@ async function run({
       !["supported", "source", "math", "duplicate", "conduct"].includes(reason)
     )
       fail("Confirm an independent review and choose a reason.");
-    if (!qualified(as)) fail("Complete the reviewer check first.", 403);
+    if (!qualified(as)) fail("Accept reviewer responsibilities first.", 403);
     limit("review:" + as, 40);
     limit("review-ip:" + ip, 80);
-    return decide(as, ip, number, reason, reproduced);
+    if(typeof basis!=="string" || basis.trim().length<12 || basis.length>600) fail("Record the source and basis for this decision.");
+    return decide(as, ip, number, reason, reproduced, basis);
   }
   if (op === "submit") {
     if (consent !== true)

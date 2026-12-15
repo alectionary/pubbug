@@ -37,7 +37,7 @@ export default async function Page({ params }: Props) {
   return (
     <div className="narrow">
       <div className="meta">
-        <a href="/challenge">100-check challenge</a> / Record #{e.number} ·{" "}
+        <a href="/community">Community review</a> / Record #{e.number} ·{" "}
         {date}
       </div>
       <h1>{r.label}</h1><Assessment entry={e}/>

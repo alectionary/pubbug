@@ -366,7 +366,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
         </div>
         <Example/>
         </div>
-        <p className="launch-line"><a href="/join">Become a founding contributor →</a> · <a href="/notebook">Review your own manuscript privately</a></p>
+        <p className="launch-line"><a href="/join">How to contribute →</a> · <a href="/notebook">Review your own manuscript privately</a></p>
         <div className="stats-strip">
           <div className="stat-box">
             <strong>{items.length + reports.length}</strong>
@@ -680,7 +680,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
           <a href="/community">
             <FlaskConical size={17} /> Verify or challenge
             <small>
-              Independently check open findings, earn public credit, or
+              Independently check open findings, cite a correction or
               moderate new submissions.
             </small>
           </a>

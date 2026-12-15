@@ -19,14 +19,12 @@ export default function Page() {
       <details>
         <summary>How decisions work</summary>
         <p>
-          Qualify by passing the practice check or publishing work on three
-          different findings. This is a basic skills check. PubBug does not
-          verify professional credentials.
+          Every reviewer must agree to keep submissions private, avoid conflicts and record the evidence for each decision. PubBug does not verify professional credentials.
         </p>
         <p>
           Two approvals publish a submission. Two declines return it to the
           contributor. If reviewers disagree, the decision stays open until one
-          side leads by two. A vote is final. Voting earns no points.
+          side leads by two. A vote is final.
         </p>
         <p>
           We hide names and previous votes during review. We exclude your own

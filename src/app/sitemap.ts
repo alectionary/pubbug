@@ -8,7 +8,6 @@ export default function sitemap() {
     "/",
     "/start", "/weekly", "/join", "/notebook",
     "/lab",
-    "/challenge",
     "/journal-club",
     "/checks",
     ...leads.map(c => "/checks/" + c.slug),
