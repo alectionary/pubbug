@@ -18,7 +18,7 @@ try {
     Copy-Item Assets $stage -Recurse
     [xml]$manifest = @'
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap rescap">
-  <Identity Name="" Publisher="" Version="1.0.0.0" ProcessorArchitecture="x64"/>
+  <Identity Name="" Publisher="" Version="1.1.0.0" ProcessorArchitecture="x64"/>
   <Properties>
     <DisplayName/>
     <PublisherDisplayName/>

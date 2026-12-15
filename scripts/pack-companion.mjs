@@ -10,7 +10,7 @@ try {
   await copyFile("bin/pubbug-studio.mjs", join(pkg, "studio.mjs"));
   await chmod(join(pkg, "studio.mjs"), 0o755);
   await writeFile(join(pkg, "package.json"), JSON.stringify({
-    name:"pubbug-companion", version:"1.0.0", private:true, license:"MIT",
+    name:"pubbug-companion", version:"1.1.0", private:true, license:"MIT",
     engines:{node:">=22.13.0"}, bin:{"pubbug-companion":"studio.mjs"}
   }));
   execFileSync("tar", ["-czf","public/companion.tgz","-C",dir,"package"], {env:{...process.env,COPYFILE_DISABLE:"1"}});

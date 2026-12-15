@@ -8,7 +8,7 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("PubBug Companion")]
 [assembly: AssemblyProduct("PubBug Companion")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 sealed class Companion : Form {
     readonly string folder = AppDomain.CurrentDomain.BaseDirectory;
@@ -138,7 +138,7 @@ sealed class Companion : Form {
             if(!quitting) BeginInvoke(new Action(delegate {
                 if(!studio.Enabled)return;
                 signIn.Enabled=true;
-                status.Text=ok?"Codex is signed in. Choose Connect agents in Studio, then Connect this tab.":"Sign in with ChatGPT to use the included Codex. Already signed in to Claude Code? Open Studio directly.";
+                status.Text=ok?"Codex is signed in. Choose Connect agents in Studio, then Connect this tab.":"Sign in with ChatGPT to use the included Codex. Using Claude Code or Antigravity? Open Studio directly.";
                 if(ok) OpenStudio();
             }));
         });

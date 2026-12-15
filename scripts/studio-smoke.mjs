@@ -17,6 +17,7 @@ assert.equal(
   403,
 );
 const status = await (await post("/status", {})).json();
+for (const name of ["codex", "claude", "agy"]) assert.equal(typeof status[name], "boolean");
 console.log(status);
 for (const provider of process.argv.slice(2)) {
   assert.ok(status[provider]);

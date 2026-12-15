@@ -82,7 +82,7 @@ final class Companion: NSObject, NSApplicationDelegate {
                     NSApp.activate(ignoringOtherApps: true)
                     let alert = NSAlert()
                     alert.messageText = "Connect a research agent"
-                    alert.informativeText = "Sign in with ChatGPT in your browser to use the included Codex. If you already use Claude Code, you can open Studio directly. Keep the ladybug in your menu bar while auditing."
+                    alert.informativeText = "Sign in with ChatGPT in your browser to use the included Codex. If you already use Claude Code or Antigravity CLI, you can open Studio directly. Keep the ladybug in your menu bar while auditing."
                     alert.addButton(withTitle: "Sign in with ChatGPT")
                     alert.addButton(withTitle: "Open Studio")
                     if alert.runModal() == .alertFirstButtonReturn { self.startLogin() }
@@ -90,7 +90,7 @@ final class Companion: NSObject, NSApplicationDelegate {
                 }
             }
         }
-        do { try check.run() } catch { failure("Could not check the included Codex. You can still use Claude Code.") }
+        do { try check.run() } catch { failure("Could not check the included Codex. You can still use Claude Code or Antigravity CLI.") }
     }
 
     func failure(_ text: String) {

@@ -11,6 +11,7 @@ if ($Extracted) { $dir = $Extracted } else {
     Invoke-Installer "$PWD\out\PubBug-Setup.exe"
     if (!(Test-Path $shortcut)) { throw 'Missing Start menu shortcut' }
 }
+if ((Get-FileHash "$dir\studio.mjs").Hash -ne (Get-FileHash ../../bin/pubbug-studio.mjs).Hash) { throw 'Installed Companion differs from source' }
 & "$dir\codex.exe" --version
 if ($LASTEXITCODE) { throw 'Bundled Codex failed' }
 $proc = Start-Process "$dir\PubBug.exe" -PassThru

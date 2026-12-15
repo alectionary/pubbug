@@ -1,7 +1,7 @@
 [Setup]
 AppId=org.pubbug.companion
 AppName=PubBug Companion
-AppVersion=1.0.0
+AppVersion=1.1.0
 AppPublisher=PubBug
 AppPublisherURL=https://pubbug.org
 AppSupportURL=https://github.com/dnncha/pubbug/issues
