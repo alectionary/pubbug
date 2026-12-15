@@ -225,3 +225,13 @@ test("preflight remains backward-compatible without control fields, warns when c
   assert.match(editor, /c4696ca00e98333f9251cb814626c8195777a259c0eacb063a4ff7958632feb8/);
   assert.match(editor, /Single artifact that would resolve the open cause:/);
 });
+
+test("flat channels and large offsets do not create affine matches", () => {
+  const csv = ["x,flat,offset,other", ...Array.from({ length: 32 }, (_, i) =>
+    [i, 5, 1e8 + Math.sin(i), Math.cos(i)].join(",")
+  )].join("\n");
+  const curves = parseCsvCurves(csv, "offset");
+  assert.equal(compareSpectraCurves(curves[0], curves[1]), null);
+  assert.equal(compareSpectraCurves(curves[1], curves[0]), null);
+  assert.equal(sweepSpectraPairs(curves).flaggedPairs.length, 0);
+});

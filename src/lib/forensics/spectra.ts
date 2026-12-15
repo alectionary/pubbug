@@ -123,6 +123,7 @@ export function compareSpectraCurves(
     yB.push(interpolateAt(bSorted, x));
   }
 
+  if (Math.max(...yA) === Math.min(...yA) || Math.max(...yB) === Math.min(...yB)) return null;
   const meanA = yA.reduce((s, v) => s + v, 0) / n;
   const meanB = yB.reduce((s, v) => s + v, 0) / n;
   const pureShift = meanA - meanB;
@@ -133,7 +134,8 @@ export function compareSpectraCurves(
     cov += (yB[i] - meanB) * (yA[i] - meanA);
     varB += (yB[i] - meanB) * (yB[i] - meanB);
   }
-  const slope = varB > 1e-12 ? cov / varB : 1;
+  if (!(varB > 0)) return null;
+  const slope = cov / varB;
   const intercept = meanA - slope * meanB;
 
   const yBAligned = yB.map((y) => slope * y + intercept);
@@ -148,7 +150,7 @@ export function compareSpectraCurves(
     const absR = Math.abs(residual[i]);
     if (absR > maxAbsResidual) maxAbsResidual = absR;
   }
-  const ySpan = Math.max(maxA - minA, Math.abs(maxA), Math.abs(minA), 0);
+  const ySpan = maxA - minA;
   const rmseAffine = Math.sqrt(
     residual.reduce((s, r) => s + r * r, 0) / n,
   );
@@ -231,6 +233,7 @@ export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
     const points: CurvePoint[] = [];
     for (let r = startRow; r < lines.length; r++) {
       const cells = lines[r].split(sep);
+      if (!cells[0]?.trim() || !cells[c]?.trim()) continue;
       const x = Number(cells[0]);
       const y = Number(cells[c]);
       if (Number.isFinite(x) && Number.isFinite(y)) {

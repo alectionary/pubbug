@@ -1,10 +1,10 @@
+import { PreflightSchema } from "@/lib/forensics/preflight-schema";
 import { NextRequest, NextResponse } from "next/server";
 import { runDeterministicAudit } from "@/lib/forensics/audit";
 import {
   runAntiFalsePositivePreflight,
   validatePreflightProof,
   type PreflightInput,
-  type PreflightProof,
 } from "@/lib/forensics/anti-fp";
 import { analyzeCsvText } from "@/lib/forensics/xray-sheet";
 import { analyzeColumns, parseDelimitedText } from "@/lib/forensics/supplement";
@@ -144,52 +144,9 @@ async function runTool(
   }
 
   if (name === "preflight_anti_fp") {
-    const lens = String(args.lens || "") as PreflightInput["lens"];
-    const location = String(args.location || "").trim();
-    const summary = String(args.summary || "").trim();
-    if (!VALID_LENSES.has(lens)) {
-      return fail(
-        "lens must be one of: Image / Blot, Spectra / Vector, Spreadsheet / Source Data, Math / Tables, ML Code.",
-      );
-    }
-    if (summary.length < 5) {
-      return fail("summary must be at least 5 characters.");
-    }
-    const preflightInput: PreflightInput = {
-      doi: typeof args.doi === "string" ? args.doi : undefined,
-      lens,
-      location,
-      summary,
-      excerpt: typeof args.excerpt === "string" ? args.excerpt : undefined,
-      paperText: typeof args.paperText === "string" ? args.paperText : undefined,
-      competingExplanationsTested: Array.isArray(args.competingExplanationsTested)
-        ? args.competingExplanationsTested.map(String)
-        : undefined,
-      secondDiffR:
-        typeof args.secondDiffR === "number" && Number.isFinite(args.secondDiffR)
-          ? args.secondDiffR
-          : undefined,
-      controlSecondDiffR:
-        typeof args.controlSecondDiffR === "number" &&
-        Number.isFinite(args.controlSecondDiffR)
-          ? args.controlSecondDiffR
-          : undefined,
-      relResidual:
-        typeof args.relResidual === "number" && Number.isFinite(args.relResidual)
-          ? args.relResidual
-          : undefined,
-      controlRelResidual:
-        typeof args.controlRelResidual === "number" &&
-        Number.isFinite(args.controlRelResidual)
-          ? args.controlRelResidual
-          : undefined,
-      sourceSha256:
-        typeof args.sourceSha256 === "string" ? args.sourceSha256 : undefined,
-      proof:
-        args.proof && typeof args.proof === "object"
-          ? (args.proof as PreflightProof)
-          : undefined,
-    };
+    const parsed = PreflightSchema.safeParse(args);
+    if (!parsed.success) return fail(parsed.error.issues[0]?.message || "Invalid preflight input");
+    const preflightInput = parsed.data;
     const proofError = validatePreflightProof(preflightInput);
     if (proofError) return fail(proofError);
     const comm = await community().catch(() => null);
@@ -221,10 +178,13 @@ async function runTool(
     if (curves.length < 2) {
       return fail("Need at least 2 numeric Y columns (plus X in column 1) with >= 8 rows.");
     }
-    const idxA = Math.max(0, Math.min(curves.length - 1, Number(args.colA ?? 0)));
-    const idxB = Math.max(0, Math.min(curves.length - 1, Number(args.colB ?? 1)));
+    const { colA: idxA = 0, colB: idxB = 1 } = args;
+    const validIndex = (i: unknown): i is number =>
+      typeof i === "number" && Number.isInteger(i) && i >= 0 && i < curves.length;
+    if (!validIndex(idxA) || !validIndex(idxB) || idxA === idxB)
+      return fail("Select two distinct, in-range curve indices.");
     const cmp = compareSpectraCurves(curves[idxA], curves[idxB]);
-    if (!cmp) return fail("Curves did not share an overlapping X range.");
+    if (!cmp) return fail("Both curves must vary over a shared X range.");
     const siblingBaseline = computeSiblingBaseline(curves, idxA, idxB, cmp);
     const sweep = args.sweepAllPairs === true ? sweepSpectraPairs(curves) : undefined;
     return ok({
@@ -249,7 +209,7 @@ async function runTool(
       ...(sweep ? { sweep } : {}),
       antiFpNote: siblingBaseline
         ? siblingBaseline.calibratedNote
-        : "Include 3+ curves from the same figure/sheet (or set sweepAllPairs: true) so compare_spectra computes a sibling-control baseline before calling preflight_anti_fp.",
+        : "Include 3+ curves from the same figure/sheet so compare_spectra computes a sibling-control baseline before calling preflight_anti_fp.",
     });
   }
 
