@@ -323,6 +323,9 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
     };
     persistSession(next);
     show(next);
+    if (assignment && !next.assignment) {
+      warn("Opened as a separate audit. The source DOI is missing or does not match the community check. To return, choose New audit and load the matching DOI.");
+    }
     setInspectorTab(runAllForensics(paper).length > 0 ? "forensics" : "paper");
   }
 
@@ -679,6 +682,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
   }, [sessions, sessionFilter]);
 
   const totalRunning = activeRuns.length;
+  const previousCheck = assignment && sessions.find(s => s.assignment?.key === assignment.key);
 
   const paletteCommands = useMemo<StudioCommand[]>(() => {
     const list: StudioCommand[] = [
@@ -911,7 +915,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
         </div>
       </div>
 
-      {((!connected && !session) || showSetup) && companionSetupCard}
+      {((!connected && !session && !assignment) || showSetup || pending) && companionSetupCard}
 
       {error && (
         <p role="alert" className="notice">
@@ -996,7 +1000,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                     {s.title}
                   </span>
                   <small className="session-item-meta">
-                    {s.reviews.length} runs
+                    {s.assignment && "Community check · "}{s.reviews.length} runs
                     {bugCount > 0 ? ` · ${bugCount} bugs` : ""} ·{" "}
                     {new Date(Number(s.id.split("-")[0])).toLocaleDateString()}
                   </small>
@@ -1054,7 +1058,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                 setMobilePane("thread");
               }} />
           ) : !session && assignment ? (
-            <CommunityCheck task={assignment} />
+            <CommunityCheck task={assignment} resume={previousCheck ? () => show(previousCheck) : undefined} />
           ) : !session ? (
             <div className="check-call">
               <strong>Looking for a paper?</strong>{" "}

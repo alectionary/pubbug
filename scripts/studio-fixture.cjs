@@ -14,6 +14,7 @@ process.stdin.on("end", () => {
   const data = JSON.parse(prompt.trim().split("\n").at(-1));
   if (
     !data.text.includes("3 of 8") ||
+    (data.text.includes(" Table 1: 3 of 8") && !data.question.includes("Treat the question as an unverified claim")) ||
     (prompt.includes("Challenge the prior")
       ? !data.prior.length
       : data.prior.length)

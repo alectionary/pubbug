@@ -347,6 +347,7 @@ export function Explorer() {
             <a className="run" href={"/audit?q=" + encodeURIComponent(directId)}>
               <FlaskConical size={15} /> Run automated forensics
             </a>
+            <a className="run" href={"/studio?q=" + encodeURIComponent(directId)}>Open in Agent Studio →</a>
           </div>
         )}
 
@@ -354,6 +355,7 @@ export function Explorer() {
           <a className="cta" href="/lab">Open Forensic Lab →</a>
           <a className="run" href="/challenge">100-check challenge →</a>
           <a className="run" href="/api/next?studio=1">Take an unanswered check →</a>
+          <a className="run" href="/supplements">Screen a spreadsheet →</a>
           <a className="run" href="/checks">Pick a check →</a>
           <a className="run" href="/studio">Audit with Codex or Claude</a>
         </div>

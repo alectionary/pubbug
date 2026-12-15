@@ -7,9 +7,10 @@ import { Invite } from "../Invite";
 type Note = Pick<Review, "imported" | "provider" | "mode" | "summary" | "evidence" | "limitations">;
 const storageKey = "pubbug-studio-return:";
 
-export function CommunityCheck({ task, reviews, pair, focus }: {
+export function CommunityCheck({ task, reviews, pair, focus, resume }: {
   task: Assignment;
   reviews?: Review[];
+  resume?: () => void;
   pair?: () => void;
   focus?: () => void;
 }) {
@@ -35,8 +36,9 @@ export function CommunityCheck({ task, reviews, pair, focus }: {
       {" · "}<a href={target + anchor}>Check by hand</a>
       <p>{reviews
         ? "Check the source before deciding. Only the public question goes into an invitation."
-        : "Load the paper or paste the relevant passage with its DOI. The question will be ready for your agent. Nothing runs automatically."}</p>
+        : "Load the paper or paste the relevant passage with its DOI. The question will be ready for your agent. Choose Companion setup to connect Codex or Claude. Nothing runs automatically."}</p>
       <div className="actions">
+        {resume && <button className="cta" onClick={resume}>Resume saved check →</button>}
         {reviews?.length ? <button className="cta" onClick={prepare}>Review with notes ({reviews.length}) →</button> : null}
         {pair && <button className="run" onClick={pair}>Run check with Codex + Claude</button>}
         {focus && <button className="run" onClick={focus}>Use check question</button>}

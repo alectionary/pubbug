@@ -147,7 +147,7 @@ async function main() {
         await page.getByRole("button", { name: "Data" }).click();
         await page.getByLabel("Search checks").fill("52161-4");
         assert.equal(await page.locator(".check-row").count(), 1);
-        await page.locator(".check-row a").click();
+        await page.locator(".check-row h3 a").click();
         await page.waitForLoadState("networkidle");
         await fit();
         await page.getByRole("button", { name: "Invite a reviewer" }).click();
