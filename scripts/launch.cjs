@@ -8,6 +8,7 @@ const slug = "williams-2019-cephalopod-pigment-ph-duplication";
   try {
     for (const width of [390,1280]) {
       const page = await browser.newPage({viewport:{width,height:844}});
+      if (base === "http://127.0.0.1:3973") await page.setExtraHTTPHeaders({"x-real-ip":"192.0.2.32"});
       page.setDefaultTimeout(15000);
       const visit = async path=>{
         const res = await page.goto(base+path,{waitUntil:"networkidle"});

@@ -26,6 +26,10 @@ export default function Page() {
         Can a single offset align two intensity traces? If it can, what would
         you need to know before interpreting that result?
       </p>
+      <details>
+        <summary>Running a group on shared Wi-Fi?</summary>
+        <p>Everyone can work privately without signing in. For groups larger than six, invite people who want to publish to create accounts before the session. A shared network can register six accounts per 15 minutes. Moderators must use separate networks from the submitter and each other.</p>
+      </details>
       <div className="actions">
         <a className="cta" href={workbook}>
           Download the workbook

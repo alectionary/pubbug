@@ -7,6 +7,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
   try {
     for (const width of [390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 844 } });
+      if (base === "http://127.0.0.1:3973") await page.setExtraHTTPHeaders({"x-real-ip":"192.0.2.31"});
       page.setDefaultTimeout(12000);
       const fit = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.goto(base, { waitUntil: "networkidle" });
