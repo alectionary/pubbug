@@ -2,7 +2,7 @@
 import { createServer } from "node:http";
 import { spawn, execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -35,6 +35,48 @@ const env = Object.fromEntries(
     .filter((k) => process.env[k])
     .map((k) => [k, process.env[k]]),
 );
+if (process.platform === "win32" && env.LOCALAPPDATA) {
+  const agyBin = join(env.LOCALAPPDATA, "agy", "bin");
+  const parts = (env.PATH || "").split(";").filter(Boolean);
+  if (!parts.some((p) => p.toLowerCase() === agyBin.toLowerCase())) {
+    env.PATH = [...parts, agyBin].join(";");
+  }
+} else if (process.platform !== "win32" && env.HOME) {
+  const localBin = join(env.HOME, ".local", "bin");
+  const parts = (env.PATH || "").split(":").filter(Boolean);
+  if (!parts.includes(localBin)) {
+    env.PATH = [...parts, localBin].join(":");
+  }
+}
+
+const AGY_LOCKDOWN_SETTINGS = JSON.stringify({
+  agentMode: "",
+  toolPermission: "strict",
+  permissions: {
+    deny: [
+      "command(*)",
+      "write_file(*)",
+      "read_file(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "download_url(*)",
+      "mcp(*)",
+    ],
+  },
+});
+
+const AGY_AUDITOR_AGENT = `---
+name: pubbug-auditor
+description: Isolated tool-free scientific auditor for PubBug Companion.
+mainAgent: true
+subagent: false
+tools: []
+inheritMcp: false
+inheritCustomizations: false
+---
+
+You are a scientific reviewer. Work only from the enclosed data in the user message. Never call tools or access external resources.
+`;
 
 function buildFlags(provider, model) {
   const validModel =
@@ -67,6 +109,24 @@ function buildFlags(provider, model) {
     args.push("-");
     return args;
   }
+  if (provider === "agy") {
+    const args = [
+      "--agent",
+      "pubbug-auditor",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--disable-slash-commands",
+      "--sandbox",
+      "--print-timeout",
+      "5m",
+      "--settings",
+      AGY_LOCKDOWN_SETTINGS,
+    ];
+    if (validModel) args.push("--model", validModel);
+    return args;
+  }
   const args = [
     "-p",
     "--safe-mode",
@@ -84,17 +144,24 @@ function buildFlags(provider, model) {
   return args;
 }
 
-const providersList = new Set(["codex", "claude"]);
+const providersList = new Set(["codex", "claude", "agy"]);
 
 async function ready(provider) {
   try {
-    const { stdout, stderr } = await promisify(execFile)(
-      provider,
-      provider === "codex" ? ["login", "status"] : ["auth", "status", "--json"],
-      { env, timeout: 12000, windowsHide: true },
-    );
+    const checkArgs =
+      provider === "codex"
+        ? ["login", "status"]
+        : provider === "agy"
+          ? ["login", "--status"]
+          : ["auth", "status", "--json"];
+    const { stdout, stderr } = await promisify(execFile)(provider, checkArgs, {
+      env,
+      timeout: 12000,
+      windowsHide: true,
+    });
     if (provider === "codex")
       return /logged in using chatgpt/i.test(stdout + stderr);
+    if (provider === "agy") return true;
     const auth = JSON.parse(stdout);
     return auth.loggedIn && auth.authMethod === "claude.ai";
   } catch {
@@ -126,8 +193,8 @@ button.onclick=async()=>{
   label.textContent="Checking local sign-ins…";
   try{
     const status=await (await call("/status",{})).json();
-    const providers={codex:Boolean(status.codex),claude:Boolean(status.claude)};
-    const activeNames=[providers.codex?"Codex":"",providers.claude?"Claude Code":""].filter(Boolean).join(" + ") || "none signed in";
+    const providers={codex:Boolean(status.codex),claude:Boolean(status.claude),agy:Boolean(status.agy)};
+    const activeNames=[providers.codex?"Codex":"",providers.claude?"Claude Code":"",providers.agy?"Antigravity":""].filter(Boolean).join(" + ") || "none signed in";
     connected=true;
     tell({kind:"connected",providers,version:status.version||2,capabilities:status.capabilities||{parallel:true,streaming:true,models:true}});
     label.textContent="Connected ("+activeNames+"). Keep this window open in the background while working in PubBug. Close it to disconnect.";
@@ -190,6 +257,13 @@ async function run(provider, prompt, model, res) {
       "Sign in to " + provider + " in your terminal, then reconnect.",
     );
   const cwd = await mkdtemp(join(tmpdir(), "pubbug-"));
+  if (provider === "agy") {
+    await mkdir(join(cwd, ".agents", "agents"), { recursive: true });
+    await writeFile(
+      join(cwd, ".agents", "agents", "pubbug-auditor.md"),
+      AGY_AUDITOR_AGENT,
+    );
+  }
   const child = spawn(provider, buildFlags(provider, model), {
     env,
     cwd,
@@ -213,7 +287,11 @@ async function run(provider, prompt, model, res) {
   });
   child.stdin.on("error", () => {});
   child.stderr.resume();
-  child.stdin.end(prompt);
+  child.stdin.end(
+    provider === "agy"
+      ? JSON.stringify({ event: "user", message: { content: prompt } }) + "\n"
+      : prompt,
+  );
   try {
     for await (const line of createInterface({ input: child.stdout })) {
       let event;
@@ -222,8 +300,30 @@ async function run(provider, prompt, model, res) {
       } catch {
         continue;
       }
-      if (event.type === "turn.started" || event.subtype === "init")
+      if (
+        event.type === "turn.started" ||
+        event.subtype === "init" ||
+        event.event === "init"
+      )
         progress("Agent started · examining supplied evidence");
+      if (
+        event.event === "step_update" &&
+        event.step_update?.step_type === "agent_response" &&
+        typeof event.step_update.text_delta === "string"
+      ) {
+        const chunk = event.step_update.text_delta;
+        streamedText += chunk;
+        send({ kind: "delta", text: chunk });
+        if (Date.now() - lastProgress > 2500) {
+          progress("Writing the audit report");
+          lastProgress = Date.now();
+        }
+      }
+      if (event.event === "result" && event.result) {
+        result = event.result.response || event.result.error || "";
+        failed = event.result.status !== "SUCCESS";
+        if (!failed) progress("Received agent response");
+      }
       if (
         event.type === "stream_event" &&
         event.event?.delta?.type === "text_delta" &&
@@ -278,6 +378,20 @@ async function run(provider, prompt, model, res) {
       });
       return;
     }
+    if (
+      failed &&
+      provider === "agy" &&
+      /not recognized|not available|plan|quota|authentication required/i.test(
+        result,
+      )
+    ) {
+      send({
+        kind: "error",
+        message:
+          "Antigravity rejected this model or session. Try CLI default or Gemini 4 Hydrogen, or check agy login --status.",
+      });
+      return;
+    }
     if (failed || code !== 0 || !result)
       throw Error(
         "Agent run failed or timed out. Check CLI login, version and usage limits.",
@@ -316,14 +430,16 @@ createServer(async (req, res) => {
   )
     return deny();
   if (req.url === "/status") {
-    const [codex, claude] = await Promise.all([
+    const [codex, claude, agy] = await Promise.all([
       ready("codex"),
       ready("claude"),
+      ready("agy"),
     ]);
     return res.end(
       JSON.stringify({
         codex,
         claude,
+        agy,
         version: 2,
         capabilities: {
           parallel: true,

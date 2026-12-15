@@ -42,7 +42,7 @@ export default function Page() {
         </div>
       </div>
       <p className="page-lead">
-        Connect Claude Code, Codex, T3 Code, Gemini CLI, or OpenCode to
+        Connect Claude Code, Codex, T3 Code, Google Antigravity, Gemini CLI, or OpenCode to
         PubBug’s remote MCP server. No API key or local install required. Every
         agent gets read-only forensic tools and an anti-false-flag preflight
         gate.

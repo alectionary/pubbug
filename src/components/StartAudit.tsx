@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ArrowRight, FileText } from "lucide-react";
 import { normalizeIdentifier } from "@/lib/proof";
+import { PROVIDER_NAMES, type Provider } from "@/lib/studio";
 import { checkNumbers } from "@/lib/forensics/numbers";
 import { Replay } from "./Replay";
 import { AuditLibrary } from "./AuditLibrary";
@@ -48,7 +49,7 @@ export function StartAudit() {
     <div className="opening">
       <div>
         <h1>Audit a scientific paper</h1>
-        <p>Check statistics, counts, and references in your browser, or review alongside Codex or Claude.</p>
+        <p>Check statistics, counts, and references in your browser, or review alongside Codex, Claude, or Antigravity.</p>
         <div className="entry-controls">
           <div className="source-switch" role="group" aria-label="Choose a source">
             {["Paper ID", "PDF", "Paste text"].map(label =>
@@ -60,6 +61,7 @@ export function StartAudit() {
               <option value="local">Browser only</option>
               <option value="codex">Codex</option>
               <option value="claude">Claude Code</option>
+              <option value="agy">Antigravity</option>
             </select>
           </label>
         </div>

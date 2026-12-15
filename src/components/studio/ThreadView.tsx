@@ -20,6 +20,8 @@ import { calculate, type Draft } from "@/lib/proof";
 import {
   MODEL_OPTIONS,
   PLAYBOOKS,
+  PROVIDERS,
+  PROVIDER_NAMES,
   findQuoteSpan,
   findingKey,
   getReviewDrafts,
@@ -32,11 +34,6 @@ import {
   type Session,
 } from "@/lib/studio";
 import { Submit } from "../Submit";
-
-const PROVIDER_NAMES: Record<Provider, string> = {
-  codex: "Codex",
-  claude: "Claude Code",
-};
 
 export type ActiveRun = AuditRequest & {
   log: string[];
@@ -131,8 +128,9 @@ export function ThreadView({
   const modelMenuRef = useRef<HTMLDivElement>(null);
   const timelineEndRef = useRef<HTMLDivElement>(null);
 
-  const connected = agents.codex || agents.claude;
-  const bothConnected = agents.codex && agents.claude;
+  const connectedProviders = PROVIDERS.filter((k) => agents[k]);
+  const connected = connectedProviders.length > 0;
+  const bothConnected = connectedProviders.length >= 2;
   const threadRuns = useMemo(
     () => activeRuns.filter((r) => r.sessionId === session.id && r.threadId === activeThreadId),
     [activeRuns, activeThreadId, session.id],
@@ -258,7 +256,7 @@ export function ThreadView({
             className="chip-btn active dual-btn"
             disabled={!canRunNew || activeRuns.length > 2}
             onClick={onDualBlind}
-            title="Send the paper to both Codex and Claude Code for separate reviews"
+            title="Send the paper to two connected agents for separate reviews"
           >
             <Layers size={13} />
             <span>Run both agents independently</span>
@@ -275,14 +273,14 @@ export function ThreadView({
             {connected ? <p>Pick a playbook below or ask a specific question, then run the audit.</p> : <>
               <p>
                 {forensicCount > 0
-                  ? `${forensicCount} automated item${forensicCount === 1 ? "" : "s"} flagged in Forensics. Inspect locally, connect Codex or Claude Code, or copy a prompt.`
-                  : "No automated arithmetic mismatches in this excerpt. Inspect the text in Forensics, connect Codex or Claude Code, or copy a prompt."}
+                  ? `${forensicCount} automated item${forensicCount === 1 ? "" : "s"} flagged in Forensics. Inspect locally, connect Codex, Claude Code, or Antigravity, or copy a prompt.`
+                  : "No automated arithmetic mismatches in this excerpt. Inspect the text in Forensics, connect Codex, Claude Code, or Antigravity, or copy a prompt."}
               </p>
               <div className="thread-empty-actions">
                 <button type="button" className="run" onClick={onOpenForensics}>
                   {forensicCount > 0 ? `Inspect ${forensicCount} finding${forensicCount === 1 ? "" : "s"} →` : "Open Forensics & Paper →"}
                 </button>
-                <button type="button" onClick={onSetup}>Set up Codex or Claude</button>
+                <button type="button" onClick={onSetup}>Set up Codex, Claude, or Antigravity</button>
                 <button type="button" className="run" onClick={copyManualPrompt}>
                   <CopyIcon size={13} />
                   {copiedPrompt ? "Prompt copied" : "Copy prompt"}
@@ -294,9 +292,9 @@ export function ThreadView({
 
         {threadReviews.map((r, idx) => {
           const drafts = getReviewDrafts(r);
-          const otherProvider: Provider =
-            r.provider === "codex" ? "claude" : "codex";
-          const canChallengeOther = agents[otherProvider];
+          const otherProvider = PROVIDERS.find(
+            (k) => k !== r.provider && agents[k],
+          );
           return (
             <article
               key={r.id || r.time + "-" + idx}
@@ -367,7 +365,7 @@ export function ThreadView({
                           }
                           onJump={() => onJumpToQuote(d.excerpt)}
                           challengeLabel={
-                            canChallengeOther
+                            otherProvider
                               ? `Challenge with ${PROVIDER_NAMES[otherProvider]}`
                               : "Challenge finding"
                           }
@@ -548,7 +546,7 @@ export function ThreadView({
               disabled={!connected}
               onChange={(e) => onPickProvider(e.target.value as Provider)}
             >
-              {(["codex", "claude"] as const).map((key) => (
+              {PROVIDERS.map((key) => (
                 <option key={key} value={key} disabled={!agents[key]}>
                   {PROVIDER_NAMES[key]}
                   {agents[key] ? "" : " · disconnected"}

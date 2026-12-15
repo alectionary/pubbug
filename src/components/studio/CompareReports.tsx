@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { calculate } from "@/lib/proof";
-import { ensureThreads, findQuoteSpan, getReviewDrafts, type Review, type Session } from "@/lib/studio";
+import { PROVIDER_SHORT, ensureThreads, findQuoteSpan, getReviewDrafts, type Review, type Session } from "@/lib/studio";
 
 export function CompareReports({session, jump, open}: {
   session: Session;
@@ -15,7 +15,7 @@ export function CompareReports({session, jump, open}: {
   const threads = ensureThreads(session);
   const indexes = pair?.every(i => reports[i]) ? pair : [last - 1, last];
   const label = (r: Review, i: number) => [
-    "#" + (i + 1), r.imported ? "Imported" : r.provider === "codex" ? "Codex" : "Claude",
+    "#" + (i + 1), r.imported ? "Imported" : PROVIDER_SHORT[r.provider],
     r.model, r.mode, threads.find(t => t.id === r.threadId)?.title,
   ].filter(Boolean).join(" · ");
   return <details className="compare-reports" onToggle={e => expand(e.currentTarget.open)}>

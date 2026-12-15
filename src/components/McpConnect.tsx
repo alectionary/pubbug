@@ -25,6 +25,13 @@ const CLIENTS = [
     copyLabel: "Copy URL",
   },
   {
+    id: "agy",
+    label: "Antigravity",
+    note: "Run in your terminal to add PubBug to Google Antigravity CLI.",
+    code: "agy mcp add --type http pubbug https://pubbug.org/api/mcp",
+    copyLabel: "Copy command",
+  },
+  {
     id: "gemini",
     label: "Gemini CLI",
     note: "Run in your terminal to add the remote HTTP MCP server.",

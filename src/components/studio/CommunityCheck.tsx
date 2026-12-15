@@ -1,17 +1,18 @@
 "use client";
 import { useEffect, useState } from "react";
 import { studioLink, type Assignment } from "@/lib/assignment";
-import type { Review } from "@/lib/studio";
+import { PROVIDER_NAMES, type Review } from "@/lib/studio";
 import { Invite } from "../Invite";
 
 type Note = Pick<Review, "imported" | "provider" | "mode" | "summary" | "evidence" | "limitations">;
 const storageKey = "pubbug-studio-return:";
 
-export function CommunityCheck({ task, reviews, pair, focus, resume }: {
+export function CommunityCheck({ task, reviews, pair, pairLabel, focus, resume }: {
   task: Assignment;
   reviews?: Review[];
   resume?: () => void;
   pair?: () => void;
+  pairLabel?: string;
   focus?: () => void;
 }) {
   const [error, setError] = useState(false);
@@ -36,11 +37,11 @@ export function CommunityCheck({ task, reviews, pair, focus, resume }: {
       {" · "}<a href={target + anchor}>Check by hand</a>
       <p>{reviews
         ? "Check the source before deciding. Only the public question goes into an invitation."
-        : "Load the paper or paste the relevant passage with its DOI. The question will be ready for your agent. Choose Companion setup to connect Codex or Claude. Nothing runs automatically."}</p>
+        : "Load the paper or paste the relevant passage with its DOI. The question will be ready for your agent. Choose Companion setup to connect Codex, Claude Code, or Antigravity. Nothing runs automatically."}</p>
       <div className="actions">
         {resume && <button className="cta" onClick={resume}>Resume saved check →</button>}
         {reviews?.length ? <button className="cta" onClick={prepare}>Review with notes ({reviews.length}) →</button> : null}
-        {pair && <button className="run" onClick={pair}>Run check with Codex + Claude</button>}
+        {pair && <button className="run" onClick={pair}>Run check with {pairLabel || "Codex + Claude"}</button>}
         {focus && <button className="run" onClick={focus}>Use check question</button>}
         <Invite question={task.question} url={"https://pubbug.org" + studioLink(task.key)} />
         <a href="/checks">Pick another check</a>
@@ -65,7 +66,7 @@ export function PrivateNotes({ taskKey }: { taskKey: string }) {
       <p>Compare the accounts with the original. Write your own conclusion below and name any agents you used. These notes stay in this tab.</p>
       <div className="check-notes">
         {notes.map((n, i) => <article key={i}>
-          <small>{n.imported ? "Imported result" : n.provider === "codex" ? "Codex" : "Claude Code"} · {n.mode}</small>
+          <small>{n.imported ? "Imported result" : PROVIDER_NAMES[n.provider]} · {n.mode}</small>
           <p><strong>{n.summary}</strong></p>
           <p>{n.evidence || "No evidence supplied."}</p>
           <p><b>Limits</b> · {n.limitations || "None stated"}</p>

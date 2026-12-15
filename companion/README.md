@@ -14,7 +14,7 @@ The ladybug in the Mac menu bar opens Studio or starts Codex sign-in again. Quit
 
 ## Terminal option
 
-With Node 22.13+ and a signed-in Codex CLI or Claude Code executable on your PATH, use the following command. No repository checkout is needed.
+With Node 22.13+ and a signed-in Codex CLI, Claude Code, or Google Antigravity CLI (`agy`) executable on your PATH, use the following command. No repository checkout is needed.
 
 ```sh
 npx -y https://pubbug.org/companion.tgz
