@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { leads } from "@/lib/checks";
 import { byDoi } from "@/lib/registry";
 import { community } from "@/lib/store";
@@ -21,15 +22,17 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string[] }> };
 
+const dossier = cache((id: string) => fetchPaperDossier(id).catch(() => null));
+
 function decodePaperIdentifier(segments: string[]) {
-  const joined = segments.map((s) => decodeURIComponent(s)).join("/");
+  const joined = segments.join("/");
   return normalizeIdentifier(joined);
 }
 
 export async function generateMetadata({ params }: Props) {
   const identifier = decodePaperIdentifier((await params).id);
   const curated = byDoi(identifier);
-  const meta = await fetchPaperDossier(identifier).catch(() => null);
+  const meta = await dossier(identifier);
   const title = meta?.title || curated[0]?.paperTitle || identifier;
   const desc = [
     meta?.journal || curated[0]?.journal,
@@ -52,14 +55,14 @@ export default async function Page({ params }: Props) {
   const identifier = decodePaperIdentifier((await params).id);
   const [data, meta] = await Promise.all([
     community().catch(() => null),
-    fetchPaperDossier(identifier).catch(() => null),
+    dossier(identifier),
   ]);
 
   const canonicalDoi = meta?.doi || identifier;
   const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
-  const lead = leads.find(c => c.doi.toLowerCase() === norm);
   const inputNorm = normalizeIdentifier(identifier).toLowerCase();
 
+  const questions = leads.filter(c => [norm, inputNorm].includes(c.doi.toLowerCase()));
   const curated = [
     ...new Map(
       [
@@ -105,18 +108,21 @@ export default async function Page({ params }: Props) {
   const title =
     meta?.title ||
     curated[0]?.paperTitle ||
+    questions[0]?.title ||
     commFindings[0]?.draft.meta?.paperTitle ||
     paperComments[0]?.comment.meta?.paperTitle ||
     canonicalDoi;
   const journal =
     meta?.journal ||
     curated[0]?.journal ||
+    questions[0]?.journal ||
     commFindings[0]?.draft.meta?.journal ||
     paperComments[0]?.comment.meta?.journal ||
     "";
   const year =
     meta?.year ||
     curated[0]?.year ||
+    questions[0]?.year ||
     commFindings[0]?.draft.meta?.year ||
     paperComments[0]?.comment.meta?.year;
   const pmid = meta?.pmid || curated[0]?.pmid;
@@ -140,7 +146,7 @@ export default async function Page({ params }: Props) {
           {journal && (
             <a
               className="pill"
-              href={"/?journal=" + encodeURIComponent(journal)}
+              href={"/?journal=" + encodeURIComponent(journal) + "#findings"}
             >
               {journal}
             </a>
@@ -161,16 +167,11 @@ export default async function Page({ params }: Props) {
         </div>
 
         <h1>{title}</h1>
-        {lead && <div className="check-call">Open check · <a href={"/checks/"+lead.slug}>{lead.question} →</a></div>}
+        {questions.map(lead => <div key={lead.slug} className="check-call">Open check · <a href={"/checks/"+lead.slug}>{lead.question} →</a></div>)}
 
         {meta && meta.authors.length > 0 && (
           <p className="authors-line">
-            {meta.authors.slice(0, 12).map((a, idx) => (
-              <span key={a + idx}>
-                {idx > 0 && ", "}
-                <a href={"/?q=" + encodeURIComponent(a)}>{a}</a>
-              </span>
-            ))}
+            {meta.authors.slice(0, 12).join(", ")}
             {meta.authors.length > 12 &&
               ` + ${meta.authors.length - 12} more authors`}
           </p>

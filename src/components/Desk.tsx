@@ -11,7 +11,7 @@ import {
 } from "@/lib/community";
 import { findCase } from "@/lib/registry";
 import type { Draft } from "@/lib/proof";
-import { Replay } from "./Explorer";
+import { Replay } from "./Replay";
 
 type Job = { number: number; parent?: Draft } & (
   | { draft: Draft; finding?: never; comment?: never }

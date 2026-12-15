@@ -1,3 +1,4 @@
+import "./batch.mjs";
 import "./studio-evidence.mjs";
 import { checkLayout } from "./card-layout.mjs";
 import assert from "node:assert/strict";

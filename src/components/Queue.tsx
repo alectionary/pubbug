@@ -1,6 +1,6 @@
 import { type publicData } from "@/lib/community";
 import { methods } from "@/lib/proof";
-import { Replay } from "./Explorer";
+import { Replay } from "./Replay";
 
 export function Queue({
   queue,

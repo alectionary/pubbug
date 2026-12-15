@@ -139,7 +139,7 @@ export default async function Page({ params }: Props) {
       <p>
         <a href={paperLink(c.doi)}>{c.paperTitle}</a>
         <br />
-        <a href={"/?journal=" + encodeURIComponent(c.journal)}>{c.journal}</a> ·{" "}
+        <a href={"/?journal=" + encodeURIComponent(c.journal) + "#findings"}>{c.journal}</a> ·{" "}
         {c.year} ·{" "}
         <a href={doiSource(c.doi)} target="_blank" rel="noreferrer">
           {c.doi} ↗
@@ -150,7 +150,7 @@ export default async function Page({ params }: Props) {
           Open full paper dossier &amp; discussion →
         </a>
         <a className="run" href={"/audit?q=" + encodeURIComponent(c.doi)}>
-          Scan full paper
+          Scan available text
         </a>
         <a className="run" href={studioLink(c.id)}>
           Audit in Studio
