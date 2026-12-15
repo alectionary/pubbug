@@ -1,4 +1,6 @@
 import "./globals.css";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import { Bug, ArrowUpRight } from "lucide-react";
 import { repo } from "@/lib/proof";
 export const metadata = {
@@ -13,22 +15,34 @@ export const metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={GeistSans.variable+" "+GeistMono.variable}>
       <body>
         <header>
           <nav>
             <a className="brand" href="/">
-              <Bug size={27} strokeWidth={2.4} />
+              <Bug size={21} strokeWidth={2.4} />
               PubBug
             </a>
-            <a href="/checks">Open checks</a>
-            <a href="/workbench">Workbench</a>
-            <a href="/screen">Screen</a>
-            <a href="/tools/p-value-checker">Calculators</a>
-            <a href="/community">Community</a>
-            <a href="/studio">Agent Studio</a>
-            <a href="/me">My work</a>
-            <a href={repo}>GitHub ↗</a>
+            <a className="nav-main" href="/checks">Open checks</a>
+            <a className="nav-main" href="/workbench">Workbench</a>
+            <a className="nav-main" href="/community">Community</a>
+            <a className="studio-link" href="/studio">Agent Studio</a>
+            <details className="nav-more">
+              <summary>Menu</summary>
+              <div>
+                <a className="mobile-only" href="/audit">Check a paper</a>
+                <a className="mobile-only" href="/checks">Open checks</a>
+                <a className="mobile-only" href="/workbench">Workbench</a>
+                <a className="mobile-only" href="/community">Community</a>
+                <a href="/screen">Bulk screener</a>
+                <a href="/tools/p-value-checker">Calculators</a>
+                <a href="/extension">Browser extension</a>
+                <a href="/me">My work</a>
+                <a href={repo}>GitHub ↗</a>
+                <a href="https://bunsen.science/">Bunsen ↗</a>
+              </div>
+            </details>
+            <a className="nav-main" href={repo}>GitHub ↗</a>
             <a className="cta" href="/audit">
               Check a paper
             </a>
@@ -37,6 +51,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <main>{children}</main>
         <footer>
           <b>PubBug</b>
+          <a href="https://bunsen.science/">Bunsen ↗</a>
           <a href="/screen">Bulk screener</a>
           <a href="/tools/p-value-checker">Calculators</a>
           <a href="/contribute">Report a finding</a>

@@ -1,0 +1,32 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const origin = process.env.PUBBUG_API_URL || "https://pubbug.org";
+(async()=>{
+  const browser=await chromium.launch({args:["--no-sandbox"]});
+  try {
+    for(const width of [390,1280]){
+      const page=await browser.newPage({viewport:{width,height:900},colorScheme:width===390?"dark":"light",deviceScaleFactor:width===390?1:0.65});
+      page.setDefaultTimeout(12000);
+      for(const path of ["/","/studio","/checks","/pcve/PB-003","/workbench","/audit","/community","/tools/p-value-checker"]){
+        const response=await page.goto(origin+path,{waitUntil:"load"});
+        assert.equal(response.status(),200,path);
+        await page.evaluate(()=>document.fonts.ready);
+        if(path==="/"){
+          await page.getByRole("button",{name:"52 / 52",exact:true}).click();
+          await page.locator("output").getByText("100.0%",{exact:true}).waitFor();
+          if(width===390){
+            await page.locator(".nav-more summary").click();
+            await page.locator(".nav-more a[href='/checks']").waitFor();
+            await page.locator(".nav-more summary").click();
+          }
+        }
+        if(path==="/studio") await page.getByRole("link",{name:/Download for Mac/}).waitFor();
+        const actual=await page.evaluate(()=>document.documentElement.scrollWidth);
+        console.log(width,path,actual);
+        assert.ok(actual<=width+1,path);
+        if(process.env.PUBBUG_CAPTURE && ["/","/studio"].includes(path))console.log("SHOT"+(await page.screenshot({type:"jpeg",quality:58})).toString("base64")+"ENDSHOT");
+      }
+      await page.close();
+    }
+  }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

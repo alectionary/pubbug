@@ -15,7 +15,7 @@ import {
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { scanNumbers } from "@/lib/forensics/numbers";
 import { runStatCheck } from "@/lib/forensics/statcheck";
-import { Submit } from "./Submit";
+import { Submit, Copy } from "./Submit";
 
 const bridge = "http://127.0.0.1:3976";
 const names = { codex: "Codex", claude: "Claude Code" };
@@ -81,7 +81,7 @@ export function Studio() {
         warn(
           data.providers.codex || data.providers.claude
             ? ""
-            : "Sign in with codex login or claude auth login, then reconnect.",
+            : "Sign in to Codex from the ladybug menu or sign in to Claude Code, then reconnect.",
         );
         return;
       }
@@ -234,33 +234,19 @@ export function Studio() {
       </div>
       {!connected && (
         <div className="studio-connect">
-          <strong>
-            {pending
-              ? "Choose Connect this tab in the local window."
-              : "Use Codex or Claude Code on this computer."}
-          </strong>
-          <p>
-            If the companion is installed and running, connect above. Otherwise
-            start it in Terminal. Keep its window open.
-          </p>
+          <strong>{pending ? "Choose Connect this tab in the local window." : "Use your own Codex or Claude Code account."}</strong>
+          <p>On a Mac, open the disk image, drag PubBug Companion to Applications and open it. Sign in with ChatGPT if prompted. When Studio opens, choose <b>Connect agents</b> and keep the connection window open.</p>
+          <div className="actions">
+            <a className="cta" href={repo+"/releases/download/companion-v1.0.0/PubBug-Companion.dmg"}>Download for Mac ↓</a>
+            <small>macOS 14+ · Apple silicon and Intel · Includes Codex</small>
+          </div>
           <details open={pending}>
-            <summary>Setup and connection help</summary>
-            <p>
-              With Node 22.13+ and a signed-in CLI, run these commands in
-              Terminal. If you already have the <a href={repo}>repository</a>,
-              run the last command inside it.
-            </p>
-            <pre>
-              {
-                "git clone https://github.com/dnncha/pubbug.git\ncd pubbug\nnode bin/pubbug-studio.mjs"
-              }
-            </pre>
-            <p>
-              Use <code>codex login</code> or <code>claude auth login</code> for
-              subscription access. If the window cannot load, check the
-              companion is running on this machine and allow pop-ups. Close it
-              to disconnect.
-            </p>
+            <summary>Other platforms and connection help</summary>
+            <p>With Node 22.13+ and a signed-in Codex CLI or Claude Code on your PATH, run this command and leave Terminal open.</p>
+            <pre>npx -y https://pubbug.org/companion.tgz</pre>
+            <Copy label="Copy command" value="npx -y https://pubbug.org/companion.tgz"/>
+            <p>Claude Code requires a separate installation and sign-in. On a Mac, look for the ladybug in the menu bar. Run only one companion at a time and allow the connection pop-up. Close the pop-up to disconnect.</p>
+            <a href={repo+"/tree/main/companion"}>Source and installation guide</a>
           </details>
         </div>
       )}

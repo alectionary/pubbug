@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
+import { Example } from "./Example";
 import { calculators } from "@/lib/tools";
 import { items } from "@/lib/registry";
 import {
@@ -294,17 +295,11 @@ export function Explorer() {
   return (
     <>
       <section className="intro">
-        <h1>Check a paper together.</h1>
-        <p>
-          PubBug is an open-source workbench for scientific review. Scan a paper,
-          rerun a calculation or <a href="/workbench#PB-003">try a different denominator</a>
-          {" "}on a published finding.
-        </p>
-        <div className="actions">
-          <a className="run" href="/studio">Audit with Codex or Claude</a>
-          <a className="cta" href="/checks">Pick a research check →</a>
-          <a href="/checks/liu-2024-bivo4-esr-lsv-scaling">Do two spectra match at every point?</a>
-        </div>
+        <div className="opening">
+        <div>
+        <a className="sibling" href="https://bunsen.science/">A sister project of Bunsen ↗</a>
+        <h1>Check a paper <span>together.</span></h1>
+        <p>Check published numbers against the source. Share a calculation, challenge a finding or audit a paper with Codex or Claude.</p>
         <form
           action="/audit"
           className="search"
@@ -321,7 +316,7 @@ export function Explorer() {
           <input
             aria-label="Search papers or paste DOI"
             name="q"
-            placeholder="Search findings, journals, or paste any DOI, PMID or arXiv ID"
+            placeholder="DOI, PMID, arXiv ID or keyword"
             value={query}
             onChange={(e) => set(e.target.value)}
           />
@@ -347,15 +342,13 @@ export function Explorer() {
           </div>
         )}
 
-        <div className="tool-links">
-          <strong>Calculators</strong>
-          {calculators.map((c) => (
-            <a key={c.slug} href={"/tools/" + c.slug}>
-              {c.label}
-            </a>
-          ))}
+        <div className="actions">
+          <a className="run" href="/checks">Pick a research check →</a>
+          <a href="/studio">Audit with Codex or Claude</a>
         </div>
-
+        </div>
+        <Example/>
+        </div>
         <div className="stats-strip">
           <div className="stat-box">
             <strong>{items.length + reports.length}</strong>
@@ -363,15 +356,15 @@ export function Explorer() {
           </div>
           <div className="stat-box">
             <strong>{uniquePaperCount}</strong>
-            <span>Papers with findings or comments</span>
+            <span>Papers discussed</span>
           </div>
           <div className="stat-box">
             <strong>{journals.length}</strong>
-            <span>Journals covered</span>
+            <span>Journals</span>
           </div>
           <div className="stat-box">
             <strong>{reviews.length + comments.length}</strong>
-            <span>Peer reviews &amp; comments</span>
+            <span>Reviews &amp; comments</span>
           </div>
         </div>
       </section>
@@ -672,13 +665,18 @@ export function Explorer() {
               and 30+ journal sites. Local-first privacy.
             </small>
           </a>
+        <div className="tool-links">
+          <strong>Calculators</strong>
+          {calculators.map((c) => (
+            <a key={c.slug} href={"/tools/" + c.slug}>
+              {c.label}
+            </a>
+          ))}
+        </div>
+
           <div className="aside-note">
-            <b>Why PubBug?</b>
-            <p>
-              Unlike plain comment boards, every mathematical finding on PubBug
-              re-executes live in your browser, exposes its exact assumptions,
-              and invites structured challenges and author responses.
-            </p>
+            <b>Open source, open to challenge</b>
+            <p>Inspect the <a href="https://github.com/dnncha/pubbug">code</a>, download the <a href="/api/dataset">calculations</a> or check the original evidence in <a href="https://bunsen.science/audits/">Bunsen’s audits</a>.</p>
           </div>
         </aside>
       </div>

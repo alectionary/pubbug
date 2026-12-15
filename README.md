@@ -6,12 +6,14 @@ An open-source workbench for auditing scientific papers. Recalculate published n
 
 ## Audit with Codex or Claude Code
 
-[Agent Studio](https://pubbug.org/studio) connects to a companion on your own machine. Install a recent Codex CLI or Claude Code and sign in with `codex login` or `claude auth login`. The companion uses subscription sign-ins. It does not accept API keys. Use Node 22.13 or later.
+[Download PubBug Companion for Mac](https://github.com/dnncha/pubbug/releases/download/companion-v1.0.0/PubBug-Companion.dmg) · [Open Agent Studio](https://pubbug.org/studio)
+
+On macOS 14 or later, drag PubBug Companion into Applications and open it. Sign in with ChatGPT if prompted. The signed, notarized Mac app includes Codex and Node. For Claude, install and sign in to Claude Code separately. Use the ladybug menu to reopen Studio or quit.
+
+Already have Node 22.13+ and a signed-in Codex CLI or Claude Code executable on your PATH? Start the [terminal companion](companion/README.md) with one command.
 
 ```sh
-git clone https://github.com/dnncha/pubbug.git
-cd pubbug
-node bin/pubbug-studio.mjs
+npx -y https://pubbug.org/companion.tgz
 ```
 
 1. On the same computer, open Studio and select **Connect agents**. Approve the connection in the local window. Leave it open during your session. Close the window to disconnect, or stop the companion with Ctrl+C.
