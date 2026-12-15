@@ -1043,5 +1043,16 @@
     "title": "Growth in a Time of Debt",
     "journal": "American Economic Review",
     "year": 2010
+  },
+  {
+    "slug": "virani-2021-aha-years-of-life-lost",
+    "question": "Do the 2019 totals for years of life lost agree with the rankings and percentage changes in the American Heart Association reports?",
+    "steps": "In Table 2-4, use the total years of life lost in thousands. Multiply each 1990 value by one plus the percentage change divided by 100. Compare the result with the 2019 value and its uncertainty interval. Check opioid use disorders and dementia against the other 18 rows. Repeat in the 2022, 2023 and 2024 editions. Keep the death counts and age-standardized rates separate.",
+    "location": "Chapter 2, Table 2-4, US years of life lost, 1990 and 2019",
+    "doi": "10.1161/CIR.0000000000000950",
+    "group": "Data",
+    "title": "Heart Disease and Stroke Statistics—2021 Update: A Report From the American Heart Association",
+    "journal": "Circulation",
+    "year": 2021
   }
 ]
