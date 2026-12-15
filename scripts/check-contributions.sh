@@ -15,3 +15,4 @@ curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_API_URL/api/ver
 node scripts/check-cards.mjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/site.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/browser.cjs
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/first-audit.cjs
