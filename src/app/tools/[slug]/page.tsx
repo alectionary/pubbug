@@ -36,6 +36,7 @@ export default async function Page({ params }: Props) {
   return (
     <div className="narrow">
       <div className="tool-links">
+        <a href="/tools/source-data-checker">Source Data checker</a>
         {calculators.map((c) => (
           <a
             key={c.slug}

@@ -223,3 +223,31 @@ assert.equal(summary.returningWeekly,1);
 assert.equal(summary.repeat30d,1);
 assert.equal(mixed.people.find(p=>p.handle==="peer").points,8);
 assert.equal(progress(publicData([publication(6,"peer","Unsure")])).completed,0);
+
+const { analyzeSheets, buildDemoWorkbook, parseDelimited } = require("../src/lib/forensics/spreadsheet.ts");
+const xpsReport = analyzeSheets(buildDemoWorkbook("xps"), "demo_xps.xlsx");
+assert.equal(xpsReport.findings.length, 1);
+assert.equal(xpsReport.findings[0].kind, "constant_offset");
+assert.ok(Math.abs(xpsReport.findings[0].intercept + 68.52) < 1e-4);
+const cvReport = analyzeSheets(buildDemoWorkbook("cv"), "demo_cv.xlsx");
+assert.deepEqual(cvReport.findings.map(f => f.kind).sort(), ["affine_scaling", "exact_duplicate"]);
+const jouleCsv = [
+  "Current density (A cm-2),Cell Voltage (V),Power density (W cm-2)",
+  "0.1,0.80,0.084",
+  "0.2,0.75,0.1575",
+  "0.3,0.70,0.2205",
+  "0.4,0.65,0.273",
+  "0.5,0.60,0.315",
+  "0.6,0.55,0.3465",
+  "0.7,0.50,0.3675",
+  "0.8,0.45,0.378",
+  "0.9,0.40,0.378",
+  "1.0,0.35,0.3675",
+  "1.1,0.30,0.3465",
+  "1.2,0.25,0.315",
+  "1.3,0.20,0.273",
+  "1.4,0.15,0.2205",
+  "1.5,0.10,0.1575",
+].join("\n");
+const jouleReport = analyzeSheets(parseDelimited(jouleCsv, "Fig2f"), "joule.csv");
+assert.equal(jouleReport.findings.filter(f => f.kind === "joule_violation").length, 1);

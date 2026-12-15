@@ -73,6 +73,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="footer-col">
               <strong>Tools</strong>
               <a href="/audit">Paper checker</a>
+              <a href="/tools/source-data-checker">Source Data checker</a>
               <a href="/workbench">Audit workbench</a>
               <a href="/studio">Agent Studio</a>
               <a href="/screen">Bulk screener</a>

@@ -1,0 +1,172 @@
+"use client";
+import { useState, useRef } from "react";
+import {
+  analyzeSheets,
+  buildDemoWorkbook,
+  parseDelimited,
+  parseXlsx,
+  type SpreadsheetReport,
+} from "@/lib/forensics/spreadsheet";
+import { Copy } from "./Submit";
+
+const KIND_LABELS = {
+  exact_duplicate: "Exact duplicate",
+  constant_offset: "Constant offset",
+  affine_scaling: "Affine scaling",
+  joule_violation: "Joule's Law mismatch",
+} as const;
+
+export function SourceDataChecker() {
+  const [report, setReport] = useState<SpreadsheetReport | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function handleFile(file: File) {
+    setBusy(true);
+    setError("");
+    try {
+      const lower = file.name.toLowerCase();
+      let sheets;
+      if (lower.endsWith(".xlsx")) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        sheets = await parseXlsx(bytes);
+      } else if (
+        lower.endsWith(".csv") ||
+        lower.endsWith(".tsv") ||
+        lower.endsWith(".txt")
+      ) {
+        sheets = parseDelimited(await file.text(), file.name);
+      } else {
+        throw new Error(
+          "Unsupported format. Drop a .xlsx, .csv, or .tsv Source Data file.",
+        );
+      }
+      if (!sheets.length) {
+        throw new Error("No readable sheets found in this file.");
+      }
+      setReport(analyzeSheets(sheets, file.name));
+    } catch (e) {
+      setError((e as Error).message || "Could not read this file.");
+      setReport(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function runDemo(kind: "xps" | "cv") {
+    setError("");
+    const name =
+      kind === "xps"
+        ? "demo_xps_constant_offset.xlsx"
+        : "demo_cv_scaling_and_clone.xlsx";
+    setReport(analyzeSheets(buildDemoWorkbook(kind), name));
+  }
+
+  return (
+    <section className="calculator">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => inputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") inputRef.current?.click();
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          const f = e.dataTransfer.files?.[0];
+          if (f) void handleFile(f);
+        }}
+        style={{
+          border: dragging
+            ? "2px dashed var(--accent, #006553)"
+            : "1.5px dashed currentColor",
+          borderRadius: 10,
+          padding: "1.6rem 1.2rem",
+          textAlign: "center",
+          cursor: "pointer",
+          marginBottom: "1rem",
+          opacity: busy ? 0.6 : 1,
+        }}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".xlsx,.csv,.tsv,.txt"
+          style={{ display: "none" }}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void handleFile(f);
+            e.target.value = "";
+          }}
+        />
+        <strong>
+          {busy
+            ? "Scanning workbook in your browser…"
+            : "Drop a Source Data workbook (.xlsx, .csv, .tsv) or click to pick one"}
+        </strong>
+        <p style={{ margin: "0.45rem 0 0", fontSize: "0.92rem", opacity: 0.8 }}>
+          100% local in your browser. Files never leave your device.
+        </p>
+      </div>
+
+      <div className="actions" style={{ marginBottom: "1rem" }}>
+        <button type="button" onClick={() => runDemo("xps")}>
+          Try XPS offset demo
+        </button>
+        <button type="button" onClick={() => runDemo("cv")}>
+          Try 1.05× scaling + clone demo
+        </button>
+      </div>
+
+      {error && <p role="alert">{error}</p>}
+
+      {report && (
+        <div className="output">
+          <p>
+            <strong>{report.fileName}</strong> · {report.sheetCount} sheet
+            {report.sheetCount === 1 ? "" : "s"} · {report.columnsScanned}{" "}
+            numeric column{report.columnsScanned === 1 ? "" : "s"} scanned ·{" "}
+            <strong>
+              {report.findings.length} flag
+              {report.findings.length === 1 ? "" : "s"}
+            </strong>
+          </p>
+
+          {report.findings.map((f, idx) => (
+            <article
+              key={`${f.sheet}-${f.colA}-${f.colB}-${idx}`}
+              style={{ marginTop: "1rem" }}
+            >
+              <small>
+                {KIND_LABELS[f.kind]} · Sheet “{f.sheet}” · Rows {f.startRow}–
+                {f.endRow} (n = {f.n})
+              </small>
+              <p style={{ margin: "0.35rem 0" }}>{f.summary}</p>
+              <p style={{ margin: "0.35rem 0", fontSize: "0.9rem" }}>
+                Excel check: <code>{f.excelFormula}</code>
+              </p>
+              <div className="actions">
+                <Copy label="Copy neutral inquiry" value={f.draft} />
+                <a href="/contribute">Submit finding on PubBug →</a>
+              </div>
+            </article>
+          ))}
+
+          {report.notes.map((n, i) => (
+            <p key={i} style={{ marginTop: "0.9rem", fontSize: "0.92rem" }}>
+              {n}
+            </p>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

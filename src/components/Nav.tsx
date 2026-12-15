@@ -81,7 +81,10 @@ export function Nav() {
           <a href="/screen" aria-current={isActive(pathname, "/screen") ? "page" : undefined}>
             Bulk screener
           </a>
-          <a href="/tools/p-value-checker" aria-current={isActive(pathname, "/tools") ? "page" : undefined}>
+          <a href="/tools/source-data-checker" aria-current={isActive(pathname, "/tools/source-data-checker") ? "page" : undefined}>
+            Source Data checker
+          </a>
+          <a href="/tools/p-value-checker" aria-current={isActive(pathname, "/tools") && !isActive(pathname, "/tools/source-data-checker") ? "page" : undefined}>
             Calculators
           </a>
           <a href="/extension" aria-current={isActive(pathname, "/extension") ? "page" : undefined}>

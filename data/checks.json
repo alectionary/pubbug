@@ -900,5 +900,16 @@
     "title": "Conductive 2D metal-organic framework for high-performance cathodes in aqueous rechargeable zinc batteries",
     "journal": "Nature Communications",
     "year": 2019
+  },
+  {
+    "slug": "williams-2019-cephalopod-pigment-ph-duplication",
+    "group": "Data",
+    "question": "Do the pH 10.1 and pH 10.27 absorbance columns in Figure 7A match across all 51 wavelengths?",
+    "steps": "In 41467_2019_8891_MOESM9_ESM.xlsx, sheet Figure 7A, compare columns W (pH 10.1) and X (pH 10.27) across rows 2–52 (300–800 nm), and compare with neighboring pH 9.88 (col V) as a control.",
+    "location": "Fig. 7A · UV-Vis absorbance (pH 10.1 vs pH 10.27)",
+    "doi": "10.1038/s41467-019-08891-x",
+    "title": "Dynamic pigmentary and structural coloration within cephalopod chromatophore organs",
+    "journal": "Nature Communications",
+    "year": 2019
   }
 ]

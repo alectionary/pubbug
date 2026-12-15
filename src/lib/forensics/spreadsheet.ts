@@ -1,0 +1,667 @@
+export type SheetGrid = {
+  name: string;
+  rows: (string | number | null)[][];
+};
+
+export type FindingKind =
+  | "exact_duplicate"
+  | "constant_offset"
+  | "affine_scaling"
+  | "joule_violation";
+
+export type SpreadsheetFinding = {
+  kind: FindingKind;
+  sheet: string;
+  colA: string;
+  colB: string;
+  colC?: string;
+  headerA: string;
+  headerB: string;
+  headerC?: string;
+  startRow: number;
+  endRow: number;
+  n: number;
+  slope?: number;
+  intercept?: number;
+  r2?: number;
+  secondDiffR?: number;
+  maxResidual: number;
+  summary: string;
+  excelFormula: string;
+  draft: string;
+};
+
+export type SpreadsheetReport = {
+  fileName: string;
+  sheetCount: number;
+  columnsScanned: number;
+  findings: SpreadsheetFinding[];
+  notes: string[];
+};
+
+const SKIP_HEADER =
+  /\b(acc|accession|norm|normalized|normalised|percent|pct|prop|proportion|ratio|ref|reference|std|stdev|sd|sem|se|error|mean|avg|average|sum|total|fit|fitted|sim|simulated|calc|calculated|model|blank|axis|time|wavelength|energy|2theta|angle|wavenumber|raman\s*shift|binding|potential|voltage|cycle|temp|temperature|freq|frequency|index|row|id|count|log|ln)\b|(sample|replicate)\s*#|%|_x$|\bx\b/i;
+
+export function colLetter(idx: number): string {
+  let n = idx + 1;
+  let out = "";
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    out = String.fromCharCode(65 + rem) + out;
+    n = Math.floor((n - 1) / 26);
+  }
+  return out;
+}
+
+function colIndexFromRef(ref: string): number {
+  const letters = ref.replace(/[^A-Z]/gi, "").toUpperCase();
+  let n = 0;
+  for (let i = 0; i < letters.length; i++) {
+    n = n * 26 + (letters.charCodeAt(i) - 64);
+  }
+  return n - 1;
+}
+
+function rowIndexFromRef(ref: string): number {
+  const digits = ref.replace(/[^0-9]/g, "");
+  return digits ? parseInt(digits, 10) - 1 : 0;
+}
+
+function decodeXml(s: string): string {
+  return s
+    .replaceAll("&amp;", "&")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&apos;", "'")
+    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) =>
+      String.fromCharCode(parseInt(h, 16)),
+    );
+}
+
+async function inflateRaw(bytes: Uint8Array): Promise<Uint8Array> {
+  const ds = new DecompressionStream("deflate-raw");
+  const writer = ds.writable.getWriter();
+  writer.write(bytes as unknown as BufferSource);
+  writer.close();
+  const out = await new Response(ds.readable).arrayBuffer();
+  return new Uint8Array(out);
+}
+
+async function unzipEntries(buf: Uint8Array): Promise<Map<string, Uint8Array>> {
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error("Not a valid XLSX (ZIP) archive.");
+  const totalEntries = view.getUint16(eocd + 10, true);
+  let offset = view.getUint32(eocd + 16, true);
+  const dec = new TextDecoder();
+  const entries = new Map<string, Uint8Array>();
+
+  for (let i = 0; i < totalEntries; i++) {
+    if (view.getUint32(offset, true) !== 0x02014b50) break;
+    const method = view.getUint16(offset + 10, true);
+    const compSize = view.getUint32(offset + 20, true);
+    const nameLen = view.getUint16(offset + 28, true);
+    const extraLen = view.getUint16(offset + 30, true);
+    const commentLen = view.getUint16(offset + 32, true);
+    const localOffset = view.getUint32(offset + 42, true);
+    const name = dec.decode(buf.subarray(offset + 46, offset + 46 + nameLen));
+    offset += 46 + nameLen + extraLen + commentLen;
+
+    if (
+      !name.startsWith("xl/") ||
+      (!name.endsWith(".xml") && !name.endsWith(".rels"))
+    ) {
+      continue;
+    }
+    const localNameLen = view.getUint16(localOffset + 26, true);
+    const localExtraLen = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    const raw = buf.subarray(dataStart, dataStart + compSize);
+    if (method === 0) {
+      entries.set(name, raw);
+    } else if (method === 8) {
+      entries.set(name, await inflateRaw(raw));
+    }
+  }
+  return entries;
+}
+
+function parseSharedStrings(xml: string): string[] {
+  const out: string[] = [];
+  const siRe = /<si\b[^>]*>([\s\S]*?)<\/si>/g;
+  let m: RegExpExecArray | null;
+  while ((m = siRe.exec(xml))) {
+    const parts: string[] = [];
+    const tRe = /<t\b[^>]*>([\s\S]*?)<\/t>/g;
+    let tm: RegExpExecArray | null;
+    while ((tm = tRe.exec(m[1]))) parts.push(decodeXml(tm[1]));
+    out.push(parts.join(""));
+  }
+  return out;
+}
+
+function parseWorksheetXml(
+  xml: string,
+  shared: string[],
+): (string | number | null)[][] {
+  const rows: (string | number | null)[][] = [];
+  const cellRe =
+    /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+  let m: RegExpExecArray | null;
+  while ((m = cellRe.exec(xml))) {
+    const attrs = m[1];
+    const body = m[2] || "";
+    const refMatch = /\br="([A-Z]+\d+)"/.exec(attrs);
+    if (!refMatch) continue;
+    const r = rowIndexFromRef(refMatch[1]);
+    const c = colIndexFromRef(refMatch[1]);
+    if (r > 50000 || c > 200) continue;
+    const typeMatch = /\bt="([^"]+)"/.exec(attrs);
+    const t = typeMatch ? typeMatch[1] : "";
+    let val: string | number | null = null;
+    if (t === "s") {
+      const vm = /<v>([\s\S]*?)<\/v>/.exec(body);
+      if (vm) val = shared[parseInt(vm[1], 10)] ?? "";
+    } else if (t === "inlineStr") {
+      const tm = /<t\b[^>]*>([\s\S]*?)<\/t>/.exec(body);
+      if (tm) val = decodeXml(tm[1]);
+    } else if (t === "str" || t === "e" || t === "b") {
+      const vm = /<v>([\s\S]*?)<\/v>/.exec(body);
+      if (vm) val = decodeXml(vm[1]);
+    } else {
+      const vm = /<v>([\s\S]*?)<\/v>/.exec(body);
+      if (vm) {
+        const num = Number(vm[1]);
+        val = Number.isFinite(num) ? num : decodeXml(vm[1]);
+      }
+    }
+    if (val === null) continue;
+    while (rows.length <= r) rows.push([]);
+    const row = rows[r];
+    while (row.length <= c) row.push(null);
+    row[c] = val;
+  }
+  return rows;
+}
+
+export async function parseXlsx(bytes: Uint8Array): Promise<SheetGrid[]> {
+  const entries = await unzipEntries(bytes);
+  const dec = new TextDecoder();
+  const sharedBytes = entries.get("xl/sharedStrings.xml");
+  const shared = sharedBytes ? parseSharedStrings(dec.decode(sharedBytes)) : [];
+
+  const wbBytes = entries.get("xl/workbook.xml");
+  const relsBytes = entries.get("xl/_rels/workbook.xml.rels");
+  const relMap = new Map<string, string>();
+  if (relsBytes) {
+    const relXml = dec.decode(relsBytes);
+    const relRe = /<Relationship\b[^>]*>/g;
+    let rm: RegExpExecArray | null;
+    while ((rm = relRe.exec(relXml))) {
+      const id = /\bId="([^"]+)"/.exec(rm[0])?.[1];
+      const target = /\bTarget="([^"]+)"/.exec(rm[0])?.[1];
+      if (id && target) {
+        const clean = target.replace(/^\/+/, "");
+        relMap.set(id, clean.startsWith("xl/") ? clean : "xl/" + clean);
+      }
+    }
+  }
+
+  const sheets: SheetGrid[] = [];
+  if (wbBytes) {
+    const wbXml = dec.decode(wbBytes);
+    const shRe = /<sheet\b[^>]*>/g;
+    let sm: RegExpExecArray | null;
+    while ((sm = shRe.exec(wbXml))) {
+      const name = decodeXml(/\bname="([^"]+)"/.exec(sm[0])?.[1] || "Sheet");
+      const rid = /\br:id="([^"]+)"/.exec(sm[0])?.[1];
+      const target = rid ? relMap.get(rid) : undefined;
+      const shBytes = target ? entries.get(target) : undefined;
+      if (shBytes) {
+        sheets.push({
+          name,
+          rows: parseWorksheetXml(dec.decode(shBytes), shared),
+        });
+      }
+    }
+  }
+  if (!sheets.length) {
+    for (const [k, v] of entries) {
+      if (/^xl\/worksheets\/sheet\d+\.xml$/.test(k)) {
+        sheets.push({
+          name: k.replace("xl/worksheets/", "").replace(".xml", ""),
+          rows: parseWorksheetXml(dec.decode(v), shared),
+        });
+      }
+    }
+  }
+  return sheets;
+}
+
+export function parseDelimited(text: string, name = "Sheet1"): SheetGrid[] {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n").filter((l) => l.length > 0);
+  if (!lines.length) return [];
+  const tabCount = (lines[0].match(/\t/g) || []).length;
+  const commaCount = (lines[0].match(/,/g) || []).length;
+  const delim = tabCount > commaCount ? "\t" : ",";
+  const rows: (string | number | null)[][] = lines.slice(0, 50000).map((line) => {
+    const out: (string | number | null)[] = [];
+    let cur = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === delim && !inQuotes) {
+        out.push(coerceCell(cur));
+        cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(coerceCell(cur));
+    return out;
+  });
+  return [{ name, rows }];
+}
+
+function coerceCell(raw: string): string | number | null {
+  const t = raw.trim();
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t)
+    ? n
+    : t;
+}
+
+function isMonotonic(vals: number[]): boolean {
+  let inc = true;
+  let dec = true;
+  for (let i = 1; i < vals.length; i++) {
+    if (vals[i] < vals[i - 1]) inc = false;
+    if (vals[i] > vals[i - 1]) dec = false;
+    if (!inc && !dec) return false;
+  }
+  return true;
+}
+
+function mean(xs: number[]): number {
+  let s = 0;
+  for (const x of xs) s += x;
+  return s / xs.length;
+}
+
+function std(xs: number[]): number {
+  const m = mean(xs);
+  let s = 0;
+  for (const x of xs) s += (x - m) * (x - m);
+  return Math.sqrt(s / xs.length);
+}
+
+function pearson(a: number[], b: number[]): number {
+  if (a.length < 3 || a.length !== b.length) return 0;
+  const ma = mean(a);
+  const mb = mean(b);
+  let num = 0;
+  let da = 0;
+  let db = 0;
+  for (let i = 0; i < a.length; i++) {
+    const xa = a[i] - ma;
+    const xb = b[i] - mb;
+    num += xa * xb;
+    da += xa * xa;
+    db += xb * xb;
+  }
+  if (da <= 1e-30 || db <= 1e-30) return 0;
+  return num / Math.sqrt(da * db);
+}
+
+function secondDiff(xs: number[]): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < xs.length - 2; i++) {
+    out.push(xs[i + 2] - 2 * xs[i + 1] + xs[i]);
+  }
+  return out;
+}
+
+function linearFit(xs: number[], ys: number[]) {
+  const mx = mean(xs);
+  const my = mean(ys);
+  let sxx = 0;
+  let sxy = 0;
+  let syy = 0;
+  for (let i = 0; i < xs.length; i++) {
+    const dx = xs[i] - mx;
+    const dy = ys[i] - my;
+    sxx += dx * dx;
+    sxy += dx * dy;
+    syy += dy * dy;
+  }
+  if (sxx <= 1e-30 || syy <= 1e-30) return null;
+  const slope = sxy / sxx;
+  const intercept = my - slope * mx;
+  let ssRes = 0;
+  let maxResidual = 0;
+  for (let i = 0; i < xs.length; i++) {
+    const err = Math.abs(ys[i] - (slope * xs[i] + intercept));
+    ssRes += err * err;
+    if (err > maxResidual) maxResidual = err;
+  }
+  const r2 = 1 - ssRes / syy;
+  return { slope, intercept, r2, maxResidual };
+}
+
+type ColumnSeries = {
+  colIdx: number;
+  letter: string;
+  header: string;
+  map: Map<number, number>;
+  values: number[];
+  startRow: number;
+  endRow: number;
+  monotonic: boolean;
+  uniqueCount: number;
+  sd: number;
+};
+
+function extractColumns(sheet: SheetGrid): ColumnSeries[] {
+  const maxCols = Math.min(
+    200,
+    sheet.rows.reduce((m, r) => Math.max(m, r.length), 0),
+  );
+  const out: ColumnSeries[] = [];
+  for (let c = 0; c < maxCols; c++) {
+    const headers: string[] = [];
+    const map = new Map<number, number>();
+    const values: number[] = [];
+    let startRow = -1;
+    let endRow = -1;
+    for (let r = 0; r < sheet.rows.length; r++) {
+      const v = sheet.rows[r]?.[c];
+      if (typeof v === "number" && Number.isFinite(v)) {
+        if (startRow < 0) startRow = r + 1;
+        endRow = r + 1;
+        map.set(r + 1, v);
+        values.push(v);
+      } else if (typeof v === "string" && v.trim() && startRow < 0 && r < 6) {
+        headers.push(v.trim());
+      }
+    }
+    if (values.length < 5) continue;
+    const uniqueCount = new Set(values).size;
+    if (uniqueCount < 4) continue;
+    out.push({
+      colIdx: c,
+      letter: colLetter(c),
+      header: headers.join(" · ") || `Column ${colLetter(c)}`,
+      map,
+      values,
+      startRow,
+      endRow,
+      monotonic: isMonotonic(values),
+      uniqueCount,
+      sd: std(values),
+    });
+  }
+  return out;
+}
+
+export function analyzeSheets(
+  sheets: SheetGrid[],
+  fileName: string,
+): SpreadsheetReport {
+  const findings: SpreadsheetFinding[] = [];
+  const notes: string[] = [];
+  let columnsScanned = 0;
+
+  for (const sheet of sheets) {
+    const cols = extractColumns(sheet);
+    columnsScanned += cols.length;
+
+    const signalCols = cols.filter(
+      (c) =>
+        c.values.length >= 15 &&
+        c.uniqueCount >= 10 &&
+        !c.monotonic &&
+        c.sd > 1e-12 &&
+        !SKIP_HEADER.test(c.header),
+    );
+
+    for (let i = 0; i < signalCols.length; i++) {
+      for (let j = i + 1; j < signalCols.length; j++) {
+        const a = signalCols[i];
+        const b = signalCols[j];
+        if (a.header.toLowerCase() === b.header.toLowerCase()) continue;
+
+        const sharedRows: number[] = [];
+        for (const r of a.map.keys()) {
+          if (b.map.has(r)) sharedRows.push(r);
+        }
+        if (sharedRows.length < 15) continue;
+        sharedRows.sort((x, y) => x - y);
+        const xs = sharedRows.map((r) => a.map.get(r)!);
+        const ys = sharedRows.map((r) => b.map.get(r)!);
+        if (new Set(xs).size < 10 || new Set(ys).size < 10) continue;
+        if (isMonotonic(xs) || isMonotonic(ys)) continue;
+
+        const startRow = sharedRows[0];
+        const endRow = sharedRows[sharedRows.length - 1];
+        const rangeA = `${a.letter}${startRow}:${a.letter}${endRow}`;
+        const rangeB = `${b.letter}${startRow}:${b.letter}${endRow}`;
+
+        let maxAbsDiff = 0;
+        const diffs: number[] = [];
+        for (let k = 0; k < xs.length; k++) {
+          const d = ys[k] - xs[k];
+          diffs.push(d);
+          if (Math.abs(d) > maxAbsDiff) maxAbsDiff = Math.abs(d);
+        }
+
+        if (maxAbsDiff === 0) {
+          const excelFormula = `=SUMPRODUCT(--(${rangeA}<>${rangeB}))`;
+          findings.push({
+            kind: "exact_duplicate",
+            sheet: sheet.name,
+            colA: a.letter,
+            colB: b.letter,
+            headerA: a.header,
+            headerB: b.header,
+            startRow,
+            endRow,
+            n: xs.length,
+            slope: 1,
+            intercept: 0,
+            r2: 1,
+            secondDiffR: 1,
+            maxResidual: 0,
+            summary: `${a.letter} (${a.header}) and ${b.letter} (${b.header}) match identically across all ${xs.length} rows (${startRow}–${endRow}).`,
+            excelFormula,
+            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, column ${a.letter} (${a.header}) and column ${b.letter} (${b.header}) contain identical values at all ${xs.length} points (Excel ${excelFormula} returns 0). Could the authors clarify whether these represent the same underlying export and whether separate original measurements are available?`,
+          });
+          continue;
+        }
+
+        const meanDiff = mean(diffs);
+        const sdDiff = std(diffs);
+        const rangeX = Math.max(...xs) - Math.min(...xs);
+        if (
+          Math.abs(meanDiff) > 1e-9 &&
+          sdDiff <= 1e-4 * Math.max(a.sd, 1e-9) &&
+          diffs.every((d) => Math.abs(d - meanDiff) <= 1e-3 * Math.max(rangeX, 1e-9))
+        ) {
+          const maxResid = Math.max(...diffs.map((d) => Math.abs(d - meanDiff)));
+          const sign = meanDiff >= 0 ? "+" : "−";
+          const absShift = Math.abs(meanDiff).toPrecision(6).replace(/\.?0+$/, "");
+          const excelFormula = `=MAX(ABS(${rangeB}-${rangeA}-(${meanDiff.toFixed(6)})))`;
+          findings.push({
+            kind: "constant_offset",
+            sheet: sheet.name,
+            colA: a.letter,
+            colB: b.letter,
+            headerA: a.header,
+            headerB: b.header,
+            startRow,
+            endRow,
+            n: xs.length,
+            slope: 1,
+            intercept: meanDiff,
+            r2: 1,
+            secondDiffR: 1,
+            maxResidual: maxResid,
+            summary: `${b.letter} (${b.header}) equals ${a.letter} (${a.header}) ${sign} ${absShift} across ${xs.length} rows (max error ${maxResid.toExponential(2)}).`,
+            excelFormula,
+            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, column ${b.letter} (${b.header}) equals column ${a.letter} (${a.header}) ${sign} ${absShift} across all ${xs.length} rows (maximum residual ${maxResid.toExponential(2)}). Could the authors clarify whether a shared trace was shifted for plotting and whether distinct original measurements exist?`,
+          });
+          continue;
+        }
+
+        if (xs.length >= 25) {
+          const fit = linearFit(xs, ys);
+          if (!fit) continue;
+          if (fit.slope <= 0) continue;
+          if (fit.r2 < 0.99999) continue;
+          const d2x = secondDiff(xs);
+          const d2y = secondDiff(ys);
+          if (std(d2x) / Math.max(std(xs), 1e-12) < 0.005) continue;
+          const d2r = pearson(d2x, d2y);
+          if (d2r < 0.9995) continue;
+          const slopeStr = fit.slope.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+          const intPart =
+            Math.abs(fit.intercept) > 1e-5
+              ? ` ${fit.intercept >= 0 ? "+" : "−"} ${Math.abs(fit.intercept).toFixed(5).replace(/0+$/, "").replace(/\.$/, "")}`
+              : "";
+          const excelFormula = `=RSQ(${rangeB},${rangeA})`;
+          findings.push({
+            kind: "affine_scaling",
+            sheet: sheet.name,
+            colA: a.letter,
+            colB: b.letter,
+            headerA: a.header,
+            headerB: b.header,
+            startRow,
+            endRow,
+            n: xs.length,
+            slope: fit.slope,
+            intercept: fit.intercept,
+            r2: fit.r2,
+            secondDiffR: d2r,
+            maxResidual: fit.maxResidual,
+            summary: `${b.letter} (${b.header}) ≈ ${slopeStr} × ${a.letter} (${a.header})${intPart} across ${xs.length} rows (R² = ${fit.r2.toFixed(7)}, Δ² r = ${d2r.toFixed(6)}).`,
+            excelFormula,
+            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, column ${b.letter} (${b.header}) satisfies ${b.letter} = ${slopeStr} × ${a.letter}${intPart} against ${a.letter} (${a.header}) across ${xs.length} points (R² = ${fit.r2.toFixed(7)}, second-difference correlation r = ${d2r.toFixed(6)}, max residual ${fit.maxResidual.toExponential(2)}). Could the authors clarify whether any normalization or scaling was applied and provide the original raw measurements?`,
+          });
+        }
+      }
+    }
+
+    const jCol = cols.find((c) => /current\s*density|\bj\b|\(a\s*cm|\(ma\s*cm/i.test(c.header));
+    const vCol = cols.find((c) => /voltage|\bpotential\b|\bv\s*\(v\)|\bcell\s*v/i.test(c.header) && c !== jCol);
+    const pCol = cols.find((c) => /power\s*density|\bp\s*\(|mw\s*cm|w\s*cm/i.test(c.header) && c !== jCol && c !== vCol);
+    if (jCol && vCol && pCol) {
+      const shared = [...jCol.map.keys()].filter(
+        (r) => vCol.map.has(r) && pCol.map.has(r),
+      );
+      if (shared.length >= 5) {
+        const ratios: number[] = [];
+        let maxRel = 0;
+        let badCount = 0;
+        const unitScale = /ma/i.test(jCol.header) && !/mw/i.test(pCol.header) ? 1e-3 : 1;
+        for (const r of shared) {
+          const jv = jCol.map.get(r)! * vCol.map.get(r)! * unitScale;
+          const pv = pCol.map.get(r)!;
+          if (Math.abs(jv) < 1e-6 || pv <= 0) continue;
+          const rel = Math.abs(pv - jv) / Math.abs(jv);
+          ratios.push(pv / jv);
+          if (rel > maxRel) maxRel = rel;
+          if (rel > 0.02) badCount++;
+        }
+        if (badCount >= 5 && ratios.length >= 5 && maxRel < 2.0) {
+          const startRow = Math.min(...shared);
+          const endRow = Math.max(...shared);
+          const excelFormula = `=${pCol.letter}${startRow}/(${jCol.letter}${startRow}*${vCol.letter}${startRow})`;
+          findings.push({
+            kind: "joule_violation",
+            sheet: sheet.name,
+            colA: jCol.letter,
+            colB: vCol.letter,
+            colC: pCol.letter,
+            headerA: jCol.header,
+            headerB: vCol.header,
+            headerC: pCol.header,
+            startRow,
+            endRow,
+            n: ratios.length,
+            maxResidual: maxRel,
+            summary: `${badCount} of ${ratios.length} rows deviate from P = J × V by >2% (up to ${(maxRel * 100).toFixed(1)}%).`,
+            excelFormula,
+            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, ${badCount} of ${ratios.length} polarization points show reported power density (${pCol.letter}) departing from J × V (${jCol.letter} × ${vCol.letter}) by up to ${(maxRel * 100).toFixed(1)}%. Could the authors clarify the active area or calculation used for power density?`,
+          });
+        }
+      }
+    }
+  }
+
+  if (findings.length === 0) {
+    notes.push(
+      "No exact column duplicates, constant shifts, or high-precision affine clones found under the strict non-monotonic thresholds.",
+    );
+  } else {
+    notes.push(
+      "Matches alone cannot distinguish copy-paste errors, shared plotting references, deliberate scaling, or unit conversions. Always verify against the figure caption and methods.",
+    );
+  }
+
+  return {
+    fileName,
+    sheetCount: sheets.length,
+    columnsScanned,
+    findings: findings.slice(0, 60),
+    notes,
+  };
+}
+
+export function buildDemoWorkbook(kind: "xps" | "cv"): SheetGrid[] {
+  if (kind === "xps") {
+    const rows: (string | number | null)[][] = [
+      ["Binding Energy (eV)", "Catalyst A (Ga2O3)", "Catalyst B (NiOx)", "Catalyst C (TiO2)"],
+    ];
+    for (let i = 0; i < 60; i++) {
+      const be = 334 + i * 0.2;
+      const peak = 420 * Math.exp(-Math.pow((be - 337.5) / 1.1, 2));
+      const noise = Math.sin(i * 12.9898) * 7.3 + Math.cos(i * 78.233) * 4.1;
+      const a = Number((120 + peak + noise).toFixed(4));
+      const b = Number((a - 68.52).toFixed(4));
+      const c = Number((115 + 360 * Math.exp(-Math.pow((be - 338.1) / 1.3, 2)) + Math.sin(i * 45.1) * 6.8).toFixed(4));
+      rows.push([Number(be.toFixed(2)), a, b, c]);
+    }
+    return [{ name: "Fig 1g Demo", rows }];
+  }
+  const rows: (string | number | null)[][] = [
+    ["Potential (V)", "Tensile Pt (Run 1)", "Compressive Pt (Run 2)", "Control Replicate A", "Control Replicate B"],
+  ];
+  for (let i = 0; i < 60; i++) {
+    const v = -0.15 + i * 0.02;
+    const base =
+      18 * Math.exp(-Math.pow((v - 0.65) / 0.14, 2)) +
+      Math.sin(i * 19.3) * 0.65 +
+      Math.cos(i * 31.7) * 0.42;
+    const t = Number(base.toFixed(5));
+    const c = Number((1.05 * t).toFixed(5));
+    const rep = Number((4.2 + 5.1 * Math.exp(-Math.pow((v - 0.52) / 0.18, 2)) + Math.sin(i * 7.1) * 0.35).toFixed(5));
+    rows.push([Number(v.toFixed(3)), t, c, rep, rep]);
+  }
+  return [{ name: "Fig 4a Demo", rows }];
+}

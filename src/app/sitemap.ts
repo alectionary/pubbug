@@ -18,6 +18,7 @@ export default function sitemap() {
     "/contribute",
     "/extension",
     "/audit",
+    "/tools/source-data-checker",
     ...calculators.map((t) => "/tools/" + t.slug),
     ...items.map((c) => "/pcve/" + c.id),
     ...uniqueDois.map((doi) => paperLink(doi)),
