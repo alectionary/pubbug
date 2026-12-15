@@ -306,7 +306,7 @@ async function main() {
         await page.locator("select[name=interpret]").selectOption("check");
         await button("Check answers").click();
         await page.locator("select[name=reason]").selectOption("source");
-        await page.getByRole("checkbox").check();
+        await page.locator('input[type="checkbox"][required]').check();
         await button("Record decision").click();
         await page.getByText(/Vote recorded/).waitFor();
         await consensus.finish();

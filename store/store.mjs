@@ -8,10 +8,13 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { promisify } from "node:util";
+import { decision, identify } from "./rules.mjs";
 const derive = promisify(scrypt);
 const db = new DatabaseSync(process.env.PUBBUG_DB || "community.sqlite");
 db.exec(`PRAGMA journal_mode=WAL;
 PRAGMA busy_timeout=5000;
+CREATE TABLE IF NOT EXISTS assessments(entry INTEGER PRIMARY KEY,state TEXT,lease TEXT,expires INTEGER,report TEXT,posted INTEGER,automatic INTEGER);
+CREATE TABLE IF NOT EXISTS reproductions(entry INTEGER, reviewer TEXT, PRIMARY KEY(entry,reviewer));
 CREATE TABLE IF NOT EXISTS participation(day TEXT,source TEXT,stage TEXT,n INTEGER,PRIMARY KEY(day,source,stage));
 CREATE TABLE IF NOT EXISTS profiles(handle TEXT PRIMARY KEY,orcid TEXT);
 CREATE TABLE IF NOT EXISTS members(handle TEXT PRIMARY KEY,salt TEXT,password BLOB);
@@ -28,12 +31,49 @@ CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created 
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
-    "SELECT number,handle,created,status,body,(SELECT max(created) FROM votes WHERE entry=entries.number AND entries.status='published') AS publishedAt FROM entries WHERE " +
+    "SELECT number,handle,created,status,body,CASE WHEN status='published' THEN coalesce((SELECT posted FROM assessments WHERE entry=entries.number),(SELECT max(created) FROM votes WHERE entry=entries.number)) END AS publishedAt FROM entries WHERE " +
       where +
       " ORDER BY number DESC",
   )
     .all(...args)
-    .map(({ body, ...row }) => ({ ...row, ...JSON.parse(body) }));
+    .map(({ body, ...row }) => {
+      const assessment=sql("SELECT state,report FROM assessments WHERE entry=?").get(row.number);
+      const moderation=assessment ? {...JSON.parse(assessment.report),state:assessment.state} : undefined;
+      const reviewLabel=row.status!=="published" ? undefined : moderation?.state==="auto" ? "AI reviewed" :
+        sql("SELECT count(*) n FROM reproductions WHERE entry=?").get(row.number).n>=2 ? "Independently reproduced by humans" : "Human reviewed";
+      return {...row,...JSON.parse(body),moderation,reviewLabel};
+    });
+let lastRun=0;
+function activity(){
+  const active=sql("SELECT count(DISTINCT reviewer) n FROM votes WHERE created>?").get(Date.now()-14*86400000).n;
+  return {active,enabled:process.env.PUBBUG_AUTO==="1" && active<3,lastRun};
+}
+function worker({op,number,lease,report}){
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    let result={};
+    if(op==="claim"){
+      lastRun=Date.now();
+      const job=sql("SELECT number,body FROM entries JOIN assessments ON entry=number WHERE status='pending' AND (state='queued' OR (state='running' AND expires<?)) ORDER BY number LIMIT 1").get(lastRun);
+      if(job){
+        const id=randomBytes(24).toString("hex");
+        sql("UPDATE assessments SET state='running',lease=?,expires=? WHERE entry=?").run(id,lastRun+180000,job.number);
+        result={number:job.number,body:JSON.parse(job.body),lease:id};
+      }
+    } else if(op==="finish"){
+      const job=sql("SELECT body,automatic FROM entries JOIN assessments ON entry=number WHERE number=? AND status='pending' AND state='running' AND lease=? AND expires>?").get(number,lease,Date.now());
+      if(!job) fail("Review expired",409);
+      const hold=!job.automatic || !activity().enabled || !!sql("SELECT 1 FROM votes WHERE entry=?").get(number);
+      const review=decision(JSON.parse(job.body),report,hold);
+      const state=review?.state || "human";
+      if(state==="auto") sql("UPDATE entries SET status='published' WHERE number=?").run(number);
+      sql("UPDATE assessments SET state=?,report=?,posted=?,lease=NULL,expires=NULL WHERE entry=?").run(state,JSON.stringify(review),state==="auto"?Date.now():null,number);
+      result={state};
+    } else fail("Unknown job");
+    db.exec("COMMIT");
+    return result;
+  } catch(e){ db.exec("ROLLBACK"); throw e; }
+}
 const secret = process.env.PUBBUG_STORE_KEY;
 if (!secret) throw Error("Missing store key");
 const hash = (s) => createHash("sha256").update(s).digest("hex");
@@ -52,13 +92,13 @@ function qualified(handle) {
   return (
     Boolean(sql("SELECT 1 FROM reviewers WHERE handle=?").get(handle)) ||
     sql(
-      "SELECT count(DISTINCT coalesce(json_extract(body,'$.finding'), json_extract(body,'$.comment.doi'), 'C-'||number)) AS n FROM entries WHERE handle=? AND status='published'",
+      "SELECT count(DISTINCT coalesce(json_extract(body,'$.finding'), json_extract(body,'$.comment.doi'), 'C-'||number)) AS n FROM entries WHERE handle=? AND status='published' AND number NOT IN (SELECT entry FROM assessments WHERE state='auto')",
     ).get(handle).n >= 3
   );
 }
 function eligible(handle, ip) {
   return rows(
-    `status='pending' AND handle<>? AND number IN (SELECT entry FROM submitted WHERE network<>?)
+    `(status='pending' OR number IN (SELECT entry FROM assessments WHERE state='auto')) AND handle<>? AND number IN (SELECT entry FROM submitted WHERE network<>?)
  AND NOT EXISTS(SELECT 1 FROM votes WHERE entry=entries.number AND (reviewer=? OR network=?))
  AND NOT EXISTS(SELECT 1 FROM entries parent LEFT JOIN submitted sub ON sub.entry=parent.number WHERE 'C-'||parent.number=json_extract(entries.body,'$.finding') AND (parent.handle=? OR sub.network=?))`,
     handle,
@@ -85,7 +125,7 @@ function progress(e) {
         : [],
   };
 }
-function decide(member, ip, number, reason) {
+function decide(member, ip, number, reason, reproduced) {
   db.exec("BEGIN IMMEDIATE");
   try {
     if (!eligible(member, ip).some((e) => e.number === number))
@@ -101,12 +141,14 @@ function decide(member, ip, number, reason) {
     const { score } = sql(
       "SELECT sum(decision) score FROM votes WHERE entry=?",
     ).get(number);
-    const status =
+    if(reproduced===true && reason==="supported") sql("INSERT INTO reproductions VALUES(?,?)").run(number,member);
+    const auto=sql("SELECT 1 FROM assessments WHERE entry=? AND state='auto'").get(number);
+    const status = auto && score===1 && reason==="supported" ? "published" :
       score >= 2 ? "published" : score <= -2 ? "declined" : "pending";
-    if (status !== "pending")
-      sql(
-        "UPDATE entries SET status=? WHERE number=? AND status='pending'",
-      ).run(status, number);
+    if(!auto || score!==1){
+      sql("UPDATE entries SET status=? WHERE number=?").run(status,number);
+      if(auto || status!=="pending") sql("UPDATE assessments SET state='human',lease=NULL,posted=CASE WHEN ?='pending' THEN NULL ELSE posted END WHERE entry=?").run(status,number);
+    }
     db.exec("COMMIT");
     return { status };
   } catch (e) {
@@ -119,7 +161,7 @@ function count(source, stage) {
   sql("INSERT INTO participation VALUES(date('now'),?,?,1) ON CONFLICT(day,source,stage) DO UPDATE SET n=n+1").run(source,stage);
 }
 async function run({
-  stage, source, orcid,
+  stage, source, orcid, reproduced, aiReview, numeric,
   op,
   token,
   handle,
@@ -137,6 +179,7 @@ async function run({
   doi,
   title,
 }) {
+  if(op==="moderation") return activity();
   if (op === "count") {
     if (!["visit","club","start","finish","draft","signup","share","weekly","review"].includes(stage)) fail("Unknown step");
     count(source, stage);
@@ -246,7 +289,7 @@ async function run({
       offset: start,
       work: available
         .slice(start, start + 12)
-        .map(({ handle, created, status, ...work }) =>
+        .map(({ handle, created, status, publishedAt, reviewLabel, moderation, ...work }) =>
           work.finding?.startsWith("C-")
             ? {
                 ...work,
@@ -295,6 +338,8 @@ async function run({
       ).get(number, as);
       if (!target)
         fail("Only your own pending submissions can be withdrawn.", 404);
+      sql("DELETE FROM assessments WHERE entry=?").run(number);
+      sql("DELETE FROM reproductions WHERE entry=?").run(number);
       sql("DELETE FROM votes WHERE entry=?").run(number);
       sql("DELETE FROM submitted WHERE entry=?").run(number);
       sql("DELETE FROM entries WHERE number=? AND handle=? AND status='pending'").run(
@@ -329,7 +374,7 @@ async function run({
     if (!qualified(as)) fail("Complete the reviewer check first.", 403);
     limit("review:" + as, 40);
     limit("review-ip:" + ip, 80);
-    return decide(as, ip, number, reason);
+    return decide(as, ip, number, reason, reproduced);
   }
   if (op === "submit") {
     if (consent !== true)
@@ -373,6 +418,11 @@ async function run({
         "INSERT OR IGNORE INTO entries(handle,created,body,fingerprint) VALUES(?,?,?,?)",
       ).run(member.handle, Date.now(), JSON.stringify(body), fingerprint);
       if (!result.changes) fail("That contribution is already on file.", 409);
+      if(aiReview===true){
+        limit("ai:"+ip,6);
+        limit("ai-user:"+as,4);
+        sql("INSERT INTO assessments(entry,state,automatic) VALUES(?,'queued',?)").run(result.lastInsertRowid,numeric===true && identify(body)?1:0);
+      }
       count(source, "submitted");
       sql("INSERT INTO submitted VALUES(?,?)").run(result.lastInsertRowid, ip);
       db.exec("COMMIT");
@@ -389,11 +439,9 @@ createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   try {
     if (req.url === "/health") return res.end('{"ok":true}');
-    if (
-      req.method !== "POST" ||
-      req.url !== "/" ||
-      req.headers.authorization !== "Bearer " + secret
-    )
+    const local=req.url==="/review-worker" && !req.headers["x-forwarded-for"] && req.headers.host==="127.0.0.1:"+req.socket.localPort;
+    const key=local?process.env.PUBBUG_WORKER_KEY:secret;
+    if (req.method!=="POST" || (!local && req.url!=="/") || !key || req.headers.authorization!=="Bearer "+key)
       fail("Forbidden", 403);
     let raw = "";
     req.setEncoding("utf8");
@@ -401,7 +449,7 @@ createServer(async (req, res) => {
       raw += part;
       if (raw.length > 32000) fail("Too large", 413);
     }
-    res.end(JSON.stringify(await run(JSON.parse(raw))));
+    res.end(JSON.stringify(local ? worker(JSON.parse(raw)) : await run(JSON.parse(raw))));
   } catch (e) {
     res.statusCode = e.status || 500;
     res.end(

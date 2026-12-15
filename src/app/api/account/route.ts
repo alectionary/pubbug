@@ -54,6 +54,7 @@ const command = z.union([
     as: text.max(24),
     number: z.number().int().positive(),
     independent: z.literal(true),
+    reproduced:z.boolean().optional(),
     reason: z.enum(["supported", "source", "math", "duplicate", "conduct"]),
   }),
   z.object({ op: z.literal("logout") }),
@@ -66,6 +67,7 @@ const command = z.union([
   z.object({
     op: z.literal("submit"),
     consent: z.literal(true),
+    aiReview:z.boolean().optional(), numeric:z.boolean().optional(),
     as: text.max(24),
     body: z.union([
       z.object({
@@ -235,7 +237,7 @@ async function request(req: NextRequest) {
             return fail("Enter a valid evidence URL or leave it blank.");
           }
         }
-        const meta = await lookupPaperMetadata(cm.doi).catch(() => undefined);
+        const meta = input.numeric && input.aiReview ? undefined : await lookupPaperMetadata(cm.doi).catch(() => undefined);
         forward = {
           ...input,
           body: { comment: meta ? { ...cm, meta } : cm },

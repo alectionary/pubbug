@@ -1,4 +1,5 @@
 "use client";
+import { NumericCheck } from "./NumericCheck";
 import { count as track } from "@/lib/participation";
 import { useEffect, useState } from "react";
 import rows from "../../data/figure1g.json";
@@ -22,6 +23,7 @@ export function FirstAudit(props: { doi: string; location: string; source: strin
   const excerpt = "Figure 1G, " + sample(0) + (index ? "; " + sample(index) : "") + ". Compared rows 2–502 with PubBug’s guided worksheet.";
   return (
     <>
+      <NumericCheck id="figure1g"/>
       <article className="card worksheet">
         <h2>1. Compare two readings</h2>
         <p>Figure 1G shows two samples. Subtract the second sample from the first to measure the gap in energy and intensity.</p>

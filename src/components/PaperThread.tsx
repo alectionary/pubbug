@@ -1,4 +1,5 @@
 "use client";
+import { Assessment } from "./Assessment";
 import { useEffect, useState } from "react";
 import { MessageSquare, CornerDownRight } from "lucide-react";
 import { Account } from "./Account";
@@ -196,6 +197,7 @@ export function PaperThread({
           </p>
           {item.comment.excerpt && <blockquote>{item.comment.excerpt}</blockquote>}
           {item.comment.outcome && <b>Contributor assessment · {item.comment.outcome}</b>}
+          <Assessment entry={item}/>
           <p className="comment-body">{item.comment.body}</p>
           {item.comment.evidenceUrl && (
             <p>

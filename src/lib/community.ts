@@ -97,6 +97,8 @@ export type WatchItem = {
 };
 
 export type Entry = {
+  reviewLabel?: "Human reviewed" | "AI reviewed" | "Independently reproduced by humans";
+  moderation?: {state:"queued"|"running"|"auto"|"human"; checked?:number; sha256?:string; answers?:number[]; reviews?:{role:string;model:string;verdict:string;rationale:string}[]};
   number: number;
   handle: string;
   created: number;
@@ -122,7 +124,7 @@ export function publicData(entries: Entry[]) {
     e.comment ? [{ ...e, comment: e.comment }] : [],
   );
   const people = leaderboard(
-    entries.map((e) => ({
+    entries.filter(e=>e.reviewLabel!=="AI reviewed").map((e) => ({
       issue: e.number,
       handle: e.handle,
       id: e.finding || (e.comment ? "D-" + e.number : "C-" + e.number),

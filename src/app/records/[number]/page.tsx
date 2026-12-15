@@ -1,3 +1,4 @@
+import { Assessment } from "@/components/Assessment";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { community } from "@/lib/store";
@@ -39,7 +40,7 @@ export default async function Page({ params }: Props) {
         <a href="/challenge">100-check challenge</a> / Record #{e.number} ·{" "}
         {date}
       </div>
-      <h1>{r.label}</h1>
+      <h1>{r.label}</h1><Assessment entry={e}/>
       <p>
         By <a href={"/people/" + e.handle}>@{e.handle}</a> ·{" "}
         <a href={source(r.doi)}>{r.doi} ↗</a>

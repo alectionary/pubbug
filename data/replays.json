@@ -1,0 +1,22 @@
+{
+  "figure7a": {
+    "doi": "10.1038/s41467-019-08891-x",
+    "location": "Fig. 7A · UV-Vis absorbance (pH 10.1 vs pH 10.27)",
+    "evidenceUrl": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6397165.1/41467_2019_8891_MOESM9_ESM.xlsx",
+    "sha256": "647e1dc8ff036b5d0e42473f53d95369ccec3ee27d8de1421037a3404f907bfd",
+    "excerpt": "Figure 7A, rows 2–52. W2 and X2 both read 0.833.",
+    "body": "Comparing stored values row by row gives 51 exact matches between W and X and 15 between V and W out of 51 pairs. This comparison alone cannot explain why the readings match.",
+    "fields": ["Equal pairs in W and X", "Equal pairs in V and W"],
+    "answers": [51, 15]
+  },
+  "figure1g": {
+    "doi": "10.1038/s41467-024-49308-8",
+    "location": "Figures 1G and 2G · energy and intensity readings",
+    "evidenceUrl": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11156665.1/41467_2024_49308_MOESM3_ESM.xlsx",
+    "sha256": "18e595f98222e89a8155f1eab1b1762539fa4c8e006735971aa0739943f71ed7",
+    "excerpt": "Figure 1G only, rows 2–502. C2 = 971.05, E2 = 971.10, D2 = 299730.4, F2 = 44730.4.",
+    "body": "For all 501 rows C minus E is −0.05 eV and D minus F is 255000 counts, within 0.000001 in each column’s units. This calculation does not establish how the curves were processed.",
+    "fields": ["C minus E in eV", "D minus F in counts"],
+    "answers": [-0.05, 255000]
+  }
+}

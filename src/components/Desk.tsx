@@ -288,7 +288,7 @@ export function Desk() {
               run({
                 op: "decide",
                 number: item.number,
-                independent: true,
+                independent: true, reproduced:f.get("reproduced")==="on",
                 reason: f.get("reason"),
               });
             }}
@@ -313,6 +313,7 @@ export function Desk() {
               <input required type="checkbox" />I checked the evidence
               independently and have no conflict of interest.
             </label>
+            <label className="attest"><input type="checkbox" name="reproduced"/>I also reproduced the numerical result from the source (optional, approvals only).</label>
             <div className="actions">
               <button disabled={busy}>Record decision</button>
               {data && data.available > 1 ? (

@@ -15,6 +15,7 @@ export default function Page() {
         explanation. Skip anything outside your expertise or where you have a
         conflict.
       </p>
+      <p><a href="/moderation">How AI and human reviews work →</a></p>
       <details>
         <summary>How decisions work</summary>
         <p>

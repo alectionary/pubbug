@@ -1,4 +1,5 @@
 "use client";
+import { Assessment } from "./Assessment";
 import type { CommunityFeed } from "@/lib/community";
 import { channel, count } from "@/lib/participation";
 import { Invite } from "./Invite";
@@ -49,14 +50,16 @@ function invited(){
  try{return sessionStorage.getItem("pubbug_invite")==="1"}catch{return false}
 }
 export function Account({
-  body,
+  body, numeric=false,
   joined,
   submitted,
 }: {
+  numeric?:boolean;
   joined?: (handle: string) => void;
   submitted?: () => void;
   body?: { draft: Draft } | ReviewData | { comment: CommentData };
 }) {
+  const [assist,allow]=useState(false);
   const pwId = useId();
   const [user, set] = useState<AccountState>(),
     [localWatch, setLocalWatch] = useState<WatchItem[]>([]),
@@ -66,6 +69,12 @@ export function Account({
     [showPassword, setShowPassword] = useState(false),
     [receipt, record] = useState<{ number: number; sent: string }>();
 
+  const pending=user?.entries?.some(e=>e.moderation?.state==="queued" || e.moderation?.state==="running");
+  useEffect(()=>{
+    if(body || !pending) return;
+    const timer=setInterval(()=>api().then(set).catch(()=>{}),10000);
+    return ()=>clearInterval(timer);
+  },[body,pending]);
   const [activity, setActivity] = useState<CommunityFeed>();
   useEffect(() => {
     if (body || !user?.handle) return;
@@ -142,6 +151,7 @@ export function Account({
     return (
       <div className="output" role="status">
         <b>Received #{receipt.number} · Awaiting moderation</b>
+        {(assist || numeric) && <p><a href="/me">Follow your AI review and see feedback →</a></p>}
         <p>
           Qualified community moderators can now check your submission. We hide
           your PubBug name until publication. Qualifying as a reviewer takes 30
@@ -279,11 +289,13 @@ export function Account({
                 moderators. Accepted work becomes public under your name. Remove
                 identifying details, private data and claims about intent.
               </p>
+              {numeric ? <p>Submitting sends this check to OpenAI without your account name. If the workbook matches and all three Codex reviews agree, it may publish automatically as <a href="/moderation">AI reviewed</a>.</p> :
+              <label className="attest"><input type="checkbox" checked={assist} onChange={e=>allow(e.target.checked)}/>Request optional AI feedback. OpenAI receives your submission without your account name. People decide publication.</label>}
               <button
                 type="button"
                 disabled={busy}
                 onClick={() =>
-                  perform({ op: "submit", consent: true, body, as: handle })
+                  perform({ op: "submit", consent: true, aiReview:numeric || assist, numeric, body, as: handle })
                 }
               >
                 {busy
@@ -397,6 +409,7 @@ export function Account({
                         ? "Published"
                         : "Declined"}
                   </div>
+                  <Assessment entry={e}/>
                   {e.reasons?.map((r) => (
                     <p key={r}>{reasons[r as keyof typeof reasons]}</p>
                   ))}

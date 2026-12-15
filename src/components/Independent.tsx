@@ -1,4 +1,5 @@
 "use client";
+import { NumericCheck } from "./NumericCheck";
 import { useState, useEffect, type ReactNode } from "react";
 import type { leads } from "@/lib/checks";
 import { count } from "@/lib/participation";
@@ -30,6 +31,7 @@ export function Independent({check, workbook, children}: {check:typeof leads[num
         <thead><tr><th>Row</th><th>V</th><th>W</th><th>X</th></tr></thead>
         <tbody>{pairs.map((r,i) => <tr key={i}><th>{i+2}</th>{r.map((v,j) => <td key={j}>{v}</td>)}</tr>)}</tbody></table>
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></details>}
+      {workbook && <NumericCheck id="figure7a"/>}
       <label>Your independent answer
         <textarea maxLength={2000} value={answer} readOnly={revealed} onChange={e => {
           write(e.target.value);

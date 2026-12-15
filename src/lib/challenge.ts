@@ -40,10 +40,10 @@ export function records(data: Data) {
         entry: e,
         doi,
         target,
-        key,
+        key:e.reviewLabel==="AI reviewed"?undefined:key,
         outcome,
         date: e.publishedAt ?? e.created,
-        label: e.draft
+        label: e.reviewLabel==="AI reviewed" ? "AI reviewed numerical check" : e.draft
           ? "Reported finding"
           : outcome === "Verify"
             ? "Reproduction"
