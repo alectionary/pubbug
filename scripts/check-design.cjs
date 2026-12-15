@@ -7,7 +7,7 @@ const origin = process.env.PUBBUG_API_URL || "https://pubbug.org";
     for(const width of [390,1280]){
       const page=await browser.newPage({viewport:{width,height:900},colorScheme:width===390?"dark":"light",deviceScaleFactor:width===390?1:0.65});
       page.setDefaultTimeout(12000);
-      for(const path of ["/","/studio","/checks","/supplements","/pcve/PB-003","/workbench","/audit","/community","/tools/p-value-checker"]){
+      for(const path of ["/","/lab","/studio","/checks","/supplements","/pcve/PB-003","/workbench","/audit","/community","/tools/p-value-checker"]){
         const response=await page.goto(origin+path,{waitUntil:"load"});
         assert.equal(response.status(),200,path);
         await page.evaluate(()=>document.fonts.ready);

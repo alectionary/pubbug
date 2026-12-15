@@ -48,6 +48,12 @@ async function show() {
       "https://pubbug.org/audit?q=" +
       encodeURIComponent(id.replace(/^10\.48550\/arxiv\./, "arxiv:"));
     el("audit").textContent = "Run automated checks ↗";
+    if (el("lab")) {
+      el("lab").href =
+        "https://pubbug.org/lab?q=" +
+        encodeURIComponent(id.replace(/^10\.48550\/arxiv\./, "arxiv:"));
+      el("lab").textContent = "Inspect in Forensic Lab ↗";
+    }
     el("discuss").href =
       "https://pubbug.org/paper/" + encodeURIComponent(id);
     el("discuss").textContent = "Open dossier & comment ↗";

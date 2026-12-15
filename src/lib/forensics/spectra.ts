@@ -1,0 +1,278 @@
+export interface CurvePoint {
+  x: number;
+  y: number;
+}
+
+export interface SpectrumCurve {
+  id: string;
+  label: string;
+  source: string;
+  points: CurvePoint[];
+}
+
+export interface CurveComparison {
+  curveA: SpectrumCurve;
+  curveB: SpectrumCurve;
+  overlapPoints: number;
+  xMin: number;
+  xMax: number;
+  slope: number;
+  intercept: number;
+  pureShift: number;
+  pearsonR: number;
+  firstDiffR: number;
+  secondDiffR: number;
+  rmseAffine: number;
+  rmseShift: number;
+  verdict: "LIKELY_CLONED_NOISE" | "HIGHLY_SIMILAR" | "DISTINCT";
+  alignedX: number[];
+  yA: number[];
+  yB: number[];
+  yBAligned: number[];
+  residual: number[];
+}
+
+function pearson(a: number[], b: number[]): number {
+  const n = Math.min(a.length, b.length);
+  if (n < 4) return 0;
+  let mx = 0;
+  let my = 0;
+  for (let i = 0; i < n; i++) {
+    mx += a[i];
+    my += b[i];
+  }
+  mx /= n;
+  my /= n;
+  let num = 0;
+  let dx2 = 0;
+  let dy2 = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = a[i] - mx;
+    const dy = b[i] - my;
+    num += dx * dy;
+    dx2 += dx * dx;
+    dy2 += dy * dy;
+  }
+  return dx2 > 0 && dy2 > 0 ? num / Math.sqrt(dx2 * dy2) : 0;
+}
+
+function diff1(vals: number[]): number[] {
+  const out: number[] = [];
+  for (let i = 1; i < vals.length; i++) out.push(vals[i] - vals[i - 1]);
+  return out;
+}
+
+function diff2(vals: number[]): number[] {
+  const out: number[] = [];
+  for (let i = 1; i < vals.length - 1; i++) {
+    out.push(vals[i + 1] - 2 * vals[i] + vals[i - 1]);
+  }
+  return out;
+}
+
+function interpolateAt(points: CurvePoint[], x: number): number {
+  if (x <= points[0].x) return points[0].y;
+  const last = points[points.length - 1];
+  if (x >= last.x) return last.y;
+  let lo = 0;
+  let hi = points.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (points[mid].x <= x) lo = mid;
+    else hi = mid;
+  }
+  const p0 = points[lo];
+  const p1 = points[hi];
+  const span = p1.x - p0.x;
+  if (span <= 0) return p0.y;
+  const t = (x - p0.x) / span;
+  return p0.y + t * (p1.y - p0.y);
+}
+
+export function compareSpectraCurves(
+  curveA: SpectrumCurve,
+  curveB: SpectrumCurve,
+  samples = 180,
+): CurveComparison | null {
+  const aSorted = [...curveA.points].sort((p, q) => p.x - q.x);
+  const bSorted = [...curveB.points].sort((p, q) => p.x - q.x);
+  if (aSorted.length < 8 || bSorted.length < 8) return null;
+
+  const xMin = Math.max(aSorted[0].x, bSorted[0].x);
+  const xMax = Math.min(
+    aSorted[aSorted.length - 1].x,
+    bSorted[bSorted.length - 1].x,
+  );
+  if (xMax <= xMin) return null;
+
+  const n = Math.min(
+    samples,
+    Math.max(24, Math.min(aSorted.length, bSorted.length)),
+  );
+  const alignedX: number[] = [];
+  const yA: number[] = [];
+  const yB: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const x = xMin + ((xMax - xMin) * i) / (n - 1);
+    alignedX.push(x);
+    yA.push(interpolateAt(aSorted, x));
+    yB.push(interpolateAt(bSorted, x));
+  }
+
+  const meanA = yA.reduce((s, v) => s + v, 0) / n;
+  const meanB = yB.reduce((s, v) => s + v, 0) / n;
+  const pureShift = meanA - meanB;
+
+  let cov = 0;
+  let varB = 0;
+  for (let i = 0; i < n; i++) {
+    cov += (yB[i] - meanB) * (yA[i] - meanA);
+    varB += (yB[i] - meanB) * (yB[i] - meanB);
+  }
+  const slope = varB > 1e-12 ? cov / varB : 1;
+  const intercept = meanA - slope * meanB;
+
+  const yBAligned = yB.map((y) => slope * y + intercept);
+  const residual = yA.map((y, i) => y - yBAligned[i]);
+
+  const rmseAffine = Math.sqrt(
+    residual.reduce((s, r) => s + r * r, 0) / n,
+  );
+  const rmseShift = Math.sqrt(
+    yA.reduce((s, y, i) => s + Math.pow(y - (yB[i] + pureShift), 2), 0) / n,
+  );
+  const pearsonR = pearson(yA, yB);
+  const firstDiffR = pearson(diff1(yA), diff1(yB));
+  const secondDiffR = pearson(diff2(yA), diff2(yB));
+
+  const verdict: CurveComparison["verdict"] =
+    secondDiffR >= 0.88 || (pearsonR >= 0.9992 && firstDiffR >= 0.95)
+      ? "LIKELY_CLONED_NOISE"
+      : secondDiffR >= 0.6 || pearsonR >= 0.99
+        ? "HIGHLY_SIMILAR"
+        : "DISTINCT";
+
+  return {
+    curveA,
+    curveB,
+    overlapPoints: n,
+    xMin,
+    xMax,
+    slope,
+    intercept,
+    pureShift,
+    pearsonR,
+    firstDiffR,
+    secondDiffR,
+    rmseAffine,
+    rmseShift,
+    verdict,
+    alignedX,
+    yA,
+    yB,
+    yBAligned,
+    residual,
+  };
+}
+
+export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
+  const lines = text
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length < 6) return [];
+  const sep = lines[0].includes("\t")
+    ? "\t"
+    : lines[0].includes(";")
+      ? ";"
+      : ",";
+  const firstCols = lines[0].split(sep).map((s) => s.replace(/^"|"$/g, "").trim());
+  const hasHeader = firstCols.some((c) => !Number.isFinite(Number(c)));
+  const headers = hasHeader
+    ? firstCols
+    : firstCols.map((_, i) => (i === 0 ? "X" : `Trace ${i}`));
+  const startRow = hasHeader ? 1 : 0;
+
+  const colCount = headers.length;
+  const curves: SpectrumCurve[] = [];
+  for (let c = 1; c < Math.min(colCount, 24); c++) {
+    const points: CurvePoint[] = [];
+    for (let r = startRow; r < lines.length; r++) {
+      const cells = lines[r].split(sep);
+      const x = Number(cells[0]);
+      const y = Number(cells[c]);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        points.push({ x, y });
+      }
+    }
+    if (points.length >= 8) {
+      curves.push({
+        id: `csv-${c}`,
+        label: headers[c] || `Trace ${c}`,
+        source,
+        points,
+      });
+    }
+  }
+  return curves;
+}
+
+export function buildSampleSpectraCurves(): SpectrumCurve[] {
+  const n = 160;
+  const noise: number[] = [];
+  let seed = 1337;
+  for (let i = 0; i < n; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    noise.push(((seed / 4294967295) - 0.5) * 4.2);
+  }
+  const indepNoise: number[] = [];
+  let seed2 = 90210;
+  for (let i = 0; i < n; i++) {
+    seed2 = (seed2 * 1664525 + 1013904223) >>> 0;
+    indepNoise.push(((seed2 / 4294967295) - 0.5) * 4.2);
+  }
+
+  const basePeak = (x: number, center: number, amp: number, width: number) =>
+    amp * Math.exp(-Math.pow((x - center) / width, 2));
+
+  const traceA: CurvePoint[] = [];
+  const traceBCloned: CurvePoint[] = [];
+  const traceCControl: CurvePoint[] = [];
+
+  for (let i = 0; i < n; i++) {
+    const x = 2800 + (i * 460) / (n - 1);
+    const signal =
+      18 +
+      basePeak(x, 3020, 42, 65) +
+      basePeak(x, 3165, 29, 55) +
+      0.012 * (x - 2800);
+    traceA.push({ x, y: signal + noise[i] });
+    traceBCloned.push({ x, y: signal * 1.18 + 26.4 + noise[i] * 1.18 });
+    traceCControl.push({
+      x,
+      y: signal * 1.12 + 52.0 + indepNoise[i] * 1.15,
+    });
+  }
+
+  return [
+    {
+      id: "sample-a",
+      label: "Trace A (-0.31 V)",
+      source: "Built-in Raman / XRD noise demo",
+      points: traceA,
+    },
+    {
+      id: "sample-b",
+      label: "Trace B (-0.51 V · cloned noise)",
+      source: "Built-in Raman / XRD noise demo",
+      points: traceBCloned,
+    },
+    {
+      id: "sample-c",
+      label: "Trace C (-0.71 V · independent noise control)",
+      source: "Built-in Raman / XRD noise demo",
+      points: traceCControl,
+    },
+  ];
+}

@@ -5,6 +5,15 @@ import { resolvePaperInput, type ResolvedPaper } from "./paper-fetch";
 import { runStatCheck, type StatCheckFinding } from "./statcheck";
 import { runGrimScan, type GrimFinding } from "./grim";
 import { runPhraseScan, type PhraseFinding } from "./phrases";
+import {
+  scanMlMetrics,
+  scanAnovaEta,
+  scanRegressionCi,
+  scanCarlisleBaseline,
+  scanContextGuardrails,
+  type AdvancedFinding,
+  type ContextGuardrail,
+} from "./advanced";
 import { methods, normalizeIdentifier } from "../proof";
 import type { publicData } from "../community";
 
@@ -23,6 +32,8 @@ export interface PaperAuditReport {
   statChecks: StatCheckFinding[];
   grimChecks: GrimFinding[];
   phraseChecks: PhraseFinding[];
+  advancedChecks: AdvancedFinding[];
+  contextGuardrails: ContextGuardrail[];
   totalFlags: number;
   adversarialPrompt: string;
   scannedCharCount: number;
@@ -52,6 +63,13 @@ export async function runDeterministicAudit(
   const statChecks = runStatCheck(scanBody);
   const grimChecks = runGrimScan(scanBody);
   const phraseChecks = runPhraseScan(scanBody);
+  const advancedChecks = [
+    ...scanMlMetrics(scanBody),
+    ...scanAnovaEta(scanBody),
+    ...scanRegressionCi(scanBody),
+    ...scanCarlisleBaseline(scanBody),
+  ];
+  const contextGuardrails = scanContextGuardrails(scanBody);
   const retractedCount =
     (paper.isRetracted ? 1 : 0) + paper.retractedReferences.length;
 
@@ -90,11 +108,14 @@ export async function runDeterministicAudit(
     statChecks,
     grimChecks,
     phraseChecks,
+    advancedChecks,
+    contextGuardrails,
     totalFlags:
       numberChecks.length +
       statChecks.length +
       grimChecks.length +
       phraseChecks.length +
+      advancedChecks.length +
       retractedCount,
     adversarialPrompt: buildAdversarialPrompt(paper),
     scannedCharCount: scanBody.length,

@@ -1,0 +1,996 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Activity,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Code2,
+  Eye,
+  FileCheck2,
+  FileSpreadsheet,
+  FolderOpen,
+  Image as ImageIcon,
+  Layers,
+  Search,
+  ShieldAlert,
+  Sparkles,
+  Upload,
+  XCircle,
+} from "lucide-react";
+import checksData from "../../data/checks.json";
+import type { PaperAuditReport } from "@/lib/forensics/audit";
+import {
+  analyzeCsvText,
+  analyzeXlsxBuffer,
+  type SpreadsheetReport,
+} from "@/lib/forensics/xray-sheet";
+import {
+  parseCsvCurves,
+  type SpectrumCurve,
+} from "@/lib/forensics/spectra";
+import {
+  unpackPdfFile,
+  type ExtractedPdfPage,
+} from "@/lib/forensics/pdf-extract";
+import {
+  sha256Hex,
+  type ProofBundleInput,
+} from "@/lib/forensics/proof-bundle";
+import { ImageLens, type LabImageAsset } from "./lenses/ImageLens";
+import { SpectraLens } from "./lenses/SpectraLens";
+import { SpreadsheetLens } from "./lenses/SpreadsheetLens";
+import { MathCodeLens } from "./lenses/MathCodeLens";
+import { ProofBundleModal } from "./lenses/ProofBundleModal";
+
+type CheckQueueItem = (typeof checksData)[number];
+type Verdict = "confirmed" | "second_eyes" | "benign";
+type LensTab = "overview" | "images" | "spectra" | "sheet" | "math";
+
+interface QueuedFile {
+  id: string;
+  name: string;
+  kind: "pdf" | "xlsx" | "csv" | "image" | "other";
+  source: "local_folder" | "google_drive";
+  file?: File;
+  driveUrl?: string;
+}
+
+const VERDICT_STORAGE_KEY = "pubbug-lab-verdicts-v1";
+
+function classifyFileName(name: string): QueuedFile["kind"] {
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".pdf")) return "pdf";
+  if (lower.endsWith(".xlsx")) return "xlsx";
+  if (lower.endsWith(".csv") || lower.endsWith(".tsv") || lower.endsWith(".txt"))
+    return "csv";
+  if (/\.(png|jpe?g|webp|gif|bmp)$/.test(lower)) return "image";
+  return "other";
+}
+
+function isDriveLink(raw: string): boolean {
+  return /drive\.google\.com|docs\.google\.com\/spreadsheets/i.test(raw.trim());
+}
+
+export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
+  const [queueSource, setQueueSource] = useState<"staged" | "drive">("staged");
+  const [track, setTrack] = useState<"All" | "Figures" | "Data" | "Statistics" | "Methods">("All");
+  const [activeCheckIdx, setActiveCheckIdx] = useState(0);
+  const [driveQueue, setDriveQueue] = useState<QueuedFile[]>([]);
+  const [activeDriveId, setActiveDriveId] = useState<string>("");
+
+  const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
+  const [intakeInput, setIntakeInput] = useState(initialQuery);
+  const [statusMsg, setStatusMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  const [activeTab, setActiveTab] = useState<LensTab>("overview");
+  const [auditReport, setAuditReport] = useState<PaperAuditReport | null>(null);
+  const [pdfPages, setPdfPages] = useState<ExtractedPdfPage[]>([]);
+  const [images, setImages] = useState<LabImageAsset[]>([]);
+  const [curves, setCurves] = useState<SpectrumCurve[]>([]);
+  const [sheetReport, setSheetReport] = useState<SpreadsheetReport | null>(null);
+  const [sourceMeta, setSourceMeta] = useState<{
+    name: string;
+    hash: string;
+  } | null>(null);
+  const [proofBundle, setProofBundle] = useState<ProofBundleInput | null>(null);
+
+  const folderInputRef = useRef<HTMLInputElement>(null);
+  const ranInitial = useRef(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(VERDICT_STORAGE_KEY);
+      if (saved) setVerdicts(JSON.parse(saved) as Record<string, Verdict>);
+    } catch {}
+  }, []);
+
+  function setVerdict(key: string, v: Verdict) {
+    setVerdicts((prev) => {
+      const next = { ...prev, [key]: v };
+      try {
+        localStorage.setItem(VERDICT_STORAGE_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }
+
+  const filteredChecks: CheckQueueItem[] = useMemo(() => {
+    if (track === "All") return checksData;
+    return checksData.filter((c) => c.group === track);
+  }, [track]);
+
+  const currentCheck = filteredChecks[activeCheckIdx] || filteredChecks[0];
+  const activeKey =
+    queueSource === "drive" && activeDriveId
+      ? `drive:${activeDriveId}`
+      : currentCheck
+        ? `check:${currentCheck.slug}`
+        : auditReport?.paper.doi || "session";
+
+  const activeVerdict = verdicts[activeKey];
+
+  async function scanIdentifierOrText(rawInput: string, extraText = "") {
+    setBusy(true);
+    setErrorMsg("");
+    setStatusMsg("Fetching metadata, full text, Crossref notices, and running forensic detectors…");
+    try {
+      const res = await fetch("/api/audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input: rawInput.trim(), extraText }),
+      });
+      const data = (await res.json()) as PaperAuditReport & { error?: string };
+      if (!res.ok) throw new Error(data.error || "Could not audit paper.");
+      setAuditReport(data);
+      const digest = await sha256Hex(data.paper.fullTextExcerpt || rawInput);
+      setSourceMeta({ name: data.paper.doi || "paper-text", hash: digest });
+      setStatusMsg(
+        `Scanned ${data.scannedCharCount.toLocaleString()} chars · ${data.totalFlags} automated lead(s) found.`,
+      );
+    } catch (e) {
+      setErrorMsg(e instanceof Error ? e.message : "Scan failed.");
+      setStatusMsg("");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function ingestFileBytes(
+    buffer: ArrayBuffer,
+    filename: string,
+    mime = "",
+  ) {
+    const kind = classifyFileName(filename);
+    const digest = await sha256Hex(buffer);
+    setSourceMeta({ name: filename, hash: digest });
+
+    if (kind === "pdf" || mime.includes("pdf")) {
+      setStatusMsg(`Unpacking ${filename}: extracting text, figure pages, and vector curves…`);
+      const unpacked = await unpackPdfFile(buffer, filename);
+      setPdfPages(unpacked.pages);
+      if (unpacked.curves.length) {
+        setCurves((prev) => [...unpacked.curves, ...prev.slice(0, 12)]);
+      }
+      if (unpacked.text.trim().length > 20) {
+        await scanIdentifierOrText(unpacked.text.slice(0, 79000));
+      }
+      setStatusMsg(
+        `Unpacked ${filename}: ${unpacked.pageCount} pages (${unpacked.pages.length} rendered for Image Lens, ${unpacked.curves.length} vector curves extracted).`,
+      );
+      return;
+    }
+
+    if (kind === "xlsx") {
+      setStatusMsg(`Running Source Data X-Ray on ${filename}…`);
+      const report = await analyzeXlsxBuffer(buffer, filename);
+      setSheetReport(report);
+      setActiveTab("sheet");
+      const firstSheet = report.sheets[0];
+      if (firstSheet && firstSheet.colCount >= 3 && firstSheet.rowCount >= 8) {
+        const csvLines = firstSheet.rows
+          .slice(0, 500)
+          .map((r) => r.map((c) => c.value).join(","))
+          .join("\n");
+        const parsedCurves = parseCsvCurves(csvLines, filename);
+        if (parsedCurves.length >= 2) {
+          setCurves((prev) => [...parsedCurves, ...prev.slice(0, 12)]);
+        }
+      }
+      setStatusMsg(
+        `Scanned ${filename}: ${report.summary.sheetCount} sheets, ${report.summary.anomalyCount} anomalies flagged.`,
+      );
+      return;
+    }
+
+    if (kind === "csv") {
+      const text = new TextDecoder("utf-8").decode(buffer);
+      const report = analyzeCsvText(text, filename);
+      setSheetReport(report);
+      const parsedCurves = parseCsvCurves(text, filename);
+      if (parsedCurves.length >= 2) {
+        setCurves((prev) => [...parsedCurves, ...prev.slice(0, 12)]);
+      }
+      setActiveTab(report.anomalies.length > 0 ? "sheet" : "spectra");
+      setStatusMsg(
+        `Scanned ${filename}: ${report.summary.anomalyCount} spreadsheet anomalies, ${parsedCurves.length} numeric curves.`,
+      );
+      return;
+    }
+
+    if (kind === "image" || mime.startsWith("image/")) {
+      const blob = new Blob([buffer], { type: mime || "image/png" });
+      const url = URL.createObjectURL(blob);
+      setImages((prev) => [
+        { id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: filename, url, source: "Loaded into Lab" },
+        ...prev,
+      ]);
+      setActiveTab("images");
+      setStatusMsg(`Loaded ${filename} into Images & Blots microscope.`);
+    }
+  }
+
+  async function handleDroppedFiles(fileList: FileList | File[]) {
+    const files = Array.from(fileList);
+    if (!files.length) return;
+    setBusy(true);
+    setErrorMsg("");
+    try {
+      const queued: QueuedFile[] = files
+        .filter((f) => classifyFileName(f.name) !== "other")
+        .map((f, idx) => ({
+          id: `local-${Date.now()}-${idx}-${f.name}`,
+          name: (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name,
+          kind: classifyFileName(f.name),
+          source: "local_folder",
+          file: f,
+        }));
+
+      if (queued.length > 1) {
+        setDriveQueue((prev) => [...queued, ...prev]);
+        setQueueSource("drive");
+        setActiveDriveId(queued[0].id);
+        setStatusMsg(
+          `Lined up ${queued.length} files in your Folder Queue. Opening ${queued[0].name}…`,
+        );
+        await ingestFileBytes(
+          await queued[0].file!.arrayBuffer(),
+          queued[0].file!.name,
+          queued[0].file!.type,
+        );
+      } else {
+        const f = files[0];
+        await ingestFileBytes(await f.arrayBuffer(), f.name, f.type);
+      }
+    } catch (e) {
+      setErrorMsg(e instanceof Error ? e.message : "Could not process file.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function pullGoogleDrive(rawUrl: string) {
+    setBusy(true);
+    setErrorMsg("");
+    setStatusMsg("Pulling from Google Drive…");
+    try {
+      const res = await fetch(
+        `/api/drive?url=${encodeURIComponent(rawUrl.trim())}`,
+      );
+      const ct = res.headers.get("content-type") || "";
+      if (ct.includes("application/json")) {
+        const json = (await res.json()) as {
+          kind?: string;
+          items?: Array<{ id: string; name: string; kind: QueuedFile["kind"]; url: string }>;
+          hint?: string;
+          error?: string;
+        };
+        if (!res.ok) throw new Error(json.error || "Google Drive pull failed.");
+        if (json.kind === "folder") {
+          const items: QueuedFile[] = (json.items || []).map((item) => ({
+            id: `gdrive-${item.id}`,
+            name: item.name,
+            kind: item.kind,
+            source: "google_drive",
+            driveUrl: item.url,
+          }));
+          if (items.length === 0) {
+            setErrorMsg(
+              json.hint ||
+                "No public files found in that folder. Try the Local Drive Folder picker for synced folders.",
+            );
+            setStatusMsg("");
+          } else {
+            setDriveQueue(items);
+            setQueueSource("drive");
+            setStatusMsg(
+              `Lined up ${items.length} file(s) from Google Drive. Click any item to pull & scan.`,
+            );
+          }
+          return;
+        }
+      }
+
+      if (!res.ok) throw new Error("Could not download file from Google Drive.");
+      const filename =
+        res.headers.get("x-pubbug-filename") || "google-drive-file";
+      const buf = await res.arrayBuffer();
+      await ingestFileBytes(buf, filename, ct);
+    } catch (e) {
+      setErrorMsg(e instanceof Error ? e.message : "Google Drive pull failed.");
+      setStatusMsg("");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openQueuedDriveFile(item: QueuedFile) {
+    setActiveDriveId(item.id);
+    setBusy(true);
+    setErrorMsg("");
+    try {
+      if (item.file) {
+        await ingestFileBytes(
+          await item.file.arrayBuffer(),
+          item.file.name,
+          item.file.type,
+        );
+      } else if (item.driveUrl) {
+        await pullGoogleDrive(item.driveUrl);
+      }
+    } catch (e) {
+      setErrorMsg(e instanceof Error ? e.message : "Could not open file.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleUniversalSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const q = intakeInput.trim();
+    if (!q) return;
+    if (isDriveLink(q)) {
+      await pullGoogleDrive(q);
+      return;
+    }
+    if (/^https?:\/\/github\.com\//i.test(q)) {
+      setActiveTab("math");
+      setStatusMsg("Opened Math & ML Code lens — paste or scan the GitHub repo below.");
+      return;
+    }
+    await scanIdentifierOrText(q);
+  }
+
+  useEffect(() => {
+    if (initialQuery && !ranInitial.current) {
+      ranInitial.current = true;
+      if (isDriveLink(initialQuery)) void pullGoogleDrive(initialQuery);
+      else void scanIdentifierOrText(initialQuery);
+    }
+  }, [initialQuery]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === "j" || e.key === "J") {
+        if (queueSource === "staged") {
+          setActiveCheckIdx((i) => Math.min(filteredChecks.length - 1, i + 1));
+        }
+      } else if (e.key === "k" || e.key === "K") {
+        if (queueSource === "staged") {
+          setActiveCheckIdx((i) => Math.max(0, i - 1));
+        }
+      } else if (e.key === "1") {
+        setVerdict(activeKey, "confirmed");
+      } else if (e.key === "2") {
+        setVerdict(activeKey, "second_eyes");
+      } else if (e.key === "3") {
+        setVerdict(activeKey, "benign");
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [queueSource, filteredChecks.length, activeKey]);
+
+  const triagedCount = Object.keys(verdicts).length;
+  const mathFlagCount = auditReport
+    ? auditReport.numberChecks.length +
+      auditReport.statChecks.length +
+      auditReport.grimChecks.length +
+      (auditReport.advancedChecks?.length || 0)
+    : 0;
+  const sheetFlagCount = sheetReport?.summary.anomalyCount || 0;
+  const imageCount = images.length + pdfPages.length;
+
+  function openProof(
+    partial: Omit<ProofBundleInput, "doi" | "paperTitle" | "journal" | "year">,
+  ) {
+    setProofBundle({
+      ...partial,
+      doi: auditReport?.paper.source !== "raw" ? auditReport?.paper.doi : currentCheck?.doi,
+      paperTitle: auditReport?.paper.title || currentCheck?.title,
+      journal: auditReport?.paper.journal || currentCheck?.journal,
+      year: auditReport?.paper.publishedYear || currentCheck?.year,
+      sourceName: partial.sourceName || sourceMeta?.name,
+      sourceHash: partial.sourceHash || sourceMeta?.hash,
+    });
+  }
+
+  return (
+    <div
+      className={"lab-root" + (dragging ? " lab-dragging" : "")}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        void handleDroppedFiles(e.dataTransfer.files);
+      }}
+    >
+      <div className="page-head">
+        <div>
+          <span className="kicker">Unified Forensic Workbench</span>
+          <h1>PubBug Forensic Lab</h1>
+        </div>
+        <div className="actions">
+          <span className="pill pill-muted">
+            {triagedCount} triaged · Hotkeys J/K &amp; 1/2/3
+          </span>
+        </div>
+      </div>
+      <p className="page-lead">
+        Line up papers from the pre-staged queue or a Google Drive folder, drop
+        PDFs and Source Data workbooks, verify anomalies across all five
+        microscope lenses, and package reproducible proof drafts in one click.
+      </p>
+
+      <section className="card lab-intake">
+        <form onSubmit={(e) => void handleUniversalSubmit(e)} className="search" style={{ marginTop: 0, maxWidth: "100%" }}>
+          <Search size={18} />
+          <input
+            type="text"
+            value={intakeInput}
+            onChange={(e) => setIntakeInput(e.target.value)}
+            placeholder="Paste DOI, PMID, arXiv ID, public Google Drive folder/file URL, or Google Sheet URL…"
+            aria-label="Paper identifier or Google Drive URL"
+          />
+          <button type="submit" disabled={busy || !intakeInput.trim()}>
+            {busy ? "Loading…" : "Pull & scan"}
+          </button>
+        </form>
+
+        <div className="lab-intake-actions">
+          <label className="run">
+            <Upload size={15} />
+            Drop / pick PDF, .xlsx, .csv, or figures
+            <input
+              type="file"
+              multiple
+              accept=".pdf,.xlsx,.csv,.tsv,.txt,image/*"
+              hidden
+              onChange={(e) => {
+                if (e.target.files) void handleDroppedFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className="run"
+            onClick={() => folderInputRef.current?.click()}
+          >
+            <FolderOpen size={15} />
+            Sync local Google Drive / paper folder
+          </button>
+          <input
+            ref={folderInputRef}
+            type="file"
+            hidden
+            multiple
+            {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+            onChange={(e) => {
+              if (e.target.files) void handleDroppedFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            className="run"
+            onClick={() => {
+              const demo =
+                "Table 2 reports Sensitivity = 88.1%, Specificity = 91.0%, Accuracy = 95.4%. Also Precision = 0.41, Recall = 0.87, F1 = 0.65. ANOVA showed F(1, 58) = 11.36, p < .001, partial eta-squared = 0.42. OR = 1.85 (95% CI 1.10 to 5.40).";
+              setIntakeInput(demo);
+              void scanIdentifierOrText(demo);
+              setActiveTab("math");
+            }}
+          >
+            <Sparkles size={15} />
+            Try multi-detector math demo
+          </button>
+        </div>
+
+        {statusMsg && <p className="lab-status" role="status">{statusMsg}</p>}
+        {errorMsg && <p role="alert">{errorMsg}</p>}
+      </section>
+
+      <div className="lab-layout">
+        <aside className="card lab-sidebar" aria-label="Paper queue">
+          <div className="filter-pills" style={{ marginBottom: 10 }}>
+            <button
+              type="button"
+              className={queueSource === "staged" ? "cta" : "run"}
+              onClick={() => setQueueSource("staged")}
+            >
+              Ready Queue ({checksData.length})
+            </button>
+            <button
+              type="button"
+              className={queueSource === "drive" ? "cta" : "run"}
+              onClick={() => setQueueSource("drive")}
+            >
+              Drive / Folder ({driveQueue.length})
+            </button>
+          </div>
+
+          {queueSource === "staged" ? (
+            <>
+              <div className="filter-pills" style={{ marginBottom: 10 }}>
+                {(["All", "Figures", "Data", "Statistics", "Methods"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={track === t ? "pill" : "pill pill-muted"}
+                    style={{ border: "none", cursor: "pointer" }}
+                    onClick={() => {
+                      setTrack(t);
+                      setActiveCheckIdx(0);
+                    }}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+              <div className="lab-queue-list">
+                {filteredChecks.slice(0, 40).map((item, idx) => {
+                  const v = verdicts[`check:${item.slug}`];
+                  const active = idx === activeCheckIdx;
+                  return (
+                    <button
+                      key={item.slug}
+                      type="button"
+                      className={"lab-queue-item" + (active ? " active" : "")}
+                      onClick={() => {
+                        setActiveCheckIdx(idx);
+                        setIntakeInput(item.doi);
+                      }}
+                    >
+                      <div className="lab-queue-top">
+                        <span className="pill pill-muted">{item.group}</span>
+                        {v && (
+                          <span
+                            className={
+                              v === "confirmed"
+                                ? "pill pill-retracted"
+                                : v === "second_eyes"
+                                  ? "pill pill-challenge"
+                                  : "pill pill-verified"
+                            }
+                          >
+                            {v === "confirmed"
+                              ? "Confirmed"
+                              : v === "second_eyes"
+                                ? "2nd eyes"
+                                : "Benign"}
+                          </span>
+                        )}
+                      </div>
+                      <strong>{item.question}</strong>
+                      <small>
+                        {item.journal} · {item.year}
+                      </small>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : driveQueue.length === 0 ? (
+            <div className="lens-empty">
+              <p>
+                No Drive or local folder synced yet. Click{" "}
+                <strong>Sync local Google Drive / paper folder</strong> above
+                (instant, private, zero OAuth) or paste a public{" "}
+                <code>drive.google.com/drive/folders/…</code> link.
+              </p>
+            </div>
+          ) : (
+            <div className="lab-queue-list">
+              {driveQueue.map((item) => {
+                const active = item.id === activeDriveId;
+                const v = verdicts[`drive:${item.id}`];
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={"lab-queue-item" + (active ? " active" : "")}
+                    onClick={() => void openQueuedDriveFile(item)}
+                  >
+                    <div className="lab-queue-top">
+                      <span className="pill">{item.kind.toUpperCase()}</span>
+                      {v && <span className="pill pill-muted">{v}</span>}
+                    </div>
+                    <strong>{item.name}</strong>
+                    <small>
+                      {item.source === "google_drive"
+                        ? "Google Drive · click to pull"
+                        : "Local synced folder"}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </aside>
+
+        <div className="lab-main">
+          {queueSource === "staged" && currentCheck && (
+            <section className="card lab-active-paper">
+              <div className="meta">
+                <span className="pill">{currentCheck.group}</span>
+                <span>{currentCheck.location}</span>
+                <span>
+                  {currentCheck.journal} · {currentCheck.year}
+                </span>
+                <a
+                  href={"https://doi.org/" + currentCheck.doi}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {currentCheck.doi} ↗
+                </a>
+              </div>
+              <h2 style={{ marginTop: 4 }}>{currentCheck.question}</h2>
+              <p style={{ marginBottom: 8 }}>{currentCheck.title}</p>
+              <p className="notice" style={{ marginBottom: 12 }}>
+                <strong>Guided check:</strong> {currentCheck.steps}
+              </p>
+              <div className="actions">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setIntakeInput(currentCheck.doi);
+                    void scanIdentifierOrText(currentCheck.doi);
+                  }}
+                >
+                  Pull &amp; auto-scan paper
+                </button>
+                <a
+                  className="run"
+                  href={
+                    "https://pubpeer.com/search?q=" +
+                    encodeURIComponent(currentCheck.doi)
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Check PubPeer ↗
+                </a>
+                <a
+                  className="run"
+                  href={"/studio?q=" + encodeURIComponent(currentCheck.doi)}
+                >
+                  Audit with Codex / Claude →
+                </a>
+                <button
+                  type="button"
+                  className="run"
+                  disabled={activeCheckIdx <= 0}
+                  onClick={() => setActiveCheckIdx((i) => Math.max(0, i - 1))}
+                >
+                  <ChevronLeft size={14} /> Prev (K)
+                </button>
+                <button
+                  type="button"
+                  className="run"
+                  disabled={activeCheckIdx >= filteredChecks.length - 1}
+                  onClick={() =>
+                    setActiveCheckIdx((i) =>
+                      Math.min(filteredChecks.length - 1, i + 1),
+                    )
+                  }
+                >
+                  Next (J) <ChevronRight size={14} />
+                </button>
+              </div>
+            </section>
+          )}
+
+          <div className="card lab-verdict-bar">
+            <span className="lab-verdict-label">Triage verdict:</span>
+            <button
+              type="button"
+              className={activeVerdict === "confirmed" ? "cta" : "run"}
+              onClick={() => setVerdict(activeKey, "confirmed")}
+            >
+              <CheckCircle2 size={15} /> 1 · Confirmed bug
+            </button>
+            <button
+              type="button"
+              className={activeVerdict === "second_eyes" ? "cta" : "run"}
+              onClick={() => setVerdict(activeKey, "second_eyes")}
+            >
+              <Eye size={15} /> 2 · Second eyes
+            </button>
+            <button
+              type="button"
+              className={activeVerdict === "benign" ? "cta" : "run"}
+              onClick={() => setVerdict(activeKey, "benign")}
+            >
+              <XCircle size={15} /> 3 · Benign / explained
+            </button>
+            <button
+              type="button"
+              className="run"
+              onClick={() =>
+                openProof({
+                  lens:
+                    activeTab === "images"
+                      ? "Image / Blot"
+                      : activeTab === "spectra"
+                        ? "Spectra / Vector"
+                        : activeTab === "sheet"
+                          ? "Spreadsheet / Source Data"
+                          : "Math / Tables",
+                  location: currentCheck?.location || sourceMeta?.name || "Active paper",
+                  summary:
+                    currentCheck?.question ||
+                    `Triage report (${mathFlagCount} math/stat leads, ${sheetFlagCount} spreadsheet anomalies).`,
+                  observations: [
+                    ...(auditReport?.advancedChecks || []).map(
+                      (a) => `${a.label}: ${a.reported} vs ${a.computed}`,
+                    ),
+                    ...(sheetReport?.anomalies || [])
+                      .slice(0, 5)
+                      .map((a) => `${a.location}: ${a.title}`),
+                  ].filter(Boolean),
+                  caveats: (auditReport?.contextGuardrails || []).map(
+                    (c) => `${c.label}: ${c.advice}`,
+                  ),
+                  contextChecks: (auditReport?.contextGuardrails || []).map(
+                    (c) => c.label,
+                  ),
+                })
+              }
+            >
+              <FileCheck2 size={15} /> Package proof
+            </button>
+          </div>
+
+          {proofBundle && (
+            <ProofBundleModal
+              bundle={proofBundle}
+              onClose={() => setProofBundle(null)}
+            />
+          )}
+
+          <div className="lab-tabs" role="tablist" aria-label="Forensic lenses">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "overview"}
+              className={activeTab === "overview" ? "cta" : "run"}
+              onClick={() => setActiveTab("overview")}
+            >
+              <Layers size={15} /> Overview &amp; Guardrails
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "images"}
+              className={activeTab === "images" ? "cta" : "run"}
+              onClick={() => setActiveTab("images")}
+            >
+              <ImageIcon size={15} /> Images &amp; Blots
+              {imageCount > 0 && <span className="tab-count">{imageCount}</span>}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "spectra"}
+              className={activeTab === "spectra" ? "cta" : "run"}
+              onClick={() => setActiveTab("spectra")}
+            >
+              <Activity size={15} /> Spectra &amp; Curves
+              {curves.length > 0 && <span className="tab-count">{curves.length}</span>}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "sheet"}
+              className={activeTab === "sheet" ? "cta" : "run"}
+              onClick={() => setActiveTab("sheet")}
+            >
+              <FileSpreadsheet size={15} /> Source Data X-Ray
+              {sheetFlagCount > 0 && <span className="tab-count">{sheetFlagCount}</span>}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "math"}
+              className={activeTab === "math" ? "cta" : "run"}
+              onClick={() => setActiveTab("math")}
+            >
+              <Code2 size={15} /> Math &amp; ML Code
+              {mathFlagCount > 0 && <span className="tab-count">{mathFlagCount}</span>}
+            </button>
+          </div>
+
+          {activeTab === "overview" && (
+            <section className="card">
+              <h2>Auto-Triage Summary &amp; False-Positive Guardrails</h2>
+              {auditReport ? (
+                <>
+                  <p>
+                    <strong>{auditReport.paper.title}</strong> ·{" "}
+                    {auditReport.paper.fullTextSource} ·{" "}
+                    {auditReport.scannedCharCount.toLocaleString()} chars ·{" "}
+                    {auditReport.paper.totalReferencesChecked} refs checked
+                  </p>
+                  <div className="stats-strip">
+                    <div
+                      className={
+                        auditReport.totalFlags > 0
+                          ? "stat-box stat-danger"
+                          : "stat-box stat-ok"
+                      }
+                    >
+                      <strong>{auditReport.totalFlags}</strong>
+                      <span>Text / math leads</span>
+                    </div>
+                    <div className="stat-box">
+                      <strong>{imageCount}</strong>
+                      <span>Figure pages / images</span>
+                    </div>
+                    <div className="stat-box">
+                      <strong>{curves.length}</strong>
+                      <span>Vector / CSV curves</span>
+                    </div>
+                    <div
+                      className={
+                        sheetFlagCount > 0 ? "stat-box stat-danger" : "stat-box"
+                      }
+                    >
+                      <strong>{sheetFlagCount}</strong>
+                      <span>Workbook anomalies</span>
+                    </div>
+                  </div>
+
+                  {auditReport.paper.isRetracted && (
+                    <div className="alert-retracted" role="alert" style={{ marginTop: 14 }}>
+                      <div>
+                        <strong>Paper marked retracted in OpenAlex / Crossref</strong>
+                        <p>Verify the publisher notice before filing duplicate reports.</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {auditReport.existingFindings.length > 0 && (
+                    <div className="notice" style={{ marginTop: 14 }}>
+                      <strong>Already on PubBug:</strong>{" "}
+                      {auditReport.existingFindings.map((f) => (
+                        <a key={f.id} href={"/pcve/" + f.id} style={{ marginRight: 10 }}>
+                          {f.id} · {f.title}
+                        </a>
+                      ))}
+                    </div>
+                  )}
+
+                  {(auditReport.contextGuardrails || []).length > 0 && (
+                    <div className="lens-hits" style={{ marginTop: 14 }}>
+                      <h3>
+                        <ShieldAlert size={16} /> Benign-explanation context detected
+                      </h3>
+                      {auditReport.contextGuardrails.map((g) => (
+                        <div key={g.id} className="notice">
+                          <strong>{g.label}</strong>
+                          <p style={{ margin: "4px 0" }}>{g.advice}</p>
+                          <small>“{g.snippet}”</small>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="lens-empty">
+                  <p>
+                    Click <strong>Pull &amp; auto-scan paper</strong> on any
+                    queued paper, drop a PDF / Source Data workbook anywhere on
+                    this page, or open one of the five microscope lenses above
+                    to start with built-in interactive demos.
+                  </p>
+                  <div className="actions">
+                    <button
+                      type="button"
+                      className="run"
+                      onClick={() => setActiveTab("images")}
+                    >
+                      Open Images &amp; Blots lens
+                    </button>
+                    <button
+                      type="button"
+                      className="run"
+                      onClick={() => setActiveTab("spectra")}
+                    >
+                      Open Spectra &amp; Curves lens
+                    </button>
+                    <button
+                      type="button"
+                      className="run"
+                      onClick={() => setActiveTab("sheet")}
+                    >
+                      Open Source Data X-Ray
+                    </button>
+                    <button
+                      type="button"
+                      className="run"
+                      onClick={() => setActiveTab("math")}
+                    >
+                      Open Math &amp; ML Code lens
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {activeTab === "images" && (
+            <ImageLens
+              images={images}
+              pdfPages={pdfPages}
+              onAddImages={(added) => setImages((prev) => [...added, ...prev])}
+              onPackageProof={openProof}
+            />
+          )}
+
+          {activeTab === "spectra" && (
+            <SpectraLens
+              curves={curves}
+              onAddCurves={(added) => setCurves((prev) => [...added, ...prev])}
+              onPackageProof={openProof}
+            />
+          )}
+
+          {activeTab === "sheet" && (
+            <SpreadsheetLens
+              report={sheetReport}
+              onReport={setSheetReport}
+              onPackageProof={openProof}
+            />
+          )}
+
+          {activeTab === "math" && (
+            <MathCodeLens
+              auditReport={auditReport}
+              onPackageProof={openProof}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

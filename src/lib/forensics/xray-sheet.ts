@@ -1,0 +1,703 @@
+export interface SheetCell {
+  ref: string;
+  row: number;
+  col: number;
+  value: string;
+  num: number | null;
+  formula?: string;
+  comment?: string;
+  flags: string[];
+}
+
+export interface ParsedSheet {
+  name: string;
+  state: "visible" | "hidden" | "veryHidden";
+  rowCount: number;
+  colCount: number;
+  headers: string[];
+  rows: SheetCell[][];
+}
+
+export interface SpreadsheetAnomaly {
+  id: string;
+  kind:
+    | "random_formula"
+    | "hidden_sheet"
+    | "cloned_column"
+    | "shifted_column"
+    | "tweaked_formula"
+    | "suspicious_comment"
+    | "repeated_block"
+    | "terminal_digit";
+  severity: "CRITICAL" | "HIGH" | "MEDIUM";
+  sheet: string;
+  location: string;
+  title: string;
+  detail: string;
+  cells: string[];
+}
+
+export interface SpreadsheetReport {
+  filename: string;
+  format: "xlsx" | "csv";
+  sheets: ParsedSheet[];
+  anomalies: SpreadsheetAnomaly[];
+  summary: {
+    sheetCount: number;
+    hiddenSheetCount: number;
+    formulaCount: number;
+    numericCellCount: number;
+    anomalyCount: number;
+  };
+}
+
+function colToIndex(letters: string): number {
+  let idx = 0;
+  for (let i = 0; i < letters.length; i++) {
+    idx = idx * 26 + (letters.charCodeAt(i) - 64);
+  }
+  return idx - 1;
+}
+
+function indexToCol(index: number): string {
+  let n = index + 1;
+  let out = "";
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    out = String.fromCharCode(65 + rem) + out;
+    n = Math.floor((n - 1) / 26);
+  }
+  return out;
+}
+
+function decodeXmlEntities(s: string): string {
+  return s
+    .replaceAll("&amp;", "&")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&apos;", "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) =>
+      String.fromCodePoint(parseInt(hex, 16)),
+    )
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)));
+}
+
+async function inflateRaw(compressed: Uint8Array): Promise<Uint8Array> {
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("Browser DecompressionStream API is required to unpack .xlsx workbooks.");
+  }
+  const ds = new DecompressionStream("deflate-raw");
+  const writer = ds.writable.getWriter();
+  const copy = new Uint8Array(compressed.byteLength);
+  copy.set(compressed);
+  void writer.write(copy).then(() => writer.close());
+  const reader = ds.readable.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    if (value) {
+      chunks.push(value);
+      total += value.byteLength;
+    }
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.byteLength;
+  }
+  return out;
+}
+
+async function unzipEntries(buffer: ArrayBuffer): Promise<Map<string, string>> {
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd === -1) {
+    throw new Error("Invalid XLSX archive (missing ZIP directory).");
+  }
+  const cdSize = view.getUint32(eocd + 12, true);
+  const cdOffset = view.getUint32(eocd + 16, true);
+  const entries = new Map<string, string>();
+  const decoder = new TextDecoder("utf-8");
+
+  let ptr = cdOffset;
+  const end = cdOffset + cdSize;
+  let count = 0;
+  while (ptr < end && count < 250) {
+    count++;
+    if (view.getUint32(ptr, true) !== 0x02014b50) break;
+    const method = view.getUint16(ptr + 10, true);
+    const compSize = view.getUint32(ptr + 20, true);
+    const nameLen = view.getUint16(ptr + 28, true);
+    const extraLen = view.getUint16(ptr + 30, true);
+    const commentLen = view.getUint16(ptr + 32, true);
+    const localOffset = view.getUint32(ptr + 42, true);
+    const name = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+    ptr += 46 + nameLen + extraLen + commentLen;
+
+    if (
+      !name.endsWith(".xml") &&
+      !name.endsWith(".rels")
+    ) {
+      continue;
+    }
+    if (compSize > 12_000_000) continue;
+
+    if (view.getUint32(localOffset, true) !== 0x04034b50) continue;
+    const lNameLen = view.getUint16(localOffset + 26, true);
+    const lExtraLen = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+    const slice = bytes.subarray(dataStart, dataStart + compSize);
+
+    try {
+      const raw =
+        method === 0
+          ? slice
+          : method === 8
+            ? await inflateRaw(slice)
+            : null;
+      if (raw) {
+        entries.set(name, decoder.decode(raw));
+      }
+    } catch {}
+  }
+  return entries;
+}
+
+function parseSharedStrings(xml: string | undefined): string[] {
+  if (!xml) return [];
+  const out: string[] = [];
+  for (const m of xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)) {
+    const parts = [...m[1].matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((t) =>
+      decodeXmlEntities(t[1]),
+    );
+    out.push(parts.join(""));
+  }
+  return out;
+}
+
+function parseComments(xml: string | undefined): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!xml) return map;
+  for (const m of xml.matchAll(/<comment\b[^>]*ref="([^"]+)"[^>]*>([\s\S]*?)<\/comment>/g)) {
+    const ref = m[1];
+    const parts = [...m[2].matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((t) =>
+      decodeXmlEntities(t[1]),
+    );
+    const text = parts.join("").trim();
+    if (text) map.set(ref, text);
+  }
+  return map;
+}
+
+function parseWorksheet(
+  name: string,
+  state: ParsedSheet["state"],
+  xml: string,
+  sharedStrings: string[],
+  comments: Map<string, string>,
+): ParsedSheet {
+  const cellMap = new Map<string, SheetCell>();
+  let maxRow = 0;
+  let maxCol = 0;
+
+  for (const m of xml.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
+    const attrs = m[1];
+    const inner = m[2];
+    const refM = attrs.match(/\br="([A-Z]+)(\d+)"/);
+    if (!refM) continue;
+    const col = colToIndex(refM[1]);
+    const row = parseInt(refM[2], 10) - 1;
+    if (row > 2000 || col > 80) continue;
+    const ref = refM[1] + refM[2];
+    const type = attrs.match(/\bt="([^"]+)"/)?.[1] || "";
+    const formulaM = inner.match(/<f(?:\s[^>]*)?>([\s\S]*?)<\/f>/);
+    const valM = inner.match(/<v>([\s\S]*?)<\/v>/);
+    const isM = inner.match(/<is>([\s\S]*?)<\/is>/);
+
+    let value = "";
+    if (type === "s" && valM) {
+      const idx = parseInt(valM[1], 10);
+      value = sharedStrings[idx] ?? "";
+    } else if (type === "inlineStr" && isM) {
+      value = [...isM[1].matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)]
+        .map((t) => decodeXmlEntities(t[1]))
+        .join("");
+    } else if (valM) {
+      value = decodeXmlEntities(valM[1]);
+    }
+    const formula = formulaM ? decodeXmlEntities(formulaM[1]).trim() : undefined;
+    const num =
+      value !== "" && type !== "s" && type !== "inlineStr" && Number.isFinite(Number(value))
+        ? Number(value)
+        : null;
+
+    if (row + 1 > maxRow) maxRow = row + 1;
+    if (col + 1 > maxCol) maxCol = col + 1;
+
+    cellMap.set(`${row}:${col}`, {
+      ref,
+      row,
+      col,
+      value,
+      num,
+      formula,
+      comment: comments.get(ref),
+      flags: [],
+    });
+  }
+
+  const rows: SheetCell[][] = [];
+  for (let r = 0; r < maxRow; r++) {
+    const rowCells: SheetCell[] = [];
+    for (let c = 0; c < maxCol; c++) {
+      const existing = cellMap.get(`${r}:${c}`);
+      rowCells.push(
+        existing || {
+          ref: `${indexToCol(c)}${r + 1}`,
+          row: r,
+          col: c,
+          value: "",
+          num: null,
+          flags: [],
+        },
+      );
+    }
+    rows.push(rowCells);
+  }
+
+  const headers =
+    rows[0]?.map((cell, i) => cell.value.trim() || indexToCol(i)) || [];
+
+  return {
+    name,
+    state,
+    rowCount: maxRow,
+    colCount: maxCol,
+    headers,
+    rows,
+  };
+}
+
+function parseCsvLine(line: string, sep: string): string[] {
+  const out: string[] = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === sep) {
+      out.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+export function parseCsvToSheet(text: string, name = "Sheet1"): ParsedSheet {
+  const lines = text
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .filter((l) => l.trim().length > 0)
+    .slice(0, 2000);
+  const first = lines[0] || "";
+  const sep =
+    first.split("\t").length > first.split(",").length
+      ? "\t"
+      : first.split(";").length > first.split(",").length
+        ? ";"
+        : ",";
+
+  const rawRows = lines.map((l) => parseCsvLine(l, sep));
+  const maxCol = Math.min(
+    80,
+    rawRows.reduce((m, r) => Math.max(m, r.length), 0),
+  );
+  const rows: SheetCell[][] = rawRows.map((vals, r) =>
+    Array.from({ length: maxCol }, (_, c) => {
+      const value = vals[c] ?? "";
+      const formula = value.startsWith("=") ? value.slice(1) : undefined;
+      const num =
+        !formula && value !== "" && Number.isFinite(Number(value))
+          ? Number(value)
+          : null;
+      return {
+        ref: `${indexToCol(c)}${r + 1}`,
+        row: r,
+        col: c,
+        value,
+        num,
+        formula,
+        flags: [],
+      };
+    }),
+  );
+
+  const headers =
+    rows[0]?.map((cell, i) => cell.value.trim() || indexToCol(i)) || [];
+  return {
+    name,
+    state: "visible",
+    rowCount: rows.length,
+    colCount: maxCol,
+    headers,
+    rows,
+  };
+}
+
+function analyzeSheets(
+  filename: string,
+  format: "xlsx" | "csv",
+  sheets: ParsedSheet[],
+): SpreadsheetReport {
+  const anomalies: SpreadsheetAnomaly[] = [];
+  let formulaCount = 0;
+  let numericCellCount = 0;
+  let hiddenSheetCount = 0;
+
+  for (const sheet of sheets) {
+    if (sheet.state !== "visible") {
+      hiddenSheetCount++;
+      anomalies.push({
+        id: `hidden-${sheet.name}`,
+        kind: "hidden_sheet",
+        severity: sheet.state === "veryHidden" ? "CRITICAL" : "HIGH",
+        sheet: sheet.name,
+        location: `Worksheet "${sheet.name}"`,
+        title: `${sheet.state === "veryHidden" ? "VeryHidden" : "Hidden"} worksheet exposed`,
+        detail: `Workbook contains a ${sheet.state} sheet ("${sheet.name}") with ${sheet.rowCount} rows × ${sheet.colCount} columns. Hidden sheets sometimes hold original unedited data or generation formulas.`,
+        cells: [],
+      });
+    }
+
+    const cellLookup = new Map<string, SheetCell>();
+    for (const row of sheet.rows) {
+      for (const cell of row) {
+        cellLookup.set(cell.ref, cell);
+        if (cell.formula) formulaCount++;
+        if (cell.num !== null) numericCellCount++;
+
+        if (
+          cell.formula &&
+          /\b(?:RAND|RANDBETWEEN|RANDARRAY|NORM\.?INV|NORMSINV)\s*\(/i.test(
+            cell.formula,
+          )
+        ) {
+          cell.flags.push("random_formula");
+          anomalies.push({
+            id: `rand-${sheet.name}-${cell.ref}`,
+            kind: "random_formula",
+            severity: "CRITICAL",
+            sheet: sheet.name,
+            location: `${sheet.name}!${cell.ref}`,
+            title: "Live random number generator formula",
+            detail: `Cell ${cell.ref} contains live random formula =${cell.formula} (cached value: ${cell.value || "none"}).`,
+            cells: [cell.ref],
+          });
+        }
+
+        if (
+          cell.formula &&
+          /\b(?:AVERAGE|MEAN|SUM)\s*\([^)]+\)\s*[+\-*/]\s*\d/i.test(
+            cell.formula,
+          )
+        ) {
+          cell.flags.push("tweaked_formula");
+          anomalies.push({
+            id: `tweak-${sheet.name}-${cell.ref}`,
+            kind: "tweaked_formula",
+            severity: "CRITICAL",
+            sheet: sheet.name,
+            location: `${sheet.name}!${cell.ref}`,
+            title: "Manually adjusted summary formula",
+            detail: `Cell ${cell.ref} adds or multiplies a constant onto an aggregate formula: =${cell.formula}.`,
+            cells: [cell.ref],
+          });
+        }
+
+        if (cell.comment) {
+          cell.flags.push("comment");
+          if (
+            /\b(?:fake|adjust|tweak|change|fix|swap|copy|replace|reviewer|make\s+sig|p\s*<)/i.test(
+              cell.comment,
+            )
+          ) {
+            anomalies.push({
+              id: `comment-${sheet.name}-${cell.ref}`,
+              kind: "suspicious_comment",
+              severity: "HIGH",
+              sheet: sheet.name,
+              location: `${sheet.name}!${cell.ref}`,
+              title: "Notable author comment in workbook",
+              detail: `Comment at ${cell.ref}: "${cell.comment.slice(0, 180)}"`,
+              cells: [cell.ref],
+            });
+          }
+        }
+      }
+    }
+
+    const numericCols: Array<{
+      col: number;
+      letter: string;
+      header: string;
+      rows: number[];
+      vals: number[];
+    }> = [];
+
+    for (let c = 0; c < sheet.colCount; c++) {
+      const rIdx: number[] = [];
+      const vals: number[] = [];
+      for (let r = 0; r < sheet.rowCount; r++) {
+        const cell = sheet.rows[r]?.[c];
+        if (cell && cell.num !== null) {
+          rIdx.push(r);
+          vals.push(cell.num);
+        }
+      }
+      if (vals.length >= 6) {
+        const uniq = new Set(vals.map((v) => v.toFixed(6))).size;
+        const diffs = vals.slice(1).map((v, i) => v - vals[i]);
+        const isMonotonicGrid =
+          diffs.length >= 5 &&
+          diffs.every((d) => Math.abs(d - diffs[0]) < 1e-6);
+        if (uniq >= 5 && !isMonotonicGrid) {
+          numericCols.push({
+            col: c,
+            letter: indexToCol(c),
+            header: sheet.headers[c] || indexToCol(c),
+            rows: rIdx,
+            vals,
+          });
+        }
+      }
+    }
+
+    for (let i = 0; i < numericCols.length; i++) {
+      for (let j = i + 1; j < numericCols.length; j++) {
+        const a = numericCols[i];
+        const b = numericCols[j];
+        const mapA = new Map<number, number>();
+        for (let k = 0; k < a.rows.length; k++) mapA.set(a.rows[k], a.vals[k]);
+        const sharedRows: number[] = [];
+        const xs: number[] = [];
+        const ys: number[] = [];
+        for (let k = 0; k < b.rows.length; k++) {
+          const av = mapA.get(b.rows[k]);
+          if (av !== undefined) {
+            sharedRows.push(b.rows[k]);
+            xs.push(av);
+            ys.push(b.vals[k]);
+          }
+        }
+        if (xs.length < 6) continue;
+
+        const diffs = xs.map((x, idx) => ys[idx] - x);
+        const exactMatches = diffs.filter((d) => Math.abs(d) < 1e-7).length;
+        const flaggedCells = sharedRows
+          .slice(0, 40)
+          .flatMap((r) => [`${a.letter}${r + 1}`, `${b.letter}${r + 1}`]);
+
+        if (exactMatches === xs.length) {
+          for (const ref of flaggedCells) {
+            cellLookup.get(ref)?.flags.push("cloned_column");
+          }
+          anomalies.push({
+            id: `clone-${sheet.name}-${a.letter}-${b.letter}`,
+            kind: "cloned_column",
+            severity: "CRITICAL",
+            sheet: sheet.name,
+            location: `${sheet.name}!${a.letter}:${a.letter} & ${b.letter}:${b.letter}`,
+            title: `Exact cloned columns (${a.header} ≡ ${b.header})`,
+            detail: `Columns ${a.letter} ("${a.header}") and ${b.letter} ("${b.header}") have ${xs.length}/${xs.length} identical numeric values (max diff = 0).`,
+            cells: flaggedCells,
+          });
+          continue;
+        }
+
+        const meanDiff = diffs.reduce((s, d) => s + d, 0) / diffs.length;
+        const maxShiftErr = Math.max(
+          ...diffs.map((d) => Math.abs(d - meanDiff)),
+        );
+        const span = Math.max(...xs) - Math.min(...xs);
+        if (span > 1e-6 && maxShiftErr < Math.max(1e-5, span * 1e-5)) {
+          for (const ref of flaggedCells) {
+            cellLookup.get(ref)?.flags.push("shifted_column");
+          }
+          anomalies.push({
+            id: `shift-${sheet.name}-${a.letter}-${b.letter}`,
+            kind: "shifted_column",
+            severity: "CRITICAL",
+            sheet: sheet.name,
+            location: `${sheet.name}!${a.letter}:${a.letter} & ${b.letter}:${b.letter}`,
+            title: `Constant-shifted column (${b.header} = ${a.header} + ${meanDiff.toFixed(4)})`,
+            detail: `Every value in ${b.letter} equals ${a.letter} shifted by constant ${meanDiff >= 0 ? "+" : ""}${meanDiff.toFixed(4)} across ${xs.length} rows (max residual ${maxShiftErr.toExponential(2)}).`,
+            cells: flaggedCells,
+          });
+          continue;
+        }
+
+        const meanX = xs.reduce((s, v) => s + v, 0) / xs.length;
+        const meanY = ys.reduce((s, v) => s + v, 0) / ys.length;
+        let num = 0;
+        let denX = 0;
+        let denY = 0;
+        for (let k = 0; k < xs.length; k++) {
+          const dx = xs[k] - meanX;
+          const dy = ys[k] - meanY;
+          num += dx * dy;
+          denX += dx * dx;
+          denY += dy * dy;
+        }
+        const r = denX > 0 && denY > 0 ? num / Math.sqrt(denX * denY) : 0;
+        if (Math.abs(r) > 0.99995 && xs.length >= 8) {
+          const slope = num / denX;
+          const intercept = meanY - slope * meanX;
+          for (const ref of flaggedCells) {
+            cellLookup.get(ref)?.flags.push("shifted_column");
+          }
+          anomalies.push({
+            id: `affine-${sheet.name}-${a.letter}-${b.letter}`,
+            kind: "shifted_column",
+            severity: "HIGH",
+            sheet: sheet.name,
+            location: `${sheet.name}!${a.letter}:${a.letter} & ${b.letter}:${b.letter}`,
+            title: `Affine-scaled column pair (r = ${r.toFixed(6)})`,
+            detail: `Column ${b.letter} ("${b.header}") tracks ${slope.toFixed(4)} × ${a.letter} + ${intercept.toFixed(4)} across ${xs.length} rows with r = ${r.toFixed(6)}.`,
+            cells: flaggedCells,
+          });
+        }
+      }
+    }
+  }
+
+  return {
+    filename,
+    format,
+    sheets,
+    anomalies,
+    summary: {
+      sheetCount: sheets.length,
+      hiddenSheetCount,
+      formulaCount,
+      numericCellCount,
+      anomalyCount: anomalies.length,
+    },
+  };
+}
+
+export async function analyzeXlsxBuffer(
+  buffer: ArrayBuffer,
+  filename: string,
+): Promise<SpreadsheetReport> {
+  const entries = await unzipEntries(buffer);
+  const workbookXml = entries.get("xl/workbook.xml") || "";
+  const relsXml = entries.get("xl/_rels/workbook.xml.rels") || "";
+  const sharedStrings = parseSharedStrings(entries.get("xl/sharedStrings.xml"));
+
+  const relMap = new Map<string, string>();
+  for (const m of relsXml.matchAll(
+    /<Relationship\b[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g,
+  )) {
+    relMap.set(m[1], m[2].replace(/^\/+/, ""));
+  }
+
+  const sheets: ParsedSheet[] = [];
+  let sheetIndex = 0;
+  for (const m of workbookXml.matchAll(/<sheet\b([^>]+)\/>/g)) {
+    sheetIndex++;
+    const attrs = m[1];
+    const name = decodeXmlEntities(
+      attrs.match(/\bname="([^"]+)"/)?.[1] || `Sheet${sheetIndex}`,
+    );
+    const stateRaw = attrs.match(/\bstate="([^"]+)"/)?.[1];
+    const state: ParsedSheet["state"] =
+      stateRaw === "veryHidden"
+        ? "veryHidden"
+        : stateRaw === "hidden"
+          ? "hidden"
+          : "visible";
+    const rid = attrs.match(/\br:id="([^"]+)"/)?.[1] || "";
+    const target = relMap.get(rid);
+    const path = target
+      ? target.startsWith("xl/")
+        ? target
+        : `xl/${target}`
+      : `xl/worksheets/sheet${sheetIndex}.xml`;
+    const sheetXml = entries.get(path);
+    if (!sheetXml) continue;
+
+    const sheetFile = path.split("/").pop() || "";
+    const sheetRels = entries.get(`xl/worksheets/_rels/${sheetFile}.rels`) || "";
+    const commentTarget = sheetRels.match(
+      /Type="[^"]*comments"[^>]*Target="([^"]+)"/,
+    )?.[1];
+    let commentsXml: string | undefined;
+    if (commentTarget) {
+      const normalized = commentTarget.replace(/^\.\.\//, "xl/");
+      commentsXml = entries.get(normalized);
+    } else {
+      commentsXml = entries.get(`xl/comments${sheetIndex}.xml`);
+    }
+
+    sheets.push(
+      parseWorksheet(
+        name,
+        state,
+        sheetXml,
+        sharedStrings,
+        parseComments(commentsXml),
+      ),
+    );
+  }
+
+  return analyzeSheets(filename, "xlsx", sheets);
+}
+
+export function analyzeCsvText(
+  text: string,
+  filename: string,
+): SpreadsheetReport {
+  const sheet = parseCsvToSheet(text, filename.replace(/\.[^.]+$/, "") || "Data");
+  return analyzeSheets(filename, "csv", [sheet]);
+}
+
+export function createSampleSourceDataCsv(): string {
+  const rows = [
+    "Sample,Control_Intensity,Treated_Group_A,Treated_Group_B,Normalized_Mean",
+    "S01,102.41,114.81,102.41,=AVERAGE(B2:D2)+18.5",
+    "S02,98.76,111.16,98.76,=RANDBETWEEN(95,125)",
+    "S03,115.23,127.63,115.23,=RANDBETWEEN(95,125)",
+    "S04,107.88,120.28,107.88,118.42",
+    "S05,94.12,106.52,94.12,112.19",
+    "S06,121.65,134.05,121.65,126.80",
+    "S07,109.34,121.74,109.34,119.51",
+    "S08,103.59,115.99,103.59,115.04",
+    "S09,117.40,129.80,117.40,124.22",
+    "S10,99.85,112.25,99.85,114.67",
+  ];
+  return rows.join("\n");
+}

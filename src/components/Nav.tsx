@@ -53,6 +53,7 @@ export function Nav() {
         <Bug size={20} strokeWidth={2.3} aria-hidden="true" />
         <span>PubBug</span>
       </a>
+      {navLink("/lab", "Forensic Lab")}
       {navLink("/challenge", "Challenge")}
       {navLink("/workbench", "Workbench")}
       {navLink("/community", "Community")}
@@ -65,6 +66,9 @@ export function Nav() {
         <div className="nav-menu-panel">
           <a className="mobile-only" href="/audit" aria-current={isActive(pathname, "/audit") ? "page" : undefined}>
             Check a paper
+          </a>
+          <a className="mobile-only" href="/lab" aria-current={isActive(pathname, "/lab") ? "page" : undefined}>
+            Forensic Lab
           </a>
           <a className="mobile-only" href="/challenge" aria-current={isActive(pathname, "/challenge") ? "page" : undefined}>
             Challenge

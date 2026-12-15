@@ -288,3 +288,104 @@ const figRep = sup.analyzeColumns(
 );
 assert.equal(figRep.pairHits.length, 1);
 assert.equal(figRep.pairHits[0].kind, "offset");
+
+const {
+  scanMlMetrics,
+  scanAnovaEta,
+  scanRegressionCi,
+  scanCarlisleBaseline,
+  scanContextGuardrails,
+} = require("../src/lib/forensics/advanced.ts");
+const {
+  analyzeCsvText,
+  createSampleSourceDataCsv,
+} = require("../src/lib/forensics/xray-sheet.ts");
+const {
+  buildSampleSpectraCurves,
+  compareSpectraCurves,
+} = require("../src/lib/forensics/spectra.ts");
+const {
+  auditMlCodeFiles,
+  SAMPLE_LEAKY_PYTHON,
+} = require("../src/lib/forensics/code-audit.ts");
+const {
+  buildPubPeerDraft,
+  buildEditorEmailDraft,
+} = require("../src/lib/forensics/proof-bundle.ts");
+
+assert.equal(
+  scanMlMetrics("Sensitivity = 88.1%, Specificity = 91.0%, Accuracy = 95.4%.")
+    .length,
+  1,
+);
+assert.equal(
+  scanMlMetrics("Precision = 0.41, Recall = 0.87, F1 = 0.65.").length,
+  1,
+);
+assert.equal(
+  scanAnovaEta("ANOVA F(1, 58) = 11.36, p < .001, partial eta-squared = 0.42.")
+    .length,
+  1,
+);
+assert.equal(
+  scanRegressionCi("OR = 1.85 (95% CI 1.10 to 5.40)").length,
+  1,
+);
+assert.equal(
+  scanCarlisleBaseline(
+    "Treatment n = 100 vs Control n = 100. 50.1 ± 10.0 vs 50.2 ± 10.0; 24.5 ± 4.0 vs 24.6 ± 4.0; 120.1 ± 12.0 vs 120.2 ± 12.0; 72.3 ± 8.0 vs 72.4 ± 8.0; 6.1 ± 1.2 vs 6.1 ± 1.2; 14.2 ± 2.1 vs 14.2 ± 2.1.",
+  ).length,
+  1,
+);
+assert.ok(
+  scanContextGuardrails(
+    "Same loading control was shared across panels; survey-weighted Bonferroni adjusted.",
+  ).length >= 3,
+);
+const sheetCheck = analyzeCsvText(createSampleSourceDataCsv(), "sample.csv");
+assert.ok(sheetCheck.anomalies.some((a) => a.kind === "random_formula"));
+assert.ok(sheetCheck.anomalies.some((a) => a.kind === "tweaked_formula"));
+assert.ok(sheetCheck.anomalies.some((a) => a.kind === "cloned_column"));
+assert.ok(sheetCheck.anomalies.some((a) => a.kind === "shifted_column"));
+
+const sampleCurves = buildSampleSpectraCurves();
+const clonedCmp = compareSpectraCurves(sampleCurves[0], sampleCurves[1]);
+const controlCmp = compareSpectraCurves(sampleCurves[0], sampleCurves[2]);
+assert.equal(clonedCmp.verdict, "LIKELY_CLONED_NOISE");
+assert.ok(clonedCmp.secondDiffR > 0.98);
+assert.ok(controlCmp.secondDiffR < 0.35);
+
+const codeCheck = auditMlCodeFiles(
+  [{ name: "train.py", content: SAMPLE_LEAKY_PYTHON }],
+  "sample",
+);
+assert.ok(codeCheck.findings.some((f) => f.rule === "presplit_oversampling"));
+assert.ok(codeCheck.findings.some((f) => f.rule === "presplit_scaling"));
+assert.ok(codeCheck.findings.some((f) => f.rule === "presplit_feature_selection"));
+assert.ok(codeCheck.findings.some((f) => f.rule === "train_set_eval"));
+assert.ok(codeCheck.findings.some((f) => f.rule === "test_leakage_early_stop"));
+
+const draftText = buildPubPeerDraft({
+  doi: "10.1038/example",
+  lens: "Spectra / Vector",
+  location: "Fig. 2a",
+  summary: "High second-difference correlation.",
+  observations: ["r2 = 0.999"],
+  caveats: ["Check raw files."],
+  contextChecks: [],
+});
+assert.match(draftText, /10\.1038\/example/);
+assert.doesNotMatch(draftText, /\bfraud\b/i);
+assert.doesNotMatch(
+  buildEditorEmailDraft({
+    doi: "10.1038/example",
+    lens: "Math / Tables",
+    location: "Table 1",
+    summary: "Mismatch.",
+    observations: ["A != B"],
+    caveats: [],
+    contextChecks: [],
+  }),
+  /\bfraud\b/i,
+);
+console.log("Forensic Lab detectors, spreadsheet X-ray, spectra aligner, code auditor, and proof bundle checks passed.");

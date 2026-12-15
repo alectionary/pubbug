@@ -1,0 +1,812 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import {
+  Download,
+  FlipHorizontal2,
+  FlipVertical2,
+  Image as ImageIcon,
+  Pause,
+  Play,
+  RotateCw,
+  ScanSearch,
+  Sparkles,
+  FileCheck2,
+} from "lucide-react";
+import type { ExtractedPdfPage } from "@/lib/forensics/pdf-extract";
+import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
+
+export interface LabImageAsset {
+  id: string;
+  name: string;
+  url: string;
+  source: string;
+}
+
+type ViewMode = "side" | "blink" | "overlay" | "diff" | "falsecolor";
+
+interface CopyMoveHit {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  w: number;
+  h: number;
+  score: number;
+  flipped: boolean;
+}
+
+function makeSampleBlotDataUrl(): string {
+  const c = document.createElement("canvas");
+  c.width = 640;
+  c.height = 360;
+  const ctx = c.getContext("2d");
+  if (!ctx) return "";
+  ctx.fillStyle = "#e6e8ec";
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  let seed = 4242;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967295;
+  };
+  for (let i = 0; i < 4500; i++) {
+    const v = Math.floor(215 + rand() * 32);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(rand() * c.width, rand() * c.height, 2, 2);
+  }
+
+  ctx.fillStyle = "#1f2430";
+  ctx.font = "600 16px monospace";
+  ctx.fillText("Panel A · Control (GAPDH)", 24, 34);
+  ctx.fillText("Panel B · Treated 24h (β-actin)", 344, 34);
+
+  const drawPanel = (ox: number, oy: number, laneIntensities: number[]) => {
+    ctx.fillStyle = "#dcdfe6";
+    ctx.fillRect(ox, oy, 268, 250);
+    for (let i = 0; i < 6; i++) {
+      const bx = ox + 16 + i * 41;
+      const by = oy + 85 + (i % 3) * 14;
+      const w = 28;
+      const h = 14 + laneIntensities[i] * 6;
+      const grad = ctx.createRadialGradient(
+        bx + w / 2,
+        by + h / 2,
+        2,
+        bx + w / 2,
+        by + h / 2,
+        w * 0.72,
+      );
+      const dark = Math.max(15, Math.floor(80 - laneIntensities[i] * 55));
+      grad.addColorStop(0, `rgba(${dark},${dark},${dark + 5},0.94)`);
+      grad.addColorStop(0.65, `rgba(${dark + 40},${dark + 40},${dark + 45},0.6)`);
+      grad.addColorStop(1, "rgba(220,223,230,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(bx - 6, by - 6, w + 12, h + 12);
+
+      ctx.fillStyle = `rgba(${dark + 25},${dark + 25},${dark + 30},0.45)`;
+      ctx.fillRect(bx + 2, by + 68, w - 4, 7);
+    }
+    ctx.fillStyle = "#565d6d";
+    ctx.font = "12px monospace";
+    for (let i = 0; i < 6; i++) {
+      ctx.fillText(`L${i + 1}`, ox + 22 + i * 41, oy + 236);
+    }
+  };
+
+  drawPanel(24, 54, [0.9, 0.55, 0.78, 0.35, 0.85, 0.62]);
+  drawPanel(344, 54, [0.4, 0.82, 0.5, 0.91, 0.33, 0.74]);
+
+  const patch = ctx.getImageData(36, 118, 128, 86);
+  ctx.putImageData(patch, 452, 122);
+
+  return c.toDataURL("image/png");
+}
+
+function scanCopyMove(img: HTMLImageElement): CopyMoveHit[] {
+  const maxW = 240;
+  const scale = Math.min(1, maxW / img.naturalWidth);
+  const w = Math.max(48, Math.round(img.naturalWidth * scale));
+  const h = Math.max(48, Math.round(img.naturalHeight * scale));
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  if (!ctx) return [];
+  ctx.drawImage(img, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  const gray = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    gray[i] =
+      0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+  }
+
+  const pw = Math.max(16, Math.round(w * 0.14));
+  const ph = Math.max(16, Math.round(h * 0.14));
+  const step = Math.max(8, Math.round(pw * 0.5));
+
+  const patches: Array<{
+    x: number;
+    y: number;
+    vec: Float32Array;
+    flipVec: Float32Array;
+    norm: number;
+  }> = [];
+
+  for (let y = 4; y <= h - ph - 4; y += step) {
+    for (let x = 4; x <= w - pw - 4; x += step) {
+      const vec = new Float32Array(pw * ph);
+      const flipVec = new Float32Array(pw * ph);
+      let mean = 0;
+      for (let py = 0; py < ph; py++) {
+        for (let px = 0; px < pw; px++) {
+          const val = gray[(y + py) * w + (x + px)];
+          vec[py * pw + px] = val;
+          mean += val;
+        }
+      }
+      mean /= vec.length;
+      let ss = 0;
+      for (let py = 0; py < ph; py++) {
+        for (let px = 0; px < pw; px++) {
+          const d = vec[py * pw + px] - mean;
+          vec[py * pw + px] = d;
+          flipVec[py * pw + (pw - 1 - px)] = d;
+          ss += d * d;
+        }
+      }
+      const norm = Math.sqrt(ss);
+      if (norm > pw * ph * 0.65) {
+        patches.push({ x, y, vec, flipVec, norm });
+      }
+    }
+  }
+
+  const hits: CopyMoveHit[] = [];
+  for (let i = 0; i < patches.length; i++) {
+    const a = patches[i];
+    for (let j = i + 1; j < patches.length; j++) {
+      const b = patches[j];
+      if (Math.abs(a.x - b.x) < pw * 1.15 && Math.abs(a.y - b.y) < ph * 1.15) {
+        continue;
+      }
+      let dot = 0;
+      let dotFlip = 0;
+      for (let k = 0; k < a.vec.length; k++) {
+        dot += a.vec[k] * b.vec[k];
+        dotFlip += a.vec[k] * b.flipVec[k];
+      }
+      const ncc = dot / (a.norm * b.norm);
+      const nccFlip = dotFlip / (a.norm * b.norm);
+      const best = Math.max(ncc, nccFlip);
+      if (best > 0.945) {
+        hits.push({
+          x1: a.x / scale,
+          y1: a.y / scale,
+          x2: b.x / scale,
+          y2: b.y / scale,
+          w: pw / scale,
+          h: ph / scale,
+          score: best,
+          flipped: nccFlip > ncc,
+        });
+      }
+    }
+  }
+
+  hits.sort((a, b) => b.score - a.score);
+  const deduped: CopyMoveHit[] = [];
+  for (const hItem of hits) {
+    const overlap = deduped.some(
+      (d) =>
+        Math.abs(d.x1 - hItem.x1) < d.w * 0.8 &&
+        Math.abs(d.y1 - hItem.y1) < d.h * 0.8 &&
+        Math.abs(d.x2 - hItem.x2) < d.w * 0.8 &&
+        Math.abs(d.y2 - hItem.y2) < d.h * 0.8,
+    );
+    if (!overlap) deduped.push(hItem);
+    if (deduped.length >= 4) break;
+  }
+  return deduped;
+}
+
+export function ImageLens({
+  images,
+  pdfPages,
+  onAddImages,
+  onPackageProof,
+}: {
+  images: LabImageAsset[];
+  pdfPages: ExtractedPdfPage[];
+  onAddImages: (items: LabImageAsset[]) => void;
+  onPackageProof: (bundle: Omit<ProofBundleInput, "doi" | "paperTitle" | "journal" | "year">) => void;
+}) {
+  const allAssets: LabImageAsset[] = [
+    ...images,
+    ...pdfPages.map((p) => ({
+      id: `pdf-page-${p.pageNumber}`,
+      name: `PDF Page ${p.pageNumber}`,
+      url: p.imageDataUrl,
+      source: "Extracted PDF page",
+    })),
+  ];
+
+  const [idA, setIdA] = useState<string>("");
+  const [idB, setIdB] = useState<string>("");
+  const [mode, setMode] = useState<ViewMode>("side");
+  const [blinkOn, setBlinkOn] = useState(true);
+  const [blinkHz, setBlinkHz] = useState(2);
+  const [blinkShowB, setBlinkShowB] = useState(false);
+  const [opacity, setOpacity] = useState(0.5);
+  const [gamma, setGamma] = useState(1);
+  const [contrast, setContrast] = useState(1);
+  const [flipH, setFlipH] = useState(false);
+  const [flipV, setFlipV] = useState(false);
+  const [rotate, setRotate] = useState(0);
+  const [offsetX, setOffsetX] = useState(0);
+  const [offsetY, setOffsetY] = useState(0);
+  const [scanning, setScanning] = useState(false);
+  const [hits, setHits] = useState<CopyMoveHit[]>([]);
+
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imgARef = useRef<HTMLImageElement | null>(null);
+  const imgBRef = useRef<HTMLImageElement | null>(null);
+
+  const assetA = allAssets.find((a) => a.id === idA) || allAssets[0];
+  const assetB = allAssets.find((a) => a.id === idB) || allAssets[1] || allAssets[0];
+
+  useEffect(() => {
+    if (!idA && allAssets[0]) setIdA(allAssets[0].id);
+    if (!idB && (allAssets[1] || allAssets[0])) {
+      setIdB((allAssets[1] || allAssets[0]).id);
+    }
+  }, [allAssets.length]);
+
+  useEffect(() => {
+    if (mode !== "blink" || !blinkOn) return;
+    const ms = Math.max(120, Math.round(500 / blinkHz));
+    const timer = setInterval(() => setBlinkShowB((v) => !v), ms);
+    return () => clearInterval(timer);
+  }, [mode, blinkOn, blinkHz]);
+
+  useEffect(() => {
+    if (!assetA) return;
+    let cancelled = false;
+    const loadImg = (url: string) =>
+      new Promise<HTMLImageElement>((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = reject;
+        im.src = url;
+      });
+
+    void Promise.all([
+      loadImg(assetA.url),
+      assetB ? loadImg(assetB.url) : loadImg(assetA.url),
+    ])
+      .then(([imA, imB]) => {
+        if (cancelled) return;
+        imgARef.current = imA;
+        imgBRef.current = imB;
+        drawComparison(imA, imB);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    assetA?.url,
+    assetB?.url,
+    mode,
+    blinkShowB,
+    opacity,
+    gamma,
+    contrast,
+    flipH,
+    flipV,
+    rotate,
+    offsetX,
+    offsetY,
+    hits,
+  ]);
+
+  function drawTransformed(
+    ctx: CanvasRenderingContext2D,
+    im: HTMLImageElement,
+    w: number,
+    h: number,
+    applyTransform: boolean,
+  ) {
+    ctx.save();
+    if (applyTransform) {
+      ctx.translate(w / 2 + offsetX, h / 2 + offsetY);
+      ctx.rotate((rotate * Math.PI) / 180);
+      ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+      ctx.drawImage(im, -w / 2, -h / 2, w, h);
+    } else {
+      ctx.drawImage(im, 0, 0, w, h);
+    }
+    ctx.restore();
+  }
+
+  function applyGammaContrast(ctx: CanvasRenderingContext2D, w: number, h: number) {
+    if (Math.abs(gamma - 1) < 0.01 && Math.abs(contrast - 1) < 0.01) return;
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    const invGamma = 1 / gamma;
+    for (let i = 0; i < d.length; i += 4) {
+      for (let c = 0; c < 3; c++) {
+        let v = d[i + c] / 255;
+        v = Math.pow(Math.max(0, Math.min(1, v)), invGamma);
+        v = (v - 0.5) * contrast + 0.5;
+        d[i + c] = Math.max(0, Math.min(255, Math.round(v * 255)));
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  function drawComparison(imA: HTMLImageElement, imB: HTMLImageElement) {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const maxW = 680;
+    const scale = Math.min(1, maxW / Math.max(imA.naturalWidth, 1));
+    const w = Math.max(240, Math.round(imA.naturalWidth * scale));
+    const h = Math.max(160, Math.round(imA.naturalHeight * scale));
+
+    if (mode === "side") {
+      const single = assetA?.id === assetB?.id;
+      canvas.width = single ? w : w * 2 + 12;
+      canvas.height = h;
+      ctx.fillStyle = "#0e121b";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawTransformed(ctx, imA, w, h, false);
+      if (!single) {
+        ctx.save();
+        ctx.translate(w + 12, 0);
+        drawTransformed(ctx, imB, w, h, true);
+        ctx.restore();
+      }
+      applyGammaContrast(ctx, canvas.width, canvas.height);
+      if (hits.length > 0) {
+        const colors = ["#ff5c6c", "#4fd1c5", "#fbbf24", "#a78bfa"];
+        hits.forEach((hit, idx) => {
+          const color = colors[idx % colors.length];
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(
+            hit.x1 * scale,
+            hit.y1 * scale,
+            hit.w * scale,
+            hit.h * scale,
+          );
+          ctx.strokeRect(
+            hit.x2 * scale,
+            hit.y2 * scale,
+            hit.w * scale,
+            hit.h * scale,
+          );
+          ctx.fillStyle = color;
+          ctx.font = "600 11px monospace";
+          ctx.fillText(
+            `#${idx + 1}A (${(hit.score * 100).toFixed(1)}%)`,
+            hit.x1 * scale + 3,
+            Math.max(12, hit.y1 * scale - 4),
+          );
+          ctx.fillText(
+            `#${idx + 1}B${hit.flipped ? " flip" : ""}`,
+            hit.x2 * scale + 3,
+            Math.max(12, hit.y2 * scale - 4),
+          );
+        });
+      }
+      return;
+    }
+
+    canvas.width = w;
+    canvas.height = h;
+    ctx.fillStyle = "#0e121b";
+    ctx.fillRect(0, 0, w, h);
+
+    if (mode === "blink") {
+      if (blinkShowB) drawTransformed(ctx, imB, w, h, true);
+      else drawTransformed(ctx, imA, w, h, false);
+      applyGammaContrast(ctx, w, h);
+      ctx.fillStyle = "rgba(16,20,30,0.82)";
+      ctx.fillRect(10, 10, 118, 26);
+      ctx.fillStyle = blinkShowB ? "#ff9899" : "#8cabff";
+      ctx.font = "600 12px monospace";
+      ctx.fillText(blinkShowB ? "SHOWING: B" : "SHOWING: A", 18, 27);
+      return;
+    }
+
+    if (mode === "overlay") {
+      drawTransformed(ctx, imA, w, h, false);
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      drawTransformed(ctx, imB, w, h, true);
+      ctx.restore();
+      applyGammaContrast(ctx, w, h);
+      return;
+    }
+
+    const bufA = document.createElement("canvas");
+    bufA.width = w;
+    bufA.height = h;
+    const ctxA = bufA.getContext("2d");
+    const bufB = document.createElement("canvas");
+    bufB.width = w;
+    bufB.height = h;
+    const ctxB = bufB.getContext("2d");
+    if (!ctxA || !ctxB) return;
+
+    drawTransformed(ctxA, imA, w, h, false);
+    drawTransformed(ctxB, imB, w, h, true);
+    const dataA = ctxA.getImageData(0, 0, w, h).data;
+    const dataB = ctxB.getImageData(0, 0, w, h).data;
+    const out = ctx.createImageData(w, h);
+
+    for (let i = 0; i < dataA.length; i += 4) {
+      if (mode === "diff") {
+        const dr = Math.abs(dataA[i] - dataB[i]);
+        const dg = Math.abs(dataA[i + 1] - dataB[i + 1]);
+        const db = Math.abs(dataA[i + 2] - dataB[i + 2]);
+        const amp = contrast * 2.2;
+        out.data[i] = Math.min(255, Math.round(dr * amp));
+        out.data[i + 1] = Math.min(255, Math.round(dg * amp));
+        out.data[i + 2] = Math.min(255, Math.round(db * amp));
+        out.data[i + 3] = 255;
+      } else {
+        const lumA = 0.299 * dataA[i] + 0.587 * dataA[i + 1] + 0.114 * dataA[i + 2];
+        const lumB = 0.299 * dataB[i] + 0.587 * dataB[i + 1] + 0.114 * dataB[i + 2];
+        out.data[i] = Math.min(255, Math.round(lumA * contrast));
+        out.data[i + 1] = Math.min(255, Math.round(lumB * contrast));
+        out.data[i + 2] = Math.min(255, Math.round(Math.abs(lumA - lumB) * 1.5));
+        out.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }
+
+  function handleUpload(files: FileList | null) {
+    if (!files?.length) return;
+    const added: LabImageAsset[] = [];
+    for (const f of Array.from(files)) {
+      if (!f.type.startsWith("image/")) continue;
+      added.push({
+        id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: f.name,
+        url: URL.createObjectURL(f),
+        source: "Uploaded figure",
+      });
+    }
+    if (added.length) {
+      onAddImages(added);
+      setIdA(added[0].id);
+      if (added[1]) setIdB(added[1].id);
+      setHits([]);
+    }
+  }
+
+  function loadSampleBlot() {
+    const url = makeSampleBlotDataUrl();
+    const sample: LabImageAsset = {
+      id: "sample-blot-demo",
+      name: "Sample Western Blot (Panel A & Panel B)",
+      url,
+      source: "Built-in demo with planted duplicated region",
+    };
+    onAddImages([sample]);
+    setIdA(sample.id);
+    setIdB(sample.id);
+    setMode("side");
+    setHits([]);
+  }
+
+  function runAutoCopyMove() {
+    const im = imgARef.current;
+    if (!im) return;
+    setScanning(true);
+    setMode("side");
+    setTimeout(() => {
+      const found = scanCopyMove(im);
+      setHits(found);
+      setScanning(false);
+    }, 30);
+  }
+
+  function exportPng() {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = `pubbug-image-${mode}.png`;
+    a.click();
+  }
+
+  return (
+    <div className="lens-panel">
+      <div className="lens-toolbar">
+        <label className="file-btn">
+          <ImageIcon size={15} />
+          Add figure images
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              handleUpload(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <button type="button" className="run" onClick={loadSampleBlot}>
+          <Sparkles size={15} />
+          Load sample Western blot
+        </button>
+        {assetA && (
+          <>
+            <button
+              type="button"
+              className="run"
+              disabled={scanning}
+              onClick={runAutoCopyMove}
+            >
+              <ScanSearch size={15} />
+              {scanning ? "Scanning patches…" : "Auto-scan copy-move"}
+            </button>
+            <button type="button" className="run" onClick={exportPng}>
+              <Download size={15} />
+              Export PNG
+            </button>
+            <button
+              type="button"
+              className="run"
+              onClick={() =>
+                onPackageProof({
+                  lens: "Image / Blot",
+                  location: assetA.name + (assetB && assetB.id !== assetA.id ? ` vs ${assetB.name}` : ""),
+                  summary:
+                    hits.length > 0
+                      ? `Automated patch correlation found ${hits.length} highly similar non-overlapping region pair(s) (top normalized cross-correlation ${(hits[0].score * 100).toFixed(1)}%${hits[0].flipped ? ", horizontally flipped" : ""}).`
+                      : `Visual comparison of ${assetA.name} and ${assetB?.name || assetA.name} using ${mode} inspection${flipH || flipV || rotate ? ` with transform (flipH=${flipH}, flipV=${flipV}, rot=${rotate}°)` : ""}.`,
+                  observations:
+                    hits.length > 0
+                      ? hits.map(
+                          (h, idx) =>
+                            `Region pair #${idx + 1}: box (${Math.round(h.x1)}, ${Math.round(h.y1)}) matches (${Math.round(h.x2)}, ${Math.round(h.y2)}), size ${Math.round(h.w)}×${Math.round(h.h)} px, NCC = ${h.score.toFixed(4)}${h.flipped ? " (horizontal flip)" : ""}.`,
+                        )
+                      : [
+                          `Inspected in ${mode} mode with gamma=${gamma.toFixed(2)}, contrast=${contrast.toFixed(2)}, shift=(${offsetX}, ${offsetY}) px.`,
+                        ],
+                  caveats: [
+                    "Check whether the figure caption discloses a shared loading control or reused reference panel.",
+                    "Inspect the highest-resolution original source image before concluding duplication.",
+                  ],
+                  contextChecks: [],
+                })
+              }
+            >
+              <FileCheck2 size={15} />
+              Package proof
+            </button>
+          </>
+        )}
+      </div>
+
+      {!assetA ? (
+        <div className="lens-empty">
+          <p>
+            Drop a PDF above to auto-render its figure pages, upload PNG/JPG
+            blots or micrographs, or click <strong>Load sample Western blot</strong>{" "}
+            to try Blink, Overlay, Difference, Gamma-Boost, and Copy-Move scan.
+          </p>
+          <small>
+            Normal vs. impossible: Shared loading controls are legitimate when
+            explicitly disclosed in the caption; unexplained duplicated bands or
+            identical background noise patches across distinct experiments merit
+            clarification.
+          </small>
+        </div>
+      ) : (
+        <>
+          <div className="lens-controls-grid">
+            <label>
+              Panel A
+              <select value={assetA.id} onChange={(e) => setIdA(e.target.value)}>
+                {allAssets.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Panel B (compared / transformed)
+              <select value={assetB?.id || ""} onChange={(e) => setIdB(e.target.value)}>
+                {allAssets.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="filter-pills" role="group" aria-label="Inspection mode">
+            {(
+              [
+                ["side", "Side-by-side"],
+                ["blink", "Blink"],
+                ["overlay", "Overlay"],
+                ["diff", "Pixel diff"],
+                ["falsecolor", "False-color (R=A, G=B)"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                className={mode === k ? "cta" : "run"}
+                onClick={() => setMode(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="lens-sliders">
+            {mode === "blink" && (
+              <div className="lens-inline-control">
+                <button
+                  type="button"
+                  className="run"
+                  onClick={() => setBlinkOn((v) => !v)}
+                >
+                  {blinkOn ? <Pause size={14} /> : <Play size={14} />}
+                  {blinkOn ? "Pause" : "Resume"}
+                </button>
+                <label>
+                  Speed ({blinkHz} Hz)
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={5}
+                    step={0.5}
+                    value={blinkHz}
+                    onChange={(e) => setBlinkHz(Number(e.target.value))}
+                  />
+                </label>
+              </div>
+            )}
+            {mode === "overlay" && (
+              <label>
+                Panel B opacity ({Math.round(opacity * 100)}%)
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={opacity}
+                  onChange={(e) => setOpacity(Number(e.target.value))}
+                />
+              </label>
+            )}
+            <label>
+              Gamma boost ({gamma.toFixed(2)})
+              <input
+                type="range"
+                min={0.25}
+                max={3}
+                step={0.05}
+                value={gamma}
+                onChange={(e) => setGamma(Number(e.target.value))}
+              />
+            </label>
+            <label>
+              Contrast ({contrast.toFixed(2)}×)
+              <input
+                type="range"
+                min={0.5}
+                max={3.5}
+                step={0.1}
+                value={contrast}
+                onChange={(e) => setContrast(Number(e.target.value))}
+              />
+            </label>
+            {mode !== "side" && (
+              <>
+                <label>
+                  Shift X ({offsetX} px)
+                  <input
+                    type="range"
+                    min={-160}
+                    max={160}
+                    step={1}
+                    value={offsetX}
+                    onChange={(e) => setOffsetX(Number(e.target.value))}
+                  />
+                </label>
+                <label>
+                  Shift Y ({offsetY} px)
+                  <input
+                    type="range"
+                    min={-160}
+                    max={160}
+                    step={1}
+                    value={offsetY}
+                    onChange={(e) => setOffsetY(Number(e.target.value))}
+                  />
+                </label>
+              </>
+            )}
+          </div>
+
+          <div className="lens-toolbar">
+            <button
+              type="button"
+              className={flipH ? "cta" : "run"}
+              onClick={() => setFlipH((v) => !v)}
+            >
+              <FlipHorizontal2 size={14} /> Flip B horiz
+            </button>
+            <button
+              type="button"
+              className={flipV ? "cta" : "run"}
+              onClick={() => setFlipV((v) => !v)}
+            >
+              <FlipVertical2 size={14} /> Flip B vert
+            </button>
+            <button
+              type="button"
+              className="run"
+              onClick={() => setRotate((r) => (r + 90) % 360)}
+            >
+              <RotateCw size={14} /> Rotate B ({rotate}°)
+            </button>
+            <button
+              type="button"
+              className="run"
+              onClick={() => {
+                setFlipH(false);
+                setFlipV(false);
+                setRotate(0);
+                setOffsetX(0);
+                setOffsetY(0);
+                setGamma(1);
+                setContrast(1);
+              }}
+            >
+              Reset adjustments
+            </button>
+          </div>
+
+          <div className="lens-stage">
+            <canvas ref={canvasRef} className="lens-canvas" />
+          </div>
+
+          {hits.length > 0 && (
+            <div className="lens-hits">
+              <h3>Suspected copy-move matches ({hits.length})</h3>
+              {hits.map((hit, idx) => (
+                <div key={idx} className="notice">
+                  <strong>
+                    Match #{idx + 1} · NCC {(hit.score * 100).toFixed(2)}%
+                    {hit.flipped ? " (horizontally flipped)" : ""}
+                  </strong>
+                  <small>
+                    Box A ({Math.round(hit.x1)}, {Math.round(hit.y1)}) vs Box B (
+                    {Math.round(hit.x2)}, {Math.round(hit.y2)}) · {Math.round(hit.w)}×
+                    {Math.round(hit.h)} px
+                  </small>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

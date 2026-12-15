@@ -1,0 +1,284 @@
+"use client";
+import { useState } from "react";
+import { FileCheck2, FileSpreadsheet, Sparkles } from "lucide-react";
+import {
+  analyzeCsvText,
+  analyzeXlsxBuffer,
+  createSampleSourceDataCsv,
+  type SpreadsheetReport,
+} from "@/lib/forensics/xray-sheet";
+import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
+
+export function SpreadsheetLens({
+  report,
+  onReport,
+  onPackageProof,
+}: {
+  report: SpreadsheetReport | null;
+  onReport: (next: SpreadsheetReport) => void;
+  onPackageProof: (bundle: Omit<ProofBundleInput, "doi" | "paperTitle" | "journal" | "year">) => void;
+}) {
+  const [sheetIdx, setSheetIdx] = useState(0);
+  const [selectedRef, setSelectedRef] = useState<string>("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function handleFile(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    try {
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith(".xlsx")) {
+        const parsed = await analyzeXlsxBuffer(await file.arrayBuffer(), file.name);
+        onReport(parsed);
+        setSheetIdx(0);
+      } else {
+        const parsed = analyzeCsvText(await file.text(), file.name);
+        onReport(parsed);
+        setSheetIdx(0);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not parse spreadsheet.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function loadSample() {
+    const parsed = analyzeCsvText(
+      createSampleSourceDataCsv(),
+      "Sample_Source_Data_Fig2c.csv",
+    );
+    onReport(parsed);
+    setSheetIdx(0);
+    setError("");
+  }
+
+  const activeSheet = report?.sheets[sheetIdx] || report?.sheets[0];
+  const selectedCell = activeSheet?.rows
+    .flat()
+    .find((c) => c.ref === selectedRef);
+
+  return (
+    <div className="lens-panel">
+      <div className="lens-toolbar">
+        <label className="file-btn">
+          <FileSpreadsheet size={15} />
+          {busy ? "Scanning…" : "Open .xlsx or .csv source data"}
+          <input
+            type="file"
+            accept=".xlsx,.csv,.tsv,.txt"
+            hidden
+            onChange={(e) => {
+              void handleFile(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <button type="button" className="run" onClick={loadSample}>
+          <Sparkles size={15} />
+          Load sample source data
+        </button>
+        {report && report.anomalies.length > 0 && (
+          <button
+            type="button"
+            className="run"
+            onClick={() =>
+              onPackageProof({
+                lens: "Spreadsheet / Source Data",
+                location: `${report.filename} (${report.anomalies[0].location})`,
+                summary: `Automated workbook X-ray of ${report.filename} identified ${report.anomalies.length} structural/numeric anomalies across ${report.summary.sheetCount} worksheet(s).`,
+                observations: report.anomalies
+                  .slice(0, 8)
+                  .map((a) => `${a.location}: ${a.title} — ${a.detail}`),
+                caveats: [
+                  "Verify whether cloned columns represent a deliberately repeated reference series disclosed in the legend.",
+                  "Inspect original supplementary archive directly from the publisher page.",
+                ],
+                contextChecks: [],
+                sourceName: report.filename,
+              })
+            }
+          >
+            <FileCheck2 size={15} />
+            Package proof
+          </button>
+        )}
+      </div>
+
+      {error && <p role="alert">{error}</p>}
+
+      {!report ? (
+        <div className="lens-empty">
+          <p>
+            Drop a publisher Source Data <code>.xlsx</code> workbook or{" "}
+            <code>.csv</code> file (or pull one straight from a Google Drive
+            folder) to automatically expose hidden/veryHidden tabs, live{" "}
+            <code>=RAND()</code>/<code>=RANDBETWEEN()</code> formulas, tweaked
+            averages, exact cloned columns, and constant-shifted series.
+          </p>
+          <small>
+            100% local in-browser X-ray. Your unpublished spreadsheets never
+            leave your computer.
+          </small>
+        </div>
+      ) : (
+        <>
+          <div className="stats-strip">
+            <div className="stat-box">
+              <strong>{report.summary.sheetCount}</strong>
+              <span>Worksheets</span>
+            </div>
+            <div
+              className={
+                report.summary.hiddenSheetCount > 0
+                  ? "stat-box stat-danger"
+                  : "stat-box"
+              }
+            >
+              <strong>{report.summary.hiddenSheetCount}</strong>
+              <span>Hidden sheets</span>
+            </div>
+            <div className="stat-box">
+              <strong>{report.summary.formulaCount}</strong>
+              <span>Formulas found</span>
+            </div>
+            <div
+              className={
+                report.summary.anomalyCount > 0
+                  ? "stat-box stat-danger"
+                  : "stat-box stat-ok"
+              }
+            >
+              <strong>{report.summary.anomalyCount}</strong>
+              <span>Anomalies flagged</span>
+            </div>
+          </div>
+
+          {report.anomalies.length > 0 ? (
+            <div className="lens-hits">
+              <h3>Flagged workbook anomalies ({report.anomalies.length})</h3>
+              {report.anomalies.map((a) => (
+                <article key={a.id} className="card compact-card">
+                  <div className="meta">
+                    <span
+                      className={
+                        a.severity === "CRITICAL"
+                          ? "pill pill-retracted"
+                          : "pill pill-challenge"
+                      }
+                    >
+                      {a.severity}
+                    </span>
+                    <code>{a.location}</code>
+                  </div>
+                  <strong>{a.title}</strong>
+                  <p>{a.detail}</p>
+                  <button
+                    type="button"
+                    className="run"
+                    onClick={() => {
+                      const idx = report.sheets.findIndex(
+                        (s) => s.name === a.sheet,
+                      );
+                      if (idx >= 0) setSheetIdx(idx);
+                      if (a.cells[0]) setSelectedRef(a.cells[0]);
+                    }}
+                  >
+                    Jump to cells
+                  </button>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="notice">
+              No hidden tabs, random formulas, tweaked averages, or exact/shifted
+              column clones found in {report.filename}.
+            </p>
+          )}
+
+          <div className="filter-pills">
+            {report.sheets.map((s, idx) => (
+              <button
+                key={s.name + idx}
+                type="button"
+                className={idx === sheetIdx ? "cta" : "run"}
+                onClick={() => {
+                  setSheetIdx(idx);
+                  setSelectedRef("");
+                }}
+              >
+                {s.name}
+                {s.state !== "visible" && ` (${s.state.toUpperCase()})`}
+              </button>
+            ))}
+          </div>
+
+          {selectedCell && (
+            <div className="notice">
+              <strong>{selectedCell.ref}</strong>:{" "}
+              <code>
+                {selectedCell.formula
+                  ? `=${selectedCell.formula}`
+                  : selectedCell.value || "(empty)"}
+              </code>
+              {selectedCell.comment && (
+                <span> · Comment: “{selectedCell.comment}”</span>
+              )}
+            </div>
+          )}
+
+          {activeSheet && (
+            <div className="sheet-scroll">
+              <table className="sheet-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    {activeSheet.headers.slice(0, 18).map((h, i) => (
+                      <th key={i}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeSheet.rows.slice(0, 60).map((row, rIdx) => (
+                    <tr key={rIdx}>
+                      <td className="row-idx">{rIdx + 1}</td>
+                      {row.slice(0, 18).map((cell) => {
+                        const flagged = cell.flags.length > 0;
+                        const active = selectedRef === cell.ref;
+                        return (
+                          <td
+                            key={cell.ref}
+                            className={
+                              (flagged ? "cell-flagged " : "") +
+                              (active ? "cell-selected" : "")
+                            }
+                            onClick={() => setSelectedRef(cell.ref)}
+                            title={
+                              cell.formula
+                                ? `=${cell.formula}`
+                                : cell.comment || cell.ref
+                            }
+                          >
+                            {cell.formula ? (
+                              <span className="cell-formula">
+                                ={cell.formula.slice(0, 26)}
+                              </span>
+                            ) : (
+                              cell.value.slice(0, 28)
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

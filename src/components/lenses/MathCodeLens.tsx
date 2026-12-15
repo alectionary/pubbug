@@ -1,0 +1,309 @@
+"use client";
+import { useState } from "react";
+import { Code2, FileCheck2, Sparkles } from "lucide-react";
+import type { PaperAuditReport } from "@/lib/forensics/audit";
+import {
+  SAMPLE_LEAKY_PYTHON,
+  type CodeAuditReport,
+} from "@/lib/forensics/code-audit";
+import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
+
+export function MathCodeLens({
+  auditReport,
+  onPackageProof,
+}: {
+  auditReport: PaperAuditReport | null;
+  onPackageProof: (bundle: Omit<ProofBundleInput, "doi" | "paperTitle" | "journal" | "year">) => void;
+}) {
+  const [repoUrl, setRepoUrl] = useState("");
+  const [codeText, setCodeText] = useState("");
+  const [codeReport, setCodeReport] = useState<CodeAuditReport | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function runCodeAudit(override?: { repoUrl?: string; code?: string }) {
+    setBusy(true);
+    setError("");
+    try {
+      const payload =
+        override?.code || (!override?.repoUrl && codeText.trim())
+          ? { code: override?.code ?? codeText, filename: "pipeline.py" }
+          : { repoUrl: (override?.repoUrl ?? repoUrl).trim() };
+      const res = await fetch("/api/code-audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json()) as CodeAuditReport & { error?: string };
+      if (!res.ok) throw new Error(json.error || "Code audit failed");
+      setCodeReport(json);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Code audit failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const mathHitsCount = auditReport
+    ? auditReport.numberChecks.length +
+      auditReport.statChecks.length +
+      auditReport.grimChecks.length +
+      (auditReport.advancedChecks?.length || 0)
+    : 0;
+
+  return (
+    <div className="lens-panel">
+      <section className="card">
+        <div className="page-head">
+          <h2>Math, ML Metrics, ANOVA &amp; Clinical RCT Checks</h2>
+          {auditReport && mathHitsCount > 0 && (
+            <button
+              type="button"
+              className="run"
+              onClick={() =>
+                onPackageProof({
+                  lens: "Math / Tables",
+                  location: "Reported tables and inline statistics",
+                  summary: `Automated recalculation flagged ${mathHitsCount} arithmetic/statistical lead(s) in the scanned text.`,
+                  observations: [
+                    ...auditReport.advancedChecks.map(
+                      (a) => `${a.label}: reported ${a.reported}, computed ${a.computed} (${a.excerpt})`,
+                    ),
+                    ...auditReport.numberChecks.map(
+                      (n) => `Arithmetic: "${n.excerpt}" recomputes to ${n.result}`,
+                    ),
+                    ...auditReport.statChecks.map(
+                      (s) => `Statcheck: "${s.rawMatch}" -> ${s.explanation}`,
+                    ),
+                    ...auditReport.grimChecks.map(
+                      (g) => `GRIM: "${g.rawMatch}" -> ${g.explanation}`,
+                    ),
+                  ],
+                  caveats: [
+                    ...(auditReport.contextGuardrails || []).map(
+                      (c) => `${c.label}: ${c.advice}`,
+                    ),
+                    "Check rounding precision, sample exclusions, survey weights, and one- vs two-sided test specification.",
+                  ],
+                  contextChecks: (auditReport.contextGuardrails || []).map(
+                    (c) => c.label,
+                  ),
+                })
+              }
+            >
+              <FileCheck2 size={15} />
+              Package proof
+            </button>
+          )}
+        </div>
+
+        {!auditReport ? (
+          <p>
+            Select a paper from the Ready Queue or paste a DOI / drop a PDF
+            above to run ML accuracy/F1 bounds, ANOVA partial η², OR/HR log-CI
+            symmetry, Carlisle RCT baseline uniformity, GRIM, and Statcheck.
+          </p>
+        ) : mathHitsCount === 0 ? (
+          <p>
+            No arithmetic, ML-metric, ANOVA, log-CI, GRIM, or Statcheck flags
+            detected in the currently loaded text ({auditReport.scannedCharCount.toLocaleString()}{" "}
+            chars). Open{" "}
+            <a href="/tools/p-value-checker">dedicated calculators →</a> for
+            manual table entry.
+          </p>
+        ) : (
+          <div className="lens-hits">
+            {(auditReport.advancedChecks || []).map((a) => (
+              <article key={a.id} className="card compact-card">
+                <div className="meta">
+                  <span
+                    className={
+                      a.severity === "CRITICAL"
+                        ? "pill pill-retracted"
+                        : "pill pill-challenge"
+                    }
+                  >
+                    {a.label}
+                  </span>
+                  <span>
+                    Reported: <strong>{a.reported}</strong> · Computed:{" "}
+                    <strong>{a.computed}</strong>
+                  </span>
+                </div>
+                <code>{a.excerpt}</code>
+                <p>{a.explanation}</p>
+                <small>{a.assumption}</small>
+              </article>
+            ))}
+            {auditReport.numberChecks.map((n, idx) => (
+              <article key={idx} className="card compact-card">
+                <div className="meta">
+                  <span className="pill pill-challenge">Arithmetic lead</span>
+                  <span>Recomputed: {n.result}</span>
+                </div>
+                <code>{n.excerpt}</code>
+                <p>{n.assumption}</p>
+              </article>
+            ))}
+            {auditReport.statChecks.map((s) => (
+              <article key={s.id} className="card compact-card">
+                <div className="meta">
+                  <span className="pill pill-challenge">Statcheck</span>
+                  <span>{s.severity}</span>
+                </div>
+                <code>{s.rawMatch}</code>
+                <p>{s.explanation}</p>
+              </article>
+            ))}
+            {auditReport.grimChecks.map((g) => (
+              <article key={g.id} className="card compact-card">
+                <div className="meta">
+                  <span className="pill pill-challenge">GRIM</span>
+                </div>
+                <code>{g.rawMatch}</code>
+                <p>{g.explanation}</p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>
+          <Code2 size={18} />
+          GitHub ML Code &amp; Notebook Leakage Auditor
+        </h2>
+        <p>
+          Checks linked Python scripts and Jupyter <code>.ipynb</code> notebooks
+          for pre-split oversampling (<code>SMOTE</code>), pre-split scaling/PCA,
+          pre-split supervised feature selection, training-set scoring, and
+          test-set early stopping.
+        </p>
+
+        <div className="search" style={{ marginTop: 12 }}>
+          <input
+            type="url"
+            value={repoUrl}
+            onChange={(e) => setRepoUrl(e.target.value)}
+            placeholder="https://github.com/owner/repo"
+            aria-label="GitHub repository URL"
+          />
+          <button
+            type="button"
+            disabled={busy || !repoUrl.trim()}
+            onClick={() => void runCodeAudit({ repoUrl })}
+          >
+            {busy ? "Scanning…" : "Scan repo"}
+          </button>
+        </div>
+
+        <details style={{ marginTop: 12 }}>
+          <summary>Or paste Python / .ipynb code directly</summary>
+          <textarea
+            rows={7}
+            value={codeText}
+            onChange={(e) => setCodeText(e.target.value)}
+            placeholder="Paste Python training pipeline or Jupyter notebook JSON…"
+            style={{ marginTop: 8 }}
+          />
+          <div className="actions" style={{ marginTop: 8 }}>
+            <button
+              type="button"
+              disabled={busy || !codeText.trim()}
+              onClick={() => void runCodeAudit({ code: codeText })}
+            >
+              Scan pasted code
+            </button>
+            <button
+              type="button"
+              className="run"
+              disabled={busy}
+              onClick={() => {
+                setCodeText(SAMPLE_LEAKY_PYTHON);
+                void runCodeAudit({ code: SAMPLE_LEAKY_PYTHON });
+              }}
+            >
+              <Sparkles size={14} />
+              Try sample leaky ML script
+            </button>
+          </div>
+        </details>
+
+        {!codeText && (
+          <div className="actions" style={{ marginTop: 10 }}>
+            <button
+              type="button"
+              className="run"
+              disabled={busy}
+              onClick={() => {
+                setCodeText(SAMPLE_LEAKY_PYTHON);
+                void runCodeAudit({ code: SAMPLE_LEAKY_PYTHON });
+              }}
+            >
+              <Sparkles size={14} />
+              Try sample leaky ML script
+            </button>
+          </div>
+        )}
+
+        {error && <p role="alert">{error}</p>}
+
+        {codeReport && (
+          <div className="lens-hits" style={{ marginTop: 14 }}>
+            <div className="page-head">
+              <h3>
+                {codeReport.source} · {codeReport.filesScanned} file(s) ·{" "}
+                {codeReport.findings.length} leakage lead(s)
+              </h3>
+              {codeReport.findings.length > 0 && (
+                <button
+                  type="button"
+                  className="run"
+                  onClick={() =>
+                    onPackageProof({
+                      lens: "ML Code",
+                      location: codeReport.source,
+                      summary: `Static audit of ${codeReport.source} detected ${codeReport.findings.length} train/test data-leakage pattern(s).`,
+                      observations: codeReport.findings.map(
+                        (f) => `${f.file}:${f.line} — ${f.title}: ${f.snippet}`,
+                      ),
+                      caveats: [
+                        "Verify whether an external unseen validation dataset was evaluated in a separate script not included in this repository.",
+                      ],
+                      contextChecks: [],
+                      sourceName: codeReport.source,
+                    })
+                  }
+                >
+                  <FileCheck2 size={15} />
+                  Package proof
+                </button>
+              )}
+            </div>
+            {codeReport.findings.map((f) => (
+              <article key={f.id} className="card compact-card">
+                <div className="meta">
+                  <span
+                    className={
+                      f.severity === "CRITICAL"
+                        ? "pill pill-retracted"
+                        : "pill pill-challenge"
+                    }
+                  >
+                    {f.severity}
+                  </span>
+                  <code>
+                    {f.file}:{f.line}
+                  </code>
+                </div>
+                <strong>{f.title}</strong>
+                <code>{f.snippet}</code>
+                <p>{f.explanation}</p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

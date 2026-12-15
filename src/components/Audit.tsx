@@ -63,6 +63,9 @@ export function Audit({ query }: { query: string }) {
       <div className="page-head">
         <h1>Check a paper</h1>
         <div className="actions">
+          <a className="run" href={paper?.doi ? "/lab?q=" + encodeURIComponent(paper.doi) : "/lab"}>
+            Open Forensic Lab (Blots, Spectra, XLSX, Drive) →
+          </a>
           <a className="run" href={paper?.doi ? "/studio?q=" + encodeURIComponent(paper.doi) : "/studio"}>
             Audit with Codex or Claude →
           </a>
@@ -226,6 +229,47 @@ export function Audit({ query }: { query: string }) {
                 {r.title}
               </a>
             </p>
+          ))}
+          {(report.contextGuardrails || []).length > 0 && (
+            <div className="notice">
+              <b>Context guardrails detected in text:</b>
+              {report.contextGuardrails.map((g) => (
+                <div key={g.id} style={{ marginTop: 4 }}>
+                  <strong>{g.label}</strong> — {g.advice}
+                </div>
+              ))}
+            </div>
+          )}
+          {(report.advancedChecks || []).map((a) => (
+            <article key={a.id} className="card">
+              <div className="meta">
+                <span
+                  className={
+                    a.severity === "CRITICAL"
+                      ? "pill pill-retracted"
+                      : "pill pill-challenge"
+                  }
+                >
+                  {a.label}
+                </span>
+                <span>
+                  Reported {a.reported} · Computed {a.computed}
+                </span>
+              </div>
+              <code>{a.excerpt}</code>
+              <p>{a.explanation}</p>
+              <small>{a.assumption}</small>
+              {a.proof && (
+                <button
+                  type="button"
+                  className="run"
+                  style={{ marginTop: 8 }}
+                  onClick={() => open(a.excerpt, a.proof, a.assumption)}
+                >
+                  Inspect calculation
+                </button>
+              )}
+            </article>
           ))}
           {report.numberChecks.map((n) => (
             <article key={n.excerpt} className="card">
