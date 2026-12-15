@@ -3,7 +3,7 @@ import { task } from "@/lib/task";
 export function GET() {
   const body = `---
 name: pubbug-verify
-description: Connect Claude Code, Codex, Gemini, T3 Code, or OpenCode to PubBug's forensic MCP tools, pull papers from the queue or Google Drive, run deterministic detectors, pass the anti-false-flag preflight gate, and return a cited human-review draft.
+description: Connect Google Antigravity, Claude Code, Codex, Gemini CLI, T3 Code, or OpenCode to PubBug's forensic MCP tools, pull papers from the queue or Google Drive, run deterministic detectors, pass the anti-false-flag preflight gate, and return a cited human-review draft.
 ---
 
 # PubBug Forensic Agent Skill
@@ -13,11 +13,12 @@ Use this skill when the user asks to audit a scientific paper, sweep a Google Dr
 ## Fast Plug-In (Zero-Install Remote MCP)
 
 Connect to \`https://pubbug.org/api/mcp\` (Streamable HTTP JSON-RPC 2.0):
+- Google Antigravity: \`agy mcp add --type http pubbug https://pubbug.org/api/mcp\` (or add \`"serverUrl": "https://pubbug.org/api/mcp"\` to \`~/.gemini/config/mcp_config.json\`)
 - Claude Code: \`claude mcp add --transport http pubbug https://pubbug.org/api/mcp\`
 - Codex CLI: \`codex mcp add pubbug --url https://pubbug.org/api/mcp\`
 - Gemini CLI: \`gemini mcp add --transport http pubbug https://pubbug.org/api/mcp\`
 - T3 Code / OpenCode: remote HTTP MCP URL \`https://pubbug.org/api/mcp\`
-- Private local Google Drive folders: run \`node bin/pubbug-mcp.mjs\` for \`scan_local_folder\`, \`xray_local_file\`, and \`audit_local_code\`.
+- Private local Google Drive folders: run \`corepack pnpm install\` then \`node bin/pubbug-mcp.mjs\` for \`scan_local_folder\`, \`xray_local_file\`, and \`audit_local_code\`.
 
 ## Non-Negotiable Anti-False-Flag Rules
 

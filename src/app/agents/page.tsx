@@ -17,8 +17,8 @@ const localMcpConfig = JSON.stringify(
   null,
   2,
 );
-const skillInstall = `mkdir -p ~/.claude/skills/pubbug ~/.codex/skills/pubbug ~/.gemini/skills/pubbug
-curl -fsSL https://pubbug.org/skill.md | tee ~/.claude/skills/pubbug/SKILL.md ~/.codex/skills/pubbug/SKILL.md ~/.gemini/skills/pubbug/SKILL.md >/dev/null`;
+const skillInstall = `mkdir -p ~/.claude/skills/pubbug ~/.codex/skills/pubbug ~/.gemini/skills/pubbug ~/.gemini/config/skills/pubbug-verify
+curl -fsSL https://pubbug.org/skill.md | tee ~/.claude/skills/pubbug/SKILL.md ~/.codex/skills/pubbug/SKILL.md ~/.gemini/skills/pubbug/SKILL.md ~/.gemini/config/skills/pubbug-verify/SKILL.md >/dev/null`;
 
 const curlExamples = `curl https://pubbug.org/api/next?topic=statistics
 curl -X POST https://pubbug.org/api/audit -H 'Content-Type: application/json' -d '{"input":"10.1055/a-2870-7457"}'
