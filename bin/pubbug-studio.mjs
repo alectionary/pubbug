@@ -20,6 +20,10 @@ const env = Object.fromEntries(
     "USER",
     "LANG",
     "TMPDIR",
+    "TEMP",
+    "TMP",
+    "COMSPEC",
+    "PATHEXT",
     "SystemRoot",
     "LOCALAPPDATA",
     "APPDATA",
@@ -71,7 +75,7 @@ async function ready(provider) {
     const { stdout, stderr } = await promisify(execFile)(
       provider,
       provider === "codex" ? ["login", "status"] : ["auth", "status", "--json"],
-      { env, timeout: 12000 },
+      { env, timeout: 12000, windowsHide: true },
     );
     if (provider === "codex")
       return /logged in using chatgpt/i.test(stdout + stderr);
@@ -135,6 +139,14 @@ addEventListener("message",async event=>{
 setInterval(()=>{if(openerTab?.closed)window.close()},1500);
 </script>`;
 
+let running;
+if (process.argv.includes("--desktop")) {
+  process.stdin.resume();
+  process.stdin.once("end", () => {
+    running?.kill();
+    process.exit(0);
+  });
+}
 let busy = false;
 async function run(provider, prompt, res) {
   const send = (data) => {
@@ -150,8 +162,10 @@ async function run(provider, prompt, res) {
   const child = spawn(provider, flags[provider], {
     env,
     cwd,
+    windowsHide: true,
     stdio: ["pipe", "pipe", "pipe"],
   });
+  running = child;
   const stop = () => {
     if (child.exitCode === null) child.kill("SIGKILL");
   };
@@ -218,6 +232,7 @@ async function run(provider, prompt, res) {
       );
     send({ kind: "result", text: result });
   } finally {
+    running = undefined;
     clearTimeout(timer);
     stop();
     await rm(cwd, { recursive: true, force: true });

@@ -1,0 +1,21 @@
+name: Windows companion
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: ./companion/windows/build.ps1
+      - run: ./companion/windows/test.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-setup
+          path: companion/windows/out/PubBug-Setup.exe
+          compression-level: 0
+          if-no-files-found: error
