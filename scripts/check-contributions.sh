@@ -27,3 +27,4 @@ node store/store.mjs &
 store=$!
 curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_STORE_URL/health"
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/numeric.cjs
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/rows.cjs
