@@ -90,7 +90,7 @@ async function main() {
           ).task,
           null,
         );
-        const peer = await browser.newPage();
+        const peer = await browser.newPage({extraHTTPHeaders:{"x-real-ip":"192.0.2.77"}});
         await peer.goto(base + "/journal-club", { waitUntil: "networkidle" });
         const post = async (data) => {
           const response = await peer.request.post(base + "/api/account", {
