@@ -23,6 +23,10 @@ const PreflightSchema = z.object({
   paperText: z.string().max(60000).optional(),
   competingExplanationsTested: z.array(z.string().max(300)).max(12).optional(),
   secondDiffR: z.number().min(-1).max(1).optional(),
+  controlSecondDiffR: z.number().min(-1).max(1).optional(),
+  relResidual: z.number().min(0).optional(),
+  controlRelResidual: z.number().min(0).optional(),
+  sourceSha256: z.string().max(128).optional(),
   proof: z
     .object({
       method: z.string(),

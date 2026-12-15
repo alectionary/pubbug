@@ -24,6 +24,10 @@ export interface CurveComparison {
   secondDiffR: number;
   rmseAffine: number;
   rmseShift: number;
+  ySpan: number;
+  maxAbsResidual: number;
+  relMaxResidual: number;
+  relRmse: number;
   verdict: "LIKELY_CLONED_NOISE" | "HIGHLY_SIMILAR" | "DISTINCT";
   alignedX: number[];
   yA: number[];
@@ -135,9 +139,21 @@ export function compareSpectraCurves(
   const yBAligned = yB.map((y) => slope * y + intercept);
   const residual = yA.map((y, i) => y - yBAligned[i]);
 
+  let minA = Infinity;
+  let maxA = -Infinity;
+  let maxAbsResidual = 0;
+  for (let i = 0; i < n; i++) {
+    if (yA[i] < minA) minA = yA[i];
+    if (yA[i] > maxA) maxA = yA[i];
+    const absR = Math.abs(residual[i]);
+    if (absR > maxAbsResidual) maxAbsResidual = absR;
+  }
+  const ySpan = Math.max(maxA - minA, Math.abs(maxA), Math.abs(minA), 0);
   const rmseAffine = Math.sqrt(
     residual.reduce((s, r) => s + r * r, 0) / n,
   );
+  const relMaxResidual = ySpan > 0 ? maxAbsResidual / ySpan : 0;
+  const relRmse = ySpan > 0 ? rmseAffine / ySpan : 0;
   const rmseShift = Math.sqrt(
     yA.reduce((s, y, i) => s + Math.pow(y - (yB[i] + pureShift), 2), 0) / n,
   );
@@ -177,6 +193,10 @@ export function compareSpectraCurves(
     secondDiffR,
     rmseAffine,
     rmseShift,
+    ySpan,
+    maxAbsResidual,
+    relMaxResidual,
+    relRmse,
     verdict,
     alignedX,
     yA,
@@ -207,7 +227,7 @@ export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
 
   const colCount = headers.length;
   const curves: SpectrumCurve[] = [];
-  for (let c = 1; c < Math.min(colCount, 24); c++) {
+  for (let c = 1; c < Math.min(colCount, 64); c++) {
     const points: CurvePoint[] = [];
     for (let r = startRow; r < lines.length; r++) {
       const cells = lines[r].split(sep);
@@ -227,6 +247,211 @@ export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
     }
   }
   return curves;
+}
+
+export interface RangeStats {
+  min: number;
+  median: number;
+  max: number;
+}
+
+export interface SiblingBaseline {
+  pairCount: number;
+  secondDiffR: RangeStats;
+  relMaxResidual: RangeStats;
+  residualSeparationFactor: number | null;
+  isNoiseOutlier: boolean;
+  isResidualOutlier: boolean;
+  calibratedNote: string;
+}
+
+export interface SweptPairSummary {
+  colA: number;
+  colB: number;
+  curveA: string;
+  curveB: string;
+  slope: number;
+  intercept: number;
+  pearsonR: number;
+  firstDiffR: number;
+  secondDiffR: number;
+  maxAbsResidual: number;
+  relMaxResidual: number;
+  relRmse: number;
+  verdict: CurveComparison["verdict"];
+}
+
+export interface SpectraSweepResult {
+  curveCount: number;
+  pairsChecked: number;
+  normalPairCount: number;
+  normalBaseline: {
+    secondDiffR: RangeStats;
+    relMaxResidual: RangeStats;
+  } | null;
+  flaggedPairs: SweptPairSummary[];
+}
+
+function summarizeRange(values: number[]): RangeStats {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median =
+    sorted.length % 2 === 1
+      ? sorted[mid]
+      : (sorted[mid - 1] + sorted[mid]) / 2;
+  return {
+    min: sorted[0],
+    median,
+    max: sorted[sorted.length - 1],
+  };
+}
+
+export function computeSiblingBaseline(
+  curves: SpectrumCurve[],
+  colA: number,
+  colB: number,
+  target?: CurveComparison | null,
+  maxSiblingPairs = 160,
+): SiblingBaseline | null {
+  if (curves.length < 3) return null;
+  const lo = Math.min(colA, colB);
+  const hi = Math.max(colA, colB);
+  const targetCmp = target ?? compareSpectraCurves(curves[colA], curves[colB]);
+  if (!targetCmp) return null;
+
+  const candidatePairs: Array<[number, number]> = [];
+  // Prioritize adjacent pairs first so large sheets always include local controls.
+  for (let i = 0; i < curves.length - 1; i++) {
+    if (i === lo && i + 1 === hi) continue;
+    candidatePairs.push([i, i + 1]);
+  }
+  for (let i = 0; i < curves.length; i++) {
+    for (let j = i + 2; j < curves.length; j++) {
+      if (i === lo && j === hi) continue;
+      candidatePairs.push([i, j]);
+    }
+  }
+
+  const r2Vals: number[] = [];
+  const relVals: number[] = [];
+  const stride =
+    candidatePairs.length > maxSiblingPairs
+      ? candidatePairs.length / maxSiblingPairs
+      : 1;
+  const limit = Math.min(candidatePairs.length, maxSiblingPairs);
+  for (let k = 0; k < limit; k++) {
+    const idx = Math.floor(k * stride);
+    const [i, j] = candidatePairs[idx];
+    const cmp = compareSpectraCurves(curves[i], curves[j]);
+    if (!cmp) continue;
+    r2Vals.push(cmp.secondDiffR);
+    relVals.push(cmp.relMaxResidual);
+  }
+  if (r2Vals.length === 0) return null;
+
+  const secondDiffR = summarizeRange(r2Vals);
+  const relMaxResidual = summarizeRange(relVals);
+  const residualSeparationFactor =
+    relMaxResidual.median > 0
+      ? relMaxResidual.median / Math.max(targetCmp.relMaxResidual, 1e-16)
+      : null;
+
+  const isNoiseOutlier =
+    targetCmp.secondDiffR >= 0.9 &&
+    targetCmp.secondDiffR - secondDiffR.median >= 0.05;
+  const isResidualOutlier =
+    relMaxResidual.median > 0 &&
+    targetCmp.relMaxResidual <= relMaxResidual.median * 0.01 &&
+    targetCmp.relMaxResidual <= 1e-4;
+
+  let calibratedNote: string;
+  if (isResidualOutlier) {
+    calibratedNote = `Target relMaxResidual (${targetCmp.relMaxResidual.toExponential(2)}) is >100x below sibling-pair median (${relMaxResidual.median.toExponential(2)}) across ${r2Vals.length} sibling pair(s).`;
+  } else if (secondDiffR.median >= 0.88 && !isNoiseOutlier) {
+    calibratedNote = `Caution: sibling pairs in this sheet already have high second-difference r2 (median ${secondDiffR.median.toFixed(4)}, max ${secondDiffR.max.toFixed(4)}) and comparable relMaxResidual (median ${relMaxResidual.median.toExponential(2)} vs target ${targetCmp.relMaxResidual.toExponential(2)}); high r2 alone is not evidence of duplication on smooth spectra.`;
+  } else if (isNoiseOutlier) {
+    calibratedNote = `Target secondDiffR (${targetCmp.secondDiffR.toFixed(4)}) exceeds sibling-pair median (${secondDiffR.median.toFixed(4)}) across ${r2Vals.length} sibling pair(s).`;
+  } else {
+    calibratedNote = `Target pair falls within the sibling-pair distribution (n=${r2Vals.length}, median r2=${secondDiffR.median.toFixed(4)}, median relMaxResidual=${relMaxResidual.median.toExponential(2)}).`;
+  }
+
+  return {
+    pairCount: r2Vals.length,
+    secondDiffR,
+    relMaxResidual,
+    residualSeparationFactor,
+    isNoiseOutlier,
+    isResidualOutlier,
+    calibratedNote,
+  };
+}
+
+export function sweepSpectraPairs(
+  curves: SpectrumCurve[],
+  maxFlagged = 25,
+): SpectraSweepResult {
+  const all: SweptPairSummary[] = [];
+  for (let i = 0; i < curves.length; i++) {
+    for (let j = i + 1; j < curves.length; j++) {
+      const cmp = compareSpectraCurves(curves[i], curves[j]);
+      if (!cmp) continue;
+      all.push({
+        colA: i,
+        colB: j,
+        curveA: cmp.curveA.label,
+        curveB: cmp.curveB.label,
+        slope: cmp.slope,
+        intercept: cmp.intercept,
+        pearsonR: cmp.pearsonR,
+        firstDiffR: cmp.firstDiffR,
+        secondDiffR: cmp.secondDiffR,
+        maxAbsResidual: cmp.maxAbsResidual,
+        relMaxResidual: cmp.relMaxResidual,
+        relRmse: cmp.relRmse,
+        verdict: cmp.verdict,
+      });
+    }
+  }
+  if (all.length === 0) {
+    return {
+      curveCount: curves.length,
+      pairsChecked: 0,
+      normalPairCount: 0,
+      normalBaseline: null,
+      flaggedPairs: [],
+    };
+  }
+
+  const allRelMedian = summarizeRange(all.map((p) => p.relMaxResidual)).median;
+  const allR2Median = summarizeRange(all.map((p) => p.secondDiffR)).median;
+
+  const isFlagged = (p: SweptPairSummary) =>
+    p.relMaxResidual <= 1e-4 ||
+    (allRelMedian > 0 &&
+      p.relMaxResidual <= allRelMedian * 0.01 &&
+      p.secondDiffR >= 0.98) ||
+    (p.verdict === "LIKELY_CLONED_NOISE" &&
+      p.secondDiffR - allR2Median >= 0.08 &&
+      (allRelMedian <= 0 || p.relMaxResidual <= allRelMedian * 0.25));
+
+  const flagged = all
+    .filter(isFlagged)
+    .sort((a, b) => a.relMaxResidual - b.relMaxResidual);
+  const normal = all.filter((p) => !isFlagged(p));
+
+  return {
+    curveCount: curves.length,
+    pairsChecked: all.length,
+    normalPairCount: normal.length,
+    normalBaseline:
+      normal.length > 0
+        ? {
+            secondDiffR: summarizeRange(normal.map((p) => p.secondDiffR)),
+            relMaxResidual: summarizeRange(normal.map((p) => p.relMaxResidual)),
+          }
+        : null,
+    flaggedPairs: flagged.slice(0, maxFlagged),
+  };
 }
 
 export function buildSampleSpectraCurves(): SpectrumCurve[] {

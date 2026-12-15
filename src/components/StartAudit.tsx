@@ -104,7 +104,7 @@ export function StartAudit() {
           </section>}
         </div>}
         {error && <p role="alert">{error} <a href="/studio">Open Studio</a></p>}
-        <p className="entry-note">{agent === "local" ? "Runs instant statistical and retraction checks locally. Nothing is published automatically." : <>Uses your {agent === "codex" ? "Codex" : "Claude Code"} account via <a href={studio + "#setup"}>PubBug Companion</a>. Nothing runs or publishes automatically.</>}</p>
+        <p className="entry-note">{agent === "local" ? "Runs instant statistical and retraction checks locally. Nothing is published automatically." : <>Uses your {PROVIDER_NAMES[agent as Provider]} account via <a href={studio + "#setup"}>PubBug Companion</a>. Nothing runs or publishes automatically.</>}</p>
         <div className="entry-doors">
           <a href="/lab">Forensic Lab (figures, spectra, spreadsheets) →</a>
           <a href="/agents">Connect AI agents via MCP →</a>

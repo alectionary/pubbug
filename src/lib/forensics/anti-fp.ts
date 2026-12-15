@@ -19,6 +19,10 @@ export interface PreflightInput {
   competingExplanationsTested?: string[];
   proof?: PreflightProof;
   secondDiffR?: number;
+  controlSecondDiffR?: number;
+  relResidual?: number;
+  controlRelResidual?: number;
+  sourceSha256?: string;
 }
 
 /**
@@ -307,6 +311,20 @@ export async function runAntiFalsePositivePreflight(
   }
 
   if (input.lens === "Spectra / Vector" && typeof input.secondDiffR === "number") {
+    const hasControlR2 =
+      typeof input.controlSecondDiffR === "number" &&
+      Number.isFinite(input.controlSecondDiffR);
+    const hasResiduals =
+      typeof input.relResidual === "number" &&
+      Number.isFinite(input.relResidual) &&
+      typeof input.controlRelResidual === "number" &&
+      Number.isFinite(input.controlRelResidual) &&
+      input.controlRelResidual > 0;
+    const residualSeparated =
+      hasResiduals && input.relResidual! <= input.controlRelResidual! * 0.01;
+    const residualComparable =
+      hasResiduals && input.relResidual! > input.controlRelResidual! * 0.1;
+
     if (input.secondDiffR < 0.75) {
       checks.push({
         id: "spectra-noise",
@@ -314,6 +332,31 @@ export async function runAntiFalsePositivePreflight(
         outcome: "block",
         detail: `Second-difference noise correlation r₂ = ${input.secondDiffR.toFixed(3)} is below 0.75. High raw correlation alone is normal for similar physical spectra and is not evidence of duplication.`,
       });
+    } else if (hasControlR2 && input.secondDiffR - input.controlSecondDiffR! < 0.03) {
+      if (residualSeparated) {
+        const factor =
+          input.controlRelResidual! / Math.max(input.relResidual!, 1e-16);
+        checks.push({
+          id: "spectra-noise",
+          label: "Residual-calibrated spectra match",
+          outcome: "pass",
+          detail: `Sibling control r₂ is also high (${input.controlSecondDiffR!.toFixed(4)} vs target ${input.secondDiffR.toFixed(4)}), but target relative residual (${input.relResidual!.toExponential(2)}) is ${factor >= 1e4 ? factor.toExponential(1) : Math.round(factor)}x smaller than sibling control (${input.controlRelResidual!.toExponential(2)}).`,
+        });
+      } else if (residualComparable) {
+        checks.push({
+          id: "spectra-noise",
+          label: "Not separated from sibling controls (likely smooth-spectrum FP)",
+          outcome: "block",
+          detail: `Target r₂ = ${input.secondDiffR.toFixed(4)} is within 0.03 of sibling control r₂ = ${input.controlSecondDiffR!.toFixed(4)}, and target relative residual (${input.relResidual!.toExponential(2)}) is comparable to control (${input.controlRelResidual!.toExponential(2)}). High r₂ reflects smooth baseline/instrument behavior, not duplication.`,
+        });
+      } else {
+        checks.push({
+          id: "spectra-noise",
+          label: "Sibling control also has high r₂ — verify relative residuals",
+          outcome: "warn",
+          detail: `Target r₂ = ${input.secondDiffR.toFixed(4)} is close to sibling control r₂ = ${input.controlSecondDiffR!.toFixed(4)}. Supply relResidual and controlRelResidual from compare_spectra to confirm the candidate pair separates from normal sibling pairs.`,
+        });
+      }
     } else if (input.secondDiffR < 0.9) {
       checks.push({
         id: "spectra-noise",
@@ -322,11 +365,33 @@ export async function runAntiFalsePositivePreflight(
         detail: `r₂ = ${input.secondDiffR.toFixed(3)}. Compare against a third neighboring curve from the same figure as an independent control.`,
       });
     } else {
+      const ctrlNote = hasControlR2
+        ? ` (sibling control r₂ = ${input.controlSecondDiffR!.toFixed(4)}${hasResiduals ? `; relResidual ${input.relResidual!.toExponential(2)} vs control ${input.controlRelResidual!.toExponential(2)}` : ""})`
+        : "";
       checks.push({
         id: "spectra-noise",
         label: "Strong second-difference noise match",
         outcome: "pass",
-        detail: `High-frequency noise correlation r₂ = ${input.secondDiffR.toFixed(4)} strongly exceeds independent detector noise expectations.`,
+        detail: `High-frequency noise correlation r₂ = ${input.secondDiffR.toFixed(4)}${ctrlNote} strongly exceeds independent detector noise expectations.`,
+      });
+    }
+  }
+
+  if (typeof input.sourceSha256 === "string" && input.sourceSha256.trim()) {
+    const sha = input.sourceSha256.trim().toLowerCase();
+    if (/^[a-f0-9]{64}$/.test(sha)) {
+      checks.push({
+        id: "source-hash",
+        label: "Inspected source file SHA-256 recorded",
+        outcome: "pass",
+        detail: `Exact file digest pinned: ${sha.slice(0, 16)}….`,
+      });
+    } else {
+      checks.push({
+        id: "source-hash",
+        label: "Malformed sourceSha256 digest",
+        outcome: "warn",
+        detail: "Expected a 64-character hex SHA-256 digest of the inspected source file.",
       });
     }
   }

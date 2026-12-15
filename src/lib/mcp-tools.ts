@@ -78,6 +78,26 @@ export const MCP_TOOLS = [
           },
           required: ["method", "inputs", "operator", "reported", "claim"],
         },
+        controlSecondDiffR: {
+          type: "number",
+          description:
+            "Optional second-difference noise correlation r2 from sibling control curves in the same figure or sheet.",
+        },
+        relResidual: {
+          type: "number",
+          description:
+            "Optional scale-invariant affine residual (relMaxResidual from compare_spectra) for the target pair.",
+        },
+        controlRelResidual: {
+          type: "number",
+          description:
+            "Optional sibling-control relative affine residual (siblingBaseline.relMaxResidual.median from compare_spectra).",
+        },
+        sourceSha256: {
+          type: "string",
+          description:
+            "Optional 64-character hex SHA-256 digest of the inspected primary source file.",
+        },
       },
       required: ["lens", "location", "summary"],
       additionalProperties: false,
@@ -102,14 +122,14 @@ export const MCP_TOOLS = [
   {
     name: "compare_spectra",
     description:
-      "Align two spectral/XY curves from CSV text and compute raw Pearson r, first-difference r1, second-difference high-frequency noise correlation r2, affine fit, and residuals.",
+      "Align spectral/XY curves from CSV text and compute raw Pearson r, first-difference r1, second-difference high-frequency noise correlation r2, affine fit, scale-invariant relative residuals, automatic sibling-control baseline (when >=3 curves are present), and optional all-pairs sweep.",
     inputSchema: {
       type: "object",
       properties: {
         csvText: {
           type: "string",
           description:
-            "Multi-column CSV/TSV with X in column 1 and two or more Y traces.",
+            "Multi-column CSV/TSV with X in column 1 and two or more Y traces (up to 64 columns).",
         },
         colA: {
           type: "number",
@@ -118,6 +138,11 @@ export const MCP_TOOLS = [
         colB: {
           type: "number",
           description: "0-based curve index for trace B (default 1).",
+        },
+        sweepAllPairs: {
+          type: "boolean",
+          description:
+            "When true, sweep all trace pairs in the CSV to separate the empirical normal baseline from exact/scaled outliers.",
         },
       },
       required: ["csvText"],
@@ -162,7 +187,6 @@ export const MCP_TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        proof: { type: "object" },
         draft: { type: "object" },
       },
       required: [],
@@ -208,6 +232,13 @@ export const MCP_TOOLS = [
         summary: { type: "string" },
         observations: { type: "array", items: { type: "string" } },
         caveats: { type: "array", items: { type: "string" } },
+        sourceName: { type: "string" },
+        sourceSha256: { type: "string" },
+        decisiveArtifact: {
+          type: "string",
+          description:
+            "Optional single raw artifact (e.g. unprocessed instrument export or confusion matrix) that would settle remaining open causes.",
+        },
       },
       required: ["lens", "location", "summary", "observations"],
       additionalProperties: false,
