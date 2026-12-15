@@ -54,9 +54,9 @@ function extractCrossrefUpdates(
     const label = typeof item.label === "string" ? item.label : type;
     if (!doi || seen.has(doi.toLowerCase())) continue;
     seen.add(doi.toLowerCase());
-    const parts = (
-      item.updated as { "date-parts"?: number[][] } | undefined
-    )?.["date-parts"]?.[0];
+    const parts = (item.updated as { "date-parts"?: number[][] } | undefined)?.[
+      "date-parts"
+    ]?.[0];
     const date = parts ? parts.join("-") : undefined;
     list.push({ type, label, doi, date });
   }
@@ -203,45 +203,63 @@ async function checkRetractedReferences(referencedWorks: string[]): Promise<{
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** One fetch with a timeout and a single retry on timeout / network error / 429 / 5xx. Keeps a diagnostic note. */
 async function fetchAttempt(
   url: string,
   timeoutMs: number,
+  deadline: number,
 ): Promise<{ body: string | null; note: string }> {
   let note = "";
   for (let attempt = 0; attempt < 2; attempt++) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return { body: null, note: "deadline reached" };
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(
+      () => controller.abort(),
+      Math.min(remaining, timeoutMs),
+    );
     try {
       const res = await fetch(url, {
         signal: controller.signal,
-        headers: { "User-Agent": "PubBug/1 (https://github.com/dnncha/pubbug)" },
+        headers: {
+          "User-Agent": "PubBug/1 (https://github.com/dnncha/pubbug)",
+        },
         cache: "no-store",
       });
       if (res.ok) return { body: await res.text(), note: "ok" };
       note = "HTTP " + res.status;
       if (res.status < 500 && res.status !== 429) break;
     } catch {
-      note = controller.signal.aborted ? "timeout after " + timeoutMs + " ms" : "network error";
+      note = controller.signal.aborted
+        ? "timeout after " + timeoutMs + " ms"
+        : "network error";
     } finally {
       clearTimeout(timer);
     }
-    if (attempt === 0) await sleep(600);
+    if (attempt === 0 && deadline - Date.now() > 600) await sleep(600);
   }
   return { body: null, note };
 }
 
-/** JATS XML -> plain text that keeps table rows (tab-separated cells, one row per line) and drops the reference list. */
-function jatsToText(xml: string): string {
-  return xml
+function jatsToText(xml: string, pmcid: string): string {
+  const article = xml.match(/<article(?:\s[^>]*)?>([\s\S]*?)<\/article>/i)?.[1];
+  if (!article || /<html\b/i.test(xml)) return "";
+  const id = article.match(
+    /<article-id\b[^>]*pub-id-type=["']pmc(?:id)?["'][^>]*>\s*(?:PMC)?(\d+)\s*<\/article-id>/i,
+  )?.[1];
+  if (!id || "PMC" + id !== pmcid) return "";
+  const body = article.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1];
+  if (!body) return "";
+  const decode = (code: number) =>
+    code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+  return body
     .replace(/<ref-list[\s\S]*?<\/ref-list>/gi, " ")
     .replace(/<(?:script|style)[\s\S]*?<\/(?:script|style)>/gi, " ")
     .replace(/<\/t[dh]>/gi, "\t")
     .replace(/<\/(?:tr|p|title|label|caption|sec|abstract)>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => decode(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => decode(Number(d)))
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&")
@@ -251,78 +269,113 @@ function jatsToText(xml: string): string {
     .trim();
 }
 
-/** BioC first (preferred, structured); Europe PMC JATS only if BioC fails. Every failure is recorded. */
 async function fetchPmcFullText(
   pmcid: string,
+  deadline: number,
 ): Promise<{ text: string; source: string; notes: string[] }> {
   const bioc = await fetchAttempt(
-    "https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/pmcoa.cgi/BioC_json/" + pmcid + "/unicode",
-    8000,
+    "https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/pmcoa.cgi/BioC_json/" +
+      pmcid +
+      "/unicode",
+    4500,
+    deadline,
   );
   const notes: string[] = [];
   if (bioc.body) {
     try {
       const doc = JSON.parse(bioc.body)?.[0]?.documents?.[0];
       const text =
-        doc?.id === pmcid && Array.isArray(doc.passages)
+        (doc?.id === pmcid || String(doc?.id) === pmcid.slice(3)) &&
+        Array.isArray(doc.passages)
           ? doc.passages
-              // Reference-list passages are other papers' titles and numbers, not this paper's claims.
-              .filter((p: { infons?: { section_type?: string } }) => p.infons?.section_type !== "REF")
+              .filter(
+                (p: { infons?: { section_type?: string } }) =>
+                  !["REF", "REFERENCES"].includes(p.infons?.section_type ?? ""),
+              )
               .map((p: { text?: string }) => p.text || "")
               .join("\n")
           : "";
-      if (text.length > 2000) return { text, source: "PMC BioC full text (" + pmcid + ")", notes };
-      notes.push("BioC: " + (text ? "only " + text.length + " chars" : "no document for " + pmcid));
+      if (text.length > 2000)
+        return { text, source: "PMC BioC full text (" + pmcid + ")", notes };
+      notes.push(
+        "BioC: " +
+          (text
+            ? "only " + text.length + " chars"
+            : "no document for " + pmcid),
+      );
     } catch {
       notes.push("BioC: not JSON (paper probably outside the PMC OA subset)");
     }
   } else notes.push("BioC: " + bioc.note);
-  // JATS XML fallbacks: NCBI E-utilities (fast) then Europe PMC (can take 15 s+ and answer 503 under load).
+
   const xmlSources: [string, string, number][] = [
     [
       "NCBI efetch",
-      "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&retmode=xml&tool=pubbug&email=hello@pubbug.org&id=" + pmcid,
-      10000,
+      "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&retmode=xml&tool=pubbug&email=hello@pubbug.org&id=" +
+        pmcid,
+      4500,
     ],
     [
       "Europe PMC",
-      "https://www.ebi.ac.uk/europepmc/webservices/rest/" + encodeURIComponent(pmcid) + "/fullTextXML",
-      20000,
+      "https://www.ebi.ac.uk/europepmc/webservices/rest/" +
+        encodeURIComponent(pmcid) +
+        "/fullTextXML",
+      12000,
     ],
   ];
   for (const [label, url, timeoutMs] of xmlSources) {
-    const res = await fetchAttempt(url, timeoutMs);
+    const res = await fetchAttempt(url, timeoutMs, deadline);
     if (!res.body) {
       notes.push(label + ": " + res.note);
       continue;
     }
-    const text = jatsToText(res.body);
-    if (text.length > 2000)
+    const text = jatsToText(res.body, pmcid);
+    if (text)
       return { text, source: label + " full text (" + pmcid + ")", notes };
-    notes.push(label + ": only " + text.length + " chars of text");
+    notes.push(label + ": no matching article body");
   }
   return { text: "", source: "", notes };
 }
 
-/** PMCID when OpenAlex has none: NCBI ID converter, then Europe PMC search. */
-async function resolvePmcidFallback(doi: string, pmid: string | undefined): Promise<string | undefined> {
+async function resolvePmcidFallback(
+  doi: string,
+  pmid: string | undefined,
+): Promise<string | undefined> {
   const queries: string[] = [];
   if (doi && !doi.startsWith("PMID:"))
-    queries.push("https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?format=json&tool=pubbug&email=hello@pubbug.org&ids=" + encodeURIComponent(doi));
+    queries.push(
+      "https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?format=json&tool=pubbug&email=hello@pubbug.org&ids=" +
+        encodeURIComponent(doi),
+    );
   if (pmid)
-    queries.push("https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?format=json&tool=pubbug&email=hello@pubbug.org&ids=" + pmid);
+    queries.push(
+      "https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?format=json&tool=pubbug&email=hello@pubbug.org&ids=" +
+        pmid,
+    );
   for (const url of queries) {
-    const data = (await fetchJsonWithTimeout(url, 5000)) as { records?: { pmcid?: string }[] } | null;
+    const data = (await fetchJsonWithTimeout(url, 2500)) as {
+      records?: { pmcid?: string }[];
+    } | null;
     const id = data?.records?.[0]?.pmcid;
     if (typeof id === "string" && /^PMC\d+$/i.test(id)) return id.toUpperCase();
   }
-  const q = doi && !doi.startsWith("PMID:") ? 'DOI:"' + doi + '"' : pmid ? "EXT_ID:" + pmid + " AND SRC:MED" : "";
+  const q =
+    doi && !doi.startsWith("PMID:")
+      ? 'DOI:"' + doi + '"'
+      : pmid
+        ? "EXT_ID:" + pmid + " AND SRC:MED"
+        : "";
   if (q) {
     const data = (await fetchJsonWithTimeout(
-      "https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=lite&query=" + encodeURIComponent(q),
-      5000,
-    )) as { resultList?: { result?: { pmcid?: string }[] } } | null;
-    const id = data?.resultList?.result?.[0]?.pmcid;
+      "https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=lite&query=" +
+        encodeURIComponent(q),
+      2500,
+    )) as {
+      resultList?: { result?: { pmcid?: string; doi?: string; id?: string }[] };
+    } | null;
+    const id = data?.resultList?.result?.find((item) =>
+      doi ? item.doi?.toLowerCase() === doi.toLowerCase() : item.id === pmid,
+    )?.pmcid;
     if (typeof id === "string" && /^PMC\d+$/i.test(id)) return id.toUpperCase();
   }
   return undefined;
@@ -365,7 +418,8 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
       fullTextSource = "arXiv HTML full text";
     }
   } else {
-    fullTextFallbackReason = "arXiv HTML full text was unavailable or timed out; only the abstract was scanned.";
+    fullTextFallbackReason =
+      "arXiv HTML full text was unavailable or timed out; only the abstract was scanned.";
   }
 
   const doi = `10.48550/arXiv.${arxivId.replace(/v\d+$/i, "")}`;
@@ -412,6 +466,7 @@ async function resolveDoiOrPmid(
     source === "doi"
       ? `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(value)}`
       : `https://api.openalex.org/works/pmid:${encodeURIComponent(value)}`;
+  const deadline = Date.now() + 47000;
   const oa = await fetchJsonWithTimeout(oaUrl);
 
   let doi = source === "doi" ? value : "";
@@ -486,10 +541,10 @@ async function resolveDoiOrPmid(
     ids?.pmid?.match(/(\d{5,9})\/?$/)?.[1];
   const digits = ids?.pmcid?.match(/(?:^|\/)(?:PMC)?(\d+)\/?$/i)?.[1];
   let pmcid = digits ? "PMC" + digits : undefined;
-  // OpenAlex sometimes has no PMCID for a paper that is in PMC: ask NCBI / Europe PMC before giving up.
+
   if (!pmcid) pmcid = await resolvePmcidFallback(doi, pmidDigits);
   if (pmcid) {
-    const pmc = await fetchPmcFullText(pmcid);
+    const pmc = await fetchPmcFullText(pmcid, deadline);
     if (pmc.text) {
       if (pmc.text.length > MAX_SCAN_CHARS) {
         fullTextTruncated = true;
@@ -503,7 +558,9 @@ async function resolveDoiOrPmid(
         pmcid +
         " (" +
         pmc.notes.join("; ") +
-        "); only the abstract was scanned. Retry or paste the results table above.";
+        (abstract
+          ? "). Only the abstract was scanned."
+          : "). No abstract or full text was available.");
     }
   } else if (abstract) {
     fullTextFallbackReason =
@@ -517,7 +574,8 @@ async function resolveDoiOrPmid(
   const updates = extractCrossrefUpdates(crMsg);
   const openAccessUrl = pmcid
     ? `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`
-    : ((oa?.open_access as { oa_url?: string } | undefined)?.oa_url ?? undefined);
+    : ((oa?.open_access as { oa_url?: string } | undefined)?.oa_url ??
+      undefined);
   const isRetracted =
     Boolean(oa?.is_retracted) ||
     updates.some((u) => /retract/i.test(u.type) || /retract/i.test(u.label));
@@ -566,7 +624,8 @@ export async function lookupPaperMetadata(identifier: string) {
   const primaryLoc = oa.primary_location as
     | { source?: { display_name?: string } }
     | undefined;
-  const paperTitle = typeof oa.title === "string" ? oa.title.slice(0, 300) : undefined;
+  const paperTitle =
+    typeof oa.title === "string" ? oa.title.slice(0, 300) : undefined;
   const journal =
     typeof primaryLoc?.source?.display_name === "string"
       ? primaryLoc.source.display_name.slice(0, 140)
@@ -722,8 +781,7 @@ export async function fetchPaperDossier(
   const crTitle = Array.isArray(crMsg?.title)
     ? String(crMsg.title[0] ?? "")
     : "";
-  const title =
-    (typeof oa?.title === "string" && oa.title) || crTitle || doi;
+  const title = (typeof oa?.title === "string" && oa.title) || crTitle || doi;
   const oaAuthors = Array.isArray(oa?.authorships)
     ? (oa.authorships as Array<{ author?: { display_name?: string } }>)
         .map((a) => a.author?.display_name ?? "")
@@ -745,14 +803,13 @@ export async function fetchPaperDossier(
   const year =
     typeof oa?.publication_year === "number"
       ? oa.publication_year
-      : ((
-          crMsg?.issued as { "date-parts"?: number[][] } | undefined
-        )?.["date-parts"]?.[0]?.[0] ?? undefined);
+      : ((crMsg?.issued as { "date-parts"?: number[][] } | undefined)?.[
+          "date-parts"
+        ]?.[0]?.[0] ?? undefined);
   const abstract =
     reconstructAbstract(
       oa?.abstract_inverted_index as Record<string, number[]> | undefined,
-    ) ||
-    (typeof crMsg?.abstract === "string" ? stripTags(crMsg.abstract) : "");
+    ) || (typeof crMsg?.abstract === "string" ? stripTags(crMsg.abstract) : "");
   const ids = oa?.ids as { pmcid?: string; pmid?: string } | undefined;
   const pmid =
     (parsed.source === "pmid" ? parsed.value : undefined) ||

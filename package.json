@@ -11,7 +11,10 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "verify:registry": "node scripts/verify-registry.mjs"
+    "verify:registry": "node scripts/verify-registry.mjs",
+    "lint": "oxlint --deny-warnings src scripts bin store extension next.config.ts",
+    "test": "node --test scripts/*.test.mjs && node scripts/verify-registry.mjs",
+    "validate": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {
     "geist": "1.4.2",
@@ -27,6 +30,7 @@
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "oxlint": "1.98.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.2"
   },

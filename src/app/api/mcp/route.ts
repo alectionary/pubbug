@@ -16,7 +16,6 @@ import { board } from "@/lib/checks";
 import { records } from "@/lib/challenge";
 import { task } from "@/lib/task";
 
-// Paper resolution chains OpenAlex, Crossref, PMC and Europe PMC; give it room to retry.
 export const maxDuration = 60;
 
 export const dynamic = "force-dynamic";
@@ -111,6 +110,9 @@ async function runTool(
         journal: report.paper.journal,
         year: report.paper.publishedYear,
         fullTextSource: report.paper.fullTextSource,
+        fullTextFallbackReason: report.paper.fullTextFallbackReason,
+        fullTextTruncated: report.paper.fullTextTruncated,
+        fullTextOriginalLength: report.paper.fullTextOriginalLength,
         openAccessUrl: report.paper.openAccessUrl,
         isRetracted: report.paper.isRetracted,
         updates: report.paper.updates,

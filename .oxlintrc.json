@@ -1,0 +1,8 @@
+{
+  "categories": { "correctness": "error" },
+  "rules": {
+    "no-unused-vars": ["error", { "ignoreRestSiblings": true }],
+    "no-throw-literal": "error",
+    "no-async-promise-executor": "error"
+  }
+}

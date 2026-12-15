@@ -1,9 +1,10 @@
-name: Replay PubBug proofs
+name: Validate PubBug
 on: [pull_request]
 permissions:
   contents: read
 jobs:
   replay:
+    timeout-minutes: 8
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,4 +12,4 @@ jobs:
         with:
           node-version: "22"
       - run: corepack pnpm install --frozen-lockfile
-      - run: node scripts/verify-registry.mjs
+      - run: corepack pnpm validate

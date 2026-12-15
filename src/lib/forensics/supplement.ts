@@ -189,7 +189,7 @@ export function generatePrngSequence(
   length: number,
 ): number[] {
   const mt = new MT19937(seed, family === "python_random");
-  const out: number[] = new Array(length);
+  const out: number[] = [];
   if (family === "numpy_randn") {
     for (let i = 0; i < length; i++) out[i] = mt.nextGaussNumpy();
   } else {

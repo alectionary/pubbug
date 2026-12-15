@@ -15,7 +15,7 @@ const command = z.union([
   z.object({ op: z.literal("profile"), as: text.max(24), orcid: text.max(19).refine(value => {
     if (!value) return true;
     if (!/^\d{4}-\d{4}-\d{4}-\d{3}[0-9X]$/.test(value)) return false;
-    const total = [...value.replaceAll("-", "").slice(0,15)].reduce((n,d) => (n + Number(d))*2,0);
+    const total = value.replaceAll("-", "").slice(0,15).split("").reduce((n,d) => (n + Number(d))*2,0);
     const check = (12-total%11)%11;
     return value.endsWith(check === 10 ? "X" : String(check));
   }) }),

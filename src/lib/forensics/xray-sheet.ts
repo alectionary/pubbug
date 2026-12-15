@@ -421,7 +421,7 @@ function analyzeSheets(
 
         if (cell.formula) {
           const avgAdd = cell.formula.match(
-            /\b(?:AVERAGE|MEAN|MEDIAN|STDEV(?:\.[SP])?)\s*\([^)]+\)\s*([+\-])\s*(\d+(?:\.\d+)?)/i,
+            /\b(?:AVERAGE|MEAN|MEDIAN|STDEV(?:\.[SP])?)\s*\([^)]+\)\s*([+-])\s*(\d+(?:\.\d+)?)/i,
           );
           const avgMul = cell.formula.match(
             /\b(?:AVERAGE|MEAN|MEDIAN)\s*\([^)]+\)\s*([*/])\s*(\d+(?:\.\d+)?)/i,
