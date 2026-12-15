@@ -1021,5 +1021,27 @@
     "title": "Silencing of Long Non-Coding RNA LINC01106 Suppresses the Proliferation, Migration and Invasion of Endometrial Cancer Cells Through Regulating the miR-449a/MET Axis",
     "journal": "OncoTargets and Therapy",
     "year": 2020
+  },
+  {
+    "slug": "shu-2012-insurance-mileage",
+    "question": "Were the two insurance groups already different before drivers signed the form?",
+    "steps": "Download DrivingdataAll (1).xls from https://osf.io/wph5v/. On Data, group by column A. Compare the averages of K (previous mileage) and M (change) separately. Repeat with R equal to 1. Check that L minus K equals M. The paper was retracted in 2021. See the 2020 follow-up and Data Colada 98 for the earlier checks.",
+    "location": "Study 3, Data rows 2 to 13489",
+    "doi": "10.1073/pnas.1209746109",
+    "group": "Data",
+    "title": "Signing at the beginning makes ethics salient and decreases dishonest self-reports in comparison to signing at the end",
+    "journal": "PNAS",
+    "year": 2012
+  },
+  {
+    "slug": "reinhart-rogoff-2010-debt-growth",
+    "question": "How much does fixing the spreadsheet range alone change the high-debt growth estimate?",
+    "steps": "Use RR.csv and RR.R from https://github.com/michaelaoash/HAP-RR-git. Follow the early-year exclusions and New Zealand value in the Herndon, Ash and Pollin reconstruction. For Above 90%, average growth within countries and then across countries. Restore the five omitted rows while holding the other choices fixed. Next use all available country-years with equal weight. Skip missing growth.",
+    "location": "Figure 2, advanced economies, 1946 to 2009, highest debt group",
+    "doi": "10.1257/aer.100.2.573",
+    "group": "Data",
+    "title": "Growth in a Time of Debt",
+    "journal": "American Economic Review",
+    "year": 2010
   }
 ]
