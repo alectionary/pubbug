@@ -1054,5 +1054,16 @@
     "title": "Heart Disease and Stroke Statistics—2021 Update: A Report From the American Heart Association",
     "journal": "Circulation",
     "year": 2021
+  },
+  {
+    "slug": "imai-2008-lung-image-overlap",
+    "question": "Do the two control photographs in Figures 1F and 2E show separate areas of lung tissue?",
+    "steps": "On PDF pages 4 and 5, find the upper left image in 1F and the upper image in 2E. Compare the air spaces at the top of the first image with those at the bottom of the second. Resize one crop to align the boundaries. Shift it down ten pixels and repeat with the lower image in 2E. Check what each control label means before interpreting the overlap.",
+    "location": "Figure 1F, WT BM → WT, and Figure 2E, TRAF6 MC-WT",
+    "doi": "10.1016/j.cell.2008.02.043",
+    "group": "Figures",
+    "title": "Identification of Oxidative Stress and Toll-like Receptor 4 Signaling as a Key Pathway of Acute Lung Injury",
+    "journal": "Cell",
+    "year": 2008
   }
 ]
