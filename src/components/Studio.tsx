@@ -234,8 +234,8 @@ export function Studio() {
       </div>
       {!connected && (
         <div className="studio-connect">
-          <strong>{pending ? "Choose Connect this tab in the local window." : "Use your own Codex or Claude Code account."}</strong>
-          <p>On a Mac, open the disk image, drag PubBug Companion to Applications and open it. Sign in with ChatGPT if prompted. When Studio opens, choose <b>Connect agents</b> and keep the connection window open.</p>
+          <strong>{pending ? "Choose “Connect this tab” and leave the window open." : "Connect Codex or Claude Code"}</strong>
+          <p>Drag PubBug Companion to Applications and open it. Sign in with ChatGPT if prompted, then choose <b>Connect agents</b>.</p>
           <div className="actions">
             <a className="cta" href={repo+"/releases/download/companion-v1.0.0/PubBug-Companion.dmg"}>Download for Mac ↓</a>
             <small>macOS 14+ · Apple silicon and Intel · Includes Codex</small>

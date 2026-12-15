@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
+import questions from "../../data/checks.json";
 import { Example } from "./Example";
 import { calculators } from "@/lib/tools";
 import { items } from "@/lib/registry";
@@ -356,15 +357,15 @@ export function Explorer() {
           </div>
           <div className="stat-box">
             <strong>{uniquePaperCount}</strong>
-            <span>Papers discussed</span>
+            <span>Papers in the index</span>
           </div>
           <div className="stat-box">
             <strong>{journals.length}</strong>
             <span>Journals</span>
           </div>
           <div className="stat-box">
-            <strong>{reviews.length + comments.length}</strong>
-            <span>Reviews &amp; comments</span>
+            <strong>{questions.length}</strong>
+            <span><a href="/checks">Research questions</a></span>
           </div>
         </div>
       </section>
