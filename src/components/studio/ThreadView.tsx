@@ -272,25 +272,6 @@ export function ThreadView({
         )}
       </div>
 
-      <div className="studio-paper-banner">
-        <div className="studio-paper-banner-main">
-          <h2>{session.title}</h2>
-          <div className="studio-paper-meta-row">
-            {session.doi && <code>{session.doi}</code>}
-            {session.isRetracted && (
-              <span className="pill pill-retracted">Retracted</span>
-            )}
-            {session.existing.length > 0 && (
-              <span className="pill pill-challenge">
-                {session.existing.length} existing PCVE
-                {session.existing.length > 1 ? "s" : ""}
-              </span>
-            )}
-            <span>{session.text.length.toLocaleString()} chars</span>
-          </div>
-        </div>
-      </div>
-
       <div className="studio-timeline">
         {threadReviews.length === 0 && threadRuns.length === 0 && (
           <div className="thread-empty-state">
@@ -299,12 +280,9 @@ export function ThreadView({
               <strong>Ready to audit this paper</strong>
             </div>
             <p>
-              Pick an audit playbook below, select any passage in the Paper
-              reader, or launch a{" "}
-              {bothConnected
-                ? "parallel Codex + Claude dual-blind audit"
-                : "full forensic audit"}
-              . PubBug recalculates proposed findings. Check the quote and assumptions in Findings before submitting.
+              {connected
+                ? "Choose a check to run it with your connected agent, or select a passage in the paper to focus the review."
+                : "Start with the local checks in Forensics. To use an agent, connect Codex or Claude, or copy a prompt below."}
             </p>
             <div className="starter-grid">
               {PLAYBOOKS.slice(0, 4).map((pb) => (

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ClipboardPaste,
   Download,
@@ -57,6 +57,7 @@ const PROVIDER_NAMES: Record<Provider, string> = {
 const offline: Record<Provider, boolean> = { codex: false, claude: false };
 
 export function Studio({ assignment }: { assignment?: Assignment }) {
+  const heading = useRef<HTMLDivElement>(null);
   const companion = useRef<Window | null>(null);
   const runsRef = useRef<Map<string, ActiveRun>>(new Map());
   const sessionsRef = useRef<Session[]>([]);
@@ -108,6 +109,12 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
     () => sessions.find((s) => s.id === activeSessionId),
     [sessions, activeSessionId],
   );
+
+  useLayoutEffect(() => {
+    if (activeSessionId && window.matchMedia("(max-width: 1120px)").matches) {
+      heading.current?.scrollIntoView({block: "start", behavior: "instant"});
+    }
+  }, [activeSessionId]);
 
   const threads = useMemo(
     () => (session ? ensureThreads(session) : []),
@@ -947,7 +954,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
             : "studio-layout"
         }
       >
-        <div className="studio-sessions">
+        <div className={sessions.length ? "studio-sessions" : "studio-sessions empty-library"}>
           <div className="studio-sessions-top">
             <button
               type="button"
@@ -974,7 +981,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                 picker.click();
               }}
             >
-              <Upload size={13} />
+              <Upload size={13} />{!sessions.length && "Import session JSON"}
             </button>
           </div>
 
@@ -993,7 +1000,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
           <h2>Papers ({sessions.length})</h2>
           {sessions.length === 0 && (
             <small>
-              Imports open as separate copies. Review decisions start fresh.
+              Your papers stay in this browser. Import a saved session to review a separate copy.
             </small>
           )}
           <div className="session-list">
@@ -1074,10 +1081,14 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
 
         <div className="studio-main">
           {session && (
-            <div className="paper-heading">
+            <div ref={heading} className="paper-heading">
               <div>
                 <h2>{session.title}</h2>
                 <small>{session.doi && session.doi + " · "}{session.coverage}</small>
+                <div className="studio-paper-meta-row">
+                  {session.isRetracted && <span className="pill pill-retracted">Retracted</span>}
+                  {session.existing.length > 0 && <span className="pill pill-challenge">{session.existing.length} existing reports</span>}
+                </div>
               </div>
               <span role="status" className="paper-save">
                 {saves[session.id] === "saving" ? "Saving…" : saves[session.id] === "failed" ? "Unsaved" : "Saved locally"}
@@ -1095,8 +1106,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
             <CommunityCheck task={assignment} resume={previousCheck ? () => show(previousCheck) : undefined} />
           ) : !session ? (
             <div className="check-call">
-              <strong>Join a review</strong>{" "}
-              <a href="/api/next?studio=1">Take an unanswered check →</a>{" · "}
+              <a href="/api/next?studio=1">Take an unanswered check →</a>
               <a href="/checks">Browse by topic</a>
             </div>
           ) : null}
@@ -1124,7 +1134,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                   <input
                     value={input}
                     onChange={(e) => edit(e.target.value)}
-                    placeholder="10.1055/a-2870-7457, PMID:38291042, or 2401.12345"
+                    placeholder="e.g. 10.1055/a-2870-7457"
                   />
                 </label>
                 <div className="actions">

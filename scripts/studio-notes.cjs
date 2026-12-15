@@ -20,6 +20,11 @@ const { chromium } = require("playwright");
     await click("Paste text / table");
     await page.getByLabel("Paper or table text").fill("Table 1\n3 of 8 (75.0%)\nResults\nGroup A. Group B.");
     await click("Open in Studio");
+    await page.locator(".paper-heading").waitFor();
+    assert.ok(await page.evaluate(() => {
+      const title = document.querySelector(".paper-heading").getBoundingClientRect();
+      return title.top >= document.querySelector("header").getBoundingClientRect().bottom && title.bottom < innerHeight;
+    }), "New audit must open with the paper title in view");
     await tab(/Paper & Forensics/);
     await click("Pin to Findings");
     const notes = page.getByRole("textbox",{name:/scratchpad/i});
