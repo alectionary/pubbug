@@ -1,0 +1,74 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
+
+(async () => {
+  const browser = await chromium.launch({ args: ["--no-sandbox"] });
+  try {
+    for (const width of [390, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 } });
+      page.setDefaultTimeout(10000);
+      const visit = async path => {
+        const res = await page.goto(base + path, { waitUntil: "networkidle" });
+        assert.equal(res.status(), 200, path);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
+      };
+      await visit("/");
+      const nav = page.locator("nav[aria-label=Primary]");
+      if (width === 390) await nav.locator("summary").click();
+      await nav.getByRole("link", { name: width === 390 ? "All tools" : "Tools", exact: true }).click();
+      await page.locator(".tool-grid").waitFor();
+      assert.equal(await page.locator(".tool-grid a").count(), 6);
+      assert.equal(await page.locator(".calc-directory a").count(), 8);
+      await page.locator('.calc-directory a[href="/tools/percentage-checker"]').click();
+      await page.getByLabel("Group size").waitFor();
+
+      await visit("/checks");
+      await page.getByRole("button", { name: "Data", exact: true }).click();
+      await page.getByLabel("Search checks").fill("52161-4");
+      await page.waitForURL(/q=52161-4.*group=Data/);
+      await page.reload({ waitUntil: "networkidle" });
+      assert.equal(await page.locator(".check-row").count(), 1);
+      await page.getByText("Clear filters", { exact: true }).click();
+      await page.waitForURL(base + "/checks");
+      assert.ok(await page.locator(".check-row").count() > 1);
+
+      await visit("/audit");
+      await page.getByText("Try example text").click();
+      const leads = page.getByText("2 leads to review");
+      await leads.waitFor();
+      await page.getByLabel("Paper identifier or text").fill("A different paper");
+      await leads.waitFor({ state: "detached" });
+
+      await visit("/screen");
+      let requests = 0;
+      const doi = "10.1038/s41467-024-52161-4";
+      const link = "/checks/liu-2024-bivo4-esr-lsv-scaling";
+      await page.route("**/api/lookup", route => {
+        requests++;
+        return route.fulfill({ json: {
+          count: 1, flaggedCount: 1, retractedCount: 0,
+          results: [{ doi, query: doi, title: "Test", findingsCount: 1, commentsCount: 0,
+            retractionChecked: false, communityChecked: true, openCheckCount: 1,
+            findings: [{ id: "CHK-001", title: "Question", url: "https://pubbug.org" + link }] }],
+        } });
+      });
+      const list = page.locator("main textarea");
+      const screen = page.getByRole("button", { name: "Screen papers" });
+      await list.fill(Array.from({ length: 101 }, (_, i) => String(12345000 + i)).join("\n"));
+      await screen.click();
+      await page.getByText(/Nothing was sent/).waitFor();
+      assert.equal(requests, 0);
+      await list.fill(doi);
+      await screen.click();
+      await page.locator('.screen-row a[href="' + link + '"]').waitFor();
+      await page.getByText("Retraction status unknown", { exact: true }).waitFor();
+      await list.fill("");
+      assert.equal(await page.locator(".screen-row").count(), 0);
+      await page.close();
+      console.log("Navigation, filters, audit and screening passed", width);
+    }
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
