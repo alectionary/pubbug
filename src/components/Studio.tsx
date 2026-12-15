@@ -163,6 +163,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
     setShowPaste(false);
     setShowInspector(true);
     if (next) {
+      setInspectorTab(next.reviews.length || next.pinnedDrafts?.length ? "findings" : "forensics");
       const list = ensureThreads(next);
       setActiveThreadId(list[0].id);
     } else {
@@ -333,7 +334,6 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
     if (assignment && !next.assignment) {
       warn("Opened as a separate audit. The source DOI is missing or does not match the community check. To return, choose New audit and load the matching DOI.");
     }
-    setInspectorTab("forensics");
   }
 
   async function load(file?: File, overrideIdentifier?: string) {
@@ -465,6 +465,8 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
     const remainingReviews = session.reviews.filter(
       (r) => (r.threadId || firstId) !== threadId,
     );
+    if (remainingReviews.length !== session.reviews.length &&
+      !confirm("Delete this thread and its reports from this browser?")) return;
     const nextSession: Session = {
       ...session,
       threads: remaining,

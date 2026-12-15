@@ -67,6 +67,7 @@ export function PaperInspector({
   const [forensicFilter, setForensicFilter] = useState<string>("all");
   const [paperSearch, setPaperSearch] = useState("");
   const [activeMatch, setActiveMatch] = useState(0);
+  const [section, setSection] = useState<{start: number; end: number} | null>(null);
   const [selectedExcerpt, setSelectedExcerpt] = useState("");
   const [submitDraftKey, setSubmitDraftKey] = useState<string | null>(null);
   const [forensicSubmitId, setForensicSubmitId] = useState<string | null>(null);
@@ -102,19 +103,23 @@ export function PaperInspector({
   }, [session.text, highlightQuote]);
 
   const searchMatches = useMemo(() => {
-    const q = paperSearch.trim().toLowerCase();
+    const q = paperSearch.trim();
     if (q.length < 2) return [];
-    const text = session.text.toLowerCase();
+    const pattern = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
     const hits: { start: number; end: number }[] = [];
-    let pos = 0;
-    while (pos < text.length && hits.length < 120) {
-      const idx = text.indexOf(q, pos);
-      if (idx === -1) break;
-      hits.push({ start: idx, end: idx + q.length });
-      pos = idx + q.length;
+    for (const match of session.text.matchAll(pattern)) {
+      hits.push({start: match.index, end: match.index + match[0].length});
+      if (hits.length === 120) break;
     }
     return hits;
   }, [session.text, paperSearch]);
+
+  useEffect(() => {
+    if (highlightQuote) {
+      setSection(null);
+      setPaperSearch("");
+    }
+  }, [highlightQuote]);
 
   useEffect(() => {
     setActiveMatch(0);
@@ -131,12 +136,12 @@ export function PaperInspector({
       }
     }, 40);
     return () => clearTimeout(id);
-  }, [tab, highlightQuote, activeMatch, paperSearch]);
+  }, [tab, highlightQuote, activeMatch, paperSearch, section]);
 
   const renderedPaper = useMemo(() => {
     const text = session.text;
     const activeSearch = searchMatches[activeMatch] || null;
-    const focus = highlightSpan || activeSearch;
+    const focus = highlightSpan || section || activeSearch;
     if (!focus) return text;
     return (
       <>
@@ -147,26 +152,28 @@ export function PaperInspector({
         {text.slice(focus.end)}
       </>
     );
-  }, [session.text, highlightSpan, searchMatches, activeMatch]);
+  }, [session.text, highlightSpan, searchMatches, activeMatch, section]);
 
-  function scrollToOffset(offset: number) {
-    const el = paperBoxRef.current;
-    if (!el || !session.text.length) return;
-    const ratio = offset / session.text.length;
-    el.scrollTo({
-      top: Math.max(0, ratio * el.scrollHeight - 40),
-      behavior: "smooth",
-    });
+  function openSection(offset: number) {
+    onClearHighlight();
+    setPaperSearch("");
+    const start = offset + (session.text.slice(offset).match(/^\s*/)?.[0].length || 0);
+    const lineEnd = session.text.indexOf("\n", start);
+    setSection({ start, end: Math.min(start + 60, lineEnd < 0 ? session.text.length : lineEnd) });
   }
 
-  function handlePaperSelection() {
-    const sel = window.getSelection()?.toString().trim() || "";
-    if (sel.length >= 6 && sel.length <= 1500) {
-      setSelectedExcerpt(sel);
-    } else if (!sel) {
-      setSelectedExcerpt("");
+  useEffect(() => {
+    if (tab !== "paper") return;
+    function handleSelection() {
+      const selection = window.getSelection();
+      const reader = paperBoxRef.current;
+      if (!selection || !reader?.contains(selection.anchorNode) || !reader.contains(selection.focusNode)) return;
+      const text = selection.toString().trim();
+      setSelectedExcerpt(text.length >= 6 && text.length <= 1500 ? text : "");
     }
-  }
+    document.addEventListener("selectionchange", handleSelection);
+    return () => document.removeEventListener("selectionchange", handleSelection);
+  }, [tab]);
 
   function loadIntoCalculator(draft: Draft) {
     const m = draft.proof.method as keyof typeof methods;
@@ -315,12 +322,11 @@ export function PaperInspector({
             {filteredForensics.length === 0 ? (
               <div className="inspector-empty">
                 <CheckCircle2 size={20} />
-                <strong>No pattern-matched discrepancies flagged</strong>
+                <strong>No leads in the loaded text</strong>
                 <p>
-                  Regex screens catch obvious inline counts, p-values, GRIM, and
-                  tortured phrases, but often miss multi-column tables. Run an
-                  agent pass for full table &amp; methods verification.
+                  These checks can miss tables, images and missing sections. Compare the source with the numbers in the paper.
                 </p>
+                <button className="run" onClick={() => onTabChange("paper")}>Read the paper</button>
               </div>
             ) : (
               <div className="forensic-list">
@@ -481,11 +487,13 @@ export function PaperInspector({
                   value={paperSearch}
                   onChange={(e) => {
                     onClearHighlight();
+                    setSection(null);
                     setPaperSearch(e.target.value);
                   }}
                   onKeyDown={e => {
                     if (e.key === "Escape") {
                       onClearHighlight();
+                      setSection(null);
                       setPaperSearch("");
                     } else if (e.key === "Enter" && searchMatches.length) {
                       onClearHighlight();
@@ -556,7 +564,7 @@ export function PaperInspector({
                     key={sec.label + sec.offset}
                     type="button"
                     className="chip-btn"
-                    onClick={() => scrollToOffset(sec.offset)}
+                    onClick={() => openSection(sec.offset)}
                   >
                     {sec.label}
                   </button>
@@ -613,7 +621,8 @@ export function PaperInspector({
             <div
               ref={paperBoxRef}
               className="studio-source studio-paper-reader"
-              onMouseUp={handlePaperSelection}
+              tabIndex={0}
+              aria-label="Paper text"
             >
               {renderedPaper}
             </div>
