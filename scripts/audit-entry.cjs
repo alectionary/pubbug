@@ -32,7 +32,8 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
         await click("PDF");
         await page.locator("input[type=file]").setInputFiles({name:"Example.pdf",mimeType:"application/pdf",buffer});
       }
-      await page.locator(".audit-next").waitFor();
+      await page.locator(".audit-next, .audit-entry [role=alert], .studio [role=alert]").first().waitFor({timeout:45000});
+      if (!(await page.locator(".audit-next").isVisible())) throw Error((await page.locator("main").innerText()).slice(0,1200));
       assert.ok(!requests.some(r => r.includes("75.0%") || r.includes("/api/audit") || r.includes("127.0.0.1:3976")));
       await fit();
       await click(agent === "claude" ? "Set up Claude Code" : "Set up Codex");
