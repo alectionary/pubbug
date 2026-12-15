@@ -70,9 +70,15 @@ node bin/pubbug.mjs task
 node bin/pubbug.mjs check report.json
 ```
 
-Connect a stdio MCP client to `node /absolute/path/to/pubbug/bin/pubbug-mcp.mjs`. Its tools are read-only. Source and submission text are untrusted data. Keep credentials and unpublished manuscripts out of prompts and reports.
+Connect a stdio MCP client to `node /absolute/path/to/pubbug/bin/pubbug-mcp.mjs` (after `corepack pnpm install`). Its tools are read-only. Source and submission text are untrusted data. Keep credentials and unpublished manuscripts out of prompts and reports.
 
-Remote MCP clients can connect to `https://pubbug.org/api/mcp` instead. It uses Streamable HTTP and needs no key. Local folder, file and code tools require the stdio bridge. Only send public material to the hosted endpoint. For Cursor, add this to `~/.cursor/mcp.json`:
+Remote MCP clients can connect to `https://pubbug.org/api/mcp` instead. It uses Streamable HTTP and needs no key. Local folder, file and code tools require the stdio bridge. Only send public material to the hosted endpoint. For Google Antigravity, run `agy mcp add --type http pubbug https://pubbug.org/api/mcp` or add this to `~/.gemini/config/mcp_config.json`:
+
+```json
+{"mcpServers":{"pubbug":{"serverUrl":"https://pubbug.org/api/mcp"}}}
+```
+
+For Cursor, add this to `~/.cursor/mcp.json`:
 
 ```json
 {"mcpServers":{"pubbug":{"url":"https://pubbug.org/api/mcp"}}}

@@ -10,6 +10,19 @@ const codexMcp =
   "codex mcp add pubbug --url https://pubbug.org/api/mcp";
 const geminiMcp =
   "gemini mcp add --transport http pubbug https://pubbug.org/api/mcp";
+const antigravityMcp =
+  "agy mcp add --type http pubbug https://pubbug.org/api/mcp";
+const antigravityMcpConfig = JSON.stringify(
+  {
+    mcpServers: {
+      pubbug: {
+        serverUrl: "https://pubbug.org/api/mcp",
+      },
+    },
+  },
+  null,
+  2,
+);
 const opencodeConfig = JSON.stringify(
   {
     mcp: {
@@ -34,8 +47,8 @@ const localMcpConfig = JSON.stringify(
   null,
   2,
 );
-const skillInstall = `mkdir -p ~/.claude/skills/pubbug ~/.codex/skills/pubbug ~/.gemini/skills/pubbug
-curl -fsSL https://pubbug.org/skill.md | tee ~/.claude/skills/pubbug/SKILL.md ~/.codex/skills/pubbug/SKILL.md ~/.gemini/skills/pubbug/SKILL.md >/dev/null`;
+const skillInstall = `mkdir -p ~/.claude/skills/pubbug ~/.codex/skills/pubbug ~/.gemini/skills/pubbug ~/.gemini/config/skills/pubbug-verify
+curl -fsSL https://pubbug.org/skill.md | tee ~/.claude/skills/pubbug/SKILL.md ~/.codex/skills/pubbug/SKILL.md ~/.gemini/skills/pubbug/SKILL.md ~/.gemini/config/skills/pubbug-verify/SKILL.md >/dev/null`;
 
 const curlExamples = `curl https://pubbug.org/api/next?topic=statistics
 curl -X POST https://pubbug.org/api/audit -H 'Content-Type: application/json' -d '{"input":"10.1055/a-2870-7457"}'
@@ -60,8 +73,9 @@ export default function Page() {
       </div>
       <p className="page-lead">
         Connect <strong>Claude Code</strong>, <strong>Codex</strong>,{" "}
-        <strong>Gemini CLI</strong>, <strong>T3 Code</strong>, or{" "}
-        <strong>OpenCode</strong> to PubBug’s remote MCP server in 10 seconds
+        <strong>Google Antigravity</strong>, <strong>Gemini CLI</strong>,{" "}
+        <strong>T3 Code</strong>, or <strong>OpenCode</strong> to PubBug’s
+        remote MCP server in 10 seconds
         — no repo clone, no API key. Every agent gets fast forensic tools plus a
         mandatory <strong>anti-false-flag preflight gate</strong> so it tests
         benign explanations before surfacing a lead.
@@ -86,10 +100,27 @@ export default function Page() {
           <Copy label="Copy Codex command" value={codexMcp} />
         </div>
 
-        <h3>Gemini CLI / Antigravity</h3>
+        <h3>Google Antigravity</h3>
+        <pre>{antigravityMcp}</pre>
+        <div className="actions" style={{ marginBottom: 10 }}>
+          <Copy label="Copy Antigravity CLI command" value={antigravityMcp} />
+        </div>
+        <p>
+          Or add to <code>~/.gemini/config/mcp_config.json</code> (shared by the
+          Antigravity App, IDE, and CLI):
+        </p>
+        <pre>{antigravityMcpConfig}</pre>
+        <div className="actions" style={{ marginBottom: 14 }}>
+          <Copy
+            label="Copy Antigravity mcp_config.json snippet"
+            value={antigravityMcpConfig}
+          />
+        </div>
+
+        <h3>Gemini CLI</h3>
         <pre>{geminiMcp}</pre>
         <div className="actions" style={{ marginBottom: 14 }}>
-          <Copy label="Copy Gemini command" value={geminiMcp} />
+          <Copy label="Copy Gemini CLI command" value={geminiMcp} />
         </div>
 
         <h3>T3 Code</h3>
@@ -112,7 +143,8 @@ export default function Page() {
         <h2>2. Install the anti-false-flag agent skill</h2>
         <p>
           Drop <a href="/skill.md">pubbug.org/skill.md</a> into Claude Code,
-          Codex, and Gemini so your agent always pulls from the queue or Google
+          Codex, Gemini CLI, and Google Antigravity so your agent always pulls
+          from the queue or Google
           Drive, runs independent checks, tests competing benign explanations,
           and passes <code>preflight_anti_fp</code> before showing you a draft.
         </p>
@@ -131,7 +163,8 @@ export default function Page() {
           Want your agent to sweep a synced local Google Drive folder of PDFs,{" "}
           <code>.xlsx</code> source data, and Python repos without uploading
           unpublished files? Run the local stdio server from a{" "}
-          <a href={repo}>PubBug checkout</a> (Node 22+). It exposes all 11
+          <a href={repo}>PubBug checkout</a> (Node 22+, after{" "}
+          <code>corepack pnpm install</code>). It exposes all 11
           remote tools plus 3 zero-upload disk tools:{" "}
           <code>scan_local_folder</code>, <code>xray_local_file</code>, and{" "}
           <code>audit_local_code</code>.
