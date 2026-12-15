@@ -59,7 +59,7 @@ const assert = require("node:assert/strict");
     await page.getByRole("tab", { name: /Forensics/ }).click();
     await page.getByRole("button", { name: "Locate", exact: true }).first().click();
     await page.locator("mark.studio-mark-active").waitFor();
-    await page.getByRole("button", { name: "Dual-blind race" }).click();
+    await page.getByRole("button", { name: "Run both agents independently" }).click();
     await page.getByRole("tab", { name: /Codex blind/ }).waitFor();
     await page.getByRole("tab", { name: /Claude blind/ }).waitFor();
     await page.getByText("Arithmetic reproduced").first().waitFor();

@@ -56,7 +56,7 @@ const PROVIDER_NAMES: Record<Provider, string> = {
 };
 const offline: Record<Provider, boolean> = { codex: false, claude: false };
 
-export function Studio({ assignment }: { assignment?: Assignment }) {
+export function Studio({ assignment, initialAgent }: { assignment?: Assignment; initialAgent?: Provider }) {
   const heading = useRef<HTMLDivElement>(null);
   const companion = useRef<Window | null>(null);
   const runsRef = useRef<Map<string, ActiveRun>>(new Map());
@@ -67,7 +67,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
   const [windows, setWindows] = useState(false);
   const [agents, connect] = useState<Record<Provider, boolean>>(offline);
   const [canParallel, setCanParallel] = useState(false);
-  const [provider, pick] = useState<Provider>("codex");
+  const [provider, pick] = useState<Provider>(initialAgent || "codex");
   const [modelByProvider, setModelByProvider] = useState<
     Record<Provider, string>
   >({ codex: "", claude: "" });
@@ -188,6 +188,39 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
     setWindows(/Windows/i.test(navigator.userAgent));
     const q = new URLSearchParams(location.search).get("q") || "";
     if (q && !assignment) edit(q);
+    const action = location.hash;
+    if (action === "#setup") setShowSetup(true);
+    if (!assignment && ["#demo", "#pdf", "#passage", "#load"].includes(action)) {
+      history.replaceState(history.state, "", location.pathname);
+      if (action === "#load" && q) void load(undefined, q);
+      if (action === "#demo") {
+        const sample = SAMPLE_PAPERS.find(s => s.id === "demo-local")?.paper;
+        if (sample) createSessionFromPaper(sample);
+      }
+      if (action === "#passage") {
+        try {
+          const passage = sessionStorage.getItem("pubbug-passage");
+          sessionStorage.removeItem("pubbug-passage");
+          if (!passage) throw Error();
+          loadPasted(passage);
+        } catch {
+          setShowPaste(true);
+          warn("Paste the text again below. This tab could not retrieve it.");
+        }
+      }
+      if (action === "#pdf") {
+        try {
+          const raw = sessionStorage.getItem("pubbug-pdf");
+          sessionStorage.removeItem("pubbug-pdf");
+          if (!raw) throw Error();
+          const paper = JSON.parse(raw);
+          if (!paper.text || typeof paper.text !== "string" || typeof paper.title !== "string" || typeof paper.doi !== "string" || typeof paper.coverage !== "string") throw Error();
+          createSessionFromPaper({ text: paper.text, title: paper.title, doi: paper.doi, coverage: paper.coverage, existing: [] });
+        } catch {
+          warn("Choose the PDF again below. This tab could not retrieve the extracted text.");
+        }
+      }
+    }
     if (!assignment && location.hash === "#excerpt") {
       try {
         const excerpt = sessionStorage.getItem("pubbug-excerpt");
@@ -220,10 +253,14 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
         setCanParallel(Boolean(data.capabilities?.parallel));
         pair(false);
         setShowSetup(false);
-        pick(data.providers.codex ? "codex" : "claude");
+        const available = data.providers.codex || data.providers.claude;
+        if (available) setMobilePane("thread");
+        pick(previous => data.providers[previous] ? previous : data.providers.codex ? "codex" : "claude");
         warn(
-          data.providers.codex || data.providers.claude
-            ? ""
+          available
+            ? initialAgent && !data.providers[initialAgent]
+              ? PROVIDER_NAMES[initialAgent] + " is unavailable. Check the selected agent before running."
+              : ""
             : "Sign in to Codex from PubBug Companion or sign in to Claude Code, then reconnect.",
         );
         return;
@@ -405,8 +442,8 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
     }
   }
 
-  function loadPasted() {
-    const clean = pasteText.trim().slice(0, 150000);
+  function loadPasted(source = pasteText) {
+    const clean = source.trim().slice(0, 150000);
     if (!clean) {
       warn("Paste a result or table first.");
       return;
@@ -416,7 +453,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
       title: pasteTitle.trim() || "Pasted Manuscript Excerpt",
       doi: doiMatch ? doiMatch[1].replace(/[.,;)]+$/, "") : "",
       text: clean.slice(0, 150000),
-      coverage: `Pasted text (${clean.length.toLocaleString()} characters).${pasteText.trim().length > clean.length ? " Partial text." : ""}`,
+      coverage: `Pasted text (${clean.length.toLocaleString()} characters).${source.trim().length > clean.length ? " Partial text." : ""}`,
       existing: [],
     });
     if (!connected) {
@@ -806,11 +843,11 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
       <strong>
         {pending
           ? "Choose “Connect this tab” and leave the window open."
-          : "Connect Codex or Claude Code"}
+          : initialAgent ? "Connect " + PROVIDER_NAMES[initialAgent] : "Connect Codex or Claude Code"}
       </strong>
       <p>
-        Open PubBug Companion, sign in with ChatGPT if prompted, then choose{" "}
-        <b>Connect agents</b>. Both downloads include Codex and Node.
+        Install and open PubBug Companion on this computer. For Codex, sign in with ChatGPT. For Claude, install and sign in to Claude Code separately. Then choose{" "}
+        <b>Connect agents</b>. Running an audit sends text to your provider and uses your account allowance.
       </p>
       <div className="companion-downloads">
         {(windows ? ["Windows", "Mac"] : ["Mac", "Windows"]).map(
@@ -845,7 +882,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
         .
       </small>
       <details open={pending}>
-        <summary>CLI bridge &amp; connection help (parallel + streaming)</summary>
+        <summary>Terminal setup and connection help</summary>
         <p>
           With Node 22.13+ and a signed-in Codex CLI or Claude Code on your
           PATH, run this command and leave Terminal open for live streaming &amp;
@@ -872,11 +909,11 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
 
   return (
     <div className="studio">
-      <div className="studio-head">
+      <div className="studio-head" id="agent-setup">
         <div className="studio-head-title">
-          <h1>Agent Studio</h1>
+          <h1>Audit studio</h1>
           <span className="studio-tagline">
-            Read the paper, check the numbers and compare reviews
+            {connected ? "Choose an agent and review its evidence before sharing." : "Use browser checks on their own or connect Codex or Claude Code."}
           </span>
         </div>
         <div className="studio-head-actions">
@@ -1095,6 +1132,17 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
               </span>
             </div>
           )}
+          {session && initialAgent && !connected && !showSetup && !pending && (
+            <div className="audit-next">
+              <strong>Review with {PROVIDER_NAMES[provider]}</strong>
+              <p>Browser checks are ready. Connect your account, then select Run audit to send the extracted text. The agent will use your provider allowance.</p>
+              <button onClick={() => {
+                setShowSetup(true);
+                document.getElementById("agent-setup")?.scrollIntoView({block: "start"});
+              }}>Set up {PROVIDER_NAMES[provider]}</button>
+              <button className="run" onClick={link}>Companion is running · Connect</button>
+            </div>
+          )}
           {session?.assignment ? (
             <CommunityCheck task={session.assignment} reviews={session.reviews}
               pair={agents.codex && agents.claude && canParallel ? () => runPair(session.assignment) : undefined}
@@ -1104,16 +1152,12 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
               }} />
           ) : !session && assignment ? (
             <CommunityCheck task={assignment} resume={previousCheck ? () => show(previousCheck) : undefined} />
-          ) : !session ? (
-            <div className="check-call">
-              <a href="/api/next?studio=1">Take an unanswered check →</a>
-              <a href="/checks">Browse by topic</a>
-            </div>
+
           ) : null}
           {!session ? (
             <section className="studio-launchpad">
               <h2>Start a paper audit</h2>
-              <p>Check the numbers in your browser. Connect an agent when you want a second review.</p>
+              <p>Add a paper to see which numbers need checking. You can compare the source with each finding before you decide what to keep.</p>
               <div className="source-switch" role="group" aria-label="Paper source">
                 <button type="button" aria-pressed={!showPaste} onClick={() => setShowPaste(false)}>
                   <Search size={15} /> Find a paper
@@ -1176,7 +1220,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                     <button
                       type="button"
                       disabled={!pasteText.trim() || busy}
-                      onClick={loadPasted}
+                      onClick={() => loadPasted()}
                     >
                       Open in Studio
                     </button>
@@ -1220,7 +1264,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
 
               <small>Paper lookups send the identifier to PubBug. PDF and text checks run locally.</small>
               <div className="studio-samples">
-                <small className="samples-heading">Quick-start papers</small>
+                <small className="samples-heading">Try an example or <a href="/checks">choose an open question</a></small>
                 <div className="sample-grid">
                   {SAMPLE_PAPERS.map((sample) => (
                     <button
@@ -1280,6 +1324,16 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
               >
                 <ThreadView
                   key={session.id}
+                  onReview={() => {
+                    setShowInspector(true);
+                    setInspectorTab("findings");
+                    setMobilePane("inspector");
+                    requestAnimationFrame(() => document.querySelector<HTMLElement>(".studio-inspector [role=tab][aria-selected=true]")?.focus());
+                  }}
+                  onSetup={() => {
+                    setShowSetup(true);
+                    document.getElementById("agent-setup")?.scrollIntoView({block: "start"});
+                  }}
                   session={session}
                   threads={threads}
                   activeThreadId={activeThreadId}

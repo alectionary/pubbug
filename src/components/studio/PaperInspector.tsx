@@ -278,9 +278,7 @@ export function PaperInspector({
           <div className="inspector-pane">
             <div className="inspector-lead-bar">
               <small>
-                Deterministic in-browser screen · {forensics.length} lead
-                {forensics.length === 1 ? "" : "s"} · runs offline before any
-                agent call
+                {forensics.length ? "Browser checks flagged these passages. Use Locate to read the context. Pin a calculation to Findings to keep or explain it." : "Browser checks cover the text shown in Paper."}
               </small>
               {forensics.length > 0 && (
                 <div className="inspector-filter-row">
@@ -388,7 +386,7 @@ export function PaperInspector({
                         }
                       >
                         <Sparkles size={12} />
-                        Verify with agent
+                        Ask about this passage
                       </button>
                       {hit.draft && (
                         <>
@@ -635,7 +633,7 @@ export function PaperInspector({
               <small>
                 {pending} to review · {retained} retained · {ledger.length - retained - pending} explained
                 <br />
-                Check the quote and assumptions. The full dossier includes notes and agent reports.
+                Check the source and assumptions. Retain keeps a finding for export. Explained sets it aside. The full dossier includes private notes and agent reports.
               </small>
               <div className="forensic-actions">
                 {retained > 0 && <Copy label="Copy retained evidence" value={() => exportDossierMarkdown(session, true)} />}
@@ -683,8 +681,7 @@ export function PaperInspector({
                 <ClipboardCheck size={20} />
                 <strong>No calculations to review yet</strong>
                 <p>
-                  Run an agent audit, verify a deterministic forensic lead, or
-                  pin a proof from the Calculator tab to build your dossier.
+                  Run an audit with Codex or Claude, or pin a calculation from Forensics to review it here.
                 </p>
               </div>
             ) : (
@@ -953,7 +950,7 @@ export function PaperInspector({
                 }
               >
                 <Sparkles size={12} />
-                Verify with agent
+                Ask about this passage
               </button>
             </div>
           </div>

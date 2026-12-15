@@ -71,6 +71,8 @@ function LiveElapsed({ since }: { since: number }) {
 }
 
 export function ThreadView({
+  onSetup,
+  onReview,
   session,
   threads,
   activeThreadId,
@@ -101,6 +103,8 @@ export function ThreadView({
   session: Session;
   threads: AuditThread[];
   activeThreadId: string;
+  onSetup: () => void;
+  onReview: () => void;
   threadReviews: Review[];
   activeRuns: ActiveRun[];
   agents: Record<Provider, boolean>;
@@ -264,10 +268,10 @@ export function ThreadView({
             className="chip-btn active dual-btn"
             disabled={!canRunNew}
             onClick={onDualBlind}
-            title="Spawn parallel blind audits on Codex and Claude Code simultaneously"
+            title="Send the paper to both Codex and Claude Code for separate reviews"
           >
             <Layers size={13} />
-            <span>Dual-blind race</span>
+            <span>Run both agents independently</span>
           </button>
         )}
       </div>
@@ -277,34 +281,12 @@ export function ThreadView({
           <div className="thread-empty-state">
             <div className="thread-empty-head">
               <Sparkles size={18} />
-              <strong>Ready to audit this paper</strong>
+              <strong>{connected ? "What should the agent check?" : "Get a second review"}</strong>
             </div>
-            <p>
-              {connected
-                ? "Choose a check to run it with your connected agent, or select a passage in the paper to focus the review."
-                : "Start with the local checks in Forensics. To use an agent, connect Codex or Claude, or copy a prompt below."}
-            </p>
-            <div className="starter-grid">
-              {PLAYBOOKS.slice(0, 4).map((pb) => (
-                <button
-                  key={pb.id}
-                  type="button"
-                  className="starter-card"
-                  onClick={() => {
-                    onPickPlaybook(pb.id);
-                    if (canRunNew) {
-                      onStartRun(pb.mode, { playbook: pb.id });
-                    }
-                  }}
-                >
-                  <div className="starter-card-top">
-                    <code>{pb.slash}</code>
-                    <span>{pb.shortLabel}</span>
-                  </div>
-                  <small>{pb.description}</small>
-                </button>
-              ))}
-            </div>
+            {connected ? <p>Choose a focus below, then select Run audit. Check each answer against the quoted passage.</p> : <>
+              <p>Open Forensics to inspect the browser checks. To ask Codex or Claude Code to review the paper, connect through PubBug Companion on your computer.</p>
+              <button type="button" onClick={onSetup}>Set up Codex or Claude</button>
+            </>}
           </div>
         )}
 
@@ -395,6 +377,12 @@ export function ThreadView({
                   </div>
                 )}
 
+                {drafts.length > 0 && (
+                  <div className="actions">
+                    <button type="button" onClick={onReview}>Review findings</button>
+                    <small>Keep a finding, mark it explained or leave it undecided. Your decisions stay private.</small>
+                  </div>
+                )}
                 {r.evidence && (
                   <details
                     className="turn-details"
@@ -406,7 +394,7 @@ export function ThreadView({
                 )}
 
                 {r.limitations && (
-                  <p className="turn-limitations">{r.limitations}</p>
+                  <p className="turn-limitations"><strong>Limits of this review</strong> {r.limitations}</p>
                 )}
 
                 {r.rejectedDrafts && r.rejectedDrafts.length > 0 && (
@@ -500,7 +488,7 @@ export function ThreadView({
           </div>
         )}
 
-        <div className="composer-playbooks">
+        {connected && <div className="composer-playbooks">
           {PLAYBOOKS.slice(0, 5).map((pb) => (
             <button
               key={pb.id}
@@ -514,7 +502,7 @@ export function ThreadView({
               <span>{pb.shortLabel}</span>
             </button>
           ))}
-        </div>
+        </div>}
 
         <div className="composer-input-wrap">
           {slashMatches.length > 0 && (
@@ -549,7 +537,7 @@ export function ThreadView({
           />
         </div>
 
-        <div className="studio-composer-bar">
+        {connected && <div className="studio-composer-bar">
           <div className="studio-controls">
             <select
               aria-label="Agent"
@@ -641,13 +629,13 @@ export function ThreadView({
               </button>
             )}
           </div>
-        </div>
+        </div>}
 
         <div className="composer-foot">
           <small>
             {connected
-              ? `Sends paper text to local ${PROVIDER_NAMES[provider]} (${currentModelLabel}). Blind reviews omit prior threads.`
-              : "No companion connected — run deterministic Forensics/Calc now, or copy the prompt to run in any AI and import the JSON result."}
+              ? `Running sends paper text to ${PROVIDER_NAMES[provider]} (${currentModelLabel}) and uses your provider allowance. Blind reviews omit prior reports.`
+              : "To use another AI tool, copy the prompt with the paper text. Import its answer here for review."}
           </small>
           <div className="composer-foot-tools">
             <button

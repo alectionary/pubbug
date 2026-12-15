@@ -1,12 +1,12 @@
 # PubBug
 
-An open-source workbench for auditing scientific papers. Recalculate published numbers, test a competing explanation and share the evidence with another researcher or an AI agent.
+Audit a paper with Codex or Claude Code. Load a paper by identifier, PDF or pasted text. Connect PubBug Companion and choose **Run audit**. Review the quoted evidence and recalculated numbers before sharing anything.
 
-[Check a paper](https://pubbug.org/audit) · [Pick an open question](https://pubbug.org/checks) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md) · [Discussions](https://github.com/dnncha/pubbug/discussions)
+[Audit a paper](https://pubbug.org/) · [Pick an open question](https://pubbug.org/checks) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md) · [Discussions](https://github.com/dnncha/pubbug/discussions)
 
 ## Check a result in your browser
 
-Paste `3 of 8 (75.0%)` on [PubBug](https://pubbug.org/) and choose **Check text**. The count gives 37.5%. Change the reported value to 37.5% and run it again. The local checker recognises counts, whole-person percentages, products and confidence bounds. An unrecognised format gives no conclusion.
+Choose **Paste text** on [PubBug](https://pubbug.org/), paste `3 of 8 (75.0%)` and choose **Check text**. The count gives 37.5%. Change the reported value to 37.5% and run it again. The local checker recognises counts, whole-person percentages, products and confidence bounds. An unrecognised format gives no conclusion.
 
 **Continue in Studio** transfers the excerpt within this tab. Choose **Open in Studio** to save a local session. Pin a lead to Findings, inspect the quote and assumptions, then mark it **Retain** or **Explained**. **Copy retained evidence** includes the selected excerpts, calculations, assumptions and source details. The full dossier also includes private notes and agent reports.
 

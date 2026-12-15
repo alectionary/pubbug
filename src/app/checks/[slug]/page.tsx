@@ -99,8 +99,9 @@ export default async function Page(props: Props) {
           </details>
         )}
         <div className="actions">
+          <a className="cta" href={studioLink(c.slug)}>Audit in Studio →</a>
           <a
-            className="cta"
+            className="run"
             href={c.source}
             target="_blank"
             rel="noopener noreferrer"
@@ -119,7 +120,7 @@ export default async function Page(props: Props) {
           <a className="run" href="#evidence">
             Add evidence ↓
           </a>
-          <Copy value={prompt} label="Copy agent prompt" />
+
           <Invite question={c.question} url={c.url} />
           <ShareNote
             doi={c.doi}
@@ -131,8 +132,8 @@ export default async function Page(props: Props) {
         </div>
         <div className="check-meta-links">
           <WatchButton doi={c.doi} title={c.title} />
-          <a href={paperLink(c.doi)}>Paper dossier</a>
-          <a href={studioLink(c.slug)}>Audit in Studio</a>
+          <a href={paperLink(c.doi)}>Paper discussion</a>
+
           <a href={"/feed.xml?doi=" + encodeURIComponent(c.doi)}>
             Follow via RSS
           </a>
@@ -142,7 +143,8 @@ export default async function Page(props: Props) {
           before drawing a conclusion.
         </small>
         <details>
-          <summary>Agent instructions</summary>
+          <summary>Use another AI tool</summary>
+          <Copy value={prompt} label="Copy agent prompt" />
           <pre>{prompt}</pre>
         </details>
       </article>

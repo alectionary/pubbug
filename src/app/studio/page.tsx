@@ -3,15 +3,15 @@ import { community } from "@/lib/store";
 import { feature, workbook } from "@/lib/challenge";
 import { Studio } from "@/components/Studio";
 export const metadata = {
-  title: "Agent Studio · Multi-agent IDE for auditing scientific papers",
+  title: "Audit studio",
   description:
-    "Audit scientific papers with parallel Codex and Claude Code threads, instant deterministic forensics (StatCheck, GRIM, arithmetic, tortured phrases), interactive quote highlighting, and a live 21-method proof calculator.",
+    "Load a paper, check the numbers and review the evidence with Codex or Claude Code.",
 };
 export default async function Page({ searchParams }: {
-  searchParams: Promise<{ check?: string }>;
+  searchParams: Promise<{ check?: string; agent?: string }>;
 }) {
-  const { check } = await searchParams;
-  if (!check) return <Studio />;
+  const { check, agent } = await searchParams;
+  if (!check) return <Studio initialAgent={agent === "claude" || agent === "codex" ? agent : undefined} />;
   const data = typeof check === "string" && check.startsWith("C-")
     ? await community().catch(() => null) : null;
   const row = board(data).find(c => ("slug" in c ? c.slug : c.id) === check);

@@ -1,14 +1,12 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { Replay } from "./Replay";
-import { checkNumbers } from "@/lib/forensics/numbers";
-import { Example } from "./Example";
+import { StartAudit } from "./StartAudit";
 import { calculators } from "@/lib/tools";
 import { items } from "@/lib/registry";
 import {
   Search,
   ArrowRight,
-  FileText,
   FlaskConical,
   ListChecks,
   Chrome,
@@ -44,18 +42,6 @@ export function Explorer({ questionCount }: { questionCount: number }) {
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [query, set] = useState("");
-  const [local, setLocal] = useState(false);
-  const [transferError, setTransferError] = useState(false);
-  const checks = useMemo(() => checkNumbers(query), [query]);
-  const mismatches = checks.filter(c => c.mismatch).length;
-  function continueInStudio() {
-    try {
-      sessionStorage.setItem("pubbug-excerpt", query);
-      location.assign("/studio#excerpt");
-    } catch {
-      setTransferError(true);
-    }
-  }
   const [group, setGroup] = useState<GroupKey>("all");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "open" | "verified" | "challenged" | "corrected"
@@ -149,14 +135,6 @@ export function Explorer({ questionCount }: { questionCount: number }) {
     for (const r of reports) if (r.draft.meta?.journal) setJ.add(r.draft.meta.journal);
     for (const c of comments) if (c.comment.meta?.journal) setJ.add(c.comment.meta.journal);
     return [...setJ].sort((a, b) => a.localeCompare(b));
-  }, [reports, comments]);
-
-  const uniquePaperCount = useMemo(() => {
-    const dois = new Set<string>();
-    for (const c of items) dois.add(c.doi.toLowerCase());
-    for (const r of reports) dois.add(normalizeIdentifier(r.draft.doi).toLowerCase());
-    for (const cm of comments) dois.add(normalizeIdentifier(cm.comment.doi).toLowerCase());
-    return dois.size;
   }, [reports, comments]);
 
   const q = normalizeIdentifier(query).toLowerCase();
@@ -277,118 +255,23 @@ export function Explorer({ questionCount }: { questionCount: number }) {
 
   return (
     <>
-      <section className="intro">
-        <div className="opening">
-        <div>
-        <a className="sibling" href="https://bunsen.science/">A sister project of Bunsen ↗</a>
-        <h1>Check the numbers <span>in a paper.</span></h1>
-        <p>Find a paper by DOI, search the index, or paste a result to recalculate it in your browser.</p>
-        <form
-          action="/audit"
-          className="search"
-          onSubmit={(e) => {
-            if (directId || !query.trim()) return;
-            e.preventDefault();
-            if (totalMatches > 0 && !checks.length) {
-              document.querySelector("#findings")?.scrollIntoView({ behavior: "smooth" });
-            } else {
-              setLocal(true);
-            }
-          }}
-        >
-          <Search size={20} />
-          <input
-            aria-label="Search papers or paste DOI"
-            name={directId ? "q" : undefined}
-            placeholder="DOI, PMID, keyword or result"
-            maxLength={10000}
-            value={query}
-            onChange={(e) => {
-              set(e.target.value);
-              setLocal(false);
-              setTransferError(false);
-            }}
-          />
-          <button>
-            {query.trim() && !directId
-              ? totalMatches && !checks.length ? `Show ${totalMatches} match${totalMatches === 1 ? "" : "es"}` : "Check text"
-              : "Check paper"}{" "}
-            <ArrowRight size={16} />
-          </button>
-        </form>
-        {local ? (
-          <section aria-label="Local arithmetic" className="quick-check">
-            <strong role="status">{checks.length
-              ? `${checks.length} calculation${checks.length === 1 ? "" : "s"} · ${mismatches} mismatch${mismatches === 1 ? "" : "es"}`
-              : "No supported calculation found"}</strong>
-            {checks.slice(0, 5).map(({excerpt, proof, assumption}) => (
-              <div key={excerpt}>
-                <b>{excerpt}</b>
-                <Replay proof={proof} defaultOpen />
-                <small>{assumption}</small>
-              </div>
-            ))}
-            {checks.length > 5 && <small>Showing the first five. Review the rest in Studio.</small>}
-            {!checks.length && <small>Try “3 of 8 (75.0%)” or “12 × 5 = 65”. Studio also checks test statistics and means.</small>}
-            <button type="button" className="run" onClick={continueInStudio}>Continue in Studio →</button>
-            {transferError && <small role="alert">Browser storage unavailable. Copy your result and <a href="/studio">paste it in Studio</a>.</small>}
-          </section>
-        ) : !query.trim() ? (
-          <a className="quick-example" href="/start">Start a guided audit · No account needed →</a>
-        ) : !directId && !checks.length && !totalMatches && (
-          <button className="quick-example" type="button" onClick={() => {
-            set("3 of 8 (75.0%)");
-            setLocal(true);
-          }}>Try a result · 3 of 8 (75.0%) →</button>
-        )}
-
-        {directId && (
-          <div className="direct-actions">
-            <span>
-              Identifier detected: <code>{directId}</code>
-            </span>
-            <a className="cta" href={paperLink(directId)}>
-              <FileText size={15} /> Open paper dossier &amp; comments
-            </a>
-            <a className="run" href={"/audit?q=" + encodeURIComponent(directId)}>
-              <FlaskConical size={15} /> Run automated forensics
-            </a>
-            <a className="run" href={"/studio?q=" + encodeURIComponent(directId)}>Open in Agent Studio →</a>
-          </div>
-        )}
-
+      <StartAudit />
+      <section id="findings" className="public-search">
+        <h2>Public findings and discussions</h2>
+        <p>See what other readers have reported. Check their evidence or offer another explanation.</p>
+        <div className="search">
+          <Search size={18} />
+          <input type="search" aria-label="Search public findings" placeholder="Search by paper, DOI or keyword"
+            value={query} onChange={e => set(e.target.value)} />
+        </div>
+        {directId && <a href={paperLink(directId)}>Read the discussion for {directId} →</a>}
         <div className="actions">
-          <a href="/studio">Audit a PDF</a>
-          <a href="/weekly">Weekly review</a>
-          <a href="/checks">Open research questions</a>
-          <a href="/tools">Explore all tools →</a>
-        </div>
-        </div>
-        <Example/>
-        </div>
-        <p className="launch-line"><a href="/join">How to contribute →</a> · <a href="/notebook">Review your own manuscript privately</a></p>
-        <div className="stats-strip">
-          <div className="stat-box">
-            <strong>{items.length + reports.length}</strong>
-            <span>Executable proofs</span>
-          </div>
-          <div className="stat-box">
-            <strong>{uniquePaperCount}</strong>
-            <span>Papers in the index</span>
-          </div>
-          <div className="stat-box">
-            <strong>{journals.length}</strong>
-            <span>Journals</span>
-          </div>
-          <div className="stat-box">
-            <strong>{questionCount}</strong>
-            <span><a href="/checks">Research questions</a></span>
-          </div>
+          <a href="/checks">Browse {questionCount} open questions →</a>
+          <a href="/start">Start a guided audit</a>
         </div>
       </section>
-
       <div className="grid">
-        <section id="findings">
+        <section aria-label="Search results">
           {unavailable && <p role="status" className="notice">Showing the curated index. Community reports and review counts could not be loaded. <a href="/">Retry</a></p>}
           <div className="filter-bar">
             <div className="filter-pills" role="group" aria-label="Category filter">
@@ -477,7 +360,6 @@ export function Explorer({ questionCount }: { questionCount: number }) {
                 className="run"
                 onClick={() => {
                   set("");
-                  setLocal(false);
                   setSortBy("newest");
                   setGroup("all");
                   setStatusFilter("all");
@@ -640,11 +522,11 @@ export function Explorer({ questionCount }: { questionCount: number }) {
                     <>
                       {" "}
                       You can{" "}
-                      <a href={"/audit?q=" + encodeURIComponent(directId)}>
-                        run an automated paper scan
+                      <a href={"/studio?q=" + encodeURIComponent(directId) + "#load"}>
+                        load this paper in Studio
                       </a>
                       {" "}or{" "}
-                      <a href={paperLink(directId)}>open the paper dossier to start a discussion</a>
+                      <a href={paperLink(directId)}>start a discussion</a>
                       .
                     </>
                   )}

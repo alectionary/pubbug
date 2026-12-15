@@ -18,25 +18,25 @@ export const metadata = {
   alternates: { types: { "application/rss+xml": "/feed.xml" } },
   metadataBase: new URL("https://pubbug.org"),
   title: {
-    default: "PubBug · Post-publication peer review with executable proofs",
+    default: "PubBug · Audit a research paper",
     template: "%s · PubBug",
   },
   description:
-    "The open verification layer for published science. Replay statistical proofs, screen source spreadsheets locally for PRNG seeds and cloned curves, check BibTeX libraries, or audit papers with Claude Code and Codex.",
+    "Check a paper’s numbers in your browser. Review the evidence with Codex or Claude and share findings for others to check.",
   openGraph: {
     type: "website",
     siteName: "PubBug",
     url: "https://pubbug.org",
-    title: "PubBug · Verify bugs in published science",
+    title: "PubBug · Audit a research paper",
     description:
-      "Reproduce published calculations, screen source spreadsheets locally for PRNG seeds and cloned columns, or run cited checks with Claude Code and Codex.",
+      "Check a paper’s numbers in your browser. Review the evidence with Codex or Claude and share findings for others to check.",
     images: [ogImage],
   },
   twitter: {
     card: "summary_large_image",
-    title: "PubBug · Verify bugs in published science",
+    title: "PubBug · Audit a research paper",
     description:
-      "Reproduce published calculations, screen source spreadsheets locally for PRNG seeds and cloned columns, or run cited checks with Claude Code and Codex.",
+      "Check a paper’s numbers in your browser. Review the evidence with Codex or Claude and share findings for others to check.",
     images: [ogImage.url],
   },
 };

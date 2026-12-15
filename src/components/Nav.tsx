@@ -56,9 +56,7 @@ export function Nav() {
       {navLink("/#findings", "Findings")}
       {navLink("/checks", "Open checks")}
       {navLink("/tools", "Tools")}
-      {navLink("/lab", "Forensic Lab")}
       {navLink("/community", "Community")}
-      {navLink("/studio", "Agent Studio", "studio-link")}
       <details className="nav-more" ref={menuRef}>
         <summary>
           <span>Menu</span>
@@ -69,9 +67,9 @@ export function Nav() {
             <strong>Check evidence</strong>
             {navLink("/notebook", "Review a manuscript", "")}
             {navLink("/start", "Guided audit", "")}
-            {navLink("/audit", "Check a paper", "")}
+            {navLink("/audit", "Quick paper scan", "")}
             {navLink("/tools", "All tools", "mobile-only")}
-            {navLink("/lab", "Forensic Lab", "mobile-only")}
+            {navLink("/lab", "Forensic Lab", "")}
             {navLink("/workbench", "Audit workbench", "")}
             {navLink("/tools#calculators", "Calculators", "")}
             {navLink("/screen", "Reference screener", "")}
@@ -103,16 +101,7 @@ export function Nav() {
           </div>
         </div>
       </details>
-      <a className="nav-main nav-ext" href={repo} target="_blank" rel="noreferrer">
-        GitHub ↗
-      </a>
-      <a
-        className="cta nav-cta"
-        href="/audit"
-        aria-current={isActive(pathname, "/audit") ? "page" : undefined}
-      >
-        Check a paper
-      </a>
+      {navLink("/studio", "Audit studio", "cta studio-link")}
     </nav>
   );
 }
