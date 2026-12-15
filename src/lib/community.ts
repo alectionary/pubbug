@@ -88,6 +88,8 @@ export type ReviewData = {
   agent: string;
 };
 
+export type CommunityFeed = ReturnType<typeof publicData> & { updates?: {number:number; handle:string; doi:string; label:string; url:string; date:number}[] };
+
 export type WatchItem = {
   doi: string;
   title: string;

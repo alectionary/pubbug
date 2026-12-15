@@ -1,5 +1,5 @@
 "use client";
-import { records } from "@/lib/challenge";
+import type { CommunityFeed } from "@/lib/community";
 import { channel, count } from "@/lib/participation";
 import { Invite } from "./Invite";
 import { useEffect, useId, useState } from "react";
@@ -66,7 +66,7 @@ export function Account({
     [showPassword, setShowPassword] = useState(false),
     [receipt, record] = useState<{ number: number; sent: string }>();
 
-  const [activity, setActivity] = useState<ReturnType<typeof publicData>>();
+  const [activity, setActivity] = useState<CommunityFeed>();
   useEffect(() => {
     if (body || !user?.handle) return;
     fetch("/api/community")
@@ -168,7 +168,7 @@ export function Account({
       </div>
     );
   const handle = user?.handle;
-  const publications = activity ? records(activity) : [];
+  const publications = activity?.updates || [];
   const points = user
     ? publicData(user.entries.filter((e) => e.status === "published")).people[0]
         ?.points || 0
@@ -338,7 +338,7 @@ export function Account({
                         </h3>
                         <div className="actions">
                           {publications.filter(r => r.doi.toLowerCase() === w.doi.toLowerCase() && r.date > w.created).slice(0,5).map(r =>
-                            <a key={r.entry.number} href={r.url}>{r.label} by @{r.entry.handle} →</a>)}
+                            <a key={r.number} href={r.url}>{r.label} by @{r.handle} →</a>)}
                           <a href={paperLink(w.doi)}>Open dossier →</a>
                           <a
                             href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}
@@ -500,7 +500,7 @@ function Responses({
   activity,
   user,
 }: {
-  activity: ReturnType<typeof publicData>;
+  activity: CommunityFeed;
   user: AccountState;
 }) {
   const comments = new Set(

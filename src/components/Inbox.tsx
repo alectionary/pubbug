@@ -1,8 +1,8 @@
 "use client";
 import { count as track } from "@/lib/participation";
 import { useEffect, useState } from "react";
-import { records } from "@/lib/challenge";
-import type { Entry, publicData, WatchItem } from "@/lib/community";
+import type { CommunityFeed } from "@/lib/community";
+import type { Entry, WatchItem } from "@/lib/community";
 
 export function Inbox() {
   const [count, set] = useState(0);
@@ -23,7 +23,7 @@ export function Inbox() {
       const mine = new Set(me.entries.map((e) => e.number));
       const feed = await fetch("/api/community");
       if (!feed.ok) return;
-      const data: ReturnType<typeof publicData> = await feed.json();
+      const data: CommunityFeed = await feed.json();
       const key = "pubbug_seen_" + me.handle;
       const seen = Number(localStorage.getItem(key) || 0);
       const events = [
@@ -35,9 +35,9 @@ export function Inbox() {
             e.finding.startsWith("C-") && mine.has(Number(e.finding.slice(2))),
         ),
       ].filter((e) => e.handle !== me.handle);
-      const watched = records(data).filter(r => r.entry.handle !== me.handle && me.watchlist?.some(w =>
+      const watched = (data.updates || []).filter(r => r.handle !== me.handle && me.watchlist?.some(w =>
         w.doi.toLowerCase() === r.doi.toLowerCase() && r.date > w.created));
-      const dates = [...new Map([...events,...watched.map(r => r.entry)].map(e => [e.number, e.publishedAt || e.created])).values()];
+      const dates = [...new Map([...events,...watched.map(r => ({number:r.number, publishedAt:r.date, created:r.date}))].map(e => [e.number, e.publishedAt || e.created])).values()];
       if (location.pathname === "/me") {
         localStorage.setItem(key, String(Math.max(seen, ...dates)));
       } else set(dates.filter((d) => d > seen).length);
