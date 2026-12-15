@@ -130,7 +130,7 @@ async function main() {
         await consensus.publish(reply.number);
         await peer.close();
         await page.goto(base + "/challenge", { waitUntil: "networkidle" });
-        await page.getByText("1 new reply to your work").click();
+        await page.getByText("1 new update on your work or watched papers").click();
         await page
           .getByText("@" + peerHandle + " replied to your comment")
           .waitFor();

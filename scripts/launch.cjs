@@ -1,0 +1,70 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
+const local = base==="http://127.0.0.1:3973" && process.env.PUBBUG_DB && process.env.PUBBUG_STORE_URL==="http://127.0.0.1:3978";
+const slug = "williams-2019-cephalopod-pigment-ph-duplication";
+(async()=>{
+  const browser = await chromium.launch({args:["--no-sandbox"]});
+  try {
+    for (const width of [390,1280]) {
+      const page = await browser.newPage({viewport:{width,height:844}});
+      page.setDefaultTimeout(15000);
+      const visit = async path=>{
+        const res = await page.goto(base+path,{waitUntil:"networkidle"});
+        assert.equal(res.status(),200,path);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
+      };
+      if (local) await page.addInitScript(()=>Object.defineProperty(navigator,"webdriver",{get:()=>false}));
+      await visit("/weekly/"+slug+"?via=club");
+      assert.equal(await page.getByText("Compare your reasoning").count(),0);
+      await page.getByText("Inspect all 51 rows here").click();
+      assert.equal(await page.locator("tbody tr").count(),51);
+      const answer = "I compared the columns independently and checked the adjacent control. Sample "+width;
+      await page.getByLabel("Your independent answer").fill(answer);
+      await page.getByText("Compare my answer").click();
+      await page.getByText("51 of 51 pairs match.").waitFor();
+      await page.getByText("Still unclear").click();
+      assert.equal(await page.getByLabel("Your reasoning").inputValue(),answer);
+      await page.getByLabel("Source values or exact passage").fill("Figure 7A, W2 and X2 both read 0.833.");
+      await page.getByLabel("PubBug name").waitFor();
+      if (local) {
+        const handle = "launch-"+width;
+        await page.getByLabel("PubBug name").fill(handle);
+        await page.getByLabel("Password",{exact:true}).fill("only-for-testing");
+        await page.getByText("Create account",{exact:true}).click();
+        await page.getByText("Submit comment",{exact:true}).click();
+        await page.getByText(/Awaiting moderation/).waitFor();
+        const api = (path,data) => page.request.post(base+"/api/"+path,{headers:{origin:base},data});
+        const profile = orcid=>api("account",{op:"profile",as:handle,orcid});
+        assert.equal((await profile("0000-0002-1825-0098")).status(),400);
+        assert.equal((await profile("0000-0002-1825-0097")).status(),200);
+        assert.equal((await (await page.request.get(base+"/api/account")).json()).orcid,"0000-0002-1825-0097");
+        assert.equal((await profile("")).status(),200);
+        assert.equal((await api("participation",{stage:"draft",source:"club",text:"private"})).status(),400);
+        assert.equal((await api("participation",{stage:"submitted",source:"club"})).status(),400);
+      }
+      await visit("/notebook");
+      const sent=[];
+      page.on("request",r=>sent.push(r.url()+(r.postData()||"")));
+      await page.getByLabel("Results excerpt").fill("PRIVATE-TEST 3 of 8 (75.0%)");
+      await page.getByText("Check locally").click();
+      await page.getByText(/37\.5/).waitFor();
+      await page.getByLabel("Methods, controls and exclusions").fill("PRIVATE-TEST");
+      const download = page.waitForEvent("download");
+      await page.getByText("Download review").click();
+      const path = await (await download).path();
+      assert.ok(require("node:fs").readFileSync(path,"utf8").includes("PRIVATE-TEST"));
+      assert.ok(sent.every(s=>!s.includes("PRIVATE-TEST")));
+      await visit("/join");
+      await visit("/participation");
+      if (local) {
+        for(const label of ["Visited","Started a check","Ran a check","Began evidence","Reached sign-up","Accounts created","Submissions received"]) {
+          const n=await page.getByRole("row").filter({hasText:label}).locator("td").nth(3).innerText();
+          assert.ok(Number(n)>=1,label+" "+n);
+        }
+      }
+      await page.close();
+      console.log("Launch paths passed", width);
+    }
+  } finally {await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1});
