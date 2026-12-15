@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runDeterministicAudit } from "@/lib/forensics/audit";
-import { runAntiFalsePositivePreflight, type PreflightInput } from "@/lib/forensics/anti-fp";
+import {
+  runAntiFalsePositivePreflight,
+  validatePreflightProof,
+  type PreflightInput,
+  type PreflightProof,
+} from "@/lib/forensics/anti-fp";
 import { analyzeCsvText } from "@/lib/forensics/xray-sheet";
 import { analyzeColumns, parseDelimitedText } from "@/lib/forensics/supplement";
 import { compareSpectraCurves, parseCsvCurves } from "@/lib/forensics/spectra";
@@ -160,9 +165,11 @@ async function runTool(
           : undefined,
       proof:
         args.proof && typeof args.proof === "object"
-          ? (args.proof as Proof)
+          ? (args.proof as PreflightProof)
           : undefined,
     };
+    const proofError = validatePreflightProof(preflightInput);
+    if (proofError) return fail(proofError);
     const comm = await community().catch(() => null);
     const res = await runAntiFalsePositivePreflight(preflightInput, comm);
     return ok(res);

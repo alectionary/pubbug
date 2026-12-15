@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { runAntiFalsePositivePreflight } from "@/lib/forensics/anti-fp";
+import {
+  PROOF_CLAIM,
+  PreflightInputError,
+  runAntiFalsePositivePreflight,
+  validatePreflightProof,
+} from "@/lib/forensics/anti-fp";
 import { community } from "@/lib/store";
 
 const PreflightSchema = z.object({
@@ -24,6 +29,10 @@ const PreflightSchema = z.object({
       inputs: z.array(z.number()).max(6),
       reported: z.string(),
       operator: z.string(),
+      claim: z.literal(PROOF_CLAIM, {
+        message:
+          'proof is only for arithmetic-mismatch claims; set proof.claim to "arithmetic_mismatch", or omit proof and use secondDiffR / the lens evidence for duplication findings.',
+      }),
     })
     .optional(),
 });
@@ -38,10 +47,17 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+    const proofError = validatePreflightProof(parsed.data);
+    if (proofError) {
+      return NextResponse.json({ error: proofError }, { status: 400 });
+    }
     const comm = await community().catch(() => null);
     const result = await runAntiFalsePositivePreflight(parsed.data, comm);
     return NextResponse.json(result);
   } catch (err) {
+    if (err instanceof PreflightInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Preflight check failed" },
       { status: 500 },
