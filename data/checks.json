@@ -2,7 +2,7 @@
   {
     "slug": "liu-2024-bivo4-esr-lsv-scaling",
     "group": "Data",
-    "question": "Do the ESR readings and the scaled current readings have the same precision?",
+    "question": "Does the paper explain how the ESR and current traces were processed before comparison?",
     "steps": "Figure 3 and Supplementary Figure 16. Compare O with P in Figure 3, rows 4 to 1027. On Supplementary Fig. 16, subtract 0.46753246 times B from C in rows 3 to 1402. The largest absolute difference occurs at row 110.",
     "location": "Figure 3 ESR and Supplementary Figure 16 current",
     "doi": "10.1038/s41467-024-52161-4",
@@ -13,7 +13,7 @@
   {
     "slug": "dixon-2026-decentralised-hiv-care",
     "group": "Statistics",
-    "question": "Which patient counts are consistent with the rounded percentages for each hospital?",
+    "question": "Do the hospital denominators and correlation labels support the travel-time comparison?",
     "steps": "Results and Tables 1 and 2. Keep integer counts whose percentages round to 14% of 379. Keep integer counts whose percentages round to 55% of 132. Count the negative entries in Table 2. They might be signed correlations. The label needs clarification.",
     "location": "Results and Tables 1 and 2 · travel times and correlations",
     "doi": "10.1007/s10461-026-05144-z",
@@ -24,7 +24,7 @@
   {
     "slug": "watson-2021-treg-lactic-acid-seahorse-duplication",
     "group": "Data",
-    "question": "Which columns agree at all 20 time points?",
+    "question": "Do the sample labels explain the matching Treg measurements in Extended Data Figure 1c?",
     "steps": "Extended Data Figure 1c, Sheet1, rows 3 to 22. Compare I with R, J with S, K with T, L with U, M with V, AS with AU and BM with BO. Count equal entries in the same row for each of the seven pairs over 20 time points.",
     "location": "Extended Data Fig. 1c · TIL Treg",
     "doi": "10.1038/s41586-020-03045-2",
@@ -46,7 +46,7 @@
   {
     "slug": "wang-2021-interfacial-water-raman-sculpting",
     "group": "Figures",
-    "question": "How often is the second difference of the gap smaller than 0.01?",
+    "question": "Could the Raman background correction account for the relationship between the two O–H spectra?",
     "steps": "Fig.2a, columns H and J, rows 1848 to 2915. Subtract H from J. For each three consecutive gaps, subtract twice the middle gap from the sum of the outer two. Count absolute results below 0.01. Compare the first 140 gaps with 2.2325. The largest absolute deviation is about 0.00004.",
     "location": "Fig. 2a · O-H stretch (-0.31 V vs -0.51 V)",
     "doi": "10.1038/s41586-021-04068-z",
@@ -57,7 +57,7 @@
   {
     "slug": "herrera-perez-2019-medical-reversals",
     "group": "Statistics",
-    "question": "Can you recover the off-pump percentage?",
+    "question": "Does the review use the same follow-up period and denominator as the off-pump trial?",
     "steps": "Find the event count and denominator in the cited trial. Recalculate to one decimal place and check which follow-up period the review uses.",
     "location": "Off-pump",
     "doi": "10.7554/eLife.45183",
@@ -68,7 +68,7 @@
   {
     "slug": "anilkumar-2020-tio2-fe2o3-cv-scaling",
     "group": "Figures",
-    "question": "Can scaling one scan reproduce the other voltammograms?",
+    "question": "Were the voltammograms at each scan rate measured separately or derived from a reference scan?",
     "steps": "Compare the curves at matched potentials on each sweep. Fit a multiplier and report residuals alongside the precision of the extracted points.",
     "location": "Fig. 12d · 20/30/40/50 mV/s",
     "doi": "10.1038/s41598-020-58110-7",
@@ -90,7 +90,7 @@
   {
     "slug": "falsey-2021-azd1222-icu",
     "group": "Statistics",
-    "question": "How much uncertainty surrounds the ICU comparison?",
+    "question": "Do the ICU event counts support the strength of the conclusion about admission risk?",
     "steps": "Find both group sizes and the event window. Recompute the exact interval for the difference or a two-sided exact test and state the method.",
     "location": "ICU admissions",
     "doi": "10.1056/nejmoa2105290",
@@ -101,7 +101,7 @@
   {
     "slug": "feng-2024-lacu-xps-shift",
     "group": "Data",
-    "question": "How constant are the gaps in Figure 1G, and which readings match in Figure 2G?",
+    "question": "Does the paper explain the offsets in Figure 1G and the matching values in Figure 2G?",
     "steps": "In Figure 1G, subtract E from C for rows 2 to 502 and F from D in the same rows. Compare each gap with the first and check calibration and plotting conventions. Separately, in Figure 2G compare columns F and J (labels 5 and 9) in rows 2 to 3728. Both start at 1925.93.",
     "location": "Figures 1G and 2G · energy and intensity readings",
     "doi": "10.1038/s41467-024-49308-8",
@@ -123,7 +123,7 @@
   {
     "slug": "jolley-2014-vaccine-conspiracy-mediation",
     "group": "Methods",
-    "question": "Which indirect effects have intervals excluding zero?",
+    "question": "Does the mediation claim distinguish individual indirect effects from their combined effect?",
     "steps": "Read each mediation interval in Study 1 and distinguish individual indirect effects from the total effect.",
     "location": "Study 1",
     "doi": "10.1371/journal.pone.0089177",
@@ -134,7 +134,7 @@
   {
     "slug": "mitchell-2016-bjpsych-phq9-phq2",
     "group": "Statistics",
-    "question": "Do the PHQ-2 values line up with the table headings?",
+    "question": "Do the PHQ-2 column headings and footnotes support the reported negative predictive values?",
     "steps": "Trace predictive value and ROC columns across adjacent rows. Check the units against the text and look for a correction.",
     "location": "PHQ-2 NPV (Table 3)",
     "doi": "10.1192/bjpo.bp.115.001685",
@@ -145,7 +145,7 @@
   {
     "slug": "mochizuki-2007-jikei-heart",
     "group": "Statistics",
-    "question": "How do the event counts change in the university reanalysis?",
+    "question": "Does the university reanalysis change the interpretation of the reported event rates?",
     "steps": "Use the final report linked by Bunsen for this retracted paper. Subtract the specified subset in each arm and document the endpoint definition.",
     "location": "University final report, PDF page 13, dataset ④",
     "doi": "10.1016/s0140-6736(07)60669-2",
@@ -211,7 +211,7 @@
   {
     "slug": "saeed-2022-ethical-leadership-cohort-ring",
     "group": "Statistics",
-    "question": "Do the gender counts reproduce the summary statistics?",
+    "question": "Can the gender coding and analysis sample reconcile Tables 1 and 4?",
     "steps": "Use the category counts and coding in the paper. Recompute the mean and sample SD, then check whether the models use a subset.",
     "location": "Table 1 vs Table 4 · Gender (N=307)",
     "doi": "10.3389/fpsyg.2022.841590",
@@ -222,7 +222,7 @@
   {
     "slug": "shi-2022-znin2s4-raman-shift",
     "group": "Data",
-    "question": "How does the spread of B minus F compare with B minus D?",
+    "question": "Does the paper describe a display offset that explains the 6,500-unit gap in the Raman spectra?",
     "steps": "Supplementary Figure 4b, rows 1 to 250. Subtract F from B at each row. The minimum and maximum both equal 6,500. Repeat with D instead of F. Take the smallest and largest difference. Compute the population standard deviation of the 250 differences, dividing the sum of squared deviations from their mean by 250 before taking the square root.",
     "location": "Supp. Fig. 4b · h-ZIS minus Pt3.0-ZIS",
     "doi": "10.1038/s41467-022-28995-1",
@@ -255,7 +255,7 @@
   {
     "slug": "wang-2025-bivo4-xps-depth-scaling",
     "group": "Data",
-    "question": "How large are the absolute residuals after scaling the depth scans?",
+    "question": "Does the XPS processing method account for the scaling across the depth scans?",
     "steps": "Figure 2d, rows 3 to 173. Subtract 0.75 times C plus 950 from D. Take the largest absolute residual. Subtract 0.375 times C plus 2,425 from E. Take the largest absolute residual. Subtract F divided by six plus 3,100 from G. Take the largest absolute residual.",
     "location": "Figure 2d · depth scans in C through G",
     "doi": "10.1038/s41467-025-59076-8",
@@ -266,7 +266,7 @@
   {
     "slug": "wu-2023-carbon-electrocatalyst-spectra",
     "group": "Data",
-    "question": "How many infrared intensity values match across voltages?",
+    "question": "Are the infrared spectra at 0.80 V and 0.70 V documented as separate acquisitions?",
     "steps": "Align the 0.70 V and 0.80 V series by wavenumber. Count exact matches before rounding and check whether the plotted curves use offsets.",
     "location": "Fig. 4c · Infrared 0.80 V vs 0.70 V",
     "doi": "10.1038/s41467-023-41947-7",
@@ -277,7 +277,7 @@
   {
     "slug": "xin-2023-hydrovoltaic-scalar-scaling",
     "group": "Data",
-    "question": "How closely do the two scale factors reproduce the workbook values?",
+    "question": "Does the hydrovoltaic measurement protocol explain the scale factors in Figures 5b and 5g?",
     "steps": "Figures 5b and 5g. Subtract 0.671618 times B from D for rows 3 to 905. Check row 672. Subtract 0.3944 times B from C for rows 3 to 1026. Check row 972.",
     "location": "Figures 5b and 5g · scaling comparisons",
     "doi": "10.1038/s41467-023-37366-3",
@@ -288,7 +288,7 @@
   {
     "slug": "xue-2024-pt-fuel-cell-joule-inflation",
     "group": "Data",
-    "question": "How do the ten mean product-to-power ratios compare?",
+    "question": "Do the reported units and normalization explain how the fuel-cell power curves relate to current and voltage?",
     "steps": "Figure 6, worksheet Fig.6, panels b, c and d. For each row with nonzero current and power, divide G times H by I. Average the 80 ratios in rows 12 to 91. In row 22 the product is 0.403172 and I is 0.36652. Compare G with AD and I with AF in rows 2 to 91, including zero current. In row 12, G is 0.03 and I is 0.02742. Compare AE with 1.02 times H in rows 12 to 91. The largest absolute difference is about 0.000004. Use the same nonzero rule for A to C, D to F and G to I, with 93, 36 and 80 rows respectively. Repeat for K to M, N to P and Q to S, using 48, 45 and 33 rows. Repeat for U to W, X to Z, AA to AC and AD to AF, using 75, 73, 69 and 80 rows.",
     "location": "Figure 6b–d · ten product-to-power ratios",
     "doi": "10.1038/s41467-024-50332-x",
@@ -299,7 +299,7 @@
   {
     "slug": "zhang-2023-ni-carbon-nitride-raman",
     "group": "Figures",
-    "question": "How similar are the changes at shared horizontal coordinates on each side of the peak?",
+    "question": "Could the way the plot was exported explain the alignment on both sides of the peak in Figure 5h?",
     "steps": "Figure 5h, page 7, drawing paths 219 and 220. Read each path start and the final point of each line or cubic curve. Exclude control points. Sort the two paths by horizontal coordinate and keep their intersection. At the first 125 shared positions, correlate consecutive changes in vertical coordinates. Repeat at the final 125 positions. These equal-size windows differ from the earlier wavelength windows.",
     "location": "Figure 5h · both sides of the peak",
     "doi": "10.1038/s41467-023-42887-y",
@@ -310,7 +310,7 @@
   {
     "slug": "atanasov-2021-fuel-cell-hfr-mirror-formula",
     "group": "Data",
-    "question": "How closely does a separate linear fit describe each resistance trace?",
+    "question": "Are the HFR traces independent measurements or values derived from the voltage curves?",
     "steps": "Figure 5a to 5d, numeric voltage and resistance pairs. Use columns C and D, G and H, and K and L in Figures 5a to 5c. In Figure 5d use the first two pairs. Start at row 3 and skip nonnumeric entries. Fit resistance against voltage with an intercept separately in each series. The largest residual occurs in Figure 5c, columns C and D. Check K and L in 5a, C and D in 5b, G and H in 5c and C and D in 5d. Each maximum absolute residual is below 10⁻¹⁴.",
     "location": "Figs. 5a–5d · 11 HFR durability curves",
     "doi": "10.1038/s41563-020-00841-z",
@@ -321,7 +321,7 @@
   {
     "slug": "bai-2021-double-atom-oer-exafs-duplication",
     "group": "Data",
-    "question": "How many of the 2,048 matching pairs are nonzero?",
+    "question": "Do the acquisition details explain why the two-hour and three-hour EXAFS scans share readings?",
     "steps": "Figure 2c, rows 2 to 2049. Compare D and F in rows 2 to 2049 using the stored numbers. Check that rows 1026 to 2049 are zero in both columns. Rows 2 to 1025 are nonzero. As a comparison, count matches between D and B in those same rows. Compare D3 through D2049 with F2 through F2048. Count equal numbers.",
     "location": "Fig. 2c · Operando Fe K-edge EXAFS (2 h vs 3 h)",
     "doi": "10.1038/s41560-021-00925-3",
@@ -332,7 +332,7 @@
   {
     "slug": "barba-bon-2022-nature-boron-carrier-pyrene-shift",
     "group": "Data",
-    "question": "In Fig.2 f, how large is the difference before and after moving one series down a row?",
+    "question": "Was the acetylcholine control shifted for display relative to the vecuronium trace?",
     "steps": "Fig.2 f, columns B and K, rows 3 to 338. Compare K with B minus 0.0042 in rows 3 to 338. Take absolute differences using the stored decimals. Check row 92. Count zero differences before rounding either side of the comparison. As a control, pair B3 with K4 and continue down to B337 with K338. Repeat the calculation and take the largest absolute difference. Take second differences of B, E and K. Compute the Pearson correlations of B with E and B with K respectively.",
     "location": "Fig. 2f · Vecuronium vs Acetylcholine control",
     "doi": "10.1038/s41586-022-04413-w",
@@ -343,7 +343,7 @@
   {
     "slug": "choi-2022-solar-hydrogen-three-figure-scaling",
     "group": "Data",
-    "question": "What are the largest residuals in the three optical comparisons?",
+    "question": "Does one calibration procedure explain the scaling across the three optical comparisons?",
     "steps": "Supplementary Figures 2, 13 and 23. Subtract 0.70 times D from C in rows 5 to 1205 of Supplementary Fig. 2. Take the largest absolute value. Subtract 1.05 times J from I in rows 5 to 505 of Supplementary Fig. 13. Check row 183. Fit J on I with an intercept in rows 5 to 505 of Supplementary Fig. 23. The slope is about 0.99950184 and the intercept about −0.00000596. Use the unrounded fit for the residuals.",
     "location": "Supplementary Figures 2, 13 and 23 · optical comparisons",
     "doi": "10.1038/s41467-022-33435-1",
@@ -354,7 +354,7 @@
   {
     "slug": "cui-2025-nature-synthesis-chiral-photocatalyst-scaling",
     "group": "Data",
-    "question": "How closely do the two AMCI columns follow the stated transformations?",
+    "question": "How were the AMCI absorbance and photocurrent series derived relative to the RMCI series?",
     "steps": "Sheet1, Figure 3c in MOESM4 and Figure 2f in MOESM3. In MOESM4, subtract 1.2 times X minus 0.012 from Y in rows 4 to 486. X3 is RMCI and Y3 is AMCI. In the absorbance block of MOESM3, compare AMCI in P with (N − 0.019155) / 0.99 in rows 4 to 1204. The largest absolute difference is at row 428.",
     "location": "Figure 2f absorbance and Figure 3c photocurrent",
     "doi": "10.1038/s44160-025-00908-2",
@@ -365,7 +365,7 @@
   {
     "slug": "fan-2023-co-hsac-rrde-potential-shift",
     "group": "Data",
-    "question": "Which currents match and how do the voltage labels differ?",
+    "question": "Do the potential reference conventions explain the matching currents under different voltage labels?",
     "steps": "Figure 2d, rows 5 to 897. Compare H, P and T at every row. Compare I, Q and U at every row. Subtract G from O and S. The differences are within 10⁻¹⁵ V of +0.015 V and −0.015 V respectively.",
     "location": "Fig. 2d · Co HSACs RRDE polarization curves",
     "doi": "10.1038/s41467-023-37066-y",
@@ -376,7 +376,7 @@
   {
     "slug": "fan-2024-seawater-splitting-raman-duplication",
     "group": "Data",
-    "question": "In Fig. 3a, how many readings agree before and after shifting one column by a row?",
+    "question": "Does the Raman acquisition protocol distinguish the 1.7 V and 1.8 V spectra after display offsets?",
     "steps": "Fig. 3a, rows 3 to 355. Compare J and K in rows 3 to 355 using the stored numbers. As a comparison, count matches between J and I in those same rows. Compare J4 through J355 with K3 through K354. Count equal numbers.",
     "location": "Fig. 3a · Operando Raman (1.7 V vs 1.8 V)",
     "doi": "10.1038/s41893-023-01263-w",
@@ -387,7 +387,7 @@
   {
     "slug": "gao-2025-nature-energy-sargent-raman-scaling",
     "group": "Data",
-    "question": "In Figure 3b, how large is the difference before and after moving one series down a row?",
+    "question": "Can the methods explain the alignment of the Raman spectra at −0.1 V and 0.3 V?",
     "steps": "Figure 3b, columns C and K, rows 5 to 332. Compare K with half of C plus 20,000 in rows 5 to 332. Take absolute differences using the stored decimals. Check row 51. Count zero differences before rounding either side of the comparison. As a control, pair C5 with K6 and continue down to C331 with K332. Repeat the calculation and take the largest absolute difference.",
     "location": "Fig. 3b · Operando Raman (−0.1 V vs 0.3 V)",
     "doi": "10.1038/s41560-025-01883-w",
@@ -398,7 +398,7 @@
   {
     "slug": "han-2023-nise2-sulfur-raman-duplication",
     "group": "Data",
-    "question": "In Figure 2k, how many readings agree before and after shifting one column by a row?",
+    "question": "What evidence distinguishes the Raman measurements at 2.472 V and 2.592 V beyond a plotting offset?",
     "steps": "Figure 2k, rows 3 to 458. Compare T and V in rows 3 to 458 using the stored numbers. As a comparison, count matches between T and R in those same rows. Compare T4 through T458 with V3 through V457. Count equal numbers. Count zeros in V3 through V458.",
     "location": "Fig. 2k · Operando Raman (2.472 V vs 2.592 V)",
     "doi": "10.1038/s41929-023-01041-z",
@@ -409,7 +409,7 @@
   {
     "slug": "han-2023-nitrate-ammonia-xrd-splice",
     "group": "Data",
-    "question": "Do the 0 V and −0.1 V in situ XRD patterns match identically below 30.00° and diverge above?",
+    "question": "Does the diffraction protocol explain why agreement between scans changes at 30°?",
     "steps": "In 41929_2023_951_MOESM6_ESM.xlsx, Sheet1, compare columns AF, AL, and AP across rows 4–1003 (20.00°–29.99°) and from row 1004 onward (≥30.00°). Check where differences jump from zero.",
     "location": "Fig. 4d · In situ XRD (0 V vs −0.1 V at 30.00°)",
     "doi": "10.1038/s41929-023-00951-2",
@@ -420,7 +420,7 @@
   {
     "slug": "he-2021-pt-surface-strain-cv-scaling",
     "group": "Data",
-    "question": "How large are the deviations after scaling the Figure 4 curves?",
+    "question": "Could electrode area or another normalization explain the scaling of the methanol oxidation curves?",
     "steps": "Figure 4a and Figure 4b, rows 3 to 987. Subtract 1.05 times C from Q on each sheet. Check the absolute differences. Subtract 1.06 times N from H on each sheet. In Figure 4a only, subtract 1.118687 times D from L. The largest absolute deviation occurs at row 717.",
     "location": "Figs. 4a–4b · Pt methanol oxidation CVs",
     "doi": "10.1038/s41586-021-03870-z",
@@ -431,7 +431,7 @@
   {
     "slug": "he-2022-nature-materials-cage-xrd-348k-clone",
     "group": "Data",
-    "question": "In Supp_Fig.37_Variable_temp, how large is the difference before and after moving one series down a row?",
+    "question": "Does the workbook document separate diffraction scans at 338 K and 348 K?",
     "steps": "Supp_Fig.37_Variable_temp, columns E and G, rows 3 to 22,511. Compare G with E plus 35,000 in rows 3 to 22,511. Take absolute differences using the stored decimals. Check row 818. Count zero differences before rounding either side of the comparison. As a control, pair E3 with G4 and continue down to E22510 with G22511. Repeat the calculation and take the largest absolute difference.",
     "location": "Supplementary Fig. 37 · Variable-temp PXRD (338 K vs 348 K)",
     "doi": "10.1038/s41563-021-01168-z",
@@ -442,7 +442,7 @@
   {
     "slug": "hong-2024-aqueous-battery-operando-ftir-scaling",
     "group": "Data",
-    "question": "How closely does the transformation predict U from R?",
+    "question": "Does the FTIR processing method explain the relationship between slices 4 and 7?",
     "steps": "Figure 3c, rows 8 to 6957. Subtract 1.5625 times R minus 47.1875 from U. Compare absolute differences in all 6,950 rows. Read U3561 and compare it with all other numeric entries in U over the same range. Take second differences within each column. Calculate Pearson correlations of R with S and R with T respectively.",
     "location": "Fig. 3c · Operando FTIR (Slice 4 vs Slice 7)",
     "doi": "10.1038/s41467-024-53804-2",
@@ -453,7 +453,7 @@
   {
     "slug": "hu-2024-electrolyzer-hfr-voltage-formula",
     "group": "Data",
-    "question": "Which resistance residual falls outside the four levels?",
+    "question": "Can instrument resolution or data processing explain the discrete resistance residuals in Figure 5a?",
     "steps": "Figure 5a, Sheet1, columns C, D, K and L. Subtract 0.10 times C from D in rows 3 to 2503. The values 0.0426, 0.0526, 0.0626 and 0.0726 occur 409, 1,693, 259 and 139 times respectively. Calculate D1683 minus one tenth of C1683 before rounding. Compare L with 0.25 times K minus 0.25 in rows 3 to 165.",
     "location": "Figure 5a · resistance runs in C–D and K–L",
     "doi": "10.1038/s41560-023-01447-w",
@@ -464,7 +464,7 @@
   {
     "slug": "huang-2021-oer-isotope-effect-scaling",
     "group": "Data",
-    "question": "How many of the 176 readings agree after division by 1.10 and rounding?",
+    "question": "Does the isotope comparison account for the 1.10 scale factor in the source data?",
     "steps": "In 41467_2021_24182_MOESM3_ESM.xlsx, Supplementary Fig. 23b, rows 5–180, compare F with D divided by 1.10. Round both to five decimals. Count matches and report the largest unrounded absolute residual.",
     "location": "Supplementary Fig. 23b · Na2Mn3O7 KIE LSV",
     "doi": "10.1038/s41467-021-24182-w",
@@ -475,7 +475,7 @@
   {
     "slug": "kim-2024-oect-giwaxs-linear-scaling",
     "group": "Data",
-    "question": "How large are the five residuals in the two GIWAXS panels?",
+    "question": "Does the GIWAXS normalization preserve independent information about each electron-beam dose?",
     "steps": "Figures 3a and 3b, rows 2 to 501. On Fig. 3a subtract 0.5 times E plus 15 from F. Take the largest absolute difference. Check rows 77 and 91. Compare G with 0.4 times E plus 15 on the same rows. Compare D with 0.5 times C plus 17.5. The largest absolute difference occurs at row 270. On Fig. 3b compare E with 0.4 times C plus 14 and G with 0.7 times F plus 5. Take the maximum absolute difference for each pair.",
     "location": "Figs. 3a–3b · E-beam dose GIWAXS profiles",
     "doi": "10.1038/s41928-024-01127-x",
@@ -486,7 +486,7 @@
   {
     "slug": "kim-2025-lis-battery-operando-xrd-scaling",
     "group": "Data",
-    "question": "Which rows align across the two diffraction worksheets?",
+    "question": "Do the diffraction worksheets for Figures 3b and 3e document a shared reference scan?",
     "steps": "Figures 3b and 3e, source workbook. Compare Z and AA in Fig.3b rows 9 to 309. In Fig.3e use I and J in rows 10 to 310. Compare Z through AG in Fig.3b with I through P in Fig.3e using that one-row offset. Multiply Z by 1.01, 1.04, 1.07, 1.08, 1.09 and 1.12 respectively. Compare each result with AB through AG.",
     "location": "Figures 3b and 3e · diffraction scans",
     "doi": "10.1038/s41467-025-56606-2",
@@ -497,7 +497,7 @@
   {
     "slug": "kim-2025-nature-materials-ecl-neuron-scaling",
     "group": "Data",
-    "question": "How many brightness values match exactly after rounding and how many differ by one?",
+    "question": "Could a documented brightness calibration explain the relationship between the two neuron traces?",
     "steps": "Figure 5i, Fig. 5i_Neuron1, rows 5 to 130. Multiply I by 1.072734, round to the nearest integer and compare with L in the same row. Count rows where the rounded prediction differs from L by one. The unit is brightness, not spatial distance.",
     "location": "Fig. 5i · Neuron 1 ECL brightness trace",
     "doi": "10.1038/s41563-025-02124-x",
@@ -508,7 +508,7 @@
   {
     "slug": "lee-2024-fuel-cell-joule-inflation",
     "group": "Statistics",
-    "question": "How much does the ratio of power to current times voltage vary across readings?",
+    "question": "Do the power-density curves use the same electrode area and units as the current and voltage readings?",
     "steps": "Figures 4c, 6a and 6b, current density above 0.05 A/cm². Divide I by G times H in Fig. 4c and C by A times B in Fig. 6a. Keep current densities above 0.05. Each median is 1.04985, with ratios from 1.04633 to 1.05041. Take the median of I divided by the product of G and H. Take the median of L divided by the product of J and K.",
     "location": "Figs. 4c, 6a, 6b · SAN-CeHP-PBI power density",
     "doi": "10.1038/s41560-024-01536-4",
@@ -519,7 +519,7 @@
   {
     "slug": "li-2022-lipid-histograms",
     "group": "Data",
-    "question": "Do the loaded and empty mRNA lipid nanoparticle columns match in all 100 bins?",
+    "question": "Were the loaded and empty nanoparticle size distributions measured independently?",
     "steps": "Open the Supplementary Figure 9b source workbook and compare columns J (loaded) and L (empty) across all 100 histogram bins. Count matching nonzero bins and check whether an export error is noted.",
     "location": "Supplementary Fig. 9b · Loaded vs empty LNP bins",
     "doi": "10.1038/s41467-022-33157-4",
@@ -530,7 +530,7 @@
   {
     "slug": "li-2023-perovskite-hbp-tga-duplication",
     "group": "Data",
-    "question": "Do BDA-HBPs and HDA-HBPs share 9,302 identical TGA/DTG cells under different temperature labels?",
+    "question": "Can the sample identifiers resolve the shared thermal-analysis values for BDA-HBPs and HDA-HBPs?",
     "steps": "Figure S6, rows 3 to 4653. Compare F and J in rows 3 to 4653 using the stored numbers. Repeat the comparison for G and K. The two comparisons cover 9,302 pairs. As a comparison, count matches between F and B in those same rows. Compare F4 through F4653 with J3 through J4652. Count equal numbers.",
     "location": "Supplementary Figs. 6b–6c · BDA-HBPs vs HDA-HBPs TGA/DTG",
     "doi": "10.1038/s41467-023-41931-1",
@@ -541,7 +541,7 @@
   {
     "slug": "li-2024-upconversion-nanoparticle-scaling",
     "group": "Data",
-    "question": "How much do the intensity ratios vary around 17.3 and 65.4?",
+    "question": "Does the emission measurement protocol explain the intensity ratios across particle sizes?",
     "steps": "In 41566_2024_1393_MOESM2_ESM.xlsx, sheet Fig.6b-c, divide columns E and F by column D across rows 5–205 (500–700 nm). Compare with the green/red ratio shifts reported in Fig. 6d. Sum 510–570 nm readings and divide by the sum at 635–685 nm, including both endpoints.",
     "location": "Fig. 6b · Upconversion spectra (2.5, 4.5, 9.5 nm)",
     "doi": "10.1038/s41566-024-01393-3",
@@ -552,7 +552,7 @@
   {
     "slug": "li-2025-hpda-cross-paper-tensile-clone",
     "group": "Data",
-    "question": "Are the 2025 Pristine HPDA tensile data bit-identical to 2023 EDA-HBPs across all 188 cells?",
+    "question": "Do the two papers document a shared tensile test or distinct samples for these curves?",
     "steps": "Figure 1b in the 2025 workbook and Figure 1d in the 2023 workbook. Compare A in Figure 1b with X in Figure 1d over rows 3 to 96. Compare B in Figure 1b with Y in Figure 1d over the same rows. Take the maximum of B3 through B96 and compare with the maximum of Y3 through Y96.",
     "location": "Fig. 1b (2025) vs Fig. 1d (2023) · Tensile load-displacement",
     "doi": "10.1038/s41467-025-57102-3",
@@ -563,7 +563,7 @@
   {
     "slug": "liu-2022-metal-transfer-raman-cu-pt-clone",
     "group": "Data",
-    "question": "In Fig.S8, how many readings agree before and after shifting one column by a row?",
+    "question": "Does the paper explain how the graphene Raman spectra on copper and platinum were processed?",
     "steps": "Fig.S8, rows 4 to 1012. Compare B and E in rows 4 to 1012 using the stored numbers. As a comparison, count matches between B and C in those same rows. Compare B5 through B1012 with E4 through E1011. Count equal numbers.",
     "location": "Supplementary Fig. 8b · Graphene Raman (Cu vs Pt)",
     "doi": "10.1038/s41928-022-00764-4",
@@ -574,7 +574,7 @@
   {
     "slug": "long-2023-nanocrystal-uvvis-aliquot-scaling",
     "group": "Data",
-    "question": "Are the 1 min and 2 min UV-Vis kinetic aliquots exact 1.02× and 1.15× multiples of earlier scans?",
+    "question": "Do the source files distinguish the one-minute and two-minute aliquots from rescaled spectra?",
     "steps": "In 44160_2022_210_MOESM2_ESM.xlsx, sheet Fig.S8 (cols 28–31, 1,601 wavelengths), divide the 1 min curve by 30 s and the 2 min curve by 10 s. Report ratios and maximum residuals across S8a–S8c.",
     "location": "Supplementary Fig. S8 · UV-Vis kinetic aliquots",
     "doi": "10.1038/s44160-022-00210-5",
@@ -585,7 +585,7 @@
   {
     "slug": "lu-2023-ru-electrolyzer-durability-clone",
     "group": "Data",
-    "question": "How closely can one current trace predict the other at matched times?",
+    "question": "What evidence distinguishes the durability measurements at 1,000 and 2,000 mA/cm²?",
     "steps": "Figure 6e, rows 3 to 347. Compare columns A and D throughout the range. Divide B by 2.16 and add 78.55825. Compare with E. The largest absolute difference occurs at row 73.",
     "location": "Fig. 6e · 100 h AEMWE durability (1,000 vs 2,000 mA/cm²)",
     "doi": "10.1038/s44160-023-00444-x",
@@ -596,7 +596,7 @@
   {
     "slug": "lv-2024-organic-waveguide-pl-affine-shift",
     "group": "Data",
-    "question": "What residual remains when the stated transformation is applied to Position 4?",
+    "question": "Does the optical measurement method explain the link between positions 4 and 5?",
     "steps": "Supplementary Figure 29b, SI_Fig_29, rows 3 to 1026. Subtract 0.92674936 times H plus 3.391762 from J. Take the largest absolute difference across 1,024 rows. It occurs at row 304. Subtract G from I. The largest deviation from 2.17829 nm is about 7 × 10⁻¹⁴ nm.",
     "location": "Supplementary Fig. 29b · Position 4 vs Position 5 PL",
     "doi": "10.1038/s41557-023-01364-1",
@@ -607,7 +607,7 @@
   {
     "slug": "ma-2023-zeolite-pt-xrd-scalar-shift",
     "group": "Data",
-    "question": "In 1a, how large is the difference before and after moving one series down a row?",
+    "question": "Were the six-hour and twelve-hour diffraction scans shifted or scaled for display?",
     "steps": "1a, columns H and F, rows 2 to 2,252. Compare F with 1.0206 times H in rows 2 to 2,252. Take absolute differences using the stored decimals. Check row 51. Count zero differences before rounding either side of the comparison. As a control, pair H2 with F3 and continue down to H2251 with F2252. Repeat the calculation and take the largest absolute difference. Subtract G from E in the same rows. The largest absolute departure from 0.01 is 6 × 10⁻¹⁵ degrees.",
     "location": "Fig. 1a · Zeolite Pt-A-6h vs Pt-A-12h PXRD",
     "doi": "10.1038/s41929-023-00968-7",
@@ -618,7 +618,7 @@
   {
     "slug": "mangiarotti-2023-max-planck-vesicle-frap-duplication",
     "group": "Data",
-    "question": "Does Vesicle 04 Wetted FRAP equal 0.971366 × Vesicle 02 Wetted across all 160 frames?",
+    "question": "Were the recovery curves for vesicles 02 and 04 normalized to a shared measurement?",
     "steps": "In 41467_2023_37955_MOESM10_ESM.xlsx, sheet Fig 7d, compare cols Q–R against AK–AL and check the t0 values in summary cols C–D. Report the scale factor, time shift, and residuals.",
     "location": "Fig. 7d · Vesicle 02 vs Vesicle 04 Wetted FRAP",
     "doi": "10.1038/s41467-023-37955-2",
@@ -629,7 +629,7 @@
   {
     "slug": "maschalidi-2022-slc7a11-efferocytosis-duplication",
     "group": "Data",
-    "question": "How many distinct control traces appear in Figure 1h and Extended Data Fig. 6b?",
+    "question": "Does the figure documentation identify which controls were shared across the efferocytosis experiments?",
     "steps": "In 41586_2022_4754_MOESM4_ESM.xlsx (sheet Figure 1h, rows 3–29) compare cols S–V with W–Z and AA–AC with AD–AF. In MOESM13 (ext data 6b), compare N3:N19 and Q3:Q19, and note the separate July 2022 Fig. 3a correction.",
     "location": "Fig. 1h & Extended Data Fig. 6b · Efferocytosis traces",
     "doi": "10.1038/s41586-022-04754-6",
@@ -651,7 +651,7 @@
   {
     "slug": "qiao-2021-anode-free-battery-gaussian-raman-maps",
     "group": "Data",
-    "question": "Which grids match, and how do the spectra compare after differencing?",
+    "question": "Do the Raman maps and spectra represent separate acquisitions or a common source grid?",
     "steps": "Figure 3c, sheets C-1, C-4 and C-5, and Figure 3a-1. Compare B1 through AE30 in Figure 3c C-1 with the same cells in Figure 3c C-5. Flatten each grid separately. Apply a two-sided one-sample Kolmogorov–Smirnov test against the standard normal distribution with no parameters estimated. The nominal p values assume independent cells. In Figure 3a-1, take first and second differences of E and H in rows 131 to 231, spanning 600 to 700. Calculate the Pearson correlation between the columns for each order.",
     "location": "Figure 3c Raman maps and Figure 3a-1 spectra",
     "doi": "10.1038/s41560-021-00839-0",
@@ -662,7 +662,7 @@
   {
     "slug": "rocchi-2022-mouse-fmri-brain-region-duplication",
     "group": "Data",
-    "question": "How many cells match beyond the first column of each set?",
+    "question": "Which electrode-pair comparisons in Figure 5f can the source worksheet support?",
     "steps": "Figure 5f, Fig5_f. Compare A, C and E in rows 4 to 2051. Compare D and F in rows 4 to 2099. The five columns contain 3 × 2,048 + 2 × 2,096 = 10,336 cells. Count only the additional columns to obtain 2 × 2,048 + 2,096 = 6,192.",
     "location": "Fig. 5f · Slow-band PLV modulation",
     "doi": "10.1038/s41467-022-28591-3",
@@ -673,7 +673,7 @@
   {
     "slug": "ryu-2023-nature-energy-cathode-li1s-xps-scaling",
     "group": "Data",
-    "question": "In Figure 2c, how large is the difference before and after moving one series down a row?",
+    "question": "Could the reported Li 1s normalization account for the scale factor between the XPS spectra?",
     "steps": "Figure 2c, columns T and S, rows 5 to 94. Compare S with 1.10 times T in rows 5 to 94. Take absolute differences using the stored decimals. Check row 41. Count zero differences before rounding either side of the comparison. As a control, pair T5 with S6 and continue down to T93 with S94. Repeat the calculation and take the largest absolute difference.",
     "location": "Fig. 2c · Li 1s XPS spectra",
     "doi": "10.1038/s41560-023-01403-8",
@@ -684,7 +684,7 @@
   {
     "slug": "shangguan-2022-gold-co2-drifts-shift",
     "group": "Data",
-    "question": "In Figure 4c, how large is the difference before and after moving one series down a row?",
+    "question": "Does the paper document a display shift between the five-minute and ten-minute infrared spectra?",
     "steps": "Figure 4c, columns F and H, rows 2 to 81. Compare H with F plus 0.305 in rows 2 to 81. Take absolute differences using the stored decimals. Check row 50. Count zero differences before rounding either side of the comparison. As a control, pair F2 with H3 and continue down to F80 with H81. Repeat the calculation and take the largest absolute difference.",
     "location": "Fig. 4c · In situ DRIFTS (5 min vs 10 min)",
     "doi": "10.1038/s41467-022-31474-2",
@@ -695,7 +695,7 @@
   {
     "slug": "shi-2025-nature-pd-xps-ga2o3-niox-clone",
     "group": "Data",
-    "question": "In Figure 1g, how large is the difference before and after moving one series down a row?",
+    "question": "What supports interpreting the two palladium spectra as measurements of different catalyst supports?",
     "steps": "Figure 1g, columns M and AA, rows 4 to 148. Compare AA with M minus 68.52007 in rows 4 to 148. Take absolute differences using the stored decimals. Check row 13. Count zero differences before rounding either side of the comparison. As a control, pair M4 with AA5 and continue down to M147 with AA148. Repeat the calculation and take the largest absolute difference. Compare L and Z over the same rows. The intensity columns are M and AA.",
     "location": "Fig. 1g · Pd XPS (Ga2O3-1.3 nm vs NiOx-bulk)",
     "doi": "10.1038/s41586-025-08747-z",
@@ -706,7 +706,7 @@
   {
     "slug": "tayyebi-2024-perovskite-ammonia-day3-scaling",
     "group": "Data",
-    "question": "How closely do the two series agree before and after rounding?",
+    "question": "Does the current normalization explain the relationship between the day-one and day-three scans?",
     "steps": "Supplementary Figure 30, rows 6 to 346. Compare F with D times 79 divided by 82. The largest absolute difference occurs at row 30. Multiply D by 79 and F by 82. Round each product to the nearest integer and count equal pairs. Take second differences of the two series separately and calculate their Pearson correlation.",
     "location": "Supplementary Fig. 30a · Day 1 vs Day 3 LSV",
     "doi": "10.1038/s41929-024-01133-4",
@@ -717,7 +717,7 @@
   {
     "slug": "wang-2020-distress-direction",
     "group": "Methods",
-    "question": "Do the abstract and conclusion reverse three gender-direction results from Table 1?",
+    "question": "Which direction of the gender association is supported by the coding and the reported results?",
     "steps": "Compare the gender B values and 95% CIs in Table 1 and Results section 3.3 against the summary in the Abstract and Conclusion for IES-R, stress, anxiety, and depression.",
     "location": "Abstract, Results 3.3, Table 1 & Conclusion",
     "doi": "10.3390/ijerph17051729",
@@ -728,7 +728,7 @@
   {
     "slug": "wang-2020-mask-coefficients",
     "group": "Statistics",
-    "question": "Do three depression mask-use rows in Table 4 print positive B values alongside negative t statistics?",
+    "question": "Do the signs of the coefficients and t statistics support the discussion of mask use and depression?",
     "steps": "In Table 4 (second survey, depression) and Supplementary Table A.3, compare the signs of B and t for the mask-wearing categories and check how the Discussion interprets the direction.",
     "location": "Table 4 · Second survey, depression",
     "doi": "10.1016/j.bbi.2020.04.028",
@@ -750,7 +750,7 @@
   {
     "slug": "xiong-2020-risk-factor-review",
     "group": "Methods",
-    "question": "How many of the five listed shared risk categories hold across all four outcomes in Wang Table 1?",
+    "question": "Which risk categories does the original study support across all four outcomes in the review?",
     "steps": "Cross-check Review Table 1 against Wang et al. (2020) Tables 1 and 4 for gender, student status, self-rated health, physical symptoms, and satisfaction across all four psychological outcomes.",
     "location": "Review Table 1 vs Wang (2020) Tables 1 & 4",
     "doi": "10.1016/j.jad.2020.08.001",
@@ -761,7 +761,7 @@
   {
     "slug": "xu-2020-ornl-pd-hefo-used-xrd-scaling",
     "group": "Data",
-    "question": "What is the largest residual after scaling and shifting the fresh catalyst series?",
+    "question": "Does the diffraction processing explain the relationship between the fresh and used catalyst scans?",
     "steps": "Supplementary Figure 4, rows 3 to 1526. Compare the fresh and used columns C and I in matching rows. Subtract 0.8 times C plus 15,262.2575 from I. Check row 6.",
     "location": "Supplementary Fig. 4 · Fresh vs used Pd1@HEFO XRD",
     "doi": "10.1038/s41467-020-17738-9",
@@ -772,7 +772,7 @@
   {
     "slug": "xu-2022-cancer-pdt-abda-scalar-scaling",
     "group": "Data",
-    "question": "Which spectra match exactly, and which only approximately after scaling?",
+    "question": "Can the source files distinguish shared reference spectra from independent measurements in Figures 13 and 23?",
     "steps": "Supplementary Figures 13 and 23. In Supplementary Fig. 13, rows 6 to 181, subtract 0.59 times AQ from AR. The maximum absolute residual is about 0.00071. Compare AS with 0.21 times AQ. The maximum absolute residual is about 0.00057. Compare AU with 0.40 times AT. The maximum absolute residual is about 0.00060. In Supplementary Figure 23, compare columns C and E for rows 5 to 180.",
     "location": "Supplementary Figures 13 and 23 · spectra",
     "doi": "10.1038/s41467-022-30721-w",
@@ -783,7 +783,7 @@
   {
     "slug": "yang-2022-artificial-antioxidase-uvvis-scaling",
     "group": "Data",
-    "question": "In Supplementary Figure 17b, how large is the difference before and after moving one series down a row?",
+    "question": "Does the optical protocol explain the scaling between the initial spectrum and the spectrum after 50 cycles?",
     "steps": "Supplementary Figure 17b, columns C and D, rows 4 to 3,003. Compare D with 0.98 times C in rows 4 to 3,003. Take absolute differences using the stored decimals. Check row 1,126. Count zero differences before rounding either side of the comparison. As a control, pair C4 with D5 and continue down to C3002 with D3003. Repeat the calculation and take the largest absolute difference.",
     "location": "Supplementary Fig. 17b · 0-cycle vs 50-cycle UV-Vis",
     "doi": "10.1038/s41467-022-29735-1",
@@ -794,7 +794,7 @@
   {
     "slug": "yu-2022-lithium-pouch-cell-replicate-duplication",
     "group": "Data",
-    "question": "In Fig. 5j, how many readings agree before and after shifting one column by a row?",
+    "question": "Are the F4DEE-1 and F4DEE-4 traces supported by independent cell records?",
     "steps": "Fig. 5j, rows 3 to 103. Compare B and H in rows 3 to 103 using the stored numbers. As a comparison, count matches between B and D in those same rows. Compare B4 through B103 with H3 through H102. Count equal numbers. Take the largest absolute difference between B and D over the first 101 cycles.",
     "location": "Fig. 5j · F4DEE-1 vs F4DEE-4 pouch-cell cycles",
     "doi": "10.1038/s41560-021-00962-y",
@@ -805,7 +805,7 @@
   {
     "slug": "zeng-2023-fenc-cross-paper-fuel-cell-duplication",
     "group": "Data",
-    "question": "Do the current and power pairs for Fe-N-C-Ar and Fe-AC agree to five decimal places?",
+    "question": "Do the two papers describe a shared fuel-cell durability dataset under different catalyst labels?",
     "steps": "Compare 41929_2023_1062_MOESM3_ESM.xlsx (2023 Main Fig. 2c) with 41560_2022_1062_MOESM3_ESM.xlsx (2022 Main Fig. 3b) across BOL, 5K, 10K, 20K, and 30K sweeps. Compare 2023 rows 5–20 with 2022 rows 4–19. Divide 2022 current densities by 1,000. Round current and power to five decimals in D/E, G/H, J/K and M/N. Compare 30K voltage separately in O, first aligned and then with 2023 rows 6–20 against 2022 rows 4–18.",
     "location": "Fig. 2c (2023) vs Fig. 3b (2022) · Fuel-cell durability",
     "doi": "10.1038/s41929-023-01062-8",
@@ -816,7 +816,7 @@
   {
     "slug": "zeng-2024-mn-nitride-fuel-cell-joule-law",
     "group": "Statistics",
-    "question": "How many power values are above or below the product by more than 2%?",
+    "question": "Can the power-density units and rounding account for the differences from current times voltage?",
     "steps": "Figure 2f, Fig. 2f, columns A to C, rows 4 to 22. Divide C by the product of A and B at each nonzero current. Count ratios above 1.02. At row 4, 0.025 times 0.8 gives 0.020. The listed value is 0.018. At row 21, divide 0.339 by the product of 1.0625 and 0.27388, then subtract one and convert to a percentage.",
     "location": "Fig. 2f · Polarization & power-density curve",
     "doi": "10.1038/s41563-024-01998-7",
@@ -827,7 +827,7 @@
   {
     "slug": "zhang-2019-raman-tags-scaled-replicates",
     "group": "Data",
-    "question": "What differences remain after scaling the Raman readings?",
+    "question": "Does the Raman calibration explain the scaling at both excitation wavelengths?",
     "steps": "Figure 2d at 785 nm and Supplementary figure 2c. Compare Q with 2.12 times AL for rows 3 to 932. The largest difference is below 3 × 10⁻¹². Compare AL with 1.045 times AC on the same rows. The largest difference is below 2 × 10⁻¹². In Supplementary figure 2c, compare R with Q divided by 0.832 in rows 3 to 1917.",
     "location": "Figure 2d at 785 nm and Supplementary Figure 2c at 532 nm",
     "doi": "10.1038/s41467-019-11829-y",
@@ -838,7 +838,7 @@
   {
     "slug": "zhang-2023-catalyst-curves",
     "group": "Data",
-    "question": "Do the Fe/Fe and Cu/Cu columns in Figure 6a share all 702 coordinate pairs?",
+    "question": "Can the source records distinguish the Fe/Fe and Cu/Cu catalyst measurements in Figure 6a?",
     "steps": "Open the Figure 6a source workbook and compare the Fe/Fe and Cu/Cu columns across rows 5–706 (503 nonzero points). Check whether the printed −15.20 eV and −16.43 eV values can arise from identical columns.",
     "location": "Fig. 6a · Fe/Fe vs Cu/Cu catalyst curves",
     "doi": "10.1038/s41467-023-39366-9",
@@ -849,7 +849,7 @@
   {
     "slug": "zhou-2023-hydrogel-ftir-paam-vh5-shift",
     "group": "Data",
-    "question": "In Fig.1, how large is the difference before and after moving one series down a row?",
+    "question": "Does the FTIR processing explain the relationship between the PAAm and VH5 traces?",
     "steps": "Fig.1, columns I and J, rows 3 to 7,470. Compare J with I minus 14 in rows 3 to 7,470. Take absolute differences using the stored decimals. Check row 6,457. Count zero differences before rounding either side of the comparison. As a control, pair I3 with J4 and continue down to I7469 with J7470. Repeat the calculation and take the largest absolute difference.",
     "location": "Fig. 1d · PAAm vs VH5 FTIR transmittance",
     "doi": "10.1038/s41467-023-35990-7",
@@ -860,7 +860,7 @@
   {
     "slug": "zhu-2019-copper-auger-cross-paper-duplication",
     "group": "Data",
-    "question": "Do the 601 numerical entries agree, and what units does each header give?",
+    "question": "Do the papers explain the shared copper Auger values under different intensity units?",
     "steps": "Supplementary Fig. 21 in Zhu and Figure 1 in Yang, rows 4 to 604. Compare D in 41467_2019_11599_MOESM7_ESM.xlsx with AI in 41467_2019_8653_MOESM3_ESM.xlsx at each row. Read D3 in Zhu, labelled Intensity (a.u.), and AI3 in Yang, labelled Counts / s. Both columns begin with 8071.61 at row 4. Subtract C in Zhu from AH in Yang at each row and compare the differences with 346.",
     "location": "Supp. Fig. 21 (Aug 2019) vs Fig. 1e (Feb 2019) · Cu LMM Auger",
     "doi": "10.1038/s41467-019-11599-7",
@@ -871,7 +871,7 @@
   {
     "slug": "zhu-2019-perovskite-stern-volmer-geometric-scaling",
     "group": "Data",
-    "question": "How large are the differences after rescaling the emission curves?",
+    "question": "Can the optical methods explain how the perovskite emission spectra were normalized?",
     "steps": "Supplementary Figure 10a, rows 4 to 219. Subtract 0.96 times B from C across 216 wavelengths. Take the maximum absolute difference. Compare D, E, F and G with 0.90 times the preceding column. Take the largest absolute difference for each pair.",
     "location": "Supplementary Fig. 10a · CsPbBr3 Stern-Volmer PL",
     "doi": "10.1038/s41467-019-10634-x",
@@ -882,7 +882,7 @@
   {
     "slug": "chen-2019-nasicon-air-stable-xrd-clone",
     "group": "Figures",
-    "question": "How many PDF path endpoints align and how much does the gap vary?",
+    "question": "Do the underlying diffraction data support treating the fresh and three-month scans as separate measurements?",
     "steps": "Figure 3a, page 6, paths 360 and 361. Count the starting point once and the endpoint of each of 1,417 lines and 13 cubic curves. Exclude control points. Subtract the first path’s vertical coordinate from the second at each matching position, measured from the top of the page. Compute the population standard deviation of the gaps.",
     "location": "Fig. 3a · Fresh vs 3-month NFPP-E PXRD",
     "doi": "10.1038/s41467-019-09170-5",
@@ -893,7 +893,7 @@
   {
     "slug": "nam-2019-stoddart-mirkin-mof-xps-xrd-clone",
     "group": "Figures",
-    "question": "Does the 1st-fully-charged PXRD trace in Figure 5a equal Pristine minus 25.4074 pt?",
+    "question": "Does the paper document a display shift between the pristine and fully charged diffraction patterns?",
     "steps": "Extract vector paths 39+38 and 35+34 on page 6 of s41467-019-12857-4.pdf (Main Fig. 5a). Compare y-coordinates across all 1,590 vertices and check whether the difference is constant across the full 4°–28° range.",
     "location": "Fig. 5a · Pristine vs 1st fully charged PXRD",
     "doi": "10.1038/s41467-019-12857-4",
