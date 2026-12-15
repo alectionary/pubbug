@@ -52,6 +52,20 @@ const assert = require("node:assert/strict");
     await click("Review for submission");
     await page.getByText("Build a reproducible report").waitFor();
     assert.equal(await page.getByLabel("Reported value").inputValue(), "75.0");
+    await page.getByRole("tab", { name: /Forensics/ }).click();
+    await page.getByRole("button", { name: "Locate", exact: true }).first().click();
+    await page.locator("mark.studio-mark-active").waitFor();
+    await page.getByRole("button", { name: "Dual-blind race" }).click();
+    await page.getByRole("tab", { name: /Codex blind/ }).waitFor();
+    await page.getByRole("tab", { name: /Claude blind/ }).waitFor();
+    await page.getByText("Arithmetic reproduced").first().waitFor();
+    await page.getByRole("tab", { name: /Findings/ }).click();
+    await page.getByText("Codex + Claude consensus").waitFor();
+    await page.getByRole("button", { name: "New audit" }).click();
+    await page.getByRole("button", { name: /Instant demo manuscript/ }).click();
+    await page.getByText(/StatCheck/).first().waitFor();
+    await page.getByText(/GRIM/).first().waitFor();
+    await page.getByText(/Tortured phrase/).first().waitFor();
     await page.reload({ waitUntil: "networkidle" });
     await page.setViewportSize({ width: 390, height: 850 });
     await page
@@ -65,7 +79,7 @@ const assert = require("node:assert/strict");
       ),
     );
     console.log(
-      "PDF, pairing, both fixture providers, blind review, challenge, draft, reload and mobile layout passed",
+      "PDF, pairing, parallel dual-blind, forensics, paper highlight, consensus, demo manuscript, reload and mobile layout passed",
     );
   } finally {
     await browser.close();

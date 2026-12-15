@@ -1,0 +1,928 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  Calculator,
+  CheckCircle2,
+  ClipboardCheck,
+  Crosshair,
+  Download,
+  ExternalLink,
+  FileSearch,
+  FileText,
+  Pin,
+  Search,
+  Send,
+  ShieldAlert,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { calculate, methods, type Draft, type Proof } from "@/lib/proof";
+import {
+  exportDossierMarkdown,
+  extractSections,
+  findQuoteSpan,
+  getReviewDrafts,
+  type ForensicHit,
+  type Session,
+} from "@/lib/studio";
+import { Copy, Submit } from "../Submit";
+
+export type InspectorTab = "forensics" | "paper" | "calculator" | "findings";
+
+const EQUALITY_ONLY = new Set([
+  "grim",
+  "frequency",
+  "f1Bound",
+  "accuracyRange",
+  "ciBound",
+]);
+
+type LedgerEntry = {
+  key: string;
+  draft: Draft;
+  sources: string[];
+  providers: string[];
+};
+
+export function PaperInspector({
+  session,
+  forensics,
+  tab,
+  onTabChange,
+  highlightQuote,
+  onClearHighlight,
+  onJumpToQuote,
+  onAskAbout,
+  onPinDraft,
+  onUpdateNotes,
+}: {
+  session: Session;
+  forensics: ForensicHit[];
+  tab: InspectorTab;
+  onTabChange: (t: InspectorTab) => void;
+  highlightQuote: string;
+  onClearHighlight: () => void;
+  onJumpToQuote: (quote: string) => void;
+  onAskAbout: (promptText: string, excerpt?: string) => void;
+  onPinDraft: (draft: Draft) => void;
+  onUpdateNotes: (notes: string) => void;
+}) {
+  const [forensicFilter, setForensicFilter] = useState<string>("all");
+  const [paperSearch, setPaperSearch] = useState("");
+  const [activeMatch, setActiveMatch] = useState(0);
+  const [selectedExcerpt, setSelectedExcerpt] = useState("");
+  const [submitDraftKey, setSubmitDraftKey] = useState<string | null>(null);
+  const [forensicSubmitId, setForensicSubmitId] = useState<string | null>(null);
+
+  const [calcMethod, setCalcMethod] = useState<keyof typeof methods>("percent");
+  const [calcInputs, setCalcInputs] = useState<string[]>(["3", "8"]);
+  const [calcOp, setCalcOp] = useState("=");
+  const [calcReported, setCalcReported] = useState("75.0");
+  const [calcLocation, setCalcLocation] = useState("Table 1");
+  const [calcExcerpt, setCalcExcerpt] = useState("");
+  const [calcAssumption, setCalcAssumption] = useState(
+    "Assumes unweighted counts and exact printed values.",
+  );
+
+  const paperBoxRef = useRef<HTMLDivElement>(null);
+
+  const sections = useMemo(() => extractSections(session.text), [session.text]);
+
+  const ledger = useMemo<LedgerEntry[]>(() => {
+    const map = new Map<string, LedgerEntry>();
+    const add = (draft: Draft, source: string, providerTag: string) => {
+      const key = JSON.stringify(draft.proof);
+      const existing = map.get(key);
+      if (existing) {
+        if (!existing.sources.includes(source)) existing.sources.push(source);
+        if (!existing.providers.includes(providerTag))
+          existing.providers.push(providerTag);
+      } else {
+        map.set(key, {
+          key,
+          draft,
+          sources: [source],
+          providers: [providerTag],
+        });
+      }
+    };
+    for (const d of session.pinnedDrafts || []) {
+      add(d, d.agent || "manual", d.agent || "manual");
+    }
+    for (const r of session.reviews) {
+      for (const d of getReviewDrafts(r)) {
+        add(d, `${r.provider} · ${r.mode}`, r.provider);
+      }
+    }
+    return [...map.values()];
+  }, [session.pinnedDrafts, session.reviews]);
+
+  const highlightSpan = useMemo(() => {
+    if (!highlightQuote) return null;
+    return findQuoteSpan(session.text, highlightQuote);
+  }, [session.text, highlightQuote]);
+
+  const searchMatches = useMemo(() => {
+    const q = paperSearch.trim().toLowerCase();
+    if (q.length < 2) return [];
+    const text = session.text.toLowerCase();
+    const hits: { start: number; end: number }[] = [];
+    let pos = 0;
+    while (pos < text.length && hits.length < 120) {
+      const idx = text.indexOf(q, pos);
+      if (idx === -1) break;
+      hits.push({ start: idx, end: idx + q.length });
+      pos = idx + q.length;
+    }
+    return hits;
+  }, [session.text, paperSearch]);
+
+  useEffect(() => {
+    setActiveMatch(0);
+  }, [paperSearch]);
+
+  useEffect(() => {
+    if (tab !== "paper") return;
+    const id = setTimeout(() => {
+      const target = paperBoxRef.current?.querySelector(
+        "mark.studio-mark-active",
+      );
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 40);
+    return () => clearTimeout(id);
+  }, [tab, highlightQuote, activeMatch, paperSearch]);
+
+  const renderedPaper = useMemo(() => {
+    const text = session.text;
+    const activeSearch = searchMatches[activeMatch] || null;
+    const focus = highlightSpan || activeSearch;
+    if (!focus) return text;
+    return (
+      <>
+        {text.slice(0, focus.start)}
+        <mark className="studio-mark-active">
+          {text.slice(focus.start, focus.end)}
+        </mark>
+        {text.slice(focus.end)}
+      </>
+    );
+  }, [session.text, highlightSpan, searchMatches, activeMatch]);
+
+  function scrollToOffset(offset: number) {
+    const el = paperBoxRef.current;
+    if (!el || !session.text.length) return;
+    const ratio = offset / session.text.length;
+    el.scrollTo({
+      top: Math.max(0, ratio * el.scrollHeight - 40),
+      behavior: "smooth",
+    });
+  }
+
+  function handlePaperSelection() {
+    const sel = window.getSelection()?.toString().trim() || "";
+    if (sel.length >= 6 && sel.length <= 1500) {
+      setSelectedExcerpt(sel);
+    } else if (!sel) {
+      setSelectedExcerpt("");
+    }
+  }
+
+  function loadIntoCalculator(draft: Draft) {
+    const m = draft.proof.method as keyof typeof methods;
+    if (!Object.hasOwn(methods, m)) return;
+    setCalcMethod(m);
+    setCalcInputs(draft.proof.inputs.map(String));
+    setCalcOp(draft.proof.operator);
+    setCalcReported(draft.proof.reported);
+    setCalcLocation(draft.location || "Table 1");
+    setCalcExcerpt(draft.excerpt || "");
+    setCalcAssumption(draft.assumption || "");
+    onTabChange("calculator");
+  }
+
+  const calcProof: Proof = {
+    method: calcMethod,
+    inputs: calcInputs.map((v) => (v.trim() === "" ? NaN : Number(v))),
+    operator: EQUALITY_ONLY.has(calcMethod) ? "=" : calcOp,
+    reported: calcReported.trim(),
+  };
+
+  let calcResult: ReturnType<typeof calculate> | null = null;
+  let calcError = "";
+  try {
+    calcResult = calculate(calcProof);
+  } catch (e) {
+    calcError = (e as Error).message;
+  }
+
+  const filteredForensics = useMemo(() => {
+    if (forensicFilter === "all") return forensics;
+    return forensics.filter((f) => f.kind === forensicFilter);
+  }, [forensics, forensicFilter]);
+
+  const countsByKind = useMemo(() => {
+    const counts: Record<string, number> = {
+      arithmetic: 0,
+      statcheck: 0,
+      grim: 0,
+      phrase: 0,
+      metadata: 0,
+    };
+    for (const f of forensics) counts[f.kind] = (counts[f.kind] || 0) + 1;
+    return counts;
+  }, [forensics]);
+
+  const dossierMarkdown = useMemo(
+    () => exportDossierMarkdown(session),
+    [session],
+  );
+
+  return (
+    <aside className="studio-inspector" aria-label="Paper inspector">
+      <div className="studio-inspector-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "forensics"}
+          className={tab === "forensics" ? "active" : ""}
+          onClick={() => onTabChange("forensics")}
+        >
+          <ShieldAlert size={14} />
+          <span>Forensics</span>
+          <b className={forensics.length > 0 ? "tab-badge warn" : "tab-badge"}>
+            {forensics.length}
+          </b>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "paper"}
+          className={tab === "paper" ? "active" : ""}
+          onClick={() => onTabChange("paper")}
+        >
+          <FileText size={14} />
+          <span>Paper</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "findings"}
+          className={tab === "findings" ? "active" : ""}
+          onClick={() => onTabChange("findings")}
+        >
+          <ClipboardCheck size={14} />
+          <span>Findings</span>
+          <b className={ledger.length > 0 ? "tab-badge danger" : "tab-badge"}>
+            {ledger.length}
+          </b>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "calculator"}
+          className={tab === "calculator" ? "active" : ""}
+          onClick={() => onTabChange("calculator")}
+        >
+          <Calculator size={14} />
+          <span>Calc</span>
+        </button>
+      </div>
+
+      <div className="studio-inspector-body">
+        {tab === "forensics" && (
+          <div className="inspector-pane">
+            <div className="inspector-lead-bar">
+              <small>
+                Deterministic in-browser screen · {forensics.length} lead
+                {forensics.length === 1 ? "" : "s"} · runs offline before any
+                agent call
+              </small>
+              {forensics.length > 0 && (
+                <div className="inspector-filter-row">
+                  <button
+                    type="button"
+                    className={
+                      forensicFilter === "all" ? "chip-btn active" : "chip-btn"
+                    }
+                    onClick={() => setForensicFilter("all")}
+                  >
+                    All ({forensics.length})
+                  </button>
+                  {(
+                    [
+                      ["arithmetic", "Numbers"],
+                      ["statcheck", "StatCheck"],
+                      ["grim", "GRIM"],
+                      ["phrase", "Phrases"],
+                      ["metadata", "Status"],
+                    ] as const
+                  )
+                    .filter(([k]) => countsByKind[k] > 0)
+                    .map(([k, label]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        className={
+                          forensicFilter === k ? "chip-btn active" : "chip-btn"
+                        }
+                        onClick={() => setForensicFilter(k)}
+                      >
+                        {label} ({countsByKind[k]})
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
+
+            {filteredForensics.length === 0 ? (
+              <div className="inspector-empty">
+                <CheckCircle2 size={20} />
+                <strong>No pattern-matched discrepancies flagged</strong>
+                <p>
+                  Regex screens catch obvious inline counts, p-values, GRIM, and
+                  tortured phrases, but often miss multi-column tables. Run an
+                  agent pass for full table &amp; methods verification.
+                </p>
+              </div>
+            ) : (
+              <div className="forensic-list">
+                {filteredForensics.map((hit) => (
+                  <article
+                    key={hit.id}
+                    className={`forensic-card sev-${hit.severity}`}
+                  >
+                    <div className="forensic-card-head">
+                      <span
+                        className={`pill ${
+                          hit.severity === "critical"
+                            ? "pill-retracted"
+                            : hit.severity === "high"
+                              ? "pill-challenge"
+                              : "pill-muted"
+                        }`}
+                      >
+                        {hit.label}
+                      </span>
+                    </div>
+                    <blockquote className="forensic-quote">
+                      {hit.excerpt}
+                    </blockquote>
+                    {(hit.reported || hit.computed) && (
+                      <div className="forensic-math">
+                        {hit.reported && (
+                          <span>
+                            Reported <code>{hit.reported}</code>
+                          </span>
+                        )}
+                        {hit.computed && (
+                          <span>
+                            Computed <code>{hit.computed}</code>
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <p className="forensic-detail">{hit.detail}</p>
+                    <div className="forensic-actions">
+                      {hit.kind !== "metadata" && (
+                        <button
+                          type="button"
+                          className="chip-btn"
+                          onClick={() => onJumpToQuote(hit.excerpt)}
+                        >
+                          <Crosshair size={12} />
+                          Locate
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="chip-btn"
+                        onClick={() =>
+                          onAskAbout(
+                            `Verify whether "${hit.excerpt}" is a genuine discrepancy (${hit.label}${hit.computed ? `, computed ${hit.computed}` : ""}) or has a benign explanation in context.`,
+                            hit.excerpt,
+                          )
+                        }
+                      >
+                        <Sparkles size={12} />
+                        Verify with agent
+                      </button>
+                      {hit.draft && (
+                        <>
+                          <button
+                            type="button"
+                            className="chip-btn"
+                            onClick={() => loadIntoCalculator(hit.draft!)}
+                          >
+                            <Calculator size={12} />
+                            Calc
+                          </button>
+                          <button
+                            type="button"
+                            className="chip-btn"
+                            onClick={() =>
+                              setForensicSubmitId(
+                                forensicSubmitId === hit.id ? null : hit.id,
+                              )
+                            }
+                          >
+                            <Send size={12} />
+                            {forensicSubmitId === hit.id
+                              ? "Close draft"
+                              : "Submit proof"}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    {forensicSubmitId === hit.id && hit.draft && (
+                      <div className="inspector-inline-submit">
+                        <Submit initial={hit.draft} />
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === "paper" && (
+          <div className="inspector-pane paper-pane">
+            <div className="paper-meta-strip">
+              <div className="paper-meta-links">
+                <span>{session.text.length.toLocaleString()} chars</span>
+                {session.journal && <span>{session.journal}</span>}
+                {session.year && <span>{session.year}</span>}
+                {session.doi && (
+                  <a
+                    href={"/paper/" + encodeURIComponent(session.doi)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Dossier <ExternalLink size={11} />
+                  </a>
+                )}
+                {session.openAccessUrl && (
+                  <a
+                    href={session.openAccessUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Source <ExternalLink size={11} />
+                  </a>
+                )}
+              </div>
+              <small>{session.coverage}</small>
+              {session.existing.length > 0 && (
+                <div className="paper-existing-row">
+                  <AlertTriangle size={13} />
+                  <span>Already reported:</span>
+                  {session.existing.map((id) => (
+                    <a key={id} href={"/pcve/" + id}>
+                      {id}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="paper-toolbar">
+              <div className="paper-search">
+                <Search size={14} />
+                <input
+                  value={paperSearch}
+                  onChange={(e) => {
+                    onClearHighlight();
+                    setPaperSearch(e.target.value);
+                  }}
+                  placeholder="Find in paper (table, p =, N = …)"
+                  aria-label="Search paper text"
+                />
+                {searchMatches.length > 0 && (
+                  <span className="paper-search-count">
+                    {activeMatch + 1}/{searchMatches.length}
+                  </span>
+                )}
+                {searchMatches.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className="icon-mini"
+                      aria-label="Previous match"
+                      onClick={() =>
+                        setActiveMatch(
+                          (activeMatch - 1 + searchMatches.length) %
+                            searchMatches.length,
+                        )
+                      }
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-mini"
+                      aria-label="Next match"
+                      onClick={() =>
+                        setActiveMatch((activeMatch + 1) % searchMatches.length)
+                      }
+                    >
+                      ↓
+                    </button>
+                  </>
+                )}
+              </div>
+              {highlightQuote && (
+                <div className="paper-highlight-pill">
+                  <FileSearch size={13} />
+                  <span>
+                    {highlightSpan
+                      ? "Highlighted quote"
+                      : "Quote not found verbatim"}
+                  </span>
+                  <button
+                    type="button"
+                    className="icon-mini"
+                    aria-label="Clear highlight"
+                    onClick={onClearHighlight}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {sections.length > 0 && (
+              <div className="paper-sections">
+                {sections.map((sec) => (
+                  <button
+                    key={sec.label + sec.offset}
+                    type="button"
+                    className="chip-btn"
+                    onClick={() => scrollToOffset(sec.offset)}
+                  >
+                    {sec.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {selectedExcerpt && (
+              <div className="paper-selection-bar">
+                <span>
+                  Selected ({selectedExcerpt.length} chars): “
+                  {selectedExcerpt.slice(0, 72)}
+                  {selectedExcerpt.length > 72 ? "…" : ""}”
+                </span>
+                <div className="forensic-actions">
+                  <button
+                    type="button"
+                    className="chip-btn active"
+                    onClick={() => {
+                      onAskAbout(
+                        "Audit the attached excerpt carefully. Check every number, percentage, denominator, and statistic.",
+                        selectedExcerpt,
+                      );
+                      setSelectedExcerpt("");
+                    }}
+                  >
+                    <Sparkles size={12} />
+                    Audit selection
+                  </button>
+                  <button
+                    type="button"
+                    className="chip-btn"
+                    onClick={() => {
+                      setCalcExcerpt(selectedExcerpt.slice(0, 400));
+                      onTabChange("calculator");
+                      setSelectedExcerpt("");
+                    }}
+                  >
+                    <Calculator size={12} />
+                    To calc
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-mini"
+                    aria-label="Clear selection"
+                    onClick={() => setSelectedExcerpt("")}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div
+              ref={paperBoxRef}
+              className="studio-source studio-paper-reader"
+              onMouseUp={handlePaperSelection}
+            >
+              {renderedPaper}
+            </div>
+          </div>
+        )}
+
+        {tab === "findings" && (
+          <div className="inspector-pane">
+            <div className="inspector-lead-bar">
+              <small>
+                Verified discrepancies across all threads &amp; pinned proofs ·
+                every item passed deterministic recalculation
+              </small>
+              <div className="forensic-actions">
+                <Copy label="Copy Markdown dossier" value={dossierMarkdown} />
+                <button
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => {
+                    const a = document.createElement("a");
+                    a.href = URL.createObjectURL(
+                      new Blob([dossierMarkdown], { type: "text/markdown" }),
+                    );
+                    a.download =
+                      (session.doi || session.title)
+                        .replace(/[^a-z0-9]+/gi, "-")
+                        .slice(0, 48) + "-audit.md";
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                  }}
+                >
+                  <Download size={12} />
+                  Download .md
+                </button>
+              </div>
+            </div>
+
+            {ledger.length === 0 ? (
+              <div className="inspector-empty">
+                <ClipboardCheck size={20} />
+                <strong>No verified findings yet</strong>
+                <p>
+                  Run an agent audit, verify a deterministic forensic lead, or
+                  pin a proof from the Calculator tab to build your dossier.
+                </p>
+              </div>
+            ) : (
+              <div className="forensic-list">
+                {ledger.map((entry) => {
+                  let run: ReturnType<typeof calculate> | null = null;
+                  try {
+                    run = calculate(entry.draft.proof);
+                  } catch {}
+                  const multiModel =
+                    entry.providers.includes("codex") &&
+                    entry.providers.includes("claude");
+                  return (
+                    <article
+                      key={entry.key}
+                      className="forensic-card sev-critical"
+                    >
+                      <div className="forensic-card-head">
+                        <span className="pill pill-retracted">
+                          {entry.draft.location}
+                        </span>
+                        {multiModel && (
+                          <span className="pill pill-verified">
+                            Codex + Claude consensus
+                          </span>
+                        )}
+                      </div>
+                      {run && (
+                        <div className="forensic-math">
+                          <code>{run.formula}</code>
+                          <span>
+                            Reported {entry.draft.proof.operator}{" "}
+                            {entry.draft.proof.reported} · Computed{" "}
+                            <b>{run.result}</b>
+                          </span>
+                        </div>
+                      )}
+                      <blockquote className="forensic-quote">
+                        {entry.draft.excerpt}
+                      </blockquote>
+                      <small>Sources: {entry.sources.join(" · ")}</small>
+                      <div className="forensic-actions">
+                        <button
+                          type="button"
+                          className="chip-btn"
+                          onClick={() => onJumpToQuote(entry.draft.excerpt)}
+                        >
+                          <Crosshair size={12} />
+                          Locate
+                        </button>
+                        <button
+                          type="button"
+                          className="chip-btn"
+                          onClick={() => loadIntoCalculator(entry.draft)}
+                        >
+                          <Calculator size={12} />
+                          Edit in calc
+                        </button>
+                        <button
+                          type="button"
+                          className="chip-btn active"
+                          onClick={() =>
+                            setSubmitDraftKey(
+                              submitDraftKey === entry.key ? null : entry.key,
+                            )
+                          }
+                        >
+                          <Send size={12} />
+                          {submitDraftKey === entry.key
+                            ? "Close editor"
+                            : "Submit to PubBug"}
+                        </button>
+                      </div>
+                      {submitDraftKey === entry.key && (
+                        <div className="inspector-inline-submit">
+                          <Submit initial={entry.draft} />
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="inspector-notes">
+              <label>
+                Auditor scratchpad (saved locally)
+                <textarea
+                  rows={4}
+                  value={session.notes || ""}
+                  onChange={(e) => onUpdateNotes(e.target.value)}
+                  placeholder="Track denominators, table anomalies, author clarifications, or follow-up questions…"
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {tab === "calculator" && (
+          <div className="inspector-pane calc-pane">
+            <div className="inspector-lead-bar">
+              <small>
+                Live PubBug verification engine · 21 deterministic checks
+              </small>
+            </div>
+            <label>
+              Method
+              <select
+                value={calcMethod}
+                onChange={(e) => {
+                  const next = e.target.value as keyof typeof methods;
+                  setCalcMethod(next);
+                  setCalcInputs(methods[next].slice(1).map(() => ""));
+                  setCalcOp("=");
+                  setCalcReported("");
+                }}
+              >
+                {Object.entries(methods).map(([k, [label]]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="calc-fields">
+              {methods[calcMethod].slice(1).map((label, i) => (
+                <label key={label}>
+                  {label}
+                  <input
+                    type="number"
+                    step="any"
+                    value={calcInputs[i] ?? ""}
+                    onChange={(e) =>
+                      setCalcInputs(
+                        calcInputs.map((v, j) => (i === j ? e.target.value : v)),
+                      )
+                    }
+                  />
+                </label>
+              ))}
+              {!EQUALITY_ONLY.has(calcMethod) && (
+                <label>
+                  Relation
+                  <select
+                    value={calcOp}
+                    onChange={(e) => setCalcOp(e.target.value)}
+                  >
+                    {["=", "<", ">", "<=", ">="].map((o) => (
+                      <option key={o}>{o}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label>
+                Reported value
+                <input
+                  value={calcReported}
+                  onChange={(e) => setCalcReported(e.target.value)}
+                  placeholder="Keep trailing zeros"
+                />
+              </label>
+            </div>
+
+            <div
+              className="bench-result scenario"
+              data-state={
+                calcResult
+                  ? calcResult.inconclusive
+                    ? "inconclusive"
+                    : calcResult.mismatch
+                      ? "mismatch"
+                      : "consistent"
+                  : undefined
+              }
+            >
+              {calcResult ? (
+                <>
+                  <b>
+                    {calcResult.result} ·{" "}
+                    {calcResult.inconclusive
+                      ? "Inconclusive"
+                      : calcResult.mismatch
+                        ? "Discrepancy"
+                        : "Consistent"}
+                  </b>
+                  <code>{calcResult.formula}</code>
+                </>
+              ) : (
+                <small>{calcError}</small>
+              )}
+            </div>
+
+            <label>
+              Location
+              <input
+                value={calcLocation}
+                onChange={(e) => setCalcLocation(e.target.value)}
+                placeholder="Table 2, row 3"
+              />
+            </label>
+            <label>
+              Source excerpt
+              <textarea
+                rows={2}
+                value={calcExcerpt}
+                onChange={(e) => setCalcExcerpt(e.target.value)}
+                placeholder="Exact quote from paper"
+              />
+            </label>
+            <label>
+              Assumption
+              <textarea
+                rows={2}
+                value={calcAssumption}
+                onChange={(e) => setCalcAssumption(e.target.value)}
+              />
+            </label>
+
+            <div className="forensic-actions">
+              <button
+                type="button"
+                className="chip-btn active"
+                disabled={!calcResult?.mismatch || calcResult.inconclusive}
+                onClick={() => {
+                  const draft: Draft = {
+                    doi: session.doi,
+                    location: calcLocation.trim() || "Manual check",
+                    excerpt:
+                      calcExcerpt.trim() ||
+                      `${calcResult?.formula || calcMethod} reported ${calcProof.operator} ${calcProof.reported}`,
+                    assumption:
+                      calcAssumption.trim() ||
+                      "Assumes exact printed values and unweighted counts.",
+                    agent: "manual-calculator",
+                    proof: calcProof,
+                  };
+                  onPinDraft(draft);
+                  onTabChange("findings");
+                }}
+              >
+                <Pin size={12} />
+                Pin to Findings
+              </button>
+              <button
+                type="button"
+                className="chip-btn"
+                disabled={!calcResult}
+                onClick={() =>
+                  onAskAbout(
+                    `Check my calculation (${calcResult?.formula} → ${calcResult?.result}, paper reports ${calcProof.operator} ${calcProof.reported}) at ${calcLocation || "the paper"}. Confirm the inputs from the text and check for alternative explanations.`,
+                    calcExcerpt || undefined,
+                  )
+                }
+              >
+                <Sparkles size={12} />
+                Verify with agent
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}

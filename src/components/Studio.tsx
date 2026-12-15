@@ -1,85 +1,204 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FileText, Plug, Play, Plus, Square } from "lucide-react";
-import { calculate, normalizeIdentifier, repo } from "@/lib/proof";
 import {
+  ClipboardPaste,
+  Download,
+  FileText,
+  PanelRightClose,
+  PanelRightOpen,
+  Plug,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { normalizeIdentifier, repo, type Draft } from "@/lib/proof";
+import {
+  PLAYBOOKS,
+  SAMPLE_PAPERS,
+  ensureThreads,
+  exportDossierMarkdown,
   extract,
+  getReviewDrafts,
   historyStore,
   parseReview,
   prompt,
-  type Session,
+  reviewsForThread,
+  runAllForensics,
+  type AuditThread,
+  type Paper,
+  type PlaybookId,
   type Provider,
   type Review,
-  type Paper,
+  type Session,
 } from "@/lib/studio";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
-import { scanNumbers } from "@/lib/forensics/numbers";
-import { runStatCheck } from "@/lib/forensics/statcheck";
-import { Submit, Copy } from "./Submit";
+import { Copy } from "./Submit";
+import { PaperInspector, type InspectorTab } from "./studio/PaperInspector";
+import { ThreadView, type ActiveRun } from "./studio/ThreadView";
+import {
+  CommandPalette,
+  CommandTrigger,
+  type StudioCommand,
+} from "./studio/CommandPalette";
 
 const bridge = "http://127.0.0.1:3976";
-const names = { codex: "Codex", claude: "Claude Code" };
-const offline = { codex: false, claude: false };
-type Job = {
-  id: string;
-  session: Session;
-  provider: Provider;
-  mode: Review["mode"];
-  question: string;
+const PROVIDER_NAMES: Record<Provider, string> = {
+  codex: "Codex",
+  claude: "Claude Code",
 };
+const offline: Record<Provider, boolean> = { codex: false, claude: false };
+
 export function Studio() {
   const companion = useRef<Window | null>(null);
-  const job = useRef<Job | null>(null);
+  const runsRef = useRef<Map<string, ActiveRun>>(new Map());
+  const sessionsRef = useRef<Session[]>([]);
+  const activeSessionIdRef = useRef<string | undefined>(undefined);
+
   const [windows, setWindows] = useState(false);
-  const [agents, connect] = useState(offline);
+  const [agents, connect] = useState<Record<Provider, boolean>>(offline);
+  const [canParallel, setCanParallel] = useState(false);
   const [provider, pick] = useState<Provider>("codex");
-  const [sessions, list] = useState<Session[]>([]);
-  const [session, open] = useState<Session>();
+  const [modelByProvider, setModelByProvider] = useState<
+    Record<Provider, string>
+  >({ codex: "", claude: "" });
+  const [playbook, setPlaybook] = useState<PlaybookId>("full");
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string | undefined>();
+  const [activeThreadId, setActiveThreadId] = useState<string>("main");
+  const [activeRuns, setActiveRuns] = useState<ActiveRun[]>([]);
+  const [sessionFilter, setSessionFilter] = useState("");
   const [input, edit] = useState("");
+  const [pasteTitle, setPasteTitle] = useState("");
+  const [pasteText, setPasteText] = useState("");
+  const [showPaste, setShowPaste] = useState(false);
   const [question, ask] = useState("");
+  const [attachedSelection, setAttachedSelection] = useState("");
   const [busy, wait] = useState(false);
-  const [running, run] = useState(false);
   const [error, warn] = useState("");
-  const [log, record] = useState<string[]>([]);
-  const [draft, review] = useState<number>();
   const [pending, pair] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const locked = busy || running;
-  function show(next?: Session) {
-    open(next);
-    review(undefined);
-    ask("");
-    warn("");
-    edit("");
-    record([]);
+  const [showSetup, setShowSetup] = useState(false);
+  const [showInspector, setShowInspector] = useState(true);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("forensics");
+  const [mobilePane, setMobilePane] = useState<"thread" | "inspector">("thread");
+  const [highlightQuote, setHighlightQuote] = useState("");
+  const [cmdOpen, setCmdOpen] = useState(false);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    sessionsRef.current = sessions;
+  }, [sessions]);
+
+  useEffect(() => {
+    activeSessionIdRef.current = activeSessionId;
+  }, [activeSessionId]);
+
+  const session = useMemo(
+    () => sessions.find((s) => s.id === activeSessionId),
+    [sessions, activeSessionId],
+  );
+
+  const threads = useMemo(
+    () => (session ? ensureThreads(session) : []),
+    [session],
+  );
+
+  useEffect(() => {
+    if (!session) return;
+    const list = ensureThreads(session);
+    if (!list.some((t) => t.id === activeThreadId)) {
+      setActiveThreadId(list[0].id);
+    }
+  }, [session, activeThreadId]);
+
+  const threadReviews = useMemo(
+    () => (session ? reviewsForThread(session, activeThreadId) : []),
+    [session, activeThreadId],
+  );
+
+  const forensics = useMemo(
+    () => (session ? runAllForensics(session) : []),
+    [session],
+  );
+
+  const connected = agents.codex || agents.claude;
+  const connectedLabels = (["codex", "claude"] as const)
+    .filter((k) => agents[k])
+    .map((k) => PROVIDER_NAMES[k])
+    .join(" + ");
+
+  function syncRunsState() {
+    setActiveRuns([...runsRef.current.values()]);
   }
-  function save(next: Session) {
-    open(next);
+
+  function persistSession(next: Session) {
+    setSessions((prev) => {
+      const exists = prev.some((s) => s.id === next.id);
+      const updated = exists
+        ? prev.map((s) => (s.id === next.id ? next : s))
+        : [next, ...prev];
+      sessionsRef.current = updated;
+      return updated;
+    });
     historyStore(next)
-      .then(list)
+      .then((stored) => {
+        sessionsRef.current = stored;
+        setSessions(stored);
+      })
       .catch(() =>
         warn("Browser storage unavailable. Export your work before leaving."),
       );
   }
-  function finish(message = "") {
-    job.current = null;
-    run(false);
-    warn(message);
+
+  function show(next?: Session) {
+    setActiveSessionId(next?.id);
+    if (next) {
+      const list = ensureThreads(next);
+      setActiveThreadId(list[0].id);
+    } else {
+      setActiveThreadId("main");
+    }
+    ask("");
+    setAttachedSelection("");
+    setHighlightQuote("");
+    warn("");
+    edit("");
+    setMobilePane("thread");
   }
+
   useEffect(() => {
     setWindows(/Windows/i.test(navigator.userAgent));
-    edit(new URLSearchParams(location.search).get("q") || "");
+    const q = new URLSearchParams(location.search).get("q") || "";
+    if (q) edit(q);
     historyStore()
-      .then(list)
+      .then((stored) => {
+        sessionsRef.current = stored;
+        setSessions(stored);
+      })
       .catch(() =>
         warn("Browser storage unavailable. Sessions may not persist."),
       );
+
     function receive(event: MessageEvent) {
       if (event.origin !== bridge || event.source !== companion.current) return;
       const data = event.data;
       if (data.kind === "connected") {
         connect(data.providers);
+        setCanParallel(Boolean(data.capabilities?.parallel));
         pair(false);
+        setShowSetup(false);
         pick(data.providers.codex ? "codex" : "claude");
         warn(
           data.providers.codex || data.providers.claude
@@ -88,31 +207,75 @@ export function Studio() {
         );
         return;
       }
-      const active = job.current;
-      if (!active || data.id !== active.id) return;
-      if (data.kind === "progress")
-        record((lines) =>
-          lines.at(-1) === data.message ? lines : [...lines, data.message],
-        );
-      if (data.kind === "error") finish(data.message);
+      const active = runsRef.current.get(data.id);
+      if (!active) return;
+
+      if (data.kind === "progress") {
+        const last = active.log.at(-1);
+        if (last !== data.message) {
+          active.log = [...active.log, data.message];
+          syncRunsState();
+        }
+        return;
+      }
+      if (data.kind === "delta" && typeof data.text === "string") {
+        active.streamText += data.text;
+        syncRunsState();
+        return;
+      }
+      if (data.kind === "error") {
+        runsRef.current.delete(data.id);
+        syncRunsState();
+        warn(data.message);
+        return;
+      }
       if (data.kind === "result") {
-        const { session, mode, question, provider } = active;
-        const next = parseReview(data.text, provider, mode, question, session);
-        save({ ...session, reviews: [...session.reviews, next] });
-        record((lines) => [
-          ...lines,
-          "Report received · calculation checks complete",
-        ]);
-        finish();
-        ask("");
+        runsRef.current.delete(data.id);
+        syncRunsState();
+        const latestSession = sessionsRef.current.find(
+          (s) => s.id === active.sessionId,
+        );
+        if (!latestSession) return;
+        const reviewItem = parseReview(
+          data.text,
+          active.provider,
+          active.mode,
+          active.question,
+          latestSession,
+          {
+            threadId: active.threadId,
+            playbook: active.playbook,
+            model: active.model || undefined,
+            durationMs: Date.now() - active.startedAt,
+            selection: active.selection,
+          },
+        );
+        const existingThreads = ensureThreads(latestSession);
+        const nextSession: Session = {
+          ...latestSession,
+          threads: existingThreads,
+          reviews: [...latestSession.reviews, reviewItem],
+        };
+        persistSession(nextSession);
+        warn("");
+        if (activeSessionIdRef.current === active.sessionId) {
+          ask("");
+          setAttachedSelection("");
+        }
       }
     }
+
     const timer = setInterval(() => {
       if (companion.current?.closed) {
         companion.current = null;
         connect(offline);
+        setCanParallel(false);
         pair(false);
-        if (job.current) finish("Companion disconnected. Reconnect to retry.");
+        if (runsRef.current.size > 0) {
+          runsRef.current.clear();
+          syncRunsState();
+          warn("Companion disconnected. Reconnect to retry.");
+        }
       }
     }, 800);
     window.addEventListener("message", receive);
@@ -122,28 +285,54 @@ export function Studio() {
       companion.current?.close();
     };
   }, []);
+
   function link() {
     warn("");
     companion.current?.close();
     connect(offline);
+    setCanParallel(false);
     companion.current = window.open(
       bridge,
       "_blank",
-      "popup,width=495,height=405",
+      "popup,width=495,height=420",
     );
     if (!companion.current)
       warn("Allow the connection window for PubBug, then retry.");
     pair(!!companion.current);
   }
-  async function load(file?: File) {
-    if (locked) return;
+
+  function createSessionFromPaper(paper: Paper) {
+    const firstThread: AuditThread = {
+      id: "main",
+      title: "Main audit",
+      createdAt: Date.now(),
+      provider,
+      model: modelByProvider[provider] || undefined,
+    };
+    const next: Session = {
+      ...paper,
+      id: Date.now() + "-" + crypto.randomUUID(),
+      reviews: [],
+      threads: [firstThread],
+      pinnedDrafts: [],
+      notes: "",
+    };
+    persistSession(next);
+    show(next);
+    setInspectorTab(runAllForensics(paper).length > 0 ? "forensics" : "paper");
+  }
+
+  async function load(file?: File, overrideIdentifier?: string) {
+    if (busy) return;
     warn("");
     wait(true);
     try {
       let paper: Paper;
-      if (file) paper = await extract(file);
-      else {
-        const id = normalizeIdentifier(input);
+      if (file) {
+        paper = await extract(file);
+      } else {
+        const rawInput = (overrideIdentifier ?? input).trim();
+        const id = normalizeIdentifier(rawInput);
         if (
           !/^(10\.\d{4,9}\/\S+|(?:PMID:)?\d{5,9}|\d{4}\.\d{4,5}(?:v\d+)?)$/i.test(
             id,
@@ -153,7 +342,7 @@ export function Studio() {
         const res = await fetch("/api/audit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ input: input.trim() }),
+          body: JSON.stringify({ input: rawInput }),
         });
         const data: PaperAuditReport & { error?: string } = await res.json();
         if (!res.ok) throw Error(data.error || "Could not load paper");
@@ -161,7 +350,7 @@ export function Studio() {
         if (!p.fullTextExcerpt.trim())
           throw Error("No source text available. Load a PDF instead.");
         paper = {
-          title: p.title || input,
+          title: p.title || rawInput,
           doi: p.doi || (p.pmid ? "PMID:" + p.pmid : ""),
           text: p.fullTextExcerpt.slice(0, 150000),
           coverage: [
@@ -176,139 +365,692 @@ export function Studio() {
             .filter(Boolean)
             .join(" "),
           existing: data.existingFindings.map((i) => i.id),
+          authors: p.authors,
+          journal: p.journal,
+          year: p.publishedYear,
+          pmid: p.pmid,
+          pmcid: p.pmcid,
+          openAccessUrl: p.openAccessUrl,
+          isRetracted: p.isRetracted,
+          updates: p.updates,
+          retractedReferences: p.retractedReferences,
         };
       }
-      const next = {
-        ...paper,
-        id: Date.now() + "-" + crypto.randomUUID(),
-        reviews: [],
-      };
-      show(next);
-      save(next);
+      createSessionFromPaper(paper);
     } catch (e) {
       warn((e as Error).message);
     } finally {
       wait(false);
     }
   }
-  function start(mode: Review["mode"]) {
-    if (!session || !agents[provider] || !companion.current || locked) return;
-    const id = crypto.randomUUID();
-    const task = mode === "Blind review" ? "" : question;
-    const text = prompt(session, mode, task, session.reviews);
+
+  function loadPasted() {
+    const clean = pasteText.trim();
+    if (clean.length < 20) {
+      warn("Paste at least 20 characters of manuscript or table text.");
+      return;
+    }
+    const doiMatch = clean.match(/\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/);
+    createSessionFromPaper({
+      title: pasteTitle.trim() || "Pasted Manuscript Excerpt",
+      doi: doiMatch ? doiMatch[1].replace(/[.,;)]+$/, "") : "",
+      text: clean.slice(0, 150000),
+      coverage: `Pasted text (${Math.min(clean.length, 150000).toLocaleString()} characters).`,
+      existing: [],
+    });
+    setPasteTitle("");
+    setPasteText("");
+    setShowPaste(false);
+  }
+
+  async function importSessionFile(file: File) {
+    try {
+      const parsed = JSON.parse(await file.text()) as Session;
+      if (!parsed || typeof parsed.text !== "string" || !parsed.title) {
+        throw Error("Not a valid PubBug Studio session JSON file.");
+      }
+      const imported: Session = {
+        ...parsed,
+        id: parsed.id || Date.now() + "-" + crypto.randomUUID(),
+        reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
+      };
+      persistSession(imported);
+      show(imported);
+    } catch (e) {
+      warn((e as Error).message || "Could not import session file.");
+    }
+  }
+
+  function createThread(title?: string, prov?: Provider): string | null {
+    if (!session) return null;
+    const existing = ensureThreads(session);
+    const nextNum = existing.length + 1;
+    const id = "t-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+    const chosenProvider = prov || provider;
+    const nextThread: AuditThread = {
+      id,
+      title: title || `Thread ${nextNum}`,
+      createdAt: Date.now(),
+      provider: chosenProvider,
+      model: modelByProvider[chosenProvider] || undefined,
+    };
+    const nextSession: Session = {
+      ...session,
+      threads: [...existing, nextThread],
+    };
+    persistSession(nextSession);
+    setActiveThreadId(id);
+    return id;
+  }
+
+  function deleteThread(threadId: string) {
+    if (!session) return;
+    const existing = ensureThreads(session);
+    if (existing.length <= 1) return;
+    const remaining = existing.filter((t) => t.id !== threadId);
+    const firstId = existing[0].id;
+    const remainingReviews = session.reviews.filter(
+      (r) => (r.threadId || firstId) !== threadId,
+    );
+    const nextSession: Session = {
+      ...session,
+      threads: remaining,
+      reviews: remainingReviews,
+    };
+    persistSession(nextSession);
+    if (activeThreadId === threadId) {
+      setActiveThreadId(remaining[0].id);
+    }
+  }
+
+  function launchRun(
+    mode: Review["mode"],
+    opts?: {
+      provider?: Provider;
+      playbook?: PlaybookId;
+      question?: string;
+      threadId?: string;
+      selection?: string;
+      sessionOverride?: Session;
+    },
+  ) {
+    const targetSession = opts?.sessionOverride || session;
+    const targetProvider = opts?.provider || provider;
+    if (!targetSession || !agents[targetProvider] || !companion.current) return;
+    if (!canParallel && runsRef.current.size > 0) return;
+    if (canParallel && runsRef.current.size >= 4) {
+      warn("Maximum 4 concurrent agent runs reached.");
+      return;
+    }
+
+    const targetThreadId = opts?.threadId || activeThreadId;
+    const targetPlaybook = opts?.playbook || playbook;
+    const targetModel = modelByProvider[targetProvider] || "";
+    const taskQuestion =
+      mode === "Blind review"
+        ? ""
+        : opts?.question !== undefined
+          ? opts.question
+          : question;
+    const targetSelection =
+      mode === "Blind review"
+        ? undefined
+        : opts?.selection !== undefined
+          ? opts.selection
+          : attachedSelection || undefined;
+
+    const priorForPrompt =
+      mode === "Challenge" || mode === "Follow-up"
+        ? reviewsForThread(targetSession, targetThreadId).length > 0
+          ? reviewsForThread(targetSession, targetThreadId)
+          : targetSession.reviews
+        : [];
+
+    const text = prompt(targetSession, mode, taskQuestion, priorForPrompt, {
+      playbook: targetPlaybook,
+      selection: targetSelection,
+    });
     if (text.length > 240000) {
       warn("This review is too large. Try a blind review or a shorter PDF.");
       return;
     }
-    job.current = { session, id, provider, mode, question: task };
+
+    const id = crypto.randomUUID();
+    const runObj: ActiveRun = {
+      id,
+      sessionId: targetSession.id,
+      threadId: targetThreadId,
+      provider: targetProvider,
+      model: targetModel,
+      mode,
+      playbook: targetPlaybook,
+      question: taskQuestion,
+      selection: targetSelection,
+      startedAt: Date.now(),
+      log: [
+        `${PROVIDER_NAMES[targetProvider]}${targetModel ? " (" + targetModel + ")" : ""} · ${mode}`,
+      ],
+      streamText: "",
+    };
+    runsRef.current.set(id, runObj);
+    syncRunsState();
     warn("");
-    run(true);
-    review(undefined);
-    record([names[provider] + " · " + mode]);
     companion.current.postMessage(
-      { kind: "run", id, provider, prompt: text },
+      {
+        kind: "run",
+        id,
+        provider: targetProvider,
+        model: targetModel || undefined,
+        prompt: text,
+      },
       bridge,
     );
   }
-  const checks = useMemo(() => {
-    if (!session) return [];
-    return [
-      ...scanNumbers(session.text).map(
-        (i) => i.excerpt + " → " + i.result + ". " + i.assumption,
-      ),
-      ...runStatCheck(session.text)
-        .filter((i) => i.isError)
-        .map((i) => i.rawMatch + " → " + i.computedP + ". " + i.explanation),
+
+  function runDualBlind() {
+    if (!session || !agents.codex || !agents.claude || !canParallel) return;
+    const existing = ensureThreads(session);
+    const codexId =
+      "t-codex-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5);
+    const claudeId =
+      "t-claude-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5);
+    const nextThreads: AuditThread[] = [
+      ...existing,
+      {
+        id: codexId,
+        title: "Codex blind",
+        createdAt: Date.now(),
+        provider: "codex",
+        model: modelByProvider.codex || undefined,
+      },
+      {
+        id: claudeId,
+        title: "Claude blind",
+        createdAt: Date.now() + 1,
+        provider: "claude",
+        model: modelByProvider.claude || undefined,
+      },
     ];
-  }, [session?.text]);
-  const connected = agents.codex || agents.claude;
-  const connectedLabels = (["codex", "claude"] as const)
-    .filter((k) => agents[k])
-    .map((k) => names[k])
-    .join(" + ");
+    const nextSession: Session = { ...session, threads: nextThreads };
+    persistSession(nextSession);
+    setActiveThreadId(codexId);
+    launchRun("Blind review", {
+      provider: "codex",
+      playbook: "blind",
+      threadId: codexId,
+      sessionOverride: nextSession,
+    });
+    launchRun("Blind review", {
+      provider: "claude",
+      playbook: "blind",
+      threadId: claudeId,
+      sessionOverride: nextSession,
+    });
+  }
+
+  function stopRun(jobId?: string) {
+    companion.current?.postMessage(
+      jobId ? { kind: "stop", id: jobId } : { kind: "stop" },
+      bridge,
+    );
+  }
+
+  function importManualResponse(rawText: string, mode: Review["mode"]) {
+    if (!session) return;
+    const reviewItem = parseReview(
+      rawText,
+      provider,
+      mode,
+      question || "Imported external audit JSON",
+      session,
+      {
+        threadId: activeThreadId,
+        playbook,
+        selection: attachedSelection || undefined,
+      },
+    );
+    const nextSession: Session = {
+      ...session,
+      threads: ensureThreads(session),
+      reviews: [...session.reviews, reviewItem],
+    };
+    persistSession(nextSession);
+    ask("");
+    setAttachedSelection("");
+  }
+
+  function handleJumpToQuote(quote: string) {
+    setHighlightQuote(quote);
+    setInspectorTab("paper");
+    setShowInspector(true);
+    setMobilePane("inspector");
+  }
+
+  function handleAskAbout(promptText: string, excerpt?: string) {
+    ask(promptText);
+    if (excerpt) setAttachedSelection(excerpt);
+    setMobilePane("thread");
+  }
+
+  function handleChallengeDraft(draft: Draft, originProvider: Provider) {
+    const target: Provider =
+      originProvider === "codex" && agents.claude
+        ? "claude"
+        : originProvider === "claude" && agents.codex
+          ? "codex"
+          : provider;
+    const q = `Challenge the finding at ${draft.location} ("${draft.excerpt.slice(0, 120)}"). Recalculate ${draft.proof.method} from the paper text and test whether rounding, subgroup denominators, or alternative definitions explain it.`;
+    if (agents[target] && (canParallel || runsRef.current.size === 0)) {
+      pick(target);
+      launchRun("Challenge", {
+        provider: target,
+        playbook: "challenge",
+        question: q,
+        selection: draft.excerpt,
+      });
+    } else {
+      ask(q);
+      setAttachedSelection(draft.excerpt);
+    }
+  }
+
+  function handlePinDraft(draft: Draft) {
+    if (!session) return;
+    const existing = session.pinnedDrafts || [];
+    const key = JSON.stringify(draft.proof);
+    if (existing.some((d) => JSON.stringify(d.proof) === key)) return;
+    persistSession({
+      ...session,
+      pinnedDrafts: [draft, ...existing],
+    });
+  }
+
+  function handleUpdateNotes(notes: string) {
+    if (!session) return;
+    persistSession({ ...session, notes });
+  }
+
+  const filteredSessions = useMemo(() => {
+    const q = sessionFilter.trim().toLowerCase();
+    if (!q) return sessions;
+    return sessions.filter(
+      (s) =>
+        s.title.toLowerCase().includes(q) ||
+        s.doi.toLowerCase().includes(q) ||
+        (s.journal || "").toLowerCase().includes(q),
+    );
+  }, [sessions, sessionFilter]);
+
+  const totalRunning = activeRuns.length;
+
+  const paletteCommands = useMemo<StudioCommand[]>(() => {
+    const list: StudioCommand[] = [
+      {
+        id: "new-audit",
+        group: "Paper",
+        label: "New audit / load paper",
+        hint: "DOI, PDF, or paste",
+        run: () => show(),
+      },
+      {
+        id: "load-demo",
+        group: "Paper",
+        label: "Load instant offline demo manuscript",
+        hint: "4 planted errors",
+        run: () => {
+          const demo = SAMPLE_PAPERS.find((s) => s.paper);
+          if (demo?.paper) createSessionFromPaper(demo.paper);
+        },
+      },
+      {
+        id: "connect-agents",
+        group: "Agents",
+        label: connected ? "Reconnect local companion" : "Connect local agents",
+        hint: "Codex / Claude Code",
+        run: () => link(),
+      },
+    ];
+    if (session) {
+      list.push(
+        {
+          id: "new-thread",
+          group: "Thread",
+          label: "New independent thread on this paper",
+          run: () => {
+            createThread();
+          },
+        },
+        ...(agents.codex && agents.claude && canParallel
+          ? [
+              {
+                id: "dual-blind",
+                group: "Agents",
+                label: "Launch Dual-Blind Race (Codex + Claude)",
+                hint: "Parallel blind threads",
+                run: () => runDualBlind(),
+              },
+            ]
+          : []),
+        ...PLAYBOOKS.slice(0, 7).map((pb) => ({
+          id: "pb-" + pb.id,
+          group: "Playbook",
+          label: `${pb.slash} · ${pb.label}`,
+          hint: connected ? `Run with ${PROVIDER_NAMES[provider]}` : "Select playbook",
+          run: () => {
+            setPlaybook(pb.id);
+            if (connected) launchRun(pb.mode, { playbook: pb.id });
+          },
+        })),
+        ...(
+          [
+            ["forensics", "Forensics screen"],
+            ["paper", "Paper reader"],
+            ["findings", "Findings ledger"],
+            ["calculator", "Proof calculator"],
+          ] as const
+        ).map(([t, label]) => ({
+          id: "tab-" + t,
+          group: "Inspector",
+          label: `Open ${label}`,
+          run: () => {
+            setInspectorTab(t);
+            setShowInspector(true);
+            setMobilePane("inspector");
+          },
+        })),
+        {
+          id: "copy-dossier",
+          group: "Export",
+          label: "Copy Markdown audit dossier",
+          run: () => {
+            navigator.clipboard
+              .writeText(exportDossierMarkdown(session))
+              .catch(() => {});
+          },
+        },
+      );
+    }
+    for (const s of sessions.slice(0, 8)) {
+      list.push({
+        id: "paper-" + s.id,
+        group: "Switch paper",
+        label: s.title,
+        hint: s.doi || `${s.reviews.length} runs`,
+        run: () => show(s),
+      });
+    }
+    return list;
+  }, [session, sessions, connected, agents, canParallel, provider]);
+
+  const companionSetupCard = (
+    <div className="studio-connect">
+      <strong>
+        {pending
+          ? "Choose “Connect this tab” and leave the window open."
+          : "Connect Codex or Claude Code"}
+      </strong>
+      <p>
+        Open PubBug Companion, sign in with ChatGPT if prompted, then choose{" "}
+        <b>Connect agents</b>. Both downloads include Codex and Node.
+      </p>
+      <div className="companion-downloads">
+        {(windows ? ["Windows", "Mac"] : ["Mac", "Windows"]).map(
+          (platform, index) => (
+            <div key={platform}>
+              <a
+                className={index === 0 ? "cta" : "run"}
+                href={
+                  repo +
+                  "/releases/download/" +
+                  (platform === "Windows"
+                    ? "windows-v1.0.0/PubBug-Setup.exe"
+                    : "companion-v1.0.0/PubBug-Companion.dmg")
+                }
+              >
+                Download for {platform} ↓
+              </a>
+              <small>
+                {platform === "Windows"
+                  ? "Windows 10 or 11 · x64"
+                  : "macOS 14+ · Apple silicon and Intel"}
+              </small>
+            </div>
+          ),
+        )}
+      </div>
+      <small>
+        Windows may show “Unknown publisher” because the installer is unsigned.{" "}
+        <a href={repo + "/releases/tag/windows-v1.0.0"}>
+          Check the release and SHA-256
+        </a>
+        .
+      </small>
+      <details open={pending}>
+        <summary>CLI bridge &amp; connection help (parallel + streaming)</summary>
+        <p>
+          With Node 22.13+ and a signed-in Codex CLI or Claude Code on your
+          PATH, run this command and leave Terminal open for live streaming &amp;
+          parallel dual-agent audits:
+        </p>
+        <pre>npx -y https://pubbug.org/companion.tgz</pre>
+        <Copy
+          label="Copy command"
+          value="npx -y https://pubbug.org/companion.tgz"
+        />
+        <p>
+          Claude Code requires a separate installation and sign-in. On Windows,
+          run PubBug-Setup.exe, then open PubBug Companion from Start or the
+          system tray. On Mac, drag the app into Applications and look for the
+          ladybug in the menu bar. Run only one companion at a time and allow
+          the connection pop-up. Close the pop-up to disconnect.
+        </p>
+        <a href={repo + "/tree/main/companion"}>
+          Source and installation guide
+        </a>
+      </details>
+    </div>
+  );
+
   return (
     <div className="studio">
       <div className="studio-head">
-        <h1>Agent Studio</h1>
+        <div className="studio-head-title">
+          <h1>Agent Studio</h1>
+          <span className="studio-tagline">
+            Multi-agent IDE for auditing scientific papers
+          </span>
+        </div>
         <div className="studio-head-actions">
-          {connected && (
+          {connected ? (
             <span className="pill pill-verified">
               <span className="status-dot" aria-hidden="true" />
               Connected · {connectedLabels}
+              {canParallel ? " · parallel" : ""}
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={() => setShowSetup((v) => !v)}
+            >
+              {showSetup ? "Hide setup" : "Companion setup"}
+            </button>
+          )}
+          {totalRunning > 0 && (
+            <span className="pill">
+              <span className="pulse-dot" />
+              {totalRunning} running
             </span>
           )}
-          <button className="run" disabled={locked} onClick={link}>
-            <Plug size={16} />
+          <CommandTrigger onClick={() => setCmdOpen(true)} />
+          <button
+            type="button"
+            className="run"
+            disabled={busy}
+            onClick={link}
+          >
+            <Plug size={15} />
             {connected
               ? "Reconnect"
               : pending
                 ? "Retry connection"
                 : "Connect agents"}
           </button>
+          {session && (
+            <button
+              type="button"
+              className="chip-btn studio-inspector-toggle"
+              onClick={() => setShowInspector((v) => !v)}
+              title="Toggle Paper & Forensics inspector"
+            >
+              {showInspector ? (
+                <PanelRightClose size={15} />
+              ) : (
+                <PanelRightOpen size={15} />
+              )}
+              <span>Inspector</span>
+            </button>
+          )}
         </div>
       </div>
-      {!connected && (
-        <div className="studio-connect">
-          <strong>{pending ? "Choose “Connect this tab” and leave the window open." : "Connect Codex or Claude Code"}</strong>
-          <p>Open PubBug Companion, sign in with ChatGPT if prompted, then choose <b>Connect agents</b>. Both downloads include Codex and Node.</p>
-          <div className="companion-downloads">
-            {(windows ? ["Windows", "Mac"] : ["Mac", "Windows"]).map((platform, index) => (
-              <div key={platform}>
-                <a className={index === 0 ? "cta" : "run"} href={repo + "/releases/download/" + (platform === "Windows" ? "windows-v1.0.0/PubBug-Setup.exe" : "companion-v1.0.0/PubBug-Companion.dmg")}>
-                  Download for {platform} ↓
-                </a>
-                <small>{platform === "Windows" ? "Windows 10 or 11 · x64" : "macOS 14+ · Apple silicon and Intel"}</small>
-              </div>
-            ))}
-          </div>
-          <small>Windows may show “Unknown publisher” because the installer is unsigned. <a href={repo + "/releases/tag/windows-v1.0.0"}>Check the release and SHA-256</a>.</small>
-          <details open={pending}>
-            <summary>Other platforms and connection help</summary>
-            <p>With Node 22.13+ and a signed-in Codex CLI or Claude Code on your PATH, run this command and leave Terminal open.</p>
-            <pre>npx -y https://pubbug.org/companion.tgz</pre>
-            <Copy label="Copy command" value="npx -y https://pubbug.org/companion.tgz"/>
-            <p>Claude Code requires a separate installation and sign-in. On Windows, run PubBug-Setup.exe, then open PubBug Companion from Start or the system tray. On Mac, drag the app into Applications and look for the ladybug in the menu bar. Run only one companion at a time and allow the connection pop-up. Close the pop-up to disconnect.</p>
-            <a href={repo+"/tree/main/companion"}>Source and installation guide</a>
-          </details>
-        </div>
-      )}
+
+      {((!connected && !session) || showSetup) && companionSetupCard}
+
       {error && (
         <p role="alert" className="notice">
           {error}
         </p>
       )}
-      <div className="studio-layout">
+
+      <div
+        className={
+          session && showInspector
+            ? "studio-layout studio-layout-3col"
+            : "studio-layout"
+        }
+      >
         <div className="studio-sessions">
-          <button className="run" disabled={locked} onClick={() => show()}>
-            <Plus size={15} />
-            New audit
-          </button>
-          <h2>On this browser</h2>
-          {sessions.length === 0 && (
-            <small>
-              Papers and reports are saved here until you delete them or clear
-              site data.
-            </small>
-          )}
-          {sessions.map((s) => (
+          <div className="studio-sessions-top">
             <button
               type="button"
-              key={s.id}
-              disabled={locked}
-              aria-pressed={session?.id === s.id}
-              onClick={() => show(s)}
+              className="run"
+              disabled={busy}
+              onClick={() => show()}
             >
-              <span>{s.title}</span>
-              <small>
-                {s.reviews.length} reports ·{" "}
-                {new Date(Number(s.id.split("-")[0])).toLocaleDateString()}
-              </small>
+              <Plus size={15} />
+              New audit
             </button>
-          ))}
+            <button
+              type="button"
+              className="chip-btn session-import-btn"
+              title="Import session JSON"
+              aria-label="Import session JSON"
+              onClick={() => {
+                const picker = document.createElement("input");
+                picker.type = "file";
+                picker.accept = ".json,application/json";
+                picker.onchange = () => {
+                  const f = picker.files?.[0];
+                  if (f) void importSessionFile(f);
+                };
+                picker.click();
+              }}
+            >
+              <Upload size={13} />
+            </button>
+          </div>
+
+          {sessions.length > 2 && (
+            <div className="session-search">
+              <Search size={13} />
+              <input
+                value={sessionFilter}
+                onChange={(e) => setSessionFilter(e.target.value)}
+                placeholder="Filter papers…"
+                aria-label="Filter saved papers"
+              />
+            </div>
+          )}
+
+          <h2>Papers ({sessions.length})</h2>
+          {sessions.length === 0 && (
+            <small>
+              Papers, threads, and verified proofs stay locally in this browser.
+            </small>
+          )}
+          <div className="session-list">
+            {filteredSessions.map((s) => {
+              const bugCount = s.reviews.reduce(
+                (acc, r) => acc + getReviewDrafts(r).length,
+                0,
+              ) + (s.pinnedDrafts?.length || 0);
+              const isRunningHere = activeRuns.some(
+                (r) => r.sessionId === s.id,
+              );
+              return (
+                <button
+                  type="button"
+                  key={s.id}
+                  aria-pressed={session?.id === s.id}
+                  onClick={() => show(s)}
+                >
+                  <span className="session-item-title">
+                    {isRunningHere && <span className="pulse-dot" />}
+                    {s.title}
+                  </span>
+                  <small className="session-item-meta">
+                    {s.reviews.length} runs
+                    {bugCount > 0 ? ` · ${bugCount} bugs` : ""} ·{" "}
+                    {new Date(Number(s.id.split("-")[0])).toLocaleDateString()}
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+
+          {session && (
+            <div className="session-footer-actions">
+              <button
+                type="button"
+                className="chip-btn"
+                onClick={() => {
+                  const a = document.createElement("a");
+                  a.href = URL.createObjectURL(
+                    new Blob([JSON.stringify(session, null, 2)], {
+                      type: "application/json",
+                    }),
+                  );
+                  a.download = "pubbug-session.json";
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                }}
+              >
+                <Download size={12} />
+                Export JSON
+              </button>
+              <button
+                type="button"
+                className="chip-btn danger-chip"
+                disabled={activeRuns.some((r) => r.sessionId === session.id)}
+                onClick={async () => {
+                  if (confirm("Delete this local paper and its reports?")) {
+                    const remaining = await historyStore(undefined, session.id);
+                    sessionsRef.current = remaining;
+                    setSessions(remaining);
+                    show();
+                  }
+                }}
+              >
+                <Trash2 size={12} />
+                Delete
+              </button>
+            </div>
+          )}
         </div>
+
         <div className="studio-main">
           {!session ? (
-            <section>
+            <section className="studio-launchpad">
               <h2>Which paper should we audit?</h2>
               <form
                 onSubmit={(e) => {
@@ -321,7 +1063,7 @@ export function Studio() {
                   <input
                     value={input}
                     onChange={(e) => edit(e.target.value)}
-                    placeholder="10.1055/a-2870-7457"
+                    placeholder="10.1055/a-2870-7457, PMID:38291042, or 2401.12345"
                   />
                 </label>
                 <div className="actions">
@@ -333,8 +1075,48 @@ export function Studio() {
                   >
                     Use example DOI
                   </button>
+                  <button
+                    type="button"
+                    className="run"
+                    onClick={() => setShowPaste((v) => !v)}
+                  >
+                    <ClipboardPaste size={14} />
+                    {showPaste ? "Hide paste box" : "Paste text / table"}
+                  </button>
                 </div>
               </form>
+
+              {showPaste && (
+                <div className="studio-paste-box">
+                  <label>
+                    Title (optional)
+                    <input
+                      value={pasteTitle}
+                      onChange={(e) => setPasteTitle(e.target.value)}
+                      placeholder="Draft manuscript or Table 2 excerpt"
+                    />
+                  </label>
+                  <label>
+                    Paper or table text
+                    <textarea
+                      rows={6}
+                      value={pasteText}
+                      onChange={(e) => setPasteText(e.target.value)}
+                      placeholder="Paste results text, statistical tables, or paywalled manuscript sections…"
+                    />
+                  </label>
+                  <div className="actions">
+                    <button
+                      type="button"
+                      disabled={pasteText.trim().length < 20}
+                      onClick={loadPasted}
+                    >
+                      Open in Studio
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <label
                 className={dragging ? "studio-drop drop-active" : "studio-drop"}
                 onDragEnter={(e) => {
@@ -368,238 +1150,138 @@ export function Studio() {
                 />
               </label>
               {busy && <p role="status">Reading paper…</p>}
+
+              <div className="studio-samples">
+                <small className="samples-heading">Quick-start papers</small>
+                <div className="sample-grid">
+                  {SAMPLE_PAPERS.map((sample) => (
+                    <button
+                      key={sample.id}
+                      type="button"
+                      className="sample-card"
+                      disabled={busy}
+                      onClick={() => {
+                        if (sample.paper) {
+                          createSessionFromPaper(sample.paper);
+                        } else if (sample.doi) {
+                          edit(sample.doi);
+                          void load(undefined, sample.doi);
+                        }
+                      }}
+                    >
+                      <span className="sample-card-title">
+                        <Sparkles size={13} />
+                        {sample.label}
+                      </span>
+                      <small>{sample.subtitle}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <small>
-                Identifiers go to PubBug for lookup. PDF text is extracted in
-                this browser. Check the coverage before running an agent.
-                Scanned images require OCR.
+                Identifiers go to PubBug for OpenAlex / Crossref / PMC lookup.
+                PDF text and deterministic forensics run locally in your
+                browser.
               </small>
             </section>
           ) : (
-            <>
-              <section>
-                <small>
-                  Source · {session.text.length.toLocaleString()} characters
-                </small>
-                <h2>{session.title}</h2>
-                <p>{session.coverage}</p>
-                {session.doi && (
-                  <a href={"/paper/" + encodeURIComponent(session.doi)}>
-                    Paper dossier ↗
-                  </a>
-                )}
-                {session.existing.length > 0 && (
-                  <p>
-                    Already reported{" "}
-                    {session.existing.map((id) => (
-                      <a key={id} href={"/pcve/" + id}>
-                        {id}{" "}
-                      </a>
-                    ))}
-                  </p>
-                )}
-                <details>
-                  <summary>Inspect supplied text</summary>
-                  <div className="studio-source">{session.text}</div>
-                </details>
-                <details>
-                  <summary>
-                    Local numerical screen · {checks.length} possible
-                    discrepancies
-                  </summary>
-                  <small>
-                    Pattern matching can miss tables and misread context. These
-                    leads stay separate from the agent review.
-                  </small>
-                  {checks.map((line, i) => (
-                    <p key={i}>{line}</p>
-                  ))}
-                </details>
-              </section>
-              <section className="studio-controls">
-                <label>
-                  Agent
-                  <select
-                    value={provider}
-                    disabled={!connected || locked}
-                    onChange={(e) => pick(e.target.value as Provider)}
-                  >
-                    {(["codex", "claude"] as const).map((key) => (
-                      <option key={key} value={key} disabled={!agents[key]}>
-                        {names[key]}
-                        {agents[key] ? "" : " · disconnected"}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {session.reviews.length
-                    ? "Follow-up or challenge focus"
-                    : "Audit focus (optional)"}
-                  <input
-                    maxLength={1500}
-                    disabled={locked}
-                    value={question}
-                    onChange={(e) => ask(e.target.value)}
-                    placeholder="Check the denominator and rounding in Table 2"
-                  />
-                </label>
-                <small>
-                  Runs send the supplied text to {names[provider]} and use your
-                  allowance. Only share material you have permission to send.
-                  Challenges and follow-ups include up to three recent reports.
-                  Blind reviews receive the source alone.
-                </small>
-                <div className="actions">
-                  {running ? (
-                    <button
-                      onClick={() =>
-                        companion.current?.postMessage({ kind: "stop" }, bridge)
-                      }
-                    >
-                      <Square size={14} />
-                      Stop
-                    </button>
-                  ) : session.reviews.length ? (
-                    <>
-                      <button
-                        disabled={!connected}
-                        onClick={() => start("Challenge")}
-                      >
-                        Challenge findings
-                      </button>
-                      <button
-                        className="run"
-                        disabled={!connected}
-                        onClick={() => start("Blind review")}
-                      >
-                        Blind review
-                      </button>
-                      <button
-                        className="run"
-                        disabled={!connected || !question.trim()}
-                        onClick={() => start("Follow-up")}
-                      >
-                        Ask follow-up
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      disabled={!connected}
-                      onClick={() => start("Audit")}
-                    >
-                      <Play size={15} />
-                      Run audit
-                    </button>
-                  )}
-                </div>
-                <div role="status" className={running ? "studio-live" : ""}>
-                  {log.map((line, i) => (
-                    <small key={i}>{line}</small>
-                  ))}
-                </div>
-              </section>
-              {session.reviews
-                .map((r, i) => (
-                  <section key={r.time}>
-                    <small>
-                      {names[r.provider]} · {r.mode} ·{" "}
-                      {new Date(r.time).toLocaleString()}
-                    </small>
-                    {r.question && (
-                      <p>
-                        <b>{r.question}</b>
-                      </p>
-                    )}
-                    <h2>{r.summary}</h2>
-                    <p className="studio-evidence">{r.evidence}</p>
-                    <p>{r.limitations}</p>
-                    {r.draft && (
-                      <ProofReview
-                        report={r.draft}
-                        text={session.text}
-                        active={draft === i}
-                        toggle={() => review(draft === i ? undefined : i)}
-                      />
-                    )}
-                  </section>
-                ))
-                .reverse()}
-              <div className="actions">
+            <div className="studio-workspace">
+              <div className="studio-mobile-switch" role="tablist">
                 <button
-                  className="run"
-                  onClick={() => {
-                    const a = document.createElement("a");
-                    a.href = URL.createObjectURL(
-                      new Blob([JSON.stringify(session, null, 2)], {
-                        type: "application/json",
-                      }),
-                    );
-                    a.download = "pubbug-session.json";
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={mobilePane === "thread"}
+                  className={mobilePane === "thread" ? "active" : ""}
+                  onClick={() => setMobilePane("thread")}
                 >
-                  Export session with source
+                  Agent Thread ({threadReviews.length})
                 </button>
                 <button
-                  className="run"
-                  disabled={locked}
-                  onClick={async () => {
-                    if (confirm("Delete this local paper and its reports?")) {
-                      list(await historyStore(undefined, session.id));
-                      show();
-                    }
-                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={mobilePane === "inspector"}
+                  className={mobilePane === "inspector" ? "active" : ""}
+                  onClick={() => setMobilePane("inspector")}
                 >
-                  Delete local session
+                  Paper &amp; Forensics ({forensics.length})
                 </button>
               </div>
-            </>
+
+              <div
+                className={
+                  mobilePane === "thread"
+                    ? "studio-pane-slot active"
+                    : "studio-pane-slot"
+                }
+              >
+                <ThreadView
+                  session={session}
+                  threads={threads}
+                  activeThreadId={activeThreadId}
+                  threadReviews={threadReviews}
+                  activeRuns={activeRuns.filter(
+                    (r) => r.sessionId === session.id,
+                  )}
+                  agents={agents}
+                  canParallel={canParallel}
+                  provider={provider}
+                  model={modelByProvider[provider]}
+                  playbook={playbook}
+                  question={question}
+                  attachedSelection={attachedSelection}
+                  onSelectThread={setActiveThreadId}
+                  onCreateThread={(title, prov) => {
+                    createThread(title, prov);
+                  }}
+                  onDeleteThread={deleteThread}
+                  onPickProvider={pick}
+                  onPickModel={(m) =>
+                    setModelByProvider((prev) => ({ ...prev, [provider]: m }))
+                  }
+                  onPickPlaybook={setPlaybook}
+                  onEditQuestion={ask}
+                  onClearSelection={() => setAttachedSelection("")}
+                  onStartRun={(mode, opts) => launchRun(mode, opts)}
+                  onDualBlind={runDualBlind}
+                  onStopRun={stopRun}
+                  onImportManualResponse={importManualResponse}
+                  onJumpToQuote={handleJumpToQuote}
+                  onChallengeDraft={handleChallengeDraft}
+                />
+              </div>
+
+              {showInspector && (
+                <div
+                  className={
+                    mobilePane === "inspector"
+                      ? "studio-pane-slot studio-inspector-slot active"
+                      : "studio-pane-slot studio-inspector-slot"
+                  }
+                >
+                  <PaperInspector
+                    session={session}
+                    forensics={forensics}
+                    tab={inspectorTab}
+                    onTabChange={setInspectorTab}
+                    highlightQuote={highlightQuote}
+                    onClearHighlight={() => setHighlightQuote("")}
+                    onJumpToQuote={handleJumpToQuote}
+                    onAskAbout={handleAskAbout}
+                    onPinDraft={handlePinDraft}
+                    onUpdateNotes={handleUpdateNotes}
+                  />
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
-    </div>
-  );
-}
-function ProofReview({
-  report,
-  text,
-  active,
-  toggle,
-}: {
-  report: NonNullable<Review["draft"]>;
-  text: string;
-  active: boolean;
-  toggle: () => void;
-}) {
-  const run = calculate(report.proof);
-  const exact = text
-    .replace(/\s+/g, " ")
-    .includes(report.excerpt.replace(/\s+/g, " "));
-  return (
-    <div>
-      <div className="output">
-        <b>Arithmetic reproduced</b>
-        <code>{run.formula}</code>Reported {report.proof.operator}{" "}
-        {report.proof.reported} · Computed {run.result}
-      </div>
-      <blockquote>{report.excerpt}</blockquote>
-      <p>
-        {report.location} · {report.assumption}
-      </p>
-      <small>
-        {exact
-          ? "Quote located in supplied text."
-          : "Quote not found verbatim. Check the transcription."}{" "}
-        Verify source, assumptions and existing findings before submitting.
-        Community reviewers decide publication.
-      </small>
-      <div className="actions">
-        <button className="run" onClick={toggle}>
-          {active ? "Close editor" : "Review for submission"}
-        </button>
-      </div>
-      {active && <Submit initial={report} />}
+      <CommandPalette
+        open={cmdOpen}
+        commands={paletteCommands}
+        onClose={() => setCmdOpen(false)}
+      />
     </div>
   );
 }

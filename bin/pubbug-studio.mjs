@@ -13,6 +13,8 @@ const site = process.argv.includes("--dev")
   ? "http://127.0.0.1:3974"
   : "https://pubbug.org";
 const token = randomBytes(32).toString("hex");
+const MAX_CONCURRENT = 4;
+const MODEL_RE = /^[a-zA-Z0-9._:-]{1,64}$/;
 const env = Object.fromEntries(
   [
     "PATH",
@@ -33,30 +35,39 @@ const env = Object.fromEntries(
     .filter((k) => process.env[k])
     .map((k) => [k, process.env[k]]),
 );
-const flags = {
-  codex: [
-    "exec",
-    "--ignore-user-config",
-    "--ephemeral",
-    "--skip-git-repo-check",
-    "--sandbox",
-    "read-only",
-    "--json",
-    "--disable",
-    "shell_tool",
-    "--disable",
-    "apps",
-    "--disable",
-    "plugins",
-    "--disable",
-    "hooks",
-    "--disable",
-    "multi_agent",
-    "-c",
-    'web_search="disabled"',
-    "-",
-  ],
-  claude: [
+
+function buildFlags(provider, model) {
+  const validModel =
+    typeof model === "string" && MODEL_RE.test(model.trim())
+      ? model.trim()
+      : "";
+  if (provider === "codex") {
+    const args = [
+      "exec",
+      "--ignore-user-config",
+      "--ephemeral",
+      "--skip-git-repo-check",
+      "--sandbox",
+      "read-only",
+      "--json",
+      "--disable",
+      "shell_tool",
+      "--disable",
+      "apps",
+      "--disable",
+      "plugins",
+      "--disable",
+      "hooks",
+      "--disable",
+      "multi_agent",
+      "-c",
+      'web_search="disabled"',
+    ];
+    if (validModel) args.push("-m", validModel);
+    args.push("-");
+    return args;
+  }
+  const args = [
     "-p",
     "--safe-mode",
     "--restricted",
@@ -68,8 +79,13 @@ const flags = {
     "--output-format",
     "stream-json",
     "--include-partial-messages",
-  ],
-};
+  ];
+  if (validModel) args.push("--model", validModel);
+  return args;
+}
+
+const providersList = new Set(["codex", "claude"]);
+
 async function ready(provider) {
   try {
     const { stdout, stderr } = await promisify(execFile)(
@@ -87,14 +103,17 @@ async function ready(provider) {
 }
 
 const page = `<!doctype html><meta charset="utf-8"><title>Connect PubBug</title>
-<style>body{font:16px/1.6 system-ui;color:#102b32;margin:36px;max-width:480px}button{font:inherit;background:#006553;color:white;padding:10px 16px;border:0;border-radius:8px;cursor:pointer}</style>
-<h2>PubBug · Local agents</h2><p id="status">Allow this ${site} tab to run audits using your signed-in tools until you close this window. Runs use your provider allowance. Only use papers you can share.</p>
+<style>body{font:15px/1.55 system-ui,-apple-system,sans-serif;color:#141413;background:#f6f5f1;margin:32px;max-width:480px}h2{margin:0 0 10px;letter-spacing:-0.02em}p{color:#57564f}button{font:inherit;font-weight:600;background:#2f5cf0;color:white;padding:10px 16px;border:0;border-radius:8px;cursor:pointer}button:disabled{opacity:.6;cursor:default}#jobs{margin-top:14px;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:#57564f}</style>
+<h2>PubBug · Local agents</h2><p id="status">Allow this ${site} tab to run parallel audits using your signed-in tools until you close this window. Runs use your provider allowance. Only use papers you can share.</p>
 <button id="allow">Connect this tab</button>
+<div id="jobs"></div>
 <script>
 const originName = "${site}", openerTab = window.opener;
-const label = document.querySelector("#status"), button = document.querySelector("button");
-let connected = false, current;
+const label = document.querySelector("#status"), button = document.querySelector("button"), jobsEl = document.querySelector("#jobs");
+let connected = false;
+const active = new Map();
 function tell(message){openerTab.postMessage(message, originName)}
+function renderJobs(){jobsEl.textContent = active.size ? active.size + " active agent run" + (active.size > 1 ? "s" : "") : "";}
 async function call(path, body, signal) {
   const response = await fetch(path,{method:"POST",headers:{"X-PubBug":"${token}","Content-Type":"application/json"},body:JSON.stringify(body),signal});
   if(!response.ok) throw Error("Local agent unavailable. Reconnect and try again.");
@@ -105,9 +124,10 @@ button.onclick=async()=>{
   button.disabled=true;
   label.textContent="Checking local sign-ins…";
   try{
-    const providers=await (await call("/status",{})).json();
+    const status=await (await call("/status",{})).json();
+    const providers={codex:Boolean(status.codex),claude:Boolean(status.claude)};
     connected=true;
-    tell({kind:"connected",providers});
+    tell({kind:"connected",providers,version:status.version||2,capabilities:status.capabilities||{parallel:true,streaming:true,models:true}});
     label.textContent="Connected. Keep this window open while working in PubBug. Close it to disconnect.";
     button.textContent="Return to PubBug";
     button.disabled=false;
@@ -118,11 +138,17 @@ button.onclick=async()=>{
 addEventListener("message",async event=>{
   if(!connected || event.origin!==originName || event.source!==openerTab) return;
   const {kind,id}=event.data;
-  if(kind==="stop"){current?.abort();return}
-  if(kind!=="run" || current)return;
-  current=new AbortController();
+  if(kind==="stop"){
+    if(id && active.has(id)){active.get(id).abort();return}
+    for(const ctrl of active.values())ctrl.abort();
+    return;
+  }
+  if(kind!=="run" || !id || active.has(id))return;
+  const ctrl=new AbortController();
+  active.set(id,ctrl);
+  renderJobs();
   try{
-    const response=await call("/run",event.data,current.signal);
+    const response=await call("/run",event.data,ctrl.signal);
     const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer="";
     while(true){
@@ -131,24 +157,26 @@ addEventListener("message",async event=>{
       buffer+=value;
       const lines=buffer.split("\\n");
       buffer=lines.pop();
-      for(const line of lines)tell({...JSON.parse(line),id});
+      for(const line of lines){
+        if(line.trim()) tell({...JSON.parse(line),id});
+      }
     }
-  }catch{tell({kind:"error",id,message:current.signal.aborted?"Stopped":"Connection lost. Reconnect the local companion."})}
-  finally{current=undefined}
+  }catch{tell({kind:"error",id,message:ctrl.signal.aborted?"Stopped":"Connection lost. Reconnect the local companion."})}
+  finally{active.delete(id);renderJobs()}
 });
 setInterval(()=>{if(openerTab?.closed)window.close()},1500);
 </script>`;
 
-let running;
+const runningJobs = new Set();
 if (process.argv.includes("--desktop")) {
   process.stdin.resume();
   process.stdin.once("end", () => {
-    running?.kill();
+    for (const proc of runningJobs) proc.kill();
     process.exit(0);
   });
 }
-let busy = false;
-async function run(provider, prompt, res) {
+
+async function run(provider, prompt, model, res) {
   const send = (data) => {
     if (!res.destroyed) res.write(JSON.stringify(data) + "\n");
   };
@@ -159,13 +187,13 @@ async function run(provider, prompt, res) {
       "Sign in to " + provider + " in your terminal, then reconnect.",
     );
   const cwd = await mkdtemp(join(tmpdir(), "pubbug-"));
-  const child = spawn(provider, flags[provider], {
+  const child = spawn(provider, buildFlags(provider, model), {
     env,
     cwd,
     windowsHide: true,
     stdio: ["pipe", "pipe", "pipe"],
   });
-  running = child;
+  runningJobs.add(child);
   const stop = () => {
     if (child.exitCode === null) child.kill("SIGKILL");
   };
@@ -173,8 +201,9 @@ async function run(provider, prompt, res) {
   if (res.destroyed) stop();
   const timer = setTimeout(stop, 300000);
   let result = "",
+    streamedText = "",
     failed = false,
-    last = 0;
+    lastProgress = 0;
   const completion = new Promise((resolve) => {
     child.once("error", () => resolve(1));
     child.once("close", resolve);
@@ -195,10 +224,30 @@ async function run(provider, prompt, res) {
       if (
         event.type === "stream_event" &&
         event.event?.delta?.type === "text_delta" &&
-        Date.now() - last > 2500
+        typeof event.event.delta.text === "string"
       ) {
-        progress("Writing the audit report");
-        last = Date.now();
+        const chunk = event.event.delta.text;
+        streamedText += chunk;
+        send({ kind: "delta", text: chunk });
+        if (Date.now() - lastProgress > 2500) {
+          progress("Writing the audit report");
+          lastProgress = Date.now();
+        }
+      }
+      if (
+        event.type === "item.updated" &&
+        event.item?.type === "agent_message" &&
+        typeof event.item.text === "string"
+      ) {
+        const full = event.item.text;
+        if (full.length > streamedText.length && full.startsWith(streamedText)) {
+          send({ kind: "delta", text: full.slice(streamedText.length) });
+          streamedText = full;
+        }
+        if (Date.now() - lastProgress > 2500) {
+          progress("Writing the audit report");
+          lastProgress = Date.now();
+        }
       }
       if (
         event.type === "item.completed" &&
@@ -232,12 +281,14 @@ async function run(provider, prompt, res) {
       );
     send({ kind: "result", text: result });
   } finally {
-    running = undefined;
+    runningJobs.delete(child);
     clearTimeout(timer);
     stop();
     await rm(cwd, { recursive: true, force: true });
   }
 }
+
+let activeCount = 0;
 
 createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -246,8 +297,8 @@ createServer(async (req, res) => {
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
   );
   res.setHeader("X-Content-Type-Options", "nosniff");
-  const deny = () => {
-    res.writeHead(403);
+  const deny = (status = 403) => {
+    res.writeHead(status);
     res.end();
   };
   if (req.headers.host !== host) return deny();
@@ -266,10 +317,23 @@ createServer(async (req, res) => {
       ready("codex"),
       ready("claude"),
     ]);
-    return res.end(JSON.stringify({ codex, claude }));
+    return res.end(
+      JSON.stringify({
+        codex,
+        claude,
+        version: 2,
+        capabilities: {
+          parallel: true,
+          streaming: true,
+          models: true,
+          maxConcurrent: MAX_CONCURRENT,
+        },
+      }),
+    );
   }
-  if (req.url !== "/run" || busy) return deny();
-  let locked = false;
+  if (req.url !== "/run") return deny();
+  if (activeCount >= MAX_CONCURRENT) return deny(429);
+  let acquired = false;
   try {
     let body = "";
     req.setEncoding("utf8");
@@ -277,18 +341,22 @@ createServer(async (req, res) => {
       body += part;
       if (body.length > 500000) return deny();
     }
-    const { provider, prompt } = JSON.parse(body);
+    const { provider, prompt, model } = JSON.parse(body);
     if (
-      busy ||
-      !Object.hasOwn(flags, provider) ||
+      activeCount >= MAX_CONCURRENT ||
+      !providersList.has(provider) ||
       typeof prompt !== "string" ||
       !prompt.trim() ||
-      prompt.length > 240000
+      prompt.length > 240000 ||
+      (model !== undefined &&
+        model !== "" &&
+        (typeof model !== "string" || !MODEL_RE.test(model.trim())))
     )
       return deny();
-    busy = locked = true;
+    activeCount += 1;
+    acquired = true;
     res.writeHead(200, { "Content-Type": "application/x-ndjson" });
-    await run(provider, prompt, res);
+    await run(provider, prompt, model, res);
   } catch (e) {
     res.write(
       JSON.stringify({
@@ -299,7 +367,7 @@ createServer(async (req, res) => {
       }) + "\n",
     );
   } finally {
-    if (locked) busy = false;
+    if (acquired) activeCount -= 1;
     res.end();
   }
 }).listen(3976, "127.0.0.1", () =>
