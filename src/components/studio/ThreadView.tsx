@@ -25,6 +25,7 @@ import {
   findingKey,
   getReviewDrafts,
   prompt as buildPrompt,
+  type AuditRequest,
   type AuditThread,
   type PlaybookId,
   type Provider,
@@ -38,17 +39,7 @@ const PROVIDER_NAMES: Record<Provider, string> = {
   claude: "Claude Code",
 };
 
-export type ActiveRun = {
-  id: string;
-  sessionId: string;
-  threadId: string;
-  provider: Provider;
-  model: string;
-  mode: Review["mode"];
-  playbook: PlaybookId;
-  question: string;
-  selection?: string;
-  startedAt: number;
+export type ActiveRun = AuditRequest & {
   log: string[];
   streamText: string;
 };
@@ -140,11 +131,11 @@ export function ThreadView({
   const connected = agents.codex || agents.claude;
   const bothConnected = agents.codex && agents.claude;
   const threadRuns = useMemo(
-    () => activeRuns.filter((r) => r.threadId === activeThreadId),
-    [activeRuns, activeThreadId],
+    () => activeRuns.filter((r) => r.sessionId === session.id && r.threadId === activeThreadId),
+    [activeRuns, activeThreadId, session.id],
   );
   const anyRunningOnThread = threadRuns.length > 0;
-  const canRunNew = connected && (canParallel ? activeRuns.length < 4 : activeRuns.length === 0);
+  const canRunNew = agents[provider] && (canParallel ? activeRuns.length < 4 : activeRuns.length === 0);
 
   useEffect(() => {
     function onOutside(e: MouseEvent) {
@@ -172,8 +163,10 @@ export function ThreadView({
   const currentPlaybook =
     PLAYBOOKS.find((p) => p.id === playbook) || PLAYBOOKS[0];
 
+  const mode = playbook !== "full" || !threadReviews.length ? currentPlaybook.mode
+    : question.trim() || attachedSelection ? "Follow-up" : "Challenge";
+
   function copyManualPrompt() {
-    const mode = threadReviews.length ? currentPlaybook.mode : "Audit";
     const text = buildPrompt(session, mode, question, threadReviews, {
       playbook,
       selection: attachedSelection || undefined,
@@ -191,13 +184,7 @@ export function ThreadView({
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
       e.preventDefault();
       if (!canRunNew) return;
-      if (session.reviews.length === 0) {
-        onStartRun("Audit");
-      } else if (question.trim()) {
-        onStartRun("Follow-up");
-      } else {
-        onStartRun("Challenge");
-      }
+      onStartRun(mode);
     }
   }
 
@@ -218,7 +205,7 @@ export function ThreadView({
               (acc, r) => acc + getReviewDrafts(r).length,
               0,
             );
-            const isRunning = activeRuns.some((r) => r.threadId === t.id);
+            const isRunning = activeRuns.some((r) => r.sessionId === session.id && r.threadId === t.id);
             return (
               <div
                 key={t.id}
@@ -266,7 +253,7 @@ export function ThreadView({
           <button
             type="button"
             className="chip-btn active dual-btn"
-            disabled={!canRunNew}
+            disabled={!canRunNew || activeRuns.length > 2}
             onClick={onDualBlind}
             title="Send the paper to both Codex and Claude Code for separate reviews"
           >
@@ -523,6 +510,7 @@ export function ThreadView({
               ))}
             </div>
           )}
+          {mode === "Blind review" && <small>Blind review sends only the source and its metadata. Your draft and earlier reports stay here.</small>}
           <textarea
             rows={2}
             maxLength={1500}
@@ -530,7 +518,7 @@ export function ThreadView({
             onChange={(e) => onEditQuestion(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={
-              session.reviews.length
+              threadReviews.length
                 ? "Ask a follow-up, paste a table row to check, or type / for playbooks… (⌘↵ to run)"
                 : "Optional audit focus (e.g. 'Check denominators in Table 2') or type / for playbooks…"
             }
@@ -591,7 +579,11 @@ export function ThreadView({
                 <Square size={14} />
                 Stop
               </button>
-            ) : session.reviews.length ? (
+            ) : playbook !== "full" ? (
+              <button type="button" disabled={!canRunNew} onClick={() => onStartRun(mode)}>
+                <Play size={14} /> Run {currentPlaybook.shortLabel}
+              </button>
+            ) : threadReviews.length ? (
               <>
                 <button
                   type="button"
@@ -612,7 +604,7 @@ export function ThreadView({
                 <button
                   type="button"
                   className="run"
-                  disabled={!canRunNew || !question.trim()}
+                  disabled={!canRunNew || (!question.trim() && !attachedSelection)}
                   onClick={() => onStartRun("Follow-up")}
                 >
                   Ask follow-up
@@ -672,7 +664,7 @@ export function ThreadView({
                 onClick={() => {
                   onImportManualResponse(
                     manualText,
-                    session.reviews.length ? "Follow-up" : "Audit",
+                    mode,
                   );
                   setManualText("");
                   setShowManualImport(false);
@@ -765,12 +757,12 @@ function ProofCard({
           <Swords size={12} />
           {challengeLabel}
         </button>
-        <button type="button" className="run" disabled={explained} onClick={toggle}>
+        <button type="button" className="run" disabled={explained || !span} onClick={toggle}>
           {explained ? "Explained in Findings" : active ? "Close editor" : "Review for submission"}
         </button>
       </div>
 
-      {active && !explained && (
+      {active && !explained && span && (
         <div className="inspector-inline-submit">
           <Submit initial={report} />
         </div>

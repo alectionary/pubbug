@@ -4171,3 +4171,65 @@ nav .studio-link {
 .audit-next button {
   margin: 4px 8px 4px 0;
 }
+
+.library-paper {
+  display: grid;
+  gap: 5px;
+  padding: 14px 0;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.library-paper strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.compare-reports {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin: 10px 0;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+.compare-reports summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.report-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+  max-height: 65vh;
+  overflow: auto;
+}
+.report-columns select {
+  width: 100%;
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+}
+.report-columns section {
+  border-left: 3px solid var(--green);
+  padding: 10px;
+  background: var(--wash);
+  margin-block: 10px;
+}
+.report-columns small, .report-columns blockquote {
+  display: block;
+  margin: 8px 0;
+}
+.report-columns p {
+  margin: 12px 0;
+  white-space: pre-wrap;
+}
+.audit-library small {
+  color: #b8c0d4;
+}
+.audit-library .library-paper {
+  border-color: #394255;
+}

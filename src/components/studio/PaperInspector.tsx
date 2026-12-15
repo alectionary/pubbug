@@ -412,6 +412,7 @@ export function PaperInspector({
                           <button
                             type="button"
                             className="chip-btn"
+                            disabled={!findQuoteSpan(session.text, hit.draft.excerpt)}
                             onClick={() =>
                               setForensicSubmitId(
                                 forensicSubmitId === hit.id ? null : hit.id,
@@ -723,7 +724,7 @@ export function PaperInspector({
                       <small>Sources: {entry.sources.join(" · ")}</small>
                       <div className="forensic-actions" role="group" aria-label="Review decision">
                         {(["pending", "retain", "explained"] as const).map((value, i) => (
-                          <button key={value} type="button" aria-pressed={entry.decision === value}
+                          <button key={value} type="button" aria-pressed={entry.decision === value} disabled={value === "retain" && !entry.located}
                             className={entry.decision === value ? "chip-btn active" : "chip-btn"}
                             onClick={() => {
                               onDecide(entry.key, value);
@@ -755,7 +756,7 @@ export function PaperInspector({
                         <button
                           type="button"
                           className="chip-btn active"
-                          disabled={entry.decision === "explained"}
+                          disabled={!entry.located || entry.decision === "explained"}
                           onClick={() =>
                             setSubmitDraftKey(
                               submitDraftKey === entry.key ? null : entry.key,
@@ -768,7 +769,7 @@ export function PaperInspector({
                             : "Review for submission"}
                         </button>
                       </div>
-                      {submitDraftKey === entry.key && (
+                      {entry.located && entry.decision !== "explained" && submitDraftKey === entry.key && (
                         <div className="inspector-inline-submit">
                           <Submit initial={entry.draft} />
                         </div>

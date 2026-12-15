@@ -4,7 +4,7 @@ import { ArrowRight, FileText } from "lucide-react";
 import { normalizeIdentifier } from "@/lib/proof";
 import { checkNumbers } from "@/lib/forensics/numbers";
 import { Replay } from "./Replay";
-import { Example } from "./Example";
+import { AuditLibrary } from "./AuditLibrary";
 
 export function StartAudit() {
   const [agent, selectAgent] = useState("codex");
@@ -99,9 +99,8 @@ export function StartAudit() {
         </div>}
         {error && <p role="alert">{error} <a href="/studio">Open Studio</a></p>}
         <p className="entry-note">{agent === "local" ? "Review the numbers in your browser without an AI account." : <>Connect your {agent === "codex" ? "Codex" : "Claude Code"} account with <a href={studio + "#setup"}>PubBug Companion</a> on your computer. You decide when to send the text.</>} Nothing is published automatically.</p>
-        <div className="actions"><a href={studio + "#demo"}>Try a sample paper →</a><a href="/studio">Resume an audit</a></div>
       </div>
-      <Example/>
+      <AuditLibrary studio={studio}/>
     </div>
   </section>;
 }

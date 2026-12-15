@@ -36,3 +36,8 @@ const {checkNumbers, scanNumbers} = require("../src/lib/forensics/numbers.ts");
 const sample = "3 of 8 (37.5%) and 3 of 8 (75.0%)";
 assert.deepEqual(checkNumbers(sample).map(c => c.mismatch), [false,true]);
 assert.equal(scanNumbers(sample).length, 1);
+const {prompt, reviewsForThread} = require("../src/lib/studio.ts");
+const blind = prompt(paper, "Blind review", "hidden question", [review], {selection:"hidden selection",playbook:"challenge"});
+assert.doesNotMatch(blind, /hidden question|hidden selection|Private transcript|Challenge the prior/);
+assert.deepEqual(reviewsForThread(session, "new-thread"), []);
+assert.doesNotMatch(exportDossierMarkdown({...session,text:"Other paper"},true), /Table 1/);

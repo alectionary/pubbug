@@ -63,17 +63,31 @@ const assert = require("node:assert/strict");
     await page.getByRole("tab", { name: /Codex blind/ }).waitFor();
     await page.getByRole("tab", { name: /Claude blind/ }).waitFor();
     await page.getByText("Arithmetic reproduced").first().waitFor();
+    const composer = page.locator(".studio-thread-pane textarea").first();
+    await composer.fill("Check group totals");
+    await page.getByRole("tab", { name: /Claude blind/ }).click();
+    assert.equal(await composer.inputValue(), "");
+    assert.equal(await page.locator(".studio-controls select").inputValue(), "claude");
+    await page.getByRole("tab", { name: /Codex blind/ }).click();
+    assert.equal(await composer.inputValue(), "Check group totals");
+    assert.equal(await page.locator(".studio-controls select").inputValue(), "codex");
     await page.getByRole("tab", { name: /Findings/ }).click();
     await page.getByText("Matched in both blind reviews").waitFor();
+    await page.locator(".compare-reports summary").click();
+    await page.getByText("Same passage and calculation in both").first().waitFor();
+    await page.locator(".compare-reports summary").click();
     await click("Explained");
     assert.ok(await page.locator(".studio-inspector").getByRole("button", { name: "Review for submission" }).isDisabled());
     await click("Retain");
     await page.getByText("Copy retained evidence").waitFor();
     await page.getByRole("button", { name: "New audit" }).click();
-    await page.getByRole("button", { name: /Instant demo manuscript/ }).click();
-    await page.getByText(/StatCheck/).first().waitFor();
-    await page.getByText(/GRIM/).first().waitFor();
-    await page.getByText(/Tortured phrase/).first().waitFor();
+    await page.getByRole("button", { name: /Feng et al/ }).click();
+    await page.locator(".paper-heading").getByText(/Figure 1G source data/).waitFor();
+    assert.match(await composer.inputValue(), /Compare C with E/);
+    await click("Run audit");
+    await click("Restore request");
+    assert.match(await composer.inputValue(), /Compare C with E/);
+    await click("Dismiss");
     await page.reload({ waitUntil: "networkidle" });
     await page.setViewportSize({ width: 390, height: 850 });
     await page
@@ -92,7 +106,7 @@ const assert = require("node:assert/strict");
     await page.getByText("Copy retained evidence").waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     console.log(
-      "PDF, pairing, parallel dual-blind, forensics, paper highlight, blind matches, retained evidence, demo manuscript, reload and mobile layout passed",
+      "PDF, pairing, parallel dual-blind, forensics, paper highlight, blind matches, retained evidence, comparison, thread isolation, source workbook, request recovery, reload and mobile layout passed",
     );
   } finally {
     await browser.close();

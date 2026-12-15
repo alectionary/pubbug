@@ -30,6 +30,7 @@ import {
   prompt,
   reviewsForThread,
   runAllForensics,
+  type AuditRequest,
   type AuditThread,
   type Paper,
   type PlaybookId,
@@ -38,6 +39,7 @@ import {
   type Session,
 } from "@/lib/studio";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
+import { CompareReports } from "./studio/CompareReports";
 import { CommunityCheck } from "./studio/CommunityCheck";
 import { assignmentPrompt, type Assignment } from "@/lib/assignment";
 import { Copy } from "./Submit";
@@ -165,6 +167,77 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     savePaper(next).then(() => status("saved"), () => status("failed"));
   }
 
+  const lastThread = useRef(new Map<string, string>());
+  const drafts = useRef(new Map<string, {
+    question: string; selection: string; provider: Provider; model: string; playbook: PlaybookId;
+  }>());
+  const model = modelByProvider[provider];
+  useEffect(() => {
+    if (!activeSessionId) return;
+    drafts.current.set(activeSessionId + "/" + activeThreadId, {
+      question, selection: attachedSelection, provider, model, playbook,
+    });
+  }, [activeSessionId, activeThreadId, question, attachedSelection, provider, model, playbook]);
+
+  function focusThread(paper: Session, thread: AuditThread) {
+    const saved = drafts.current.get(paper.id + "/" + thread.id);
+    const chosen = saved?.provider ?? thread.provider;
+    lastThread.current.set(paper.id, thread.id);
+    setActiveThreadId(thread.id);
+    pick(chosen);
+    setModelByProvider(prev => ({ ...prev, [chosen]: saved?.model ?? thread.model ?? "" }));
+    setPlaybook(saved?.playbook ?? "full");
+    ask(saved?.question ?? (paper.assignment && !paper.reviews.length && ensureThreads(paper)[0].id === thread.id ? assignmentPrompt(paper.assignment) : ""));
+    setAttachedSelection(saved?.selection ?? "");
+  }
+
+  async function openWorkbook() {
+    try {
+      const {default: rows} = await import("../../data/figure1g.json");
+      createSessionFromPaper({
+        title: "Feng et al. · Figure 1G source data",
+        doi: "10.1038/s41467-024-49308-8",
+        journal: "Nature Communications",
+        year: 2024,
+        coverage: "Spreadsheet only · columns C–F, rows 2–502 · excludes methods and figure legend",
+        existing: [],
+        text: [
+          "Figure 1G · Feng et al. (2024) · Adapted as TSV under https://creativecommons.org/licenses/by/4.0/",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC11156665.1/41467_2024_49308_MOESM3_ESM.xlsx",
+          "Row\tC La-Cu HS (eV)\tD La-Cu HS (counts)\tE Cu HS (eV)\tF Cu HS (counts)",
+          ...rows.map((row,i) => [i+2,...row].join("\t")),
+        ].join("\n"),
+      });
+      ask("Compare C with E and D with F by spreadsheet row. Show the arithmetic for specific rows, distinguish spot checks from exhaustive calculations, and explain what the figure legend or acquisition records would need to establish.");
+      setMobilePane("thread");
+    } catch {
+      warn("Could not load the spreadsheet. Reconnect and try again.");
+    }
+  }
+
+  function saveRequest(request: AuditRequest, dismiss = false) {
+    const current = sessionsRef.current.find(s => s.id === request.sessionId);
+    if (!current) return;
+    const requests = (current.requests || []).filter(r => r.id !== request.id);
+    if (!dismiss) requests.push(request);
+    persistSession({...current, requests});
+  }
+
+  function restoreRequest(paper: Session, request: AuditRequest) {
+    const thread = ensureThreads(paper).find(t => t.id === request.threadId);
+    if (!thread) return;
+    const existing = drafts.current.get(paper.id + "/" + thread.id);
+    if ((existing?.question || existing?.selection) && !confirm("Replace the unsent draft in this thread?")) return;
+    focusThread(paper, thread);
+    pick(request.provider);
+    setModelByProvider(prev => ({...prev, [request.provider]: request.model}));
+    setPlaybook(request.mode === "Blind review" ? "blind" : request.mode === "Challenge" ? "challenge" : request.mode === "Follow-up" ? "followup" : request.playbook);
+    ask(request.question);
+    setAttachedSelection(request.selection || "");
+    setMobilePane("thread");
+    warn("");
+  }
+
   function show(next?: Session) {
     setActiveSessionId(next?.id);
     setShowPaste(false);
@@ -172,12 +245,14 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     if (next) {
       setInspectorTab(next.reviews.length || next.pinnedDrafts?.length ? "findings" : "forensics");
       const list = ensureThreads(next);
-      setActiveThreadId(list[0].id);
+      focusThread(next, list.find(t => t.id === lastThread.current.get(next.id)) || list[0]);
     } else {
       setActiveThreadId("main");
+      ask("");
+      setAttachedSelection("");
+      setPlaybook("full");
     }
-    ask(next?.assignment && !next.reviews.length ? assignmentPrompt(next.assignment) : "");
-    setAttachedSelection("");
+
     setHighlightQuote("");
     warn("");
     edit(next ? "" : assignment?.doi || "");
@@ -190,13 +265,10 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     if (q && !assignment) edit(q);
     const action = location.hash;
     if (action === "#setup") setShowSetup(true);
-    if (!assignment && ["#demo", "#pdf", "#passage", "#load"].includes(action)) {
+    if (!assignment && ["#figure1g", "#demo", "#pdf", "#passage", "#load"].includes(action)) {
       history.replaceState(history.state, "", location.pathname);
       if (action === "#load" && q) void load(undefined, q);
-      if (action === "#demo") {
-        const sample = SAMPLE_PAPERS.find(s => s.id === "demo-local")?.paper;
-        if (sample) createSessionFromPaper(sample);
-      }
+      if (action === "#demo" || action === "#figure1g") void openWorkbook();
       if (action === "#passage") {
         try {
           const passage = sessionStorage.getItem("pubbug-passage");
@@ -240,6 +312,12 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
         const ids = new Set(current.map(s => s.id));
         sessionsRef.current = [...current, ...stored.filter(s => !ids.has(s.id))];
         setSessions(sessionsRef.current);
+        if (action.startsWith("#resume=")) {
+          history.replaceState(history.state, "", location.pathname);
+          const target = stored.find(s => encodeURIComponent(s.id) === action.slice(8));
+          if (target) show(target);
+          else warn("This audit is unavailable in this browser.");
+        }
       })
       .catch(() =>
         warn("Browser storage unavailable. Sessions may not persist."),
@@ -284,6 +362,8 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       if (data.kind === "error") {
         runsRef.current.delete(data.id);
         syncRunsState();
+        const request = sessionsRef.current.find(s => s.id === active.sessionId)?.requests?.find(r => r.id === data.id);
+        if (request) saveRequest({...request, error: data.message});
         warn(data.message);
         return;
       }
@@ -312,6 +392,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
         const nextSession: Session = {
           ...latestSession,
           threads: existingThreads,
+          requests: latestSession.requests?.filter(r => r.id !== active.id),
           reviews: [...latestSession.reviews, reviewItem],
         };
         persistSession(nextSession);
@@ -342,6 +423,8 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
 
   function link() {
     warn("");
+    runsRef.current.clear();
+    syncRunsState();
     companion.current?.close();
     connect(offline);
     setCanParallel(false);
@@ -496,7 +579,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       threads: [...existing, nextThread],
     };
     persistSession(nextSession);
-    setActiveThreadId(id);
+    focusThread(nextSession, nextThread);
     return id;
   }
 
@@ -504,6 +587,10 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     if (!session) return;
     const existing = ensureThreads(session);
     if (existing.length <= 1) return;
+    if (activeRuns.some(run => run.sessionId === session.id && run.threadId === threadId)) {
+      warn("Stop the running review before deleting its thread.");
+      return;
+    }
     const remaining = existing.filter((t) => t.id !== threadId);
     const firstId = existing[0].id;
     const remainingReviews = session.reviews.filter(
@@ -514,11 +601,12 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     const nextSession: Session = {
       ...session,
       threads: remaining,
+      requests: session.requests?.filter(r => r.threadId !== threadId),
       reviews: remainingReviews,
     };
     persistSession(nextSession);
     if (activeThreadId === threadId) {
-      setActiveThreadId(remaining[0].id);
+      focusThread(nextSession, remaining[0]);
     }
   }
 
@@ -543,7 +631,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     }
 
     const targetThreadId = opts?.threadId || activeThreadId;
-    const targetPlaybook = opts?.playbook || playbook;
+    const targetPlaybook = mode === "Blind review" ? "blind" : opts?.playbook || playbook;
     const targetModel = modelByProvider[targetProvider] || "";
     const taskQuestion =
       mode === "Blind review"
@@ -560,9 +648,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
 
     const priorForPrompt =
       mode === "Challenge" || mode === "Follow-up"
-        ? reviewsForThread(targetSession, targetThreadId).length > 0
-          ? reviewsForThread(targetSession, targetThreadId)
-          : targetSession.reviews
+        ? reviewsForThread(targetSession, targetThreadId)
         : [];
 
     const text = prompt(targetSession, mode, taskQuestion, priorForPrompt, {
@@ -575,7 +661,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     }
 
     const id = crypto.randomUUID();
-    const runObj: ActiveRun = {
+    const request: AuditRequest = {
       id,
       sessionId: targetSession.id,
       threadId: targetThreadId,
@@ -586,6 +672,10 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       question: taskQuestion,
       selection: targetSelection,
       startedAt: Date.now(),
+    };
+    saveRequest(request);
+    const runObj: ActiveRun = {
+      ...request,
       log: [
         `${PROVIDER_NAMES[targetProvider]}${targetModel ? " (" + targetModel + ")" : ""} · ${mode}`,
       ],
@@ -629,7 +719,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     }));
     const nextSession = { ...session, threads: [...ensureThreads(session), ...pair] };
     persistSession(nextSession);
-    setActiveThreadId(pair[0].id);
+    focusThread(nextSession, pair[0]);
     setMobilePane("thread");
     for (const thread of pair) {
       launchRun(task ? "Audit" : "Blind review", {
@@ -656,12 +746,12 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       rawText,
       provider,
       mode,
-      question || "Imported external audit JSON",
+      mode === "Blind review" ? "" : question || "Imported external audit JSON",
       session,
       {
         threadId: activeThreadId,
         playbook,
-        selection: attachedSelection || undefined,
+        selection: mode === "Blind review" ? undefined : attachedSelection || undefined,
       },
     );
     const nextSession: Session = {
@@ -683,7 +773,8 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
 
   function handleAskAbout(promptText: string, excerpt?: string) {
     ask(promptText);
-    if (excerpt) setAttachedSelection(excerpt);
+    setPlaybook("full");
+    setAttachedSelection(excerpt || "");
     setMobilePane("thread");
   }
 
@@ -751,12 +842,9 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       {
         id: "load-demo",
         group: "Paper",
-        label: "Load instant offline demo manuscript",
-        hint: "4 planted errors",
-        run: () => {
-          const demo = SAMPLE_PAPERS.find((s) => s.paper);
-          if (demo?.paper) createSessionFromPaper(demo.paper);
-        },
+        label: "Open Figure 1G source data",
+        hint: "Feng et al. · 501 rows",
+        run: () => void openWorkbook(),
       },
       {
         id: "connect-agents",
@@ -781,7 +869,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
               {
                 id: "dual-blind",
                 group: "Agents",
-                label: "Launch Dual-Blind Race (Codex + Claude)",
+                label: "Run independent Codex and Claude reviews",
                 hint: "Parallel blind threads",
                 run: () => runDualBlind(),
               },
@@ -1034,6 +1122,22 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
             </div>
           )}
 
+          {activeRuns.length > 0 && <div className="session-list">
+            <h2>Running ({activeRuns.length})</h2>
+            {activeRuns.map(run => {
+              const paper = sessions.find(p => p.id === run.sessionId);
+              const thread = paper && ensureThreads(paper).find(t => t.id === run.threadId);
+              if (!paper || !thread) return null;
+              return <button key={run.id} type="button" onClick={() => {
+                show(paper);
+                focusThread(paper, thread);
+                setMobilePane("thread");
+              }}>
+                <span className="session-item-title">{PROVIDER_NAMES[run.provider]} · {thread.title}</span>
+                <small className="session-item-meta">{paper.title}</small>
+              </button>;
+            })}
+          </div>}
           <h2>Papers ({sessions.length})</h2>
           {sessions.length === 0 && (
             <small>
@@ -1077,7 +1181,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                 onClick={() => {
                   const a = document.createElement("a");
                   a.href = URL.createObjectURL(
-                    new Blob([JSON.stringify(session, null, 2)], {
+                    new Blob([JSON.stringify({...session, requests: undefined}, null, 2)], {
                       type: "application/json",
                     }),
                   );
@@ -1132,6 +1236,17 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
               </span>
             </div>
           )}
+          {session && session.requests?.filter(r => !activeRuns.some(active => active.id === r.id)).map(request =>
+            <div className="audit-next" key={request.id}>
+              <strong>{PROVIDER_NAMES[request.provider]} · {request.mode} · {threads.find(t => t.id === request.threadId)?.title}</strong>
+              <p>{request.error || "Interrupted before a report was saved."} {request.question.slice(0,120)}</p>
+              <button onClick={() => restoreRequest(session, request)}>Restore request</button>
+              <button className="run" onClick={() => saveRequest(request, true)}>Dismiss</button>
+            </div>)}
+          {session && session.reviews.length >= 2 && <CompareReports key={session.id} session={session} jump={handleJumpToQuote} open={review => {
+            focusThread(session, threads.find(t => t.id === review.threadId) || threads[0]);
+            setMobilePane("thread");
+          }}/>}
           {session && initialAgent && !connected && !showSetup && !pending && (
             <div className="audit-next">
               <strong>Review with {PROVIDER_NAMES[provider]}</strong>
@@ -1264,7 +1379,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
 
               <small>Paper lookups send the identifier to PubBug. PDF and text checks run locally.</small>
               <div className="studio-samples">
-                <small className="samples-heading">Try an example or <a href="/checks">choose an open question</a></small>
+                <small className="samples-heading">Open published data or <a href="/checks">choose an open question</a></small>
                 <div className="sample-grid">
                   {SAMPLE_PAPERS.map((sample) => (
                     <button
@@ -1273,8 +1388,8 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                       className="sample-card"
                       disabled={busy}
                       onClick={() => {
-                        if (sample.paper) {
-                          createSessionFromPaper(sample.paper);
+                        if (sample.id === "figure1g") {
+                          void openWorkbook();
                         } else if (sample.doi) {
                           edit(sample.doi);
                           void load(undefined, sample.doi);
@@ -1323,7 +1438,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                 }
               >
                 <ThreadView
-                  key={session.id}
+                  key={session.id + "/" + activeThreadId}
                   onReview={() => {
                     setShowInspector(true);
                     setInspectorTab("findings");
@@ -1338,9 +1453,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                   threads={threads}
                   activeThreadId={activeThreadId}
                   threadReviews={threadReviews}
-                  activeRuns={activeRuns.filter(
-                    (r) => r.sessionId === session.id,
-                  )}
+                  activeRuns={activeRuns}
                   agents={agents}
                   canParallel={canParallel}
                   provider={provider}
@@ -1348,7 +1461,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                   playbook={playbook}
                   question={question}
                   attachedSelection={attachedSelection}
-                  onSelectThread={setActiveThreadId}
+                  onSelectThread={id => focusThread(session, threads.find(t => t.id === id)!)}
                   onCreateThread={(title, prov) => {
                     createThread(title, prov);
                   }}

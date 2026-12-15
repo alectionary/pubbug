@@ -181,7 +181,22 @@ export type Review = {
   rejectedDrafts?: RejectedDraft[];
 };
 
+export type AuditRequest = {
+  id: string;
+  sessionId: string;
+  threadId: string;
+  provider: Provider;
+  model: string;
+  mode: Review["mode"];
+  playbook: PlaybookId;
+  question: string;
+  selection?: string;
+  startedAt: number;
+  error?: string;
+};
+
 export type Session = Paper & {
+  requests?: AuditRequest[];
   assignment?: import("./assignment").Assignment;
   id: string;
   reviews: Review[];
@@ -214,7 +229,6 @@ export const SAMPLE_PAPERS: {
   label: string;
   subtitle: string;
   doi?: string;
-  paper?: Paper;
 }[] = [
   {
     id: "doi-comfort",
@@ -229,36 +243,9 @@ export const SAMPLE_PAPERS: {
     doi: "10.1038/s41598-023-41190-y",
   },
   {
-    id: "demo-local",
-    label: "Instant demo manuscript",
-    subtitle: "Loads offline in 0ms · 4 embedded forensic errors to test Studio now",
-    paper: {
-      title: "Demo Audit Manuscript: Outcomes of Novel Biomarker Triage in Acute Care",
-      doi: "10.1234/pubbug.demo.2026",
-      journal: "PubBug Sandbox Preprint",
-      year: 2026,
-      authors: ["A. Researcher", "B. Statistician"],
-      coverage: "Synthetic sandbox manuscript (offline instant demo · 4 planted discrepancies across Table 1, Results, and Diagnostic Performance).",
-      existing: [],
-      text: `[Page 1]
-Abstract
-Background: Rapid biomarker triage may reduce wait times in acute care cohorts.
-Methods: We enrolled N = 120 patients randomized equally into intervention (n = 60) and control (n = 60) arms.
-Results: In the intervention arm, 18 / 60 (35.0%) patients achieved rapid stabilization compared with 11 / 60 (18.3%) in control. The primary outcome yielded t(118) = 1.42, p = 0.031. Mean satisfaction score on a 7-point integer scale in the pilot subgroup (N = 14) was M = 4.19.
-
-[Page 2]
-Table 1. Baseline and Primary Outcomes
-Intervention arm: 18 / 60 (35.0%) rapid stabilization; 42 / 60 (70.0%) standard trajectory.
-Control arm: 11 / 60 (18.3%) rapid stabilization; 49 / 60 (81.7%) standard trajectory.
-Adjusted odds ratio for early discharge: aOR = 2.85 (95% CI 1.12 to 2.40).
-
-[Page 3]
-Diagnostic Classifier Performance
-On the held-out validation cohort, our binary classifier achieved sensitivity 82.0%, specificity 78.0%, and overall accuracy 86.5%. Across four recruitment sites, total enrollment was 34 + 28 + 31 + 29 = 118 patients.
-
-Discussion
-Our findings suggest clinically meaningful benefit when applying counterfeit consciousness models to triage workflows.`,
-    },
+    id: "figure1g",
+    label: "Feng et al. · Figure 1G",
+    subtitle: "Nature Communications · 501 spreadsheet rows available offline",
   },
 ];
 
@@ -296,6 +283,10 @@ export function prompt(
   previous: Review[],
   options?: { playbook?: PlaybookId; selection?: string },
 ) {
+  if (mode === "Blind review") {
+    question = "";
+    options = { playbook: "blind" };
+  }
   const playbook = options?.playbook
     ? PLAYBOOKS.find((p) => p.id === options.playbook)
     : undefined;
@@ -745,7 +736,7 @@ export function findings(session: Session) {
     return {
       key, draft, sources: [...sources], located,
       paired: located && blind.has("codex") && blind.has("claude"),
-      decision: session.decisions?.[key] || "pending",
+      decision: !located && session.decisions?.[key] === "retain" ? "pending" : session.decisions?.[key] || "pending",
     };
   });
 }
@@ -802,7 +793,7 @@ export function restoreSession(value: unknown): Session {
 }
 
 export function exportDossierMarkdown(session: Session, retainedOnly = false) {
-  const allDrafts = findings(session).filter(entry => !retainedOnly || entry.decision === "retain");
+  const allDrafts = findings(session).filter(entry => !retainedOnly || (entry.located && entry.decision === "retain"));
   const lines: string[] = [
     `# PubBug Audit Dossier: ${session.title}`,
     "",
@@ -817,6 +808,7 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false) {
     lines.push(`## Recalculated mismatches (${allDrafts.length})`, "");
     lines.push("Check the source, denominator and assumptions before drawing conclusions.", "");
     allDrafts.forEach(({ sources, draft, decision, located }, idx) => {
+      const span = findQuoteSpan(session.text, draft.excerpt);
       let calcSummary = "";
       try {
         const run = calculate(draft.proof);
@@ -827,6 +819,7 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false) {
         `- **Sources**: ${sources.join(", ")}`,
         `- **Reviewer decision**: ${decision} · ${located ? "Quote located" : "Quote missing from loaded text"}`,
         `- **Calculation**: ${calcSummary}`,
+        ...(span ? [`- **Source range**: UTF-16 offsets ${span.start}–${span.end} (end excluded)`] : []),
         `- **Excerpt**: > ${draft.excerpt}`,
         `- **Assumptions**: ${draft.assumption}`,
         "",
@@ -849,6 +842,8 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false) {
     for (const r of session.reviews) {
       lines.push(
         `### ${r.imported ? "Imported" : r.provider}${r.model ? "/" + r.model : ""} · ${r.mode} (${new Date(r.time).toISOString()})`,
+        `**Thread**: ${ensureThreads(session).find(t => t.id === r.threadId)?.title || ensureThreads(session)[0].title}`,
+        ...(r.selection ? [`**Selected text**: ${r.selection}`] : []),
         ...(r.question ? [`**Prompt**: ${r.question}`, ""] : []),
         `**Summary**: ${r.summary}`,
         "",
