@@ -61,6 +61,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <a href="/api/dataset">Open data</a>
           <a href={repo + "/blob/main/CONTRIBUTING.md"}>Build a check</a>
           <a href={repo + "/discussions"}>Discussions</a>
+          <a href="/companion#privacy">Companion privacy</a>
+          <a href="/companion#signing">Code signing policy</a>
           <a href="/feed.xml">RSS</a>
           <a href={repo}>
             GitHub <ArrowUpRight size={14} />
