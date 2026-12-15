@@ -162,6 +162,19 @@ export const blank: Draft = {
     operator: "=",
   },
 };
+function compare(value: number, reported: number, op: string, rounding: number, approximate: boolean) {
+  const margin = Math.max(1, Math.abs(value), Math.abs(reported)) * Number.EPSILON * 8 +
+    (approximate ? 1e-7 : 0);
+  const delta = value - reported;
+  if (op === "=")
+    return { mismatch: Math.abs(delta) > rounding + margin, inconclusive: false };
+  const strict = op === "<" || op === ">";
+  const excess = op.startsWith("<") ? delta : -delta;
+  if (!approximate && delta === 0)
+    return { mismatch: strict, inconclusive: false };
+  return { mismatch: excess > margin, inconclusive: Math.abs(delta) <= margin };
+}
+
 export function calculate(p: Proof) {
   const { method: m, inputs, operator: op, reported } = p;
   if (
@@ -210,20 +223,8 @@ export function calculate(p: Proof) {
     const val =
       (m === "ppv" ? (sens * prev) / denom : (spec * (1 - prev)) / denom) *
       scale;
-    const eps = Math.max(1, Math.abs(val), Math.abs(y)) * Number.EPSILON * 8 + 1e-7;
-    const mismatch =
-      op === "="
-        ? Math.abs(val - y) > tolerance + eps
-        : op === "<"
-          ? val >= y - eps
-          : op === "<="
-            ? val > y + eps
-            : op === ">"
-              ? val <= y + eps
-              : val < y - eps;
     return {
-      mismatch,
-      inconclusive: false,
+      ...compare(val, y, op, tolerance, true),
       result: String(Number(val.toPrecision(6))) + (isPercent ? "%" : ""),
       formula:
         m === "ppv"
@@ -239,20 +240,8 @@ export function calculate(p: Proof) {
     )
       throw Error("Use non-negative integer counts with non-zero denominators.");
     const val = (a * d) / (b * c);
-    const eps = Math.max(1, Math.abs(val), Math.abs(y)) * Number.EPSILON * 8;
-    const mismatch =
-      op === "="
-        ? Math.abs(val - y) > tolerance + eps
-        : op === "<"
-          ? val >= y - eps
-          : op === "<="
-            ? val > y + eps
-            : op === ">"
-              ? val <= y + eps
-              : val < y - eps;
     return {
-      mismatch,
-      inconclusive: false,
+      ...compare(val, y, op, tolerance, false),
       result: String(Number(val.toPrecision(6))),
       formula: "(" + a + " × " + d + ") ÷ (" + b + " × " + c + ")",
     };
@@ -263,20 +252,8 @@ export function calculate(p: Proof) {
     const val = pFromFisher2x2(a, b, c, d);
     if (!Number.isFinite(val))
       throw Error("Use non-negative integer event counts ≤ group totals.");
-    const eps = 1e-7;
-    const mismatch =
-      op === "="
-        ? Math.abs(val - y) > tolerance + eps
-        : op === "<"
-          ? val >= y - eps
-          : op === "<="
-            ? val > y + eps
-            : op === ">"
-              ? val <= y + eps
-              : val < y - eps;
     return {
-      mismatch,
-      inconclusive: false,
+      ...compare(val, y, op, tolerance, true),
       result: String(Number(val.toPrecision(6))),
       formula:
         "Two-sided Fisher exact test for " +
@@ -429,22 +406,8 @@ export function calculate(p: Proof) {
     (stat && (v < 0 || v > 1.000001))
   )
     throw Error("Undefined result. Check the inputs.");
-  const eps =
-    Math.max(1, Math.abs(v), Math.abs(y)) * Number.EPSILON * 8 +
-    (stat ? 1e-7 : 0);
-  const mismatch =
-    op === "="
-      ? Math.abs(v - y) > tolerance + eps
-      : op === "<"
-        ? v >= y - eps
-        : op === "<="
-          ? v > y + eps
-          : op === ">"
-            ? v <= y + eps
-            : v < y - eps;
   return {
-    mismatch,
-    inconclusive: false,
+    ...compare(v, y, op, tolerance, stat),
     result: String(Number(v.toPrecision(10))),
     formula,
   };
@@ -474,6 +437,7 @@ export function validate(d: Draft) {
   if (missing.length)
     throw Error("Check or add: " + missing.join(", ") + ".");
   const run = calculate(d.proof);
+  if (run.inconclusive) throw Error("The supplied precision cannot resolve this comparison.");
   if (!run.mismatch)
     throw Error("These values are consistent at the supplied precision.");
   return run;

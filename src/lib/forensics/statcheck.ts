@@ -209,24 +209,19 @@ function checkInconsistency(
     return { isError: false, isDecisionError: false };
   }
   const tolerance = 0.5 * 10 ** -places + 1e-7;
-  let isError = false;
-  if (op === "=") {
-    isError = reportedP + tolerance < pMin || reportedP - tolerance > pMax;
-  } else if (op === "<") {
-    isError = pMin >= reportedP - 1e-7;
-  } else if (op === "<=") {
-    isError = pMin > reportedP + 1e-7;
-  } else if (op === ">") {
-    isError = pMax <= reportedP + 1e-7;
-  } else if (op === ">=") {
-    isError = pMax < reportedP - 1e-7;
-  }
-  const claimedSignificant =
-    (op === "<" || op === "<=" || op === "=") && reportedP < 0.05;
-  const claimedNonSignificant =
-    (op === ">" || op === ">=" || op === "=") && reportedP >= 0.05;
-  const actuallySignificant = pMax < 0.05;
-  const actuallyNonSignificant = pMin >= 0.05;
+  const isError = op === "="
+    ? reportedP + tolerance < pMin || reportedP - tolerance > pMax
+    : op.startsWith("<")
+      ? pMin > reportedP + 1e-7
+      : pMax < reportedP - 1e-7;
+  const claimedSignificant = op === "="
+    ? reportedP + tolerance < 0.05
+    : (op === "<" && reportedP <= 0.05) || (op === "<=" && reportedP < 0.05);
+  const claimedNonSignificant = op === "="
+    ? reportedP - tolerance >= 0.05
+    : op.startsWith(">") && reportedP >= 0.05;
+  const actuallySignificant = pMax + 1e-7 < 0.05;
+  const actuallyNonSignificant = pMin - 1e-7 >= 0.05;
   const isDecisionError =
     isError &&
     ((claimedSignificant && actuallyNonSignificant) ||
@@ -271,13 +266,13 @@ export function runStatCheck(text: string): StatCheckFinding[] {
         df1: df,
         reportedOperator: op,
         reportedP: repP,
-        computedP: Number(compP.toFixed(5)),
+        computedP: compP,
         isError,
         isDecisionError,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
         explanation: isDecisionError
-          ? `Decision error: paper reports p ${op} ${repP} but t(${df}) = ${stat} yields two-tailed p = ${compP.toFixed(4)} (crosses α = 0.05).`
-          : `Reported p ${op} ${repP} diverges from recomputed two-tailed p = ${compP.toFixed(4)} for t(${df}) = ${stat}.`,
+          ? `Decision error: paper reports p ${op} ${repP} but t(${df}) = ${stat} yields two-tailed p = ${compP.toPrecision(6)} (crosses α = 0.05).`
+          : `Reported p ${op} ${repP} diverges from recomputed two-tailed p = ${compP.toPrecision(6)} for t(${df}) = ${stat}.`,
       });
     }
   }
@@ -315,13 +310,13 @@ export function runStatCheck(text: string): StatCheckFinding[] {
         df2,
         reportedOperator: op,
         reportedP: repP,
-        computedP: Number(compP.toFixed(5)),
+        computedP: compP,
         isError,
         isDecisionError,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
         explanation: isDecisionError
-          ? `Decision error: paper reports p ${op} ${repP} but F(${df1}, ${df2}) = ${stat} yields p = ${compP.toFixed(4)} (crosses α = 0.05).`
-          : `Reported p ${op} ${repP} diverges from recomputed p = ${compP.toFixed(4)} for F(${df1}, ${df2}) = ${stat}.`,
+          ? `Decision error: paper reports p ${op} ${repP} but F(${df1}, ${df2}) = ${stat} yields p = ${compP.toPrecision(6)} (crosses α = 0.05).`
+          : `Reported p ${op} ${repP} diverges from recomputed p = ${compP.toPrecision(6)} for F(${df1}, ${df2}) = ${stat}.`,
       });
     }
   }
@@ -358,11 +353,11 @@ export function runStatCheck(text: string): StatCheckFinding[] {
         df1: df,
         reportedOperator: op,
         reportedP: repP,
-        computedP: Number(compP.toFixed(5)),
+        computedP: compP,
         isError,
         isDecisionError,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
-        explanation: `Reported p ${op} ${repP} contradicts r(${df}) = ${stat}, which yields two-tailed p = ${compP.toFixed(4)}.`,
+        explanation: `Reported p ${op} ${repP} contradicts r(${df}) = ${stat}, which yields two-tailed p = ${compP.toPrecision(6)}.`,
       });
     }
   }
@@ -398,11 +393,11 @@ export function runStatCheck(text: string): StatCheckFinding[] {
         df1: df,
         reportedOperator: op,
         reportedP: repP,
-        computedP: Number(compP.toFixed(5)),
+        computedP: compP,
         isError,
         isDecisionError,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
-        explanation: `Reported p ${op} ${repP} contradicts χ²(${df}) = ${stat}, which yields p = ${compP.toFixed(4)}.`,
+        explanation: `Reported p ${op} ${repP} contradicts χ²(${df}) = ${stat}, which yields p = ${compP.toPrecision(6)}.`,
       });
     }
   }
@@ -438,11 +433,11 @@ export function runStatCheck(text: string): StatCheckFinding[] {
         df1: 0,
         reportedOperator: op,
         reportedP: repP,
-        computedP: Number(compP.toFixed(5)),
+        computedP: compP,
         isError,
         isDecisionError,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
-        explanation: `Reported p ${op} ${repP} contradicts z = ${stat}, which yields two-tailed p = ${compP.toFixed(4)}.`,
+        explanation: `Reported p ${op} ${repP} contradicts z = ${stat}, which yields two-tailed p = ${compP.toPrecision(6)}.`,
       });
     }
   }
