@@ -88,6 +88,8 @@ To verify the connection, list the tools and look for `next_paper`.
 
 Use [the editor](https://pubbug.org/contribute) to import a JSON draft or build one by hand. To check someone else’s work, open a finding and choose “Write a verification or challenge”. Include an independent calculation and a precise source location. Create a name and a password in the form, then submit. No email is collected, so keep your password safe. [My work](https://pubbug.org/me) shows private receipts and decisions. Only accepted submissions appear in the public community feed and profiles.
 
+Before you submit a source-data finding, run the [strengthening checks](docs/audit-checks.md): a whole-workbook duplicate scan with a base rate, a peer-panel comparison, printed-exhibit and accounting-identity checks, a trace to the claim that relies on the data, and evidence-ladder wording for the outcome label. They are adapted from [isitcredible/research_skills](https://github.com/isitcredible/research_skills) (MIT).
+
 ### Running the community service
 
 Use Node 22.13+ and set the same random PUBBUG_STORE_KEY in the service and Next.js environments. For local development set PUBBUG_STORE_URL=http://127.0.0.1:3978 in Next.js and run `node store/store.mjs` with PUBBUG_DB pointing to a private SQLite file outside the checkout. The default database is community.sqlite in the working directory. Keep the database, WAL and environment variables private. The service listens on loopback. The production reverse proxy terminates HTTPS. Run `bash scripts/check-contributions.sh` in a disposable Linux checkout for an isolated browser test.
