@@ -3,7 +3,12 @@ import { runDeterministicAudit } from "@/lib/forensics/audit";
 import { runAntiFalsePositivePreflight, type PreflightInput } from "@/lib/forensics/anti-fp";
 import { analyzeCsvText } from "@/lib/forensics/xray-sheet";
 import { analyzeColumns, parseDelimitedText } from "@/lib/forensics/supplement";
-import { compareSpectraCurves, parseCsvCurves } from "@/lib/forensics/spectra";
+import {
+  compareSpectraCurves,
+  computeSiblingBaseline,
+  parseCsvCurves,
+  sweepSpectraPairs,
+} from "@/lib/forensics/spectra";
 import { auditMlCodeFiles } from "@/lib/forensics/code-audit";
 import { auditGithubRepository } from "@/lib/forensics/github-audit";
 import { listPublicDriveFolder, parseDriveUrl } from "@/lib/forensics/google-drive";
@@ -87,9 +92,10 @@ async function runTool(
       task: picked,
       remainingInTopic: available.length,
       workflow: [
-        "1. Call audit_paper on the DOI (and fetch primary OA full text / supplement).",
-        "2. Test at least one competing benign explanation (rounding, shared control, weights, errata).",
-        "3. Call preflight_anti_fp before presenting any discrepancy to the human.",
+        "1. Call audit_paper on the DOI and fetch primary OA full text, Source Data, and rendered PDF figures.",
+        "2. Sweep all sibling panels/blocks in the workbook (not just one control curve) to establish the instrument's empirical noise floor and check cross-figure/main-text identities.",
+        "3. Test competing benign explanations separately for each sub-finding, record the inspected source SHA-256, and name the single raw artifact that would settle open causes.",
+        "4. Call preflight_anti_fp (passing sibling control metrics when checking spectra) before presenting any discrepancy to the human.",
       ],
     });
   }
@@ -158,6 +164,22 @@ async function runTool(
         typeof args.secondDiffR === "number" && Number.isFinite(args.secondDiffR)
           ? args.secondDiffR
           : undefined,
+      controlSecondDiffR:
+        typeof args.controlSecondDiffR === "number" &&
+        Number.isFinite(args.controlSecondDiffR)
+          ? args.controlSecondDiffR
+          : undefined,
+      relResidual:
+        typeof args.relResidual === "number" && Number.isFinite(args.relResidual)
+          ? args.relResidual
+          : undefined,
+      controlRelResidual:
+        typeof args.controlRelResidual === "number" &&
+        Number.isFinite(args.controlRelResidual)
+          ? args.controlRelResidual
+          : undefined,
+      sourceSha256:
+        typeof args.sourceSha256 === "string" ? args.sourceSha256 : undefined,
       proof:
         args.proof && typeof args.proof === "object"
           ? (args.proof as Proof)
@@ -196,9 +218,12 @@ async function runTool(
     const idxB = Math.max(0, Math.min(curves.length - 1, Number(args.colB ?? 1)));
     const cmp = compareSpectraCurves(curves[idxA], curves[idxB]);
     if (!cmp) return fail("Curves did not share an overlapping X range.");
+    const siblingBaseline = computeSiblingBaseline(curves, idxA, idxB, cmp);
+    const sweep = args.sweepAllPairs === true ? sweepSpectraPairs(curves) : undefined;
     return ok({
       curveA: cmp.curveA.label,
       curveB: cmp.curveB.label,
+      curveCount: curves.length,
       overlapPoints: cmp.overlapPoints,
       xRange: [cmp.xMin, cmp.xMax],
       pearsonR: cmp.pearsonR,
@@ -209,9 +234,15 @@ async function runTool(
       pureShift: cmp.pureShift,
       rmseAffine: cmp.rmseAffine,
       rmseShift: cmp.rmseShift,
+      maxAbsResidual: cmp.maxAbsResidual,
+      relMaxResidual: cmp.relMaxResidual,
+      relRmse: cmp.relRmse,
       verdict: cmp.verdict,
-      antiFpNote:
-        "Compare against a third neighboring curve from the same figure as an independent noise control before calling preflight_anti_fp.",
+      ...(siblingBaseline ? { siblingBaseline } : {}),
+      ...(sweep ? { sweep } : {}),
+      antiFpNote: siblingBaseline
+        ? siblingBaseline.calibratedNote
+        : "Include 3+ curves from the same figure/sheet (or set sweepAllPairs: true) so compare_spectra computes a sibling-control baseline before calling preflight_anti_fp.",
     });
   }
 
@@ -303,6 +334,10 @@ async function runTool(
         : [],
       caveats: Array.isArray(args.caveats) ? args.caveats.map(String) : [],
       contextChecks: [],
+      sourceName: typeof args.sourceName === "string" ? args.sourceName : undefined,
+      sourceHash: typeof args.sourceSha256 === "string" ? args.sourceSha256 : undefined,
+      decisiveArtifact:
+        typeof args.decisiveArtifact === "string" ? args.decisiveArtifact : undefined,
     };
     return ok({
       pubpeerDraft: buildPubPeerDraft(bundleInput),
@@ -313,7 +348,7 @@ async function runTool(
   if (name === "instructions") {
     return ok(
       task +
-        "\n\nAnti-False-Positive Protocol:\n1. Pull a target via next_paper, drive_list, or user DOI.\n2. Run audit_paper / xray_spreadsheet / compare_spectra / audit_code.\n3. Always test at least one competing benign explanation.\n4. Always call preflight_anti_fp and resolve any blockers/warnings before presenting a finding.\n5. Only call package_draft once preflight_anti_fp returns PASS or warnings are verified against primary sources.",
+        "\n\nAnti-False-Positive Protocol:\n1. Pull a target via next_paper, drive_list, or user DOI.\n2. Run audit_paper / xray_spreadsheet / compare_spectra / audit_code on primary full text and Source Data.\n3. Full-design sibling sweep: sweep all sibling panels/blocks in the workbook (not just one control curve) to establish the instrument's empirical noise floor (secondDiffR and relMaxResidual).\n4. Cross-figure & visual checks: verify whether supplementary/Source Data values match main-text figures or prose headline numbers, and visually inspect rendered PDF figures when available.\n5. Test competing benign explanations separately for each sub-finding, record the inspected source file SHA-256, and name the single raw artifact that would settle open causes.\n6. Always call preflight_anti_fp (passing controlSecondDiffR, relResidual, and controlRelResidual for spectra) and resolve any blockers/warnings before presenting a finding.\n7. Only call package_draft once preflight_anti_fp returns PASS or warnings are verified against primary sources.",
     );
   }
 

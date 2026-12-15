@@ -11,6 +11,7 @@ export interface ProofBundleInput {
   contextChecks: string[];
   sourceName?: string;
   sourceHash?: string;
+  decisiveArtifact?: string;
   paperText?: string;
   secondDiffR?: number;
   proof?: {
@@ -57,6 +58,9 @@ export function buildPubPeerDraft(input: ProofBundleInput): string {
   const hashLine = input.sourceHash
     ? `\nSource file SHA-256 (${input.sourceName || "file"}): ${input.sourceHash.slice(0, 16)}…`
     : "";
+  const artifactLine = input.decisiveArtifact
+    ? `\nArtifact that would resolve this: ${input.decisiveArtifact}`
+    : "";
 
   return `${header}
 
@@ -65,7 +69,7 @@ While reviewing ${input.location}, I noticed a discrepancy that may merit clarif
 ${input.summary}
 
 Observed details (${input.lens}):
-${obsList}${caveatsList}${hashLine}
+${obsList}${caveatsList}${hashLine}${artifactLine}
 
 Could the authors please check the original raw data / calculation and clarify whether this reflects a labeling, export, or processing issue?`;
 }
@@ -84,7 +88,7 @@ ${input.summary}
 Step-by-step details:
 ${input.observations.map((o, i) => `${i + 1}. ${o}`).join("\n")}
 
-${input.caveats.length ? "Limitations and alternative explanations checked:\n" + input.caveats.map((c) => `- ${c}`).join("\n") + "\n\n" : ""}This message reports an arithmetic/data discrepancy only and makes no claim regarding intent. I would be glad to provide the reproducible verification bundle if helpful to the editorial team or the authors.
+${input.caveats.length ? "Limitations and alternative explanations checked:\n" + input.caveats.map((c) => `- ${c}`).join("\n") + "\n\n" : ""}${input.sourceHash ? `Inspected source file SHA-256 (${input.sourceName || "file"}): ${input.sourceHash}\n\n` : ""}${input.decisiveArtifact ? `Single artifact that would resolve the open cause: ${input.decisiveArtifact}\n\n` : ""}This message reports an arithmetic/data discrepancy only and makes no claim regarding intent. I would be glad to provide the reproducible verification bundle if helpful to the editorial team or the authors.
 
 Best regards,`;
 }
