@@ -42,6 +42,9 @@ export async function api(data?: object) {
   return result;
 }
 
+function invited(){
+ try{return sessionStorage.getItem("pubbug_invite")==="1"}catch{return false}
+}
 export function Account({
   body,
   joined,
@@ -174,6 +177,7 @@ export function Account({
             const f = new FormData(e.currentTarget);
             perform({
               op: login ? "login" : "register",
+              invited: new URLSearchParams(location.search).get("via")==="invite" || invited(),
               handle: f.get("handle"),
               password: f.get("password"),
             });
@@ -429,10 +433,7 @@ export function Account({
                       <Invite
                         question="What do the original sources show?"
                         url={
-                          "https://pubbug.org" +
-                          (e.comment
-                            ? paperLink(e.comment.doi) + "#comment-" + e.number
-                            : link(e.finding || "C-" + e.number))
+                          "https://pubbug.org/records/" + e.number
                         }
                       />
                     )}
@@ -507,7 +508,7 @@ function Responses({
     .sort((a, b) => b.created - a.created);
   if (!responses.length) return null;
   return (
-    <section className="check-call">
+    <section id="responses" className="check-call">
       <h2>Replies to your work</h2>
       {responses.map((e) => (
         <p key={e.number}>

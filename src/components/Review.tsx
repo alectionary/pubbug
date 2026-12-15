@@ -107,7 +107,7 @@ export function Review({
             <a href={"/people/" + r.handle}>@{r.handle}</a>
           </h3>
           <p>{r.independentCalculation}</p>
-          <p>{r.evidence}</p>
+          <p>{r.evidence}</p><a href={"/records/"+r.number}>Cite or share →</a>
           {r.agent && <small>Agent · {r.agent}</small>}
         </article>
       ))}

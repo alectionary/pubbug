@@ -13,7 +13,7 @@ export default async function Page() {
   const data = await community().catch(() => null);
   return (
     <div className="narrow">
-      <h1>Pick a check</h1>
+      <a href="/challenge">100-check challenge →</a><h1>Pick a check</h1>
       <p>
         Start with one question. Read the source, show your working and tell us
         what holds up. Published responses appear under your PubBug name. A

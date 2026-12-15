@@ -26,6 +26,116 @@ async function main() {
         await page
           .context()
           .grantPermissions(["clipboard-read", "clipboard-write"]);
+        await page.goto(base + "/challenge?via=invite", {
+          waitUntil: "networkidle",
+        });
+        await fit();
+        await page.getByText("Use first row’s offset").click();
+        await page.getByText("501 / 501 rows match").waitFor();
+        await page.getByText("Add a source check →").click();
+        await page.waitForLoadState("networkidle");
+        await fit();
+        await page.getByText("I reproduced it", { exact: true }).click();
+        await page
+          .getByLabel("Source values or exact passage")
+          .fill("Figure 1G rows 2–502");
+        await page
+          .getByLabel("Your reasoning")
+          .fill(
+            "Subtracting F from D gives a constant offset across rows. Test " +
+              width,
+          );
+        await page.getByLabel("PubBug name").fill("checker-" + width);
+        await page
+          .getByLabel("Password", { exact: true })
+          .fill("only-for-isolated-test");
+        await page.getByRole("button", { name: "Create account" }).click();
+        await page.getByRole("button", { name: "Submit comment" }).click();
+        const n = Number(
+          (await page.getByText(/Awaiting moderation/).innerText()).match(
+            /#(\d+)/,
+          )[1],
+        );
+        const metrics = async () =>
+          await (await page.request.get(base + "/api/challenge")).json();
+        assert.equal((await metrics()).completed, width === 390 ? 0 : 1);
+        assert.equal(
+          (await page.request.get(base + "/records/" + n)).status(),
+          404,
+        );
+        await consensus.publish(n);
+        assert.equal((await metrics()).completed, 1);
+        assert.ok((await metrics()).viaInvite30d >= 1);
+        await page.goto(base + "/records/" + n, { waitUntil: "networkidle" });
+        await page.getByText("Copy citation").click();
+        assert.ok(
+          (await page.evaluate(() => navigator.clipboard.readText())).includes(
+            "/records/" + n,
+          ),
+        );
+        await fit();
+        assert.equal(
+          (await page.request.get(base + "/api/og/record-" + n)).status(),
+          200,
+        );
+        const task = await (
+          await page.request.get(base + "/api/next?topic=statistics")
+        ).json();
+        assert.equal(task.task.replies, 0);
+        assert.equal(
+          (
+            await page.request
+              .get(base + "/api/next?topic=49308-8")
+              .then((r) => r.json())
+          ).task,
+          null,
+        );
+        const peer = await browser.newPage();
+        await peer.goto(base + "/journal-club", { waitUntil: "networkidle" });
+        const post = async (data) => {
+          const response = await peer.request.post(base + "/api/account", {
+            headers: { origin: base },
+            data,
+          });
+          assert.ok(response.ok(), await response.text());
+          return response.json();
+        };
+        const peerHandle = "reader-" + width;
+        await post({
+          op: "register",
+          handle: peerHandle,
+          password: "only-for-isolated-test",
+        });
+        const reply = await post({
+          op: "submit",
+          consent: true,
+          as: peerHandle,
+          body: {
+            comment: {
+              doi: "10.1038/s41467-024-49308-8",
+              location: "Figure 1G",
+              kind: "data",
+              body: "Independent reply on the energy axis, check " + width,
+              replyTo: n,
+              agent: "",
+            },
+          },
+        });
+        await consensus.publish(reply.number);
+        await peer.close();
+        await page.goto(base + "/challenge", { waitUntil: "networkidle" });
+        await page.getByText("1 new reply to your work").click();
+        await page
+          .getByText("@" + peerHandle + " replied to your comment")
+          .waitFor();
+        await page.goto(base + "/journal-club", { waitUntil: "networkidle" });
+        assert.equal(await page.locator(".inbox-alert").count(), 0);
+        await fit();
+        console.log(
+          "Published, credited, notified and cited challenge check at",
+          width,
+        );
+        await page.context().clearCookies();
         await page.goto(base + "/checks", { waitUntil: "networkidle" });
         await fit();
         await page.getByRole("button", { name: "Data" }).click();

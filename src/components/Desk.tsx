@@ -211,6 +211,7 @@ export function Desk() {
                 </p>
               )}
               {item.comment.excerpt && <blockquote>{item.comment.excerpt}</blockquote>}
+              {item.comment.outcome && <p>Claim · {item.comment.outcome}. Check the source, reasoning and outcome before voting.</p>}
               <p>{item.comment.body}</p>
               {item.comment.evidenceUrl && (
                 <p>

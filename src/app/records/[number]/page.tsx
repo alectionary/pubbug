@@ -1,0 +1,95 @@
+import { cache } from "react";
+import { notFound } from "next/navigation";
+import { community } from "@/lib/store";
+import { records } from "@/lib/challenge";
+import { Invite } from "@/components/Invite";
+import { Copy } from "@/components/Submit";
+import { source } from "@/lib/community";
+
+export const dynamic = "force-dynamic";
+type Props = { params: Promise<{ number: string }> };
+const lookup = cache(async (id: string) => {
+  if (!/^[1-9]\d{0,12}$/.test(id)) notFound();
+  return (
+    records(await community()).find((r) => r.entry.number === Number(id)) ??
+    notFound()
+  );
+});
+export async function generateMetadata({ params }: Props) {
+  const { number } = await params;
+  const r = await lookup(number);
+  const title = r.label + " by @" + r.entry.handle + " · " + r.doi;
+  const images = ["/api/og/record-" + number];
+  return {
+    title,
+    alternates: { canonical: r.url },
+    openGraph: { title, url: r.url, images },
+    twitter: { card: "summary_large_image", title, images },
+  };
+}
+export default async function Page({ params }: Props) {
+  const r = await lookup((await params).number);
+  const e = r.entry;
+  const date = new Date(r.date).toISOString().slice(0, 10);
+  const citation = `@${e.handle} (${date}). ${r.label} on ${r.doi}. PubBug #${e.number}. ${r.url}`;
+  return (
+    <div className="narrow">
+      <div className="meta">
+        <a href="/challenge">100-check challenge</a> / Record #{e.number} ·{" "}
+        {date}
+      </div>
+      <h1>{r.label}</h1>
+      <p>
+        By <a href={"/people/" + e.handle}>@{e.handle}</a> ·{" "}
+        <a href={source(r.doi)}>{r.doi} ↗</a>
+      </p>
+      <article>
+        {e.comment ? (
+          <>
+            <b>{e.comment.location}</b>
+            {e.comment.excerpt && <blockquote>{e.comment.excerpt}</blockquote>}
+            <p>{e.comment.body}</p>
+            {e.comment.evidenceUrl && (
+              <a href={e.comment.evidenceUrl} rel="noreferrer">
+                Supporting evidence ↗
+              </a>
+            )}
+          </>
+        ) : e.draft ? (
+          <>
+            <b>{e.draft.location}</b>
+            <blockquote>{e.draft.excerpt}</blockquote>
+            <p>{e.draft.assumption}</p>
+            <pre>{JSON.stringify(e.draft.proof, null, 2)}</pre>
+          </>
+        ) : (
+          <>
+            <p>{e.independentCalculation}</p>
+            <p>{e.evidence}</p>
+          </>
+        )}
+        <p>
+          Agent ·{" "}
+          {(e.comment ? e.comment.agent : e.draft ? e.draft.agent : e.agent) ||
+            "None declared"}
+        </p>
+        <a href={r.target}>Read the full discussion and respond →</a>
+      </article>
+      <p>{citation}</p>
+      <div className="actions">
+        <Copy label="Copy citation" value={citation} />
+        <Invite
+          question={
+            "Can you reproduce this " +
+            r.label.toLowerCase() +
+            " on " +
+            r.doi +
+            "?"
+          }
+          url={r.url}
+        />
+        <a href="/checks">Pick another check</a>
+      </div>
+    </div>
+  );
+}

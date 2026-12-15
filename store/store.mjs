@@ -13,6 +13,7 @@ const db = new DatabaseSync(process.env.PUBBUG_DB || "community.sqlite");
 db.exec(`PRAGMA journal_mode=WAL;
 PRAGMA busy_timeout=5000;
 CREATE TABLE IF NOT EXISTS members(handle TEXT PRIMARY KEY,salt TEXT,password BLOB);
+CREATE TABLE IF NOT EXISTS registrations(handle TEXT PRIMARY KEY, created INTEGER, invited INTEGER);
 CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,handle TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS entries(number INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT,created INTEGER, status TEXT DEFAULT 'pending', body TEXT, fingerprint TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS unique_entry ON entries(fingerprint) WHERE status!='declined';
@@ -25,7 +26,7 @@ CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created 
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
-    "SELECT number,handle,created,status,body FROM entries WHERE " +
+    "SELECT number,handle,created,status,body,(SELECT max(created) FROM votes WHERE entry=entries.number AND entries.status='published') AS publishedAt FROM entries WHERE " +
       where +
       " ORDER BY number DESC",
   )
@@ -124,6 +125,7 @@ async function run({
   answers,
   consent,
   independent,
+  invited,
   offset = 0,
   doi,
   title,
@@ -131,6 +133,7 @@ async function run({
   if (op === "public")
     return {
       entries: rows("status='published'"),
+      ...sql("SELECT count(*) registrations30d, coalesce(sum(invited),0) viaInvite30d FROM registrations WHERE created>=?").get(Date.now()-30*86400000),
       pendingCount: sql(
         "SELECT count(*) n FROM entries JOIN submitted ON entry=number WHERE status='pending'",
       ).get().n,
@@ -172,6 +175,7 @@ async function run({
         ).changes
       )
         fail("That name is taken. Sign in or choose another.", 409);
+      sql("INSERT INTO registrations VALUES(?,?,?)").run(handle,Date.now(),invited===true?1:0);
     } else if (!user || !timingSafeEqual(user.password, key))
       fail("Check your name and password.", 401);
     const fresh = randomBytes(32).toString("hex");
@@ -312,6 +316,11 @@ async function run({
     }
     const d = body.draft;
     const cm = body.comment;
+    if (cm?.replyTo) {
+      const parent = rows("number=? AND status='published'", cm.replyTo)[0];
+      if (!parent?.comment || parent.comment.doi.toLowerCase() !== cm.doi.toLowerCase())
+        fail("Choose a published comment on this paper.");
+    }
     const fingerprint = hash(
       JSON.stringify(
         d

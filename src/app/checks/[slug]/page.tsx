@@ -1,3 +1,5 @@
+import { Guided } from "@/components/Guided";
+import { feature, workbook } from "@/lib/challenge";
 import { notFound } from "next/navigation";
 import { leads } from "@/lib/checks";
 import { community } from "@/lib/store";
@@ -59,6 +61,7 @@ export default async function Page(props: Props) {
         <a href="/checks">All checks</a> / {c.group} · Open question
       </div>
       <h1>{c.question}</h1>
+      {c.slug===feature && <p><a href="/challenge">Try the interactive comparison →</a> · <a href={workbook}>Download Figure 1G workbook</a></p>}
       <p>
         {c.title} · {c.journal} ({c.year})
       </p>
@@ -83,7 +86,7 @@ export default async function Page(props: Props) {
           before drawing a conclusion.
         </p>
         <div className="actions">
-          <a href="#compose-comment">Add evidence ↓</a>
+          <a href="#evidence">Add evidence ↓</a>
           <Invite question={c.question} url={c.url} />
           <Copy value={prompt} label="Copy agent prompt" />
         </div>
@@ -99,6 +102,7 @@ export default async function Page(props: Props) {
         </a>
         <a href={paperLink(c.doi)}>Paper dossier</a>
       </div>
+      {comments && <Guided doi={c.doi} location={c.location} source={c.slug===feature?workbook:c.source} kind={c.group==="Figures"?"figure":c.group==="Data"?"data":c.group==="Methods"?"methodology":"statistical"}/>}
       {comments ? (
         <PaperThread
           doi={c.doi}

@@ -1,3 +1,4 @@
+import { records } from "@/lib/challenge";
 import { leads } from "@/lib/checks";
 import { ImageResponse } from "next/og";
 import { findCase } from "@/lib/registry";
@@ -11,6 +12,11 @@ export async function GET(
   const id = (await ctx.params).id;
   let record: { id: string; title: string; journal: string; year: number } | undefined =
     findCase(id);
+  if(id==="challenge")record={id:"100-check challenge",title:"Can one offset align all 501 readings?",journal:"Figure 1G · Nature Communications",year:2024};
+  if(/^record-[1-9]\d{0,12}$/.test(id)){
+    const r=records(await community()).find(r=>r.entry.number===Number(id.slice(7)));
+    if(r)record={id:"Record #"+r.entry.number,title:r.label+" by @"+r.entry.handle,journal:r.doi.slice(0,48),year:new Date(r.date).getUTCFullYear()};
+  }
   const lead = leads.find(c => c.slug === id);
   if (lead) record = {id: "Open check · " + lead.group, title: lead.question, journal: lead.journal, year: lead.year};
   if (!record && /^C-[1-9]\d{0,12}$/.test(id)) {

@@ -62,12 +62,13 @@ export default async function Page({
             <a href={hrefFor(w.id, w.doi, w.issue)}>{titleFor(w.id)}</a>
           </h3>
           {w.role === "report"
-            ? "Discovery · +10"
+            ? "Published report · +10"
             : w.role === "correct"
-              ? "Correction · +8"
+              ? "Challenge · +8"
               : w.role === "comment"
                 ? "Paper comment · +5"
                 : "Verification · +4"}
+          <p><a href={"/records/"+w.issue}>Cite or share #{w.issue} →</a></p>
         </article>
       ))}
     </div>

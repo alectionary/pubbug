@@ -4,6 +4,9 @@ import { Share2 } from "lucide-react";
 
 export function Invite({ question, url }: { question: string; url: string }) {
   const [status, set] = useState("");
+  const tagged = new URL(url);
+  tagged.searchParams.set("via","invite");
+  url = tagged.href;
   const text = "Can you check this independently? " + question;
   const message = text + "\n" + url;
   async function share() {

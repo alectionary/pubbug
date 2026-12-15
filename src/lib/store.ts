@@ -20,6 +20,18 @@ export async function community() {
   const {
     entries,
     pendingCount = 0,
-  }: { entries: Entry[]; pendingCount: number } = await res.json();
-  return { ...publicData(entries), pendingCount };
+    registrations30d = null,
+    viaInvite30d = null,
+  }: {
+    entries: Entry[];
+    pendingCount: number;
+    registrations30d?: number | null;
+    viaInvite30d?: number | null;
+  } = await res.json();
+  return {
+    ...publicData(entries),
+    pendingCount,
+    registrations30d,
+    viaInvite30d,
+  };
 }

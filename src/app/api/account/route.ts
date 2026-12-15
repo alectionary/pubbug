@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { store } from "@/lib/store";
+import { leads } from "@/lib/checks";
 import { findCase, items } from "@/lib/registry";
 import { normalizeIdentifier, validate } from "@/lib/proof";
 import { lookupPaperMetadata } from "@/lib/forensics/paper-fetch";
@@ -51,6 +52,7 @@ const command = z.union([
   z.object({ op: z.literal("logout") }),
   z.object({
     op: z.enum(["register", "login"]),
+    invited: z.boolean().optional(),
     handle: text.toLowerCase().regex(/^[a-z][a-z0-9-]{2,23}$/),
     password: z.string().min(12).max(128),
   }),
@@ -77,6 +79,7 @@ const command = z.union([
       z.object({
         comment: z.object({
           doi: text.min(6).max(180),
+          outcome: z.enum(["Verify", "Challenge", "Unsure"]).optional(),
           kind: z.enum([
             "statistical",
             "figure",
@@ -190,6 +193,26 @@ async function request(req: NextRequest) {
           !/^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(cm.doi)
         )
           return fail("Provide a valid DOI, PMID or arXiv identifier.");
+        if (
+          cm.outcome &&
+          !leads.some(
+            (c) =>
+              c.doi.toLowerCase() === cm.doi.toLowerCase() &&
+              c.location === cm.location,
+          )
+        )
+          return fail("Choose an open check and its original source location.");
+        if (
+          cm.outcome &&
+          (cm.replyTo ||
+            cm.authorDeclared ||
+            cm.kind === "author-response" ||
+            cm.body.length < 40 ||
+            cm.excerpt.length < 4)
+        )
+          return fail(
+            "For an independent check include source values and at least 40 characters of reasoning.",
+          );
         if (cm.evidenceUrl) {
           try {
             const parsedUrl = new URL(cm.evidenceUrl);

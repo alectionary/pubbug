@@ -17,6 +17,7 @@ export type CommentKind = keyof typeof commentKinds;
 export type CommentData = {
   doi: string;
   kind: CommentKind;
+  outcome?: "Verify" | "Challenge" | "Unsure";
   location: string;
   excerpt: string;
   body: string;
@@ -32,6 +33,7 @@ export type Credit = {
   handle: string;
   role: "report" | "verify" | "correct" | "comment";
   issue: number;
+  check?: string;
   doi?: string;
 };
 
@@ -54,7 +56,7 @@ export function leaderboard(rows: Credit[]) {
     )
       continue;
     const handle = r.handle.toLowerCase(),
-      key = handle + "/" + r.id;
+      key = handle + "/" + (r.check || r.id);
     if (
       seen.has(key) ||
       !Object.hasOwn(points, r.role) ||
@@ -96,6 +98,7 @@ export type Entry = {
   number: number;
   handle: string;
   created: number;
+  publishedAt?: number;
   votes?: number;
   split?: boolean;
   reasons?: string[];
@@ -122,10 +125,17 @@ export function publicData(entries: Entry[]) {
       handle: e.handle,
       id: e.finding || (e.comment ? "D-" + e.number : "C-" + e.number),
       doi: e.comment?.doi || e.draft?.doi,
+      check: e.comment?.outcome
+        ? "source/" + e.comment.doi.toLowerCase()
+        : undefined,
       role: e.draft
         ? "report"
         : e.comment
-          ? "comment"
+          ? e.comment.outcome === "Verify"
+            ? "verify"
+            : e.comment.outcome === "Challenge"
+              ? "correct"
+              : "comment"
           : e.action === "Verify"
             ? "verify"
             : "correct",

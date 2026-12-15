@@ -11,7 +11,7 @@ export default async function Page() {
   const pendingCount = data?.pendingCount || 0;
   return (
     <>
-      <h1>Community</h1>
+      <h1>Community</h1><a href="/challenge">Join the 100-check challenge →</a>
       <p>
         Earn a public track record by finding errors, verifying other people’s
         work and correcting the record.
@@ -87,9 +87,9 @@ export default async function Page() {
           )}
           <h3>How credit works</h3>
           <p>
-            +10 accepted discovery
+            +10 published report
             <br />
-            +8 substantiated correction
+            +8 published challenge
             <br />
             +5 published paper comment
             <br />

@@ -1,4 +1,5 @@
 import "./globals.css";
+import { Inbox } from "@/components/Inbox";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Bug, ArrowUpRight } from "lucide-react";
@@ -23,7 +24,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <Bug size={21} strokeWidth={2.4} />
               PubBug
             </a>
-            <a className="nav-main" href="/checks">Open checks</a>
+            <a className="nav-main" href="/challenge">Challenge</a>
             <a className="nav-main" href="/workbench">Workbench</a>
             <a className="nav-main" href="/community">Community</a>
             <a className="studio-link" href="/studio">Agent Studio</a>
@@ -31,7 +32,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <summary>Menu</summary>
               <div>
                 <a className="mobile-only" href="/audit">Check a paper</a>
-                <a className="mobile-only" href="/checks">Open checks</a>
+                <a className="mobile-only" href="/challenge">Challenge</a>
+                <a href="/checks">Open checks</a>
                 <a className="mobile-only" href="/workbench">Workbench</a>
                 <a className="mobile-only" href="/community">Community</a>
                 <a href="/screen">Bulk screener</a>
@@ -48,7 +50,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </a>
           </nav>
         </header>
-        <main>{children}</main>
+        <main><Inbox/>{children}</main>
         <footer>
           <b>PubBug</b>
           <a href="https://bunsen.science/">Bunsen ↗</a>

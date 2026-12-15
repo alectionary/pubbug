@@ -15,6 +15,6 @@ export function Example(){
       </div>
       <output aria-live="polite">{(100*count/52).toFixed(1)}%</output>
     </div>
-    <p>Neither count rounds to 99.7%. <a href="/workbench#PB-003">Try a different denominator</a>.</p>
+    <p>Neither count rounds to 99.7%. <a href="/workbench#PB-003">Try a different denominator</a> or <a href="/pcve/PB-003#review">check the source</a>.</p>
   </section>;
 }

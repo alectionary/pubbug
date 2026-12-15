@@ -175,6 +175,7 @@ export function PaperThread({
             <b>{item.comment.location}</b>
           </p>
           {item.comment.excerpt && <blockquote>{item.comment.excerpt}</blockquote>}
+          {item.comment.outcome && <b>Contributor assessment · {item.comment.outcome}</b>}
           <p className="comment-body">{item.comment.body}</p>
           {item.comment.evidenceUrl && (
             <p>
@@ -196,7 +197,7 @@ export function PaperThread({
             >
               <CornerDownRight size={14} /> Reply
             </button>
-            <Copy label="Copy link" value={permalink} />
+            <Copy label="Copy link" value={permalink} /><a href={"/records/"+item.number}>Cite or share →</a>
           </div>
         </article>
         {children.map((child) => renderComment(child, depth + 1))}

@@ -344,6 +344,7 @@ export function Explorer() {
         )}
 
         <div className="actions">
+          <a className="cta" href="/challenge">Join the 100-check challenge →</a>
           <a className="run" href="/checks">Pick a research check →</a>
           <a href="/studio">Audit with Codex or Claude</a>
         </div>

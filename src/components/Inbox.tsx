@@ -1,0 +1,44 @@
+"use client";
+import { useEffect, useState } from "react";
+import type { Entry, publicData } from "@/lib/community";
+
+export function Inbox() {
+  const [count, set] = useState(0);
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(location.search).get("via") === "invite")
+        sessionStorage.setItem("pubbug_invite", "1");
+    } catch {}
+    async function load() {
+      const res = await fetch("/api/account", { cache: "no-store" });
+      if (!res.ok) return;
+      const me: { handle: string | null; entries: Entry[] } = await res.json();
+      if (!me.handle) return;
+      const mine = new Set(me.entries.map((e) => e.number));
+      const feed = await fetch("/api/community");
+      if (!feed.ok) return;
+      const data: ReturnType<typeof publicData> = await feed.json();
+      const key = "pubbug_seen_" + me.handle;
+      const seen = Number(localStorage.getItem(key) || 0);
+      const events = [
+        ...data.comments.filter(
+          (e) => e.comment.replyTo && mine.has(e.comment.replyTo),
+        ),
+        ...data.reviews.filter(
+          (e) =>
+            e.finding.startsWith("C-") && mine.has(Number(e.finding.slice(2))),
+        ),
+      ].filter((e) => e.handle !== me.handle);
+      const dates = events.map((e) => e.publishedAt || e.created);
+      if (location.pathname === "/me") {
+        localStorage.setItem(key, String(Math.max(seen, ...dates)));
+      } else set(dates.filter((d) => d > seen).length);
+    }
+    load().catch(() => {});
+  }, []);
+  return count ? (
+    <a className="inbox-alert" href="/me#responses">
+      {count} new {count === 1 ? "reply" : "replies"} to your work →
+    </a>
+  ) : null;
+}

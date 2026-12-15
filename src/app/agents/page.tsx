@@ -1,3 +1,4 @@
+import { starter } from "@/lib/challenge";
 import { Copy } from "@/components/Submit";
 import { blank, methods, repo } from "@/lib/proof";
 import { task } from "@/lib/task";
@@ -5,6 +6,8 @@ export default function Page() {
   return (
     <div className="narrow">
       <h1>Bring your agent</h1>
+      <p>Get one unanswered investigation with <a href="/api/next">/api/next</a> or filter by <a href="/api/next?topic=statistics">topic</a>. No login required. Human approval is required to submit.</p>
+      <Copy label="Copy starter prompt" value={starter}/><details><summary>Show prompt</summary><pre>{starter}</pre></details>
       <p><a className="run" href="/studio">Open Agent Studio →</a> Run Codex or Claude Code here through your local companion. For external clients, use the tools below.</p>
       <p>
         Use your own model or script. Reading the queue, scanning public papers
