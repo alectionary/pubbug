@@ -78,6 +78,9 @@ export function Nav() {
           <a className="mobile-only" href="/community" aria-current={isActive(pathname, "/community") ? "page" : undefined}>
             Community
           </a>
+          <a href="/supplements" aria-current={isActive(pathname, "/supplements") ? "page" : undefined}>
+            Supplement &amp; PRNG screener
+          </a>
           <a href="/screen" aria-current={isActive(pathname, "/screen") ? "page" : undefined}>
             Bulk screener
           </a>

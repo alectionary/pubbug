@@ -58,13 +58,19 @@ async function main() {
         );
         const metrics = async () =>
           await (await page.request.get(base + "/api/challenge")).json();
-        assert.equal((await metrics()).completed, width === 390 ? 0 : 1);
+        const before =
+          width === 390
+            ? 0
+            : process.env.PUBBUG_CHECKS_ONLY === "1"
+              ? 1
+              : 2;
+        assert.equal((await metrics()).completed, before);
         assert.equal(
           (await page.request.get(base + "/records/" + n)).status(),
           404,
         );
         await consensus.publish(n);
-        assert.equal((await metrics()).completed, 1);
+        assert.equal((await metrics()).completed, Math.max(1, before));
         assert.ok((await metrics()).viaInvite30d >= 1);
         await page.goto(base + "/records/" + n, { waitUntil: "networkidle" });
         await page.getByText("Copy citation").click();
@@ -346,6 +352,17 @@ async function main() {
       }
       await page.goto(base + "/agents", { waitUntil: "networkidle" });
       await fit();
+      await page.goto(base + "/supplements", { waitUntil: "networkidle" });
+      await fit();
+      await page.getByText("Try NumPy seed(42) demo").click();
+      await page.getByText(/PRNG sequence match/).waitFor();
+      await page.getByText("Try Figure 1G offset demo").click();
+      await page.getByText(/Constant offset of 255000/).waitFor();
+      await fit();
+      assert.equal(
+        (await page.request.get(base + "/skill.md")).status(),
+        200,
+      );
       assert.deepEqual(errors, []);
       console.log("Passed browser checks at", width);
       await page.close();

@@ -2,6 +2,7 @@ import { community } from "@/lib/store";
 import { findCase, items } from "@/lib/registry";
 import { Replay } from "@/components/Explorer";
 import { Invite } from "@/components/Invite";
+import { ShareNote } from "@/components/ShareNote";
 import { Copy } from "@/components/Submit";
 import { notFound } from "next/navigation";
 import { Review } from "@/components/Review";
@@ -169,6 +170,13 @@ export default async function Page({ params }: Props) {
             {c.corrected ? "Read correction" : "Read original"} ↗
           </a>
           <Invite question={c.question} url={url} />
+          <ShareNote
+            doi={c.doi}
+            location={c.location}
+            question={c.question}
+            details={`${c.excerpt} (${c.assumption})`}
+            url={url}
+          />
           <Copy label="Copy link" value={url} />
           <a
             className="run"

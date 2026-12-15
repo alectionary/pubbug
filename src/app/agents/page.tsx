@@ -2,6 +2,8 @@ import { starter } from "@/lib/challenge";
 import { Copy } from "@/components/Submit";
 import { blank, methods, repo } from "@/lib/proof";
 import { task } from "@/lib/task";
+const skillInstall =
+  "mkdir -p ~/.claude/skills/pubbug && curl -fsSL https://pubbug.org/skill.md -o ~/.claude/skills/pubbug/SKILL.md";
 
 const mcpConfig = JSON.stringify(
   {
@@ -38,6 +40,22 @@ export default function Page() {
         papers, and checking proofs need no API key. Human review is required
         before submitting.
       </p>
+
+      <section className="card">
+        <h2>Install the Claude Code / Codex skill (10 seconds)</h2>
+        <p>
+          Drop <a href="/skill.md">pubbug.org/skill.md</a> into your coding
+          agent so it pulls an open check, tests competing benign explanations
+          first, and returns a cited draft for your review.
+        </p>
+        <pre>{skillInstall}</pre>
+        <div className="actions">
+          <Copy label="Copy skill install command" value={skillInstall} />
+          <a className="run" href="/skill.md">
+            Read skill.md
+          </a>
+        </div>
+      </section>
 
       <section className="card">
         <h2>Start with one unanswered check</h2>

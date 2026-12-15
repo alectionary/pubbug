@@ -22,21 +22,21 @@ export const metadata = {
     template: "%s · PubBug",
   },
   description:
-    "Check the numbers in published science, run automated statistical forensics, screen BibTeX/Zotero libraries, and post verifiable post-publication peer review on any paper.",
+    "The open verification layer for published science. Replay statistical proofs, screen source spreadsheets locally for PRNG seeds and cloned curves, check BibTeX libraries, or audit papers with Claude Code and Codex.",
   openGraph: {
     type: "website",
     siteName: "PubBug",
     url: "https://pubbug.org",
-    title: "PubBug · Find bugs in published science",
+    title: "PubBug · Verify bugs in published science",
     description:
-      "Check a paper's math in 30 seconds. Share open proofs, challenge findings, or audit papers with Codex and Claude.",
+      "Replay a paper's math in 30 seconds, screen source spreadsheets locally for PRNG seeds and cloned columns, or run cited checks with Claude Code and Codex.",
     images: [ogImage],
   },
   twitter: {
     card: "summary_large_image",
-    title: "PubBug · Find bugs in published science",
+    title: "PubBug · Verify bugs in published science",
     description:
-      "Check a paper's math in 30 seconds. Share open proofs, challenge findings, or audit papers with Codex and Claude.",
+      "Replay a paper's math in 30 seconds, screen source spreadsheets locally for PRNG seeds and cloned columns, or run cited checks with Claude Code and Codex.",
     images: [ogImage.url],
   },
 };
@@ -74,6 +74,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <strong>Tools</strong>
               <a href="/audit">Paper checker</a>
               <a href="/tools/source-data-checker">Source Data checker</a>
+              <a href="/supplements">PRNG &amp; supplement screener</a>
               <a href="/workbench">Audit workbench</a>
               <a href="/studio">Agent Studio</a>
               <a href="/screen">Bulk screener</a>

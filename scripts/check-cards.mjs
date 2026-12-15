@@ -4,8 +4,9 @@ const entries = JSON.parse(
   readFileSync(new URL("../data/cases.json", import.meta.url)),
 );
 const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
+const ids = [...entries.map(({ id }) => id), "challenge", "supplements"];
 const results = await Promise.allSettled(
-  entries.map(async ({ id }) => {
+  ids.map(async (id) => {
     const res = await fetch(base + "/api/og/" + id, {
       signal: AbortSignal.timeout(15000),
     });

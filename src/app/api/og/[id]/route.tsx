@@ -19,6 +19,13 @@ export async function GET(
       journal: "Figure 1G · Nature Communications",
       year: 2024,
     };
+  if (id === "supplements")
+    record = {
+      id: "100% browser-local",
+      title: "Screen source spreadsheets for PRNG seeds & cloned columns",
+      journal: "PubBug · .xlsx / .csv / .tsv",
+      year: 2026,
+    };
   if (/^record-[1-9]\d{0,12}$/.test(id)) {
     const r = records(await community()).find(
       (r) => r.entry.number === Number(id.slice(7)),

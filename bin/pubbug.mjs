@@ -23,6 +23,7 @@ const endpoints = {
   check: "/api/check",
   lookup: "/api/pcves?doi=" + encodeURIComponent(input),
   list: "/api/pcves",
+  next: "/api/next" + (input ? "?topic=" + encodeURIComponent(input) : ""),
   queue: "/api/community",
   task: "/llms.txt",
 };
@@ -31,7 +32,7 @@ if (
   (["audit", "check", "lookup"].includes(cmd) && !input)
 ) {
   console.error(
-    "pubbug audit <identifier or text> | lookup <doi|pmid|pmcid> | check <draft.json> | replay <pubbug.json> | list | queue | task",
+    "pubbug next [topic] | audit <identifier or text> | lookup <doi|pmid|pmcid> | check <draft.json> | replay <pubbug.json> | list | queue | task",
   );
   process.exit(1);
 }

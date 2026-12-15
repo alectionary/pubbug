@@ -2,6 +2,14 @@
 import { useState } from "react";
 import type { board } from "@/lib/checks";
 
+const quickTopics = [
+  ["Nature", "nature"],
+  ["Nature Comms", "nature communications"],
+  ["XPS / Raman / XRD", "xps"],
+  ["Clinical / Trials", "nejm"],
+  ["Batteries & Catalysis", "battery"],
+] as const;
+
 export function Board({ rows }: { rows: ReturnType<typeof board> }) {
   const [group, select] = useState("All");
   const [query, search] = useState("");
@@ -36,6 +44,22 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
             {g}
           </button>
         ))}
+      </div>
+      <div className="filter-pills" role="group" aria-label="Quick field filter">
+        {quickTopics.map(([label, term]) => {
+          const active = query.trim().toLowerCase() === term;
+          return (
+            <button
+              key={term}
+              type="button"
+              aria-pressed={active}
+              className={"pill-btn" + (active ? " active" : "")}
+              onClick={() => search(active ? "" : term)}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
       <div className="check-toolbar">
         <b>{matches.length} checks</b>

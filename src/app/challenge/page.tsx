@@ -29,8 +29,9 @@ export default async function Page() {
             Can we check <span>100 findings?</span>
           </h1>
           <p>
-            Start with 30 seconds. Compare two traces from a published paper,
-            then help explain what you see.
+            Automated sweeps flag hundreds of leads a week — only independent
+            verification separates real errors from false positives. Start with
+            30 seconds on Figure 1G, then help clear 100 open findings.
           </p>
           {stats ? (
             <>
@@ -43,6 +44,15 @@ export default async function Page() {
               <small>
                 {stats.verified} reproduced · {stats.challenged} challenged ·{" "}
                 {stats.both} with both outcomes
+                {data && data.pendingCount > 0 ? (
+                  <>
+                    {" "}
+                    ·{" "}
+                    <a href="/review">
+                      {data.pendingCount} awaiting moderation
+                    </a>
+                  </>
+                ) : null}
               </small>
             </>
           ) : (
@@ -51,6 +61,9 @@ export default async function Page() {
           <div className="actions">
             <a className="cta" href={url + "#evidence"}>
               Add a source check →
+            </a>
+            <a className="run" href="/supplements">
+              Screen a spreadsheet →
             </a>
             <Invite
               question="Can one offset align all 501 readings?"

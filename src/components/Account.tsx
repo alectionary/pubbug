@@ -140,9 +140,11 @@ export function Account({
         <b>Received #{receipt.number} · Awaiting moderation</b>
         <p>
           Qualified community moderators can now check your submission. We hide
-          your PubBug name until publication.
+          your PubBug name until publication. Qualifying as a reviewer takes 30
+          seconds and helps publish other people&apos;s checks faster.
         </p>
         <div className="actions">
+          <a className="run" href="/review">Help moderate another check →</a>
           <a href="/me">Track my contributions →</a>
           <a href="/checks">Pick another check →</a>
           {body && !("draft" in body) && (

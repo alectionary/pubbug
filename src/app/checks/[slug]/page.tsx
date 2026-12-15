@@ -7,6 +7,7 @@ import { paperLink } from "@/lib/community";
 import { PaperThread } from "@/components/PaperThread";
 import { WatchButton } from "@/components/WatchButton";
 import { Invite } from "@/components/Invite";
+import { ShareNote } from "@/components/ShareNote";
 import { Copy } from "@/components/Submit";
 
 export const dynamic = "force-dynamic";
@@ -98,6 +99,13 @@ export default async function Page(props: Props) {
           </a>
           <Copy value={prompt} label="Copy agent prompt" />
           <Invite question={c.question} url={c.url} />
+          <ShareNote
+            doi={c.doi}
+            location={c.location}
+            question={c.question}
+            details={c.steps}
+            url={c.url}
+          />
         </div>
         <div className="check-meta-links">
           <WatchButton doi={c.doi} title={c.title} />

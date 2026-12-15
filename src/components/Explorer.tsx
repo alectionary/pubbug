@@ -306,8 +306,8 @@ export function Explorer() {
         <div className="opening">
         <div>
         <a className="sibling" href="https://bunsen.science/">A sister project of Bunsen ↗</a>
-        <h1>Check a paper <span>together.</span></h1>
-        <p>Check published numbers against the source. Share a calculation, challenge a finding or audit a paper with Codex or Claude.</p>
+        <h1>Verify bugs in <span>published science.</span></h1>
+        <p>Automated scans now flag hundreds of suspect papers a week. Replay published math in 30 seconds, screen source spreadsheets locally for PRNG seeds or cloned curves, or run cited checks with Claude Code and Codex.</p>
         <form
           action="/audit"
           className="search"
@@ -352,6 +352,7 @@ export function Explorer() {
 
         <div className="actions">
           <a className="run" href="/challenge">100-check challenge →</a>
+          <a className="run" href="/supplements">Screen a spreadsheet →</a>
           <a className="run" href="/checks">Pick a check →</a>
           <a className="run" href="/studio">Audit with Codex or Claude</a>
         </div>
@@ -648,6 +649,14 @@ export function Explorer() {
 
         <aside>
           <h2>Tools &amp; workflows</h2>
+          <a href="/supplements">
+            <FlaskConical size={17} /> Screen source data (.xlsx / .csv)
+            <small>
+              Drop a supplement locally to check for NumPy/Python PRNG seeds,
+              cloned or shifted columns, and live RAND() formulas. Nothing
+              leaves your browser.
+            </small>
+          </a>
           <a href="/screen">
             <ListChecks size={17} /> Screen a reference list
             <small>

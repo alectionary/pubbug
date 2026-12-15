@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { community } from "@/lib/store";
 import { records } from "@/lib/challenge";
 import { Invite } from "@/components/Invite";
+import { ShareNote } from "@/components/ShareNote";
 import { Copy } from "@/components/Submit";
 import { source } from "@/lib/community";
 
@@ -78,6 +79,25 @@ export default async function Page({ params }: Props) {
       <p>{citation}</p>
       <div className="actions">
         <Copy label="Copy citation" value={citation} />
+        <ShareNote
+          doi={r.doi}
+          location={
+            e.comment
+              ? e.comment.location
+              : e.draft
+                ? e.draft.location
+                : e.finding
+          }
+          question={`Independent ${r.label.toLowerCase()} by @${e.handle} on ${r.doi}`}
+          details={
+            e.comment
+              ? e.comment.body
+              : e.draft
+                ? `${e.draft.excerpt} (${e.draft.assumption})`
+                : `${e.independentCalculation} ${e.evidence}`
+          }
+          url={r.url}
+        />
         <Invite
           question={
             "Can you reproduce this " +

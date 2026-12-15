@@ -62,9 +62,14 @@ export function Audit({ query }: { query: string }) {
     <div className="narrow">
       <div className="page-head">
         <h1>Check a paper</h1>
-        <a className="run" href={paper?.doi ? "/studio?q=" + encodeURIComponent(paper.doi) : "/studio"}>
-          Audit a DOI or PDF with Codex or Claude →
-        </a>
+        <div className="actions">
+          <a className="run" href={paper?.doi ? "/studio?q=" + encodeURIComponent(paper.doi) : "/studio"}>
+            Audit with Codex or Claude →
+          </a>
+          <a className="run" href="/supplements">
+            Screen .xlsx / .csv locally →
+          </a>
+        </div>
       </div>
       <p className="page-lead">
         Paste a DOI, PubMed ID, arXiv ID or public results text from any

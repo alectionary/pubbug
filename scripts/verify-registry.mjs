@@ -251,3 +251,40 @@ const jouleCsv = [
 ].join("\n");
 const jouleReport = analyzeSheets(parseDelimited(jouleCsv, "Fig2f"), "joule.csv");
 assert.equal(jouleReport.findings.filter(f => f.kind === "joule_violation").length, 1);
+
+const sup = require("../src/lib/forensics/supplement.ts");
+assert.deepEqual(
+  sup.generatePrngSequence("numpy_rand", 42, 5).map((x) => Number(x.toFixed(12))),
+  [0.374540118847, 0.95071430641, 0.731993941811, 0.598658484197, 0.156018640442],
+);
+assert.deepEqual(
+  sup.generatePrngSequence("numpy_randn", 42, 5).map((x) => Number(x.toFixed(12))),
+  [0.496714153011, -0.138264301171, 0.647688538101, 1.523029856408, -0.234153374723],
+);
+assert.deepEqual(
+  sup.generatePrngSequence("python_random", 42, 5).map((x) => Number(x.toFixed(12))),
+  [0.639426798458, 0.025010755223, 0.275029318369, 0.223210738149, 0.736471214164],
+);
+const rescaledPrng = sup
+  .generatePrngSequence("numpy_randn", 42, 15)
+  .map((x) => Number((55.2 + 4.8 * x).toFixed(3)));
+const prngCsv = [
+  "Subject,VO2",
+  ...rescaledPrng.map((v, i) => `S${i + 1},${v}`),
+].join("\n");
+const prngRep = sup.analyzeColumns(sup.parseDelimitedText(prngCsv, "Demo"), {
+  fileName: "demo.csv",
+  sheetCount: 1,
+});
+assert.equal(prngRep.prngHits.length, 1);
+assert.equal(prngRep.prngHits[0].seed, 42);
+assert.equal(prngRep.prngHits[0].family, "numpy_randn");
+const figRep = sup.analyzeColumns(
+  [
+    { sheet: "Figure 1G", name: "La-Cu HS", values: pairs.map((r) => r[1]), rowIndices: pairs.map((_, i) => i + 2) },
+    { sheet: "Figure 1G", name: "Cu HS", values: pairs.map((r) => r[3]), rowIndices: pairs.map((_, i) => i + 2) },
+  ],
+  { fileName: "figure1g.xlsx", sheetCount: 1 },
+);
+assert.equal(figRep.pairHits.length, 1);
+assert.equal(figRep.pairHits[0].kind, "offset");

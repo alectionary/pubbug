@@ -296,8 +296,8 @@ async function run({
     )
       fail("Confirm an independent review and choose a reason.");
     if (!qualified(as)) fail("Complete the reviewer check first.", 403);
-    limit("review:" + as, 15);
-    limit("review-ip:" + ip, 30);
+    limit("review:" + as, 40);
+    limit("review-ip:" + ip, 80);
     return decide(as, ip, number, reason);
   }
   if (op === "submit") {
