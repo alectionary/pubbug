@@ -409,7 +409,13 @@ const blockedMath = await runAntiFalsePositivePreflight(
     lens: "Math / Tables",
     location: "Table 1",
     summary: "Mean check.",
-    proof: { method: "grim", inputs: [12], reported: "3.42", operator: "=" },
+    proof: {
+      method: "grim",
+      inputs: [12],
+      reported: "3.42",
+      operator: "=",
+      claim: "arithmetic_mismatch",
+    },
     competingExplanationsTested: ["Checked integer rounding"],
   },
   null,
@@ -451,7 +457,13 @@ const passedMath = await runAntiFalsePositivePreflight(
     lens: "Math / Tables",
     location: "Table 2",
     summary: "Reported 99.7% of 52 patients cannot come from a whole integer count.",
-    proof: { method: "frequency", inputs: [52], reported: "99.7", operator: "=" },
+    proof: {
+      method: "frequency",
+      inputs: [52],
+      reported: "99.7",
+      operator: "=",
+      claim: "arithmetic_mismatch",
+    },
     competingExplanationsTested: ["Checked unweighted whole counts and rounding"],
   },
   null,
@@ -459,6 +471,74 @@ const passedMath = await runAntiFalsePositivePreflight(
 );
 assert.equal(passedMath.status, "PASS");
 assert.equal(passedMath.readinessScore, 100);
+assert.ok(
+  passedMath.passed.some(
+    (c) => c.id === "math-replay" && /discrepancy independently reproduced/i.test(c.label),
+  ),
+);
+
+// proof is only for arithmetic mismatches. Cross-paper duplication evidence (two
+// spectra identical row for row, with a constant 346.00 eV energy offset) used to
+// be replayed as 930.14 - 584.14 = 346, found consistent, and blocked as a false
+// positive. The guard now rejects it before any scoring runs.
+const {
+  PreflightInputError,
+  validatePreflightProof,
+} = require("../src/lib/forensics/anti-fp.ts");
+const offsetProof = {
+  method: "difference",
+  inputs: [930.14, 584.14],
+  reported: "346",
+  operator: "=",
+};
+const duplicationFinding = {
+  lens: "Spectra / Vector",
+  location: "Supplementary Fig. 21, panel 1",
+  summary: "Intensity column matches another paper's Fig. 1e in 601 of 601 rows.",
+  competingExplanationsTested: ["Checked energy-scale conversion and units"],
+};
+// With or without the claim, a non-arithmetic lens cannot carry a proof
+for (const proof of [offsetProof, { ...offsetProof, claim: "arithmetic_mismatch" }]) {
+  const input = { ...duplicationFinding, proof };
+  assert.match(validatePreflightProof(input), /arithmetic/i);
+  await assert.rejects(
+    () => runAntiFalsePositivePreflight(input, null, { skipNetwork: true }),
+    (e) =>
+      e instanceof PreflightInputError &&
+      !/false positive/i.test(e.message) &&
+      /secondDiffR/.test(e.message),
+  );
+}
+for (const lens of ["Image / Blot", "Spreadsheet / Source Data"]) {
+  assert.match(
+    validatePreflightProof({
+      lens,
+      proof: { ...offsetProof, claim: "arithmetic_mismatch" },
+    }),
+    /cannot be attached/,
+  );
+}
+// A proof without the claim is rejected even under the arithmetic lens
+await assert.rejects(
+  () =>
+    runAntiFalsePositivePreflight(
+      { ...duplicationFinding, lens: "Math / Tables", proof: offsetProof },
+      null,
+      { skipNetwork: true },
+    ),
+  PreflightInputError,
+);
+assert.equal(validatePreflightProof({ lens: "Spectra / Vector" }), null);
+// Spectra mode without proof is the correct route and passes cleanly
+const spectraDuplication = await runAntiFalsePositivePreflight(
+  { ...duplicationFinding, secondDiffR: 1 },
+  null,
+  { skipNetwork: true },
+);
+assert.equal(spectraDuplication.status, "PASS");
+assert.equal(spectraDuplication.readinessScore, 100);
+assert.ok(spectraDuplication.passed.some((c) => c.id === "spectra-noise"));
+assert.ok(!spectraDuplication.blockers.some((b) => b.id === "math-replay"));
 
 const benignSheetCsv = [
   "Sample,Raw,MeanConverted,ManualMean,SmoothX,SmoothY",

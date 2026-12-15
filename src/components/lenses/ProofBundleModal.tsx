@@ -61,7 +61,9 @@ export function ProofBundleModal({
           paperText: bundle.paperText ? bundle.paperText.slice(0, 58000) : undefined,
           competingExplanationsTested: bundle.caveats,
           secondDiffR: bundle.secondDiffR,
-          proof: bundle.proof,
+          proof: bundle.proof
+            ? { ...bundle.proof, claim: "arithmetic_mismatch" }
+            : undefined,
         }),
       })
         .then((r) => (r.ok ? r.json() : null))

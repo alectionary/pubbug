@@ -17,8 +17,55 @@ export interface PreflightInput {
   excerpt?: string;
   paperText?: string;
   competingExplanationsTested?: string[];
-  proof?: Proof;
+  proof?: PreflightProof;
   secondDiffR?: number;
+}
+
+/**
+ * `proof` replays arithmetic: a reported number that cannot follow from its
+ * inputs. A replay that reproduces the reported value means the paper's math is
+ * fine, so the gate treats it as a false positive. That is the wrong test for
+ * duplication, cloned-data, image or code findings, whose evidence is not a
+ * recomputed number. `claim` makes the caller state that the finding really is
+ * an arithmetic mismatch, and the lens must be one where such findings live.
+ */
+export const PROOF_CLAIM = "arithmetic_mismatch" as const;
+export const PROOF_LENSES: ReadonlyArray<PreflightInput["lens"]> = [
+  "Math / Tables",
+  "ML Code",
+];
+export type PreflightProof = Proof & { claim: typeof PROOF_CLAIM };
+
+export class PreflightInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PreflightInputError";
+  }
+}
+
+/**
+ * Returns a message when `proof` is attached to a finding it cannot describe,
+ * or null when the input is acceptable. Runs before any scoring or network I/O.
+ */
+export function validatePreflightProof(input: {
+  lens?: string;
+  proof?: unknown;
+}): string | null {
+  if (input.proof === undefined || input.proof === null) return null;
+  const claim = (input.proof as { claim?: unknown }).claim;
+  if (claim !== PROOF_CLAIM) {
+    return (
+      'proof is only for arithmetic-mismatch claims (a reported number that cannot follow from its inputs). Set proof.claim to "arithmetic_mismatch" if that is what you are reporting. ' +
+      "For duplication, cloned-data or constant-offset evidence, omit proof and use the lens evidence instead (secondDiffR with the Spectra / Vector lens, or xray_spreadsheet / compare_spectra output)."
+    );
+  }
+  if (!PROOF_LENSES.includes(input.lens as PreflightInput["lens"])) {
+    return (
+      `proof cannot be attached to a "${String(input.lens)}" finding; it accepts arithmetic-mismatch claims under the ${PROOF_LENSES.map((l) => '"' + l + '"').join(" or ")} lens. ` +
+      "Duplication or cloned-data evidence belongs in that lens's own evidence (for Spectra / Vector, pass secondDiffR) rather than in proof."
+    );
+  }
+  return null;
 }
 
 export interface PreflightCheck {
@@ -80,6 +127,9 @@ export async function runAntiFalsePositivePreflight(
   } | null,
   options: { skipNetwork?: boolean } = {},
 ): Promise<PreflightResult> {
+  const proofError = validatePreflightProof(input);
+  if (proofError) throw new PreflightInputError(proofError);
+
   const checks: PreflightCheck[] = [];
   const normDoi = input.doi ? normalizeIdentifier(input.doi) : "";
   const pubpeerSearchUrl = normDoi

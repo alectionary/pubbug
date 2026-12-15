@@ -42,7 +42,7 @@ Connect to \`https://pubbug.org/api/mcp\` (Streamable HTTP JSON-RPC 2.0):
    - Linked ML repositories: \`audit_code\` or local \`audit_local_code\` (pre-split SMOTE/scaling/feature selection, train-set eval, test-set early stopping)
    - Typed calculations: \`check_proof\` (replays \`t\`, \`F\`, \`chi2\`, \`r\`, \`z\`, \`grim\`, \`frequency\`, \`f1Bound\`, \`accuracyRange\`, \`ciBound\`, \`fisher2x2\`, \`oddsRatio2x2\`, \`ppv\`, \`npv\`, \`eta\`)
 3. **Run the Anti-False-Flag Gate:**
-   - Call \`preflight_anti_fp\` with \`doi\`, \`lens\`, \`location\`, \`summary\`, \`excerpt\`, \`competingExplanationsTested\`, and optional \`proof\` / \`secondDiffR\`.
+   - Call \`preflight_anti_fp\` with \`doi\`, \`lens\`, \`location\`, \`summary\`, \`excerpt\`, \`competingExplanationsTested\`, and optional \`proof\` / \`secondDiffR\`. \`proof\` is ONLY for arithmetic mismatches (a reported number that cannot follow from its inputs) and must include \`"claim": "arithmetic_mismatch"\` under the \`Math / Tables\` or \`ML Code\` lens. A consistent replay blocks the finding as a false positive, so never put duplication, cloned-data or constant-offset evidence in \`proof\`; for spectra use the \`Spectra / Vector\` lens with \`secondDiffR\`.
    - Resolve every blocker and warning before continuing.
 4. **Package for human review:**
    - Call \`package_draft\` to generate neutral PubPeer + Journal Editor drafts and return the exact PubBug URL, verdict (\`Verify\`, \`Challenge\`, or \`Unsure\`), source quote, calculation, and limitations.

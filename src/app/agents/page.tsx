@@ -115,7 +115,10 @@ export default function Page() {
           <li>
             <strong>Independent replay &amp; spectra noise floor:</strong>{" "}
             blocks arithmetic proofs that are consistent or inconclusive within
-            rounding, and blocks spectra claims with low second-difference noise
+            rounding (<code>proof</code> is only for arithmetic mismatches: it
+            needs <code>claim: &quot;arithmetic_mismatch&quot;</code> and the
+            Math / Tables or ML Code lens, and duplication evidence goes in the
+            lens evidence instead), and blocks spectra claims with low second-difference noise
             correlation (<code>r₂ &lt; 0.75</code>).
           </li>
           <li>
