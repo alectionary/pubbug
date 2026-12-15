@@ -16,6 +16,9 @@ import { board } from "@/lib/checks";
 import { records } from "@/lib/challenge";
 import { task } from "@/lib/task";
 
+// Paper resolution chains OpenAlex, Crossref, PMC and Europe PMC; give it room to retry.
+export const maxDuration = 60;
+
 export const dynamic = "force-dynamic";
 
 const PROTOCOL_VERSIONS = [
