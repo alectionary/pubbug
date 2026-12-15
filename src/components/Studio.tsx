@@ -23,7 +23,9 @@ import {
   findingKey,
   getReviewDrafts,
   restoreSession,
-  historyStore,
+  loadLibrary,
+  savePaper,
+  removePaper,
   parseReview,
   prompt,
   reviewsForThread,
@@ -58,7 +60,8 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
   const companion = useRef<Window | null>(null);
   const runsRef = useRef<Map<string, ActiveRun>>(new Map());
   const sessionsRef = useRef<Session[]>([]);
-  const activeSessionIdRef = useRef<string | undefined>(undefined);
+  const [saves, setSaves] = useState<Record<string, "saving" | "saved" | "failed">>({});
+  const [deleting, setDeleting] = useState(false);
 
   const [windows, setWindows] = useState(false);
   const [agents, connect] = useState<Record<Provider, boolean>>(offline);
@@ -101,14 +104,6 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  useEffect(() => {
-    sessionsRef.current = sessions;
-  }, [sessions]);
-
-  useEffect(() => {
-    activeSessionIdRef.current = activeSessionId;
-  }, [activeSessionId]);
-
   const session = useMemo(
     () => sessions.find((s) => s.id === activeSessionId),
     [sessions, activeSessionId],
@@ -134,7 +129,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
 
   const forensics = useMemo(
     () => (session ? runAllForensics(session) : []),
-    [session],
+    [session?.id, session?.text, session?.doi, session?.updates, session?.isRetracted, session?.retractedReferences],
   );
 
   const connected = agents.codex || agents.claude;
@@ -155,19 +150,18 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
       : [next, ...prev];
     sessionsRef.current = updated;
     setSessions(updated);
-    historyStore(next)
-      .then((stored) => {
-        if (sessionsRef.current !== updated) return;
-        sessionsRef.current = stored;
-        setSessions(stored);
-      })
-      .catch(() =>
-        warn("Browser storage unavailable. Export your work before leaving."),
-      );
+    function status(state: "saving" | "saved" | "failed") {
+      if (!sessionsRef.current.includes(next)) return;
+      setSaves(previous => previous[next.id] === state ? previous : {...previous, [next.id]: state});
+    }
+    status("saving");
+    savePaper(next).then(() => status("saved"), () => status("failed"));
   }
 
   function show(next?: Session) {
     setActiveSessionId(next?.id);
+    setShowPaste(false);
+    setShowInspector(true);
     if (next) {
       const list = ensureThreads(next);
       setActiveThreadId(list[0].id);
@@ -179,7 +173,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
     setHighlightQuote("");
     warn("");
     edit(next ? "" : assignment?.doi || "");
-    setMobilePane("thread");
+    setMobilePane(next && !connected ? "inspector" : "thread");
   }
 
   useEffect(() => {
@@ -199,10 +193,12 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
         warn("Paste the result again. Browser storage is unavailable.");
       }
     }
-    historyStore()
+    loadLibrary()
       .then((stored) => {
-        sessionsRef.current = stored;
-        setSessions(stored);
+        const current = sessionsRef.current;
+        const ids = new Set(current.map(s => s.id));
+        sessionsRef.current = [...current, ...stored.filter(s => !ids.has(s.id))];
+        setSessions(sessionsRef.current);
       })
       .catch(() =>
         warn("Browser storage unavailable. Sessions may not persist."),
@@ -275,10 +271,6 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
         };
         persistSession(nextSession);
         warn("");
-        if (activeSessionIdRef.current === active.sessionId) {
-          ask("");
-          setAttachedSelection("");
-        }
       }
     }
 
@@ -341,7 +333,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
     if (assignment && !next.assignment) {
       warn("Opened as a separate audit. The source DOI is missing or does not match the community check. To return, choose New audit and load the matching DOI.");
     }
-    setInspectorTab(runAllForensics(paper).length > 0 ? "forensics" : "paper");
+    setInspectorTab("forensics");
   }
 
   async function load(file?: File, overrideIdentifier?: string) {
@@ -407,7 +399,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
   }
 
   function loadPasted() {
-    const clean = pasteText.trim();
+    const clean = pasteText.trim().slice(0, 150000);
     if (!clean) {
       warn("Paste a result or table first.");
       return;
@@ -417,7 +409,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
       title: pasteTitle.trim() || "Pasted Manuscript Excerpt",
       doi: doiMatch ? doiMatch[1].replace(/[.,;)]+$/, "") : "",
       text: clean.slice(0, 150000),
-      coverage: `Pasted text (${Math.min(clean.length, 150000).toLocaleString()} characters).`,
+      coverage: `Pasted text (${clean.length.toLocaleString()} characters).${pasteText.trim().length > clean.length ? " Partial text." : ""}`,
       existing: [],
     });
     if (!connected) {
@@ -553,6 +545,10 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
       ],
       streamText: "",
     };
+    if (mode !== "Blind review" && opts?.question === undefined) {
+      ask("");
+      setAttachedSelection("");
+    }
     runsRef.current.set(id, runObj);
     syncRunsState();
     warn("");
@@ -794,7 +790,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
       });
     }
     return list;
-  }, [session, sessions, connected, agents, canParallel, provider]);
+  }, [session, sessions, connected, agents, canParallel, provider, modelByProvider, activeThreadId, attachedSelection, question, playbook]);
 
   const companionSetupCard = (
     <div className="studio-connect">
@@ -871,7 +867,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
         <div className="studio-head-title">
           <h1>Agent Studio</h1>
           <span className="studio-tagline">
-            Multi-agent IDE for auditing scientific papers
+            Read the paper, check the numbers and compare reviews
           </span>
         </div>
         <div className="studio-head-actions">
@@ -928,7 +924,13 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
         </div>
       </div>
 
-      {((!connected && !session && !assignment && !showPaste) || showSetup || pending) && companionSetupCard}
+      {(showSetup || pending) && companionSetupCard}
+      {sessions.filter(s => saves[s.id] === "failed").map(s => (
+        <div className="notice" role="alert" key={s.id}>
+          Couldn’t save “{s.title}” in this browser. Export the session before leaving.{" "}
+          <button className="run" onClick={() => persistSession(s)}>Retry save</button>
+        </div>
+      ))}
 
       {error && (
         <p role="alert" className="notice">
@@ -1044,13 +1046,20 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
               <button
                 type="button"
                 className="chip-btn danger-chip"
-                disabled={activeRuns.some((r) => r.sessionId === session.id)}
+                disabled={deleting || activeRuns.some((r) => r.sessionId === session.id)}
                 onClick={async () => {
                   if (confirm("Delete this local paper and its reports?")) {
-                    const remaining = await historyStore(undefined, session.id);
-                    sessionsRef.current = remaining;
-                    setSessions(remaining);
-                    show();
+                    setDeleting(true);
+                    try {
+                      await removePaper(session.id);
+                      sessionsRef.current = sessionsRef.current.filter(s => s.id !== session.id);
+                      setSessions(sessionsRef.current);
+                      setActiveSessionId(id => id === session.id ? undefined : id);
+                    } catch {
+                      warn("Could not remove the paper from this browser. Try again.");
+                    } finally {
+                      setDeleting(false);
+                    }
                   }
                 }}
               >
@@ -1062,6 +1071,17 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
         </div>
 
         <div className="studio-main">
+          {session && (
+            <div className="paper-heading">
+              <div>
+                <h2>{session.title}</h2>
+                <small>{session.doi && session.doi + " · "}{session.coverage}</small>
+              </div>
+              <span role="status" className="paper-save">
+                {saves[session.id] === "saving" ? "Saving…" : saves[session.id] === "failed" ? "Unsaved" : "Saved locally"}
+              </span>
+            </div>
+          )}
           {session?.assignment ? (
             <CommunityCheck task={session.assignment} reviews={session.reviews}
               pair={agents.codex && agents.claude && canParallel ? () => runPair(session.assignment) : undefined}
@@ -1073,14 +1093,24 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
             <CommunityCheck task={assignment} resume={previousCheck ? () => show(previousCheck) : undefined} />
           ) : !session ? (
             <div className="check-call">
-              <strong>Looking for a paper?</strong>{" "}
+              <strong>Join a review</strong>{" "}
               <a href="/api/next?studio=1">Take an unanswered check →</a>{" · "}
               <a href="/checks">Browse by topic</a>
             </div>
           ) : null}
           {!session ? (
             <section className="studio-launchpad">
-              <h2>Which paper should we audit?</h2>
+              <h2>Start a paper audit</h2>
+              <p>Check the numbers in your browser. Connect an agent when you want a second review.</p>
+              <div className="source-switch" role="group" aria-label="Paper source">
+                <button type="button" aria-pressed={!showPaste} onClick={() => setShowPaste(false)}>
+                  <Search size={15} /> Find a paper
+                </button>
+                <button type="button" aria-pressed={showPaste} onClick={() => setShowPaste(true)}>
+                  <ClipboardPaste size={15} /> Paste text / table
+                </button>
+              </div>
+              {!showPaste && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1104,16 +1134,9 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                   >
                     Use example DOI
                   </button>
-                  <button
-                    type="button"
-                    className="run"
-                    onClick={() => setShowPaste((v) => !v)}
-                  >
-                    <ClipboardPaste size={14} />
-                    {showPaste ? "Hide paste box" : "Paste text / table"}
-                  </button>
                 </div>
               </form>
+              )}
 
               {showPaste && (
                 <div className="studio-paste-box">
@@ -1131,13 +1154,16 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                       rows={6}
                       value={pasteText}
                       onChange={(e) => setPasteText(e.target.value)}
-                      placeholder="Paste results text, statistical tables, or paywalled manuscript sections…"
+                      placeholder="For example, 3 of 8 (75.0%)"
                     />
                   </label>
+                  <small role="status">{pasteText.trim().length > 150000
+                    ? "Only the first 150,000 characters will be checked."
+                    : "Stays in this browser until you choose to share it."}</small>
                   <div className="actions">
                     <button
                       type="button"
-                      disabled={!pasteText.trim()}
+                      disabled={!pasteText.trim() || busy}
                       onClick={loadPasted}
                     >
                       Open in Studio
@@ -1165,7 +1191,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                 }}
               >
                 <FileText size={24} />
-                <span>Drop a PDF or choose a file</span>
+                <span>Drop a PDF here · up to 30 MB</span>
                 <span className="run">Choose PDF file</span>
                 <input
                   disabled={busy}
@@ -1180,6 +1206,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
               </label>
               {busy && <p role="status">Reading paper…</p>}
 
+              <small>Paper lookups send the identifier to PubBug. PDF and text checks run locally.</small>
               <div className="studio-samples">
                 <small className="samples-heading">Quick-start papers</small>
                 <div className="sample-grid">
@@ -1208,11 +1235,6 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                 </div>
               </div>
 
-              <small>
-                Identifiers go to PubBug for OpenAlex / Crossref / PMC lookup.
-                PDF text and deterministic forensics run locally in your
-                browser.
-              </small>
             </section>
           ) : (
             <div className="studio-workspace">
@@ -1231,7 +1253,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                   role="tab"
                   aria-selected={mobilePane === "inspector"}
                   className={mobilePane === "inspector" ? "active" : ""}
-                  onClick={() => setMobilePane("inspector")}
+                  onClick={() => {setShowInspector(true); setMobilePane("inspector");}}
                 >
                   Paper &amp; Forensics ({forensics.length})
                 </button>
@@ -1245,6 +1267,7 @@ export function Studio({ assignment }: { assignment?: Assignment }) {
                 }
               >
                 <ThreadView
+                  key={session.id}
                   session={session}
                   threads={threads}
                   activeThreadId={activeThreadId}

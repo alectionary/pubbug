@@ -17,6 +17,10 @@ const assert = require("node:assert/strict");
     await page.goto(process.env.PUBBUG_LIVE === "1" ? "https://pubbug.org/studio" : "http://127.0.0.1:3974/studio", {
       waitUntil: "networkidle",
     });
+    const launcher = page.getByRole("heading", { name: "Start a paper audit" });
+    await launcher.waitFor();
+    assert.equal(await page.locator(".companion-downloads").count(), 0);
+    await page.getByRole("button", {name: "Companion setup"}).click();
     const setup = page.locator(".companion-downloads a").first();
     assert.equal(await setup.getAttribute("href"), "https://github.com/dnncha/pubbug/releases/download/windows-v1.0.0/PubBug-Setup.exe");
     await page.getByText(/Unknown publisher/).waitFor();
@@ -76,6 +80,7 @@ const assert = require("node:assert/strict");
       .locator(".studio-sessions button")
       .filter({ hasText: "Example.pdf" })
       .click();
+    await page.getByRole("tab", {name: /Agent Thread/}).click();
     await page.getByText("Arithmetic reproduced").nth(2).waitFor();
     assert.ok(
       await page.evaluate(

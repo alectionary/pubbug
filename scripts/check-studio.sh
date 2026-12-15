@@ -23,5 +23,6 @@ server=$!
 trap 'kill "$server" "$companion"' EXIT
 curl -fsS --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:3974/api/version
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/quick-check.cjs
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-notes.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/community-studio.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-browser.cjs

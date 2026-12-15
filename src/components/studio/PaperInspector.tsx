@@ -85,8 +85,15 @@ export function PaperInspector({
 
   const sections = useMemo(() => extractSections(session.text), [session.text]);
 
-  const ledger = useMemo(() => findings(session), [session]);
+  const ledger = useMemo(() => findings(session), [
+    session.pinnedDrafts, session.reviews, session.text, session.decisions,
+  ]);
+  const [filter, setFilter] = useState<"all" | Decision>("all");
+  const visible = ledger.filter(e => filter === "all" || e.decision === filter);
   const retained = ledger.filter(e => e.decision === "retain").length;
+  useEffect(() => {
+    setFilter("all");
+  }, [session.pinnedDrafts, session.reviews]);
   const pending = ledger.filter(e => e.decision === "pending").length;
 
   const highlightSpan = useMemo(() => {
@@ -206,10 +213,7 @@ export function PaperInspector({
     return counts;
   }, [forensics]);
 
-  const dossierMarkdown = useMemo(
-    () => exportDossierMarkdown(session),
-    [session],
-  );
+  const dossierMarkdown = () => exportDossierMarkdown(session);
 
   return (
     <aside className="studio-inspector" aria-label="Paper inspector">
@@ -479,12 +483,22 @@ export function PaperInspector({
                     onClearHighlight();
                     setPaperSearch(e.target.value);
                   }}
+                  onKeyDown={e => {
+                    if (e.key === "Escape") {
+                      onClearHighlight();
+                      setPaperSearch("");
+                    } else if (e.key === "Enter" && searchMatches.length) {
+                      onClearHighlight();
+                      setActiveMatch((activeMatch + (e.shiftKey ? -1 : 1) + searchMatches.length) % searchMatches.length);
+                    }
+                  }}
                   placeholder="Find in paper (table, p =, N = …)"
                   aria-label="Search paper text"
                 />
+                {paperSearch.trim().length > 1 && !searchMatches.length && <span className="paper-search-count" role="status">No matches</span>}
                 {searchMatches.length > 0 && (
                   <span className="paper-search-count">
-                    {activeMatch + 1}/{searchMatches.length}
+                    {activeMatch + 1}/{searchMatches.length}{searchMatches.length === 120 ? "+" : ""}
                   </span>
                 )}
                 {searchMatches.length > 1 && (
@@ -615,7 +629,7 @@ export function PaperInspector({
                 Check the quote and assumptions. The full dossier includes notes and agent reports.
               </small>
               <div className="forensic-actions">
-                {retained > 0 && <Copy label="Copy retained evidence" value={exportDossierMarkdown(session, true)} />}
+                {retained > 0 && <Copy label="Copy retained evidence" value={() => exportDossierMarkdown(session, true)} />}
                 <Copy label="Copy full dossier" value={dossierMarkdown} />
                 <button
                   type="button"
@@ -623,7 +637,7 @@ export function PaperInspector({
                   onClick={() => {
                     const a = document.createElement("a");
                     a.href = URL.createObjectURL(
-                      new Blob([dossierMarkdown], { type: "text/markdown" }),
+                      new Blob([dossierMarkdown()], { type: "text/markdown" }),
                     );
                     a.download =
                       (session.doi || session.title)
@@ -639,6 +653,22 @@ export function PaperInspector({
               </div>
             </div>
 
+            {ledger.length > 0 && (
+              <div className="review-filter" role="group" aria-label="Filter findings">
+                {(["all", "pending", "retain", "explained"] as const).map((value, i) => (
+                  <button key={value} type="button" aria-pressed={value === filter}
+                    onClick={() => setFilter(value)}>
+                    {["All", "To review", "Retained", "Explained"][i]} {[ledger.length, pending, retained, ledger.length - pending - retained][i]}
+                  </button>
+                ))}
+              </div>
+            )}
+            {ledger.length > 0 && !visible.length && (
+              <div className="inspector-empty">
+                <strong>{filter === "pending" ? "All findings reviewed" : "No findings in this group"}</strong>
+                <button className="run" type="button" onClick={() => setFilter("all")}>Show all findings</button>
+              </div>
+            )}
             {ledger.length === 0 ? (
               <div className="inspector-empty">
                 <ClipboardCheck size={20} />
@@ -650,7 +680,7 @@ export function PaperInspector({
               </div>
             ) : (
               <div className="forensic-list">
-                {ledger.map((entry) => {
+                {visible.map((entry) => {
                   let run: ReturnType<typeof calculate> | null = null;
                   try {
                     run = calculate(entry.draft.proof);
@@ -658,7 +688,7 @@ export function PaperInspector({
                   return (
                     <article
                       key={entry.key}
-                      className="forensic-card sev-critical"
+                      className={"forensic-card review-" + entry.decision}
                     >
                       <div className="forensic-card-head">
                         <span className="pill pill-retracted">
@@ -745,7 +775,7 @@ export function PaperInspector({
 
             <div className="inspector-notes">
               <label>
-                Auditor scratchpad (saved locally)
+                Auditor scratchpad
                 <textarea
                   rows={4}
                   value={session.notes || ""}

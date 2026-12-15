@@ -3809,3 +3809,121 @@ mark.studio-mark-active {
 .quick-check > button {
   justify-self: start;
 }
+
+.studio-launchpad > h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -.035em;
+  margin-bottom: 6px;
+}
+.studio-launchpad > p {
+  margin: 0 0 20px;
+  color: var(--dim);
+  font-size: 15px;
+}
+.source-switch, .review-filter {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.source-switch button, .review-filter button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--dim);
+  font-size: 14px;
+}
+.source-switch button[aria-pressed=true], .review-filter button[aria-pressed=true] {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--wash);
+}
+.review-filter button {
+  padding: 8px 6px;
+  font-size: 12px;
+}
+.studio-drop:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.paper-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 4px 0 16px;
+  overflow-wrap: anywhere;
+}
+.paper-heading h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  letter-spacing: -.02em;
+}
+.paper-save {
+  white-space: nowrap;
+  font: 500 12px/1.6 var(--mono);
+  color: var(--dim);
+}
+.review-retain {
+  border-left: 3px solid var(--green);
+}
+.review-explained {
+  border-left: 3px solid var(--muted);
+}
+.manual-copy {
+  width: 100%;
+}
+.studio-inspector {
+  margin-top: 0;
+  container-type: inline-size;
+}
+@container (max-width: 440px) {
+  .studio-inspector-tabs button {
+    flex-direction: column;
+    padding: 8px 1px;
+    gap: 3px;
+    font-size: 12px;
+    min-height: 48px;
+  }
+  .studio-inspector-tabs button svg {
+    display: none;
+  }
+  .review-filter {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .review-filter button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 540px) {
+  .source-switch button {
+    flex: 1;
+    padding: 10px 3px;
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .studio-tagline {
+    display: none;
+  }
+  .paper-heading {
+    display: block;
+  }
+  .paper-save {
+    display: block;
+    margin-top: 4px;
+  }
+  .studio-head-actions {
+    gap: 6px;
+  }
+  .studio-head-actions button {
+    min-height: 40px;
+  }
+}

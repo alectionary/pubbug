@@ -930,30 +930,48 @@ export async function extract(file: File): Promise<Paper> {
   }
 }
 
-export async function historyStore(
-  write?: Session,
-  remove?: string,
-): Promise<Session[]> {
-  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+let connection: Promise<IDBDatabase> | undefined;
+
+function openLibrary() {
+  if (connection) return connection;
+  connection = new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open("pubbug-studio", 1);
     req.onupgradeneeded = () =>
       req.result.createObjectStore("papers", { keyPath: "id" });
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => {
+        connection = undefined;
+        db.close();
+      };
+      db.onclose = () => { connection = undefined; };
+      resolve(db);
+    };
     req.onerror = () => reject(req.error);
+  }).catch(error => {
+    connection = undefined;
+    throw error;
   });
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction("papers", "readwrite");
-    const store = tx.objectStore("papers");
-    if (write) store.put(write);
-    if (remove) store.delete(remove);
-    const all = store.getAll();
-    tx.oncomplete = () => {
-      db.close();
-      resolve(all.result.reverse());
-    };
-    tx.onabort = () => {
-      db.close();
-      reject(tx.error);
-    };
+  return connection;
+}
+
+async function libraryRequest<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>) {
+  const db = await openLibrary();
+  return new Promise<T>((resolve, reject) => {
+    const tx = db.transaction("papers", mode);
+    const request = action(tx.objectStore("papers"));
+    tx.oncomplete = () => resolve(request.result);
+    tx.onabort = () => reject(tx.error);
   });
 }
+
+export async function loadLibrary(): Promise<Session[]> {
+  const papers = await libraryRequest("readonly", store => store.getAll());
+  return papers.reverse();
+}
+
+export const savePaper = (paper: Session) =>
+  libraryRequest("readwrite", store => store.put(paper));
+
+export const removePaper = (id: string) =>
+  libraryRequest("readwrite", store => store.delete(id));

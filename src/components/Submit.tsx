@@ -29,29 +29,41 @@ export function Copy({
   value,
   label = "Copy JSON",
 }: {
-  value: string;
+  value: string | (() => string);
   label?: string;
 }) {
   const [msg, set] = useState("");
+  const [manual, setManual] = useState("");
   const copied = msg === "Copied";
   return (
-    <button
-      type="button"
-      className="run"
-      data-copied={copied ? "true" : undefined}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          set("Copied");
-        } catch {
-          set("Copy manually below");
-        }
-        setTimeout(() => set(""), 2600);
-      }}
-    >
-      {copied ? <Check size={14} aria-hidden="true" /> : <CopyIcon size={14} aria-hidden="true" />}
-      {msg || label}
-    </button>
+    <>
+      <button
+        type="button"
+        className="run"
+        data-copied={copied ? "true" : "false"}
+        onClick={async () => {
+          const content = typeof value === "function" ? value() : value;
+          try {
+            await navigator.clipboard.writeText(content);
+            setManual("");
+            set("Copied");
+            setTimeout(() => set(""), 2600);
+          } catch {
+            setManual(content);
+          }
+        }}
+      >
+        {copied ? <Check size={14} aria-hidden="true" /> : <CopyIcon size={14} aria-hidden="true" />}
+        {msg || label}
+      </button>
+      {manual && (
+        <label className="manual-copy">
+          Clipboard unavailable. Select and copy the text below.
+          <textarea readOnly rows={4} value={manual} onFocus={e => e.currentTarget.select()} />
+          <button type="button" className="run" onClick={() => setManual("")}>Close</button>
+        </label>
+      )}
+    </>
   );
 }
 
