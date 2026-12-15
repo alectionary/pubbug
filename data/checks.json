@@ -966,5 +966,16 @@
     "title": "Activation of mechanosensitive ion channel Piezo1 linking metabolic reprogramming and pro-inflammatory responses in hepatocellular carcinoma",
     "journal": "Cell Communication and Signaling",
     "year": 2025
+  },
+  {
+    "slug": "yeh-2022-doppler-image-duplication",
+    "group": "Figures",
+    "question": "Do the day zero blood flow scans for groups 1 and 5 show the same pattern?",
+    "steps": "Read the Figure 6 caption on PDF page 13. On page 14, compare A and E. Move A down 311 pixels in the original embedded image. Ignore the labels and compare the speckled area between the legs. Repeat with B, C and D. The day zero images cannot establish what happened after treatment.",
+    "location": "Figure 6A and 6E",
+    "doi": "10.1186/s13287-022-03119-0",
+    "title": "Rejuvenated endothelial progenitor cells through overexpression of cellular prion protein effectively salvaged the critical limb ischemia in rats with preexisting chronic kidney disease",
+    "journal": "Stem Cell Research & Therapy",
+    "year": 2022
   }
 ]
