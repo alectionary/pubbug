@@ -12,7 +12,7 @@ export default function Page() {
       <p className="page-lead">
         The companion connects <a href="/studio">Audit Studio</a> to Codex,
         Claude Code, or Google Antigravity CLI on your computer. You choose which tab can connect and which
-        provider reviews a paper.
+        provider reviews a paper. For Antigravity, use the <a href="/studio?agent=agy#setup">terminal setup</a>. The 1.0.0 desktop installers support Codex and Claude Code.
       </p>
 
       <section className="card">

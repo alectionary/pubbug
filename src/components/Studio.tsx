@@ -945,7 +945,8 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
           : initialAgent ? "Connect " + PROVIDER_NAMES[initialAgent] : "Connect Codex, Claude Code, or Antigravity"}
       </strong>
       <p>
-        Install and open PubBug Companion on this computer. For Codex, sign in with ChatGPT. For Claude or Antigravity, install and sign in to Claude Code or Antigravity CLI separately. Then choose{" "}
+        For Codex or Claude Code, open the desktop companion and sign in to your provider.
+        For Antigravity, quit the desktop companion, sign in with <code>agy login</code> and use the terminal command below. Then choose{" "}
         <b>Connect agents</b>. Running an audit sends text to your provider and uses your account allowance.
       </p>
       <div className="companion-downloads">
@@ -980,13 +981,12 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
         </a>
         .
       </small>
-      <details open={pending}>
+      <details open={pending || provider === "agy"}>
         <summary>Terminal setup and connection help</summary>
         <p>
           With Node 22.13+ and a signed-in Codex CLI, Claude Code, or
           Antigravity CLI (<code>agy</code>) on your PATH, run this command and
-          leave Terminal open for live streaming &amp; parallel dual-agent
-          audits:
+          leave Terminal open during the audit.
         </p>
         <pre>npx -y https://pubbug.org/companion.tgz</pre>
         <Copy
