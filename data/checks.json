@@ -24,13 +24,14 @@
   {
     "slug": "watson-2021-treg-lactic-acid-seahorse-duplication",
     "group": "Data",
-    "question": "Do the sample labels explain the matching Treg measurements in Extended Data Figure 1c?",
-    "steps": "Extended Data Figure 1c, Sheet1, rows 3 to 22. Compare I with R, J with S, K with T, L with U, M with V, AS with AU and BM with BO. Count equal entries in the same row for each of the seven pairs over 20 time points.",
-    "location": "Extended Data Fig. 1c · TIL Treg",
+    "question": "Which columns match in the original Source Data for Extended Data Figure 1c?",
+    "steps": "Check the file version first. The original workbook has seven matching pairs. Extended Data Figure 1c, Sheet1, rows 3 to 22. Compare I with R, J with S, K with T, L with U, M with V, AS with AU and BM with BO. Count equal entries in the same row for each of the seven pairs over 20 time points. Compare any replacement separately.",
+    "location": "Extended Data Fig. 1c · Source Data",
     "doi": "10.1038/s41586-020-03045-2",
     "title": "Metabolic support of tumour-infiltrating regulatory T cells by lactic acid",
     "journal": "Nature",
-    "year": 2021
+    "year": 2021,
+    "response": "On 15 December 2026, the Delgoffe Lab said on X that it accidentally duplicated a column while preparing the Source Data and would submit a corrected file to Nature. The lab says the error has little bearing on the conclusions. This check cannot establish that. The publisher’s file still matched the original when we checked that day."
   },
   {
     "slug": "gold-2024-smartdelay",

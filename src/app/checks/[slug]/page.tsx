@@ -25,17 +25,17 @@ export async function generateMetadata(props: Props) {
   const c = await lookup(props);
   return {
     title: c.question,
-    description: c.steps,
+    description: c.response ?? c.steps,
     alternates: { canonical: c.url },
     twitter: {
       card: "summary_large_image",
       title: c.question,
-      description: c.steps,
+      description: c.response ?? c.steps,
       images: ["/api/og/" + c.slug],
     },
     openGraph: {
       title: c.question,
-      description: c.steps,
+      description: c.response ?? c.steps,
       url: c.url,
       siteName: "PubBug",
       images: [
@@ -60,6 +60,7 @@ export default async function Page(props: Props) {
     c.source,
     c.location,
     c.question,
+    ...(c.response ? [c.response] : []),
     c.steps,
     ...(replay ? [`After your independent calculation, compare with Bunsen’s selected workbook checks at ${script}. Inspect the code before running ${command}. Record the SHA-256, cells, tolerances, exceptions and any shifted matches. This is the original auditor’s test.`] : []),
     "Check for corrections. Give exact source locations, calculations, alternative explanations and limitations. Say explicitly if the evidence is inaccessible. Return a draft for human review at " +
@@ -85,7 +86,8 @@ export default async function Page(props: Props) {
       )}
       <article className="card">
         <h2>{c.location}</h2>
-        {c.slug===first ? <p>{c.steps}</p> : <>
+        {c.response && <p><strong>Author response</strong> · {c.response} <a href={c.credit}>Read the update on Bunsen</a></p>}
+        {c.slug===first || c.response ? <p>{c.steps}</p> : <>
           <p>Look for evidence in the paper, source files or corrections that could resolve this question. Cite the passage or data and explain whether it changes the interpretation.</p>
           <details><summary>Reproduction method</summary><p>{c.steps}</p></details>
         </>}
