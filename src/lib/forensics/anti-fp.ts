@@ -1,0 +1,366 @@
+import { byDoi } from "../registry";
+import { normalizeIdentifier, calculate, type Proof } from "../proof";
+import { scanContextGuardrails, type ContextGuardrail } from "./advanced";
+import { fetchPaperDossier } from "./paper-fetch";
+import type { publicData } from "../community";
+
+export interface PreflightInput {
+  doi?: string;
+  lens:
+    | "Image / Blot"
+    | "Spectra / Vector"
+    | "Spreadsheet / Source Data"
+    | "Math / Tables"
+    | "ML Code";
+  location: string;
+  summary: string;
+  excerpt?: string;
+  paperText?: string;
+  competingExplanationsTested?: string[];
+  proof?: Proof;
+  secondDiffR?: number;
+}
+
+export interface PreflightCheck {
+  id: string;
+  label: string;
+  outcome: "pass" | "warn" | "block";
+  detail: string;
+}
+
+export interface PreflightResult {
+  status: "PASS" | "WARN_CHECK_CONTEXT" | "BLOCK_LIKELY_FP";
+  readinessScore: number;
+  blockers: PreflightCheck[];
+  warnings: PreflightCheck[];
+  passed: PreflightCheck[];
+  contextGuardrails: ContextGuardrail[];
+  existingFindings: Array<{ id: string; title: string; challenged?: boolean }>;
+  publisherUpdates: Array<{ label: string; doi: string; date?: string }>;
+  isRetracted: boolean;
+  pubpeerSearchUrl?: string;
+  sanitizedSummary: string;
+}
+
+const ACCUSATORY_TERMS = [
+  { re: /\bfraud(?:ulent|ulently)?\b/gi, safe: "unexplained discrepancy" },
+  { re: /\bfabricat(?:ed|ion|ing)\b/gi, safe: "inconsistent with reported inputs" },
+  { re: /\bfalsif(?:ied|ication|ying)\b/gi, safe: "discrepant" },
+  { re: /\bmanipulat(?:ed|ion|ing)\b/gi, safe: "altered or duplicated" },
+  { re: /\bmisconduct\b/gi, safe: "data-integrity concern" },
+  { re: /\bcheat(?:ed|ing)\b/gi, safe: "irregularity" },
+  { re: /\bfak(?:ed|ing|e)\b/gi, safe: "synthetic-appearing" },
+  { re: /\bdeliberately\b/gi, safe: "apparently" },
+  { re: /\bintentionally\b/gi, safe: "apparently" },
+];
+
+export function sanitizeNeutralTone(text: string): {
+  cleaned: string;
+  flaggedTerms: string[];
+} {
+  const flagged: string[] = [];
+  let cleaned = text;
+  for (const { re, safe } of ACCUSATORY_TERMS) {
+    const matches = cleaned.match(re);
+    if (matches) {
+      for (const m of matches) {
+        if (!flagged.includes(m.toLowerCase())) flagged.push(m.toLowerCase());
+      }
+      cleaned = cleaned.replace(re, safe);
+    }
+  }
+  return { cleaned, flaggedTerms: flagged };
+}
+
+export async function runAntiFalsePositivePreflight(
+  input: PreflightInput,
+  communityData?: {
+    queue: ReturnType<typeof publicData>["queue"];
+    reviews: ReturnType<typeof publicData>["reviews"];
+  } | null,
+  options: { skipNetwork?: boolean } = {},
+): Promise<PreflightResult> {
+  const checks: PreflightCheck[] = [];
+  const normDoi = input.doi ? normalizeIdentifier(input.doi) : "";
+  const pubpeerSearchUrl = normDoi
+    ? `https://pubpeer.com/search?q=${encodeURIComponent(normDoi)}`
+    : undefined;
+
+  const existingFindings: Array<{
+    id: string;
+    title: string;
+    challenged?: boolean;
+  }> = [];
+
+  if (normDoi) {
+    const challengedSet = new Set(
+      (communityData?.reviews || [])
+        .filter((r) => r.action === "Challenge")
+        .map((r) => r.finding),
+    );
+    for (const c of byDoi(normDoi)) {
+      existingFindings.push({
+        id: c.id,
+        title: c.title,
+        challenged: challengedSet.has(c.id),
+      });
+    }
+    for (const q of communityData?.queue || []) {
+      if (
+        normalizeIdentifier(q.draft.doi).toLowerCase() === normDoi.toLowerCase()
+      ) {
+        const id = "C-" + q.number;
+        existingFindings.push({
+          id,
+          title: q.draft.meta?.paperTitle || q.draft.location,
+          challenged: challengedSet.has(id),
+        });
+      }
+    }
+  }
+
+  if (existingFindings.some((f) => f.challenged)) {
+    checks.push({
+      id: "prior-challenged",
+      label: "Prior challenged finding on this DOI",
+      outcome: "warn",
+      detail: `PubBug already has a challenged finding on ${normDoi} (${existingFindings.filter((f) => f.challenged).map((f) => f.id).join(", ")}). Read the existing challenge before reporting.`,
+    });
+  } else if (existingFindings.length > 0) {
+    checks.push({
+      id: "prior-finding",
+      label: "Existing PubBug record",
+      outcome: "warn",
+      detail: `Found ${existingFindings.length} existing PubBug record(s) for ${normDoi} (${existingFindings.map((f) => f.id).join(", ")}). Verify this is a distinct issue.`,
+    });
+  } else {
+    checks.push({
+      id: "prior-finding",
+      label: "No duplicate PubBug record",
+      outcome: "pass",
+      detail: "No existing PubBug finding matches this DOI.",
+    });
+  }
+
+  let publisherUpdates: Array<{ label: string; doi: string; date?: string }> = [];
+  let isRetracted = false;
+  let fetchedAbstract = "";
+
+  if (normDoi && !options.skipNetwork) {
+    const dossier = await fetchPaperDossier(normDoi).catch(() => null);
+    if (dossier) {
+      publisherUpdates = dossier.updates.map((u) => ({
+        label: u.label,
+        doi: u.doi,
+        date: u.date,
+      }));
+      isRetracted = dossier.isRetracted;
+      fetchedAbstract = dossier.abstract || "";
+    }
+  }
+
+  if (isRetracted) {
+    checks.push({
+      id: "retracted",
+      label: "Paper already retracted",
+      outcome: "block",
+      detail:
+        "OpenAlex/Crossref marks this paper as already retracted. Check the retraction notice before filing a new report.",
+    });
+  } else if (publisherUpdates.length > 0) {
+    checks.push({
+      id: "erratum",
+      label: "Publisher correction / update exists",
+      outcome: "warn",
+      detail: `Crossref lists ${publisherUpdates.length} update(s): ${publisherUpdates.map((u) => `${u.label} (${u.doi})`).join(", ")}. Confirm whether this discrepancy was already corrected.`,
+    });
+  } else {
+    checks.push({
+      id: "erratum",
+      label: "No recorded retraction or erratum",
+      outcome: "pass",
+      detail: "No retraction or Crossref update notice detected.",
+    });
+  }
+
+  const combinedText = [
+    input.paperText || "",
+    input.excerpt || "",
+    fetchedAbstract,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  const contextGuardrails = scanContextGuardrails(combinedText);
+
+  if (contextGuardrails.length > 0) {
+    const severeKinds = new Set([
+      "shared_control",
+      "reproduced_figure",
+      "erratum",
+    ]);
+    const hasSevere = contextGuardrails.some(
+      (g) =>
+        severeKinds.has(g.kind) &&
+        (input.lens === "Image / Blot" || input.lens === "Spectra / Vector"),
+    );
+    checks.push({
+      id: "context-guardrails",
+      label: `${contextGuardrails.length} benign-explanation cue(s) in paper text`,
+      outcome: hasSevere ? "block" : "warn",
+      detail: contextGuardrails
+        .map((g) => `${g.label} (${g.advice})`)
+        .join(" | "),
+    });
+  } else {
+    checks.push({
+      id: "context-guardrails",
+      label: "No benign-explanation cues triggered",
+      outcome: "pass",
+      detail:
+        "Scanned text did not contain shared-control, erratum, survey-weight, or one-sided test disclaimers (still check full caption & Methods).",
+    });
+  }
+
+  if (input.proof) {
+    try {
+      const run = calculate(input.proof);
+      if (run.inconclusive) {
+        checks.push({
+          id: "math-replay",
+          label: "Proof replay inconclusive",
+          outcome: "block",
+          detail: `Recomputed ${run.result}, which is inconclusive within printed rounding precision. Do not publish without tighter source digits.`,
+        });
+      } else if (!run.mismatch) {
+        checks.push({
+          id: "math-replay",
+          label: "Proof replay is consistent (false positive)",
+          outcome: "block",
+          detail: `Independent calculation (${run.formula} -> ${run.result}) matches reported ${input.proof.operator} ${input.proof.reported}.`,
+        });
+      } else {
+        checks.push({
+          id: "math-replay",
+          label: "Arithmetic discrepancy independently reproduced",
+          outcome: "pass",
+          detail: `${run.formula} yields ${run.result} vs reported ${input.proof.operator} ${input.proof.reported}.`,
+        });
+      }
+    } catch (e) {
+      checks.push({
+        id: "math-replay",
+        label: "Invalid proof specification",
+        outcome: "block",
+        detail: e instanceof Error ? e.message : "Could not replay proof inputs.",
+      });
+    }
+  }
+
+  if (input.lens === "Spectra / Vector" && typeof input.secondDiffR === "number") {
+    if (input.secondDiffR < 0.75) {
+      checks.push({
+        id: "spectra-noise",
+        label: "Low high-frequency noise correlation",
+        outcome: "block",
+        detail: `Second-difference noise correlation r₂ = ${input.secondDiffR.toFixed(3)} is below 0.75. High raw correlation alone is normal for similar physical spectra and is not evidence of duplication.`,
+      });
+    } else if (input.secondDiffR < 0.9) {
+      checks.push({
+        id: "spectra-noise",
+        label: "Moderate noise correlation — verify control trace",
+        outcome: "warn",
+        detail: `r₂ = ${input.secondDiffR.toFixed(3)}. Compare against a third neighboring curve from the same figure as an independent control.`,
+      });
+    } else {
+      checks.push({
+        id: "spectra-noise",
+        label: "Strong second-difference noise match",
+        outcome: "pass",
+        detail: `High-frequency noise correlation r₂ = ${input.secondDiffR.toFixed(4)} strongly exceeds independent detector noise expectations.`,
+      });
+    }
+  }
+
+  const tone = sanitizeNeutralTone(input.summary);
+  if (tone.flaggedTerms.length > 0) {
+    checks.push({
+      id: "neutral-tone",
+      label: "Accusatory wording detected",
+      outcome: "warn",
+      detail: `Replaced non-neutral term(s) [${tone.flaggedTerms.join(", ")}] in sanitizedSummary. Report verifiable observations only — never infer intent or misconduct.`,
+    });
+  } else {
+    checks.push({
+      id: "neutral-tone",
+      label: "Factual, non-accusatory wording",
+      outcome: "pass",
+      detail: "Summary uses neutral observation language.",
+    });
+  }
+
+  if (!input.location.trim() || input.location.trim().length < 3) {
+    checks.push({
+      id: "location",
+      label: "Missing exact source location",
+      outcome: "block",
+      detail: "Cite the exact Figure, Table, Sheet, Row, or Page so another researcher can check it in seconds.",
+    });
+  } else {
+    checks.push({
+      id: "location",
+      label: "Exact location cited",
+      outcome: "pass",
+      detail: `Location specified: ${input.location}.`,
+    });
+  }
+
+  const testedCount = (input.competingExplanationsTested || []).filter(
+    (s) => s.trim().length >= 5,
+  ).length;
+  if (testedCount === 0) {
+    checks.push({
+      id: "competing-explanations",
+      label: "No competing benign explanations logged",
+      outcome: "warn",
+      detail:
+        "Explicitly test and record at least one benign explanation (rounding, exclusions, weights, shared control, or unit conversion) before sharing.",
+    });
+  } else {
+    checks.push({
+      id: "competing-explanations",
+      label: `${testedCount} competing explanation(s) documented`,
+      outcome: "pass",
+      detail: "Alternative explanations were explicitly checked.",
+    });
+  }
+
+  const blockers = checks.filter((c) => c.outcome === "block");
+  const warnings = checks.filter((c) => c.outcome === "warn");
+  const passed = checks.filter((c) => c.outcome === "pass");
+
+  const status: PreflightResult["status"] =
+    blockers.length > 0
+      ? "BLOCK_LIKELY_FP"
+      : warnings.length > 0
+        ? "WARN_CHECK_CONTEXT"
+        : "PASS";
+
+  const readinessScore = Math.max(
+    0,
+    Math.min(100, 100 - blockers.length * 40 - warnings.length * 12),
+  );
+
+  return {
+    status,
+    readinessScore,
+    blockers,
+    warnings,
+    passed,
+    contextGuardrails,
+    existingFindings,
+    publisherUpdates,
+    isRetracted,
+    pubpeerSearchUrl,
+    sanitizedSummary: tone.cleaned,
+  };
+}

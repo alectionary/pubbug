@@ -389,3 +389,71 @@ assert.doesNotMatch(
   /\bfraud\b/i,
 );
 console.log("Forensic Lab detectors, spreadsheet X-ray, spectra aligner, code auditor, and proof bundle checks passed.");
+
+const {
+  runAntiFalsePositivePreflight,
+  sanitizeNeutralTone,
+} = require("../src/lib/forensics/anti-fp.ts");
+
+const cleanTone = sanitizeNeutralTone(
+  "Authors deliberately fabricated this fraud table.",
+);
+assert.doesNotMatch(cleanTone.cleaned, /\b(fraud|fabricated|deliberately)\b/i);
+assert.ok(cleanTone.flaggedTerms.length >= 3);
+
+const blockedMath = await runAntiFalsePositivePreflight(
+  {
+    lens: "Math / Tables",
+    location: "Table 1",
+    summary: "Mean check.",
+    proof: { method: "grim", inputs: [12], reported: "3.42", operator: "=" },
+    competingExplanationsTested: ["Checked integer rounding"],
+  },
+  null,
+  { skipNetwork: true },
+);
+assert.equal(blockedMath.status, "BLOCK_LIKELY_FP");
+assert.ok(blockedMath.blockers.some((b) => b.id === "math-replay"));
+
+const blockedSpectra = await runAntiFalsePositivePreflight(
+  {
+    lens: "Spectra / Vector",
+    location: "Fig. 2a",
+    summary: "Curves look alike.",
+    secondDiffR: 0.25,
+    competingExplanationsTested: ["Compared baseline"],
+  },
+  null,
+  { skipNetwork: true },
+);
+assert.equal(blockedSpectra.status, "BLOCK_LIKELY_FP");
+assert.ok(blockedSpectra.blockers.some((b) => b.id === "spectra-noise"));
+
+const blockedShared = await runAntiFalsePositivePreflight(
+  {
+    lens: "Image / Blot",
+    location: "Fig. 3b",
+    summary: "Loading control panels match.",
+    paperText: "The same loading control was used across panels 3a and 3b.",
+    competingExplanationsTested: ["Checked contrast"],
+  },
+  null,
+  { skipNetwork: true },
+);
+assert.equal(blockedShared.status, "BLOCK_LIKELY_FP");
+assert.ok(blockedShared.blockers.some((b) => b.id === "context-guardrails"));
+
+const passedMath = await runAntiFalsePositivePreflight(
+  {
+    lens: "Math / Tables",
+    location: "Table 2",
+    summary: "Reported 99.7% of 52 patients cannot come from a whole integer count.",
+    proof: { method: "frequency", inputs: [52], reported: "99.7", operator: "=" },
+    competingExplanationsTested: ["Checked unweighted whole counts and rounding"],
+  },
+  null,
+  { skipNetwork: true },
+);
+assert.equal(passedMath.status, "PASS");
+assert.equal(passedMath.readinessScore, 100);
+console.log("Anti-false-positive preflight gate checks passed.");
