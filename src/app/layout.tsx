@@ -4,6 +4,14 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Bug, ArrowUpRight } from "lucide-react";
 import { repo } from "@/lib/proof";
+const ogImage = {
+  url: "/og.jpg?v=badde13d",
+  width: 1200,
+  height: 630,
+  type: "image/jpeg",
+  alt: "PubBug — Find bugs in published science. Check a paper's math in 30 seconds and share open proofs with researchers and AI.",
+};
+
 export const metadata = {
   alternates: { types: { "application/rss+xml": "/feed.xml" } },
   metadataBase: new URL("https://pubbug.org"),
@@ -13,6 +21,22 @@ export const metadata = {
   },
   description:
     "Check the numbers in published science, run automated statistical forensics, screen BibTeX/Zotero libraries, and post verifiable post-publication peer review on any paper.",
+  openGraph: {
+    type: "website",
+    siteName: "PubBug",
+    url: "https://pubbug.org",
+    title: "PubBug · Find bugs in published science",
+    description:
+      "Check a paper's math in 30 seconds. Share open proofs, challenge findings, or audit papers with Codex and Claude.",
+    images: [ogImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "PubBug · Find bugs in published science",
+    description:
+      "Check a paper's math in 30 seconds. Share open proofs, challenge findings, or audit papers with Codex and Claude.",
+    images: [ogImage.url],
+  },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

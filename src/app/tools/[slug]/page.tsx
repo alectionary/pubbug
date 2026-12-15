@@ -18,6 +18,13 @@ export async function generateMetadata({ params }: Props) {
         title: t.title,
         description: t.summary,
         url: "/tools/" + slug,
+        images: [{ url: "/og.jpg?v=badde13d", width: 1200, height: 630, type: "image/jpeg" }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: t.title,
+        description: t.summary,
+        images: ["/og.jpg?v=badde13d"],
       },
     };
 }
