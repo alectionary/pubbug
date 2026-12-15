@@ -483,6 +483,7 @@ export function Explorer() {
                 <div className="meta">
                   <span className="pill">{c.category}</span>
                   <span>{c.id}</span>
+                  <span>·</span>
                   <button
                     type="button"
                     className="journal-link"
@@ -650,29 +651,29 @@ export function Explorer() {
           <a href="/screen">
             <ListChecks size={17} /> Screen a reference list
             <small>
-              Upload BibTeX / RIS from Zotero or paste 100 DOIs for free bulk
-              screening and retraction checks.
+              Upload BibTeX or RIS from Zotero, or paste up to 100 DOIs for
+              findings and retraction checks.
             </small>
           </a>
           <a href="/contribute">
             <MessageSquare size={17} /> Report a proof or comment
             <small>
-              Submit a verifiable calculation or open any DOI to post figure,
-              methods, data or author notes.
+              Submit a source-linked calculation or open any DOI for figure,
+              methods, data, or author notes.
             </small>
           </a>
           <a href="/community">
             <FlaskConical size={17} /> Verify or challenge
             <small>
-              Independently reproduce open findings, earn public credit or
+              Independently check open findings, earn public credit, or
               moderate new submissions.
             </small>
           </a>
           <a href="/extension">
             <Chrome size={17} /> Browser extension
             <small>
-              See findings inline on Google Scholar, PubMed, Europe PMC, arXiv,
-              and 30+ journal sites. Local-first privacy.
+              Surface findings inline on Google Scholar, PubMed, Europe PMC,
+              arXiv, and 35+ journal sites. Matching runs locally.
             </small>
           </a>
         <div className="tool-links">

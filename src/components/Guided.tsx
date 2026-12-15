@@ -29,7 +29,7 @@ export function Guided({
     evidenceUrl: source,
   };
   return (
-    <article id="evidence">
+    <article id="evidence" className="card">
       <h2>What did you find?</h2>
       <p>
         Check{" "}

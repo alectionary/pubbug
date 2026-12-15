@@ -26,11 +26,11 @@ export default async function Page({
   return (
     <div className="narrow">
       <h1>Report a reproducible finding</h1>
-      <p>
-        Submit a source-linked calculation below,{" "}
-        <a href="/audit">scan a paper automatically</a>, or open any{" "}
+      <p className="page-lead">
+        Enter a source-linked calculation below,{" "}
+        <a href="/audit">scan a paper first</a>, or open a{" "}
         <a href="/paper/10.1055/a-2870-7457">paper dossier</a> to post a figure,
-        methodology, data/code comment or author response.
+        methods, or author note.
       </p>
       <Submit persist={!initial} initial={initial} />
     </div>

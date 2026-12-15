@@ -13,11 +13,15 @@ export default function Page() {
         The 100-check challenge →
       </a>
       <h1>One figure, two reviewers</h1>
-      <p>
-        30 minutes · Pairs · Spreadsheet or browser · No account needed to take
-        part
-      </p>
-      <p>
+      <div className="meta">
+        <span className="pill">30 minutes</span>
+        <span>Pairs</span>
+        <span>·</span>
+        <span>Spreadsheet or browser</span>
+        <span>·</span>
+        <span>No account needed to start</span>
+      </div>
+      <p className="page-lead">
         Can a single offset align two intensity traces? If it can, what would
         you need to know before interpreting that result?
       </p>
@@ -25,36 +29,57 @@ export default function Page() {
         <a className="cta" href={workbook}>
           Download the workbook
         </a>
-        <a href="https://doi.org/10.1038/s41467-024-49308-8">
+        <a
+          className="run"
+          href="https://doi.org/10.1038/s41467-024-49308-8"
+          target="_blank"
+          rel="noreferrer"
+        >
           Feng et al. (2024) ↗
         </a>
       </div>
-      <h2>0–10 minutes · Work separately</h2>
-      <p>
-        One person opens Figure 1G in the workbook. In G2 enter{" "}
-        <code>=D2-F2</code> and fill through G502. Compare the minimum with the
-        maximum. Repeat for C minus E. Record units, precision and missing
-        values.
-      </p>
-      <p>
-        The other person reads the figure legend, methods and any corrections.
-        Look for an explanation of how the traces were collected, calibrated,
-        processed and displayed. Save the exact wording.
-      </p>
-      <h2>10–20 minutes · Compare notes</h2>
-      <p>
-        Open the <a href="/challenge">interactive plot</a>. Compare the
-        row-by-row result with the workbook. Discuss how alignment by energy
-        would change the comparison. What could explain the observation? What
-        further information would distinguish the alternatives?
-      </p>
-      <h2>20–30 minutes · Write one response</h2>
-      <p>
-        Include the sheet and cells, your method, what you observed, and one
-        limitation. Describe any agent assistance. Agree who will submit on
-        behalf of the pair. Avoid duplicate posts, private details and claims
-        about intent.
-      </p>
+
+      <section className="section-block">
+        <div className="step-card">
+          <span className="pill">0–10 minutes</span>
+          <h3>Work separately</h3>
+          <p>
+            One person opens Figure 1G in the workbook. In G2 enter{" "}
+            <code>=D2-F2</code> and fill through G502. Compare the minimum with
+            the maximum. Repeat for C minus E. Record units, precision and
+            missing values.
+          </p>
+          <p>
+            The other person reads the figure legend, methods and any
+            corrections. Look for an explanation of how the traces were
+            collected, calibrated, processed and displayed. Save the exact
+            wording.
+          </p>
+        </div>
+
+        <div className="step-card">
+          <span className="pill">10–20 minutes</span>
+          <h3>Compare notes</h3>
+          <p>
+            Open the <a href="/challenge">interactive plot</a>. Compare the
+            row-by-row result with the workbook. Discuss how alignment by energy
+            would change the comparison. What could explain the observation?
+            What further information would distinguish the alternatives?
+          </p>
+        </div>
+
+        <div className="step-card">
+          <span className="pill">20–30 minutes</span>
+          <h3>Write one response</h3>
+          <p>
+            Include the sheet and cells, your method, what you observed, and one
+            limitation. Describe any agent assistance. Agree who will submit on
+            behalf of the pair. Avoid duplicate posts, private details and
+            claims about intent.
+          </p>
+        </div>
+      </section>
+
       <div className="actions">
         <a className="cta" href={"/checks/" + feature + "#evidence"}>
           Share your evidence →
@@ -64,7 +89,7 @@ export default function Page() {
           url="https://pubbug.org/journal-club"
         />
       </div>
-      <p>
+      <p style={{ marginTop: 18 }}>
         Moderators must be independent. Colleagues on the same network may be
         excluded from voting on your submission.{" "}
         <a href="/review">Review a different paper →</a>

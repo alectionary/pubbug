@@ -167,7 +167,7 @@ export function Account({
         ?.points || 0
     : 0;
   return (
-    <section className="account">
+    <section className={body ? "account" : "account account-standalone"}>
       {!user ? (
         !error && <p>Loading account…</p>
       ) : !handle ? (
@@ -190,20 +190,22 @@ export function Account({
               : "A pseudonym is fine. No email or external account needed. Save your password in a password manager. There’s no email reset."}
           </p>
           <div className="credentials">
-            <label>
-              PubBug name
-              <input
-                required
-                autoCapitalize="none"
-                autoComplete="username"
-                name="handle"
-                pattern="[A-Za-z][A-Za-z0-9\-]{2,23}"
-                title="Start with a letter, then use letters, numbers or hyphens."
-                placeholder="e.g. datafinch"
-                maxLength={24}
-              />
-            </label>
-            <div>
+            <div className="field-group">
+              <label>
+                PubBug name
+                <input
+                  required
+                  autoCapitalize="none"
+                  autoComplete="username"
+                  name="handle"
+                  pattern="[A-Za-z][A-Za-z0-9\-]{2,23}"
+                  title="Start with a letter, then use letters, numbers or hyphens."
+                  placeholder="e.g. datafinch"
+                  maxLength={24}
+                />
+              </label>
+            </div>
+            <div className="field-group">
               <label htmlFor={pwId}>Password</label>
               <div className="password-row">
                 <input

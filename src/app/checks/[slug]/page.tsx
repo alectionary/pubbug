@@ -58,15 +58,23 @@ export default async function Page(props: Props) {
   return (
     <div className="narrow">
       <div className="meta">
-        <a href="/checks">All checks</a> / {c.group} · Open question
+        <a href="/checks">All checks</a>
+        <span>/</span>
+        <span className="pill">{c.group}</span>
+        <span>Open question</span>
       </div>
       <h1>{c.question}</h1>
-      {c.slug===feature && <p><a href="/challenge">Try the interactive comparison →</a> · <a href={workbook}>Download Figure 1G workbook</a></p>}
-      <p>
+      <p className="page-lead">
         {c.title} · {c.journal} ({c.year})
       </p>
-      <article>
-        <b>{c.location}</b>
+      {c.slug === feature && (
+        <div className="check-call">
+          <a href="/challenge">Try the interactive comparison →</a> ·{" "}
+          <a href={workbook}>Download Figure 1G workbook</a>
+        </div>
+      )}
+      <article className="card">
+        <h2>{c.location}</h2>
         <p>{c.steps}</p>
         <div className="actions">
           <a
@@ -77,32 +85,53 @@ export default async function Page(props: Props) {
           >
             Read paper ↗
           </a>
-          <a href={c.credit} target="_blank" rel="noopener noreferrer">
-            Bunsen audit &amp; references ↗
+          <a
+            className="run"
+            href={c.credit}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Bunsen audit ↗
+          </a>
+          <a className="run" href="#evidence">
+            Add evidence ↓
+          </a>
+          <Copy value={prompt} label="Copy agent prompt" />
+          <Invite question={c.question} url={c.url} />
+        </div>
+        <div className="check-meta-links">
+          <WatchButton doi={c.doi} title={c.title} />
+          <a href={paperLink(c.doi)}>Paper dossier</a>
+          <a href={"/studio?q=" + encodeURIComponent(c.doi)}>Audit in Studio</a>
+          <a href={"/feed.xml?doi=" + encodeURIComponent(c.doi)}>
+            Follow via RSS
           </a>
         </div>
-        <p>
+        <small style={{ marginTop: 12 }}>
           Adapted from a Bunsen audit. Check the original and any corrections
           before drawing a conclusion.
-        </p>
-        <div className="actions">
-          <a href="#evidence">Add evidence ↓</a>
-          <Invite question={c.question} url={c.url} />
-          <Copy value={prompt} label="Copy agent prompt" />
-        </div>
+        </small>
         <details>
           <summary>Agent instructions</summary>
           <pre>{prompt}</pre>
         </details>
       </article>
-      <div className="actions">
-        <WatchButton doi={c.doi} title={c.title} />
-        <a href={"/feed.xml?doi=" + encodeURIComponent(c.doi)}>
-          Follow via RSS
-        </a>
-        <a href={paperLink(c.doi)}>Paper dossier</a>
-      </div>
-      {comments && <Guided doi={c.doi} location={c.location} source={c.slug===feature?workbook:c.source} kind={c.group==="Figures"?"figure":c.group==="Data"?"data":c.group==="Methods"?"methodology":"statistical"}/>}
+      {comments && (
+        <Guided
+          doi={c.doi}
+          location={c.location}
+          source={c.slug === feature ? workbook : c.source}
+          kind={
+            c.group === "Figures"
+              ? "figure"
+              : c.group === "Data"
+                ? "data"
+                : c.group === "Methods"
+                  ? "methodology"
+                  : "statistical"
+          }
+        />
+      )}
       {comments ? (
         <PaperThread
           doi={c.doi}
@@ -119,7 +148,7 @@ export default async function Page(props: Props) {
           }
         />
       ) : (
-        <p role="status">
+        <p role="status" className="notice">
           Discussion temporarily unavailable. Reload to try again.
         </p>
       )}
@@ -127,8 +156,12 @@ export default async function Page(props: Props) {
         Two independent moderator approvals publish a comment on your profile
         and the paper. <a href="/review">Help moderate →</a>
       </p>
-      <h3>Next question</h3>
-      <a href={"/checks/" + next.slug}>{next.question} →</a>
+      <article className="card">
+        <small>Next question · {next.journal}</small>
+        <h3>
+          <a href={"/checks/" + next.slug}>{next.question} →</a>
+        </h3>
+      </article>
     </div>
   );
 }

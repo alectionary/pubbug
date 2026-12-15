@@ -208,10 +208,10 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
     <div className="narrow">
       <div className="intro-compact">
         <h1>Screen a reference list or library</h1>
-        <p>
-          Check up to 100 papers at once for PubBug reproducible findings,
-          post-publication comments, and OpenAlex retractions. Free, no account
-          needed. Works with Zotero, EndNote, and Mendeley exports.
+        <p className="page-lead">
+          Check up to 100 papers at once for PubBug findings, post-publication
+          comments, and OpenAlex retractions. Accepts Zotero, EndNote, and
+          Mendeley exports.
         </p>
       </div>
 

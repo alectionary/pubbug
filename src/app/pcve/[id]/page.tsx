@@ -171,6 +171,7 @@ export default async function Page({ params }: Props) {
           <Invite question={c.question} url={url} />
           <Copy label="Copy link" value={url} />
           <a
+            className="run"
             href={
               "https://twitter.com/intent/tweet?" +
               new URLSearchParams({ text: c.title + "\n" + c.question, url })

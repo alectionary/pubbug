@@ -1,6 +1,7 @@
 "use client";
 import { Account } from "./Account";
 import { useEffect, useState } from "react";
+import { Check, Copy as CopyIcon } from "lucide-react";
 import {
   blank,
   methods,
@@ -29,10 +30,12 @@ export function Copy({
   label?: string;
 }) {
   const [msg, set] = useState("");
+  const copied = msg === "Copied";
   return (
     <button
       type="button"
       className="run"
+      data-copied={copied ? "true" : undefined}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);
@@ -40,9 +43,10 @@ export function Copy({
         } catch {
           set("Copy manually below");
         }
-        setTimeout(() => set(""), 3000);
+        setTimeout(() => set(""), 2600);
       }}
     >
+      {copied ? <Check size={14} aria-hidden="true" /> : <CopyIcon size={14} aria-hidden="true" />}
       {msg || label}
     </button>
   );
