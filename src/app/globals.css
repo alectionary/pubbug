@@ -995,3 +995,11 @@ footer b { color:var(--ink) }
   .opening .actions .run { padding:8px; font-size:13px }
   .example-row button { padding:9px 7px }
 }
+
+.companion-downloads { display:flex; flex-wrap:wrap; gap:16px 30px; margin:18px 0 12px }
+.companion-downloads a { display:inline-flex; padding:11px 16px; font-size:14px }
+.companion-downloads small { margin-top:6px }
+@media(max-width:540px) {
+  .companion-downloads { display:grid; gap:12px }
+  .companion-downloads a { display:flex; justify-content:center }
+}

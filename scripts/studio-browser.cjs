@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
   try {
     const page = await browser.newPage({
       viewport: { width: 1280, height: 840 },
+      userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36",
     });
     page.setDefaultTimeout(12000);
     page.on("pageerror", (e) => console.error(e.message));
@@ -16,6 +17,10 @@ const assert = require("node:assert/strict");
     await page.goto(process.env.PUBBUG_LIVE === "1" ? "https://pubbug.org/studio" : "http://127.0.0.1:3974/studio", {
       waitUntil: "networkidle",
     });
+    const setup = page.locator(".companion-downloads a").first();
+    assert.equal(await setup.getAttribute("href"), "https://github.com/dnncha/pubbug/releases/download/windows-v1.0.0/PubBug-Setup.exe");
+    await page.getByText(/Unknown publisher/).waitFor();
+    await page.getByRole("link",{name:/Download for Mac/}).waitFor();
     const click = (name) =>
       page.getByRole("button", { name, exact: true }).first().click();
     const popup = page.waitForEvent("popup");

@@ -30,6 +30,7 @@ type Job = {
 export function Studio() {
   const companion = useRef<Window | null>(null);
   const job = useRef<Job | null>(null);
+  const [windows, setWindows] = useState(false);
   const [agents, connect] = useState(offline);
   const [provider, pick] = useState<Provider>("codex");
   const [sessions, list] = useState<Session[]>([]);
@@ -65,6 +66,7 @@ export function Studio() {
     warn(message);
   }
   useEffect(() => {
+    setWindows(/Windows/i.test(navigator.userAgent));
     edit(new URLSearchParams(location.search).get("q") || "");
     historyStore()
       .then(list)
@@ -81,7 +83,7 @@ export function Studio() {
         warn(
           data.providers.codex || data.providers.claude
             ? ""
-            : "Sign in to Codex from the ladybug menu or sign in to Claude Code, then reconnect.",
+            : "Sign in to Codex from PubBug Companion or sign in to Claude Code, then reconnect.",
         );
         return;
       }
@@ -235,17 +237,24 @@ export function Studio() {
       {!connected && (
         <div className="studio-connect">
           <strong>{pending ? "Choose “Connect this tab” and leave the window open." : "Connect Codex or Claude Code"}</strong>
-          <p>Drag PubBug Companion to Applications and open it. Sign in with ChatGPT if prompted, then choose <b>Connect agents</b>.</p>
-          <div className="actions">
-            <a className="cta" href={repo+"/releases/download/companion-v1.0.0/PubBug-Companion.dmg"}>Download for Mac ↓</a>
-            <small>macOS 14+ · Apple silicon and Intel · Includes Codex</small>
+          <p>Open PubBug Companion, sign in with ChatGPT if prompted, then choose <b>Connect agents</b>. Both downloads include Codex and Node.</p>
+          <div className="companion-downloads">
+            {(windows ? ["Windows", "Mac"] : ["Mac", "Windows"]).map((platform, index) => (
+              <div key={platform}>
+                <a className={index === 0 ? "cta" : "run"} href={repo + "/releases/download/" + (platform === "Windows" ? "windows-v1.0.0/PubBug-Setup.exe" : "companion-v1.0.0/PubBug-Companion.dmg")}>
+                  Download for {platform} ↓
+                </a>
+                <small>{platform === "Windows" ? "Windows 10 or 11 · x64" : "macOS 14+ · Apple silicon and Intel"}</small>
+              </div>
+            ))}
           </div>
+          <small>Windows may show “Unknown publisher” because the installer is unsigned. <a href={repo + "/releases/tag/windows-v1.0.0"}>Check the release and SHA-256</a>.</small>
           <details open={pending}>
             <summary>Other platforms and connection help</summary>
             <p>With Node 22.13+ and a signed-in Codex CLI or Claude Code on your PATH, run this command and leave Terminal open.</p>
             <pre>npx -y https://pubbug.org/companion.tgz</pre>
             <Copy label="Copy command" value="npx -y https://pubbug.org/companion.tgz"/>
-            <p>Claude Code requires a separate installation and sign-in. On a Mac, look for the ladybug in the menu bar. Run only one companion at a time and allow the connection pop-up. Close the pop-up to disconnect.</p>
+            <p>Claude Code requires a separate installation and sign-in. On Windows, run PubBug-Setup.exe, then open PubBug Companion from Start or the system tray. On Mac, drag the app into Applications and look for the ladybug in the menu bar. Run only one companion at a time and allow the connection pop-up. Close the pop-up to disconnect.</p>
             <a href={repo+"/tree/main/companion"}>Source and installation guide</a>
           </details>
         </div>
