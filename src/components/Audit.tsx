@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { blank, methods, type Proof, type Draft } from "@/lib/proof";
+import { paperLink, source } from "@/lib/community";
 import { Submit, Copy } from "./Submit";
 
 const EXAMPLE_TEXT =
@@ -12,7 +13,7 @@ export function Audit({ query }: { query: string }) {
     [extra, add] = useState(""),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
-    [report, show] = useState<PaperAuditReport>(),
+    [report, show] = useState<PaperAuditReport & { questions?: { slug: string; question: string }[] }>(),
     [stale, markStale] = useState(false),
     [draft, choose] = useState<Draft>();
   const active = useRef<AbortController | null>(null);
@@ -131,6 +132,7 @@ export function Audit({ query }: { query: string }) {
       </small>
       {error && <p role="alert" className="notice">{error}</p>}
       {!report && !busy && <div className="actions">
+        <a href="/start">Try a guided audit →</a>
         <a href="/studio">Check a PDF locally →</a>
         <a href="/lab">Compare figures →</a>
         <a href="/supplements">Screen a spreadsheet →</a>
@@ -143,11 +145,19 @@ export function Audit({ query }: { query: string }) {
       {report && paper && (
         <section>
           <h2>{paper.title}</h2>
-          {paper.doi && paper.source !== "raw" && <div className="actions">
+          {paper.doi && paper.source !== "raw" && <>
+            {report.questions?.map(q => <div key={q.slug} className="check-call">
+              Open question · <a href={"/checks/" + q.slug}>{q.question} →</a>
+            </div>)}
+            <div className="actions">
+              <a className="cta" href={source(paper.doi)} target="_blank" rel="noreferrer">Read original ↗</a>
+              <a className="run" href={paperLink(paper.doi) + "#compose-comment"}>Add a source note →</a>
+            </div>
+            <div className="actions">
             <a href={"/screen?source=" + encodeURIComponent(paper.doi)}>Check references →</a>
             <a href={"/lab?q=" + encodeURIComponent(paper.doi)}>Open in Lab →</a>
             <a href={"/studio?q=" + encodeURIComponent(paper.doi)}>Audit with an agent →</a>
-          </div>}
+          </div></>}
           <p>
             {paper.fullTextSource} · {report.scannedCharCount.toLocaleString()}{" "}
             characters · {paper.totalReferencesChecked} references checked

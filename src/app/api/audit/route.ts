@@ -1,3 +1,4 @@
+import { leads } from "@/lib/checks";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { runDeterministicAudit } from "@/lib/forensics/audit";
@@ -58,7 +59,10 @@ export async function POST(request: NextRequest) {
       communityData?.queue || [],
     );
 
-    return NextResponse.json(report);
+    const questions = leads
+      .filter(c => c.doi.toLowerCase() === report.paper.doi.toLowerCase())
+      .map(({ slug, question }) => ({ slug, question }));
+    return NextResponse.json({ ...report, questions });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Audit failed" },

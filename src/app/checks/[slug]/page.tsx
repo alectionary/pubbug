@@ -72,7 +72,7 @@ export default async function Page(props: Props) {
       </p>
       {c.slug === feature && (
         <div className="check-call">
-          <a href="/challenge">Try the interactive comparison →</a> ·{" "}
+          <a href="/start">Compare all 501 rows →</a> ·{" "}
           <a href={workbook}>Download Figure 1G workbook</a>
         </div>
       )}

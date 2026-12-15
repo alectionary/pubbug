@@ -13,8 +13,8 @@ export default async function Page() {
   const data = await community().catch(() => null);
   return (
     <div className="narrow">
-      <a className="kicker" href="/challenge">
-        100-check challenge →
+      <a className="kicker" href="/start">
+        Try a guided audit →
       </a>
       <h1>Pick a check</h1>
       <p className="page-lead">

@@ -41,6 +41,7 @@ export function PaperThread({
 
   useEffect(() => {
     try {
+      if (window.location.hash === "#compose-comment") setOpen(true);
       const labPrefill = sessionStorage.getItem(PREFILL_COMMENT_KEY);
       if (labPrefill) {
         const parsed = JSON.parse(labPrefill);

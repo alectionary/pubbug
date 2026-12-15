@@ -27,10 +27,7 @@ export default async function Page({
     <div className="narrow">
       <h1>Report a reproducible finding</h1>
       <p className="page-lead">
-        Enter a source-linked calculation below,{" "}
-        <a href="/audit">scan a paper first</a>, or open a{" "}
-        <a href="/paper/10.1055/a-2870-7457">paper dossier</a> to post a figure,
-        methods, or author note.
+        New here? <a href="/start">Try a guided audit</a> or <a href="/audit">check your own paper</a>. If you already have a calculation, enter it below.
       </p>
       <Submit persist={!initial} initial={initial} />
     </div>

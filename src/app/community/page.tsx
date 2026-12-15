@@ -20,7 +20,8 @@ export default async function Page() {
       </p>
       {!data && <p role="status" className="notice">Live responses and moderation counts are unavailable. You can still explore the curated findings.</p>}
       <div className="actions">
-        <a className="cta" href="/checks#first=1">Find an unanswered question →</a>
+        <a className="cta" href="/start">Start a guided audit →</a>
+        <a className="run" href="/checks#first=1">Find an unanswered question →</a>
         <a className="run" href="/contribute">Report a finding →</a>
         <a className="run" href="/review">Moderation queue{data ? " (" + pendingCount + " pending)" : ""} →</a>
         <a href="/me">My work</a>

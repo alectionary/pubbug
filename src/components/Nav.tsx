@@ -67,7 +67,8 @@ export function Nav() {
         <div className="nav-menu-panel" onClick={e => { if ((e.target as Element).closest("a") && menuRef.current) menuRef.current.open = false; }}>
           <div className="nav-section">
             <strong>Check evidence</strong>
-            {navLink("/audit", "Check a paper", "mobile-only")}
+            {navLink("/start", "Guided audit", "")}
+            {navLink("/audit", "Check a paper", "")}
             {navLink("/tools", "All tools", "mobile-only")}
             {navLink("/lab", "Forensic Lab", "mobile-only")}
             {navLink("/workbench", "Audit workbench", "")}

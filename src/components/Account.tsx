@@ -249,8 +249,7 @@ export function Account({
           </div>
           {body && (
             <small>
-              Your draft stays saved here. You’ll confirm submission in the next
-              step.
+              Signing in keeps your draft on this page. You’ll confirm before submitting.
             </small>
           )}
         </form>

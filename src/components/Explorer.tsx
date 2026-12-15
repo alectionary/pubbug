@@ -160,7 +160,10 @@ export function Explorer({ questionCount }: { questionCount: number }) {
   }, [reports, comments]);
 
   const q = normalizeIdentifier(query).toLowerCase();
-  const directId = isDirectIdentifier(query) ? normalizeIdentifier(query) : "";
+  const trimmed = query.trim();
+  const directId = /^\d{5,9}$/.test(trimmed) ? "PMID:" + trimmed :
+    /^\d{4}\.\d{4,5}(?:v\d+)?$/i.test(trimmed) ? normalizeIdentifier("arXiv:" + trimmed) :
+    isDirectIdentifier(query) ? normalizeIdentifier(query) : "";
 
   const matchesStatusOpen = (id: string, corrected: boolean) =>
     !verifiedCounts.has(id) && !challengedIds.has(id) && !corrected;
@@ -297,7 +300,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
           <input
             aria-label="Search papers or paste DOI"
             name={directId ? "q" : undefined}
-            placeholder="DOI, keyword or result"
+            placeholder="DOI, PMID, keyword or result"
             maxLength={10000}
             value={query}
             onChange={(e) => {
@@ -330,7 +333,9 @@ export function Explorer({ questionCount }: { questionCount: number }) {
             <button type="button" className="run" onClick={continueInStudio}>Continue in Studio →</button>
             {transferError && <small role="alert">Browser storage unavailable. Copy your result and <a href="/studio">paste it in Studio</a>.</small>}
           </section>
-        ) : !directId && (
+        ) : !query.trim() ? (
+          <a className="quick-example" href="/start">Start a guided audit · No account needed →</a>
+        ) : !directId && !checks.length && !totalMatches && (
           <button className="quick-example" type="button" onClick={() => {
             set("3 of 8 (75.0%)");
             setLocal(true);

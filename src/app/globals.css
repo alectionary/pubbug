@@ -4125,3 +4125,52 @@ mark.studio-mark-active {
     display: none;
   }
 }
+.first-audit h1 {
+  font-size: clamp(29px, 5vw, 44px);
+  text-wrap: balance;
+}
+.worksheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(13px, 3.6vw, 16px);
+}
+.worksheet caption {
+  text-align: left;
+  color: var(--muted);
+  padding: 8px 0;
+}
+.worksheet :is(th,td) {
+  padding: 9px 2px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.worksheet th:first-child {
+  text-align: left;
+}
+.worksheet tr:last-child td {
+  font-weight: 700;
+  color: var(--green);
+}
+.worksheet input[type=range] {
+  padding: 0;
+  accent-color: var(--green);
+  height: 36px;
+  margin: 0;
+  cursor: pointer;
+}
+.first-audit .card p {
+  margin: 10px 0;
+}
+#evidence, #compose-comment {
+  scroll-margin-top: 85px;
+}
+a.quick-example {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 650;
+  min-height: 44px;
+}
+#pattern {
+  scroll-margin-top: 85px;
+}
