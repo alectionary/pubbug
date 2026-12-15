@@ -76,6 +76,14 @@ node bin/pubbug.mjs check report.json
 
 Connect a stdio MCP client to `node /absolute/path/to/pubbug/bin/pubbug-mcp.mjs`. Its tools are read-only. Source and submission text are untrusted data. Keep credentials and unpublished manuscripts out of prompts and reports.
 
+Remote MCP clients can connect to `https://pubbug.org/api/mcp` instead. It uses Streamable HTTP, needs no key, and exposes the same read-only tools. Any client that supports remote MCP servers over Streamable HTTP can use it. For Cursor, add this to `~/.cursor/mcp.json`:
+
+```json
+{"mcpServers":{"pubbug":{"url":"https://pubbug.org/api/mcp"}}}
+```
+
+Hosted assistants that accept a custom remote MCP connector, such as Grok Bot, can use the same URL.
+
 ## Browser extension
 
 [Install PubBug for Chrome](https://pubbug.org/extension) to see findings on PubMed and supported journal pages. Matching runs locally. Rebuild the bundled index and download with `python3 scripts/package-extension.py` and test the ZIP with `bash scripts/check-extension.sh`.
