@@ -37,9 +37,7 @@ function makeSmoothFluorescenceCsv() {
       190000 * Math.exp(-Math.pow((wl - 453) / 16, 2)) +
       2500;
     const t0 = Number((base * (1 + rng1() * 0.0012)).toFixed(3));
-    // Exact 0.59x scalar multiple rounded to 3 decimal places (modeled on Xu 2022 Supp. Fig. 13).
     const t2Scaled = Number((t0 * 0.59).toFixed(3));
-    // Independent real scans with realistic slight shape drift + ~0.12% photon noise.
     const drift4 = 1 + 0.02 * Math.sin((wl - 380) / 25);
     const drift6 = 1 - 0.03 * Math.cos((wl - 380) / 20);
     const drift8 = 1 + 0.015 * Math.sin((wl - 380) / 18);
@@ -55,7 +53,6 @@ test("sibling baseline separates exact 3-dp scalar scaling from smooth fluoresce
   const curves = parseCsvCurves(makeSmoothFluorescenceCsv(), "smooth-fluor.csv");
   assert.equal(curves.length, 5);
 
-  // Target scaled pair: t0 (0) vs t2_scaled (1).
   const scaledCmp = compareSpectraCurves(curves[0], curves[1]);
   assert.ok(scaledCmp);
   assert.ok(scaledCmp.relMaxResidual < 1e-6);
@@ -65,7 +62,6 @@ test("sibling baseline separates exact 3-dp scalar scaling from smooth fluoresce
   assert.equal(scaledBaseline.isResidualOutlier, true);
   assert.ok((scaledBaseline.residualSeparationFactor ?? 0) > 1000);
 
-  // Real independent control pair: t4_real (2) vs t6_real (3).
   const realCmp = compareSpectraCurves(curves[2], curves[3]);
   assert.ok(realCmp);
   assert.ok(realCmp.secondDiffR > 0.9);
@@ -75,7 +71,6 @@ test("sibling baseline separates exact 3-dp scalar scaling from smooth fluoresce
   assert.equal(realBaseline.isResidualOutlier, false);
   assert.match(realBaseline.calibratedNote, /smooth spectra|within the sibling-pair distribution/i);
 
-  // Preflight blocks the smooth-spectrum false positive when control metrics are supplied.
   const fpCheck = await runAntiFalsePositivePreflight(
     {
       lens: "Spectra / Vector",
@@ -93,7 +88,6 @@ test("sibling baseline separates exact 3-dp scalar scaling from smooth fluoresce
   assert.equal(fpCheck.status, "BLOCK_LIKELY_FP");
   assert.ok(fpCheck.blockers.some((b) => b.id === "spectra-noise"));
 
-  // Preflight passes the calibrated scalar-scaled true positive at 100/100.
   const tpCheck = await runAntiFalsePositivePreflight(
     {
       lens: "Spectra / Vector",
@@ -131,7 +125,6 @@ test("parseCsvCurves reads >24 scans and sweepSpectraPairs isolates scaled tail 
     for (let s = 0; s < 23; s++) {
       scans[s].push(Math.round(peak + gens[s]() * 14000));
     }
-    // Last 5 scans derived from Scan23 (index 22): 1.00x, 1.01x, 1.04x, 1.07x, 1.12x.
     const ref = scans[22][r];
     scans[23].push(ref);
     scans[24].push(Number((ref * 1.01).toFixed(2)));
@@ -152,7 +145,6 @@ test("parseCsvCurves reads >24 scans and sweepSpectraPairs isolates scaled tail 
   const sweep = sweepSpectraPairs(curves);
   assert.equal(sweep.curveCount, 28);
   assert.equal(sweep.pairsChecked, (28 * 27) / 2);
-  // All 15 pairs among the 6 identical/scaled columns (indices 22..27) are flagged, 0 false flags among 0..21.
   assert.equal(sweep.flaggedPairs.length, 15);
   assert.ok(sweep.flaggedPairs.every((p) => p.colA >= 22 && p.colB >= 22));
   assert.ok(sweep.normalBaseline);

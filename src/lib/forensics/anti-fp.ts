@@ -24,15 +24,6 @@ export interface PreflightInput {
   controlRelResidual?: number;
   sourceSha256?: string;
 }
-
-/**
- * `proof` replays arithmetic: a reported number that cannot follow from its
- * inputs. A replay that reproduces the reported value means the paper's math is
- * fine, so the gate treats it as a false positive. That is the wrong test for
- * duplication, cloned-data, image or code findings, whose evidence is not a
- * recomputed number. `claim` makes the caller state that the finding really is
- * an arithmetic mismatch, and the lens must be one where such findings live.
- */
 export const PROOF_CLAIM = "arithmetic_mismatch" as const;
 export const PROOF_LENSES: ReadonlyArray<PreflightInput["lens"]> = [
   "Math / Tables",
@@ -46,11 +37,6 @@ export class PreflightInputError extends Error {
     this.name = "PreflightInputError";
   }
 }
-
-/**
- * Returns a message when `proof` is attached to a finding it cannot describe,
- * or null when the input is acceptable. Runs before any scoring or network I/O.
- */
 export function validatePreflightProof(input: {
   lens?: string;
   proof?: unknown;

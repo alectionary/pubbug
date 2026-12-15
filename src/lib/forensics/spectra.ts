@@ -320,7 +320,6 @@ export function computeSiblingBaseline(
   if (!targetCmp) return null;
 
   const candidatePairs: Array<[number, number]> = [];
-  // Prioritize adjacent pairs first so large sheets always include local controls.
   for (let i = 0; i < curves.length - 1; i++) {
     if (i === lo && i + 1 === hi) continue;
     candidatePairs.push([i, i + 1]);

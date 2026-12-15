@@ -477,10 +477,6 @@ assert.ok(
   ),
 );
 
-// proof is only for arithmetic mismatches. Cross-paper duplication evidence (two
-// spectra identical row for row, with a constant 346.00 eV energy offset) used to
-// be replayed as 930.14 - 584.14 = 346, found consistent, and blocked as a false
-// positive. The guard now rejects it before any scoring runs.
 const {
   PreflightInputError,
   validatePreflightProof,
@@ -497,7 +493,6 @@ const duplicationFinding = {
   summary: "Intensity column matches another paper's Fig. 1e in 601 of 601 rows.",
   competingExplanationsTested: ["Checked energy-scale conversion and units"],
 };
-// With or without the claim, a non-arithmetic lens cannot carry a proof
 for (const proof of [offsetProof, { ...offsetProof, claim: "arithmetic_mismatch" }]) {
   const input = { ...duplicationFinding, proof };
   assert.match(validatePreflightProof(input), /arithmetic/i);
@@ -518,7 +513,6 @@ for (const lens of ["Image / Blot", "Spreadsheet / Source Data"]) {
     /cannot be attached/,
   );
 }
-// A proof without the claim is rejected even under the arithmetic lens
 await assert.rejects(
   () =>
     runAntiFalsePositivePreflight(
@@ -529,7 +523,6 @@ await assert.rejects(
   PreflightInputError,
 );
 assert.equal(validatePreflightProof({ lens: "Spectra / Vector" }), null);
-// Spectra mode without proof is the correct route and passes cleanly
 const spectraDuplication = await runAntiFalsePositivePreflight(
   { ...duplicationFinding, secondDiffR: 1 },
   null,

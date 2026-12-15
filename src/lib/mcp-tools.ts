@@ -187,6 +187,7 @@ export const MCP_TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
+        proof: { type: "object" },
         draft: { type: "object" },
       },
       required: [],
