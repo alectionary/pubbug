@@ -1,20 +1,21 @@
-"use client";
-import { useState } from "react";
+import { findCase } from "@/lib/registry";
 
-export function Example(){
-  const [count,set] = useState(51);
-  return <section className="example" aria-label="Interactive example">
-    <div className="example-top"><a href="/pcve/PB-003">PB-003</a><span>Reported 99.7%</span></div>
-    <h2>Can 99.7% be a whole number of patients out of 52?</h2>
-    <div className="patients" aria-hidden="true">
-      {Array.from({length:52},(_,i)=><i key={i} className={i<count?"filled":""}/>)}
+export function Example() {
+  const item = findCase("PB-003");
+  if (!item) return null;
+  const n = item.proof.inputs[0];
+  return <section className="example" aria-label="Published calculation">
+    <div className="example-top">
+      <a href="/pcve/PB-003">PB-003 · Comfort scores</a>
+      <span>Reported {item.proof.reported}%</span>
     </div>
-    <div className="example-row">
-      <div role="group" aria-label="Choose a patient count">
-        {[51,52].map(n=><button type="button" key={n} aria-pressed={count===n} onClick={()=>set(n)}>{n} / 52</button>)}
-      </div>
-      <output aria-live="polite">{(100*count/52).toFixed(1)}%</output>
-    </div>
-    <p>Neither count rounds to 99.7%. <a href="/workbench#PB-003">Try a different denominator</a> or <a href="/pcve/PB-003#review">check the source</a>.</p>
+    <h2>Which denominator did the authors use?</h2>
+    <p>With one unweighted response per patient in a group of {n}, the two highest possible percentages are</p>
+    {[n-1,n].map(value=><div key={value} className="example-row">
+      <span>{value} of {n} patients</span>
+      <strong>{(100*value/n).toFixed(1)}%</strong>
+    </div>)}
+    <p>Neither rounds to {item.proof.reported}%. A different denominator or weighting could explain the reported value.</p>
+    <p><a href={item.source} target="_blank" rel="noreferrer">Read the paper ↗</a> · <a href="/pcve/PB-003#review">Review the calculation →</a></p>
   </section>;
 }

@@ -644,55 +644,13 @@ small {
   font-size: clamp(20px, 2vw, 24px);
   color: #f6f5f1;
 }
-.patients {
-  display: grid;
-  grid-template-columns: repeat(13, 1fr);
-  gap: clamp(6px, 0.9vw, 11px);
-  padding: 6px 0 20px;
-}
-.patients i {
-  border-radius: 50%;
-  border: 1.5px solid #ff9899;
-  aspect-ratio: 1;
-  transition: background 180ms var(--ease), border-color 180ms var(--ease), transform 180ms var(--ease);
-}
-.patients .filled {
-  background: #719bff;
-  border-color: #719bff;
-}
 .example-row {
-  border-top: 1px solid #2a3142;
-  padding-top: 15px;
+  border-top: 1px solid #394255;
+  padding: 10px 0;
+  color: #dce5ff;
 }
-.example-row div {
-  display: flex;
-  gap: 6px;
-}
-.example-row button {
-  background: rgba(255, 255, 255, 0.04);
-  color: #d5dcf2;
-  border: 1px solid #3c4660;
-  font: 500 13px var(--mono);
-  padding: 7px 11px;
-}
-.example-row button[aria-pressed="true"] {
-  background: #dce5ff;
-  border-color: #dce5ff;
-  color: #132866;
-}
-.example-row button:hover {
-  border-color: #8cabff;
-  background: rgba(140, 171, 255, 0.14);
-  color: white;
-}
-.example-row button[aria-pressed="true"]:hover {
-  background: #ebf0ff;
-  color: #132866;
-}
-.example output {
-  font: 600 clamp(22px, 2vw, 27px) var(--mono);
-  color: #ffffff;
-}
+.example p + .example-row {margin-top: 16px}
+.example-row strong {font: 600 19px var(--mono)}
 .example p {
   color: #b8c0d4;
   font-size: 13.5px;
@@ -3281,8 +3239,7 @@ mark.studio-mark-active {
 }
 
 @media (max-width: 800px) {
-  .opening,
-  .challenge .opening {
+  .opening {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
@@ -3291,13 +3248,6 @@ mark.studio-mark-active {
   }
   .example {
     max-width: 540px;
-  }
-  .patients {
-    gap: 8px;
-  }
-  .patients i {
-    max-width: 18px;
-    width: 100%;
   }
   .intro .stats-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3414,9 +3364,6 @@ mark.studio-mark-active {
   .opening .actions .run {
     padding: 8px 11px;
     font-size: 13.5px;
-  }
-  .example-row button {
-    padding: 8px 9px;
   }
   .companion-downloads {
     display: grid;

@@ -29,14 +29,14 @@ export const metadata = {
     url: "https://pubbug.org",
     title: "PubBug · Verify bugs in published science",
     description:
-      "Replay a paper's math in 30 seconds, screen source spreadsheets locally for PRNG seeds and cloned columns, or run cited checks with Claude Code and Codex.",
+      "Reproduce published calculations, screen source spreadsheets locally for PRNG seeds and cloned columns, or run cited checks with Claude Code and Codex.",
     images: [ogImage],
   },
   twitter: {
     card: "summary_large_image",
     title: "PubBug · Verify bugs in published science",
     description:
-      "Replay a paper's math in 30 seconds, screen source spreadsheets locally for PRNG seeds and cloned columns, or run cited checks with Claude Code and Codex.",
+      "Reproduce published calculations, screen source spreadsheets locally for PRNG seeds and cloned columns, or run cited checks with Claude Code and Codex.",
     images: [ogImage.url],
   },
 };

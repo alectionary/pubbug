@@ -16,9 +16,9 @@ export default async function Page() {
       <a className="kicker" href="/start">
         Try a guided audit →
       </a>
-      <h1>Pick a check</h1>
+      <h1>Open research questions</h1>
       <p className="page-lead">
-        Choose a question, check the source and share what you find. You can use a pseudonym.
+        Find a paper in your field. Check the original methods, source data and corrections. An explanation that resolves a concern is as useful as evidence of an error.
       </p>
       {!data && (
         <p role="status" className="notice">

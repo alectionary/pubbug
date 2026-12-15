@@ -37,7 +37,7 @@ export default async function Page({params}:Props) {
       <WatchButton doi={c.doi} title={c.title}/>
       <a href={"/checks/" + slug}>Full discussion →</a>
     </div>
-    <h2>Previous reviews</h2>
+    {week>0 && <h2>Previous reviews</h2>}
     <p>Each Monday at 00:00 UTC, <a href="/weekly">the featured paper</a> changes. Share this page to keep the same question.</p>
     {Array.from({length:Math.min(week,8)},(_,i) => scheduled(week-i-1)).map(s => <p key={s}><a href={"/weekly/"+s}>{leads.find(l=>l.slug===s)?.question}</a></p>)}
   </div>;

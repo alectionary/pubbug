@@ -1,10 +1,12 @@
 #!/bin/bash
 set -euo pipefail
-ssh root@atlas 'mkdir -p /opt/pubbug'
-scp store/{store.mjs,pubbug.service,pubbug.caddy} root@atlas:/opt/pubbug/
+ssh root@atlas 'mkdir -p /opt/pubbug/store /opt/pubbug/data'
+scp store/{pubbug.service,pubbug.caddy} root@atlas:/opt/pubbug/
+scp data/replays.json root@atlas:/opt/pubbug/data/
+scp store/{store.mjs,rules.mjs} root@atlas:/opt/pubbug/store/
 ssh root@atlas 'set -eu
 cd /opt/pubbug
-node --check store.mjs
+node --check store/store.mjs
 install -m 644 pubbug.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable pubbug
