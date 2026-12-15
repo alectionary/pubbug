@@ -44,7 +44,10 @@ Connect to \`https://pubbug.org/api/mcp\` (Streamable HTTP JSON-RPC 2.0):
 3. **Run the Anti-False-Flag Gate:**
    - Call \`preflight_anti_fp\` with \`doi\`, \`lens\`, \`location\`, \`summary\`, \`excerpt\`, \`competingExplanationsTested\`, and optional \`proof\` / \`secondDiffR\`. \`proof\` is ONLY for arithmetic mismatches (a reported number that cannot follow from its inputs) and must include \`"claim": "arithmetic_mismatch"\` under the \`Math / Tables\` or \`ML Code\` lens. A consistent replay blocks the finding as a false positive, so never put duplication, cloned-data or constant-offset evidence in \`proof\`; for spectra use the \`Spectra / Vector\` lens with \`secondDiffR\`.
    - Resolve every blocker and warning before continuing.
-4. **Package for human review:**
+4. **Strengthen the finding:**
+   - Follow https://github.com/dnncha/pubbug/blob/main/docs/audit-checks.md. Scan the whole workbook for duplicates and count the base rate, compare the flagged panel with its sibling panels, check printed exhibits and accounting identities against the printed page, trace each anomaly to the claim that cites it, and word the outcome with the evidence ladder.
+   - Rerun \`preflight_anti_fp\` if the finding or its wording changed.
+5. **Package for human review:**
    - Call \`package_draft\` to generate neutral PubPeer + Journal Editor drafts and return the exact PubBug URL, verdict (\`Verify\`, \`Challenge\`, or \`Unsure\`), source quote, calculation, and limitations.
 
 ## Reference Instructions
