@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Activity, Download, FileCheck2, Pause, Play, Sparkles } from "lucide-react";
+import { Activity, Download, FileCheck2, Pause, Play } from "lucide-react";
 import {
   buildSampleSpectraCurves,
   compareSpectraCurves,
@@ -180,7 +180,6 @@ export function SpectraLens({
           />
         </label>
         <button type="button" className="run" onClick={loadDemo}>
-          <Sparkles size={15} />
           Load sample Raman/XRD pair
         </button>
         {comparison && (

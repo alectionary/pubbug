@@ -47,47 +47,51 @@ export function StartAudit() {
   return <section className="intro audit-entry">
     <div className="opening">
       <div>
-        <h1>Audit a scientific <span>paper</span></h1>
-        <p>Check statistics, counts, references and errata right in your browser, or invite Codex, Claude, Gemini or T3 Code to review with you.</p>
-        <label className="agent-choice">Review with
-          <select value={agent} disabled={busy} onChange={e => selectAgent(e.target.value)}>
-            <option value="local">Browser checks only (no install)</option>
-            <option value="codex">Codex</option>
-            <option value="claude">Claude Code</option>
-          </select>
-        </label>
-        <div className="source-switch" role="group" aria-label="Choose a source">
-          {["Paper ID", "PDF", "Paste text"].map(label =>
-            <button type="button" key={label} disabled={busy} aria-pressed={mode === label}
-              onClick={() => {choose(label); warn("");}}>{label}</button>)}
+        <h1>Audit a scientific paper</h1>
+        <p>Check statistics, counts, and references in your browser, or review alongside Codex or Claude.</p>
+        <div className="entry-controls">
+          <div className="source-switch" role="group" aria-label="Choose a source">
+            {["Paper ID", "PDF", "Paste text"].map(label =>
+              <button type="button" key={label} disabled={busy} aria-pressed={mode === label}
+                onClick={() => {choose(label); warn("");}}>{label}</button>)}
+          </div>
+          <label className="agent-choice">Review with
+            <select value={agent} disabled={busy} onChange={e => selectAgent(e.target.value)}>
+              <option value="local">Browser only</option>
+              <option value="codex">Codex</option>
+              <option value="claude">Claude Code</option>
+            </select>
+          </label>
         </div>
         {mode === "Paper ID" ? <form onSubmit={e => {e.preventDefault(); openPaper();}}>
           <label htmlFor="paper-id">DOI, PubMed ID or arXiv ID</label>
           <div className="search">
             <input id="paper-id" required placeholder="10.1055/a-2870-7457" value={id} onChange={e => {edit(e.target.value); warn("");}} />
-            <button>Load paper <ArrowRight size={16}/></button>
+            <button>Load paper <ArrowRight size={15}/></button>
           </div>
-          <small>PubBug uses the ID to look up available text.</small>
         </form> : mode === "PDF" ? <div>
           <label className="studio-drop">
-            <FileText size={22}/><span>Choose a PDF up to 30 MB</span>
+            <span style={{display: "inline-flex", alignItems: "center", gap: 8}}>
+              <FileText size={18}/>
+              <span>{busy ? "Reading PDF…" : "Choose a PDF up to 30 MB"}</span>
+            </span>
+            <span className="run">Select PDF</span>
             <input type="file" accept=".pdf,application/pdf" disabled={busy} onChange={e => {
               const file = e.target.files?.[0];
               if (file) void openPDF(file);
               e.target.value = "";
             }}/>
           </label>
-          <small role="status">{busy ? "Reading PDF…" : "Text stays in this browser. Check images and scanned pages separately."}</small>
+          <small role="status">{busy ? "Reading PDF…" : "Text stays in this browser. Inspect figures and scanned pages in Forensic Lab."}</small>
         </div> : <div>
           <label>Paste a result or table
             <textarea rows={3} value={text} placeholder="3 of 8 (75.0%)" onChange={e => {paste(e.target.value); show(undefined); warn("");}}/>
           </label>
           <div className="actions">
-            <button disabled={!text.trim()} onClick={() => transfer("passage", text)}>Load text <ArrowRight size={16}/></button>
+            <button disabled={!text.trim()} onClick={() => transfer("passage", text)}>Load text <ArrowRight size={15}/></button>
             <button className="run" disabled={!text.trim()} onClick={() => show(checkNumbers(text))}>Check text</button>
-            <button className="run" onClick={() => {paste("3 of 8 (75.0%)"); show(checkNumbers("3 of 8 (75.0%)"));}}>Try an example</button>
+            <button className="run" onClick={() => {paste("3 of 8 (75.0%)"); show(checkNumbers("3 of 8 (75.0%)"));}}>Try example</button>
           </div>
-          <small>Checks counts and arithmetic in this browser.</small>
           {results && <section aria-label="Local arithmetic" className="quick-check">
             <strong role="status">{results.length ? `${results.filter(c => c.mismatch).length} of ${results.length} calculations need review` : "No supported calculation found. Studio can also check test statistics and means."}</strong>
             {results.slice(0,5).map(({excerpt, proof, assumption}, i) => <div key={i}>
@@ -98,10 +102,10 @@ export function StartAudit() {
           </section>}
         </div>}
         {error && <p role="alert">{error} <a href="/studio">Open Studio</a></p>}
-        <p className="entry-note">{agent === "local" ? "Runs instant statistical and retraction checks in your browser with no AI account required. You can connect an agent later in Studio." : <>Connect your {agent === "codex" ? "Codex" : "Claude Code"} account with <a href={studio + "#setup"}>PubBug Companion</a> on your computer. You decide when to send the text.</>} Nothing is published automatically.</p>
+        <p className="entry-note">{agent === "local" ? "Runs instant statistical and retraction checks locally. Nothing is published automatically." : <>Uses your {agent === "codex" ? "Codex" : "Claude Code"} account via <a href={studio + "#setup"}>PubBug Companion</a>. Nothing runs or publishes automatically.</>}</p>
         <div className="entry-doors">
-          <a href="/lab">Inspect figures, spectra, spreadsheets or code in Forensic Lab →</a>
-          <a href="/agents">Connect Claude Code, Codex, Gemini or T3 Code via MCP →</a>
+          <a href="/lab">Forensic Lab (figures, spectra, spreadsheets) →</a>
+          <a href="/agents">Connect AI agents via MCP →</a>
         </div>
       </div>
       <AuditLibrary studio={studio}/>

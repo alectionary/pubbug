@@ -9,7 +9,6 @@ import {
   Play,
   RotateCw,
   ScanSearch,
-  Sparkles,
   FileCheck2,
 } from "lucide-react";
 import type { ExtractedPdfPage } from "@/lib/forensics/pdf-extract";
@@ -548,7 +547,6 @@ export function ImageLens({
           />
         </label>
         <button type="button" className="run" onClick={loadSampleBlot}>
-          <Sparkles size={15} />
           Load sample Western blot
         </button>
         {assetA && (

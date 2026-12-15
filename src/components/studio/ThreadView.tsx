@@ -11,7 +11,6 @@ import {
   Play,
   Plus,
   ShieldAlert,
-  Sparkles,
   Square,
   Swords,
   Trash2,
@@ -271,23 +270,22 @@ export function ThreadView({
         {threadReviews.length === 0 && threadRuns.length === 0 && (
           <div className="thread-empty-state">
             <div className="thread-empty-head">
-              <Sparkles size={18} />
-              <strong>{connected ? "What should the agent check?" : "Browser checks are ready"}</strong>
+              <strong>{connected ? "Ready to audit" : "Browser checks ready"}</strong>
             </div>
-            {connected ? <p>Choose a focus below, then select Run audit. Check each answer against the quoted passage.</p> : <>
+            {connected ? <p>Pick a playbook below or ask a specific question, then run the audit.</p> : <>
               <p>
                 {forensicCount > 0
-                  ? `PubBug’s local scanner already flagged ${forensicCount} item${forensicCount === 1 ? "" : "s"} in this paper. Inspect them now, copy an audit prompt for ChatGPT, Claude or Gemini web, or connect local Codex/Claude Code.`
-                  : "No automated arithmetic mismatches were detected in this excerpt. Inspect the paper in Forensics, copy a prompt for ChatGPT, Claude or Gemini web, or connect local Codex/Claude Code."}
+                  ? `${forensicCount} automated item${forensicCount === 1 ? "" : "s"} flagged in Forensics. Inspect locally, connect Codex or Claude Code, or copy a prompt.`
+                  : "No automated arithmetic mismatches in this excerpt. Inspect the text in Forensics, connect Codex or Claude Code, or copy a prompt."}
               </p>
               <div className="thread-empty-actions">
                 <button type="button" className="run" onClick={onOpenForensics}>
-                  {forensicCount > 0 ? `Inspect ${forensicCount} browser finding${forensicCount === 1 ? "" : "s"} →` : "Open Forensics & Paper →"}
+                  {forensicCount > 0 ? `Inspect ${forensicCount} finding${forensicCount === 1 ? "" : "s"} →` : "Open Forensics & Paper →"}
                 </button>
                 <button type="button" onClick={onSetup}>Set up Codex or Claude</button>
-                <button type="button" className="chip-btn" onClick={copyManualPrompt}>
-                  <CopyIcon size={12} />
-                  {copiedPrompt ? "Prompt copied" : "Copy prompt for web AI"}
+                <button type="button" className="run" onClick={copyManualPrompt}>
+                  <CopyIcon size={13} />
+                  {copiedPrompt ? "Prompt copied" : "Copy prompt"}
                 </button>
               </div>
             </>}
@@ -643,8 +641,8 @@ export function ThreadView({
         <div className="composer-foot">
           <small>
             {connected
-              ? `Running sends paper text to ${PROVIDER_NAMES[provider]} (${currentModelLabel}) and uses your provider allowance. Blind reviews omit prior reports.`
-              : "To use another AI tool, copy the prompt with the paper text. Import its answer here for review."}
+              ? `Sends paper text to ${PROVIDER_NAMES[provider]} (${currentModelLabel}). Blind reviews omit prior reports.`
+              : "Copy prompt to run in another AI tool, then import the JSON response."}
           </small>
           <div className="composer-foot-tools">
             <button

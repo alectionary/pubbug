@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Code2, FileCheck2, Sparkles } from "lucide-react";
+import { Code2, FileCheck2 } from "lucide-react";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import {
   SAMPLE_LEAKY_PYTHON,
@@ -235,8 +235,7 @@ export function MathCodeLens({
                 void runCodeAudit({ code: SAMPLE_LEAKY_PYTHON });
               }}
             >
-              <Sparkles size={14} />
-              Try sample leaky ML script
+              Try sample ML script
             </button>
           </div>
         </details>
@@ -252,8 +251,7 @@ export function MathCodeLens({
                 void runCodeAudit({ code: SAMPLE_LEAKY_PYTHON });
               }}
             >
-              <Sparkles size={14} />
-              Try sample leaky ML script
+              Try sample ML script
             </button>
           </div>
         )}
@@ -277,7 +275,7 @@ export function MathCodeLens({
                       location: codeReport.source,
                       summary: `Static audit of ${codeReport.source} detected ${codeReport.findings.length} train/test data-leakage pattern(s).`,
                       observations: codeReport.findings.map(
-                        (f) => `${f.file}:${f.line} — ${f.title}: ${f.snippet}`,
+                        (f) => `${f.file}:${f.line} - ${f.title}: ${f.snippet}`,
                       ),
                       caveats: [
                         "Verify whether an external unseen validation dataset was evaluated in a separate script not included in this repository.",

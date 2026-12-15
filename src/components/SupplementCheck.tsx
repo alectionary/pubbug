@@ -227,7 +227,7 @@ export function SupplementCheck() {
       <h1>Screen source spreadsheets &amp; PRNG seeds</h1>
       <p>
         Drop an <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code>{" "}
-        source file — or paste numeric columns — to check locally for NumPy and
+        source file (or paste numeric columns) to check locally for NumPy and
         Python PRNG seeds (including rescaled data), cloned or constant-shifted
         curves, live <code>=RAND()</code> formulas, and hidden sheets.
       </p>
@@ -338,7 +338,7 @@ export function SupplementCheck() {
                   constant-shifted column pair, live <code>RAND()</code>{" "}
                   formula, or hidden sheet was detected across{" "}
                   {report.columnCount} numeric columns. This checks common seeds
-                  and exact transforms only — it does not prove a dataset is
+                  and exact transforms only; it does not prove a dataset is
                   error-free.
                 </p>
               </div>

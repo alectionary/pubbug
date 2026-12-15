@@ -11,7 +11,6 @@ import {
   Plug,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -1002,10 +1001,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     <div className="studio">
       <div className="studio-head" id="agent-setup">
         <div className="studio-head-title">
-          <h1>Audit studio</h1>
-          <span className="studio-tagline">
-            {connected ? "Choose an agent and review its evidence before sharing." : "Use browser checks on their own or connect Codex or Claude Code."}
-          </span>
+          <h1>Audit Studio</h1>
         </div>
         <div className="studio-head-actions">
           {connected ? (
@@ -1257,7 +1253,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                     className="studio-lab-bridge"
                     href={session.doi ? "/lab?q=" + encodeURIComponent(session.doi) : "/lab"}
                   >
-                    Inspect figures, spectra or spreadsheets in Forensic Lab →
+                    Open in Forensic Lab →
                   </a>
                 </div>
               </div>
@@ -1302,13 +1298,13 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
           {!session ? (
             <section className="studio-launchpad">
               <h2>Start a paper audit</h2>
-              <p>Add a paper to see which numbers need checking. You can compare the source with each finding before you decide what to keep.</p>
+              <p>Load a paper by ID, upload a PDF, or paste a table to check locally.</p>
               <div className="source-switch" role="group" aria-label="Paper source">
                 <button type="button" aria-pressed={!showPaste} onClick={() => setShowPaste(false)}>
-                  <Search size={15} /> Find a paper
+                  <Search size={14} /> Find a paper
                 </button>
                 <button type="button" aria-pressed={showPaste} onClick={() => setShowPaste(true)}>
-                  <ClipboardPaste size={15} /> Paste text / table
+                  <ClipboardPaste size={14} /> Paste text / table
                 </button>
               </div>
               {!showPaste && (
@@ -1318,16 +1314,17 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                   void load();
                 }}
               >
-                <label>
-                  DOI, PMID or arXiv ID
+                <label htmlFor="studio-paper-id">DOI, PMID or arXiv ID</label>
+                <div className="search" style={{ marginTop: 6, maxWidth: "100%" }}>
                   <input
+                    id="studio-paper-id"
                     value={input}
                     onChange={(e) => edit(e.target.value)}
                     placeholder="e.g. 10.1055/a-2870-7457"
                   />
-                </label>
-                <div className="actions">
                   <button disabled={busy || !input.trim()}>Load paper</button>
+                </div>
+                <div className="actions" style={{ marginTop: 10 }}>
                   <button
                     type="button"
                     className="run"
@@ -1391,8 +1388,10 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                   if (f) void load(f);
                 }}
               >
-                <FileText size={24} />
-                <span>Drop a PDF here · up to 30 MB</span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                  <FileText size={18} />
+                  <span>Drop a PDF here (up to 30 MB)</span>
+                </span>
                 <span className="run">Choose PDF file</span>
                 <input
                   disabled={busy}
@@ -1427,7 +1426,6 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                       }}
                     >
                       <span className="sample-card-title">
-                        <Sparkles size={13} />
                         {sample.label}
                       </span>
                       <small>{sample.subtitle}</small>
@@ -1475,12 +1473,12 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                     setInspectorTab("forensics");
                     setMobilePane("inspector");
                     requestAnimationFrame(() => {
-                      requestAnimationFrame(() => {
-                        const inspector = document.getElementById("studio-inspector-pane");
-                        inspector?.scrollIntoView({ behavior: "smooth", block: "start" });
-                        const tab = inspector?.querySelector<HTMLElement>("[role=tab][aria-selected=true]");
-                        tab?.focus({ preventScroll: true });
-                      });
+                      const inspector = document.getElementById("studio-inspector-pane");
+                      if (window.matchMedia("(max-width: 1120px)").matches) {
+                        inspector?.scrollIntoView({ behavior: "instant", block: "start" });
+                      }
+                      const tab = inspector?.querySelector<HTMLElement>("[role=tab][aria-selected=true]");
+                      tab?.focus({ preventScroll: true });
                     });
                   }}
                   onReview={() => {
@@ -1488,12 +1486,12 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                     setInspectorTab("findings");
                     setMobilePane("inspector");
                     requestAnimationFrame(() => {
-                      requestAnimationFrame(() => {
-                        const inspector = document.getElementById("studio-inspector-pane");
-                        inspector?.scrollIntoView({ behavior: "smooth", block: "start" });
-                        const tab = inspector?.querySelector<HTMLElement>("[role=tab][aria-selected=true]");
-                        tab?.focus({ preventScroll: true });
-                      });
+                      const inspector = document.getElementById("studio-inspector-pane");
+                      if (window.matchMedia("(max-width: 1120px)").matches) {
+                        inspector?.scrollIntoView({ behavior: "instant", block: "start" });
+                      }
+                      const tab = inspector?.querySelector<HTMLElement>("[role=tab][aria-selected=true]");
+                      tab?.focus({ preventScroll: true });
                     });
                   }}
                   onSetup={() => {

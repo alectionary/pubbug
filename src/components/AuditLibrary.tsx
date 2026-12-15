@@ -17,19 +17,18 @@ export function AuditLibrary({studio}: {studio: string}) {
     <div className="example-top"><strong>Audit Studio</strong><a href="/studio">Open workspace →</a></div>
     {papers.length ? <>
       <h2>Recent audits</h2>
-      <small>Saved in this browser</small>
+      <small>Saved locally in this browser</small>
       {papers.map(s => <a className="library-paper" key={s.id} href={"/studio#resume="+encodeURIComponent(s.id)}>
         <strong>{s.title}</strong>
         <small>{s.threads} {s.threads === 1 ? "thread" : "threads"} · {s.reviews} {s.reviews === 1 ? "report" : "reports"}</small>
       </a>)}
     </> : <>
-      <h2>Run independent reviews</h2>
-      <p>Give Codex and Claude the same source in separate threads. Compare their calculations side by side and jump back to the quoted text.</p>
-      <p>Keep the evidence you can reproduce. Export a private audit log or share only the findings you select.</p>
+      <h2>Independent agent reviews</h2>
+      <p>Run Codex and Claude in separate threads on the same source, compare calculations side by side, and jump directly to each quoted passage.</p>
     </>}
     <a className="library-paper" href={studio+"#figure1g"}>
       <strong>Open Figure 1G source data →</strong>
-      <small>Feng et al. · Nature Communications · 501 spreadsheet rows</small>
+      <small>Feng et al. · Nature Communications · 501 rows</small>
     </a>
   </section>;
 }

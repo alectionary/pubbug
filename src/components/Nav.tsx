@@ -50,7 +50,7 @@ export function Nav() {
   return (
     <nav aria-label="Primary">
       <a className="brand" href="/" aria-current={pathname === "/" ? "page" : undefined}>
-        <Bug size={20} strokeWidth={2.3} aria-hidden="true" />
+        <Bug size={18} strokeWidth={2.2} aria-hidden="true" />
         <span>PubBug</span>
       </a>
       {navLink("/#findings", "Findings")}
@@ -97,7 +97,7 @@ export function Nav() {
           </div>
         </div>
       </details>
-      {navLink("/studio", "Audit studio", "cta studio-link")}
+      {navLink("/studio", "Audit Studio", "cta studio-link")}
     </nav>
   );
 }

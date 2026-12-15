@@ -8,7 +8,7 @@ export const metadata = {
   openGraph: {
     title: "Screen source spreadsheets & PRNG seeds locally · PubBug",
     description:
-      "Check any .xlsx or .csv source data in seconds for NumPy/Python PRNG seeds, cloned curves, and live RAND() formulas — nothing leaves your browser.",
+      "Check .xlsx or .csv source data locally for NumPy/Python PRNG seeds, cloned curves, and live RAND() formulas. Nothing leaves your browser.",
     url: "https://pubbug.org/supplements",
     images: ["/api/og/supplements"],
   },
@@ -16,7 +16,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "Screen source spreadsheets & PRNG seeds locally · PubBug",
     description:
-      "Check any .xlsx or .csv source data in seconds for NumPy/Python PRNG seeds, cloned curves, and live RAND() formulas — nothing leaves your browser.",
+      "Check .xlsx or .csv source data locally for NumPy/Python PRNG seeds, cloned curves, and live RAND() formulas. Nothing leaves your browser.",
     images: ["/api/og/supplements"],
   },
 };

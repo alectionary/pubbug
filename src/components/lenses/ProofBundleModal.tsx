@@ -216,12 +216,12 @@ export function ProofBundleModal({
         </div>
         {preflight?.blockers.map((b) => (
           <div key={b.id} style={{ color: "var(--red)", marginTop: 4 }}>
-            <strong>Blocker — {b.label}:</strong> {b.detail}
+            <strong>Blocker ({b.label}):</strong> {b.detail}
           </div>
         ))}
         {preflight?.warnings.map((w) => (
           <div key={w.id} style={{ color: "var(--amber)", marginTop: 4 }}>
-            <strong>Check — {w.label}:</strong> {w.detail}
+            <strong>Check ({w.label}):</strong> {w.detail}
           </div>
         ))}
       </div>

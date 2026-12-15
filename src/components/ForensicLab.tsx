@@ -14,7 +14,6 @@ import {
   Layers,
   Search,
   ShieldAlert,
-  Sparkles,
   Upload,
   XCircle,
 } from "lucide-react";
@@ -461,40 +460,35 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
         void handleDroppedFiles(e.dataTransfer.files);
       }}
     >
-      <div className="page-head">
-        <div>
-          <a className="back-link" href="/tools">← All tools</a>
-          <h1>PubBug Forensic Lab</h1>
+      <div className="lab-topbar">
+        <div className="lab-topbar-left">
+          <h1>Forensic Lab</h1>
+          <span className="lab-topbar-sub">Compare figures, spectra, spreadsheets, and code locally.</span>
         </div>
-        <div className="actions">
-          <span className="pill pill-muted">
-            {triagedCount} triaged · Hotkeys J/K &amp; 1/2/3
-          </span>
-        </div>
+        <span className="pill pill-muted">
+          {triagedCount} triaged · J/K · 1/2/3
+        </span>
       </div>
-      <p className="page-lead">
-        Load a paper or drop in files to compare figures, spectra and spreadsheets. Choose a question below to work from a published example.
-      </p>
 
       <section className="card lab-intake">
-        <form onSubmit={(e) => void handleUniversalSubmit(e)} className="search" style={{ marginTop: 0, maxWidth: "100%" }}>
-          <Search size={18} />
-          <input
-            type="text"
-            value={intakeInput}
-            onChange={(e) => setIntakeInput(e.target.value)}
-            placeholder="DOI, PMID, arXiv ID or public Drive URL"
-            aria-label="Paper identifier or Google Drive URL"
-          />
-          <button type="submit" disabled={busy || !intakeInput.trim()}>
-            {busy ? "Loading…" : "Pull & scan"}
-          </button>
-        </form>
+        <div className="lab-intake-row">
+          <form onSubmit={(e) => void handleUniversalSubmit(e)} className="search">
+            <Search size={16} />
+            <input
+              type="text"
+              value={intakeInput}
+              onChange={(e) => setIntakeInput(e.target.value)}
+              placeholder="DOI, PMID, arXiv ID, GitHub repo, or public Drive URL"
+              aria-label="Paper identifier or Google Drive URL"
+            />
+            <button type="submit" disabled={busy || !intakeInput.trim()}>
+              {busy ? "Loading…" : "Pull & scan"}
+            </button>
+          </form>
 
-        <div className="lab-intake-actions">
           <label className="run">
-            <Upload size={15} />
-            Choose PDFs, spreadsheets or figures
+            <Upload size={14} />
+            Files
             <input
               type="file"
               multiple
@@ -511,8 +505,8 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
             className="run"
             onClick={() => folderInputRef.current?.click()}
           >
-            <FolderOpen size={15} />
-            Choose a local folder
+            <FolderOpen size={14} />
+            Folder
           </button>
           <input
             ref={folderInputRef}
@@ -536,8 +530,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
               setActiveTab("math");
             }}
           >
-            <Sparkles size={15} />
-            Try multi-detector math demo
+            Math demo
           </button>
         </div>
 
@@ -547,20 +540,24 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
 
       <div className="lab-layout">
         <aside className="card lab-sidebar" aria-label="Paper queue">
-          <div className="filter-pills" style={{ marginBottom: 10 }}>
+          <div className="lab-segmented" role="tablist" aria-label="Queue source">
             <button
               type="button"
-              className={queueSource === "staged" ? "cta" : "run"}
+              role="tab"
+              aria-selected={queueSource === "staged"}
+              className={queueSource === "staged" ? "active" : ""}
               onClick={() => setQueueSource("staged")}
             >
-              Ready Queue ({checksData.length})
+              Ready ({checksData.length})
             </button>
             <button
               type="button"
-              className={queueSource === "drive" ? "cta" : "run"}
+              role="tab"
+              aria-selected={queueSource === "drive"}
+              className={queueSource === "drive" ? "active" : ""}
               onClick={() => setQueueSource("drive")}
             >
-              Drive / Folder ({driveQueue.length})
+              Folder ({driveQueue.length})
             </button>
           </div>
 
@@ -639,9 +636,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
           ) : driveQueue.length === 0 ? (
             <div className="lens-empty">
               <p>
-                No Drive or local folder synced yet. Click{" "}
-                <strong>Choose a local folder</strong> above
-                (instant, private, zero OAuth) or paste a public{" "}
+                No folder loaded yet. Click <strong>Folder</strong> above to pick a local directory, or paste a public{" "}
                 <code>drive.google.com/drive/folders/…</code> link.
               </p>
             </div>
@@ -693,7 +688,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
               </div>
               <h2 style={{ marginTop: 4 }}>{currentCheck.question}</h2>
               <p style={{ marginBottom: 8 }}>{currentCheck.title}</p>
-              <p className="notice" style={{ marginBottom: 12 }}>
+              <p className="lab-guided">
                 <strong>Guided check:</strong> {currentCheck.steps}
               </p>
               <div className="actions">
@@ -705,13 +700,13 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
                     void scanIdentifierOrText(currentCheck.doi);
                   }}
                 >
-                  Pull &amp; auto-scan paper
+                  Pull &amp; scan
                 </button>
                 <a
-                  className="cta"
+                  className="run"
                   href={"/checks/" + currentCheck.slug + "#evidence"}
                 >
-                  Open check &amp; discussion →
+                  Check &amp; discussion →
                 </a>
                 <a
                   className="run"
@@ -722,13 +717,13 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Check PubPeer ↗
+                  PubPeer ↗
                 </a>
                 <a
                   className="run"
                   href={"/studio?q=" + encodeURIComponent(currentCheck.doi) + "#load"}
                 >
-                  Open in Audit Studio →
+                  Audit Studio →
                 </a>
                 <button
                   type="button"
@@ -755,27 +750,27 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
           )}
 
           <div className="card lab-verdict-bar">
-            <span className="lab-verdict-label">Local triage (saved in browser):</span>
+            <span className="lab-verdict-label">Triage:</span>
             <button
               type="button"
               className={activeVerdict === "confirmed" ? "cta" : "run"}
               onClick={() => setVerdict(activeKey, "confirmed")}
             >
-              <CheckCircle2 size={15} /> 1 · Confirmed bug
+              <CheckCircle2 size={14} /> 1 · Confirmed
             </button>
             <button
               type="button"
               className={activeVerdict === "second_eyes" ? "cta" : "run"}
               onClick={() => setVerdict(activeKey, "second_eyes")}
             >
-              <Eye size={15} /> 2 · Second eyes
+              <Eye size={14} /> 2 · Second eyes
             </button>
             <button
               type="button"
               className={activeVerdict === "benign" ? "cta" : "run"}
               onClick={() => setVerdict(activeKey, "benign")}
             >
-              <XCircle size={15} /> 3 · Benign / explained
+              <XCircle size={14} /> 3 · Benign
             </button>
             <button
               type="button"
@@ -827,49 +822,49 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
               type="button"
               role="tab"
               aria-selected={activeTab === "overview"}
-              className={activeTab === "overview" ? "cta" : "run"}
+              className={activeTab === "overview" ? "active" : ""}
               onClick={() => setActiveTab("overview")}
             >
-              <Layers size={15} /> Overview &amp; Guardrails
+              <Layers size={14} /> Overview
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "images"}
-              className={activeTab === "images" ? "cta" : "run"}
+              className={activeTab === "images" ? "active" : ""}
               onClick={() => setActiveTab("images")}
             >
-              <ImageIcon size={15} /> Images &amp; Blots
+              <ImageIcon size={14} /> Images
               {imageCount > 0 && <span className="tab-count">{imageCount}</span>}
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "spectra"}
-              className={activeTab === "spectra" ? "cta" : "run"}
+              className={activeTab === "spectra" ? "active" : ""}
               onClick={() => setActiveTab("spectra")}
             >
-              <Activity size={15} /> Spectra &amp; Curves
+              <Activity size={14} /> Spectra
               {curves.length > 0 && <span className="tab-count">{curves.length}</span>}
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "sheet"}
-              className={activeTab === "sheet" ? "cta" : "run"}
+              className={activeTab === "sheet" ? "active" : ""}
               onClick={() => setActiveTab("sheet")}
             >
-              <FileSpreadsheet size={15} /> Source Data X-Ray
+              <FileSpreadsheet size={14} /> Source Data
               {sheetFlagCount > 0 && <span className="tab-count">{sheetFlagCount}</span>}
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "math"}
-              className={activeTab === "math" ? "cta" : "run"}
+              className={activeTab === "math" ? "active" : ""}
               onClick={() => setActiveTab("math")}
             >
-              <Code2 size={15} /> Math &amp; ML Code
+              <Code2 size={14} /> Math &amp; Code
               {mathFlagCount > 0 && <span className="tab-count">{mathFlagCount}</span>}
             </button>
           </div>
@@ -952,41 +947,8 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
               ) : (
                 <div className="lens-empty">
                   <p>
-                    Click <strong>Pull &amp; auto-scan paper</strong> on any
-                    queued paper, drop a PDF / Source Data workbook anywhere on
-                    this page, or open one of the five microscope lenses above
-                    to start with built-in interactive demos.
+                    Click <strong>Pull &amp; scan</strong> on a queued paper, drop a PDF or workbook anywhere here, or switch to a lens tab above.
                   </p>
-                  <div className="actions">
-                    <button
-                      type="button"
-                      className="run"
-                      onClick={() => setActiveTab("images")}
-                    >
-                      Open Images &amp; Blots lens
-                    </button>
-                    <button
-                      type="button"
-                      className="run"
-                      onClick={() => setActiveTab("spectra")}
-                    >
-                      Open Spectra &amp; Curves lens
-                    </button>
-                    <button
-                      type="button"
-                      className="run"
-                      onClick={() => setActiveTab("sheet")}
-                    >
-                      Open Source Data X-Ray
-                    </button>
-                    <button
-                      type="button"
-                      className="run"
-                      onClick={() => setActiveTab("math")}
-                    >
-                      Open Math &amp; ML Code lens
-                    </button>
-                  </div>
                 </div>
               )}
             </section>

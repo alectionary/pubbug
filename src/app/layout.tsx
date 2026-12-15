@@ -11,7 +11,7 @@ const ogImage = {
   width: 1200,
   height: 630,
   type: "image/jpeg",
-  alt: "PubBug — Find bugs in published science. Audit published calculations and share reproducible evidence.",
+  alt: "PubBug: audit published calculations and share reproducible evidence.",
 };
 
 export const metadata = {
@@ -72,7 +72,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="footer-col">
               <strong>Check a paper</strong>
-              <a href="/studio">Audit studio</a>
+              <a href="/studio">Audit Studio</a>
               <a href="/lab">Forensic Lab</a>
               <a href="/audit">Quick paper scan</a>
               <a href="/screen">Reference screener</a>

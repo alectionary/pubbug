@@ -1,27 +1,10 @@
 import { starter } from "@/lib/challenge";
 import { Copy } from "@/components/Submit";
+import { McpConnect } from "@/components/McpConnect";
 import { blank, methods, repo } from "@/lib/proof";
 import { task } from "@/lib/task";
 import { MCP_TOOLS } from "@/lib/mcp-tools";
 
-const claudeMcp =
-  "claude mcp add --transport http pubbug https://pubbug.org/api/mcp";
-const codexMcp =
-  "codex mcp add pubbug --url https://pubbug.org/api/mcp";
-const geminiMcp =
-  "gemini mcp add --transport http pubbug https://pubbug.org/api/mcp";
-const opencodeConfig = JSON.stringify(
-  {
-    mcp: {
-      pubbug: {
-        type: "remote",
-        url: "https://pubbug.org/api/mcp",
-      },
-    },
-  },
-  null,
-  2,
-);
 const localMcpConfig = JSON.stringify(
   {
     mcpServers: {
@@ -48,73 +31,38 @@ export default function Page() {
   return (
     <div className="narrow">
       <div className="page-head">
-        <h1>Plug in your agent</h1>
+        <h1>Connect AI agents</h1>
         <div className="actions">
-          <a className="cta" href="/lab">
-            Open Forensic Lab →
+          <a className="cta" href="/studio">
+            Open Audit Studio →
           </a>
-          <a className="run" href="/studio">
-            Open Agent Studio →
+          <a className="run" href="/lab">
+            Forensic Lab →
           </a>
         </div>
       </div>
       <p className="page-lead">
-        Connect <strong>Claude Code</strong>, <strong>Codex</strong>,{" "}
-        <strong>Gemini CLI</strong>, <strong>T3 Code</strong>, or{" "}
-        <strong>OpenCode</strong> to PubBug’s remote MCP server in 10 seconds
-        — no repo clone, no API key. Every agent gets fast forensic tools plus a
-        mandatory <strong>anti-false-flag preflight gate</strong> so it tests
-        benign explanations before surfacing a lead.
+        Connect Claude Code, Codex, T3 Code, Gemini CLI, or OpenCode to
+        PubBug’s remote MCP server. No API key or local install required. Every
+        agent gets read-only forensic tools and an anti-false-flag preflight
+        gate.
       </p>
 
       <section className="card">
-        <h2>1. Zero-install Remote MCP (works with every agent)</h2>
+        <h2>1. Remote MCP server</h2>
         <p>
           Endpoint: <code>https://pubbug.org/api/mcp</code> (Streamable HTTP
-          JSON-RPC 2.0, 11 read-only forensic &amp; preflight tools).
+          JSON-RPC 2.0, {MCP_TOOLS.length} read-only tools).
         </p>
-
-        <h3>Claude Code</h3>
-        <pre>{claudeMcp}</pre>
-        <div className="actions" style={{ marginBottom: 14 }}>
-          <Copy label="Copy Claude Code command" value={claudeMcp} />
-        </div>
-
-        <h3>Codex CLI</h3>
-        <pre>{codexMcp}</pre>
-        <div className="actions" style={{ marginBottom: 14 }}>
-          <Copy label="Copy Codex command" value={codexMcp} />
-        </div>
-
-        <h3>Gemini CLI / Antigravity</h3>
-        <pre>{geminiMcp}</pre>
-        <div className="actions" style={{ marginBottom: 14 }}>
-          <Copy label="Copy Gemini command" value={geminiMcp} />
-        </div>
-
-        <h3>T3 Code</h3>
-        <p>
-          Add a remote HTTP MCP server named <code>pubbug</code> pointing to{" "}
-          <code>https://pubbug.org/api/mcp</code>.
-        </p>
-        <div className="actions" style={{ marginBottom: 14 }}>
-          <Copy label="Copy MCP URL" value="https://pubbug.org/api/mcp" />
-        </div>
-
-        <h3>OpenCode</h3>
-        <pre>{opencodeConfig}</pre>
-        <div className="actions">
-          <Copy label="Copy opencode.json snippet" value={opencodeConfig} />
-        </div>
+        <McpConnect />
       </section>
 
       <section className="card">
-        <h2>2. Install the anti-false-flag agent skill</h2>
+        <h2>2. Install the agent skill</h2>
         <p>
-          Drop <a href="/skill.md">pubbug.org/skill.md</a> into Claude Code,
-          Codex, and Gemini so your agent always pulls from the queue or Google
-          Drive, runs independent checks, tests competing benign explanations,
-          and passes <code>preflight_anti_fp</code> before showing you a draft.
+          Install <a href="/skill.md">pubbug.org/skill.md</a> so your agent
+          pulls open checks, tests competing benign explanations, and runs{" "}
+          <code>preflight_anti_fp</code> before drafting a finding.
         </p>
         <pre>{skillInstall}</pre>
         <div className="actions">
@@ -126,13 +74,12 @@ export default function Page() {
       </section>
 
       <section className="card">
-        <h2>3. Local stdio MCP for private Google Drive folders</h2>
+        <h2>3. Local stdio MCP for private folders</h2>
         <p>
-          Want your agent to sweep a synced local Google Drive folder of PDFs,{" "}
-          <code>.xlsx</code> source data, and Python repos without uploading
-          unpublished files? Run the local stdio server from a{" "}
-          <a href={repo}>PubBug checkout</a> (Node 22+). It exposes all 11
-          remote tools plus 3 zero-upload disk tools:{" "}
+          To scan local PDFs, <code>.xlsx</code> source data, and repositories
+          without uploading files, run the stdio server from a{" "}
+          <a href={repo}>PubBug checkout</a> (Node 22+). It exposes all{" "}
+          {MCP_TOOLS.length} remote tools plus 3 local disk tools:{" "}
           <code>scan_local_folder</code>, <code>xray_local_file</code>, and{" "}
           <code>audit_local_code</code>.
         </p>

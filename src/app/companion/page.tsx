@@ -6,11 +6,11 @@ export default function Page() {
   return (
     <div className="narrow">
       <a className="kicker" href="/studio">
-        ← Agent Studio
+        ← Audit Studio
       </a>
       <h1>PubBug Companion</h1>
       <p className="page-lead">
-        The companion connects <a href="/studio">Agent Studio</a> to Codex or
+        The companion connects <a href="/studio">Audit Studio</a> to Codex or
         Claude Code on your computer. You choose which tab can connect and which
         provider reviews a paper.
       </p>

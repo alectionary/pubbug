@@ -486,7 +486,7 @@ export function Submit({
                     ? "Preflight passed"
                     : preflight.status === "WARN_CHECK_CONTEXT"
                       ? "Check context before posting"
-                      : "Hold — likely false positive or duplicate"}
+                      : "Hold: likely false positive or duplicate"}
                 </strong>{" "}
                 ({preflight.readinessScore}/100)
                 {preflight.pubpeerSearchUrl && (

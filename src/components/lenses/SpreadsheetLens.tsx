@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { FileCheck2, FileSpreadsheet, Sparkles } from "lucide-react";
+import { FileCheck2, FileSpreadsheet } from "lucide-react";
 import {
   analyzeCsvText,
   analyzeXlsxBuffer,
@@ -100,7 +100,6 @@ export function SpreadsheetLens({
           />
         </label>
         <button type="button" className="run" onClick={loadSample}>
-          <Sparkles size={15} />
           Load sample source data
         </button>
         {report && (report.anomalies.length > 0 || prngHits.length > 0) && (
@@ -119,7 +118,7 @@ export function SpreadsheetLens({
                   ),
                   ...report.anomalies
                     .slice(0, 8)
-                    .map((a) => `${a.location}: ${a.title} — ${a.detail}`),
+                    .map((a) => `${a.location}: ${a.title} - ${a.detail}`),
                 ],
                 caveats: [
                   "Verify whether cloned columns or seeded draws represent a disclosed simulation or shared reference series in the Methods.",

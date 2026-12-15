@@ -3,7 +3,7 @@ import { community } from "@/lib/store";
 import { feature, workbook } from "@/lib/challenge";
 import { Studio } from "@/components/Studio";
 export const metadata = {
-  title: "Audit studio",
+  title: "Audit Studio",
   description:
     "Load a paper, check the numbers and review the evidence with Codex or Claude Code.",
 };

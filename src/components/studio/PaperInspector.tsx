@@ -10,11 +10,11 @@ import {
   ExternalLink,
   FileSearch,
   FileText,
+  MessageSquare,
   Pin,
   Search,
   Send,
   ShieldAlert,
-  Sparkles,
   X,
 } from "lucide-react";
 import { calculate, methods, type Draft, type Proof } from "@/lib/proof";
@@ -385,7 +385,7 @@ export function PaperInspector({
                           )
                         }
                       >
-                        <Sparkles size={12} />
+                        <MessageSquare size={12} />
                         Ask about this passage
                       </button>
                       {hit.draft && (
@@ -590,7 +590,7 @@ export function PaperInspector({
                       setSelectedExcerpt("");
                     }}
                   >
-                    <Sparkles size={12} />
+                    <MessageSquare size={12} />
                     Audit selection
                   </button>
                   <button
@@ -950,7 +950,7 @@ export function PaperInspector({
                   )
                 }
               >
-                <Sparkles size={12} />
+                <MessageSquare size={12} />
                 Ask about this passage
               </button>
             </div>

@@ -255,7 +255,7 @@ export function Audit({ query }: { query: string }) {
               <b>Context guardrails detected in text:</b>
               {report.contextGuardrails.map((g) => (
                 <div key={g.id} style={{ marginTop: 4 }}>
-                  <strong>{g.label}</strong> — {g.advice}
+                  <strong>{g.label}:</strong> {g.advice}
                 </div>
               ))}
             </div>
