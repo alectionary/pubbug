@@ -805,8 +805,8 @@
   {
     "slug": "zeng-2023-fenc-cross-paper-fuel-cell-duplication",
     "group": "Data",
-    "question": "Do the 2023 Fe-N-C-Ar 5K–30K durability curves match 2022 Fe-AC across all 64 points?",
-    "steps": "Compare 41929_2023_1062_MOESM3_ESM.xlsx (2023 Main Fig. 2c) with 41560_2022_1062_MOESM3_ESM.xlsx (2022 Main Fig. 3b) across BOL, 5K, 10K, 20K, and 30K sweeps. Check whether BOL differs while 5K–30K match verbatim.",
+    "question": "Do the current and power pairs for Fe-N-C-Ar and Fe-AC agree to five decimal places?",
+    "steps": "Compare 41929_2023_1062_MOESM3_ESM.xlsx (2023 Main Fig. 2c) with 41560_2022_1062_MOESM3_ESM.xlsx (2022 Main Fig. 3b) across BOL, 5K, 10K, 20K, and 30K sweeps. Compare 2023 rows 5–20 with 2022 rows 4–19. Divide 2022 current densities by 1,000. Round current and power to five decimals in D/E, G/H, J/K and M/N. Compare 30K voltage separately in O, first aligned and then with 2023 rows 6–20 against 2022 rows 4–18.",
     "location": "Fig. 2c (2023) vs Fig. 3b (2022) · Fuel-cell durability",
     "doi": "10.1038/s41929-023-01062-8",
     "title": "Tuning the thermal activation atmosphere breaks the activity-stability trade-off of Fe-N-C oxygen reduction fuel cell catalysts",
