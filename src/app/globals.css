@@ -142,6 +142,8 @@ nav {
 }
 
 .brand {
+  white-space: nowrap;
+  flex-shrink: 0;
   color: var(--ink);
   font-size: 18px;
   letter-spacing: -0.03em;
@@ -3317,7 +3319,7 @@ mark.studio-mark-active {
   }
 }
 
-@media (max-width: 940px) {
+@media (max-width: 1040px) {
   nav .nav-main {
     display: none;
   }
@@ -4052,12 +4054,12 @@ mark.studio-mark-active {
 .lab-root .page-lead, .lab-root .page-head, .lab-root .page-head h1 {
   margin: 0;
 }
-@media (max-width: 1050px) {
+@media (max-width: 1170px) {
   nav .nav-ext {
     display: none;
   }
 }
-@media (max-width: 940px) {
+@media (max-width: 1040px) {
   .nav-more {
     position: static;
   }
