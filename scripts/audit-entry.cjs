@@ -12,7 +12,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       const fit = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), page.url());
       const home = async () => {
         await page.goto(base,{waitUntil:"networkidle"});
-        await page.getByLabel("Review with",{exact:true}).selectOption(agent);
+        await page.getByRole("combobox",{name:"Review with"}).selectOption(agent);
         await fit();
       };
       const requests = [];
@@ -22,7 +22,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       await home();
       await page.getByLabel("DOI, PubMed ID or arXiv ID").fill("a private note");
       await click("Load paper");
-      await page.getByRole("alert").waitFor();
+      await page.locator(".audit-entry [role=alert]").waitFor();
       assert.ok(!requests.some(r => r.includes("private note")));
       if (width === 390) {
         await click("Paste text");
