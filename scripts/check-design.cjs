@@ -21,7 +21,10 @@ const origin = process.env.PUBBUG_API_URL || "https://pubbug.org";
             await page.locator(".nav-more summary").click();
           }
         }
-        if(path==="/studio") await page.getByRole("link",{name:/Download for Mac/}).waitFor();
+        if(path==="/studio"){
+          await page.getByRole("button",{name:"Companion setup"}).click();
+          await page.getByRole("link",{name:/Download for Mac/}).waitFor();
+        }
         assert.doesNotMatch(await page.locator("body").innerText(),/100-check challenge|founding contributor|practice check|earn points|weekly puzzle|leaderboard|practice complete|check one row/i);
         const actual=await page.evaluate(()=>document.documentElement.scrollWidth);
         console.log(width,path,actual);
