@@ -5,12 +5,12 @@ import checksData from "../../../../data/checks.json";
 export const metadata = {
   title: "Source Data Forensics Checker",
   description:
-    "Check any published .xlsx, .csv, or .tsv Source Data workbook in your browser for exact duplicate columns, constant offsets, affine-scaled noisy curves, and Joule's Law mismatches.",
+    "Screen a published .xlsx, .csv, or .tsv Source Data workbook in your browser for exact duplicate columns, constant offsets, affine-scaled noisy curves, and power density discrepancies.",
   alternates: { canonical: "/tools/source-data-checker" },
   openGraph: {
     title: "Source Data Forensics Checker · PubBug",
     description:
-      "Drop any Nature, Science, or Cell Source Data workbook to scan locally for identical columns, constant shifts, and linear curve scaling.",
+      "Drop a supported workbook to scan locally for identical columns, constant shifts, and linear curve scaling.",
     url: "/tools/source-data-checker",
   },
 };
@@ -30,34 +30,34 @@ export default function Page() {
       </div>
       <h1>Source Data Forensics Checker</h1>
       <p>
-        Drop any published <code>.xlsx</code>, <code>.csv</code>, or{" "}
+        Drop a published <code>.xlsx</code>, <code>.csv</code>, or{" "}
         <code>.tsv</code> Source Data file to check for identical columns under
-        different labels, exact constant shifts, affine-scaled noisy curves
+        different labels, approximate offsets, affine-scaled noisy curves
         (filtered by second-difference correlation), and fuel-cell{" "}
         <code>P = J × V</code> mismatches. Everything runs locally in your
         browser.
       </p>
+      <p>Each sheet supports up to 50,000 rows and 200 columns. The checker shows up to 60 flags. It uses stored numeric values at browser precision and does not recalculate formulas. Large files can take longer. A screen with no flags cannot rule out errors.</p>
       <SourceDataChecker />
       <h2>What this checks</h2>
       <ul>
         <li>
           <strong>Exact duplicates:</strong> non-monotonic columns with
-          different headers matching to zero error across 15+ points.
+          different headers and at least ten distinct readings each, matching over at least 15 consecutive shared numeric rows. The comparison covers only the overlap. Header filters exclude likely axes and summaries.
         </li>
         <li>
-          <strong>Constant offsets:</strong> differently labeled series shifted
-          by a single constant (<code>y₂ = y₁ + c</code>) across every row.
+          <strong>Approximate offsets:</strong> differently labeled series shifted
+          by nearly the same amount over the compared range. Check the maximum residual before describing a match.
         </li>
         <li>
-          <strong>Affine curve scaling:</strong> series satisfying{" "}
-          <code>y₂ = a·y₁ + b</code> with <code>R² &gt; 0.99999</code> and
-          second-difference correlation <code>r &gt; 0.999</code>, avoiding
+          <strong>Affine curve scaling:</strong> positive slopes over at least 25 shared points with{" "}
+          <code>y₂ ≈ a·y₁ + b</code> with <code>R² ≥ 0.99999</code> and
+          second-difference correlation <code>r ≥ 0.9995</code>, avoiding
           smooth theoretical lines.
         </li>
         <li>
-          <strong>Joule&apos;s Law (P = J × V):</strong> polarization sheets
-          where reported power density deviates from current density times
-          voltage by more than 2%.
+          <strong>Power density (P = J × V):</strong> polarization sheets
+          with at least five deviations above 2% and a maximum below 200%. Only the first recognized column set is checked. Confirm matching area units and the current sign. The calculation skips nonpositive power and products below 0.000001 in the reported power units.
         </li>
       </ul>
       <h2>What to check before reporting</h2>

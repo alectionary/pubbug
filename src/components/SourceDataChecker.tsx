@@ -13,9 +13,9 @@ import { normalizeIdentifier } from "@/lib/proof";
 
 const KIND_LABELS = {
   exact_duplicate: "Exact duplicate",
-  constant_offset: "Constant offset",
+  constant_offset: "Approximate offset",
   affine_scaling: "Affine scaling",
-  joule_violation: "Joule's Law mismatch",
+  joule_violation: "Power density mismatch",
 } as const;
 
 export function SourceDataChecker() {
@@ -159,10 +159,10 @@ export function SourceDataChecker() {
           <p>
             <strong>{report.fileName}</strong> · {report.sheetCount} sheet
             {report.sheetCount === 1 ? "" : "s"} · {report.columnsScanned}{" "}
-            numeric column{report.columnsScanned === 1 ? "" : "s"} scanned ·{" "}
+            eligible numeric column{report.columnsScanned === 1 ? "" : "s"} ·{" "}
             <strong>
               {report.findings.length} flag
-              {report.findings.length === 1 ? "" : "s"}
+              {report.findings.length === 1 ? "" : "s"} shown
             </strong>
           </p>
 

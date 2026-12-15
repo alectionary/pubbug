@@ -163,7 +163,7 @@ function parseWorksheetXml(
     if (!refMatch) continue;
     const r = rowIndexFromRef(refMatch[1]);
     const c = colIndexFromRef(refMatch[1]);
-    if (r > 50000 || c > 200) continue;
+
     const typeMatch = /\bt="([^"]+)"/.exec(attrs);
     const t = typeMatch ? typeMatch[1] : "";
     let val: string | number | null = null;
@@ -184,6 +184,7 @@ function parseWorksheetXml(
       }
     }
     if (val === null) continue;
+    if (r >= 50000 || c >= 200) throw new Error("This sheet exceeds 50,000 rows or 200 columns. Select a smaller range to avoid a partial scan.");
     while (rows.length <= r) rows.push([]);
     const row = rows[r];
     while (row.length <= c) row.push(null);
@@ -225,12 +226,8 @@ export async function parseXlsx(bytes: Uint8Array): Promise<SheetGrid[]> {
       const rid = /\br:id="([^"]+)"/.exec(sm[0])?.[1];
       const target = rid ? relMap.get(rid) : undefined;
       const shBytes = target ? entries.get(target) : undefined;
-      if (shBytes) {
-        sheets.push({
-          name,
-          rows: parseWorksheetXml(dec.decode(shBytes), shared),
-        });
-      }
+      if (!shBytes) throw new Error("Cannot read sheet " + name + ". No partial report was produced.");
+      sheets.push({ name, rows: parseWorksheetXml(dec.decode(shBytes), shared) });
     }
   }
   if (!sheets.length) {
@@ -247,12 +244,15 @@ export async function parseXlsx(bytes: Uint8Array): Promise<SheetGrid[]> {
 }
 
 export function parseDelimited(text: string, name = "Sheet1"): SheetGrid[] {
-  const lines = text.replace(/\r\n?/g, "\n").split("\n").filter((l) => l.length > 0);
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  while (lines.length && !lines.at(-1)?.trim()) lines.pop();
+  if (lines.length > 50000) throw new Error("This file exceeds 50,000 rows. Select a smaller range.");
   if (!lines.length) return [];
-  const tabCount = (lines[0].match(/\t/g) || []).length;
-  const commaCount = (lines[0].match(/,/g) || []).length;
+  const first = lines.find(line => line.trim()) || "";
+  const tabCount = (first.match(/\t/g) || []).length;
+  const commaCount = (first.match(/,/g) || []).length;
   const delim = tabCount > commaCount ? "\t" : ",";
-  const rows: (string | number | null)[][] = lines.slice(0, 50000).map((line) => {
+  const rows: (string | number | null)[][] = lines.map((line) => {
     const out: (string | number | null)[] = [];
     let cur = "";
     let inQuotes = false;
@@ -272,6 +272,7 @@ export function parseDelimited(text: string, name = "Sheet1"): SheetGrid[] {
         cur += ch;
       }
     }
+    if (inQuotes) throw new Error("Multiline or unclosed quoted values are unsupported. Use XLSX to preserve row numbers.");
     out.push(coerceCell(cur));
     return out;
   });
@@ -426,8 +427,12 @@ export function analyzeSheets(
   const findings: SpreadsheetFinding[] = [];
   const notes: string[] = [];
   let columnsScanned = 0;
+  let gaps = 0;
 
   for (const sheet of sheets) {
+    if (sheet.rows.length > 50000 || sheet.rows.some(row => row.length > 200)) {
+      throw new Error("This sheet exceeds 50,000 rows or 200 columns. Select a smaller range.");
+    }
     const cols = extractColumns(sheet);
     columnsScanned += cols.length;
 
@@ -459,6 +464,10 @@ export function analyzeSheets(
 
         const startRow = sharedRows[0];
         const endRow = sharedRows[sharedRows.length - 1];
+        if (endRow - startRow + 1 !== xs.length) {
+          gaps++;
+          continue;
+        }
         const rangeA = `${a.letter}${startRow}:${a.letter}${endRow}`;
         const rangeB = `${b.letter}${startRow}:${b.letter}${endRow}`;
 
@@ -487,9 +496,9 @@ export function analyzeSheets(
             r2: 1,
             secondDiffR: 1,
             maxResidual: 0,
-            summary: `${a.letter} (${a.header}) and ${b.letter} (${b.header}) match identically across all ${xs.length} rows (${startRow}–${endRow}).`,
+            summary: `${a.letter} (${a.header}) and ${b.letter} (${b.header}) match at parsed precision across ${xs.length} rows (${startRow}–${endRow}).`,
             excelFormula,
-            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, column ${a.letter} (${a.header}) and column ${b.letter} (${b.header}) contain identical values at all ${xs.length} points (Excel ${excelFormula} returns 0). Could the authors clarify whether these represent the same underlying export and whether separate original measurements are available?`,
+            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, column ${a.letter} (${a.header}) and column ${b.letter} (${b.header}) agree at parsed precision at ${xs.length} points (check with Excel ${excelFormula}). Could the authors clarify whether these represent the same underlying export and whether separate original measurements are available?`,
           });
           continue;
         }
@@ -504,8 +513,8 @@ export function analyzeSheets(
         ) {
           const maxResid = Math.max(...diffs.map((d) => Math.abs(d - meanDiff)));
           const sign = meanDiff >= 0 ? "+" : "−";
-          const absShift = Math.abs(meanDiff).toPrecision(6).replace(/\.?0+$/, "");
-          const excelFormula = `=MAX(ABS(${rangeB}-${rangeA}-(${meanDiff.toFixed(6)})))`;
+          const absShift = String(Math.abs(meanDiff));
+          const excelFormula = `=MAX(ABS(${rangeB}-${rangeA}-(${meanDiff})))`;
           findings.push({
             kind: "constant_offset",
             sheet: sheet.name,
@@ -518,12 +527,12 @@ export function analyzeSheets(
             n: xs.length,
             slope: 1,
             intercept: meanDiff,
-            r2: 1,
-            secondDiffR: 1,
+            r2: pearson(xs, ys) ** 2,
+            secondDiffR: pearson(secondDiff(xs), secondDiff(ys)),
             maxResidual: maxResid,
-            summary: `${b.letter} (${b.header}) equals ${a.letter} (${a.header}) ${sign} ${absShift} across ${xs.length} rows (max error ${maxResid.toExponential(2)}).`,
+            summary: `${b.letter} (${b.header}) approximately follows ${a.letter} (${a.header}) ${sign} ${absShift} across ${xs.length} rows (max error ${maxResid.toExponential(2)}).`,
             excelFormula,
-            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, column ${b.letter} (${b.header}) equals column ${a.letter} (${a.header}) ${sign} ${absShift} across all ${xs.length} rows (maximum residual ${maxResid.toExponential(2)}). Could the authors clarify whether a shared trace was shifted for plotting and whether distinct original measurements exist?`,
+            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, column ${b.letter} (${b.header}) approximately follows column ${a.letter} (${a.header}) ${sign} ${absShift} across all ${xs.length} rows (maximum residual ${maxResid.toExponential(2)}). Could the authors clarify whether a shared trace was shifted for plotting and whether distinct original measurements exist?`,
           });
           continue;
         }
@@ -538,10 +547,10 @@ export function analyzeSheets(
           if (std(d2x) / Math.max(std(xs), 1e-12) < 0.005) continue;
           const d2r = pearson(d2x, d2y);
           if (d2r < 0.9995) continue;
-          const slopeStr = fit.slope.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+          const slopeStr = String(fit.slope);
           const intPart =
-            Math.abs(fit.intercept) > 1e-5
-              ? ` ${fit.intercept >= 0 ? "+" : "−"} ${Math.abs(fit.intercept).toFixed(5).replace(/0+$/, "").replace(/\.$/, "")}`
+            fit.intercept !== 0
+              ? ` ${fit.intercept >= 0 ? "+" : "−"} ${String(Math.abs(fit.intercept))}`
               : "";
           const excelFormula = `=RSQ(${rangeB},${rangeA})`;
           findings.push({
@@ -561,7 +570,7 @@ export function analyzeSheets(
             maxResidual: fit.maxResidual,
             summary: `${b.letter} (${b.header}) ≈ ${slopeStr} × ${a.letter} (${a.header})${intPart} across ${xs.length} rows (R² = ${fit.r2.toFixed(7)}, Δ² r = ${d2r.toFixed(6)}).`,
             excelFormula,
-            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, column ${b.letter} (${b.header}) satisfies ${b.letter} = ${slopeStr} × ${a.letter}${intPart} against ${a.letter} (${a.header}) across ${xs.length} points (R² = ${fit.r2.toFixed(7)}, second-difference correlation r = ${d2r.toFixed(6)}, max residual ${fit.maxResidual.toExponential(2)}). Could the authors clarify whether any normalization or scaling was applied and provide the original raw measurements?`,
+            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, column ${b.letter} (${b.header}) approximately follows ${b.letter} ≈ ${slopeStr} × ${a.letter}${intPart} against ${a.letter} (${a.header}) across ${xs.length} points (R² = ${fit.r2.toFixed(7)}, second-difference correlation r = ${d2r.toFixed(6)}, max residual ${fit.maxResidual.toExponential(2)}). Could the authors clarify whether any normalization or scaling was applied and provide the original raw measurements?`,
           });
         }
       }
@@ -578,20 +587,39 @@ export function analyzeSheets(
         const ratios: number[] = [];
         let maxRel = 0;
         let badCount = 0;
-        const unitScale = /ma/i.test(jCol.header) && !/mw/i.test(pCol.header) ? 1e-3 : 1;
+        const prefix = (header: string, unit: string) => {
+          const match = new RegExp("(?:^|[^a-zA-Z])([mµμu]?)" + unit + "(?![a-zA-Z])").exec(header);
+          if (!match) return undefined;
+          return match[1] === "m" ? -3 : match[1] ? -6 : 0;
+        };
+        const j = prefix(jCol.header,"A");
+        const v = prefix(vCol.header,"V");
+        const p = prefix(pCol.header,"W");
+        const area = (label: string) => /\b(mm|cm|m)\s*(?:\^?[-−]?2|²|⁻²)/i.exec(label)?.[1]?.toLowerCase();
+        if (area(jCol.header) !== area(pCol.header)) {
+          notes.push(sheet.name + " — power comparison skipped because area units differ.");
+          continue;
+        }
+        if (j === undefined || v === undefined || p === undefined) {
+          notes.push(sheet.name + " — power comparison skipped because the units were unclear.");
+          continue;
+        }
+        const unitScale = Number("1e" + (j + v - p));
+        const used: number[] = [];
         for (const r of shared) {
           const jv = jCol.map.get(r)! * vCol.map.get(r)! * unitScale;
           const pv = pCol.map.get(r)!;
-          if (Math.abs(jv) < 1e-6 || pv <= 0) continue;
+          if (jv < 1e-6 || pv <= 0) continue;
+          used.push(r);
           const rel = Math.abs(pv - jv) / Math.abs(jv);
           ratios.push(pv / jv);
           if (rel > maxRel) maxRel = rel;
           if (rel > 0.02) badCount++;
         }
         if (badCount >= 5 && ratios.length >= 5 && maxRel < 2.0) {
-          const startRow = Math.min(...shared);
-          const endRow = Math.max(...shared);
-          const excelFormula = `=${pCol.letter}${startRow}/(${jCol.letter}${startRow}*${vCol.letter}${startRow})`;
+          const startRow = Math.min(...used);
+          const endRow = Math.max(...used);
+          const excelFormula = `=${pCol.letter}${startRow}/(${jCol.letter}${startRow}*${vCol.letter}${startRow}*${unitScale})`;
           findings.push({
             kind: "joule_violation",
             sheet: sheet.name,
@@ -605,18 +633,20 @@ export function analyzeSheets(
             endRow,
             n: ratios.length,
             maxResidual: maxRel,
-            summary: `${badCount} of ${ratios.length} rows deviate from P = J × V by >2% (up to ${(maxRel * 100).toFixed(1)}%).`,
+            summary: `${badCount} of ${ratios.length} rows deviate from P = J × V by >2% after unit scaling × ${unitScale} (up to ${(maxRel * 100).toFixed(1)}%).`,
             excelFormula,
-            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, ${badCount} of ${ratios.length} polarization points show reported power density (${pCol.letter}) departing from J × V (${jCol.letter} × ${vCol.letter}) by up to ${(maxRel * 100).toFixed(1)}%. Could the authors clarify the active area or calculation used for power density?`,
+            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, ${badCount} of ${ratios.length} polarization points show reported power density (${pCol.letter}) departing from J × V (${jCol.letter} × ${vCol.letter} × ${unitScale}) by up to ${(maxRel * 100).toFixed(1)}%. Could the authors clarify the active area or calculation used for power density?`,
           });
         }
       }
     }
   }
 
+  if (gaps) notes.push("Skipped " + gaps + " signal comparisons with gaps in the paired numeric rows.");
+  if (findings.length > 60) notes.push("Showing the first 60 of " + findings.length + " flags. Narrow the input to inspect the rest.");
   if (findings.length === 0) {
     notes.push(
-      "No exact column duplicates, constant shifts, or high-precision affine clones found under the strict non-monotonic thresholds.",
+      "No flags among eligible comparisons. This screen can miss errors. Check the original file and methods.",
     );
   } else {
     notes.push(
