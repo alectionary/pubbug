@@ -91,7 +91,7 @@ export default async function Page({ params }: Props) {
                 ? e.draft.location
                 : e.finding
           }
-          question={`Independent ${r.label.toLowerCase()} by @${e.handle} on ${r.doi}`}
+          question={`${r.label} by @${e.handle} on ${r.doi}`}
           details={
             e.comment
               ? e.comment.body

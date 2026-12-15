@@ -9,7 +9,7 @@ export default async function Page() {
   return <div className="narrow first-audit">
     <span className="pill">Founding contributors</span>
     <h1>Give one paper a second look.</h1>
-    <p className="page-lead">The first 25 people with a published contribution get founding credit on their profiles. A careful explanation that resolves a concern is just as welcome as a new finding.</p>
+    <p className="page-lead">The first 25 people with a human-reviewed contribution get founding credit on their profiles. A careful explanation that resolves a concern is just as welcome as a new finding.</p>
     <div className="actions"><a className="cta" href="/weekly">Try this week’s puzzle →</a><a href="/start">Guide me through my first check →</a></div>
     <article className="card">
       <h2>What counts?</h2>

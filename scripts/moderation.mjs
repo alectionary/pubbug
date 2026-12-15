@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import specs from "../data/replays.json" with {type:"json"};
+import {decision,roles} from "../store/rules.mjs";
+const port=process.env.PUBBUG_TEST_PORT || "3989";
+const child=spawn(process.execPath,["store/store.mjs"],{env:{...process.env,PUBBUG_PORT:port,PUBBUG_DB:":memory:",PUBBUG_STORE_KEY:"test-store",PUBBUG_WORKER_KEY:"test-worker",PUBBUG_AUTO:"1"},stdio:"inherit"});
+async function send(data,worker=false,status=200,key=worker?"test-worker":"test-store"){
+  const res=await fetch("http://127.0.0.1:"+port+(worker?"/review-worker":"/"),{method:"POST",headers:{authorization:"Bearer "+key},body:JSON.stringify(data)});
+  const answer=await res.json();
+  assert.equal(res.status,status,JSON.stringify(answer));
+  return answer;
+}
+async function account(handle){
+  const ip=handle;
+  const {token}=await send({op:"register",ip,handle,password:"local-test-only"});
+  return (op,params={})=>send({op,as:handle,token,ip,...params});
+}
+const {doi,location,excerpt,evidenceUrl,body:text,answers,sha256}=specs.figure7a;
+const body={comment:{doi,location,excerpt,evidenceUrl,body:text,kind:"data",outcome:"Verify",agent:""}};
+const report={answers,sha256,reviews:roles.map((role,i)=>({role,model:i===1?"gpt-5.6-terra":"gpt-5.6-luna",verdict:"support",reason:["supported","alternative","scoped"][i]}))};
+const claim=()=>send({op:"claim"},true);
+const finish=(job,status=200)=>send({op:"finish",number:job.number,lease:job.lease,report},true,status);
+try{
+  for(let i=0;i<60;i++){
+    try {await fetch("http://127.0.0.1:"+port+"/health"); break;}catch{await new Promise(r=>setTimeout(r,80));}
+  }
+  for(const patch of [{body:text+" extra"},{agent:"bot"},{replyTo:1},{evidenceUrl:"https://example.org"},{outcome:"Challenge"}]){
+    assert.equal(decision({comment:{...body.comment,...patch}},report,false).state,"human");
+  }
+  for(const patch of [{sha256:"changed"},{answers:[51,14]},{reviews:[]},{reviews:report.reviews.map(r=>({...r,model:"gpt-5.6-luna"}))},{reviews:report.reviews.map((r,i)=>i===1?{...r,verdict:"revise",reason:"context"}:r)}]){
+    assert.notEqual(decision(body,{...report,...patch},false)?.state,"auto");
+  }
+  await send({op:"claim"},true,403,"test-store");
+  const user=await account("contributor");
+  const submit=(aiReview,numeric=true)=>user("submit",{consent:true,aiReview,numeric,body});
+  const first=await submit(false);
+  assert.deepEqual(await claim(),{});
+  await user("withdraw",first);
+  await submit(true);
+  const stale=await claim();
+  await user("withdraw",{number:stale.number});
+  await finish(stale,409);
+  const manual=await submit(true,false);
+  assert.equal((await finish(await claim())).state,"human");
+  await user("withdraw",manual);
+  const {number}=await submit(true);
+  const live=await claim();
+  assert.deepEqual(Object.keys(live).sort(),["body","lease","number"]);
+  assert.deepEqual(await claim(),{});
+  assert.equal((await finish(live)).state,"auto");
+  await finish(live,409);
+  const published=async()=> (await send({op:"public"})).entries;
+  assert.equal((await published())[0].reviewLabel,"AI reviewed");
+  assert.equal((await user("me")).entries[0].votes,0);
+  for(const name of ["one","two","three","four"]){
+    const vote=await account(name);
+    const {a,b,c}=(await vote("desk")).exercise;
+    await vote("qualify",{answers:[a+b,c*5,"check"]});
+    const item=(await vote("desk")).work[0];
+    assert.equal(item.number,number);
+    assert.ok(!item.moderation && !item.handle && !item.reviewLabel);
+    await vote("decide",{number,independent:true,reproduced:true,reason:name==="one"?"math":"supported"});
+    if(name==="one") assert.equal((await published()).length,0);
+  }
+  assert.equal((await published())[0].reviewLabel,"Independently reproduced by humans");
+  assert.equal((await send({op:"moderation"})).enabled,false);
+  const next=await account("another");
+  await next("submit",{consent:true,aiReview:true,numeric:true,body});
+  assert.equal((await finish(await claim())).state,"human");
+  console.log("Opt-in, proof, dissent, withdrawal, blind human review, handover passed");
+}finally{child.kill();}

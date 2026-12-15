@@ -1,3 +1,5 @@
+import { NumericCheck } from "@/components/NumericCheck";
+import { first } from "@/lib/weekly";
 import { PrivateNotes } from "@/components/studio/CommunityCheck";
 import { studioLink } from "@/lib/assignment";
 import { Guided } from "@/components/Guided";
@@ -126,6 +128,8 @@ export default async function Page(props: Props) {
           <pre>{prompt}</pre>
         </details>
       </article>
+      {c.slug===first && <NumericCheck id="figure7a"/>}
+      {c.slug===feature && <NumericCheck id="figure1g"/>}
       <PrivateNotes taskKey={c.slug} />
       {comments && (
         <Guided
@@ -164,8 +168,7 @@ export default async function Page(props: Props) {
         </p>
       )}
       <p>
-        Two independent moderator approvals publish a comment on your profile
-        and the paper. <a href="/review">Help moderate →</a>
+        Written comments need two human approvals. <a href="/moderation">How reviews work →</a> <a href="/review">Help moderate →</a>
       </p>
       <article className="card">
         <small>Next question · {next.journal}</small>

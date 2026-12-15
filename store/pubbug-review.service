@@ -1,0 +1,20 @@
+[Unit]
+Description=PubBug evidence review
+After=network-online.target pubbug.service
+
+[Service]
+Type=oneshot
+User=codex
+WorkingDirectory=/opt/pubbug
+Environment=HOME=/home/codex
+LoadCredential=review:/etc/pubbug-worker.key
+ExecStart=/usr/local/bin/node /opt/pubbug/store/worker.mjs
+ProtectSystem=strict
+ReadWritePaths=/home/codex/.codex
+PrivateTmp=yes
+NoNewPrivileges=yes
+InaccessiblePaths=-/var/lib/pubbug -/etc/pubbug.env -/etc/pubbug-review.env -/etc/pubbug-worker.key
+TimeoutStartSec=170
+KillMode=control-group
+MemoryMax=1G
+UMask=0077

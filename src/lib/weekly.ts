@@ -9,5 +9,5 @@ const order = [...new Set([...initial, ...leads.map(c => c.slug)])];
 export const currentWeek = () => Math.max(0, Math.floor((Date.now() - Date.UTC(2026,11,14)) / 604800000));
 export const scheduled = (i: number) => order[i % order.length];
 export function founders(data: Awaited<ReturnType<typeof community>>) {
-  return [...new Set(records(data).reverse().map(r => r.entry.handle))].slice(0,25);
+  return [...new Set(records(data).filter(r=>r.entry.reviewLabel!=="AI reviewed").reverse().map(r => r.entry.handle))].slice(0,25);
 }

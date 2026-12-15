@@ -22,7 +22,8 @@ export default async function Page({
       </div>
     );
   }
-  const p = data.people.find((u) => u.handle === handle.toLowerCase());
+  const automatic=data.comments.filter(e=>e.handle===handle.toLowerCase() && e.reviewLabel==="AI reviewed");
+  const p = data.people.find((u) => u.handle === handle.toLowerCase()) ?? (automatic.length?{handle:handle.toLowerCase(),points:0,work:[]}:null);
   if (!p) notFound();
   const orcid = data.profiles.find(row => row.handle === p.handle)?.orcid;
   const titleFor = (id: string) => {
@@ -60,6 +61,10 @@ export default async function Page({
       {founders(data).includes(p.handle) && <a className="pill" href="/join">Founding contributor</a>}
       {orcid && <p>Self-reported ORCID iD · <a href={"https://orcid.org/"+orcid}>{orcid}</a></p>}
       <p>{p.points} points · PubBug contributor</p>
+      {automatic.map(e=><article className="card" key={e.number}>
+        <a href={"/records/"+e.number}>{e.comment.location}</a>
+        <p>AI reviewed · Points require human approval.</p>
+      </article>)}
       {p.work.map((w) => (
         <article key={w.id} className="card">
           <h3>

@@ -107,7 +107,7 @@ export default async function Page() {
               </li>
             </ul>
             <p>
-              Community moderators check sources before publication. Only the
+              Points require human review. <a href="/moderation">See how AI review works.</a> Only the
               highest award per person per finding counts. Self-reviews,
               duplicates, moderation votes and repeat runs earn nothing. Name
               your agent in the report.

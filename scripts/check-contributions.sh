@@ -1,7 +1,8 @@
 #!/bin/bash
 set -eu
-export PUBBUG_API_URL=http://127.0.0.1:3973 PUBBUG_STORE_URL=http://127.0.0.1:3978 PUBBUG_STORE_KEY=isolated-test PUBBUG_DB="$(mktemp)"
+export PUBBUG_WORKER_KEY=only-test PUBBUG_AUTO=1 PUBBUG_API_URL=http://127.0.0.1:3973 PUBBUG_STORE_URL=http://127.0.0.1:3978 PUBBUG_STORE_KEY=isolated-test PUBBUG_DB="$(mktemp)"
 node scripts/verify-registry.mjs
+node scripts/moderation.mjs
 node_modules/.bin/next build
 mkdir -p .browsertest
 npm install --prefix .browsertest playwright@1.56.1 --no-audit --no-fund
@@ -18,3 +19,11 @@ NODE_PATH="$PWD/.browsertest/node_modules" node scripts/site.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/browser.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/first-audit.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/launch.cjs
+kill "$store"
+wait "$store" || true
+rm -f "$PUBBUG_DB" "$PUBBUG_DB-wal" "$PUBBUG_DB-shm"
+export PUBBUG_DB="$(mktemp)"
+node store/store.mjs &
+store=$!
+curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_STORE_URL/health"
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/numeric.cjs

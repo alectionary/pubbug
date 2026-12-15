@@ -161,7 +161,7 @@ async function main() {
         );
         assert.match(
           await page.getByLabel("Paper location").inputValue(),
-          /Fig. 3c/,
+          /Figure 3 ESR and Supplementary Figure 16 current/,
         );
         await page
           .getByLabel("Observation, evidence or response")
