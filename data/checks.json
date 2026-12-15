@@ -878,5 +878,27 @@
     "title": "Lead halide perovskites for photocatalytic organic synthesis",
     "journal": "Nature Communications",
     "year": 2019
+  },
+  {
+    "slug": "chen-2019-nasicon-air-stable-xrd-clone",
+    "group": "Figures",
+    "question": "Does the 3-month XRD curve in Figure 3a equal the Fresh curve shifted by +33.6414 pt?",
+    "steps": "Extract vector paths 360 and 361 on page 6 of s41467-019-09170-5.pdf (Main Fig. 3a). Subtract corresponding y-coordinates across all 1,444 vertices and check whether the vertical offset is constant.",
+    "location": "Fig. 3a · Fresh vs 3-month NFPP-E PXRD",
+    "doi": "10.1038/s41467-019-09170-5",
+    "title": "NASICON-type air-stable and all-climate cathode for sodium-ion batteries with low cost and high-power density",
+    "journal": "Nature Communications",
+    "year": 2019
+  },
+  {
+    "slug": "nam-2019-stoddart-mirkin-mof-xps-xrd-clone",
+    "group": "Figures",
+    "question": "Does the 1st-fully-charged PXRD trace in Figure 5a equal Pristine minus 25.4074 pt?",
+    "steps": "Extract vector paths 39+38 and 35+34 on page 6 of s41467-019-12857-4.pdf (Main Fig. 5a). Compare y-coordinates across all 1,590 vertices and check whether the difference is constant across the full 4°–28° range.",
+    "location": "Fig. 5a · Pristine vs 1st fully charged PXRD",
+    "doi": "10.1038/s41467-019-12857-4",
+    "title": "Conductive 2D metal-organic framework for high-performance cathodes in aqueous rechargeable zinc batteries",
+    "journal": "Nature Communications",
+    "year": 2019
   }
 ]
