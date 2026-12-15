@@ -29,6 +29,7 @@ try {
     $second = Start-Process "$dir\PubBug.exe" -PassThru
     if (!$second.WaitForExit(8000)) { throw 'Duplicate app did not return' }
     if (!$proc.MainWindowHandle) { throw 'Sign-in window missing' }
+    if ($Extracted -and $env:GITHUB_ACTIONS) { & ./listing.ps1 -Window $proc.MainWindowHandle }
     Write-Host "Sign-in window and loopback pairing verified"
 } finally {
     Start-Process "$dir\PubBug.exe" -ArgumentList '--quit' -Wait

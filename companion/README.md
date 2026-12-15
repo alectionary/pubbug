@@ -30,3 +30,11 @@ Run `node scripts/pack-companion.mjs` to refresh the dependency-free terminal ar
 ## Build on Windows
 
 Run `./companion/windows/build.ps1` with PowerShell 7.4+, .NET Framework 4.8 and Inno Setup 6. The build downloads and verifies pinned Node and Codex archives. Run `./companion/windows/test.ps1` only on a disposable Windows machine. It installs and removes the app. The manual Windows companion workflow runs both scripts before uploading the setup program.
+
+## Windows distribution
+
+[Code signing policy](https://pubbug.org/companion#signing) · [Privacy policy](https://pubbug.org/companion#privacy)
+
+The Windows workflow packs an x64 MSIX, verifies the extracted files against the staging directory and tests the extracted app. The default PubBug-validation-only.msix is for inspection only. Never publish or submit it. Set GitHub repository variables STORE_IDENTITY, STORE_PUBLISHER, STORE_PUBLISHER_NAME and STORE_PRODUCT_NAME from Partner Center’s Package/Identity/Name, Package/Identity/Publisher, publisher display name and reserved product name. Run the workflow again and submit PubBug-Store.msix after checking the listing screenshot and testing packaged activation on Windows.
+
+Direct installer signing is opt-in on main. Once approved, configure the SignPath GitHub integration, SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT and SIGNPATH_POLICY variables and a submitter-only SIGNPATH_API_TOKEN secret. Select the signing option on manual dispatch. The separate signing job accepts only the current run’s installer artifact and checks the publisher, trust and timestamp before exporting windows-signed. Review the build and approve in SignPath. Use only the verified signed artifact and its new checksum for a signed release.
