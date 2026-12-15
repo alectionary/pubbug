@@ -1,3 +1,5 @@
+import { PrivateNotes } from "@/components/studio/CommunityCheck";
+import { studioLink } from "@/lib/assignment";
 import { Guided } from "@/components/Guided";
 import { feature, workbook } from "@/lib/challenge";
 import { notFound } from "next/navigation";
@@ -110,7 +112,7 @@ export default async function Page(props: Props) {
         <div className="check-meta-links">
           <WatchButton doi={c.doi} title={c.title} />
           <a href={paperLink(c.doi)}>Paper dossier</a>
-          <a href={"/studio?q=" + encodeURIComponent(c.doi)}>Audit in Studio</a>
+          <a href={studioLink(c.slug)}>Audit in Studio</a>
           <a href={"/feed.xml?doi=" + encodeURIComponent(c.doi)}>
             Follow via RSS
           </a>
@@ -124,6 +126,7 @@ export default async function Page(props: Props) {
           <pre>{prompt}</pre>
         </details>
       </article>
+      <PrivateNotes taskKey={c.slug} />
       {comments && (
         <Guided
           doi={c.doi}

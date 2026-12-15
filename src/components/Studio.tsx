@@ -34,6 +34,8 @@ import {
   type Session,
 } from "@/lib/studio";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
+import { CommunityCheck } from "./studio/CommunityCheck";
+import { assignmentPrompt, type Assignment } from "@/lib/assignment";
 import { Copy } from "./Submit";
 import { PaperInspector, type InspectorTab } from "./studio/PaperInspector";
 import { ThreadView, type ActiveRun } from "./studio/ThreadView";
@@ -50,7 +52,7 @@ const PROVIDER_NAMES: Record<Provider, string> = {
 };
 const offline: Record<Provider, boolean> = { codex: false, claude: false };
 
-export function Studio() {
+export function Studio({ assignment }: { assignment?: Assignment }) {
   const companion = useRef<Window | null>(null);
   const runsRef = useRef<Map<string, ActiveRun>>(new Map());
   const sessionsRef = useRef<Session[]>([]);
@@ -69,7 +71,7 @@ export function Studio() {
   const [activeThreadId, setActiveThreadId] = useState<string>("main");
   const [activeRuns, setActiveRuns] = useState<ActiveRun[]>([]);
   const [sessionFilter, setSessionFilter] = useState("");
-  const [input, edit] = useState("");
+  const [input, edit] = useState(assignment?.doi || "");
   const [pasteTitle, setPasteTitle] = useState("");
   const [pasteText, setPasteText] = useState("");
   const [showPaste, setShowPaste] = useState(false);
@@ -144,16 +146,16 @@ export function Studio() {
   }
 
   function persistSession(next: Session) {
-    setSessions((prev) => {
-      const exists = prev.some((s) => s.id === next.id);
-      const updated = exists
-        ? prev.map((s) => (s.id === next.id ? next : s))
-        : [next, ...prev];
-      sessionsRef.current = updated;
-      return updated;
-    });
+    const prev = sessionsRef.current;
+    const exists = prev.some((s) => s.id === next.id);
+    const updated = exists
+      ? prev.map((s) => (s.id === next.id ? next : s))
+      : [next, ...prev];
+    sessionsRef.current = updated;
+    setSessions(updated);
     historyStore(next)
       .then((stored) => {
+        if (sessionsRef.current !== updated) return;
         sessionsRef.current = stored;
         setSessions(stored);
       })
@@ -170,18 +172,18 @@ export function Studio() {
     } else {
       setActiveThreadId("main");
     }
-    ask("");
+    ask(next?.assignment && !next.reviews.length ? assignmentPrompt(next.assignment) : "");
     setAttachedSelection("");
     setHighlightQuote("");
     warn("");
-    edit("");
+    edit(next ? "" : assignment?.doi || "");
     setMobilePane("thread");
   }
 
   useEffect(() => {
     setWindows(/Windows/i.test(navigator.userAgent));
     const q = new URLSearchParams(location.search).get("q") || "";
-    if (q) edit(q);
+    if (q && !assignment) edit(q);
     historyStore()
       .then((stored) => {
         sessionsRef.current = stored;
@@ -311,6 +313,8 @@ export function Studio() {
     };
     const next: Session = {
       ...paper,
+      assignment: assignment && paper.doi.toLowerCase() === assignment.doi.toLowerCase()
+        ? assignment : undefined,
       id: Date.now() + "-" + crypto.randomUUID(),
       reviews: [],
       threads: [firstThread],
@@ -411,6 +415,7 @@ export function Studio() {
       }
       const imported: Session = {
         ...parsed,
+        assignment: undefined,
         id: parsed.id || Date.now() + "-" + crypto.randomUUID(),
         reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
       };
@@ -548,44 +553,36 @@ export function Studio() {
   }
 
   function runDualBlind() {
+    runPair();
+  }
+
+  function runPair(task?: Assignment) {
     if (!session || !agents.codex || !agents.claude || !canParallel) return;
-    const existing = ensureThreads(session);
-    const codexId =
-      "t-codex-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5);
-    const claudeId =
-      "t-claude-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5);
-    const nextThreads: AuditThread[] = [
-      ...existing,
-      {
-        id: codexId,
-        title: "Codex blind",
-        createdAt: Date.now(),
-        provider: "codex",
-        model: modelByProvider.codex || undefined,
-      },
-      {
-        id: claudeId,
-        title: "Claude blind",
-        createdAt: Date.now() + 1,
-        provider: "claude",
-        model: modelByProvider.claude || undefined,
-      },
-    ];
-    const nextSession: Session = { ...session, threads: nextThreads };
+    if (runsRef.current.size > 2) {
+      warn("Wait for two free agent slots.");
+      return;
+    }
+    const pair = (["codex", "claude"] as const).map((provider) => ({
+      id: crypto.randomUUID(),
+      title: (provider === "codex" ? "Codex" : "Claude") + (task ? " check" : " blind"),
+      createdAt: Date.now(),
+      provider,
+      model: modelByProvider[provider] || undefined,
+    }));
+    const nextSession = { ...session, threads: [...ensureThreads(session), ...pair] };
     persistSession(nextSession);
-    setActiveThreadId(codexId);
-    launchRun("Blind review", {
-      provider: "codex",
-      playbook: "blind",
-      threadId: codexId,
-      sessionOverride: nextSession,
-    });
-    launchRun("Blind review", {
-      provider: "claude",
-      playbook: "blind",
-      threadId: claudeId,
-      sessionOverride: nextSession,
-    });
+    setActiveThreadId(pair[0].id);
+    setMobilePane("thread");
+    for (const thread of pair) {
+      launchRun(task ? "Audit" : "Blind review", {
+        provider: thread.provider,
+        playbook: task ? "full" : "blind",
+        question: task ? assignmentPrompt(task) : "",
+        selection: "",
+        threadId: thread.id,
+        sessionOverride: nextSession,
+      });
+    }
   }
 
   function stopRun(jobId?: string) {
@@ -612,7 +609,7 @@ export function Studio() {
     const nextSession: Session = {
       ...session,
       threads: ensureThreads(session),
-      reviews: [...session.reviews, reviewItem],
+      reviews: [...session.reviews, { ...reviewItem, imported: true }],
     };
     persistSession(nextSession);
     ask("");
@@ -1049,6 +1046,22 @@ export function Studio() {
         </div>
 
         <div className="studio-main">
+          {session?.assignment ? (
+            <CommunityCheck task={session.assignment} reviews={session.reviews}
+              pair={agents.codex && agents.claude && canParallel ? () => runPair(session.assignment) : undefined}
+              focus={() => {
+                ask(assignmentPrompt(session.assignment!));
+                setMobilePane("thread");
+              }} />
+          ) : !session && assignment ? (
+            <CommunityCheck task={assignment} />
+          ) : !session ? (
+            <div className="check-call">
+              <strong>Looking for a paper?</strong>{" "}
+              <a href="/api/next?studio=1">Take an unanswered check →</a>{" · "}
+              <a href="/checks">Browse by topic</a>
+            </div>
+          ) : null}
           {!session ? (
             <section className="studio-launchpad">
               <h2>Which paper should we audit?</h2>

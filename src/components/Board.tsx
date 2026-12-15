@@ -1,4 +1,5 @@
 "use client";
+import { studioLink } from "@/lib/assignment";
 import { useState } from "react";
 import type { board } from "@/lib/checks";
 
@@ -124,7 +125,8 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
             <a href={c.url.replace("https://pubbug.org", "")}>{c.question} →</a>
           </h3>
           <small>
-            {c.location} · {c.doi}
+            {c.location} · {c.doi} ·{" "}
+            <a href={studioLink("slug" in c ? c.slug : c.id)}>Audit in Studio →</a>
           </small>
         </div>
       ))}

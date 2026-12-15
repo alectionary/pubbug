@@ -160,6 +160,7 @@ export type AuditThread = {
 };
 
 export type Review = {
+  imported?: boolean;
   id?: string;
   threadId?: string;
   provider: Provider;
@@ -180,6 +181,7 @@ export type Review = {
 };
 
 export type Session = Paper & {
+  assignment?: import("./assignment").Assignment;
   id: string;
   reviews: Review[];
   threads?: AuditThread[];

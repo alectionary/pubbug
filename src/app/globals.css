@@ -3759,3 +3759,27 @@ mark.studio-mark-active {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.studio-check {
+  overflow-wrap: anywhere;
+}
+.studio-check h2 {
+  margin: 6px 0;
+}
+.studio-check p {
+  margin: 8px 0;
+}
+.check-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.check-notes article {
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  white-space: pre-wrap;
+  max-height: 22rem;
+  overflow: auto;
+}

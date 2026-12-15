@@ -62,6 +62,7 @@ export default async function Page() {
             <a className="cta" href={url + "#evidence"}>
               Add a source check →
             </a>
+            <a className="run" href="/api/next?studio=1">Take a check in Agent Studio →</a>
             <a className="run" href="/supplements">
               Screen a spreadsheet →
             </a>

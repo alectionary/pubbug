@@ -1,3 +1,5 @@
+import { PrivateNotes } from "@/components/studio/CommunityCheck";
+import { studioLink } from "@/lib/assignment";
 import { community } from "@/lib/store";
 import { findCase, items } from "@/lib/registry";
 import { Replay } from "@/components/Explorer";
@@ -150,7 +152,7 @@ export default async function Page({ params }: Props) {
         <a className="run" href={"/audit?q=" + encodeURIComponent(c.doi)}>
           Scan full paper
         </a>
-        <a className="run" href={"/studio?q=" + encodeURIComponent(c.doi)}>
+        <a className="run" href={studioLink(c.id)}>
           Audit in Studio
         </a>
       </div>
@@ -214,6 +216,7 @@ export default async function Page({ params }: Props) {
         handled the assumptions. Cite the section or correction. Accepted
         verifications and challenges appear here under your PubBug name.
       </p>
+      <PrivateNotes taskKey={c.id} />
       <Review
         published={responses}
         question={c.question}
