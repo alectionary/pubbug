@@ -1,6 +1,6 @@
 # PubBug
 
-Audit a paper with Codex or Claude Code. Load a paper by identifier, PDF or pasted text. Connect PubBug Companion and choose **Run audit**. Review the quoted evidence and recalculated numbers before sharing anything.
+Audit a paper with Codex, Claude Code, or Google Antigravity. Load a paper by identifier, PDF or pasted text. Connect PubBug Companion and choose **Run audit**. Review the quoted evidence and recalculated numbers before sharing anything.
 
 [Audit a paper](https://pubbug.org/) · [Pick an open question](https://pubbug.org/checks) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md) · [Discussions](https://github.com/dnncha/pubbug/discussions)
 
@@ -12,17 +12,19 @@ Choose **Paste text** on [PubBug](https://pubbug.org/), paste `3 of 8 (75.0%)` a
 
 Session JSON imports open as a separate copy. PubBug recalculates the proofs, marks imported reports and resets decisions for a fresh review. A match between two blind runs requires the same located quote, location, assumptions and calculation. Check the original paper even when both runs agree.
 
-## Audit with Codex or Claude Code
+## Audit with Codex, Claude Code, or Google Antigravity
 
-[Download for Windows](https://github.com/dnncha/pubbug/releases/download/windows-v1.0.0/PubBug-Setup.exe) · [Download PubBug Companion for Mac](https://github.com/dnncha/pubbug/releases/download/companion-v1.0.0/PubBug-Companion.dmg) · [Open Agent Studio](https://pubbug.org/studio)
+[Download for Windows](https://github.com/dnncha/pubbug/releases/download/windows-v1.1.0/PubBug-Setup.exe) · [Download PubBug Companion for Mac](https://github.com/dnncha/pubbug/releases/download/companion-v1.1.0/PubBug-Companion.dmg) · [Open Audit Studio](https://pubbug.org/studio)
+
+Upgrading to 1.1.0? Quit the previous companion first. To use Google Antigravity, run `agy login`, open the companion, then connect in Studio and select **Antigravity**.
 
 [Code signing policy](https://pubbug.org/companion#signing) · [Companion privacy policy](https://pubbug.org/companion#privacy)
 
-On Windows 10 or 11 x64, run **PubBug-Setup.exe**. It installs for your account and adds PubBug Companion to Start. The installer is unsigned, so Windows may show an unknown publisher warning. [Check the release checksum](https://github.com/dnncha/pubbug/releases/tag/windows-v1.0.0). Sign in with ChatGPT, choose **Connect agents** in Studio and approve **Connect this tab**. Closing the window keeps the companion in the system tray. Quit from the tray before uninstalling through Windows Settings. Claude Code requires a separate installation and sign-in.
+On Windows 10 or 11 x64, run **PubBug-Setup.exe**. It installs for your account and adds PubBug Companion to Start. The installer is unsigned, so Windows may show an unknown publisher warning. [Check the release checksum](https://github.com/dnncha/pubbug/releases/tag/windows-v1.1.0). Sign in with ChatGPT, choose **Connect agents** in Studio and approve **Connect this tab**. Closing the window keeps the companion in the system tray. Quit from the tray before uninstalling through Windows Settings. Claude Code and Antigravity CLI require separate installation and sign-in.
 
-On macOS 14 or later, drag PubBug Companion into Applications and open it. Sign in with ChatGPT if prompted. The signed, notarized Mac app includes Codex and Node. For Claude, install and sign in to Claude Code separately. Use the ladybug menu to reopen Studio or quit.
+On macOS 14 or later, drag PubBug Companion into Applications and open it. Sign in with ChatGPT if prompted. The signed, notarized Mac app includes Codex and Node. For Claude Code or Antigravity CLI, install and sign in separately. Use the ladybug menu to reopen Studio or quit.
 
-Already have Node 22.13+ and a signed-in Codex CLI or Claude Code executable on your PATH? Start the [terminal companion](companion/README.md) with one command.
+Already have Node 22.13+ and a signed-in Codex CLI, Claude Code, or Antigravity CLI executable on your PATH? Start the [terminal companion](companion/README.md) with one command.
 
 ```sh
 npx -y https://pubbug.org/companion.tgz

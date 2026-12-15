@@ -22,9 +22,9 @@ const assert = require("node:assert/strict");
     assert.equal(await page.locator(".companion-downloads").count(), 0);
     await page.getByRole("button", {name: "Companion setup"}).click();
     const setup = page.locator(".companion-downloads a").first();
-    assert.equal(await setup.getAttribute("href"), "https://github.com/dnncha/pubbug/releases/download/windows-v1.0.0/PubBug-Setup.exe");
+    assert.equal(await setup.getAttribute("href"), "https://github.com/dnncha/pubbug/releases/download/windows-v1.1.0/PubBug-Setup.exe");
     await page.getByText(/Unknown publisher/).waitFor();
-    await page.getByRole("link",{name:/Download for Mac/}).waitFor();
+    assert.equal(await page.getByRole("link", {name:/Download for Mac/}).getAttribute("href"), "https://github.com/dnncha/pubbug/releases/download/companion-v1.1.0/PubBug-Companion.dmg");
     const click = (name) =>
       page.getByRole("button", { name, exact: true }).first().click();
     const popup = page.waitForEvent("popup");

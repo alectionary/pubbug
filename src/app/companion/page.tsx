@@ -12,7 +12,7 @@ export default function Page() {
       <p className="page-lead">
         The companion connects <a href="/studio">Audit Studio</a> to Codex,
         Claude Code, or Google Antigravity CLI on your computer. You choose which tab can connect and which
-        provider reviews a paper. For Antigravity, use the <a href="/studio?agent=agy#setup">terminal setup</a>. The 1.0.0 desktop installers support Codex and Claude Code.
+        provider reviews a paper. Both 1.1.0 installers include Codex. For Claude Code or Antigravity CLI, install the CLI separately and sign in before connecting.
       </p>
 
       <section className="card">
@@ -52,9 +52,13 @@ export default function Page() {
       <section className="card">
         <h2 id="signing">Code signing policy</h2>
         <p>
-          The Windows 1.0.0 installer is unsigned. Compare its SHA-256 with the{" "}
-          <a href={repo + "/releases/tag/windows-v1.0.0"}>release record</a>{" "}
-          before running it. The Mac 1.0.0 download is signed and notarized.
+          The Windows 1.1.0 installer is unsigned. Check its SHA-256 against the{" "}
+          <a href={repo + "/releases/tag/windows-v1.1.0"}>release record</a>{" "}
+          before running it. The Mac 1.1.0 download is signed and notarized.
+        </p>
+        <p>
+          Windows installer SHA-256{" "}
+          <code style={{ overflowWrap: "anywhere" }}>0b7e08364c00ca42dbf7bbb9d7051fae9339620f4602f8bc30eb043185847b93</code>
         </p>
         <p>
           We are seeking free Windows code signing from{" "}

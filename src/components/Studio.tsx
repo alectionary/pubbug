@@ -945,8 +945,9 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
           : initialAgent ? "Connect " + PROVIDER_NAMES[initialAgent] : "Connect Codex, Claude Code, or Antigravity"}
       </strong>
       <p>
-        For Codex or Claude Code, open the desktop companion and sign in to your provider.
-        For Antigravity, quit the desktop companion, sign in with <code>agy login</code> and use the terminal command below. Then choose{" "}
+        Quit any older copy, then install and open PubBug Companion 1.1.0.
+        Sign in to the included Codex with ChatGPT, or install and sign in to Claude Code or Antigravity CLI separately.
+        For Antigravity, run <code>agy login</code>. Then choose{" "}
         <b>Connect agents</b>. Running an audit sends text to your provider and uses your account allowance.
       </p>
       <div className="companion-downloads">
@@ -959,8 +960,8 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                   repo +
                   "/releases/download/" +
                   (platform === "Windows"
-                    ? "windows-v1.0.0/PubBug-Setup.exe"
-                    : "companion-v1.0.0/PubBug-Companion.dmg")
+                    ? "windows-v1.1.0/PubBug-Setup.exe"
+                    : "companion-v1.1.0/PubBug-Companion.dmg")
                 }
               >
                 Download for {platform} ↓
@@ -976,12 +977,12 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       </div>
       <small>
         Windows may show “Unknown publisher” because the installer is unsigned.{" "}
-        <a href={repo + "/releases/tag/windows-v1.0.0"}>
+        <a href={repo + "/releases/tag/windows-v1.1.0"}>
           Check the release and SHA-256
         </a>
         .
       </small>
-      <details open={pending || provider === "agy"}>
+      <details open={pending}>
         <summary>Terminal setup and connection help</summary>
         <p>
           With Node 22.13+ and a signed-in Codex CLI, Claude Code, or
