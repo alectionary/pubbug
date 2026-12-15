@@ -25,11 +25,14 @@ type LookupRow = {
   corrected: boolean;
   challenged: boolean;
   retracted: boolean;
+  retractionChecked: boolean;
+  communityChecked: boolean;
+  openCheckCount: number;
   findings: LookupFinding[];
 };
 
 type LookupResponse = {
-  sourcePaper?: { title: string; doi: string };
+  sourcePaper?: { title: string; doi: string; total: number };
   count: number;
   flaggedCount: number;
   retractedCount: number;
@@ -75,7 +78,7 @@ function extractIdentifiers(raw: string): string[] {
     const t = line.trim();
     if (/^\d{6,9}$/.test(t)) add("PMID:" + t);
   }
-  return found.slice(0, 100);
+  return found;
 }
 
 function downloadBlob(content: string, filename: string, mime: string) {
@@ -104,6 +107,8 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
 
   async function runScreen(opts?: { listText?: string; refDoi?: string; nextMode?: "list" | "references" }) {
     const activeMode = opts?.nextMode || mode;
+    setData(null);
+    setFilter("all");
     setBusy(true);
     setError("");
     try {
@@ -118,6 +123,7 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
           throw Error(
             "No DOIs, PMIDs or arXiv IDs found. Paste one per line or upload a .bib / .ris file.",
           );
+        if (ids.length > 100) throw Error(`Found ${ids.length} distinct identifiers. Split the list into groups of 100 or fewer. Nothing was sent.`);
         body = { identifiers: ids, checkRetractions: true };
       }
       const res = await fetch("/api/lookup", {
@@ -126,7 +132,7 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
         body: JSON.stringify(body),
       });
       const json = (await res.json()) as LookupResponse;
-      if (!res.ok) throw Error(json.error || "Screening failed.");
+      if (!res.ok || json.error) throw Error(json.error || "Screening failed.");
       setData(json);
     } catch (e) {
       setError((e as Error).message);
@@ -144,8 +150,19 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
 
   function handleFile(file: File | undefined) {
     if (!file) return;
+    setData(null);
+    if (file.size > 5000000) {
+      setError("Choose a reference file smaller than 5 MB.");
+      return;
+    }
+    setBusy(true);
     const reader = new FileReader();
+    reader.onerror = () => {
+      setBusy(false);
+      setError("Could not read the file. Paste the identifiers instead.");
+    };
     reader.onload = () => {
+      setBusy(false);
       const content = String(reader.result || "");
       const ids = extractIdentifiers(content);
       if (!ids.length) {
@@ -179,6 +196,8 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
       "year",
       "retracted",
       "findings_count",
+      "open_questions",
+      "community_checked",
       "comments_count",
       "corrected",
       "paper_url",
@@ -191,8 +210,10 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
           r.title,
           r.journal,
           r.year || "",
-          r.retracted,
-          r.findingsCount,
+          r.retractionChecked ? r.retracted : "unknown",
+          r.findingsCount - r.openCheckCount,
+          r.openCheckCount,
+          r.communityChecked,
           r.commentsCount,
           r.corrected,
           r.paperUrl,
@@ -220,7 +241,8 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
           type="button"
           aria-pressed={mode === "list"}
           className={mode === "list" ? "pill-btn active" : "pill-btn"}
-          onClick={() => setMode("list")}
+          disabled={busy}
+          onClick={() => {setMode("list"); setData(null); setError("");}}
         >
           <ListChecks size={15} /> Paste DOIs / Upload BibTeX or RIS
         </button>
@@ -228,7 +250,8 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
           type="button"
           aria-pressed={mode === "references"}
           className={mode === "references" ? "pill-btn active" : "pill-btn"}
-          onClick={() => setMode("references")}
+          disabled={busy}
+          onClick={() => {setMode("references"); setData(null); setError("");}}
         >
           Screen a paper’s references
         </button>
@@ -249,7 +272,7 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
                 rows={6}
                 value={text}
                 disabled={busy}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {setText(e.target.value); setData(null); setError("");}}
                 placeholder={"10.1055/a-2870-7457\n10.1038/s41591-020-1124-9\nPMID:32972554"}
               />
             </label>
@@ -263,7 +286,8 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
                   type="file"
                   accept=".bib,.ris,.txt,.csv"
                   hidden
-                  onChange={(e) => handleFile(e.target.files?.[0])}
+                  disabled={busy}
+                  onChange={(e) => {handleFile(e.target.files?.[0]); e.target.value = "";}}
                 />
               </label>
               <button
@@ -286,7 +310,7 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
               <input
                 value={sourceDoi}
                 disabled={busy}
-                onChange={(e) => setSourceDoi(e.target.value)}
+                onChange={(e) => {setSourceDoi(e.target.value); setData(null); setError("");}}
                 placeholder="e.g. 10.1038/s41591-020-1124-9"
               />
             </label>
@@ -311,6 +335,9 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
               </a>
             </p>
           )}
+          {data.sourcePaper && data.sourcePaper.total > data.count && <p className="notice">Resolved {data.count} distinct identifiers from {data.sourcePaper.total} indexed references. Only the first 100 references are searched.</p>}
+          <p role="status">OpenAlex returned retraction status for {data.results.filter(r => r.retractionChecked).length} of {data.count} papers. Missing records remain unverified.</p>
+          {data.results.some(r => !r.communityChecked) && <p className="notice">Community records were unavailable for this screen.</p>}
           <div className="stats-strip">
             <div className="stat-box">
               <strong>{data.count}</strong>
@@ -318,7 +345,7 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
             </div>
             <div className="stat-box stat-warn">
               <strong>{data.flaggedCount}</strong>
-              <span>With findings or alerts</span>
+              <span>With records or alerts</span>
             </div>
             <div className="stat-box stat-danger">
               <strong>{data.retractedCount}</strong>
@@ -326,7 +353,7 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
             </div>
             <div className="stat-box stat-ok">
               <strong>{data.count - data.flaggedCount}</strong>
-              <span>No records found</span>
+              <span>No alerts returned</span>
             </div>
           </div>
 
@@ -358,7 +385,7 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
                 className={filter === "clean" ? "pill-btn active" : "pill-btn"}
                 onClick={() => setFilter("clean")}
               >
-                Unflagged ({data.count - data.flaggedCount})
+                No alerts ({data.count - data.flaggedCount})
               </button>
             </div>
             <div className="actions">
@@ -381,6 +408,7 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
             </div>
           </div>
 
+          {!rows.length && <p role="status">No papers match this filter. <button className="run" onClick={() => setFilter("all")}>Show all papers</button></p>}
           {rows.map((r) => (
             <article
               key={r.doi + r.query}
@@ -398,9 +426,11 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
                     <ShieldAlert size={13} /> Retracted
                   </b>
                 )}
-                {r.findingsCount > 0 && (
+                {!r.retractionChecked && <span className="pill pill-challenge">Retraction status unknown</span>}
+                {r.openCheckCount > 0 && <span className="pill">{r.openCheckCount} open question{r.openCheckCount === 1 ? "" : "s"}</span>}
+                {r.findingsCount > r.openCheckCount && (
                   <b className="pill pill-challenge">
-                    {r.findingsCount} finding{r.findingsCount === 1 ? "" : "s"}
+                    {r.findingsCount - r.openCheckCount} finding{r.findingsCount - r.openCheckCount === 1 ? "" : "s"}
                   </b>
                 )}
                 {r.commentsCount > 0 && (
@@ -409,7 +439,7 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
                   </b>
                 )}
                 {r.corrected && <b className="pill pill-corrected">Corrected</b>}
-                {!r.retracted && r.findingsCount === 0 && r.commentsCount === 0 && (
+                {r.communityChecked && !r.retracted && r.findingsCount === 0 && r.commentsCount === 0 && (
                   <span className="pill pill-muted">No PubBug reports</span>
                 )}
                 {r.journal && <span>{r.journal}</span>}
@@ -423,8 +453,8 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
                 <ul className="finding-mini-list">
                   {r.findings.map((f) => (
                     <li key={f.id}>
-                      <a href={"/pcve/" + f.id}>
-                        <b>{f.id}</b> · {f.title} →
+                      <a href={f.url.replace("https://pubbug.org", "")}>
+                        <b>{f.id.startsWith("CHK-") ? "Open question" : f.id}</b> · {f.title} →
                       </a>
                     </li>
                   ))}

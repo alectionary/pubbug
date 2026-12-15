@@ -4,7 +4,7 @@ import { community } from "@/lib/store";
 import { methods, normalizeIdentifier } from "@/lib/proof";
 import { fetchPaperDossier } from "@/lib/forensics/paper-fetch";
 import { source as doiSource, paperLink } from "@/lib/community";
-import { Replay } from "@/components/Explorer";
+import { Replay } from "@/components/Replay";
 import { Copy } from "@/components/Submit";
 import { WatchButton } from "@/components/WatchButton";
 import { PaperThread } from "@/components/PaperThread";

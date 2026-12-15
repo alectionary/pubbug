@@ -15,8 +15,18 @@ export function Audit({ query }: { query: string }) {
     [report, show] = useState<PaperAuditReport>(),
     [stale, markStale] = useState(false),
     [draft, choose] = useState<Draft>();
-  const once = useRef(false);
+  const active = useRef<AbortController | null>(null);
+  function invalidate() {
+    if (report) markStale(true);
+    choose(undefined);
+    show(undefined);
+    warn("");
+  }
   async function scan(nextInput = input, nextExtra = extra) {
+    active.current?.abort();
+    const controller = new AbortController();
+    active.current = controller;
+    show(undefined);
     wait(true);
     warn("");
     markStale(false);
@@ -24,6 +34,7 @@ export function Audit({ query }: { query: string }) {
     try {
       const r = await fetch("/api/audit", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           input: nextInput.trim(),
@@ -32,19 +43,17 @@ export function Audit({ query }: { query: string }) {
       });
       const data = await r.json();
       if (!r.ok) throw Error(data.error || "Could not scan this paper");
-      show(data);
+      if (!controller.signal.aborted) show(data);
     } catch (e) {
-      warn((e as Error).message);
+      if (!controller.signal.aborted) warn((e as Error).message);
     } finally {
-      wait(false);
+      if (active.current === controller) wait(false);
     }
   }
   useEffect(() => {
-    if (query && !once.current) {
-      once.current = true;
-      void scan(query, "");
-    }
-  }, []);
+    if (query) void scan(query, "");
+    return () => active.current?.abort();
+  }, [query]);
   const paper = report?.paper;
   function open(excerpt = "", proof: Proof = blank.proof, assumption = "") {
     choose({
@@ -60,24 +69,8 @@ export function Audit({ query }: { query: string }) {
   }
   return (
     <div className="narrow">
-      <div className="page-head">
-        <h1>Check a paper</h1>
-        <div className="actions">
-          <a className="run" href={paper?.doi ? "/lab?q=" + encodeURIComponent(paper.doi) : "/lab"}>
-            Open Forensic Lab (Blots, Spectra, XLSX, Drive) →
-          </a>
-          <a className="run" href={paper?.doi ? "/studio?q=" + encodeURIComponent(paper.doi) : "/studio"}>
-            Audit with Codex or Claude →
-          </a>
-          <a className="run" href="/supplements">
-            Screen .xlsx / .csv locally →
-          </a>
-        </div>
-      </div>
-      <p className="page-lead">
-        Paste a DOI, PubMed ID, arXiv ID or public results text from any
-        discipline. Include the table or paragraph for the best coverage.
-      </p>
+      <h1>Check a paper</h1>
+      <p className="page-lead">Enter a DOI, PubMed ID or arXiv ID, or paste public results to check the arithmetic.</p>
       <form
         className="card"
         onSubmit={(e) => {
@@ -94,7 +87,7 @@ export function Audit({ query }: { query: string }) {
           disabled={busy}
           onChange={(e) => {
             set(e.target.value);
-            if (report) markStale(true);
+            invalidate();
           }}
           placeholder="10.1055/a-2870-7457 or paste results here"
         />
@@ -107,12 +100,17 @@ export function Audit({ query }: { query: string }) {
             disabled={busy}
             onChange={(e) => {
               add(e.target.value);
-              if (report) markStale(true);
+              invalidate();
             }}
           />
         </details>
         <div className="actions">
-          <button disabled={busy}>{busy ? "Checking…" : "Run checks"}</button>
+          <button disabled={busy || input.trim().length < 3}>{busy ? "Checking…" : "Run checks"}</button>
+          {busy && <button className="run" type="button" onClick={() => {
+            active.current?.abort();
+            wait(false);
+            warn("Check cancelled. Your input is still here.");
+          }}>Cancel</button>}
           <button
             type="button"
             disabled={busy}
@@ -131,15 +129,25 @@ export function Audit({ query }: { query: string }) {
         Text goes to the PubBug server for analysis. Identifiers go to scholarly
         indexes. Nothing is published automatically. Use public material only.
       </small>
-      {error && <p role="alert">{error}</p>}
-      {stale && report && (
+      {error && <p role="alert" className="notice">{error}</p>}
+      {!report && !busy && <div className="actions">
+        <a href="/studio">Check a PDF locally →</a>
+        <a href="/lab">Compare figures →</a>
+        <a href="/supplements">Screen a spreadsheet →</a>
+      </div>}
+      {stale && !busy && (
         <p role="status">
-          Input changed. Run checks again to refresh the results below.
+          Input changed. Run checks again to see updated results.
         </p>
       )}
       {report && paper && (
         <section>
           <h2>{paper.title}</h2>
+          {paper.doi && paper.source !== "raw" && <div className="actions">
+            <a href={"/screen?source=" + encodeURIComponent(paper.doi)}>Check references →</a>
+            <a href={"/lab?q=" + encodeURIComponent(paper.doi)}>Open in Lab →</a>
+            <a href={"/studio?q=" + encodeURIComponent(paper.doi)}>Audit with an agent →</a>
+          </div>}
           <p>
             {paper.fullTextSource} · {report.scannedCharCount.toLocaleString()}{" "}
             characters · {paper.totalReferencesChecked} references checked
@@ -195,10 +203,10 @@ export function Audit({ query }: { query: string }) {
               actual results.
             </p>
           )}
-          <h3>
+          <h3 role="status">
             {report.totalFlags
               ? `${report.totalFlags} ${report.totalFlags === 1 ? "lead" : "leads"} to review`
-              : "No automated flags in the text checked"}
+              : report.scannedCharCount ? "No automated flags in the text checked" : "Text checks unavailable"}
           </h3>
           {report.existingFindings.length > 0 && (
             <p>
@@ -337,7 +345,7 @@ export function Audit({ query }: { query: string }) {
                     {
                       method: "grim",
                       inputs: [g.n],
-                      reported: g.mean.toFixed(2),
+                      reported: g.mean.toFixed(g.decimals),
                       operator: "=",
                     },
                     "Assumes one unweighted integer observation per participant.",

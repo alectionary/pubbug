@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
-import questions from "../../data/checks.json";
+import { Replay } from "./Replay";
 import { checkNumbers } from "@/lib/forensics/numbers";
 import { Example } from "./Example";
 import { calculators } from "@/lib/tools";
@@ -8,7 +8,6 @@ import { items } from "@/lib/registry";
 import {
   Search,
   ArrowRight,
-  Play,
   FileText,
   FlaskConical,
   ListChecks,
@@ -21,59 +20,9 @@ import {
   type publicData,
 } from "@/lib/community";
 import {
-  calculate,
   methods,
   normalizeIdentifier,
-  type Proof,
 } from "@/lib/proof";
-
-export function Replay({
-  proof,
-  defaultOpen = false,
-}: {
-  proof: Proof;
-  defaultOpen?: boolean;
-}) {
-  const [run, setRun] = useState<ReturnType<typeof calculate> | undefined>(() =>
-    defaultOpen ? calculate(proof) : undefined,
-  );
-  const state = run
-    ? run.inconclusive
-      ? "inconclusive"
-      : run.mismatch
-        ? "mismatch"
-        : "consistent"
-    : undefined;
-  return (
-    <div className="replay-wrap">
-      <button
-        type="button"
-        className="run"
-        onClick={() => setRun(run ? undefined : calculate(proof))}
-      >
-        <Play size={14} fill="currentColor" />
-        {run ? "Hide proof" : "Run proof"}
-      </button>
-      {run && (
-        <div className="output" data-state={state} role="status">
-          <b>
-            {run.inconclusive
-              ? "Inconclusive"
-              : run.mismatch
-                ? "Discrepancy reproduced"
-                : "Consistent"}
-          </b>
-          <code>{run.formula}</code>Reported {proof.operator} {proof.reported} ·
-          Computed <strong>{run.result}</strong>
-          <small>
-            Recalculated on this device. Check the source and assumptions
-            separately.
-          </small>
-        </div>
-      )}
-    </div>
-  );
-}
 
 function isDirectIdentifier(raw: string) {
   return /^(?:10\.\d{4,9}\/\S+|PMID:\d{5,9})$/i.test(normalizeIdentifier(raw));
@@ -91,7 +40,9 @@ function methodGroup(method: string): Exclude<GroupKey, "all" | "comments"> {
   return "ci";
 }
 
-export function Explorer() {
+export function Explorer({ questionCount }: { questionCount: number }) {
+  const [ready, setReady] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
   const [query, set] = useState("");
   const [local, setLocal] = useState(false);
   const [transferError, setTransferError] = useState(false);
@@ -126,26 +77,44 @@ export function Explorer() {
     const qParam = params.get("q");
     const jParam = params.get("journal");
     const sParam = params.get("status");
+    const category = params.get("group");
+    const sort = params.get("sort");
+    if (category && ["stats", "diagnostic", "counts", "ci", "comments"].includes(category)) setGroup(category as GroupKey);
+    if (sort === "year" || sort === "verified" || sort === "open") setSortBy(sort);
     if (qParam) set(qParam);
     if (jParam) setJournalFilter(jParam);
-    if (
+    if (category !== "comments" && (
       sParam === "open" ||
       sParam === "verified" ||
       sParam === "challenged" ||
       sParam === "corrected"
-    )
+    ))
       setStatusFilter(sParam);
+    setReady(true);
   }, []);
 
   useEffect(() => {
+    if (!ready) return;
+    const url = new URL(location.href);
+    const filters = { group: group === "all" ? "" : group, journal: journalFilter,
+      status: statusFilter === "all" ? "" : statusFilter, sort: sortBy === "newest" ? "" : sortBy };
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    if (url.searchParams.get("q") !== query) url.searchParams.delete("q");
+    if (location.href !== url.href) history.replaceState(history.state, "", url);
+  }, [ready, group, journalFilter, sortBy, statusFilter, query]);
+
+  useEffect(() => {
     fetch("/api/community")
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw Error(); return r.json(); })
       .then((data) => {
         show(data.queue || []);
         setReviews(data.reviews || []);
         setComments(data.comments || []);
       })
-      .catch(() => {});
+      .catch(() => setUnavailable(true));
   }, []);
 
   const challengedIds = useMemo(
@@ -178,8 +147,9 @@ export function Explorer() {
     const setJ = new Set<string>();
     for (const c of items) if (c.journal) setJ.add(c.journal);
     for (const r of reports) if (r.draft.meta?.journal) setJ.add(r.draft.meta.journal);
+    for (const c of comments) if (c.comment.meta?.journal) setJ.add(c.comment.meta.journal);
     return [...setJ].sort((a, b) => a.localeCompare(b));
-  }, [reports]);
+  }, [reports, comments]);
 
   const uniquePaperCount = useMemo(() => {
     const dois = new Set<string>();
@@ -192,6 +162,8 @@ export function Explorer() {
   const q = normalizeIdentifier(query).toLowerCase();
   const directId = isDirectIdentifier(query) ? normalizeIdentifier(query) : "";
 
+  const matchesStatusOpen = (id: string, corrected: boolean) =>
+    !verifiedCounts.has(id) && !challengedIds.has(id) && !corrected;
   const matchesStatus = (id: string, corrected: boolean) => {
     if (statusFilter === "all") return true;
     const isChallenged = challengedIds.has(id);
@@ -214,7 +186,7 @@ export function Explorer() {
         c.title,
         c.journal,
         c.doi,
-        c.pmid || "",
+        c.pmid ? "PMID:" + c.pmid : "",
         c.pmcid || "",
         c.id,
         c.category,
@@ -239,6 +211,7 @@ export function Explorer() {
         );
       if (sortBy === "open")
         return (
+          Number(!matchesStatusOpen(a.id, a.corrected)) - Number(!matchesStatusOpen(b.id, b.corrected)) ||
           (verifiedCounts.get(a.id) || 0) - (verifiedCounts.get(b.id) || 0) ||
           orderNum(b.id) - orderNum(a.id)
         );
@@ -380,9 +353,9 @@ export function Explorer() {
         )}
 
         <div className="actions">
-          <a className="cta" href="/studio">Audit a PDF with Codex or Claude →</a>
-          <a className="run" href="/api/next?studio=1">Take an unanswered check →</a>
-          <a className="run" href="/lab">Check figures and spreadsheets →</a>
+          <a href="/studio">Audit a PDF</a>
+          <a href="/checks">Pick a check</a>
+          <a href="/tools">Explore all tools →</a>
         </div>
         </div>
         <Example/>
@@ -401,7 +374,7 @@ export function Explorer() {
             <span>Journals</span>
           </div>
           <div className="stat-box">
-            <strong>{questions.length}</strong>
+            <strong>{questionCount}</strong>
             <span><a href="/checks">Research questions</a></span>
           </div>
         </div>
@@ -409,6 +382,7 @@ export function Explorer() {
 
       <div className="grid">
         <section id="findings">
+          {unavailable && <p role="status" className="notice">Showing the curated index. Community reports and review counts could not be loaded. <a href="/">Retry</a></p>}
           <div className="filter-bar">
             <div className="filter-pills" role="group" aria-label="Category filter">
               {(
@@ -426,7 +400,7 @@ export function Explorer() {
                   type="button"
                   aria-pressed={group === key}
                   className={group === key ? "pill-btn active" : "pill-btn"}
-                  onClick={() => setGroup(key)}
+                  onClick={() => {setGroup(key); if (key === "comments") setStatusFilter("all");}}
                 >
                   {label}
                 </button>
@@ -446,6 +420,7 @@ export function Explorer() {
                 ))}
               </select>
               <select
+                disabled={group === "comments"}
                 aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) =>
@@ -466,6 +441,7 @@ export function Explorer() {
                 <option value="corrected">Corrected</option>
               </select>
               <select
+                disabled={group === "comments"}
                 aria-label="Sort findings"
                 value={sortBy}
                 onChange={(e) =>
@@ -494,6 +470,8 @@ export function Explorer() {
                 className="run"
                 onClick={() => {
                   set("");
+                  setLocal(false);
+                  setSortBy("newest");
                   setGroup("all");
                   setStatusFilter("all");
                   setJournalFilter("");
@@ -669,7 +647,7 @@ export function Explorer() {
         </section>
 
         <aside>
-          <h2>Tools &amp; workflows</h2>
+          <h2><a href="/tools">All tools →</a></h2>
           <a href="/supplements">
             <FlaskConical size={17} /> Screen source data (.xlsx / .csv)
             <small>

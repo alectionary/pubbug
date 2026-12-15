@@ -2,7 +2,7 @@ import { PrivateNotes } from "@/components/studio/CommunityCheck";
 import { studioLink } from "@/lib/assignment";
 import { community } from "@/lib/store";
 import { findCase, items } from "@/lib/registry";
-import { Replay } from "@/components/Explorer";
+import { Replay } from "@/components/Replay";
 import { Invite } from "@/components/Invite";
 import { ShareNote } from "@/components/ShareNote";
 import { Copy } from "@/components/Submit";

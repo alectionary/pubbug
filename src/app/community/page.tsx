@@ -16,44 +16,18 @@ export default async function Page() {
       </a>
       <h1>Community</h1>
       <p className="page-lead">
-        Earn a public track record by finding errors, verifying other people’s
-        work and correcting the record.
+        Recalculate a result, challenge an assumption or add a source. Published reviews appear under your chosen name.
       </p>
+      {!data && <p role="status" className="notice">Live responses and moderation counts are unavailable. You can still explore the curated findings.</p>}
       <div className="actions">
-        {pendingCount > 0 ? (
-          <>
-            <a className="cta" href="/review">
-              Moderate submissions ({pendingCount}) →
-            </a>
-            <a className="run" href="/checks">
-              Pick a research check →
-            </a>
-            <a className="run" href="/contribute">
-              Report a finding →
-            </a>
-            <small>
-              {pendingCount === 1
-                ? "1 pending submission awaiting moderation"
-                : pendingCount + " pending submissions awaiting moderation"}
-            </small>
-          </>
-        ) : (
-          <>
-            <a className="cta" href="/contribute">
-              Report a finding →
-            </a>
-            <a className="run" href="/checks">
-              Pick a research check →
-            </a>
-            <a className="run" href="/review">
-              Moderation queue (0 pending) →
-            </a>
-          </>
-        )}
+        <a className="cta" href="/checks#first=1">Find an unanswered question →</a>
+        <a className="run" href="/contribute">Report a finding →</a>
+        <a className="run" href="/review">Moderation queue{data ? " (" + pendingCount + " pending)" : ""} →</a>
+        <a href="/me">My work</a>
       </div>
       <div className="grid">
         <section>
-          {data?.queue.length !== 0 && (
+          {!!data?.queue.length && (
             <Queue queue={data?.queue} reviews={data?.reviews} />
           )}
           <h2>Ready for a second look</h2>

@@ -1,3 +1,4 @@
+import { fetchOpenAlexBatch } from "@/lib/batch";
 import { NextRequest, NextResponse } from "next/server";
 import { byDoi } from "@/lib/registry";
 import { leads } from "@/lib/checks";
@@ -13,77 +14,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
-type OpenAlexBatchWork = {
-  doi?: string;
-  title?: string;
-  publication_year?: number;
-  is_retracted?: boolean;
-  primary_location?: { source?: { display_name?: string } };
-  ids?: { pmid?: string; pmcid?: string };
-};
-
-async function fetchOpenAlexBatch(identifiers: string[]) {
-  const map = new Map<string, OpenAlexBatchWork>();
-  const dois = identifiers
-    .filter((id) => /^10\.\d{4,9}\//i.test(id))
-    .slice(0, 100);
-  const pmids = identifiers
-    .filter((id) => /^PMID:\d{5,9}$/i.test(id))
-    .map((id) => id.slice(5))
-    .slice(0, 100);
-
-  const chunks: string[][] = [];
-  for (let i = 0; i < dois.length; i += 40) chunks.push(dois.slice(i, i + 40));
-
-  await Promise.all([
-    ...chunks.map(async (chunk) => {
-      const filter = "doi:" + chunk.map((d) => "https://doi.org/" + d).join("|");
-      try {
-        const r = await fetch(
-          `https://api.openalex.org/works?filter=${encodeURIComponent(filter)}&select=doi,title,publication_year,is_retracted,primary_location,ids&per-page=50`,
-          {
-            headers: { "User-Agent": "PubBug/1 (https://pubbug.org)" },
-            signal: AbortSignal.timeout(7000),
-          },
-        );
-        if (!r.ok) return;
-        const data = (await r.json()) as { results?: OpenAlexBatchWork[] };
-        for (const w of data.results || []) {
-          const clean = w.doi?.replace("https://doi.org/", "").toLowerCase();
-          if (clean) map.set(clean, w);
-        }
-      } catch {}
-    }),
-    pmids.length
-      ? (async () => {
-          const filter = "pmid:" + pmids.slice(0, 40).join("|");
-          try {
-            const r = await fetch(
-              `https://api.openalex.org/works?filter=${encodeURIComponent(filter)}&select=doi,title,publication_year,is_retracted,primary_location,ids&per-page=50`,
-              {
-                headers: { "User-Agent": "PubBug/1 (https://pubbug.org)" },
-                signal: AbortSignal.timeout(7000),
-              },
-            );
-            if (!r.ok) return;
-            const data = (await r.json()) as { results?: OpenAlexBatchWork[] };
-            for (const w of data.results || []) {
-              const p = w.ids?.pmid?.match(/(\d{5,9})\/?$/)?.[1];
-              if (p) map.set("pmid:" + p, w);
-              const clean = w.doi?.replace("https://doi.org/", "").toLowerCase();
-              if (clean) map.set(clean, w);
-            }
-          } catch {}
-        })()
-      : Promise.resolve(),
-  ]);
-  return map;
-}
-
 async function fetchPaperReferences(sourceId: string): Promise<{
   sourceTitle: string;
   sourceDoi: string;
   references: string[];
+  total: number;
 }> {
   const norm = normalizeIdentifier(sourceId);
   const url = /^PMID:/i.test(norm)
@@ -93,21 +28,21 @@ async function fetchPaperReferences(sourceId: string): Promise<{
     headers: { "User-Agent": "PubBug/1 (https://pubbug.org)" },
     signal: AbortSignal.timeout(7000),
   });
-  if (!r.ok) return { sourceTitle: norm, sourceDoi: norm, references: [] };
+  if (!r.ok) throw Error("Reference lookup failed");
   const work = (await r.json()) as {
     title?: string;
     doi?: string;
     referenced_works?: string[];
   };
   const refIds = (work.referenced_works || [])
-    .slice(0, 80)
+    .slice(0, 100)
     .map((x) => x.replace("https://openalex.org/", ""))
     .filter(Boolean);
   if (!refIds.length) {
     return {
       sourceTitle: work.title || norm,
       sourceDoi: work.doi?.replace("https://doi.org/", "") || norm,
-      references: [],
+      references: [], total: 0,
     };
   }
   const refChunks: string[][] = [];
@@ -141,7 +76,7 @@ async function fetchPaperReferences(sourceId: string): Promise<{
   return {
     sourceTitle: work.title || norm,
     sourceDoi: work.doi?.replace("https://doi.org/", "") || norm,
-    references: [...new Set(dois)],
+    references: [...new Set(dois)], total: work.referenced_works?.length || 0,
   };
 }
 
@@ -161,9 +96,7 @@ async function resolveBatch(
   const normalizedList = cleaned.map(([, raw]) => normalizeIdentifier(raw));
   const [communityData, oaMap] = await Promise.all([
     community().catch(() => null),
-    checkRetractions
-      ? fetchOpenAlexBatch(normalizedList)
-      : Promise.resolve(new Map<string, OpenAlexBatchWork>()),
+    fetchOpenAlexBatch(checkRetractions ? normalizedList : []),
   ]);
 
   const queue = communityData?.queue || [];
@@ -292,6 +225,9 @@ async function resolveBatch(
       corrected: findings.some((f) => f.corrected),
       challenged: findings.some((f) => f.challenged),
       retracted: Boolean(oa?.is_retracted),
+      retractionChecked: typeof oa?.is_retracted === "boolean",
+      communityChecked: communityData !== null,
+      openCheckCount: openChecks.length,
       findings,
     };
   });
@@ -336,11 +272,12 @@ export async function POST(req: NextRequest) {
       sourceDoi?: unknown;
       checkRetractions?: boolean;
     };
-    let sourcePaper: { title: string; doi: string } | undefined;
+    let sourcePaper: { title: string; doi: string; total: number } | undefined;
     let identifiers: string[] = [];
     if (typeof body.sourceDoi === "string" && body.sourceDoi.trim()) {
-      const refResult = await fetchPaperReferences(body.sourceDoi.trim());
-      sourcePaper = { title: refResult.sourceTitle, doi: refResult.sourceDoi };
+      const refResult = await fetchPaperReferences(body.sourceDoi.trim()).catch(() => null);
+      if (!refResult) return NextResponse.json({error: "Could not retrieve references. Try again or paste the list."}, {status: 502, headers: corsHeaders});
+      sourcePaper = { title: refResult.sourceTitle, doi: refResult.sourceDoi, total: refResult.total };
       identifiers = refResult.references;
     } else if (Array.isArray(body.identifiers)) {
       identifiers = body.identifiers.filter(
@@ -351,10 +288,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error: sourcePaper
-            ? "No indexed references with DOIs or PMIDs were found for this paper."
+            ? sourcePaper.total ? "No reference identifiers could be resolved. Paste the list to check it directly." : "No indexed references with DOIs or PMIDs were found for this paper."
             : "Provide an array of DOIs, PMIDs or arXiv IDs.",
           sourcePaper,
-          count: 0,
+          count: 0, flaggedCount: 0, retractedCount: 0,
           results: [],
         },
         { status: sourcePaper ? 200 : 400, headers: corsHeaders },

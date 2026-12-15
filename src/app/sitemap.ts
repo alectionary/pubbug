@@ -19,6 +19,7 @@ export default function sitemap() {
     "/contribute",
     "/extension",
     "/audit",
+    "/tools",
     "/tools/source-data-checker",
     "/supplements",
     ...calculators.map((t) => "/tools/" + t.slug),

@@ -35,18 +35,7 @@ export default async function Page({ params }: Props) {
   const record = findCase(t.caseId)!;
   return (
     <div className="narrow">
-      <div className="tool-links">
-        <a href="/tools/source-data-checker">Source Data checker</a>
-        {calculators.map((c) => (
-          <a
-            key={c.slug}
-            aria-current={c.slug === slug ? "page" : undefined}
-            href={"/tools/" + c.slug}
-          >
-            {c.label}
-          </a>
-        ))}
-      </div>
+      <a className="back-link" href="/tools#calculators">← All calculators</a>
       <h1>{t.title}</h1>
       <p>{t.summary}</p>
       <Calculator slug={slug} />

@@ -26,9 +26,25 @@ export function Workbench() {
   }
   useEffect(() => {
     function read() {
-      const match = items.find(i => i.id === location.hash.slice(1));
-      if (match) open(match);
-      else if (location.hash) say("Unknown finding. Select a case below.");
+      const [id, params] = location.hash.slice(1).split("?");
+      const match = id ? items.find(i => i.id === id) : items[0];
+      if (!match) {
+        open(items[0]);
+        say("Unknown finding. Select a case below.");
+        return;
+      }
+      open(match);
+      const encoded = new URLSearchParams(params).get("inputs");
+      if (encoded !== null) {
+        try {
+          const inputs = JSON.parse(encoded);
+          calculate({...match.proof, inputs});
+          open(match, inputs);
+          say("Shared comparison loaded. Check the hypothetical inputs against the source.");
+        } catch {
+          say("Invalid comparison. Showing the original registry inputs.");
+        }
+      }
     }
     read();
     window.addEventListener("hashchange", read);
@@ -43,6 +59,10 @@ export function Workbench() {
     error = (e as Error).message;
   }
   const changed = proof.inputs.some((n, i) => n !== item.proof.inputs[i]);
+  const shareUrl = "https://pubbug.org/workbench#" + item.id + "?inputs=" + encodeURIComponent(JSON.stringify(proof.inputs));
+  function clearSharedInputs() {
+    if (location.hash.includes("?")) history.replaceState(history.state, "", "#" + item.id);
+  }
   const json = JSON.stringify(comparison(item, proof), null, 2);
   async function restore(file: File) {
     try {
@@ -65,13 +85,13 @@ export function Workbench() {
   }
   return <div className="bench">
     <h1>Audit workbench</h1>
-    <p>Change an input to see whether a finding holds. Edits stay in this tab. Export a comparison to keep it.</p>
+    <p>Change an input to see whether a finding holds. Edits stay in this tab. A shared link includes your numbers.</p>
     <label>Curated finding
       <select value={item.id} onChange={e => { location.hash = e.target.value; }}>
         {items.map(i => <option key={i.id} value={i.id}>{i.id} · {i.title}</option>)}
       </select>
     </label>
-    <div className="bench-grid">
+    <div className="bench-grid comparison-grid">
       <article>
         <small>{item.id} · {item.year}{item.corrected && " · Corrected"}</small>
         <h2>{item.title}</h2>
@@ -91,6 +111,7 @@ export function Workbench() {
         <div className="fields">{labels.map((label, i) =>
           <label key={label}>{label}
             <input type="number" step="any" value={values[i]} onChange={e => {
+              clearSharedInputs();
               edit(values.map((v, j) => i === j ? e.target.value : v));
               say("");
             }} />
@@ -104,7 +125,8 @@ export function Workbench() {
           {run ? <><b>{run.result} · {verdict(run)}</b><code>{run.formula}</code></> : error}
         </div>
         <div className="actions">
-          <button type="button" className="run" disabled={!changed} onClick={() => open(item)}><RotateCcw size={15}/> Reset</button>
+          <button type="button" className="run" disabled={!changed} onClick={() => {clearSharedInputs(); open(item);}}><RotateCcw size={15}/> Reset</button>
+          {run && changed && <Copy key={shareUrl} label="Copy comparison link" value={shareUrl} />}
           {run && <a className="cta" download="pubbug.json" href={"data:application/json;charset=utf-8," + encodeURIComponent(json)}><Download size={15}/> Export comparison</a>}
         </div>
         <small>Changing an input tests an assumption. Check which value the paper supports.</small>

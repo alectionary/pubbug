@@ -29,9 +29,7 @@ export default async function Page() {
             Can we check <span>100 findings?</span>
           </h1>
           <p>
-            Automated sweeps flag hundreds of leads a week — only independent
-            verification separates real errors from false positives. Start with
-            30 seconds on Figure 1G, then help clear 100 open findings.
+            Start with Figure 1G. Compare the two sets of readings, test a different explanation and share your working.
           </p>
           {stats ? (
             <>

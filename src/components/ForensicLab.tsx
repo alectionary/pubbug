@@ -463,7 +463,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
     >
       <div className="page-head">
         <div>
-          <span className="kicker">Unified Forensic Workbench</span>
+          <a className="back-link" href="/tools">← All tools</a>
           <h1>PubBug Forensic Lab</h1>
         </div>
         <div className="actions">
@@ -473,9 +473,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
         </div>
       </div>
       <p className="page-lead">
-        Line up papers from the pre-staged queue or a Google Drive folder, drop
-        PDFs and Source Data workbooks, verify anomalies across all five
-        microscope lenses, and package reproducible proof drafts in one click.
+        Load a paper or drop in files to compare figures, spectra and spreadsheets. Choose a question below to work from a published example.
       </p>
 
       <section className="card lab-intake">
@@ -485,7 +483,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
             type="text"
             value={intakeInput}
             onChange={(e) => setIntakeInput(e.target.value)}
-            placeholder="Paste DOI, PMID, arXiv ID, public Google Drive folder/file URL, or Google Sheet URL…"
+            placeholder="DOI, PMID, arXiv ID or public Drive URL"
             aria-label="Paper identifier or Google Drive URL"
           />
           <button type="submit" disabled={busy || !intakeInput.trim()}>
@@ -496,7 +494,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
         <div className="lab-intake-actions">
           <label className="run">
             <Upload size={15} />
-            Drop / pick PDF, .xlsx, .csv, or figures
+            Choose PDFs, spreadsheets or figures
             <input
               type="file"
               multiple
@@ -514,7 +512,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
             onClick={() => folderInputRef.current?.click()}
           >
             <FolderOpen size={15} />
-            Sync local Google Drive / paper folder
+            Choose a local folder
           </button>
           <input
             ref={folderInputRef}
@@ -642,7 +640,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
             <div className="lens-empty">
               <p>
                 No Drive or local folder synced yet. Click{" "}
-                <strong>Sync local Google Drive / paper folder</strong> above
+                <strong>Choose a local folder</strong> above
                 (instant, private, zero OAuth) or paste a public{" "}
                 <code>drive.google.com/drive/folders/…</code> link.
               </p>

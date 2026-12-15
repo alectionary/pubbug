@@ -72,6 +72,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="footer-col">
               <strong>Tools</strong>
+              <a href="/tools">All tools</a>
               <a href="/lab">Forensic Lab</a>
               <a href="/audit">Paper checker</a>
               <a href="/tools/source-data-checker">Source Data checker</a>
@@ -79,7 +80,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <a href="/workbench">Audit workbench</a>
               <a href="/studio">Agent Studio</a>
               <a href="/screen">Bulk screener</a>
-              <a href="/tools/p-value-checker">Calculators</a>
+              <a href="/tools#calculators">Calculators</a>
               <a href="/extension">Browser extension</a>
             </div>
             <div className="footer-col">
