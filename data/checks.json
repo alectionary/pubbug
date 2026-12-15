@@ -933,5 +933,38 @@
     "title": "Red Blood Cells-Coupled tPA Prevents Impairment of Cerebral Vasodilatory Responses and Tissue Injury in Pediatric Cerebral Hypoxia/Ischemia through Inhibition of ERK MAPK Activation",
     "journal": "Journal of Cerebral Blood Flow & Metabolism",
     "year": 2009
+  },
+  {
+    "slug": "al-omari-2025-colon-image-duplication",
+    "group": "Figures",
+    "question": "Do the glands in panels 3B and 4B match despite the different groups and stains?",
+    "steps": "Open PDF pages 4 and 5. Resize the upper right photographs to the same dimensions. Compare the purple nuclei near the bottom and check the group assignments in both captions. Try the other panels as controls.",
+    "location": "Figures 3B and 4B",
+    "doi": "10.31557/apjcp.2025.26.9.3229",
+    "title": "Effect of Alpha1 Antitrypsin on PD-1/PD-L1 and EGFR in Colitis-Associated Colorectal Cancer BALB/c Mouse Model",
+    "journal": "Asian Pacific Journal of Cancer Prevention",
+    "year": 2025
+  },
+  {
+    "slug": "zhu-2025-oral-cancer-image-duplication",
+    "group": "Figures",
+    "question": "Do Figures 1 and 4 show the same images, and does that happen again in Figures 3 and 6?",
+    "steps": "Compare PDF pages 4 and 10, then 9 and 12. Read each caption before comparing the first panel. Check the scale bars, charts and panel order across all seven main figures.",
+    "location": "Figures 1 and 4, 3 and 6",
+    "doi": "10.1007/s12672-025-03648-z",
+    "title": "Suppressing CDCA8/CDK1 improves oral squamous cell carcinoma by modulating proliferation, apoptosis, cell cycle and migration",
+    "journal": "Discover Oncology",
+    "year": 2025
+  },
+  {
+    "slug": "mo-2025-piezo1-image-duplication",
+    "group": "Figures",
+    "question": "Does Figure 4A show the reporter assay described in its caption?",
+    "steps": "Compare the upper left plots on PDF pages 10 and 12. Check the dots and labels, then compare the remaining panels. Read the captions on pages 11 and 13.",
+    "location": "Figures 3 and 4",
+    "doi": "10.1186/s12964-025-02289-7",
+    "title": "Activation of mechanosensitive ion channel Piezo1 linking metabolic reprogramming and pro-inflammatory responses in hepatocellular carcinoma",
+    "journal": "Cell Communication and Signaling",
+    "year": 2025
   }
 ]
