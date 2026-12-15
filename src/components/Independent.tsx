@@ -21,6 +21,7 @@ export function Independent({check, workbook, children}: {check:typeof leads[num
   return <>
     <article className="card">
       <h2>{check.location}</h2>
+      {workbook && <p><a className="cta" href="/row">Check one row without an account →</a></p>}
       <p>{workbook ? "Open Figure 7A and compare columns W and X in rows 2–52, one row per wavelength. How many pairs are exactly equal? Use V and W as a control." : "Check the source before reading other answers. Record the values or labels, your method and one alternative explanation. Look for published corrections."}</p>
       <div className="actions">
         {workbook && <a className="cta" href={workbook} onClick={() => count("start")}>Download Figure 7A workbook</a>}

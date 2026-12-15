@@ -359,7 +359,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
 
         <div className="actions">
           <a href="/studio">Audit a PDF</a>
-          <a href="/weekly">Weekly puzzle</a>
+          <a href="/row">Check one row anonymously →</a><a href="/weekly">Weekly puzzle</a>
           <a href="/checks">Pick a check</a>
           <a href="/tools">Explore all tools →</a>
         </div>

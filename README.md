@@ -4,6 +4,10 @@ An open-source workbench for auditing scientific papers. Recalculate published n
 
 [Check a paper](https://pubbug.org/audit) · [Pick an open question](https://pubbug.org/checks) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md) · [Discussions](https://github.com/dnncha/pubbug/discussions)
 
+## Contribute one row without signing up
+
+[Check a single wavelength from Figure 7A](https://pubbug.org/row?via=github). Compare three absorbance readings, or open the original workbook and enter one cell. Each correct answer fills a gap in the shared table. A full scientific interpretation still needs evidence and review.
+
 ## Check a result in your browser
 
 Paste `3 of 8 (75.0%)` on [PubBug](https://pubbug.org/) and choose **Check text**. The count gives 37.5%. Change the reported value to 37.5% and run it again. The local checker recognises counts, whole-person percentages, products and confidence bounds. An unrecognised format gives no conclusion.

@@ -1,0 +1,14 @@
+.task {display:grid;gap:1rem}
+.task > * {margin:0;min-width:0}
+.line,.cells {display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.task progress {width:100%;accent-color:var(--green);height:.65rem}
+.cells div {flex:1;background:var(--well);padding:.75rem .25rem;text-align:center;border-radius:.5rem;font-variant-numeric:tabular-nums}
+.cells b {display:block;font-size:clamp(1.15rem,5vw,1.8rem)}
+.task fieldset {border:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));padding:0;gap:.5rem;min-width:0}
+.task legend {margin-bottom:.75rem;font-weight:600}
+.task fieldset label {display:flex;align-items:center;gap:.6rem;padding:.75rem;cursor:pointer;margin:0;border:1px solid var(--control);border-radius:.5rem}
+.task label:has(input:checked) {background:var(--wash);border-color:var(--green)}
+.task input[type=radio] {width:1.1rem;height:1.1rem;margin:0;accent-color:var(--green)}
+.task form button {width:100%;margin:1rem 0 .4rem}
+.task small {display:block}
+.task [role=alert] {color:var(--red)}
