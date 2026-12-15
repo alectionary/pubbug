@@ -245,6 +245,7 @@ export function ImageLens({
   const [offsetX, setOffsetX] = useState(0);
   const [offsetY, setOffsetY] = useState(0);
   const [scanning, setScanning] = useState(false);
+  const [scanDone, setScanDone] = useState(false);
   const [hits, setHits] = useState<CopyMoveHit[]>([]);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -503,16 +504,19 @@ export function ImageLens({
     setIdB(sample.id);
     setMode("side");
     setHits([]);
+    setScanDone(false);
   }
 
   function runAutoCopyMove() {
     const im = imgARef.current;
     if (!im) return;
     setScanning(true);
+    setScanDone(false);
     setMode("side");
     setTimeout(() => {
       const found = scanCopyMove(im);
       setHits(found);
+      setScanDone(true);
       setScanning(false);
     }, 30);
   }
@@ -616,7 +620,14 @@ export function ImageLens({
           <div className="lens-controls-grid">
             <label>
               Panel A
-              <select value={assetA.id} onChange={(e) => setIdA(e.target.value)}>
+              <select
+                value={assetA.id}
+                onChange={(e) => {
+                  setIdA(e.target.value);
+                  setHits([]);
+                  setScanDone(false);
+                }}
+              >
                 {allAssets.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -787,7 +798,7 @@ export function ImageLens({
             <canvas ref={canvasRef} className="lens-canvas" />
           </div>
 
-          {hits.length > 0 && (
+          {hits.length > 0 ? (
             <div className="lens-hits">
               <h3>Suspected copy-move matches ({hits.length})</h3>
               {hits.map((hit, idx) => (
@@ -804,7 +815,13 @@ export function ImageLens({
                 </div>
               ))}
             </div>
-          )}
+          ) : scanDone ? (
+            <p className="notice" role="status">
+              Auto-scan checked non-overlapping patches (including horizontal flips)
+              on Panel A and found no internal matches above 94.5% NCC. Use Blink,
+              Pixel diff, or False-color mode to compare Panel A against Panel B.
+            </p>
+          ) : null}
         </>
       )}
     </div>

@@ -26,7 +26,9 @@ async function show() {
           encodeURIComponent(row.doi) +
           "#comment-" +
           row.id.slice(2)
-        : "https://pubbug.org/pcve/" + row.id;
+        : row.id.startsWith("CHK-")
+          ? "https://pubbug.org/checks/" + encodeURIComponent(row.id.slice(4))
+          : "https://pubbug.org/pcve/" + row.id;
     a.textContent =
       (row.corrected
         ? "Corrected · "
@@ -34,7 +36,9 @@ async function show() {
           ? "Challenge published · "
           : row.kind === "comment"
             ? "Comment · "
-            : "") + row.title;
+            : row.kind === "check"
+              ? "Open check · "
+              : "") + row.title;
     a.target = "_blank";
     a.rel = "noreferrer";
     el("results").append(a);

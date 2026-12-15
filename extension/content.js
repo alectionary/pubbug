@@ -114,6 +114,8 @@
   function link(r) {
     if (r.id.startsWith("D-") && r.doi)
       return base + "/paper/" + encodeURIComponent(r.doi) + "#comment-" + r.id.slice(2);
+    if (r.id.startsWith("CHK-"))
+      return base + "/checks/" + encodeURIComponent(r.id.slice(4));
     return base + "/pcve/" + r.id;
   }
   function element(tag, text) {
@@ -148,7 +150,9 @@
               ? "Challenge published · "
               : hit.kind === "comment"
                 ? "Comment · "
-                : "") +
+                : hit.kind === "check"
+                  ? "Open check · "
+                  : "") +
           hit.title +
           " ↗",
       );
@@ -226,7 +230,7 @@
       entry.append(
         element(
           "small",
-          row.id +
+          (row.kind === "check" ? "Open check" : row.id) +
             (row.corrected
               ? " · Corrected"
               : row.challenged
@@ -238,7 +242,11 @@
         element("p", row.title),
         anchor(
           row,
-          row.kind === "comment" ? "Read discussion ↗" : "Inspect proof ↗",
+          row.kind === "comment"
+            ? "Read discussion ↗"
+            : row.kind === "check"
+              ? "Investigate open check ↗"
+              : "Inspect proof ↗",
         ),
       );
       card.append(entry);

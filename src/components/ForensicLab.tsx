@@ -75,9 +75,11 @@ function isDriveLink(raw: string): boolean {
 export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
   const [queueSource, setQueueSource] = useState<"staged" | "drive">("staged");
   const [track, setTrack] = useState<"All" | "Figures" | "Data" | "Statistics" | "Methods">("All");
+  const [queueSearch, setQueueSearch] = useState("");
   const [activeCheckIdx, setActiveCheckIdx] = useState(0);
   const [driveQueue, setDriveQueue] = useState<QueuedFile[]>([]);
   const [activeDriveId, setActiveDriveId] = useState<string>("");
+  const [pendingRepoUrl, setPendingRepoUrl] = useState<string>("");
 
   const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
   const [intakeInput, setIntakeInput] = useState(initialQuery);
@@ -119,9 +121,16 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
   }
 
   const filteredChecks: CheckQueueItem[] = useMemo(() => {
-    if (track === "All") return checksData;
-    return checksData.filter((c) => c.group === track);
-  }, [track]);
+    const q = queueSearch.trim().toLowerCase();
+    return checksData.filter((c) => {
+      if (track !== "All" && c.group !== track) return false;
+      if (!q) return true;
+      return [c.question, c.title, c.journal, c.doi, c.location, c.group]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [track, queueSearch]);
 
   const currentCheck = filteredChecks[activeCheckIdx] || filteredChecks[0];
   const activeKey =
@@ -315,8 +324,16 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
       }
 
       if (!res.ok) throw new Error("Could not download file from Google Drive.");
-      const filename =
+      const rawFilename =
         res.headers.get("x-pubbug-filename") || "google-drive-file";
+      let filename = rawFilename;
+      if (res.headers.get("x-pubbug-filename-encoding") === "uri") {
+        try {
+          filename = decodeURIComponent(rawFilename);
+        } catch {
+          filename = rawFilename;
+        }
+      }
       const buf = await res.arrayBuffer();
       await ingestFileBytes(buf, filename, ct);
     } catch (e) {
@@ -357,8 +374,9 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
       return;
     }
     if (/^https?:\/\/github\.com\//i.test(q)) {
+      setPendingRepoUrl(q);
       setActiveTab("math");
-      setStatusMsg("Opened Math & ML Code lens — paste or scan the GitHub repo below.");
+      setStatusMsg("Scanning linked GitHub repository in Math & ML Code lens…");
       return;
     }
     await scanIdentifierOrText(q);
@@ -425,6 +443,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
       year: auditReport?.paper.publishedYear || currentCheck?.year,
       sourceName: partial.sourceName || sourceMeta?.name,
       sourceHash: partial.sourceHash || sourceMeta?.hash,
+      paperText: partial.paperText || auditReport?.paper.fullTextExcerpt,
     });
   }
 
@@ -549,6 +568,17 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
 
           {queueSource === "staged" ? (
             <>
+              <input
+                type="search"
+                aria-label="Filter ready queue"
+                placeholder="Filter queue by journal, DOI, or topic…"
+                value={queueSearch}
+                onChange={(e) => {
+                  setQueueSearch(e.target.value);
+                  setActiveCheckIdx(0);
+                }}
+                style={{ marginBottom: 8 }}
+              />
               <div className="filter-pills" style={{ marginBottom: 10 }}>
                 {(["All", "Figures", "Data", "Statistics", "Methods"] as const).map((t) => (
                   <button
@@ -566,7 +596,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
                 ))}
               </div>
               <div className="lab-queue-list">
-                {filteredChecks.slice(0, 40).map((item, idx) => {
+                {filteredChecks.map((item, idx) => {
                   const v = verdicts[`check:${item.slug}`];
                   const active = idx === activeCheckIdx;
                   return (
@@ -680,6 +710,12 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
                   Pull &amp; auto-scan paper
                 </button>
                 <a
+                  className="cta"
+                  href={"/checks/" + currentCheck.slug + "#evidence"}
+                >
+                  Submit check to challenge →
+                </a>
+                <a
                   className="run"
                   href={
                     "https://pubpeer.com/search?q=" +
@@ -721,7 +757,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
           )}
 
           <div className="card lab-verdict-bar">
-            <span className="lab-verdict-label">Triage verdict:</span>
+            <span className="lab-verdict-label">Local triage (saved in browser):</span>
             <button
               type="button"
               className={activeVerdict === "confirmed" ? "cta" : "run"}
@@ -962,7 +998,12 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
             <ImageLens
               images={images}
               pdfPages={pdfPages}
-              onAddImages={(added) => setImages((prev) => [...added, ...prev])}
+              onAddImages={(added) =>
+                setImages((prev) => {
+                  const ids = new Set(added.map((a) => a.id));
+                  return [...added, ...prev.filter((p) => !ids.has(p.id))];
+                })
+              }
               onPackageProof={openProof}
             />
           )}
@@ -970,7 +1011,12 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
           {activeTab === "spectra" && (
             <SpectraLens
               curves={curves}
-              onAddCurves={(added) => setCurves((prev) => [...added, ...prev])}
+              onAddCurves={(added) =>
+                setCurves((prev) => {
+                  const ids = new Set(added.map((a) => a.id));
+                  return [...added, ...prev.filter((p) => !ids.has(p.id))];
+                })
+              }
               onPackageProof={openProof}
             />
           )}
@@ -986,6 +1032,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
           {activeTab === "math" && (
             <MathCodeLens
               auditReport={auditReport}
+              initialRepoUrl={pendingRepoUrl}
               onPackageProof={openProof}
             />
           )}

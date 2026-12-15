@@ -5,8 +5,10 @@ import { analyzeCsvText } from "@/lib/forensics/xray-sheet";
 import { analyzeColumns, parseDelimitedText } from "@/lib/forensics/supplement";
 import { compareSpectraCurves, parseCsvCurves } from "@/lib/forensics/spectra";
 import { auditMlCodeFiles } from "@/lib/forensics/code-audit";
+import { auditGithubRepository } from "@/lib/forensics/github-audit";
+import { listPublicDriveFolder, parseDriveUrl } from "@/lib/forensics/google-drive";
 import { buildPubPeerDraft, buildEditorEmailDraft } from "@/lib/forensics/proof-bundle";
-import { calculate, validate, type Draft, type Proof } from "@/lib/proof";
+import { calculate, normalizeIdentifier, validate, type Draft, type Proof } from "@/lib/proof";
 import { MCP_TOOLS } from "@/lib/mcp-tools";
 import { byDoi, items as curatedItems } from "@/lib/registry";
 import { community } from "@/lib/store";
@@ -23,10 +25,23 @@ const PROTOCOL_VERSIONS = [
   "2025-11-25",
 ];
 
+const VALID_LENSES = new Set<PreflightInput["lens"]>([
+  "Image / Blot",
+  "Spectra / Vector",
+  "Spreadsheet / Source Data",
+  "Math / Tables",
+  "ML Code",
+]);
+
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Mcp-Session-Id, MCP-Protocol-Version",
+};
+
 async function runTool(
   name: string,
   args: Record<string, unknown>,
-  origin: string,
 ): Promise<{ isError?: boolean; content: Array<{ type: "text"; text: string }> }> {
   const ok = (data: unknown) => ({
     content: [
@@ -113,11 +128,38 @@ async function runTool(
   }
 
   if (name === "preflight_anti_fp") {
+    const lens = String(args.lens || "") as PreflightInput["lens"];
+    const location = String(args.location || "").trim();
+    const summary = String(args.summary || "").trim();
+    if (!VALID_LENSES.has(lens)) {
+      return fail(
+        "lens must be one of: Image / Blot, Spectra / Vector, Spreadsheet / Source Data, Math / Tables, ML Code.",
+      );
+    }
+    if (summary.length < 5) {
+      return fail("summary must be at least 5 characters.");
+    }
+    const preflightInput: PreflightInput = {
+      doi: typeof args.doi === "string" ? args.doi : undefined,
+      lens,
+      location,
+      summary,
+      excerpt: typeof args.excerpt === "string" ? args.excerpt : undefined,
+      paperText: typeof args.paperText === "string" ? args.paperText : undefined,
+      competingExplanationsTested: Array.isArray(args.competingExplanationsTested)
+        ? args.competingExplanationsTested.map(String)
+        : undefined,
+      secondDiffR:
+        typeof args.secondDiffR === "number" && Number.isFinite(args.secondDiffR)
+          ? args.secondDiffR
+          : undefined,
+      proof:
+        args.proof && typeof args.proof === "object"
+          ? (args.proof as Proof)
+          : undefined,
+    };
     const comm = await community().catch(() => null);
-    const res = await runAntiFalsePositivePreflight(
-      args as unknown as PreflightInput,
-      comm,
-    );
+    const res = await runAntiFalsePositivePreflight(preflightInput, comm);
     return ok(res);
   }
 
@@ -178,14 +220,11 @@ async function runTool(
       );
     }
     if (typeof args.repoUrl === "string" && args.repoUrl.trim()) {
-      const res = await fetch(`${origin}/api/code-audit`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repoUrl: args.repoUrl.trim() }),
-        signal: AbortSignal.timeout(25000),
-      });
-      const text = await res.text();
-      return { isError: !res.ok, content: [{ type: "text", text }] };
+      const res = await auditGithubRepository(args.repoUrl.trim());
+      if (res.error || !res.report) {
+        return fail(res.error || "Code audit failed.");
+      }
+      return ok(res.report);
     }
     return fail("Provide either repoUrl or code.");
   }
@@ -193,12 +232,18 @@ async function runTool(
   if (name === "drive_list") {
     const folderUrl = String(args.folderUrl || "").trim();
     if (!folderUrl) return fail("folderUrl is required.");
-    const res = await fetch(
-      `${origin}/api/drive?url=${encodeURIComponent(folderUrl)}`,
-      { signal: AbortSignal.timeout(15000) },
-    );
-    const text = await res.text();
-    return { isError: !res.ok, content: [{ type: "text", text }] };
+    const parsed = parseDriveUrl(folderUrl);
+    if (parsed.kind !== "folder") {
+      return fail("Provide a public Google Drive folder URL (drive.google.com/drive/folders/...).");
+    }
+    const res = await listPublicDriveFolder(parsed.id);
+    if (res.error) return fail(res.error);
+    return ok({
+      kind: "folder",
+      folderId: res.folderId,
+      items: res.items || [],
+      hint: res.hint,
+    });
   }
 
   if (name === "check_proof") {
@@ -220,27 +265,32 @@ async function runTool(
   }
 
   if (name === "lookup_paper") {
-    const doi = String(args.doi || "").trim();
-    if (!doi) {
+    const rawDoi = String(args.doi || "").trim();
+    if (!rawDoi) {
       return ok({
         curatedCount: curatedItems.length,
         sampleIds: curatedItems.slice(0, 10).map((i) => ({ id: i.id, doi: i.doi, title: i.title })),
       });
     }
-    const matches = byDoi(doi);
+    const normDoi = normalizeIdentifier(rawDoi);
+    const matches = byDoi(normDoi);
     const comm = await community().catch(() => null);
     const commMatches = (comm?.queue || []).filter(
-      (q) => q.draft.doi.toLowerCase() === doi.toLowerCase(),
+      (q) => normalizeIdentifier(q.draft.doi).toLowerCase() === normDoi.toLowerCase(),
     );
-    return ok({ doi, curated: matches, community: commMatches });
+    const openChecks = board(comm).filter(
+      (c) => "slug" in c && normalizeIdentifier(c.doi).toLowerCase() === normDoi.toLowerCase(),
+    );
+    return ok({ doi: normDoi, curated: matches, community: commMatches, openChecks });
   }
 
   if (name === "package_draft") {
+    const lens = String(args.lens || "Math / Tables") as PreflightInput["lens"];
     const bundleInput = {
-      doi: typeof args.doi === "string" ? args.doi : undefined,
+      doi: typeof args.doi === "string" ? normalizeIdentifier(args.doi) : undefined,
       paperTitle: typeof args.paperTitle === "string" ? args.paperTitle : undefined,
       journal: typeof args.journal === "string" ? args.journal : undefined,
-      lens: args.lens as PreflightInput["lens"],
+      lens: VALID_LENSES.has(lens) ? lens : "Math / Tables",
       location: String(args.location || ""),
       summary: String(args.summary || ""),
       observations: Array.isArray(args.observations)
@@ -265,14 +315,25 @@ async function runTool(
   return fail(`Unknown tool: ${name}`);
 }
 
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
+export async function DELETE() {
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
 export async function GET() {
-  return NextResponse.json({
-    name: "pubbug-mcp",
-    version: "2.0.0",
-    transport: "streamable-http",
-    endpoint: "https://pubbug.org/api/mcp",
-    tools: MCP_TOOLS.map((t) => ({ name: t.name, description: t.description })),
-  });
+  return NextResponse.json(
+    {
+      name: "pubbug-mcp",
+      version: "2.0.0",
+      transport: "streamable-http",
+      endpoint: "https://pubbug.org/api/mcp",
+      tools: MCP_TOOLS.map((t) => ({ name: t.name, description: t.description })),
+    },
+    { headers: CORS_HEADERS },
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -286,7 +347,7 @@ export async function POST(request: NextRequest) {
     };
 
     if (body.id === undefined && body.method?.startsWith("notifications/")) {
-      return new NextResponse(null, { status: 202 });
+      return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
     }
     id = body.id ?? null;
 
@@ -295,29 +356,38 @@ export async function POST(request: NextRequest) {
 
     if (method === "initialize") {
       const requested = String(params.protocolVersion || "");
-      return NextResponse.json({
-        jsonrpc: "2.0",
-        id,
-        result: {
-          protocolVersion: PROTOCOL_VERSIONS.includes(requested)
-            ? requested
-            : "2025-06-18",
-          capabilities: { tools: {} },
-          serverInfo: { name: "pubbug", version: "2.0.0" },
+      return NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            protocolVersion: PROTOCOL_VERSIONS.includes(requested)
+              ? requested
+              : "2025-06-18",
+            capabilities: { tools: {} },
+            serverInfo: { name: "pubbug", version: "2.0.0" },
+          },
         },
-      });
+        { headers: CORS_HEADERS },
+      );
     }
 
     if (method === "ping") {
-      return NextResponse.json({ jsonrpc: "2.0", id, result: {} });
+      return NextResponse.json(
+        { jsonrpc: "2.0", id, result: {} },
+        { headers: CORS_HEADERS },
+      );
     }
 
     if (method === "tools/list") {
-      return NextResponse.json({
-        jsonrpc: "2.0",
-        id,
-        result: { tools: MCP_TOOLS },
-      });
+      return NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id,
+          result: { tools: MCP_TOOLS },
+        },
+        { headers: CORS_HEADERS },
+      );
     }
 
     if (method === "tools/call") {
@@ -326,9 +396,11 @@ export async function POST(request: NextRequest) {
         params.arguments && typeof params.arguments === "object"
           ? (params.arguments as Record<string, unknown>)
           : {};
-      const origin = request.nextUrl.origin || "https://pubbug.org";
-      const result = await runTool(toolName, toolArgs, origin);
-      return NextResponse.json({ jsonrpc: "2.0", id, result });
+      const result = await runTool(toolName, toolArgs);
+      return NextResponse.json(
+        { jsonrpc: "2.0", id, result },
+        { headers: CORS_HEADERS },
+      );
     }
 
     return NextResponse.json(
@@ -337,7 +409,7 @@ export async function POST(request: NextRequest) {
         id,
         error: { code: -32601, message: `Unsupported method: ${method}` },
       },
-      { status: 400 },
+      { status: 400, headers: CORS_HEADERS },
     );
   } catch (err) {
     return NextResponse.json(
@@ -349,7 +421,7 @@ export async function POST(request: NextRequest) {
           message: err instanceof Error ? err.message : "Invalid JSON-RPC request",
         },
       },
-      { status: 400 },
+      { status: 400, headers: CORS_HEADERS },
     );
   }
 }

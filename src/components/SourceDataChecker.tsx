@@ -8,6 +8,8 @@ import {
   type SpreadsheetReport,
 } from "@/lib/forensics/spreadsheet";
 import { Copy } from "./Submit";
+import { paperLink } from "@/lib/community";
+import { normalizeIdentifier } from "@/lib/proof";
 
 const KIND_LABELS = {
   exact_duplicate: "Exact duplicate",
@@ -18,10 +20,34 @@ const KIND_LABELS = {
 
 export function SourceDataChecker() {
   const [report, setReport] = useState<SpreadsheetReport | null>(null);
+  const [paperDoi, setPaperDoi] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const normDoi = paperDoi.trim() ? normalizeIdentifier(paperDoi) : "";
+  const validDoi =
+    /^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(normDoi) ||
+    /^PMID:\d{5,9}$/i.test(normDoi);
+
+  function postFindingToDossier(f: SpreadsheetReport["findings"][number]) {
+    if (!validDoi || !report) return;
+    try {
+      sessionStorage.setItem(
+        "pubbug_prefill_comment",
+        JSON.stringify({
+          doi: normDoi,
+          kind: "data",
+          location: `${report.fileName} · ${f.sheet} (rows ${f.startRow}–${f.endRow})`.slice(0, 120),
+          excerpt: `${f.summary} (Excel check: ${f.excelFormula})`.slice(0, 480),
+          body: f.draft.slice(0, 1950),
+          agent: "PubBug Source Data Checker",
+        }),
+      );
+    } catch {}
+    window.location.href = paperLink(normDoi) + "#compose-comment";
+  }
 
   async function handleFile(file: File) {
     setBusy(true);
@@ -140,6 +166,18 @@ export function SourceDataChecker() {
             </strong>
           </p>
 
+          {report.findings.length > 0 && (
+            <label style={{ marginTop: "0.75rem" }}>
+              Paper DOI or PMID (to post a finding directly to its PubBug dossier)
+              <input
+                type="text"
+                value={paperDoi}
+                onChange={(e) => setPaperDoi(e.target.value)}
+                placeholder="e.g. 10.1038/s41467-024-49308-8"
+              />
+            </label>
+          )}
+
           {report.findings.map((f, idx) => (
             <article
               key={`${f.sheet}-${f.colA}-${f.colB}-${idx}`}
@@ -155,7 +193,14 @@ export function SourceDataChecker() {
               </p>
               <div className="actions">
                 <Copy label="Copy neutral inquiry" value={f.draft} />
-                <a href="/contribute">Submit finding on PubBug →</a>
+                <button
+                  type="button"
+                  className="cta"
+                  disabled={!validDoi}
+                  onClick={() => postFindingToDossier(f)}
+                >
+                  {validDoi ? "Post to Paper Dossier →" : "Enter DOI above to post"}
+                </button>
               </div>
             </article>
           ))}

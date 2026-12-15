@@ -456,4 +456,91 @@ const passedMath = await runAntiFalsePositivePreflight(
 );
 assert.equal(passedMath.status, "PASS");
 assert.equal(passedMath.readinessScore, 100);
-console.log("Anti-false-positive preflight gate checks passed.");
+
+const benignSheetCsv = [
+  "Sample,Raw,MeanConverted,ManualMean,SmoothX,SmoothY",
+  "S01,10.1,=AVERAGE(B2:B11)*100,=SUM(B2:B11)/10,1,2.0",
+  "S02,12.4,=AVERAGE(B2:B11)/1000,11.2,2,4.0",
+  "S03,9.8,11.0,11.2,3,6.0",
+  "S04,11.2,11.0,11.2,4,8.0",
+  "S05,13.5,11.0,11.2,5,10.0",
+  "S06,10.9,11.0,11.2,6,12.0",
+  "S07,11.8,11.0,11.2,7,14.0",
+  "S08,12.1,11.0,11.2,8,16.0",
+  "S09,9.6,11.0,11.2,9,18.0",
+  "S10,10.6,11.0,11.2,10,20.0",
+].join("\n");
+const benignSheet = analyzeCsvText(benignSheetCsv, "benign.csv");
+assert.equal(
+  benignSheet.anomalies.filter((a) => a.kind === "tweaked_formula").length,
+  0,
+);
+
+const smoothCurvesCsv = [
+  "Temp,CurveA,CurveB",
+  ...Array.from({ length: 15 }, (_, i) => {
+    const x = i + 1;
+    const a = Math.exp(x * 0.12);
+    const b = 2.5 * a + 3.0;
+    return `${x},${a.toFixed(6)},${b.toFixed(6)}`;
+  }),
+].join("\n");
+const smoothSheet = analyzeCsvText(smoothCurvesCsv, "smooth.csv");
+assert.equal(
+  smoothSheet.anomalies.filter((a) => a.kind === "shifted_column").length,
+  0,
+);
+
+const cleanHelperPython = `from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
+
+def preprocess(X_tr):
+    scaler = StandardScaler()
+    return scaler.fit_transform(X_tr)
+
+def main(X, y):
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
+    X_train = preprocess(X_train)
+`;
+assert.equal(
+  auditMlCodeFiles([{ name: "clean.py", content: cleanHelperPython }], "clean")
+    .findings.length,
+  0,
+);
+
+const multiSplitPython = `from imblearn.over_sampling import SMOTE
+from sklearn.model_selection import train_test_split
+
+X_tr1, X_te1, y_tr1, y_te1 = train_test_split(X1, y1, test_size=0.2)
+
+smote = SMOTE(random_state=42)
+X_res2, y_res2 = smote.fit_resample(X2, y2)
+X_tr2, X_te2, y_tr2, y_te2 = train_test_split(X_res2, y_res2, test_size=0.2)
+`;
+assert.ok(
+  auditMlCodeFiles([{ name: "multi.py", content: multiSplitPython }], "multi")
+    .findings.some((f) => f.rule === "presplit_oversampling"),
+);
+
+const pctF1 = scanMlMetrics("Precision = 88.1%, Recall = 89.2%, F1 = 95.0%.");
+assert.equal(pctF1.length, 1);
+assert.equal(pctF1[0].proof.inputs[2], 3);
+
+const nonBaselineLong =
+  "Methods and efficacy results. ".repeat(200) +
+  "Treatment n = 100 vs Control n = 100. 80.1 ± 10.0 vs 50.2 ± 10.0; 94.5 ± 4.0 vs 24.6 ± 4.0; 180.1 ± 12.0 vs 120.2 ± 12.0; 92.3 ± 8.0 vs 42.4 ± 8.0; 16.1 ± 1.2 vs 6.1 ± 1.2; 24.2 ± 2.1 vs 14.2 ± 2.1.";
+assert.equal(scanCarlisleBaseline(nonBaselineLong).length, 0);
+
+const { parseDriveUrl, extractDriveFolderEntries } = require("../src/lib/forensics/google-drive.ts");
+assert.equal(
+  parseDriveUrl("https://drive.google.com/drive/mobile/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz").kind,
+  "folder",
+);
+assert.equal(
+  extractDriveFolderEntries(
+    '<div id="entry-1AbCdEfGhIjKlMnOpQrStUv"><div class="flip-entry-title">Source_Data_Fig2.xlsx</div></div>',
+  ).length,
+  1,
+);
+
+console.log("Anti-false-positive preflight gate and regression checks passed.");

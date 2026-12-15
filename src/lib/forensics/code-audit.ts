@@ -47,17 +47,42 @@ export function auditMlCodeFiles(
       : file.content;
     const lines = text.split(/\r?\n/);
 
-    let splitLine = -1;
+    const splitLines: number[] = [];
+    const indentOf = (s: string) => s.length - s.trimStart().length;
+    const defScopes: Array<{ start: number; end: number }> = [];
     for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+      if (/^def\s+\w+\s*\(/.test(trimmed)) {
+        const defIndent = indentOf(lines[i]);
+        let end = i;
+        for (let j = i + 1; j < lines.length; j++) {
+          const t = lines[j].trim();
+          if (!t || t.startsWith("#")) continue;
+          if (indentOf(lines[j]) <= defIndent) break;
+          end = j;
+        }
+        defScopes.push({ start: i, end });
+      }
       if (
         /\b(?:train_test_split|StratifiedKFold|KFold|GroupKFold|TimeSeriesSplit)\s*\(/.test(
           lines[i],
         )
       ) {
-        splitLine = i;
-        break;
+        splitLines.push(i);
       }
     }
+
+    const scopeOf = (lineIdx: number) =>
+      defScopes.find((s) => lineIdx >= s.start && lineIdx <= s.end) || null;
+
+    const nextSplitInSameScope = (lineIdx: number): number => {
+      const sc = scopeOf(lineIdx);
+      for (const sLine of splitLines) {
+        if (sLine <= lineIdx) continue;
+        if (scopeOf(sLine) === sc) return sLine;
+      }
+      return -1;
+    };
 
     const oversamplers = new Set<string>();
     const scalers = new Set<string>();
@@ -83,7 +108,8 @@ export function auditMlCodeFiles(
       );
       if (selInit) selectors.add(selInit[1]);
 
-      if (splitLine > 0 && i < splitLine) {
+      const upcomingSplit = nextSplitInSameScope(i);
+      if (upcomingSplit > i) {
         const directOver =
           /(?:SMOTE|ADASYN|BorderlineSMOTE|RandomOverSampler|SMOTETomek)\s*\([^)]*\)\.fit_resample\s*\(/.test(
             trimmed,
@@ -91,7 +117,7 @@ export function auditMlCodeFiles(
         const varOver = [...oversamplers].some((v) =>
           new RegExp(`\\b${v}\\.fit_resample\\s*\\(`).test(trimmed),
         );
-        if (directOver || varOver) {
+        if ((directOver || varOver) && !/X_train/i.test(trimmed)) {
           findings.push({
             id: `over-${file.name}-${i + 1}`,
             file: file.name,
@@ -100,7 +126,7 @@ export function auditMlCodeFiles(
             severity: "CRITICAL",
             title: "Oversampling before train/test split (data leakage)",
             snippet: trimmed.slice(0, 160),
-            explanation: `Resampling runs at line ${i + 1}, before the split at line ${splitLine + 1}. Synthetic neighbors generated from the full dataset leak into both train and test folds, severely inflating reported accuracy/AUC.`,
+            explanation: `Resampling runs at line ${i + 1}, before the split at line ${upcomingSplit + 1}. Synthetic neighbors generated from the full dataset leak into both train and test folds, severely inflating reported accuracy/AUC.`,
           });
         }
 
@@ -124,7 +150,7 @@ export function auditMlCodeFiles(
             severity: "HIGH",
             title: "Preprocessing fitted before train/test split",
             snippet: trimmed.slice(0, 160),
-            explanation: `Scaling, imputation, or dimensionality reduction fits on full data at line ${i + 1} before splitting at line ${splitLine + 1}.`,
+            explanation: `Scaling, imputation, or dimensionality reduction fits on full data at line ${i + 1} before splitting at line ${upcomingSplit + 1}.`,
           });
         }
 
@@ -144,7 +170,7 @@ export function auditMlCodeFiles(
             severity: "CRITICAL",
             title: "Supervised feature selection before train/test split",
             snippet: trimmed.slice(0, 160),
-            explanation: `Feature selection uses full-dataset labels at line ${i + 1} before splitting at line ${splitLine + 1}, leaking test-set targets into feature choice.`,
+            explanation: `Feature selection uses full-dataset labels at line ${i + 1} before splitting at line ${upcomingSplit + 1}, leaking test-set targets into feature choice.`,
           });
         }
       }

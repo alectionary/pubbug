@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Code2, FileCheck2, Sparkles } from "lucide-react";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import {
@@ -10,16 +10,25 @@ import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
 
 export function MathCodeLens({
   auditReport,
+  initialRepoUrl,
   onPackageProof,
 }: {
   auditReport: PaperAuditReport | null;
+  initialRepoUrl?: string;
   onPackageProof: (bundle: Omit<ProofBundleInput, "doi" | "paperTitle" | "journal" | "year">) => void;
 }) {
-  const [repoUrl, setRepoUrl] = useState("");
+  const [repoUrl, setRepoUrl] = useState(initialRepoUrl || "");
   const [codeText, setCodeText] = useState("");
   const [codeReport, setCodeReport] = useState<CodeAuditReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (initialRepoUrl && initialRepoUrl.trim()) {
+      setRepoUrl(initialRepoUrl.trim());
+      void runCodeAudit({ repoUrl: initialRepoUrl.trim() });
+    }
+  }, [initialRepoUrl]);
 
   async function runCodeAudit(override?: { repoUrl?: string; code?: string }) {
     setBusy(true);
@@ -88,6 +97,9 @@ export function MathCodeLens({
                   contextChecks: (auditReport.contextGuardrails || []).map(
                     (c) => c.label,
                   ),
+                  proof:
+                    auditReport.advancedChecks.find((a) => a.proof)?.proof ||
+                    auditReport.numberChecks[0]?.proof,
                 })
               }
             >

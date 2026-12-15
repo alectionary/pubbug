@@ -26,6 +26,13 @@ export async function GET(
       journal: "PubBug · .xlsx / .csv / .tsv",
       year: 2026,
     };
+  if (id === "lab")
+    record = {
+      id: "Forensic Lab",
+      title: "Inspect blots, spectra, source spreadsheets, math & ML code",
+      journal: "PubBug · Open Scientific Forensics",
+      year: 2026,
+    };
   if (/^record-[1-9]\d{0,12}$/.test(id)) {
     const r = records(await community()).find(
       (r) => r.entry.number === Number(id.slice(7)),

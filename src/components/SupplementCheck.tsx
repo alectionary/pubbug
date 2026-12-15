@@ -1,7 +1,10 @@
 "use client";
 import { useState } from "react";
-import { Upload, Play, ShieldCheck, Copy as CopyIcon, Check } from "lucide-react";
+import { Upload, Play, ShieldCheck, Copy as CopyIcon, Check, MessageSquare } from "lucide-react";
 import fig1g from "../../data/figure1g.json";
+import checksData from "../../data/checks.json";
+import { paperLink } from "@/lib/community";
+import { normalizeIdentifier } from "@/lib/proof";
 import {
   analyzeColumns,
   generatePrngSequence,
@@ -77,9 +80,40 @@ function buildShareSummary(report: SupplementReport): string {
 export function SupplementCheck() {
   const [text, setText] = useState("");
   const [seedInput, setSeedInput] = useState("");
+  const [paperDoi, setPaperDoi] = useState("");
   const [report, setReport] = useState<SupplementReport | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const normDoi = paperDoi.trim() ? normalizeIdentifier(paperDoi) : "";
+  const validDoi =
+    /^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(normDoi) ||
+    /^PMID:\d{5,9}$/i.test(normDoi);
+
+  function postToDossier() {
+    if (!report || !validDoi) return;
+    const summary = buildShareSummary(report).slice(0, 1950);
+    const firstLoc =
+      report.prngHits[0]?.sheet ||
+      report.pairHits[0]?.sheet ||
+      report.formulaHits[0]?.sheet ||
+      report.hiddenSheets[0]?.sheet ||
+      report.fileName;
+    try {
+      sessionStorage.setItem(
+        "pubbug_prefill_comment",
+        JSON.stringify({
+          doi: normDoi,
+          kind: "data",
+          location: `${report.fileName} · ${firstLoc}`.slice(0, 120),
+          excerpt: summary.split("\n")[1]?.slice(0, 480) || "",
+          body: summary,
+          agent: "PubBug Supplement Screener",
+        }),
+      );
+    } catch {}
+    window.location.href = paperLink(normDoi) + "#compose-comment";
+  }
 
   async function handleFile(file: File) {
     setBusy(true);
@@ -409,15 +443,35 @@ export function SupplementCheck() {
                     shared baselines, or placeholder templates before posting.
                   </small>
                 </p>
+                <label style={{ marginTop: 12 }}>
+                  Paper DOI or PMID (to post this source-data finding on PubBug)
+                  <input
+                    type="text"
+                    value={paperDoi}
+                    onChange={(e) => setPaperDoi(e.target.value)}
+                    placeholder="e.g. 10.1038/s41467-024-49308-8"
+                  />
+                </label>
                 <div className="actions">
                   <CopyButton
                     value={buildShareSummary(report)}
                     label="Copy verification note"
                   />
-                  <a className="run" href="/contribute">
-                    Open report editor →
+                  <button
+                    type="button"
+                    className="cta"
+                    disabled={!validDoi}
+                    onClick={postToDossier}
+                  >
+                    <MessageSquare size={14} />
+                    {validDoi
+                      ? "Post to Paper Dossier →"
+                      : "Enter DOI above to post"}
+                  </button>
+                  <a className="run" href="/lab">
+                    Open in Forensic Lab →
                   </a>
-                  <a href="/checks">Browse 82 open checks →</a>
+                  <a href="/checks">Browse {checksData.length} open checks →</a>
                 </div>
               </>
             )}

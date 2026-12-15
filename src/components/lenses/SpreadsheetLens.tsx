@@ -7,6 +7,12 @@ import {
   createSampleSourceDataCsv,
   type SpreadsheetReport,
 } from "@/lib/forensics/xray-sheet";
+import {
+  analyzeColumns,
+  parseDelimitedText,
+  parseXlsxBuffer,
+  type PrngHit,
+} from "@/lib/forensics/supplement";
 import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
 
 export function SpreadsheetLens({
@@ -20,6 +26,7 @@ export function SpreadsheetLens({
 }) {
   const [sheetIdx, setSheetIdx] = useState(0);
   const [selectedRef, setSelectedRef] = useState<string>("");
+  const [prngHits, setPrngHits] = useState<PrngHit[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -30,12 +37,29 @@ export function SpreadsheetLens({
     try {
       const lower = file.name.toLowerCase();
       if (lower.endsWith(".xlsx")) {
-        const parsed = await analyzeXlsxBuffer(await file.arrayBuffer(), file.name);
+        const ab = await file.arrayBuffer();
+        const parsed = await analyzeXlsxBuffer(ab, file.name);
         onReport(parsed);
+        const supParsed = await parseXlsxBuffer(ab).catch(() => null);
+        setPrngHits(
+          supParsed
+            ? analyzeColumns(supParsed.columns, {
+                fileName: file.name,
+                sheetCount: supParsed.sheetCount,
+              }).prngHits
+            : [],
+        );
         setSheetIdx(0);
       } else {
-        const parsed = analyzeCsvText(await file.text(), file.name);
+        const txt = await file.text();
+        const parsed = analyzeCsvText(txt, file.name);
         onReport(parsed);
+        setPrngHits(
+          analyzeColumns(parseDelimitedText(txt, file.name), {
+            fileName: file.name,
+            sheetCount: 1,
+          }).prngHits,
+        );
         setSheetIdx(0);
       }
     } catch (e) {
@@ -46,11 +70,10 @@ export function SpreadsheetLens({
   }
 
   function loadSample() {
-    const parsed = analyzeCsvText(
-      createSampleSourceDataCsv(),
-      "Sample_Source_Data_Fig2c.csv",
-    );
+    const csv = createSampleSourceDataCsv();
+    const parsed = analyzeCsvText(csv, "Sample_Source_Data_Fig2c.csv");
     onReport(parsed);
+    setPrngHits([]);
     setSheetIdx(0);
     setError("");
   }
@@ -80,20 +103,26 @@ export function SpreadsheetLens({
           <Sparkles size={15} />
           Load sample source data
         </button>
-        {report && report.anomalies.length > 0 && (
+        {report && (report.anomalies.length > 0 || prngHits.length > 0) && (
           <button
             type="button"
             className="run"
             onClick={() =>
               onPackageProof({
                 lens: "Spreadsheet / Source Data",
-                location: `${report.filename} (${report.anomalies[0].location})`,
-                summary: `Automated workbook X-ray of ${report.filename} identified ${report.anomalies.length} structural/numeric anomalies across ${report.summary.sheetCount} worksheet(s).`,
-                observations: report.anomalies
-                  .slice(0, 8)
-                  .map((a) => `${a.location}: ${a.title} — ${a.detail}`),
+                location: `${report.filename} (${report.anomalies[0]?.location || prngHits[0]?.sheet || "Source Data"})`,
+                summary: `Automated workbook X-ray of ${report.filename} identified ${report.anomalies.length} structural/numeric anomalies and ${prngHits.length} PRNG sequence match(es) across ${report.summary.sheetCount} worksheet(s).`,
+                observations: [
+                  ...prngHits.map(
+                    (h) =>
+                      `${h.sheet} · ${h.column}: matches ${h.familyLabel} seed=${h.seed} (${h.count} rows, r=${h.r.toFixed(6)}, replay: ${h.reproCommand})`,
+                  ),
+                  ...report.anomalies
+                    .slice(0, 8)
+                    .map((a) => `${a.location}: ${a.title} — ${a.detail}`),
+                ],
                 caveats: [
-                  "Verify whether cloned columns represent a deliberately repeated reference series disclosed in the legend.",
+                  "Verify whether cloned columns or seeded draws represent a disclosed simulation or shared reference series in the Methods.",
                   "Inspect original supplementary archive directly from the publisher page.",
                 ],
                 contextChecks: [],
@@ -155,6 +184,29 @@ export function SpreadsheetLens({
               <span>Anomalies flagged</span>
             </div>
           </div>
+
+          {prngHits.length > 0 && (
+            <div className="lens-hits">
+              <h3>PRNG seed matches ({prngHits.length})</h3>
+              {prngHits.map((h) => (
+                <article
+                  key={`${h.sheet}-${h.column}-${h.seed}-${h.family}`}
+                  className="card compact-card"
+                >
+                  <div className="meta">
+                    <span className="pill pill-retracted">PRNG MATCH</span>
+                    <code>
+                      {h.sheet} · {h.column}
+                    </code>
+                  </div>
+                  <strong>
+                    {h.familyLabel} · seed={h.seed} (r={h.r.toFixed(6)}, {h.count} rows)
+                  </strong>
+                  <code>{h.reproCommand}</code>
+                </article>
+              ))}
+            </div>
+          )}
 
           {report.anomalies.length > 0 ? (
             <div className="lens-hits">

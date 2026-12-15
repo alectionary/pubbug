@@ -141,12 +141,23 @@ export function compareSpectraCurves(
   const rmseShift = Math.sqrt(
     yA.reduce((s, y, i) => s + Math.pow(y - (yB[i] + pureShift), 2), 0) / n,
   );
+  const d2A = diff2(yA);
+  const d2B = diff2(yB);
+  let signChanges = 0;
+  for (let i = 1; i < d2A.length; i++) {
+    if ((d2A[i] > 0 && d2A[i - 1] < 0) || (d2A[i] < 0 && d2A[i - 1] > 0)) {
+      signChanges++;
+    }
+  }
+  const hasOscillatingNoise =
+    signChanges >= Math.max(4, Math.floor(d2A.length * 0.15));
   const pearsonR = pearson(yA, yB);
   const firstDiffR = pearson(diff1(yA), diff1(yB));
-  const secondDiffR = pearson(diff2(yA), diff2(yB));
+  const secondDiffR = pearson(d2A, d2B);
 
   const verdict: CurveComparison["verdict"] =
-    secondDiffR >= 0.88 || (pearsonR >= 0.9992 && firstDiffR >= 0.95)
+    hasOscillatingNoise &&
+    (secondDiffR >= 0.88 || (pearsonR >= 0.9992 && firstDiffR >= 0.95))
       ? "LIKELY_CLONED_NOISE"
       : secondDiffR >= 0.6 || pearsonR >= 0.99
         ? "HIGHLY_SIMILAR"

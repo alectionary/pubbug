@@ -267,5 +267,918 @@
     "title": "A 1,267-citation medical AI review prints 0.797 accuracy below both 0.924 and 0.973",
     "corrected": false,
     "kind": "finding"
+  },
+  {
+    "id": "CHK-liu-2024-bivo4-esr-lsv-scaling",
+    "doi": "10.1038/s41467-024-52161-4",
+    "paperTitle": "Surface fluorination of BiVO4 for the photoelectrochemical oxidation of glycerol to formic acid",
+    "keys": [
+      "10.1038/s41467-024-52161-4"
+    ],
+    "title": "Do the 5-minute and 7-minute spectra match at every point?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-dixon-2026-decentralised-hiv-care",
+    "doi": "10.1007/s10461-026-05144-z",
+    "paperTitle": "Suitability and Acceptability of Decentralised Care for People Living with HIV",
+    "keys": [
+      "10.1007/s10461-026-05144-z"
+    ],
+    "title": "What do the negative travel-time values represent?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-watson-2021-treg-lactic-acid-seahorse-duplication",
+    "doi": "10.1038/s41586-020-03045-2",
+    "paperTitle": "Metabolic support of tumour-infiltrating regulatory T cells by lactic acid",
+    "keys": [
+      "10.1038/s41586-020-03045-2"
+    ],
+    "title": "How many distinct well traces are plotted?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-gold-2024-smartdelay",
+    "doi": "10.1016/j.hrthm.2024.03.1783",
+    "paperTitle": "Atrioventricular optimization improves cardiac resynchronization response in patients with long interventricular electrical delays: A pooled analysis of the SMART-AV and SMART-CRT trials",
+    "keys": [
+      "10.1016/j.hrthm.2024.03.1783"
+    ],
+    "title": "Does the response comparison describe odds or probability?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-wang-2021-interfacial-water-raman-sculpting",
+    "doi": "10.1038/s41586-021-04068-z",
+    "paperTitle": "In situ Raman spectroscopy reveals the structure and dissociation of interfacial water",
+    "keys": [
+      "10.1038/s41586-021-04068-z"
+    ],
+    "title": "How similar are the two O–H traces after removing the baseline?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-herrera-perez-2019-medical-reversals",
+    "doi": "10.7554/eLife.45183",
+    "paperTitle": "A comprehensive review of randomized clinical trials in three medical journals reveals 396 medical reversals",
+    "keys": [
+      "10.7554/elife.45183"
+    ],
+    "title": "Can you recover the off-pump percentage?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-anilkumar-2020-tio2-fe2o3-cv-scaling",
+    "doi": "10.1038/s41598-020-58110-7",
+    "paperTitle": "Enhanced photocatalytic and electrochemical performance of TiO2-Fe2O3 nanocomposite: Its applications in dye decolorization and as supercapacitors",
+    "keys": [
+      "10.1038/s41598-020-58110-7"
+    ],
+    "title": "Can scaling one scan reproduce the other voltammograms?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-besarab-1998-dialysis-targets",
+    "doi": "10.1056/nejm199808273390903",
+    "paperTitle": "The Effects of Normal as Compared with Low Hematocrit Values in Patients with Cardiac Disease Who Are Receiving Hemodialysis and Epoetin",
+    "keys": [
+      "10.1056/nejm199808273390903"
+    ],
+    "title": "Which comparison supports the physical function claim?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-falsey-2021-azd1222-icu",
+    "doi": "10.1056/nejmoa2105290",
+    "paperTitle": "Phase 3 Safety and Efficacy of AZD1222 (ChAdOx1 nCoV-19) Covid-19 Vaccine",
+    "keys": [
+      "10.1056/nejmoa2105290"
+    ],
+    "title": "How much uncertainty surrounds the ICU comparison?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-feng-2024-lacu-xps-shift",
+    "doi": "10.1038/s41467-024-49308-8",
+    "paperTitle": "CO2 electrolysis to multi-carbon products in strong acid at ampere-current levels on La-Cu spheres with channels",
+    "keys": [
+      "10.1038/s41467-024-49308-8"
+    ],
+    "title": "Is the XPS energy offset constant across rows?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-giamarellos-bourboulis-2020-bcg-interim",
+    "doi": "10.1016/j.cell.2020.08.051",
+    "paperTitle": "Activate: Randomized Clinical Trial of BCG Vaccination against Infection in the Elderly",
+    "keys": [
+      "10.1016/j.cell.2020.08.051"
+    ],
+    "title": "Which stopping rule applied to the primary outcome?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-jolley-2014-vaccine-conspiracy-mediation",
+    "doi": "10.1371/journal.pone.0089177",
+    "paperTitle": "The Effects of Anti-Vaccine Conspiracy Theories on Vaccination Intentions",
+    "keys": [
+      "10.1371/journal.pone.0089177"
+    ],
+    "title": "Which indirect effects have intervals excluding zero?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-mitchell-2016-bjpsych-phq9-phq2",
+    "doi": "10.1192/bjpo.bp.115.001685",
+    "paperTitle": "Case finding and screening clinical utility of the Patient Health Questionnaire (PHQ-9 and PHQ-2) for depression in primary care: a diagnostic meta-analysis of 40 studies",
+    "keys": [
+      "10.1192/bjpo.bp.115.001685"
+    ],
+    "title": "Do the PHQ-2 values line up with the table headings?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-mochizuki-2007-jikei-heart",
+    "doi": "10.1016/s0140-6736(07)60669-2",
+    "paperTitle": "RETRACTED: Valsartan in a Japanese population with hypertension and other cardiovascular disease (Jikei Heart Study): a randomised, open-label, blinded endpoint morbidity-mortality study",
+    "keys": [
+      "10.1016/s0140-6736(07)60669-2"
+    ],
+    "title": "How do the event counts change in the university reanalysis?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-ortel-2020-d-dimer-baseline",
+    "doi": "10.1182/bloodadvances.2020001830",
+    "paperTitle": "American Society of Hematology 2020 Guidelines for Management of Venous Thromboembolism: Treatment of Deep Vein Thrombosis and Pulmonary Embolism",
+    "keys": [
+      "10.1182/bloodadvances.2020001830"
+    ],
+    "title": "Which baseline risk gives the reported absolute difference?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-patel-2011-rocket-af-bleeding",
+    "doi": "10.1056/nejmoa1009638",
+    "paperTitle": "Rivaroxaban versus Warfarin in Nonvalvular Atrial Fibrillation",
+    "keys": [
+      "10.1056/nejmoa1009638"
+    ],
+    "title": "Do the guideline and trial use the same bleeding endpoint?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-pfeffer-2009-treat-coronary-count",
+    "doi": "10.1056/nejmoa0907845",
+    "paperTitle": "A Trial of Darbepoetin Alfa in Type 2 Diabetes and Chronic Kidney Disease",
+    "keys": [
+      "10.1056/nejmoa0907845"
+    ],
+    "title": "Can the component counts explain the coronary total?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-poise-2008-surgery-beta-blockers",
+    "doi": "10.1016/s0140-6736(08)60601-7",
+    "paperTitle": "Effects of extended-release metoprolol succinate in patients undergoing non-cardiac surgery (POISE trial): a randomised controlled trial",
+    "keys": [
+      "10.1016/s0140-6736(08)60601-7"
+    ],
+    "title": "When does follow-up begin in the earlier trial?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-ruddox-2017-atrial-fibrillation",
+    "doi": "10.1177/2047487317715769",
+    "paperTitle": "Atrial fibrillation and the risk for myocardial infarction, all-cause mortality and heart failure: A systematic review and meta-analysis",
+    "keys": [
+      "10.1177/2047487317715769"
+    ],
+    "title": "Can you reconcile the sample sizes across studies?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-saeed-2022-ethical-leadership-cohort-ring",
+    "doi": "10.3389/fpsyg.2022.841590",
+    "paperTitle": "Linking Ethical Leadership to Followers' Knowledge Sharing: Mediating Role of Psychological Ownership and Moderating Role of Professional Commitment",
+    "keys": [
+      "10.3389/fpsyg.2022.841590"
+    ],
+    "title": "Do the gender counts reproduce the summary statistics?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-shi-2022-znin2s4-raman-shift",
+    "doi": "10.1038/s41467-022-28995-1",
+    "paperTitle": "Protruding Pt single-sites on hexagonal ZnIn2S4 to accelerate photocatalytic hydrogen evolution",
+    "keys": [
+      "10.1038/s41467-022-28995-1"
+    ],
+    "title": "Is the Raman intensity difference constant?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-van-gelder-2024-apixaban-kidney",
+    "doi": "10.1093/eurheartj/ehae176",
+    "paperTitle": "2024 ESC Guidelines for the management of atrial fibrillation developed in collaboration with the European Association for Cardio-Thoracic Surgery (EACTS)",
+    "keys": [
+      "10.1093/eurheartj/ehae176"
+    ],
+    "title": "How does Table 11 describe the dose criteria?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-vlaar-2008-clot-aspiration",
+    "doi": "10.1016/s0140-6736(08)60833-8",
+    "paperTitle": "Cardiac death and reinfarction after 1 year in the Thrombus Aspiration during Percutaneous coronary intervention in Acute myocardial infarction Study (TAPAS): a 1-year follow-up study",
+    "keys": [
+      "10.1016/s0140-6736(08)60833-8"
+    ],
+    "title": "How sensitive is the one-year comparison to event counts?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-wang-2025-bivo4-xps-depth-scaling",
+    "doi": "10.1038/s41467-025-59076-8",
+    "paperTitle": "Etched BiVO4 photocatalyst with charge separation efficiency exceeding 90%",
+    "keys": [
+      "10.1038/s41467-025-59076-8"
+    ],
+    "title": "Can one linear transformation map the two depth scans?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-wu-2023-carbon-electrocatalyst-spectra",
+    "doi": "10.1038/s41467-023-41947-7",
+    "paperTitle": "Unveiling the dynamic active site of defective carbon-based electrocatalysts for hydrogen peroxide production",
+    "keys": [
+      "10.1038/s41467-023-41947-7"
+    ],
+    "title": "How many infrared intensity values match across voltages?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-xin-2023-hydrovoltaic-scalar-scaling",
+    "doi": "10.1038/s41467-023-37366-3",
+    "paperTitle": "Hydrovoltaic effect-enhanced photocatalysis by polyacrylic acid/cobaltous oxide-nitrogen doped carbon system for efficient photocatalytic water splitting",
+    "keys": [
+      "10.1038/s41467-023-37366-3"
+    ],
+    "title": "Is the ratio between the two barrier-height series constant?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-xue-2024-pt-fuel-cell-joule-inflation",
+    "doi": "10.1038/s41467-024-50332-x",
+    "paperTitle": "Spin occupancy regulation of the Pt d-orbital for a robust low-Pt catalyst towards oxygen reduction",
+    "keys": [
+      "10.1038/s41467-024-50332-x"
+    ],
+    "title": "Do current and voltage reproduce each power curve?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhang-2023-ni-carbon-nitride-raman",
+    "doi": "10.1038/s41467-023-42887-y",
+    "paperTitle": "Developing Ni single-atom sites in carbon nitride for efficient photocatalytic H2O2 production",
+    "keys": [
+      "10.1038/s41467-023-42887-y"
+    ],
+    "title": "Do the small fluctuations match across acquisition times?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-atanasov-2021-fuel-cell-hfr-mirror-formula",
+    "doi": "10.1038/s41563-020-00841-z",
+    "paperTitle": "Synergistically integrated phosphonated poly(pentafluorostyrene) for fuel cells",
+    "keys": [
+      "10.1038/s41563-020-00841-z"
+    ],
+    "title": "Do the Figure 5a–5d HFR curves follow exact linear functions of cell voltage?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-bai-2021-double-atom-oer-exafs-duplication",
+    "doi": "10.1038/s41560-021-00925-3",
+    "paperTitle": "Double-atom catalysts as a molecular platform for heterogeneous oxygen evolution electrocatalysis",
+    "keys": [
+      "10.1038/s41560-021-00925-3"
+    ],
+    "title": "Do the 2 h and 3 h operando EXAFS curves match across all 2,048 rows?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-barba-bon-2022-nature-boron-carrier-pyrene-shift",
+    "doi": "10.1038/s41586-022-04413-w",
+    "paperTitle": "Boron clusters as broadband membrane carriers",
+    "keys": [
+      "10.1038/s41586-022-04413-w"
+    ],
+    "title": "Does the Vecuronium control curve equal Acetylcholine minus a constant 0.0042?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-choi-2022-solar-hydrogen-three-figure-scaling",
+    "doi": "10.1038/s41467-022-33435-1",
+    "paperTitle": "Bias-free solar hydrogen production at 19.8 mA cm-2 using perovskite photocathode and lignocellulosic biomass",
+    "keys": [
+      "10.1038/s41467-022-33435-1"
+    ],
+    "title": "Are the supplementary UV-Vis spectra exact scalar multiples of other curves?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-cui-2025-nature-synthesis-chiral-photocatalyst-scaling",
+    "doi": "10.1038/s44160-025-00908-2",
+    "paperTitle": "A chiral mesostructured photocatalyst for efficient solar-driven CO2 reduction to ethanol",
+    "keys": [
+      "10.1038/s44160-025-00908-2"
+    ],
+    "title": "Does the Fig. 3c AMCI photocurrent equal 1.2 × RMCI minus 0.012 across all rows?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-fan-2023-co-hsac-rrde-potential-shift",
+    "doi": "10.1038/s41467-023-37066-y",
+    "paperTitle": "Rational design of heterogenized molecular phthalocyanine hybrid single-atom electrocatalyst towards two-electron oxygen reduction",
+    "keys": [
+      "10.1038/s41467-023-37066-y"
+    ],
+    "title": "Do Co HSACs-F and Co HSACs-CH3 share identical RRDE currents shifted by ±15 mV?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-fan-2024-seawater-splitting-raman-duplication",
+    "doi": "10.1038/s41893-023-01263-w",
+    "paperTitle": "Ultrastable electrocatalytic seawater splitting at ampere-level current density",
+    "keys": [
+      "10.1038/s41893-023-01263-w"
+    ],
+    "title": "Do the 1.7 V and 1.8 V operando Raman columns match at all 353 rows?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-gao-2025-nature-energy-sargent-raman-scaling",
+    "doi": "10.1038/s41560-025-01883-w",
+    "paperTitle": "Recoverable operation strategy for selective and stable electrochemical carbon dioxide reduction to methane",
+    "keys": [
+      "10.1038/s41560-025-01883-w"
+    ],
+    "title": "Does the 0.3 V operando Raman curve equal 0.5 × (−0.1 V) + 20,000 across all 328 shifts?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-han-2023-nise2-sulfur-raman-duplication",
+    "doi": "10.1038/s41929-023-01041-z",
+    "paperTitle": "Machine-learning-assisted design of a binary descriptor to decipher electronic and structural effects on sulfur reduction kinetics",
+    "keys": [
+      "10.1038/s41929-023-01041-z"
+    ],
+    "title": "Do the 2.472 V and 2.592 V operando Raman spectra match at all 456 pixels?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-han-2023-nitrate-ammonia-xrd-splice",
+    "doi": "10.1038/s41929-023-00951-2",
+    "paperTitle": "Ultralow overpotential nitrate reduction to ammonia via a three-step relay mechanism",
+    "keys": [
+      "10.1038/s41929-023-00951-2"
+    ],
+    "title": "Do the 0 V and −0.1 V in situ XRD patterns match identically below 30.00° and diverge above?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-he-2021-pt-surface-strain-cv-scaling",
+    "doi": "10.1038/s41586-021-03870-z",
+    "paperTitle": "Mastering the surface strain of platinum catalysts for efficient electrocatalysis",
+    "keys": [
+      "10.1038/s41586-021-03870-z"
+    ],
+    "title": "Are the Fig. 4a–4b compressive and tensile Pt voltammograms exact 1.05× and 1.06× multiples?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-he-2022-nature-materials-cage-xrd-348k-clone",
+    "doi": "10.1038/s41563-021-01168-z",
+    "paperTitle": "A smart and responsive crystalline porous organic cage membrane with switchable pore apertures for graded molecular sieving",
+    "keys": [
+      "10.1038/s41563-021-01168-z"
+    ],
+    "title": "Does the 348 K PXRD pattern equal the 338 K pattern plus an exact 35,000 offset?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-hong-2024-aqueous-battery-operando-ftir-scaling",
+    "doi": "10.1038/s41467-024-53804-2",
+    "paperTitle": "Energetic and durable all-polymer aqueous battery for sustainable, flexible power",
+    "keys": [
+      "10.1038/s41467-024-53804-2"
+    ],
+    "title": "Does operando FTIR Slice 7 equal 1.5625 × Slice 4 minus 47.1875 across all 6,950 points?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-hu-2024-electrolyzer-hfr-voltage-formula",
+    "doi": "10.1038/s41560-023-01447-w",
+    "paperTitle": "An operationally broadened alkaline water electrolyser enabled by highly stable poly(oxindole biphenylene) ion-solvating membranes",
+    "keys": [
+      "10.1038/s41560-023-01447-w"
+    ],
+    "title": "Does the 2,501-hour HFR durability trace equal 0.10 × V plus ±0.01 Ω·cm² steps?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-huang-2021-oer-isotope-effect-scaling",
+    "doi": "10.1038/s41467-021-24182-w",
+    "paperTitle": "Tuning of lattice oxygen reactivity and scaling relation to construct better oxygen evolution electrocatalyst",
+    "keys": [
+      "10.1038/s41467-021-24182-w"
+    ],
+    "title": "Does the KOH-D2O curve equal KOH-H2O divided by 1.10 across all 176 points?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-kim-2024-oect-giwaxs-linear-scaling",
+    "doi": "10.1038/s41928-024-01127-x",
+    "paperTitle": "Monolithically integrated high-density vertical organic electrochemical transistor arrays and complementary circuits",
+    "keys": [
+      "10.1038/s41928-024-01127-x"
+    ],
+    "title": "Are the 500 and 1,000 µC/cm² GIWAXS profiles exact affine functions of 300 µC/cm²?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-kim-2025-lis-battery-operando-xrd-scaling",
+    "doi": "10.1038/s41467-025-56606-2",
+    "paperTitle": "Protective catalytic layer powering activity and stability of electrocatalyst for high-energy lithium-sulfur pouch cell",
+    "keys": [
+      "10.1038/s41467-025-56606-2"
+    ],
+    "title": "Are Co-PCL operando XRD Scans 22–27 exact constant multiples of Scan 20?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-kim-2025-nature-materials-ecl-neuron-scaling",
+    "doi": "10.1038/s41563-025-02124-x",
+    "paperTitle": "Electrochemiluminescent tactile visual synapse enabling in situ health monitoring",
+    "keys": [
+      "10.1038/s41563-025-02124-x"
+    ],
+    "title": "Does Neuron 1 Step 300–400 equal rounded 1.072734 × Step 200–300 across all 126 frames?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-lee-2024-fuel-cell-joule-inflation",
+    "doi": "10.1038/s41560-024-01536-4",
+    "paperTitle": "Self-assembled network polymer electrolyte membranes for application in fuel cells at 250 C",
+    "keys": [
+      "10.1038/s41560-024-01536-4"
+    ],
+    "title": "Do the reported fuel-cell power densities exceed J × V by a flat 5% across all 20 points?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-li-2022-lipid-histograms",
+    "doi": "10.1038/s41467-022-33157-4",
+    "paperTitle": "Payload distribution and capacity of mRNA lipid nanoparticles",
+    "keys": [
+      "10.1038/s41467-022-33157-4"
+    ],
+    "title": "Do the loaded and empty mRNA lipid nanoparticle columns match in all 100 bins?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-li-2023-perovskite-hbp-tga-duplication",
+    "doi": "10.1038/s41467-023-41931-1",
+    "paperTitle": "Hyperbranched polymer functionalized flexible perovskite solar cells with mechanical robustness and reduced lead leakage",
+    "keys": [
+      "10.1038/s41467-023-41931-1"
+    ],
+    "title": "Do BDA-HBPs and HDA-HBPs share 9,302 identical TGA/DTG cells under different temperature labels?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-li-2024-upconversion-nanoparticle-scaling",
+    "doi": "10.1038/s41566-024-01393-3",
+    "paperTitle": "Size-dependent lanthanide energy transfer amplifies upconversion luminescence quantum yields",
+    "keys": [
+      "10.1038/s41566-024-01393-3"
+    ],
+    "title": "Do the 4.5 nm and 9.5 nm upconversion spectra equal 17.3× and 65.4× the 2.5 nm spectrum?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-li-2025-hpda-cross-paper-tensile-clone",
+    "doi": "10.1038/s41467-025-57102-3",
+    "paperTitle": "Boosting mechanical durability under high humidity by bioinspired multisite polymer for high-efficiency flexible perovskite solar cells",
+    "keys": [
+      "10.1038/s41467-025-57102-3"
+    ],
+    "title": "Are the 2025 Pristine HPDA tensile data bit-identical to 2023 EDA-HBPs across all 188 cells?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-liu-2022-metal-transfer-raman-cu-pt-clone",
+    "doi": "10.1038/s41928-022-00764-4",
+    "paperTitle": "Graphene-assisted metal transfer printing for wafer-scale integration of metal electrodes and two-dimensional materials",
+    "keys": [
+      "10.1038/s41928-022-00764-4"
+    ],
+    "title": "Do the transferred Cu and Pt graphene Raman spectra match across all 1,009 pixels?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-long-2023-nanocrystal-uvvis-aliquot-scaling",
+    "doi": "10.1038/s44160-022-00210-5",
+    "paperTitle": "A reactivity-controlled epitaxial growth strategy for synthesizing large nanocrystals",
+    "keys": [
+      "10.1038/s44160-022-00210-5"
+    ],
+    "title": "Are the 1 min and 2 min UV-Vis kinetic aliquots exact 1.02× and 1.15× multiples of earlier scans?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-lu-2023-ru-electrolyzer-durability-clone",
+    "doi": "10.1038/s44160-023-00444-x",
+    "paperTitle": "Synthetic tuning stabilizes a high-valence Ru single site for efficient electrolysis",
+    "keys": [
+      "10.1038/s44160-023-00444-x"
+    ],
+    "title": "Does the 1,000 mA/cm² 100-hour run equal 2,000 mA/cm² / 2.16 + 78.55825 across all 345 timestamps?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-lv-2024-organic-waveguide-pl-affine-shift",
+    "doi": "10.1038/s41557-023-01364-1",
+    "paperTitle": "Lateral epitaxial growth of two-dimensional organic heterostructures",
+    "keys": [
+      "10.1038/s41557-023-01364-1"
+    ],
+    "title": "Does Position 5 PL equal Position 4 shifted +2.17829 nm and scaled by 0.92675y + 3.3918?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-ma-2023-zeolite-pt-xrd-scalar-shift",
+    "doi": "10.1038/s41929-023-00968-7",
+    "paperTitle": "Germanium-enriched double-four-membered-ring units inducing zeolite-confined subnanometric Pt clusters for efficient propane dehydrogenation",
+    "keys": [
+      "10.1038/s41929-023-00968-7"
+    ],
+    "title": "Does Curve 3 (Pt-A-6h) equal 1.0206 × Curve 4 (Pt-A-12h) shifted +0.01° across all 2,251 rows?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-mangiarotti-2023-max-planck-vesicle-frap-duplication",
+    "doi": "10.1038/s41467-023-37955-2",
+    "paperTitle": "Wetting and complex remodeling of membranes by biomolecular condensates",
+    "keys": [
+      "10.1038/s41467-023-37955-2"
+    ],
+    "title": "Does Vesicle 04 Wetted FRAP equal 0.971366 × Vesicle 02 Wetted across all 160 frames?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-maschalidi-2022-slc7a11-efferocytosis-duplication",
+    "doi": "10.1038/s41586-022-04754-6",
+    "paperTitle": "Targeting SLC7A11 improves efferocytosis by dendritic cells and wound healing in diabetes",
+    "keys": [
+      "10.1038/s41586-022-04754-6"
+    ],
+    "title": "How many distinct control traces appear in Figure 1h and Extended Data Fig. 6b?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-petris-2020-rgo-afm-topography-duplication",
+    "doi": "10.3390/nano10091638",
+    "paperTitle": "Graphene Oxide-Based Silico-Phosphate Composite Films for Optical Limiting of Ultrashort Near-Infrared Laser Pulses",
+    "keys": [
+      "10.3390/nano10091638"
+    ],
+    "title": "Do Figures 7a and 9a display the same 3D AFM topography for two different composite films?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-qiao-2021-anode-free-battery-gaussian-raman-maps",
+    "doi": "10.1038/s41560-021-00839-0",
+    "paperTitle": "A high-energy-density and long-life initial-anode-free lithium battery enabled by a Li2O sacrificial agent",
+    "keys": [
+      "10.1038/s41560-021-00839-0"
+    ],
+    "title": "Are the C1 and C5 3D micro-Raman surface maps identical across all 900 grid points?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-rocchi-2022-mouse-fmri-brain-region-duplication",
+    "doi": "10.1038/s41467-022-28591-3",
+    "paperTitle": "Increased fMRI connectivity upon chemogenetic inhibition of the mouse prefrontal cortex",
+    "keys": [
+      "10.1038/s41467-022-28591-3"
+    ],
+    "title": "Are the slow-band PLV columns duplicated across three Control and two hM4Di circuit pairs?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-ryu-2023-nature-energy-cathode-li1s-xps-scaling",
+    "doi": "10.1038/s41560-023-01403-8",
+    "paperTitle": "Near-surface reconstruction in Ni-rich layered cathodes for high-performance lithium-ion batteries",
+    "keys": [
+      "10.1038/s41560-023-01403-8"
+    ],
+    "title": "Does Li 1s XPS column 18 equal 1.10 × Co-washed (column 19) across all 90 binding energies?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-shangguan-2022-gold-co2-drifts-shift",
+    "doi": "10.1038/s41467-022-31474-2",
+    "paperTitle": "Molecular-level insight into photocatalytic CO2 reduction with H2O over Au nanoparticles by interband transitions",
+    "keys": [
+      "10.1038/s41467-022-31474-2"
+    ],
+    "title": "Does the 10 min in situ DRIFTS spectrum equal the 5 min spectrum plus an exact 0.305 offset?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-shi-2025-nature-pd-xps-ga2o3-niox-clone",
+    "doi": "10.1038/s41586-025-08747-z",
+    "paperTitle": "Metal-support frontier orbital interactions in single-atom catalysis",
+    "keys": [
+      "10.1038/s41586-025-08747-z"
+    ],
+    "title": "Does Pd1/NiOx-bulk equal Pd1/Ga2O3-1.3 nm minus a constant 68.52007 across all 145 energies?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-tayyebi-2024-perovskite-ammonia-day3-scaling",
+    "doi": "10.1038/s41929-024-01133-4",
+    "paperTitle": "Bias-free solar NH3 production by perovskite-based photocathode coupled to valorization of glycerol",
+    "keys": [
+      "10.1038/s41929-024-01133-4"
+    ],
+    "title": "Does Day 3 LSV equal (79/82) × Day 1 across all 341 potential steps?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-wang-2020-distress-direction",
+    "doi": "10.3390/ijerph17051729",
+    "paperTitle": "Immediate Psychological Responses and Associated Factors during the Initial Stage of the 2019 Coronavirus Disease (COVID-19) Epidemic among the General Population in China",
+    "keys": [
+      "10.3390/ijerph17051729"
+    ],
+    "title": "Do the abstract and conclusion reverse three gender-direction results from Table 1?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-wang-2020-mask-coefficients",
+    "doi": "10.1016/j.bbi.2020.04.028",
+    "paperTitle": "A longitudinal study on the mental health of general population during the COVID-19 epidemic in China",
+    "keys": [
+      "10.1016/j.bbi.2020.04.028"
+    ],
+    "title": "Do three depression mask-use rows in Table 4 print positive B values alongside negative t statistics?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-xia-2021-bbibp-schedule-safety",
+    "doi": "10.1016/s1473-3099(20)30831-8",
+    "paperTitle": "Safety and immunogenicity of an inactivated SARS-CoV-2 vaccine, BBIBP-CorV: a randomised, double-blind, placebo-controlled, phase 1/2 trial",
+    "keys": [
+      "10.1016/s1473-3099(20)30831-8"
+    ],
+    "title": "Did injection-site pain differ significantly across the four phase-2 BBIBP-CorV schedules?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-xiong-2020-risk-factor-review",
+    "doi": "10.1016/j.jad.2020.08.001",
+    "paperTitle": "Impact of COVID-19 pandemic on mental health in the general population: A systematic review",
+    "keys": [
+      "10.1016/j.jad.2020.08.001"
+    ],
+    "title": "How many of the five listed shared risk categories hold across all four outcomes in Wang Table 1?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-xu-2020-ornl-pd-hefo-used-xrd-scaling",
+    "doi": "10.1038/s41467-020-17738-9",
+    "paperTitle": "Entropy-stabilized single-atom Pd catalysts via high-entropy fluorite oxide supports",
+    "keys": [
+      "10.1038/s41467-020-17738-9"
+    ],
+    "title": "Does Pd1@HEFO-used XRD equal 0.80 × Pd1@HEFO + 15,262.2575 across all 1,524 angles?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-xu-2022-cancer-pdt-abda-scalar-scaling",
+    "doi": "10.1038/s41467-022-30721-w",
+    "paperTitle": "A supramolecular photosensitizer derived from an Arene-Ru(II) complex self-assembly for NIR activated photodynamic and photothermal therapy",
+    "keys": [
+      "10.1038/s41467-022-30721-w"
+    ],
+    "title": "Are the 95% RuDA ABDA decay spectra in Supp. Fig. S13F exact scalar multiples of earlier scans?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yang-2022-artificial-antioxidase-uvvis-scaling",
+    "doi": "10.1038/s41467-022-29735-1",
+    "paperTitle": "Construction of a two-dimensional artificial antioxidase for nanocatalytic rheumatoid arthritis treatment",
+    "keys": [
+      "10.1038/s41467-022-29735-1"
+    ],
+    "title": "Does the 50-cycle UV-Vis spectrum equal rounded 0.98 × 0-cycle across all 3,000 wavelengths?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yu-2022-lithium-pouch-cell-replicate-duplication",
+    "doi": "10.1038/s41560-021-00962-y",
+    "paperTitle": "Rational solvent molecule tuning for high-performance lithium metal battery electrolytes",
+    "keys": [
+      "10.1038/s41560-021-00962-y"
+    ],
+    "title": "Do pouch-cell replicates F4DEE-1 and F4DEE-4 match across all 101 cycles?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zeng-2023-fenc-cross-paper-fuel-cell-duplication",
+    "doi": "10.1038/s41929-023-01062-8",
+    "paperTitle": "Tuning the thermal activation atmosphere breaks the activity-stability trade-off of Fe-N-C oxygen reduction fuel cell catalysts",
+    "keys": [
+      "10.1038/s41929-023-01062-8"
+    ],
+    "title": "Do the 2023 Fe-N-C-Ar 5K–30K durability curves match 2022 Fe-AC across all 64 points?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zeng-2024-mn-nitride-fuel-cell-joule-law",
+    "doi": "10.1038/s41563-024-01998-7",
+    "paperTitle": "Origins of enhanced oxygen reduction activity of transition metal nitrides",
+    "keys": [
+      "10.1038/s41563-024-01998-7"
+    ],
+    "title": "Do 17 of 19 points in Figure 2f report power density exceeding J × V by up to 16.5%?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhang-2019-raman-tags-scaled-replicates",
+    "doi": "10.1038/s41467-019-11829-y",
+    "paperTitle": "Ultrabright gap-enhanced Raman tags for high-speed bioimaging",
+    "keys": [
+      "10.1038/s41467-019-11829-y"
+    ],
+    "title": "Are 11 Raman spectra across different adsorption times exact constant multiples or copies?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhang-2023-catalyst-curves",
+    "doi": "10.1038/s41467-023-39366-9",
+    "paperTitle": "Fe/Cu diatomic catalysts for electrochemical nitrate reduction to ammonia",
+    "keys": [
+      "10.1038/s41467-023-39366-9"
+    ],
+    "title": "Do the Fe/Fe and Cu/Cu columns in Figure 6a share all 702 coordinate pairs?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhou-2023-hydrogel-ftir-paam-vh5-shift",
+    "doi": "10.1038/s41467-023-35990-7",
+    "paperTitle": "An integrated Mg battery-powered iontophoresis patch for efficient and controllable transdermal drug delivery",
+    "keys": [
+      "10.1038/s41467-023-35990-7"
+    ],
+    "title": "Does the VH5 hydrogel FTIR spectrum equal blank PAAm minus an exact 14.0 across 7,468 wavenumbers?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhu-2019-copper-auger-cross-paper-duplication",
+    "doi": "10.1038/s41467-019-11599-7",
+    "paperTitle": "Carbon dioxide electroreduction to C2 products over copper-cuprous oxide derived from electrosynthesized copper complex",
+    "keys": [
+      "10.1038/s41467-019-11599-7"
+    ],
+    "title": "Does Aug 2019 Cu/Cu2O Supp. Fig. 21 match Feb 2019 Cu2-xSe Main Fig. 1e across all 601 points?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhu-2019-perovskite-stern-volmer-geometric-scaling",
+    "doi": "10.1038/s41467-019-10634-x",
+    "paperTitle": "Lead halide perovskites for photocatalytic organic synthesis",
+    "keys": [
+      "10.1038/s41467-019-10634-x"
+    ],
+    "title": "Are the five quenched CsPbBr3 PL spectra exact 0.96× and consecutive 0.90× multiples?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-chen-2019-nasicon-air-stable-xrd-clone",
+    "doi": "10.1038/s41467-019-09170-5",
+    "paperTitle": "NASICON-type air-stable and all-climate cathode for sodium-ion batteries with low cost and high-power density",
+    "keys": [
+      "10.1038/s41467-019-09170-5"
+    ],
+    "title": "Does the 3-month XRD curve in Figure 3a equal the Fresh curve shifted by +33.6414 pt?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-nam-2019-stoddart-mirkin-mof-xps-xrd-clone",
+    "doi": "10.1038/s41467-019-12857-4",
+    "paperTitle": "Conductive 2D metal-organic framework for high-performance cathodes in aqueous rechargeable zinc batteries",
+    "keys": [
+      "10.1038/s41467-019-12857-4"
+    ],
+    "title": "Does the 1st-fully-charged PXRD trace in Figure 5a equal Pristine minus 25.4074 pt?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-williams-2019-cephalopod-pigment-ph-duplication",
+    "doi": "10.1038/s41467-019-08891-x",
+    "paperTitle": "Dynamic pigmentary and structural coloration within cephalopod chromatophore organs",
+    "keys": [
+      "10.1038/s41467-019-08891-x"
+    ],
+    "title": "Do the pH 10.1 and pH 10.27 absorbance columns in Figure 7A match across all 51 wavelengths?",
+    "corrected": false,
+    "kind": "check"
   }
 ]

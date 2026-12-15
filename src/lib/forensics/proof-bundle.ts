@@ -11,6 +11,14 @@ export interface ProofBundleInput {
   contextChecks: string[];
   sourceName?: string;
   sourceHash?: string;
+  paperText?: string;
+  secondDiffR?: number;
+  proof?: {
+    method: string;
+    inputs: number[];
+    reported: string;
+    operator: string;
+  };
   reproductionData?: Record<string, unknown>;
 }
 

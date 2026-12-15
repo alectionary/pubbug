@@ -24,6 +24,19 @@ for case in json.loads((root / "data/cases.json").read_text()):
             kind="finding",
         )
     )
+for check in json.loads((root / "data/checks.json").read_text()):
+    doi = check["doi"].lower()
+    items.append(
+        dict(
+            id="CHK-" + check["slug"],
+            doi=check["doi"],
+            paperTitle=check["title"],
+            keys=[doi],
+            title=check["question"],
+            corrected=False,
+            kind="check",
+        )
+    )
 (folder / "index.json").write_text(json.dumps(items, ensure_ascii=False, indent=2) + "\n")
 with zipfile.ZipFile(root / "public/pubbug-extension.zip", "w") as archive:
     for name in ("manifest.json", "content.js", "worker.js", "popup.html", "popup.css", "popup.js", "index.json", "icon16.png", "icon32.png", "icon48.png", "icon128.png"):

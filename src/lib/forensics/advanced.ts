@@ -149,10 +149,8 @@ export function scanMlMetrics(text: string): AdvancedFinding[] {
       const r = isPct ? (rNum > 1 ? rNum / 100 : rNum) : rNum;
       const f1 = isPct ? (fNum > 1 ? fNum / 100 : fNum) : fNum;
       if (p > 0 && p <= 1 && r > 0 && r <= 1 && f1 > 0 && f1 <= 1) {
-        const dp = Math.min(
-          4,
-          Math.max(decimalsOf(precM[1]), decimalsOf(recM[1]), 2),
-        );
+        const rawDp = Math.max(decimalsOf(precM[1]), decimalsOf(recM[1]));
+        const dp = Math.min(4, Math.max(isPct ? rawDp + 2 : rawDp, 2));
         const harmonic = (2 * p * r) / (p + r);
         if (f1 > harmonic + 0.008) {
           const proof: Proof = {
@@ -287,6 +285,10 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
 
 export function scanCarlisleBaseline(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
+  const hasBaselineCue =
+    /\b(?:baseline|table\s*1\b|demographic|participant\s+characteristics|patient\s+characteristics|randomiz(?:ed|ation)|randomis(?:ed|ation)|\bRCT\b)/i.test(
+      text,
+    );
   const armNMatches = [
     ...text.matchAll(
       /\b(?:group\s*[12AB]|intervention|treatment|control|placebo)\s*(?:\(\s*)?n\s*=\s*(\d{2,5})/gi,
@@ -294,8 +296,27 @@ export function scanCarlisleBaseline(text: string): AdvancedFinding[] {
   ];
   const n1 = armNMatches[0] ? Number(armNMatches[0][1]) : NaN;
   const n2 = armNMatches[1] ? Number(armNMatches[1][1]) : NaN;
-  if (!Number.isFinite(n1) || !Number.isFinite(n2) || n1 < 15 || n2 < 15) {
+  if (
+    !Number.isFinite(n1) ||
+    !Number.isFinite(n2) ||
+    n1 < 15 ||
+    n2 < 15 ||
+    (text.length > 4000 && !hasBaselineCue)
+  ) {
     return findings;
+  }
+
+  let scanScope = text;
+  if (text.length > 4000) {
+    const baselineMatch = text.match(
+      /\b(?:baseline(?:\s+characteristics|\s+data|\s+demographics)?|table\s*1\b|demographic\s+characteristics)/i,
+    );
+    if (baselineMatch && baselineMatch.index !== undefined) {
+      const start = Math.max(0, baselineMatch.index - 400);
+      scanScope = text.slice(start, start + 6000);
+    } else {
+      return findings;
+    }
   }
 
   const pairPattern =
@@ -303,7 +324,7 @@ export function scanCarlisleBaseline(text: string): AdvancedFinding[] {
   const pValues: number[] = [];
   const samples: string[] = [];
 
-  for (const m of text.matchAll(pairPattern)) {
+  for (const m of scanScope.matchAll(pairPattern)) {
     const m1 = Number(m[1]);
     const sd1 = Number(m[2]);
     const m2 = Number(m[3]);

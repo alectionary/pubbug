@@ -1,5 +1,6 @@
 import { calculators } from "@/lib/tools";
 import { SourceDataChecker } from "@/components/SourceDataChecker";
+import checksData from "../../../../data/checks.json";
 
 export const metadata = {
   title: "Source Data Forensics Checker",
@@ -70,7 +71,7 @@ export default function Page() {
         <small>Live open checks</small>
         <h3>
           <a href="/checks">
-            Browse 82 open Source Data &amp; paper checks →
+            Browse {checksData.length} open Source Data &amp; paper checks →
           </a>
         </h3>
         <a href="/challenge">Join the 100-check community challenge →</a>

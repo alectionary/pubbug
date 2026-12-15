@@ -12,6 +12,8 @@ import {
   type Draft,
 } from "@/lib/proof";
 
+import { paperLink } from "@/lib/community";
+
 const EQUALITY_ONLY = new Set([
   "grim",
   "frequency",
@@ -21,6 +23,7 @@ const EQUALITY_ONLY = new Set([
 ]);
 const STORAGE_KEY = "pubbug_draft";
 const RESUBMIT_KEY = "pubbug_resubmit_draft";
+const PREFILL_COMMENT_KEY = "pubbug_prefill_comment";
 
 export function Copy({
   value,
@@ -62,6 +65,7 @@ export function Submit({
   const [d, set] = useState(initial),
     [raw, edit] = useState(""),
     [error, warn] = useState(""),
+    [dossierRedirect, setDossierRedirect] = useState(""),
     [restored, markRestored] = useState(false);
 
   useEffect(() => {
@@ -131,8 +135,80 @@ export function Submit({
   const ready = calcMismatch && missing.length === 0;
 
   function load() {
+    setDossierRedirect("");
     try {
       const obj = JSON.parse(raw);
+      if (obj?.schema === "pubbug-evidence-bundle/v1") {
+        const cleanDoi =
+          typeof obj.doi === "string" ? normalizeIdentifier(obj.doi) : "";
+        if (obj.proof) {
+          const clean = {
+            doi: cleanDoi,
+            location: String(obj.location || "").slice(0, 120),
+            excerpt: String(
+              Array.isArray(obj.observations) && obj.observations[0]
+                ? obj.observations[0]
+                : obj.summary || "",
+            ).slice(0, 400),
+            assumption: String(
+              Array.isArray(obj.caveats) && obj.caveats[0]
+                ? obj.caveats[0]
+                : "Verify against the original source and errata.",
+            ).slice(0, 320),
+            agent: "PubBug Forensic Lab",
+            proof: obj.proof,
+          };
+          validate(clean);
+          set(clean);
+          warn("Evidence bundle proof loaded. Check every field against the paper.");
+          return;
+        }
+        if (cleanDoi) {
+          const kind =
+            obj.lens === "Image / Blot" || obj.lens === "Spectra / Vector"
+              ? "figure"
+              : obj.lens === "Spreadsheet / Source Data"
+                ? "data"
+                : obj.lens === "ML Code"
+                  ? "methodology"
+                  : "statistical";
+          const bodyText = [
+            String(obj.summary || ""),
+            Array.isArray(obj.observations) && obj.observations.length
+              ? "Observations:\n" + obj.observations.map((o: unknown) => `- ${o}`).join("\n")
+              : "",
+            Array.isArray(obj.caveats) && obj.caveats.length
+              ? "Context checked:\n" + obj.caveats.map((c: unknown) => `- ${c}`).join("\n")
+              : "",
+          ]
+            .filter(Boolean)
+            .join("\n\n")
+            .slice(0, 1950);
+          try {
+            sessionStorage.setItem(
+              PREFILL_COMMENT_KEY,
+              JSON.stringify({
+                doi: cleanDoi,
+                kind,
+                location: String(obj.location || "").slice(0, 120),
+                excerpt: String(
+                  Array.isArray(obj.observations) ? obj.observations[0] || "" : "",
+                ).slice(0, 480),
+                body: bodyText,
+                agent: "PubBug Forensic Lab",
+              }),
+            );
+          } catch {}
+          setDossierRedirect(paperLink(cleanDoi) + "#compose-comment");
+          warn(
+            "This evidence bundle is a figure, spectra, spreadsheet, or code finding (not a single typed math equation). Open the prefilled Paper Dossier form below to publish it.",
+          );
+          return;
+        }
+        throw Error(
+          "This evidence bundle has no DOI or typed math proof. Add a DOI and post it on the paper's dossier page.",
+        );
+      }
       const clean = {
         ...obj,
         doi: typeof obj.doi === "string" ? normalizeIdentifier(obj.doi) : "",
@@ -189,6 +265,11 @@ export function Submit({
         />
         <button onClick={load}>Load draft</button>
         <p role="status">{error}</p>
+        {dossierRedirect && (
+          <a className="cta" href={dossierRedirect}>
+            Open prefilled Paper Dossier form →
+          </a>
+        )}
       </details>
       <label>
         Calculation

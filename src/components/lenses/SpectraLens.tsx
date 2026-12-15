@@ -9,18 +9,29 @@ import {
 } from "@/lib/forensics/spectra";
 import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
 
-function toPath(xs: number[], ys: number[], width: number, height: number, pad: number): string {
+function toResidualPath(
+  xs: number[],
+  residual: number[],
+  signalSpan: number,
+  width: number,
+  height: number,
+  pad: number,
+): string {
   if (!xs.length) return "";
   const xMin = Math.min(...xs);
   const xMax = Math.max(...xs);
-  const yMin = Math.min(...ys);
-  const yMax = Math.max(...ys);
   const dx = xMax - xMin || 1;
-  const dy = yMax - yMin || 1;
+  const maxAbs = Math.max(
+    ...residual.map((v) => Math.abs(v)),
+    signalSpan * 0.05,
+    1e-9,
+  );
+  const midY = height / 2;
+  const halfH = (height - pad * 2) / 2;
   return xs
     .map((x, i) => {
       const px = pad + ((x - xMin) / dx) * (width - pad * 2);
-      const py = height - pad - ((ys[i] - yMin) / dy) * (height - pad * 2);
+      const py = midY - (residual[i] / maxAbs) * halfH;
       return `${i === 0 ? "M" : "L"}${px.toFixed(1)},${py.toFixed(1)}`;
     })
     .join(" ");
@@ -108,9 +119,13 @@ export function SpectraLens({
   const height = 290;
   const pad = 28;
   const yBounds = useMemo(() => {
-    if (!comparison) return { min: 0, max: 1 };
+    if (!comparison) return { min: 0, max: 1, span: 1, maxAbsRes: 0 };
     const all = [...comparison.yA, ...comparison.yBAligned];
-    return { min: Math.min(...all), max: Math.max(...all) };
+    const min = Math.min(...all);
+    const max = Math.max(...all);
+    const span = Math.max(max - min, 1e-9);
+    const maxAbsRes = Math.max(...comparison.residual.map((v) => Math.abs(v)), 0);
+    return { min, max, span, maxAbsRes };
   }, [comparison]);
 
   function downloadSvg() {
@@ -177,24 +192,26 @@ export function SpectraLens({
             <button
               type="button"
               className="run"
-              onClick={() =>
+              onClick={() => {
+                const sign = comparison.intercept >= 0 ? "+" : "−";
                 onPackageProof({
                   lens: "Spectra / Vector",
                   location: `${comparison.curveA.label} vs ${comparison.curveB.label}`,
-                  summary: `Aligned comparison over ${comparison.overlapPoints} overlapping X points (${comparison.xMin.toFixed(2)} to ${comparison.xMax.toFixed(2)}) yields raw correlation r = ${comparison.pearsonR.toFixed(5)} and second-difference noise correlation r₂ = ${comparison.secondDiffR.toFixed(4)} (fit: B ≈ ${comparison.slope.toFixed(4)}·A + ${comparison.intercept.toFixed(4)}).`,
+                  summary: `Aligned comparison over ${comparison.overlapPoints} overlapping X points (${comparison.xMin.toFixed(2)} to ${comparison.xMax.toFixed(2)}) yields raw correlation r = ${comparison.pearsonR.toFixed(5)} and second-difference noise correlation r₂ = ${comparison.secondDiffR.toFixed(4)} (fit: A ≈ ${comparison.slope.toFixed(4)}·B ${sign} ${Math.abs(comparison.intercept).toFixed(4)}).`,
                   observations: [
                     `Pearson correlation (raw): r = ${comparison.pearsonR.toFixed(5)}`,
                     `First-difference correlation: r₁ = ${comparison.firstDiffR.toFixed(5)}`,
                     `Second-difference high-frequency noise correlation: r₂ = ${comparison.secondDiffR.toFixed(5)}`,
-                    `Affine-aligned residual RMSE = ${comparison.rmseAffine.toFixed(5)} (pure vertical shift ${comparison.pureShift.toFixed(4)}, shift RMSE = ${comparison.rmseShift.toFixed(5)})`,
+                    `Affine-aligned residual RMSE = ${comparison.rmseAffine.toFixed(5)} (max |residual| = ${yBounds.maxAbsRes.toFixed(5)}, pure vertical shift ${comparison.pureShift.toFixed(4)}, shift RMSE = ${comparison.rmseShift.toFixed(5)})`,
                   ],
                   caveats: [
                     "Independent physical measurements share instrument baseline shapes but should have uncorrelated high-frequency point-to-point noise (r₂ ≈ 0).",
                     "Always compare against a neighboring third trace as an independent control.",
                   ],
                   contextChecks: [],
-                })
-              }
+                  secondDiffR: comparison.secondDiffR,
+                });
+              }}
             >
               <FileCheck2 size={15} />
               Package proof
@@ -325,9 +342,10 @@ export function SpectraLens({
                         strokeDasharray="4,4"
                       />
                       <path
-                        d={toPath(
+                        d={toResidualPath(
                           comparison.alignedX,
                           comparison.residual,
+                          yBounds.span,
                           width,
                           height,
                           pad,
@@ -343,7 +361,7 @@ export function SpectraLens({
                         fontSize={12}
                         fontFamily="monospace"
                       >
-                        Residual (A − B_aligned) · flat zero line indicates affine duplication
+                        {`Residual (A − B_aligned) · max |res| = ${yBounds.maxAbsRes.toExponential(2)} (${((yBounds.maxAbsRes / yBounds.span) * 100).toFixed(2)}% of span)`}
                       </text>
                     </>
                   ) : (

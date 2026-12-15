@@ -419,23 +419,47 @@ function analyzeSheets(
           });
         }
 
-        if (
-          cell.formula &&
-          /\b(?:AVERAGE|MEAN|SUM)\s*\([^)]+\)\s*[+\-*/]\s*\d/i.test(
-            cell.formula,
-          )
-        ) {
-          cell.flags.push("tweaked_formula");
-          anomalies.push({
-            id: `tweak-${sheet.name}-${cell.ref}`,
-            kind: "tweaked_formula",
-            severity: "CRITICAL",
-            sheet: sheet.name,
-            location: `${sheet.name}!${cell.ref}`,
-            title: "Manually adjusted summary formula",
-            detail: `Cell ${cell.ref} adds or multiplies a constant onto an aggregate formula: =${cell.formula}.`,
-            cells: [cell.ref],
-          });
+        if (cell.formula) {
+          const avgAdd = cell.formula.match(
+            /\b(?:AVERAGE|MEAN|MEDIAN|STDEV(?:\.[SP])?)\s*\([^)]+\)\s*([+\-])\s*(\d+(?:\.\d+)?)/i,
+          );
+          const avgMul = cell.formula.match(
+            /\b(?:AVERAGE|MEAN|MEDIAN)\s*\([^)]+\)\s*([*/])\s*(\d+(?:\.\d+)?)/i,
+          );
+          const isPowerOfTen = (val: number) => {
+            if (!Number.isFinite(val) || val <= 0) return false;
+            const log10 = Math.log10(val);
+            return Math.abs(log10 - Math.round(log10)) < 1e-9;
+          };
+          if (avgAdd && Number(avgAdd[2]) !== 0) {
+            cell.flags.push("tweaked_formula");
+            anomalies.push({
+              id: `tweak-${sheet.name}-${cell.ref}`,
+              kind: "tweaked_formula",
+              severity: "CRITICAL",
+              sheet: sheet.name,
+              location: `${sheet.name}!${cell.ref}`,
+              title: "Additive constant applied to summary formula",
+              detail: `Cell ${cell.ref} adds or subtracts a constant on a summary statistic: =${cell.formula}.`,
+              cells: [cell.ref],
+            });
+          } else if (
+            avgMul &&
+            Number(avgMul[2]) !== 1 &&
+            !isPowerOfTen(Number(avgMul[2]))
+          ) {
+            cell.flags.push("tweaked_formula");
+            anomalies.push({
+              id: `tweak-${sheet.name}-${cell.ref}`,
+              kind: "tweaked_formula",
+              severity: "HIGH",
+              sheet: sheet.name,
+              location: `${sheet.name}!${cell.ref}`,
+              title: "Non-decimal multiplier on summary formula",
+              detail: `Cell ${cell.ref} scales a summary statistic by ${avgMul[2]}: =${cell.formula}. Verify whether this is a documented unit conversion.`,
+              cells: [cell.ref],
+            });
+          }
         }
 
         if (cell.comment) {
@@ -573,22 +597,52 @@ function analyzeSheets(
           denY += dy * dy;
         }
         const r = denX > 0 && denY > 0 ? num / Math.sqrt(denX * denY) : 0;
-        if (Math.abs(r) > 0.99995 && xs.length >= 8) {
-          const slope = num / denX;
-          const intercept = meanY - slope * meanX;
-          for (const ref of flaggedCells) {
-            cellLookup.get(ref)?.flags.push("shifted_column");
+        if (Math.abs(r) > 0.99995 && xs.length >= 10) {
+          const d2x: number[] = [];
+          const d2y: number[] = [];
+          for (let k = 1; k < xs.length - 1; k++) {
+            d2x.push(xs[k + 1] - 2 * xs[k] + xs[k - 1]);
+            d2y.push(ys[k + 1] - 2 * ys[k] + ys[k - 1]);
           }
-          anomalies.push({
-            id: `affine-${sheet.name}-${a.letter}-${b.letter}`,
-            kind: "shifted_column",
-            severity: "HIGH",
-            sheet: sheet.name,
-            location: `${sheet.name}!${a.letter}:${a.letter} & ${b.letter}:${b.letter}`,
-            title: `Affine-scaled column pair (r = ${r.toFixed(6)})`,
-            detail: `Column ${b.letter} ("${b.header}") tracks ${slope.toFixed(4)} × ${a.letter} + ${intercept.toFixed(4)} across ${xs.length} rows with r = ${r.toFixed(6)}.`,
-            cells: flaggedCells,
-          });
+          let signChanges = 0;
+          for (let k = 1; k < d2x.length; k++) {
+            if ((d2x[k] > 0 && d2x[k - 1] < 0) || (d2x[k] < 0 && d2x[k - 1] > 0)) {
+              signChanges++;
+            }
+          }
+          const m2x = d2x.reduce((s, v) => s + v, 0) / d2x.length;
+          const m2y = d2y.reduce((s, v) => s + v, 0) / d2y.length;
+          let num2 = 0;
+          let den2x = 0;
+          let den2y = 0;
+          for (let k = 0; k < d2x.length; k++) {
+            const ux = d2x[k] - m2x;
+            const uy = d2y[k] - m2y;
+            num2 += ux * uy;
+            den2x += ux * ux;
+            den2y += uy * uy;
+          }
+          const r2 = den2x > 1e-12 && den2y > 1e-12 ? num2 / Math.sqrt(den2x * den2y) : 0;
+          if (
+            signChanges >= Math.max(3, Math.floor(d2x.length * 0.25)) &&
+            Math.abs(r2) > 0.9
+          ) {
+            const slope = num / denX;
+            const intercept = meanY - slope * meanX;
+            for (const ref of flaggedCells) {
+              cellLookup.get(ref)?.flags.push("shifted_column");
+            }
+            anomalies.push({
+              id: `affine-${sheet.name}-${a.letter}-${b.letter}`,
+              kind: "shifted_column",
+              severity: "HIGH",
+              sheet: sheet.name,
+              location: `${sheet.name}!${a.letter}:${a.letter} & ${b.letter}:${b.letter}`,
+              title: `Affine-scaled noisy column pair (r = ${r.toFixed(6)}, r₂ = ${r2.toFixed(4)})`,
+              detail: `Column ${b.letter} ("${b.header}") tracks ${slope.toFixed(4)} × ${a.letter} + ${intercept.toFixed(4)} across ${xs.length} rows with raw r = ${r.toFixed(6)} and 2nd-difference noise correlation r₂ = ${r2.toFixed(4)}.`,
+              cells: flaggedCells,
+            });
+          }
         }
       }
     }

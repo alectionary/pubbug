@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Download, ShieldAlert, ShieldCheck, X } from "lucide-react";
+import { Download, MessageSquare, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import {
   buildBundleJson,
   buildEditorEmailDraft,
@@ -8,7 +8,27 @@ import {
   type ProofBundleInput,
 } from "@/lib/forensics/proof-bundle";
 import type { PreflightResult } from "@/lib/forensics/anti-fp";
+import { paperLink, type CommentKind } from "@/lib/community";
+import { blank, normalizeIdentifier, type Draft } from "@/lib/proof";
 import { Copy } from "../Submit";
+
+const PREFILL_COMMENT_KEY = "pubbug_prefill_comment";
+const RESUBMIT_DRAFT_KEY = "pubbug_resubmit_draft";
+
+function lensToCommentKind(lens: ProofBundleInput["lens"]): CommentKind {
+  if (lens === "Image / Blot" || lens === "Spectra / Vector") return "figure";
+  if (lens === "Spreadsheet / Source Data") return "data";
+  if (lens === "ML Code") return "methodology";
+  return "statistical";
+}
+
+function isValidTargetId(raw: string): boolean {
+  const norm = normalizeIdentifier(raw);
+  return (
+    /^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(norm) ||
+    /^PMID:\d{5,9}$/i.test(norm)
+  );
+}
 
 export function ProofBundleModal({
   bundle,
@@ -18,40 +38,52 @@ export function ProofBundleModal({
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<"pubpeer" | "editor" | "json">("pubpeer");
+  const [doiInput, setDoiInput] = useState(bundle.doi || "");
   const [preflight, setPreflight] = useState<PreflightResult | null>(null);
   const [checking, setChecking] = useState(true);
+
+  const normalizedDoi = doiInput.trim() ? normalizeIdentifier(doiInput) : "";
+  const validDoi = isValidTargetId(normalizedDoi);
 
   useEffect(() => {
     let cancelled = false;
     setChecking(true);
-    fetch("/api/preflight", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        doi: bundle.doi,
-        lens: bundle.lens,
-        location: bundle.location,
-        summary: bundle.summary,
-        excerpt: bundle.observations.join(" "),
-        competingExplanationsTested: bundle.caveats,
-      }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: PreflightResult | null) => {
-        if (!cancelled) setPreflight(data);
+    const timer = setTimeout(() => {
+      fetch("/api/preflight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          doi: validDoi ? normalizedDoi : undefined,
+          lens: bundle.lens,
+          location: bundle.location,
+          summary: bundle.summary,
+          excerpt: bundle.observations.join(" ").slice(0, 3900),
+          paperText: bundle.paperText ? bundle.paperText.slice(0, 58000) : undefined,
+          competingExplanationsTested: bundle.caveats,
+          secondDiffR: bundle.secondDiffR,
+          proof: bundle.proof,
+        }),
       })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setChecking(false);
-      });
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: PreflightResult | null) => {
+          if (!cancelled) setPreflight(data);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setChecking(false);
+        });
+    }, 180);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [bundle]);
+  }, [bundle, normalizedDoi, validDoi]);
 
-  const effectiveBundle: ProofBundleInput = preflight?.sanitizedSummary
-    ? { ...bundle, summary: preflight.sanitizedSummary }
-    : bundle;
+  const effectiveBundle: ProofBundleInput = {
+    ...bundle,
+    doi: validDoi ? normalizedDoi : bundle.doi,
+    summary: preflight?.sanitizedSummary || bundle.summary,
+  };
 
   const pubpeerText = buildPubPeerDraft(effectiveBundle);
   const editorText = buildEditorEmailDraft(effectiveBundle);
@@ -65,9 +97,66 @@ export function ProofBundleModal({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `pubbug-evidence-${(bundle.doi || "report").replace(/[^a-z0-9]+/gi, "-")}.json`;
+    a.download = `pubbug-evidence-${(effectiveBundle.doi || "report").replace(/[^a-z0-9]+/gi, "-")}.json`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  function openPaperDossierPost() {
+    if (!validDoi) return;
+    const obsText = effectiveBundle.observations
+      .slice(0, 6)
+      .map((o) => `- ${o}`)
+      .join("\n");
+    const caveatText = effectiveBundle.caveats.length
+      ? `\n\nContext / alternative explanations checked:\n${effectiveBundle.caveats
+          .slice(0, 4)
+          .map((c) => `- ${c}`)
+          .join("\n")}`
+      : "";
+    const bodyText = `${effectiveBundle.summary}${obsText ? "\n\nObservations:\n" + obsText : ""}${caveatText}`.slice(
+      0,
+      1950,
+    );
+    try {
+      sessionStorage.setItem(
+        PREFILL_COMMENT_KEY,
+        JSON.stringify({
+          doi: normalizedDoi,
+          kind: lensToCommentKind(effectiveBundle.lens),
+          location: effectiveBundle.location.slice(0, 120),
+          excerpt: (effectiveBundle.observations[0] || "").slice(0, 480),
+          body: bodyText,
+          agent: "PubBug Forensic Lab",
+        }),
+      );
+    } catch {}
+    window.location.href = paperLink(normalizedDoi) + "#compose-comment";
+  }
+
+  function openMathProofSubmit() {
+    if (effectiveBundle.proof) {
+      const draft: Draft = {
+        ...blank,
+        doi: validDoi ? normalizedDoi : "",
+        location: effectiveBundle.location.slice(0, 120),
+        excerpt: (effectiveBundle.observations[0] || effectiveBundle.summary).slice(0, 380),
+        assumption: (
+          effectiveBundle.caveats[0] ||
+          "Verify rounding precision, sample exclusions, and original table notes."
+        ).slice(0, 300),
+        agent: "PubBug Forensic Lab",
+        proof: effectiveBundle.proof,
+      };
+      try {
+        sessionStorage.setItem(RESUBMIT_DRAFT_KEY, JSON.stringify(draft));
+      } catch {}
+      window.location.href = "/contribute";
+      return;
+    }
+    window.location.href = validDoi
+      ? "/contribute?doi=" + encodeURIComponent(normalizedDoi)
+      : "/contribute";
   }
 
   return (
@@ -83,6 +172,16 @@ export function ProofBundleModal({
           <X size={15} /> Close
         </button>
       </div>
+
+      <label style={{ marginBottom: 12 }}>
+        Paper DOI, PMID, or arXiv ID (for preflight errata check &amp; PubBug submission)
+        <input
+          type="text"
+          value={doiInput}
+          onChange={(e) => setDoiInput(e.target.value)}
+          placeholder="e.g. 10.1038/s41467-024-49308-8 or PMID:42344379"
+        />
+      </label>
 
       <div className="notice" style={{ marginBottom: 12 }}>
         <div className="meta" style={{ marginBottom: 6 }}>
@@ -166,21 +265,31 @@ export function ProofBundleModal({
         <button type="button" className="run" onClick={downloadJson}>
           <Download size={15} /> Download bundle (.json)
         </button>
-        <a
-          className="run"
-          href={
-            bundle.doi
-              ? "/contribute?doi=" + encodeURIComponent(bundle.doi)
-              : "/contribute"
-          }
+        <button
+          type="button"
+          className="cta"
+          disabled={!validDoi}
+          onClick={openPaperDossierPost}
         >
-          Submit to PubBug community →
-        </a>
-        {bundle.doi && (
+          <MessageSquare size={15} />
+          {validDoi
+            ? "Post to Paper Dossier →"
+            : "Enter DOI above to post on PubBug"}
+        </button>
+        {(effectiveBundle.proof || effectiveBundle.lens === "Math / Tables") && (
+          <button
+            type="button"
+            className="run"
+            onClick={openMathProofSubmit}
+          >
+            Submit executable math proof →
+          </button>
+        )}
+        {validDoi && (
           <a
             className="run"
             href={
-              "https://pubpeer.com/search?q=" + encodeURIComponent(bundle.doi)
+              "https://pubpeer.com/search?q=" + encodeURIComponent(normalizedDoi)
             }
             target="_blank"
             rel="noreferrer"

@@ -13,6 +13,7 @@ import {
 type PublishedComment = ReturnType<typeof publicData>["comments"][number];
 
 const RESUBMIT_COMMENT_KEY = "pubbug_resubmit_comment";
+const PREFILL_COMMENT_KEY = "pubbug_prefill_comment";
 
 export function PaperThread({
   doi,
@@ -36,9 +37,27 @@ export function PaperThread({
   const [replyTo, setReplyTo] = useState<number | undefined>(undefined);
   const [authorDeclared, setAuthorDeclared] = useState(false);
   const [agent, setAgent] = useState("");
+  const [prefilled, setPrefilled] = useState(false);
 
   useEffect(() => {
     try {
+      const labPrefill = sessionStorage.getItem(PREFILL_COMMENT_KEY);
+      if (labPrefill) {
+        const parsed = JSON.parse(labPrefill);
+        if (parsed?.doi?.toLowerCase() === doi.toLowerCase()) {
+          sessionStorage.removeItem(PREFILL_COMMENT_KEY);
+          if (parsed.kind && parsed.kind in commentKinds) setKind(parsed.kind);
+          setLocation(parsed.location || "");
+          setExcerpt(parsed.excerpt || "");
+          setBody(parsed.body || "");
+          setEvidenceUrl(parsed.evidenceUrl || "");
+          setAuthorDeclared(false);
+          setAgent(parsed.agent || "");
+          setOpen(true);
+          setPrefilled(true);
+          return;
+        }
+      }
       const resubmit = sessionStorage.getItem(RESUBMIT_COMMENT_KEY);
       if (resubmit) {
         const parsed = JSON.parse(resubmit);
@@ -265,6 +284,12 @@ export function PaperThread({
             ? `Reply to comment D-${replyTo}`
             : "Add a post-publication comment or author response"}
         </summary>
+        {prefilled && (
+          <div className="notice">
+            Prefilled from your PubBug forensic scan. Verify every number and
+            source location against the original paper before submitting.
+          </div>
+        )}
         {replyTo && (
           <div className="notice">
             Replying to <b>D-{replyTo}</b>.{" "}
