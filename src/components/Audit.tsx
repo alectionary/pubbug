@@ -25,6 +25,7 @@ export function Audit({ query }: { query: string }) {
     warn("");
   }
   async function scan(nextInput = input, nextExtra = extra) {
+    track("start");
     active.current?.abort();
     const controller = new AbortController();
     active.current = controller;
@@ -45,7 +46,7 @@ export function Audit({ query }: { query: string }) {
       });
       const data = await r.json();
       if (!r.ok) throw Error(data.error || "Could not scan this paper");
-      if (!controller.signal.aborted) show(data);
+      if (!controller.signal.aborted) { show(data); track("finish"); }
     } catch (e) {
       if (!controller.signal.aborted) warn((e as Error).message);
     } finally {

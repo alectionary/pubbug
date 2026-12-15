@@ -23,8 +23,10 @@ export function Trace() {
       )
       .join(" ");
   function move(value: number) {
+    track("start");
     set(value);
     if (rows.every(([, a, , b]) => Math.abs(a - b - value) < 0.000001)) {
+      track("finish");
       save(true);
       try {
         localStorage.setItem("figure1g", "done");
@@ -93,7 +95,7 @@ export function Trace() {
           both traces?
         </p>
       )}
-      {done && <small>Practice complete · Personal credit only</small>}
+      {done && <small>Practice complete · <a style={{color:"inherit"}} href="/start">Check the energy columns and contribute →</a></small>}
     </section>
   );
 }

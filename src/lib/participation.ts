@@ -20,7 +20,7 @@ export function count(stage: typeof stages[number]) {
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, "1");
     fetch("/api/participation", {
-      method: "POST", credentials: "omit", referrerPolicy: "no-referrer", keepalive: true,
+      method: "POST", credentials: "omit", referrerPolicy: "origin", keepalive: true,
       headers: { "content-type": "application/json" }, body: JSON.stringify({ stage, source }),
     }).catch(() => {});
   } catch {}

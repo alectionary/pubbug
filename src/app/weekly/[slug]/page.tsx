@@ -11,7 +11,6 @@ export const dynamic = "force-dynamic";
 type Props = {params:Promise<{slug:string}>};
 export async function generateMetadata({params}:Props) {
   const {slug} = await params;
-  const week = currentWeek();
   return { title: slug === first ? "How many of 51 readings match?" : "Independent paper check", alternates: { canonical: "/weekly/"+slug } };
 }
 export default async function Page({params}:Props) {

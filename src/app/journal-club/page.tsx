@@ -13,6 +13,7 @@ export default function Page() {
         The 100-check challenge →
       </a>
       <h1>One figure, two reviewers</h1>
+      <a href="/weekly?via=club">Try this week’s independent puzzle →</a>
       <div className="meta">
         <span className="pill">30 minutes</span>
         <span>Pairs</span>

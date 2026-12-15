@@ -78,6 +78,8 @@ export default async function Page({ params }: Props) {
       </article>
       <p>{citation}</p>
       <div className="actions">
+        <a download={"pubbug-"+e.number+".json"} href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify({citation,url:r.url,doi:r.doi,entry:e},null,2))}>Download evidence</a>
+        <a href={"/api/og/record-"+e.number} download={"pubbug-"+e.number+".png"}>Download share image</a>
         <Copy label="Copy citation" value={citation} />
         <ShareNote
           doi={r.doi}

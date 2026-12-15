@@ -35,12 +35,14 @@ export function FirstAudit(props: { doi: string; location: string; source: strin
           </tbody>
         </table>
         <label>Explore row {index + 2}
-          <input type="range" min={2} max={rows.length + 1} value={index + 2} onChange={e => select(Number(e.target.value) - 2)} />
+          <input type="range" min={2} max={rows.length + 1} value={index + 2} onChange={e => {track("start"); select(Number(e.target.value) - 2);}} />
         </label>
         <div className="actions">
           {tested ? <a className="cta" href="#evidence">Write your check ↓</a> :
             <button type="button" onClick={() => {
+              track("start");
               test(true);
+              track("finish");
               requestAnimationFrame(() => document.getElementById("pattern")?.focus());
             }}>Test all {rows.length} rows ↓</button>}
           <a href={props.source}>Download workbook</a>

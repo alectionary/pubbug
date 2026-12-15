@@ -81,7 +81,7 @@ export function Guided({
             key={o}
             className={outcome === o ? "cta" : "run"}
             aria-pressed={outcome === o}
-            onClick={() => set(o)}
+            onClick={() => { track("draft"); set(o); }}
           >
             {["I reproduced it", "I found a problem", "Still unclear"][i]}
           </button>

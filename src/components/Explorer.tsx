@@ -359,12 +359,14 @@ export function Explorer({ questionCount }: { questionCount: number }) {
 
         <div className="actions">
           <a href="/studio">Audit a PDF</a>
+          <a href="/weekly">Weekly puzzle</a>
           <a href="/checks">Pick a check</a>
           <a href="/tools">Explore all tools →</a>
         </div>
         </div>
         <Example/>
         </div>
+        <p className="launch-line"><a href="/join">Become a founding contributor →</a> · <a href="/notebook">Review your own manuscript privately</a></p>
         <div className="stats-strip">
           <div className="stat-box">
             <strong>{items.length + reports.length}</strong>

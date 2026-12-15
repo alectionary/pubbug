@@ -1,7 +1,8 @@
 "use client";
 import { count as track } from "@/lib/participation";
 import { useEffect, useState } from "react";
-import type { Entry, publicData } from "@/lib/community";
+import { records } from "@/lib/challenge";
+import type { Entry, publicData, WatchItem } from "@/lib/community";
 
 export function Inbox() {
   const [count, set] = useState(0);
@@ -17,7 +18,7 @@ export function Inbox() {
     async function load() {
       const res = await fetch("/api/account", { cache: "no-store" });
       if (!res.ok) return;
-      const me: { handle: string | null; entries: Entry[] } = await res.json();
+      const me: { handle: string | null; entries: Entry[]; watchlist?: WatchItem[] } = await res.json();
       if (!me.handle) return;
       const mine = new Set(me.entries.map((e) => e.number));
       const feed = await fetch("/api/community");
@@ -34,7 +35,9 @@ export function Inbox() {
             e.finding.startsWith("C-") && mine.has(Number(e.finding.slice(2))),
         ),
       ].filter((e) => e.handle !== me.handle);
-      const dates = events.map((e) => e.publishedAt || e.created);
+      const watched = records(data).filter(r => r.entry.handle !== me.handle && me.watchlist?.some(w =>
+        w.doi.toLowerCase() === r.doi.toLowerCase() && r.date > w.created));
+      const dates = [...new Map([...events,...watched.map(r => r.entry)].map(e => [e.number, e.publishedAt || e.created])).values()];
       if (location.pathname === "/me") {
         localStorage.setItem(key, String(Math.max(seen, ...dates)));
       } else set(dates.filter((d) => d > seen).length);
@@ -42,8 +45,8 @@ export function Inbox() {
     load().catch(() => {});
   }, []);
   return count ? (
-    <a className="inbox-alert" href="/me#responses">
-      {count} new {count === 1 ? "reply" : "replies"} to your work →
+    <a className="inbox-alert" href="/me">
+      {count} new {count === 1 ? "update" : "updates"} on your work or watched papers →
     </a>
   ) : null;
 }

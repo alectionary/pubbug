@@ -15,6 +15,7 @@ export default async function Page() {
         Join the 100-check challenge →
       </a>
       <h1>Community</h1>
+      <a href="/join">Join the first 25 contributors →</a>
       <p className="page-lead">
         Recalculate a result, challenge an assumption or add a source. Published reviews appear under your chosen name.
       </p>

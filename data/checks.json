@@ -101,8 +101,8 @@
   {
     "slug": "feng-2024-lacu-xps-shift",
     "group": "Data",
-    "question": "Which spectrum labels correspond to the repeated readings in Figure 2G?",
-    "steps": "Figure 1G and Figure 2G, publisher workbook. Compare F and J in rows 2 to 3728. Row 1 labels them 5 and 9. Both series start at 1925.93. Subtract E from C for rows 2 to 502. Subtract F from D in the same rows. The difference is within 3 × 10⁻¹¹ of 255,000.",
+    "question": "Are the energy and intensity differences constant across Figure 1G?",
+    "steps": "In Figure 1G, subtract E from C for rows 2 to 502 and F from D in the same rows. Compare each gap with the first and check calibration and plotting conventions. Separately, in Figure 2G compare columns F and J (labels 5 and 9) in rows 2 to 3728. Both start at 1925.93.",
     "location": "Fig. 1G · Energy shift (La-Cu HS minus Cu HS)",
     "doi": "10.1038/s41467-024-49308-8",
     "title": "CO2 electrolysis to multi-carbon products in strong acid at ampere-current levels on La-Cu spheres with channels",

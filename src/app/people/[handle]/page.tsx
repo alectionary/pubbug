@@ -1,3 +1,4 @@
+import { founders } from "@/lib/weekly";
 import { link, paperLink, commentKinds } from "@/lib/community";
 import { community } from "@/lib/store";
 import { findCase } from "@/lib/registry";
@@ -23,6 +24,7 @@ export default async function Page({
   }
   const p = data.people.find((u) => u.handle === handle.toLowerCase());
   if (!p) notFound();
+  const orcid = data.profiles.find(row => row.handle === p.handle)?.orcid;
   const titleFor = (id: string) => {
     const curated = findCase(id);
     if (curated) return curated.title;
@@ -55,6 +57,8 @@ export default async function Page({
   return (
     <div className="narrow">
       <h1>@{p.handle}</h1>
+      {founders(data).includes(p.handle) && <a className="pill" href="/join">Founding contributor</a>}
+      {orcid && <p>Self-reported ORCID iD · <a href={"https://orcid.org/"+orcid}>{orcid}</a></p>}
       <p>{p.points} points · PubBug contributor</p>
       {p.work.map((w) => (
         <article key={w.id} className="card">

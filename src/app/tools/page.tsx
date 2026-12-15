@@ -30,6 +30,7 @@ export default function Tools() {
           </a>
         ))}
       </div>
+      <p><a href="/notebook">Review a manuscript privately in this tab →</a></p>
       <h2 id="calculators">Statistical calculators</h2>
       <p>Each opens with a worked example. Edit the values to run the calculation in your browser.</p>
       <div className="calc-directory">

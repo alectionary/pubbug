@@ -67,6 +67,7 @@ export function Nav() {
         <div className="nav-menu-panel" onClick={e => { if ((e.target as Element).closest("a") && menuRef.current) menuRef.current.open = false; }}>
           <div className="nav-section">
             <strong>Check evidence</strong>
+            {navLink("/notebook", "Review a manuscript", "")}
             {navLink("/start", "Guided audit", "")}
             {navLink("/audit", "Check a paper", "")}
             {navLink("/tools", "All tools", "mobile-only")}
@@ -79,6 +80,8 @@ export function Nav() {
           </div>
           <div className="nav-section">
             <strong>Participate</strong>
+            {navLink("/weekly", "Weekly puzzle", "")}
+            {navLink("/join", "Founding contributors", "")}
             {navLink("/#findings", "Findings", "mobile-only")}
             {navLink("/checks", "Open checks", "mobile-only")}
             {navLink("/community", "Community", "mobile-only")}

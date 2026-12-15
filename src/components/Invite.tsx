@@ -14,10 +14,12 @@ export function Invite({ question, url }: { question: string; url: string }) {
     try {
       if (navigator.share) {
         await navigator.share({ title: "PubBug", text, url });
+        track("share");
         return;
       }
       await navigator.clipboard.writeText(message);
       set("Invite copied");
+      track("share");
     } catch (e) {
       if ((e as Error).name !== "AbortError") set("Copy this invitation");
     }

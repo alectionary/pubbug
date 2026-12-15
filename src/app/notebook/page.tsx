@@ -17,7 +17,7 @@ export default function Page() {
       <button disabled={!text.trim()} onClick={()=>{
         count("start");
         const numbers = checkNumbers(text).map(n => n.excerpt+" → "+n.result+" · "+n.assumption);
-        const tests = runStatCheck(text).map(t=>t.snippet);
+        const tests = runStatCheck(text).map(t=>t.rawMatch+" · "+t.explanation);
         set([...numbers,...tests]);
         count("finish");
       }}>Check locally</button>
