@@ -1,3 +1,4 @@
+import { loadPdfReader } from "./pdf-reader";
 import { z } from "zod";
 import { methods, calculate, type Draft, type Proof } from "./proof";
 import { scanNumbers } from "./forensics/numbers";
@@ -868,8 +869,7 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false) {
 
 export async function extract(file: File): Promise<Paper> {
   if (file.size > 30000000) throw Error("Choose a PDF under 30 MB.");
-  const pdf = await import("pdfjs-dist");
-  pdf.GlobalWorkerOptions.workerSrc = "/pdf-worker";
+  const pdf = await loadPdfReader();
   const task = pdf.getDocument({
     data: await file.arrayBuffer(),
     isEvalSupported: false,

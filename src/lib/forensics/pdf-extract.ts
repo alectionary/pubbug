@@ -1,3 +1,4 @@
+import { loadPdfReader } from "../pdf-reader";
 import type { CurvePoint, SpectrumCurve } from "./spectra";
 
 export interface ExtractedPdfPage {
@@ -20,8 +21,7 @@ export async function unpackPdfFile(
   filename: string,
   maxRenderPages = 8,
 ): Promise<UnpackedPdf> {
-  const pdf = await import("pdfjs-dist");
-  pdf.GlobalWorkerOptions.workerSrc = "/pdf-worker";
+  const pdf = await loadPdfReader();
   const task = pdf.getDocument({
     data: new Uint8Array(buffer),
     isEvalSupported: false,
