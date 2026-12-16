@@ -304,7 +304,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
             <span className="pill">Mac · Win · CLI · MCP</span>
             <h3>Desktop app &amp; agents</h3>
             <p>
-              Run with your own Codex, Claude Code, Gemini CLI, OpenCode, Antigravity, or API key — or connect PubBug directly to T3 Code and CI via MCP and CLI.
+              Run with your own Codex, Claude Code, Gemini CLI, OpenCode, Antigravity, or API key, or connect PubBug directly to T3 Code and CI via MCP and CLI.
             </p>
             <div className="workflow-card-links">
               <a href="/companion">Desktop app →</a>

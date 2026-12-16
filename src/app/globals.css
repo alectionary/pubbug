@@ -4987,6 +4987,10 @@ nav .studio-link[aria-current="page"] {
   gap: 8px;
   margin: 0;
 }
+.workflow-card .pill {
+  align-self: flex-start;
+  width: fit-content;
+}
 .workflow-card h3 {
   margin: 2px 0 0;
   font-size: 16px;
