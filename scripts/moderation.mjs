@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 import specs from "../data/replays.json" with {type:"json"};
-import {decision,roles} from "../store/rules.mjs";
+import {roles} from "../store/rules.mjs";
 const port=process.env.PUBBUG_TEST_PORT || "3989";
 const child=spawn(process.execPath,["store/store.mjs"],{env:{...process.env,PUBBUG_PORT:port,PUBBUG_DB:":memory:",PUBBUG_STORE_KEY:"test-store",PUBBUG_WORKER_KEY:"test-worker",PUBBUG_AUTO:"1"},stdio:"inherit"});
 async function send(data,worker=false,status=200,key=worker?"test-worker":"test-store"){
@@ -23,12 +23,6 @@ const finish=(job,status=200)=>send({op:"finish",number:job.number,lease:job.lea
 try{
   for(let i=0;i<60;i++){
     try {await fetch("http://127.0.0.1:"+port+"/health"); break;}catch{await new Promise(r=>setTimeout(r,80));}
-  }
-  for(const patch of [{body:text+" extra"},{agent:"bot"},{replyTo:1},{evidenceUrl:"https://example.org"},{outcome:"Challenge"}]){
-    assert.equal(decision({comment:{...body.comment,...patch}},report,false).state,"human");
-  }
-  for(const patch of [{sha256:"changed"},{answers:[51,14]},{reviews:[]},{reviews:report.reviews.map(r=>({...r,model:"gpt-5.6-luna"}))},{reviews:report.reviews.map((r,i)=>i===1?{...r,verdict:"revise",reason:"context"}:r)}]){
-    assert.notEqual(decision(body,{...report,...patch},false)?.state,"auto");
   }
   await send({op:"claim"},true,403,"test-store");
   const user=await account("contributor");

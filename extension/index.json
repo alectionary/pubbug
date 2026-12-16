@@ -275,7 +275,7 @@
     "keys": [
       "10.1038/s41467-024-52161-4"
     ],
-    "title": "Do the 5-minute and 7-minute spectra match at every point?",
+    "title": "Does the paper explain how the ESR and current traces were processed before comparison?",
     "corrected": false,
     "kind": "check"
   },
@@ -286,7 +286,7 @@
     "keys": [
       "10.1007/s10461-026-05144-z"
     ],
-    "title": "What do the negative travel-time values represent?",
+    "title": "Do the hospital denominators and correlation labels support the travel-time comparison?",
     "corrected": false,
     "kind": "check"
   },
@@ -319,7 +319,7 @@
     "keys": [
       "10.1038/s41586-021-04068-z"
     ],
-    "title": "How similar are the two O–H traces after removing the baseline?",
+    "title": "Could the Raman background correction account for the relationship between the two O–H spectra?",
     "corrected": false,
     "kind": "check"
   },
@@ -330,7 +330,7 @@
     "keys": [
       "10.7554/elife.45183"
     ],
-    "title": "Can you recover the off-pump percentage?",
+    "title": "Does the review use the same follow-up period and denominator as the off-pump trial?",
     "corrected": false,
     "kind": "check"
   },
@@ -341,7 +341,7 @@
     "keys": [
       "10.1038/s41598-020-58110-7"
     ],
-    "title": "Can scaling one scan reproduce the other voltammograms?",
+    "title": "Were the voltammograms at each scan rate measured separately or derived from a reference scan?",
     "corrected": false,
     "kind": "check"
   },
@@ -363,7 +363,7 @@
     "keys": [
       "10.1056/nejmoa2105290"
     ],
-    "title": "How much uncertainty surrounds the ICU comparison?",
+    "title": "Do the ICU event counts support the strength of the conclusion about admission risk?",
     "corrected": false,
     "kind": "check"
   },
@@ -374,7 +374,7 @@
     "keys": [
       "10.1038/s41467-024-49308-8"
     ],
-    "title": "Is the XPS energy offset constant across rows?",
+    "title": "Does the paper explain the offsets in Figure 1G and the matching values in Figure 2G?",
     "corrected": false,
     "kind": "check"
   },
@@ -396,7 +396,7 @@
     "keys": [
       "10.1371/journal.pone.0089177"
     ],
-    "title": "Which indirect effects have intervals excluding zero?",
+    "title": "Does the mediation claim distinguish individual indirect effects from their combined effect?",
     "corrected": false,
     "kind": "check"
   },
@@ -407,7 +407,7 @@
     "keys": [
       "10.1192/bjpo.bp.115.001685"
     ],
-    "title": "Do the PHQ-2 values line up with the table headings?",
+    "title": "Do the PHQ-2 column headings and footnotes support the reported negative predictive values?",
     "corrected": false,
     "kind": "check"
   },
@@ -418,7 +418,7 @@
     "keys": [
       "10.1016/s0140-6736(07)60669-2"
     ],
-    "title": "How do the event counts change in the university reanalysis?",
+    "title": "Does the university reanalysis change the interpretation of the reported event rates?",
     "corrected": false,
     "kind": "check"
   },
@@ -484,7 +484,7 @@
     "keys": [
       "10.3389/fpsyg.2022.841590"
     ],
-    "title": "Do the gender counts reproduce the summary statistics?",
+    "title": "Can the gender coding and analysis sample reconcile Tables 1 and 4?",
     "corrected": false,
     "kind": "check"
   },
@@ -495,7 +495,7 @@
     "keys": [
       "10.1038/s41467-022-28995-1"
     ],
-    "title": "Is the Raman intensity difference constant?",
+    "title": "Does the paper describe a display offset that explains the 6,500-unit gap in the Raman spectra?",
     "corrected": false,
     "kind": "check"
   },
@@ -528,7 +528,7 @@
     "keys": [
       "10.1038/s41467-025-59076-8"
     ],
-    "title": "Can one linear transformation map the two depth scans?",
+    "title": "Does the XPS processing method account for the scaling across the depth scans?",
     "corrected": false,
     "kind": "check"
   },
@@ -539,7 +539,7 @@
     "keys": [
       "10.1038/s41467-023-41947-7"
     ],
-    "title": "How many infrared intensity values match across voltages?",
+    "title": "Are the infrared spectra at 0.80 V and 0.70 V documented as separate acquisitions?",
     "corrected": false,
     "kind": "check"
   },
@@ -550,7 +550,7 @@
     "keys": [
       "10.1038/s41467-023-37366-3"
     ],
-    "title": "Is the ratio between the two barrier-height series constant?",
+    "title": "Does the hydrovoltaic measurement protocol explain the scale factors in Figures 5b and 5g?",
     "corrected": false,
     "kind": "check"
   },
@@ -561,7 +561,7 @@
     "keys": [
       "10.1038/s41467-024-50332-x"
     ],
-    "title": "Do current and voltage reproduce each power curve?",
+    "title": "Do the reported units and normalization explain how the fuel-cell power curves relate to current and voltage?",
     "corrected": false,
     "kind": "check"
   },
@@ -572,7 +572,7 @@
     "keys": [
       "10.1038/s41467-023-42887-y"
     ],
-    "title": "Do the small fluctuations match across acquisition times?",
+    "title": "Could the way the plot was exported explain the alignment on both sides of the peak in Figure 5h?",
     "corrected": false,
     "kind": "check"
   },
@@ -583,7 +583,7 @@
     "keys": [
       "10.1038/s41563-020-00841-z"
     ],
-    "title": "Do the Figure 5a–5d HFR curves follow exact linear functions of cell voltage?",
+    "title": "Are the HFR traces independent measurements or values derived from the voltage curves?",
     "corrected": false,
     "kind": "check"
   },
@@ -594,7 +594,7 @@
     "keys": [
       "10.1038/s41560-021-00925-3"
     ],
-    "title": "Do the 2 h and 3 h operando EXAFS curves match across all 2,048 rows?",
+    "title": "Do the acquisition details explain why the two-hour and three-hour EXAFS scans share readings?",
     "corrected": false,
     "kind": "check"
   },
@@ -605,7 +605,7 @@
     "keys": [
       "10.1038/s41586-022-04413-w"
     ],
-    "title": "Does the Vecuronium control curve equal Acetylcholine minus a constant 0.0042?",
+    "title": "Was the acetylcholine control shifted for display relative to the vecuronium trace?",
     "corrected": false,
     "kind": "check"
   },
@@ -616,7 +616,7 @@
     "keys": [
       "10.1038/s41467-022-33435-1"
     ],
-    "title": "Are the supplementary UV-Vis spectra exact scalar multiples of other curves?",
+    "title": "Does one calibration procedure explain the scaling across the three optical comparisons?",
     "corrected": false,
     "kind": "check"
   },
@@ -627,7 +627,7 @@
     "keys": [
       "10.1038/s44160-025-00908-2"
     ],
-    "title": "Does the Fig. 3c AMCI photocurrent equal 1.2 × RMCI minus 0.012 across all rows?",
+    "title": "How were the AMCI absorbance and photocurrent series derived relative to the RMCI series?",
     "corrected": false,
     "kind": "check"
   },
@@ -638,7 +638,7 @@
     "keys": [
       "10.1038/s41467-023-37066-y"
     ],
-    "title": "Do Co HSACs-F and Co HSACs-CH3 share identical RRDE currents shifted by ±15 mV?",
+    "title": "Do the potential reference conventions explain the matching currents under different voltage labels?",
     "corrected": false,
     "kind": "check"
   },
@@ -649,7 +649,7 @@
     "keys": [
       "10.1038/s41893-023-01263-w"
     ],
-    "title": "Do the 1.7 V and 1.8 V operando Raman columns match at all 353 rows?",
+    "title": "Does the Raman acquisition protocol distinguish the 1.7 V and 1.8 V spectra after display offsets?",
     "corrected": false,
     "kind": "check"
   },
@@ -660,7 +660,7 @@
     "keys": [
       "10.1038/s41560-025-01883-w"
     ],
-    "title": "Does the 0.3 V operando Raman curve equal 0.5 × (−0.1 V) + 20,000 across all 328 shifts?",
+    "title": "Can the methods explain the alignment of the Raman spectra at −0.1 V and 0.3 V?",
     "corrected": false,
     "kind": "check"
   },
@@ -671,7 +671,7 @@
     "keys": [
       "10.1038/s41929-023-01041-z"
     ],
-    "title": "Do the 2.472 V and 2.592 V operando Raman spectra match at all 456 pixels?",
+    "title": "What evidence distinguishes the Raman measurements at 2.472 V and 2.592 V beyond a plotting offset?",
     "corrected": false,
     "kind": "check"
   },
@@ -682,7 +682,7 @@
     "keys": [
       "10.1038/s41929-023-00951-2"
     ],
-    "title": "Do the 0 V and −0.1 V in situ XRD patterns match identically below 30.00° and diverge above?",
+    "title": "Does the diffraction protocol explain why agreement between scans changes at 30°?",
     "corrected": false,
     "kind": "check"
   },
@@ -693,7 +693,7 @@
     "keys": [
       "10.1038/s41586-021-03870-z"
     ],
-    "title": "Are the Fig. 4a–4b compressive and tensile Pt voltammograms exact 1.05× and 1.06× multiples?",
+    "title": "Could electrode area or another normalization explain the scaling of the methanol oxidation curves?",
     "corrected": false,
     "kind": "check"
   },
@@ -704,7 +704,7 @@
     "keys": [
       "10.1038/s41563-021-01168-z"
     ],
-    "title": "Does the 348 K PXRD pattern equal the 338 K pattern plus an exact 35,000 offset?",
+    "title": "Does the workbook document separate diffraction scans at 338 K and 348 K?",
     "corrected": false,
     "kind": "check"
   },
@@ -715,7 +715,7 @@
     "keys": [
       "10.1038/s41467-024-53804-2"
     ],
-    "title": "Does operando FTIR Slice 7 equal 1.5625 × Slice 4 minus 47.1875 across all 6,950 points?",
+    "title": "Does the FTIR processing method explain the relationship between slices 4 and 7?",
     "corrected": false,
     "kind": "check"
   },
@@ -726,7 +726,7 @@
     "keys": [
       "10.1038/s41560-023-01447-w"
     ],
-    "title": "Does the 2,501-hour HFR durability trace equal 0.10 × V plus ±0.01 Ω·cm² steps?",
+    "title": "Can instrument resolution or data processing explain the discrete resistance residuals in Figure 5a?",
     "corrected": false,
     "kind": "check"
   },
@@ -737,7 +737,7 @@
     "keys": [
       "10.1038/s41467-021-24182-w"
     ],
-    "title": "Does the KOH-D2O curve equal KOH-H2O divided by 1.10 across all 176 points?",
+    "title": "Does the isotope comparison account for the 1.10 scale factor in the source data?",
     "corrected": false,
     "kind": "check"
   },
@@ -748,7 +748,7 @@
     "keys": [
       "10.1038/s41928-024-01127-x"
     ],
-    "title": "Are the 500 and 1,000 µC/cm² GIWAXS profiles exact affine functions of 300 µC/cm²?",
+    "title": "Does the GIWAXS normalization preserve independent information about each electron-beam dose?",
     "corrected": false,
     "kind": "check"
   },
@@ -759,7 +759,7 @@
     "keys": [
       "10.1038/s41467-025-56606-2"
     ],
-    "title": "Are Co-PCL operando XRD Scans 22–27 exact constant multiples of Scan 20?",
+    "title": "Do the diffraction worksheets for Figures 3b and 3e document a shared reference scan?",
     "corrected": false,
     "kind": "check"
   },
@@ -770,7 +770,7 @@
     "keys": [
       "10.1038/s41563-025-02124-x"
     ],
-    "title": "Does Neuron 1 Step 300–400 equal rounded 1.072734 × Step 200–300 across all 126 frames?",
+    "title": "Could a documented brightness calibration explain the relationship between the two neuron traces?",
     "corrected": false,
     "kind": "check"
   },
@@ -781,7 +781,7 @@
     "keys": [
       "10.1038/s41560-024-01536-4"
     ],
-    "title": "Do the reported fuel-cell power densities exceed J × V by a flat 5% across all 20 points?",
+    "title": "Do the power-density curves use the same electrode area and units as the current and voltage readings?",
     "corrected": false,
     "kind": "check"
   },
@@ -792,7 +792,7 @@
     "keys": [
       "10.1038/s41467-022-33157-4"
     ],
-    "title": "Do the loaded and empty mRNA lipid nanoparticle columns match in all 100 bins?",
+    "title": "Were the loaded and empty nanoparticle size distributions measured independently?",
     "corrected": false,
     "kind": "check"
   },
@@ -803,7 +803,7 @@
     "keys": [
       "10.1038/s41467-023-41931-1"
     ],
-    "title": "Do BDA-HBPs and HDA-HBPs share 9,302 identical TGA/DTG cells under different temperature labels?",
+    "title": "Can the sample identifiers resolve the shared thermal-analysis values for BDA-HBPs and HDA-HBPs?",
     "corrected": false,
     "kind": "check"
   },
@@ -814,7 +814,7 @@
     "keys": [
       "10.1038/s41566-024-01393-3"
     ],
-    "title": "Do the 4.5 nm and 9.5 nm upconversion spectra equal 17.3× and 65.4× the 2.5 nm spectrum?",
+    "title": "Does the emission measurement protocol explain the intensity ratios across particle sizes?",
     "corrected": false,
     "kind": "check"
   },
@@ -825,7 +825,7 @@
     "keys": [
       "10.1038/s41467-025-57102-3"
     ],
-    "title": "Are the 2025 Pristine HPDA tensile data bit-identical to 2023 EDA-HBPs across all 188 cells?",
+    "title": "Do the two papers document a shared tensile test or distinct samples for these curves?",
     "corrected": false,
     "kind": "check"
   },
@@ -836,7 +836,7 @@
     "keys": [
       "10.1038/s41928-022-00764-4"
     ],
-    "title": "Do the transferred Cu and Pt graphene Raman spectra match across all 1,009 pixels?",
+    "title": "Does the paper explain how the graphene Raman spectra on copper and platinum were processed?",
     "corrected": false,
     "kind": "check"
   },
@@ -847,7 +847,7 @@
     "keys": [
       "10.1038/s44160-022-00210-5"
     ],
-    "title": "Are the 1 min and 2 min UV-Vis kinetic aliquots exact 1.02× and 1.15× multiples of earlier scans?",
+    "title": "Do the source files distinguish the one-minute and two-minute aliquots from rescaled spectra?",
     "corrected": false,
     "kind": "check"
   },
@@ -858,7 +858,7 @@
     "keys": [
       "10.1038/s44160-023-00444-x"
     ],
-    "title": "Does the 1,000 mA/cm² 100-hour run equal 2,000 mA/cm² / 2.16 + 78.55825 across all 345 timestamps?",
+    "title": "What evidence distinguishes the durability measurements at 1,000 and 2,000 mA/cm²?",
     "corrected": false,
     "kind": "check"
   },
@@ -869,7 +869,7 @@
     "keys": [
       "10.1038/s41557-023-01364-1"
     ],
-    "title": "Does Position 5 PL equal Position 4 shifted +2.17829 nm and scaled by 0.92675y + 3.3918?",
+    "title": "Does the optical measurement method explain the link between positions 4 and 5?",
     "corrected": false,
     "kind": "check"
   },
@@ -880,7 +880,7 @@
     "keys": [
       "10.1038/s41929-023-00968-7"
     ],
-    "title": "Does Curve 3 (Pt-A-6h) equal 1.0206 × Curve 4 (Pt-A-12h) shifted +0.01° across all 2,251 rows?",
+    "title": "Were the six-hour and twelve-hour diffraction scans shifted or scaled for display?",
     "corrected": false,
     "kind": "check"
   },
@@ -891,7 +891,7 @@
     "keys": [
       "10.1038/s41467-023-37955-2"
     ],
-    "title": "Does Vesicle 04 Wetted FRAP equal 0.971366 × Vesicle 02 Wetted across all 160 frames?",
+    "title": "Were the recovery curves for vesicles 02 and 04 normalized to a shared measurement?",
     "corrected": false,
     "kind": "check"
   },
@@ -902,7 +902,7 @@
     "keys": [
       "10.1038/s41586-022-04754-6"
     ],
-    "title": "How many distinct control traces appear in Figure 1h and Extended Data Fig. 6b?",
+    "title": "Does the figure documentation identify which controls were shared across the efferocytosis experiments?",
     "corrected": false,
     "kind": "check"
   },
@@ -924,7 +924,7 @@
     "keys": [
       "10.1038/s41560-021-00839-0"
     ],
-    "title": "Are the C1 and C5 3D micro-Raman surface maps identical across all 900 grid points?",
+    "title": "Do the Raman maps and spectra represent separate acquisitions or a common source grid?",
     "corrected": false,
     "kind": "check"
   },
@@ -935,7 +935,7 @@
     "keys": [
       "10.1038/s41467-022-28591-3"
     ],
-    "title": "Are the slow-band PLV columns duplicated across three Control and two hM4Di circuit pairs?",
+    "title": "Which electrode-pair comparisons in Figure 5f can the source worksheet support?",
     "corrected": false,
     "kind": "check"
   },
@@ -946,7 +946,7 @@
     "keys": [
       "10.1038/s41560-023-01403-8"
     ],
-    "title": "Does Li 1s XPS column 18 equal 1.10 × Co-washed (column 19) across all 90 binding energies?",
+    "title": "Could the reported Li 1s normalization account for the scale factor between the XPS spectra?",
     "corrected": false,
     "kind": "check"
   },
@@ -957,7 +957,7 @@
     "keys": [
       "10.1038/s41467-022-31474-2"
     ],
-    "title": "Does the 10 min in situ DRIFTS spectrum equal the 5 min spectrum plus an exact 0.305 offset?",
+    "title": "Does the paper document a display shift between the five-minute and ten-minute infrared spectra?",
     "corrected": false,
     "kind": "check"
   },
@@ -968,7 +968,7 @@
     "keys": [
       "10.1038/s41586-025-08747-z"
     ],
-    "title": "Does Pd1/NiOx-bulk equal Pd1/Ga2O3-1.3 nm minus a constant 68.52007 across all 145 energies?",
+    "title": "What supports interpreting the two palladium spectra as measurements of different catalyst supports?",
     "corrected": false,
     "kind": "check"
   },
@@ -979,7 +979,7 @@
     "keys": [
       "10.1038/s41929-024-01133-4"
     ],
-    "title": "Does Day 3 LSV equal (79/82) × Day 1 across all 341 potential steps?",
+    "title": "Does the current normalization explain the relationship between the day-one and day-three scans?",
     "corrected": false,
     "kind": "check"
   },
@@ -990,7 +990,7 @@
     "keys": [
       "10.3390/ijerph17051729"
     ],
-    "title": "Do the abstract and conclusion reverse three gender-direction results from Table 1?",
+    "title": "Which direction of the gender association is supported by the coding and the reported results?",
     "corrected": false,
     "kind": "check"
   },
@@ -1001,7 +1001,7 @@
     "keys": [
       "10.1016/j.bbi.2020.04.028"
     ],
-    "title": "Do three depression mask-use rows in Table 4 print positive B values alongside negative t statistics?",
+    "title": "Do the signs of the coefficients and t statistics support the discussion of mask use and depression?",
     "corrected": false,
     "kind": "check"
   },
@@ -1023,7 +1023,7 @@
     "keys": [
       "10.1016/j.jad.2020.08.001"
     ],
-    "title": "How many of the five listed shared risk categories hold across all four outcomes in Wang Table 1?",
+    "title": "Which risk categories does the original study support across all four outcomes in the review?",
     "corrected": false,
     "kind": "check"
   },
@@ -1034,7 +1034,7 @@
     "keys": [
       "10.1038/s41467-020-17738-9"
     ],
-    "title": "Does Pd1@HEFO-used XRD equal 0.80 × Pd1@HEFO + 15,262.2575 across all 1,524 angles?",
+    "title": "Does the diffraction processing explain the relationship between the fresh and used catalyst scans?",
     "corrected": false,
     "kind": "check"
   },
@@ -1045,7 +1045,7 @@
     "keys": [
       "10.1038/s41467-022-30721-w"
     ],
-    "title": "Are the 95% RuDA ABDA decay spectra in Supp. Fig. S13F exact scalar multiples of earlier scans?",
+    "title": "Can the source files distinguish shared reference spectra from independent measurements in Figures 13 and 23?",
     "corrected": false,
     "kind": "check"
   },
@@ -1056,7 +1056,7 @@
     "keys": [
       "10.1038/s41467-022-29735-1"
     ],
-    "title": "Does the 50-cycle UV-Vis spectrum equal rounded 0.98 × 0-cycle across all 3,000 wavelengths?",
+    "title": "Does the optical protocol explain the scaling between the initial spectrum and the spectrum after 50 cycles?",
     "corrected": false,
     "kind": "check"
   },
@@ -1067,7 +1067,7 @@
     "keys": [
       "10.1038/s41560-021-00962-y"
     ],
-    "title": "Do pouch-cell replicates F4DEE-1 and F4DEE-4 match across all 101 cycles?",
+    "title": "Are the F4DEE-1 and F4DEE-4 traces supported by independent cell records?",
     "corrected": false,
     "kind": "check"
   },
@@ -1078,7 +1078,7 @@
     "keys": [
       "10.1038/s41929-023-01062-8"
     ],
-    "title": "Do the 2023 Fe-N-C-Ar 5K–30K durability curves match 2022 Fe-AC across all 64 points?",
+    "title": "Do the two papers describe a shared fuel-cell durability dataset under different catalyst labels?",
     "corrected": false,
     "kind": "check"
   },
@@ -1089,7 +1089,7 @@
     "keys": [
       "10.1038/s41563-024-01998-7"
     ],
-    "title": "Do 17 of 19 points in Figure 2f report power density exceeding J × V by up to 16.5%?",
+    "title": "Can the power-density units and rounding account for the differences from current times voltage?",
     "corrected": false,
     "kind": "check"
   },
@@ -1100,7 +1100,7 @@
     "keys": [
       "10.1038/s41467-019-11829-y"
     ],
-    "title": "Are 11 Raman spectra across different adsorption times exact constant multiples or copies?",
+    "title": "Does the Raman calibration explain the scaling at both excitation wavelengths?",
     "corrected": false,
     "kind": "check"
   },
@@ -1111,7 +1111,7 @@
     "keys": [
       "10.1038/s41467-023-39366-9"
     ],
-    "title": "Do the Fe/Fe and Cu/Cu columns in Figure 6a share all 702 coordinate pairs?",
+    "title": "Can the source records distinguish the Fe/Fe and Cu/Cu catalyst measurements in Figure 6a?",
     "corrected": false,
     "kind": "check"
   },
@@ -1122,7 +1122,7 @@
     "keys": [
       "10.1038/s41467-023-35990-7"
     ],
-    "title": "Does the VH5 hydrogel FTIR spectrum equal blank PAAm minus an exact 14.0 across 7,468 wavenumbers?",
+    "title": "Does the FTIR processing explain the relationship between the PAAm and VH5 traces?",
     "corrected": false,
     "kind": "check"
   },
@@ -1133,7 +1133,7 @@
     "keys": [
       "10.1038/s41467-019-11599-7"
     ],
-    "title": "Does Aug 2019 Cu/Cu2O Supp. Fig. 21 match Feb 2019 Cu2-xSe Main Fig. 1e across all 601 points?",
+    "title": "Do the papers explain the shared copper Auger values under different intensity units?",
     "corrected": false,
     "kind": "check"
   },
@@ -1144,7 +1144,7 @@
     "keys": [
       "10.1038/s41467-019-10634-x"
     ],
-    "title": "Are the five quenched CsPbBr3 PL spectra exact 0.96× and consecutive 0.90× multiples?",
+    "title": "Can the optical methods explain how the perovskite emission spectra were normalized?",
     "corrected": false,
     "kind": "check"
   },
@@ -1155,7 +1155,7 @@
     "keys": [
       "10.1038/s41467-019-09170-5"
     ],
-    "title": "Does the 3-month XRD curve in Figure 3a equal the Fresh curve shifted by +33.6414 pt?",
+    "title": "Do the underlying diffraction data support treating the fresh and three-month scans as separate measurements?",
     "corrected": false,
     "kind": "check"
   },
@@ -1166,7 +1166,7 @@
     "keys": [
       "10.1038/s41467-019-12857-4"
     ],
-    "title": "Does the 1st-fully-charged PXRD trace in Figure 5a equal Pristine minus 25.4074 pt?",
+    "title": "Does the paper document a display shift between the pristine and fully charged diffraction patterns?",
     "corrected": false,
     "kind": "check"
   },
@@ -1177,7 +1177,161 @@
     "keys": [
       "10.1038/s41467-019-08891-x"
     ],
-    "title": "Do the pH 10.1 and pH 10.27 absorbance columns in Figure 7A match across all 51 wavelengths?",
+    "title": "Does the paper explain why the spectra at pH 10.1 and 10.27 are identical?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-su-2025-taf1-kctd9-image-duplication",
+    "doi": "10.1038/s41388-025-03644-1",
+    "paperTitle": "TAF1 acetyltransferase promotes colorectal carcinoma metastasis by catalyzing β-hydroxybutyrylation of KCTD9",
+    "keys": [
+      "10.1038/s41388-025-03644-1"
+    ],
+    "title": "Do the brown nuclei line up under two different marker labels in Case 1?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-armstead-2009-hippocampus-image-duplication",
+    "doi": "10.1038/jcbfm.2009.61",
+    "paperTitle": "Red Blood Cells-Coupled tPA Prevents Impairment of Cerebral Vasodilatory Responses and Tissue Injury in Pediatric Cerebral Hypoxia/Ischemia through Inhibition of ERK MAPK Activation",
+    "keys": [
+      "10.1038/jcbfm.2009.61"
+    ],
+    "title": "Do the sham and treated hippocampus panels in the author manuscript share a group of cells?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-al-omari-2025-colon-image-duplication",
+    "doi": "10.31557/apjcp.2025.26.9.3229",
+    "paperTitle": "Effect of Alpha1 Antitrypsin on PD-1/PD-L1 and EGFR in Colitis-Associated Colorectal Cancer BALB/c Mouse Model",
+    "keys": [
+      "10.31557/apjcp.2025.26.9.3229"
+    ],
+    "title": "Do the glands in panels 3B and 4B match despite the different groups and stains?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhu-2025-oral-cancer-image-duplication",
+    "doi": "10.1007/s12672-025-03648-z",
+    "paperTitle": "Suppressing CDCA8/CDK1 improves oral squamous cell carcinoma by modulating proliferation, apoptosis, cell cycle and migration",
+    "keys": [
+      "10.1007/s12672-025-03648-z"
+    ],
+    "title": "Do Figures 1 and 4 show the same images, and does that happen again in Figures 3 and 6?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-mo-2025-piezo1-image-duplication",
+    "doi": "10.1186/s12964-025-02289-7",
+    "paperTitle": "Activation of mechanosensitive ion channel Piezo1 linking metabolic reprogramming and pro-inflammatory responses in hepatocellular carcinoma",
+    "keys": [
+      "10.1186/s12964-025-02289-7"
+    ],
+    "title": "Does Figure 4A show the reporter assay described in its caption?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yeh-2022-doppler-image-duplication",
+    "doi": "10.1186/s13287-022-03119-0",
+    "paperTitle": "Rejuvenated endothelial progenitor cells through overexpression of cellular prion protein effectively salvaged the critical limb ischemia in rats with preexisting chronic kidney disease",
+    "keys": [
+      "10.1186/s13287-022-03119-0"
+    ],
+    "title": "Do the day zero blood flow scans for groups 1 and 5 show the same pattern?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yang-2019-membrane-diffraction",
+    "doi": "10.1038/s41467-019-10157-5",
+    "paperTitle": "Covalent organic framework membranes through a mixed-dimensional assembly for molecular separations",
+    "keys": [
+      "10.1038/s41467-019-10157-5"
+    ],
+    "title": "Does the workbook show separate scans before and after 15 days in ethanol?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-wang-2019-catalyst-spectra",
+    "doi": "10.1038/s41467-019-12773-7",
+    "paperTitle": "Anomalous hydrogen evolution behavior in high-pH environment induced by locally generated hydronium ions",
+    "keys": [
+      "10.1038/s41467-019-12773-7"
+    ],
+    "title": "Can the source data distinguish the cobalt and nickel catalysts at the first absorption edge?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-jiang-2020-pancreatic-cell-images",
+    "doi": "10.1111/jcmm.15265",
+    "paperTitle": "NGF from pancreatic stellate cells induces pancreatic cancer proliferation and invasion by PI3K/AKT/GSK signal pathway",
+    "keys": [
+      "10.1111/jcmm.15265"
+    ],
+    "title": "Do the first and third images in Figure 6A show independent fields for the two treatments?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-gao-jia-2020-endometrial-patient-ages",
+    "doi": "10.2147/OTT.S264642",
+    "paperTitle": "Silencing of Long Non-Coding RNA LINC01106 Suppresses the Proliferation, Migration and Invasion of Endometrial Cancer Cells Through Regulating the miR-449a/MET Axis",
+    "keys": [
+      "10.2147/ott.s264642"
+    ],
+    "title": "Can both endometrial cancer studies reconcile their age tables with a mean of 46.1 years and a standard deviation of 4.9?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-shu-2012-insurance-mileage",
+    "doi": "10.1073/pnas.1209746109",
+    "paperTitle": "Signing at the beginning makes ethics salient and decreases dishonest self-reports in comparison to signing at the end",
+    "keys": [
+      "10.1073/pnas.1209746109"
+    ],
+    "title": "Were the two insurance groups already different before drivers signed the form?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-reinhart-rogoff-2010-debt-growth",
+    "doi": "10.1257/aer.100.2.573",
+    "paperTitle": "Growth in a Time of Debt",
+    "keys": [
+      "10.1257/aer.100.2.573"
+    ],
+    "title": "How much does fixing the spreadsheet range alone change the high-debt growth estimate?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-virani-2021-aha-years-of-life-lost",
+    "doi": "10.1161/CIR.0000000000000950",
+    "paperTitle": "Heart Disease and Stroke Statistics—2021 Update: A Report From the American Heart Association",
+    "keys": [
+      "10.1161/cir.0000000000000950"
+    ],
+    "title": "Do the 2019 totals for years of life lost agree with the rankings and percentage changes in the American Heart Association reports?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-imai-2008-lung-image-overlap",
+    "doi": "10.1016/j.cell.2008.02.043",
+    "paperTitle": "Identification of Oxidative Stress and Toll-like Receptor 4 Signaling as a Key Pathway of Acute Lung Injury",
+    "keys": [
+      "10.1016/j.cell.2008.02.043"
+    ],
+    "title": "Do the two control photographs in Figures 1F and 2E show separate areas of lung tissue?",
     "corrected": false,
     "kind": "check"
   }
