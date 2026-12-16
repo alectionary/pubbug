@@ -232,7 +232,10 @@ function checkInconsistency(
 export function runStatCheck(text: string): StatCheckFinding[] {
   const findings: StatCheckFinding[] = [];
   const seen = new Set<string>();
-  const normalized = text.replace(/−/g, "-").replace(/–/g, "-");
+  const normalized = text
+    .replace(/−/g, "-")
+    .replace(/–/g, "-")
+    .replace(/(?<![\p{L}\d])[\u2010\u2011\u2012\ufe63\uff0d](?=\.?\d)/gu, "-");
 
   const tRegex =
     /\bt\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
