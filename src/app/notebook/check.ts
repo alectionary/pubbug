@@ -34,8 +34,9 @@ export async function readPages(file: File, progress: (message: string) => void)
 }
 
 export function inspect(pages: string[], pdf: boolean) {
-  const flags = [];
-  const matches = [];
+  type Finding = { label: string; quote: string; reason: string; advice: string; where: string };
+  const flags: Finding[] = [];
+  const matches: Finding[] = [];
   const empty = [];
   for (const [index, text] of pages.entries()) {
     if (!text.trim()) {
@@ -48,7 +49,7 @@ export function inspect(pages: string[], pdf: boolean) {
       return { label, quote, reason, advice, where };
     }
     for (const n of checkNumbers(text)) {
-      (n.mismatch ? flags : matches).push(item(methods[n.proof.method][0], n.excerpt, n.result, n.assumption));
+      (n.mismatch ? flags : matches).push(item(methods[n.proof.method as keyof typeof methods][0], n.excerpt, n.result, n.assumption));
     }
     for (const t of runStatCheck(text)) {
       flags.push(item("Reported p-value", t.rawMatch, t.explanation, "Compare with the original output. Check the test direction, degrees of freedom and any adjustment for multiple tests."));
