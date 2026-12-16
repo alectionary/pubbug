@@ -15,7 +15,7 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 | gate | Build, dataset round trip, audit, contribution and review | bash scripts/gate.sh | PR and main CI | minutes | active |
 | gate | Chromium extension matching | bash scripts/check-extension.sh | extension and registry PR CI | minutes | active |
 | inner | Card layout and registry replay | node scripts/verify-registry.mjs | inner, gate | seconds | active |
-| production | Every card renders at social dimensions | node scripts/check-cards.mjs | release | seconds | active |
+| production | ZIP byte equality and PNG dimensions | bash scripts/check-public.sh | gate, release | seconds | active |
 
 ## Coverage and remaining risks
 
@@ -31,7 +31,6 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 
 1. Exercise migration of an existing SQLite file and recovery of pending reviews after a store restart in scripts/moderation.mjs.
 2. Test provider timeouts and interrupted streams in scripts/studio-fixture.cjs without spending provider allowance.
-3. Add a release check for the publicly served ZIP digest alongside scripts/check-cards.mjs.
 
 ## Escape log
 
