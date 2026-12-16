@@ -706,21 +706,111 @@ export function extractSections(text: string): PaperSection[] {
   return sections.toSorted((a, b) => a.offset - b.offset).slice(0, 24);
 }
 
+const QUOTE_LIGATURES: Record<string, string> = {
+  "\uFB00": "ff",
+  "\uFB01": "fi",
+  "\uFB02": "fl",
+  "\uFB03": "ffi",
+  "\uFB04": "ffl",
+};
+
+const FOLD_SPACE_RE = /[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/;
+const NEGATION_WORD_RE = /^(?:not|no|non|never|without|neither|nor|cannot|\p{L}+n't)$/iu;
+const WORD_CHAR_RE = /[\p{L}\p{N}_']/u;
+
+function foldChar(ch: string): string {
+  if (ch === "\u2018" || ch === "\u2019") return "'";
+  if (ch === "\u201C" || ch === "\u201D") return '"';
+  if (
+    ch === "\u2010" ||
+    ch === "\u2011" ||
+    ch === "\u2012" ||
+    ch === "\u2013" ||
+    ch === "\u2212"
+  ) {
+    return "-";
+  }
+  if (Object.hasOwn(QUOTE_LIGATURES, ch)) return QUOTE_LIGATURES[ch];
+  if (FOLD_SPACE_RE.test(ch)) return " ";
+  return ch;
+}
+
+function foldWithMap(input: string): { folded: string; map: number[] } {
+  const parts: string[] = [];
+  const map: number[] = [];
+  for (let i = 0; i < input.length; i++) {
+    const out = foldChar(input[i]);
+    parts.push(out);
+    for (let k = 0; k < out.length; k++) map.push(i);
+  }
+  return { folded: parts.join(""), map };
+}
+
+let foldedTextCache: { text: string; folded: string; map: number[] } | undefined;
+
+function cachedFold(text: string): { folded: string; map: number[] } {
+  if (foldedTextCache && foldedTextCache.text === text) {
+    return foldedTextCache;
+  }
+  const next = { text, ...foldWithMap(text) };
+  foldedTextCache = next;
+  return next;
+}
+
+function precededByNegation(folded: string, index: number): boolean {
+  let end = index;
+  while (end > 0 && /\s/.test(folded[end - 1])) end--;
+  if (end === index || end === 0) return false;
+  let start = end;
+  while (start > 0 && WORD_CHAR_RE.test(folded[start - 1])) start--;
+  const word = folded.slice(start, end).replace(/^'+/, "");
+  return NEGATION_WORD_RE.test(word);
+}
+
+function precededBySignOrComparison(folded: string, index: number): boolean {
+  if (index === 0) return false;
+  const prev = folded[index - 1];
+  if (prev === "-" || prev === "<" || prev === ">" || prev === "\u2264" || prev === "\u2265") {
+    return true;
+  }
+  if (prev === " " && index >= 2) {
+    const before = folded[index - 2];
+    return before === "<" || before === ">" || before === "\u2264" || before === "\u2265";
+  }
+  return false;
+}
+
 export function findQuoteSpan(
   text: string,
   quote: string,
 ): { start: number; end: number } | null {
-  const clean = quote.trim();
-  if (!clean || !text) return null;
+  if (!text || !quote) return null;
+  const clean = foldWithMap(quote).folded.trim();
+  if (!clean) return null;
   const tokens = clean.split(/\s+/);
   const escaped = tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const { folded, map } = cachedFold(text);
   try {
-    const left = /^\d/.test(clean) ? "(?<![\\d.])" : "";
+    const startsWithDigit = /^\d/.test(clean);
+    const left = startsWithDigit ? "(?<![\\d.])" : "";
     const right = /\d$/.test(clean) ? "(?!\\d|\\.\\d)" : "";
-    const re = new RegExp(left + escaped.join("\\s+") + right);
-    const match = re.exec(text);
-    if (match && match.index !== undefined) {
-      return { start: match.index, end: match.index + match[0].length };
+    const re = new RegExp(left + escaped.join("\\s+") + right, "g");
+    let match = re.exec(folded);
+    while (match) {
+      const fStart = match.index;
+      const fEnd = fStart + match[0].length;
+      const splitLigature =
+        (fStart > 0 && map[fStart] === map[fStart - 1]) ||
+        (fEnd < folded.length && map[fEnd] === map[fEnd - 1]);
+      if (
+        !splitLigature &&
+        !precededByNegation(folded, fStart) &&
+        (!startsWithDigit || !precededBySignOrComparison(folded, fStart))
+      ) {
+        return { start: map[fStart], end: map[fEnd - 1] + 1 };
+      }
+      re.lastIndex = fStart + 1;
+      match = re.exec(folded);
     }
   } catch {}
   return null;
