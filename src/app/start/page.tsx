@@ -14,7 +14,7 @@ export default function Page() {
   if (!check) notFound();
   return (
     <div className="narrow first-audit">
-      <div className="meta"><span className="pill">Guided audit</span><a href="/audit">Use your own paper →</a></div>
+      <div className="meta"><span className="pill">Guided audit</span><a href="/notebook">Check your own paper privately →</a></div>
       <h1>What explains the offset between the two spectra?</h1>
       <p className="page-lead">Feng et al. (2024) · Figure 1G compares La-Cu HS and Cu HS. PubBug calculates the differences from the published spreadsheet. The open question is how the samples were measured and displayed.</p>
       <FirstAudit doi={check.doi} location={check.location} source={workbook} />

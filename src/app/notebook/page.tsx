@@ -33,15 +33,17 @@ export default function Page() {
   }
 
   async function open(file: File) {
-    if (text && !confirm("Replace the current text and results with this PDF? Review notes will stay.")) return;
+    if ((text || result || notes.some(Boolean)) && !confirm("Replace this review with the new PDF? This clears the current text, results and notes.")) return;
     progress("Opening PDF…");
     warn("");
     try {
       const pages = await readPages(file, progress);
       const review = inspect(pages, true);
+      write(fields.map(() => ""));
       edit("");
       set(review);
     } catch (e) {
+      set(undefined);
       warn(e instanceof Error && /^(Choose a PDF|This PDF has|No readable text)/.test(e.message) ? e.message : "Could not read this PDF. Try an unlocked copy or paste the text.");
     } finally {
       progress("");
