@@ -17,6 +17,9 @@ export interface ProofBundleInput {
   decisiveArtifact?: string | undefined;
   paperText?: string | undefined;
   secondDiffR?: number | undefined;
+  controlSecondDiffR?: number | undefined;
+  relResidual?: number | undefined;
+  controlRelResidual?: number | undefined;
   proof?: Proof | undefined;
   reproductionData?: Record<string, unknown> | undefined;
 }

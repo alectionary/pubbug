@@ -4,10 +4,14 @@ import { Activity, Download, FileCheck2, Pause, Play } from "lucide-react";
 import {
   buildSampleSpectraCurves,
   compareSpectraCurves,
+  computeSiblingBaseline,
   parseCsvCurves,
   type SpectrumCurve,
 } from "@/lib/forensics/spectra";
-import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
+import {
+  sha256Hex,
+  type ProofBundleInput,
+} from "@/lib/forensics/proof-bundle";
 
 function toResidualPath(
   xs: number[],
@@ -74,6 +78,7 @@ export function SpectraLens({
   const [view, setView] = useState<"overlay" | "blink" | "residual">("overlay");
   const [blinkOn, setBlinkOn] = useState(true);
   const [showB, setShowB] = useState(false);
+  const [localHashes, setLocalHashes] = useState<Record<string, string>>({});
 
   const curveA = curves.find((c) => c.id === idA) || curves[0];
   const curveB = curves.find((c) => c.id === idB) || curves[1];
@@ -89,16 +94,33 @@ export function SpectraLens({
     return compareSpectraCurves(curveA, curveB);
   }, [curveA, curveB]);
 
+  const siblingBaseline = useMemo(() => {
+    if (!comparison || !curveA || !curveB) return null;
+    const pool =
+      curveA.source === curveB.source
+        ? curves.filter((c) => c.source === curveA.source)
+        : curves;
+    if (pool.length < 3) return null;
+    const idxA = pool.findIndex((c) => c.id === curveA.id);
+    const idxB = pool.findIndex((c) => c.id === curveB.id);
+    if (idxA < 0 || idxB < 0 || idxA === idxB) return null;
+    return computeSiblingBaseline(pool, idxA, idxB, comparison);
+  }, [curves, curveA, curveB, comparison]);
+
   function handleCsvUpload(file: File | undefined) {
     if (!file) return;
     const reader = new FileReader();
     reader.addEventListener("load", () => {
-      const parsed = parseCsvCurves(String(reader.result || ""), file.name);
+      const text = String(reader.result || "");
+      const parsed = parseCsvCurves(text, file.name);
       const first = parsed[0];
       if (first) {
         onAddCurves(parsed);
         setIdA(first.id);
         if (parsed[1]) setIdB(parsed[1].id);
+        void sha256Hex(text).then((digest) => {
+          setLocalHashes((prev) => ({ ...prev, [file.name]: digest }));
+        });
       }
     });
     reader.readAsText(file);
@@ -148,7 +170,7 @@ export function SpectraLens({
       <rect width="100%" height="100%" fill="#10141e"/>
       <path d="${pA}" fill="none" stroke="#719bff" stroke-width="2.2"/>
       <path d="${pB}" fill="none" stroke="#ff8c96" stroke-width="1.8" stroke-dasharray="5,3"/>
-      <text x="28" y="20" fill="#f6f5f1" font-family="monospace" font-size="12">PubBug Spectra Align: r=${comparison.pearsonR.toFixed(5)} | 2nd-diff noise r=${comparison.secondDiffR.toFixed(4)} | RMSE=${comparison.rmseAffine.toFixed(4)}</text>
+      <text x="28" y="20" fill="#f6f5f1" font-family="monospace" font-size="12">PubBug Spectra Align: r=${comparison.pearsonR.toFixed(5)} | 2nd-diff noise r=${comparison.secondDiffR.toFixed(4)} | relMaxRes=${comparison.relMaxResidual.toExponential(2)} | RMSE=${comparison.rmseAffine.toFixed(4)}</text>
     </svg>`;
     const blob = new Blob([svg], { type: "image/svg+xml" });
     const url = URL.createObjectURL(blob);
@@ -189,22 +211,35 @@ export function SpectraLens({
               className="run"
               onClick={() => {
                 const sign = comparison.intercept >= 0 ? "+" : "−";
+                const uploadedHash = localHashes[comparison.curveA.source];
                 onPackageProof({
                   lens: "Spectra / Vector",
                   location: `${comparison.curveA.label} vs ${comparison.curveB.label}`,
-                  summary: `Aligned comparison over ${comparison.overlapPoints} overlapping X points (${comparison.xMin.toFixed(2)} to ${comparison.xMax.toFixed(2)}) yields raw correlation r = ${comparison.pearsonR.toFixed(5)} and second-difference noise correlation r₂ = ${comparison.secondDiffR.toFixed(4)} (fit: A ≈ ${comparison.slope.toFixed(4)}·B ${sign} ${Math.abs(comparison.intercept).toFixed(4)}).`,
+                  summary: `Aligned comparison over ${comparison.overlapPoints} overlapping X points (${comparison.xMin.toFixed(2)} to ${comparison.xMax.toFixed(2)}) yields raw correlation r = ${comparison.pearsonR.toFixed(5)}, second-difference noise correlation r₂ = ${comparison.secondDiffR.toFixed(4)}, and scale-invariant max affine residual ${comparison.relMaxResidual.toExponential(2)} (fit: A ≈ ${comparison.slope.toFixed(4)}·B ${sign} ${Math.abs(comparison.intercept).toFixed(4)}).`,
                   observations: [
                     `Pearson correlation (raw): r = ${comparison.pearsonR.toFixed(5)}`,
                     `First-difference correlation: r₁ = ${comparison.firstDiffR.toFixed(5)}`,
                     `Second-difference high-frequency noise correlation: r₂ = ${comparison.secondDiffR.toFixed(5)}`,
-                    `Affine-aligned residual RMSE = ${comparison.rmseAffine.toFixed(5)} (max |residual| = ${yBounds.maxAbsRes.toFixed(5)}, pure vertical shift ${comparison.pureShift.toFixed(4)}, shift RMSE = ${comparison.rmseShift.toFixed(5)})`,
+                    `Affine-aligned residual: relMaxResidual = ${comparison.relMaxResidual.toExponential(2)}, relRmse = ${comparison.relRmse.toExponential(2)}, RMSE = ${comparison.rmseAffine.toFixed(5)} (max |residual| = ${comparison.maxAbsResidual.toFixed(5)}, pure vertical shift ${comparison.pureShift.toFixed(4)}, shift RMSE = ${comparison.rmseShift.toFixed(5)})`,
+                    ...(siblingBaseline
+                      ? [
+                          `Sibling control baseline (${siblingBaseline.pairCount} sibling pair(s)): median r₂ = ${siblingBaseline.secondDiffR.median.toFixed(4)} (range ${siblingBaseline.secondDiffR.min.toFixed(4)}–${siblingBaseline.secondDiffR.max.toFixed(4)}), median relMaxResidual = ${siblingBaseline.relMaxResidual.median.toExponential(2)} — ${siblingBaseline.calibratedNote}`,
+                        ]
+                      : []),
                   ],
                   caveats: [
-                    "Independent physical measurements share instrument baseline shapes but should have uncorrelated high-frequency point-to-point noise (r₂ ≈ 0).",
-                    "Always compare against a neighboring third trace as an independent control.",
+                    "Independent physical measurements share instrument baseline shapes; high r₂ alone can occur on smooth spectra unless calibrated against sibling controls and relative affine residuals.",
+                    siblingBaseline
+                      ? `Calibrated against ${siblingBaseline.pairCount} sibling curve pair(s) from the same source (median control r₂ = ${siblingBaseline.secondDiffR.median.toFixed(4)}, median relMaxResidual = ${siblingBaseline.relMaxResidual.median.toExponential(2)}).`
+                      : "Load 3+ curves from the same panel or sheet to calibrate r₂ and relMaxResidual against sibling controls.",
                   ],
                   contextChecks: [],
+                  sourceName: uploadedHash ? comparison.curveA.source : undefined,
+                  sourceHash: uploadedHash,
                   secondDiffR: comparison.secondDiffR,
+                  relResidual: comparison.relMaxResidual,
+                  controlSecondDiffR: siblingBaseline?.secondDiffR.median,
+                  controlRelResidual: siblingBaseline?.relMaxResidual.median,
                 });
               }}
             >
@@ -260,11 +295,22 @@ export function SpectraLens({
               <div className="stats-strip">
                 <div
                   className={
-                    comparison.verdict === "LIKELY_CLONED_NOISE"
-                      ? "stat-box stat-danger"
-                      : comparison.verdict === "HIGHLY_SIMILAR"
-                        ? "stat-box stat-warn"
-                        : "stat-box stat-ok"
+                    siblingBaseline
+                      ? siblingBaseline.isResidualOutlier ||
+                        siblingBaseline.isNoiseOutlier
+                        ? "stat-box stat-danger"
+                        : siblingBaseline.secondDiffR.median >= 0.88
+                          ? "stat-box stat-ok"
+                          : comparison.verdict === "LIKELY_CLONED_NOISE"
+                            ? "stat-box stat-danger"
+                            : comparison.verdict === "HIGHLY_SIMILAR"
+                              ? "stat-box stat-warn"
+                              : "stat-box stat-ok"
+                      : comparison.verdict === "LIKELY_CLONED_NOISE"
+                        ? "stat-box stat-danger"
+                        : comparison.verdict === "HIGHLY_SIMILAR"
+                          ? "stat-box stat-warn"
+                          : "stat-box stat-ok"
                   }
                 >
                   <strong>{comparison.secondDiffR.toFixed(4)}</strong>
@@ -274,15 +320,42 @@ export function SpectraLens({
                   <strong>{comparison.pearsonR.toFixed(5)}</strong>
                   <span>Raw Pearson r</span>
                 </div>
-                <div className="stat-box">
-                  <strong>{comparison.rmseAffine.toFixed(4)}</strong>
-                  <span>Affine residual RMSE</span>
+                <div
+                  className={
+                    siblingBaseline?.isResidualOutlier
+                      ? "stat-box stat-danger"
+                      : "stat-box"
+                  }
+                >
+                  <strong>{comparison.relMaxResidual.toExponential(2)}</strong>
+                  <span>Rel. max residual (RMSE {comparison.rmseAffine.toFixed(4)})</span>
                 </div>
                 <div className="stat-box">
                   <strong>{comparison.slope.toFixed(3)}×</strong>
                   <span>Scale ({comparison.intercept >= 0 ? "+" : ""}{comparison.intercept.toFixed(2)} shift)</span>
                 </div>
               </div>
+
+              {siblingBaseline ? (
+                <div className="notice" style={{ marginBottom: 10 }}>
+                  <strong>
+                    Sibling control ({siblingBaseline.pairCount} pair
+                    {siblingBaseline.pairCount === 1 ? "" : "s"}):
+                  </strong>{" "}
+                  median r₂ = {siblingBaseline.secondDiffR.median.toFixed(4)}{" "}
+                  (range {siblingBaseline.secondDiffR.min.toFixed(4)}–
+                  {siblingBaseline.secondDiffR.max.toFixed(4)}) · median
+                  relMaxResidual ={" "}
+                  {siblingBaseline.relMaxResidual.median.toExponential(2)}.{" "}
+                  {siblingBaseline.calibratedNote}
+                </div>
+              ) : (
+                <small style={{ display: "block", marginBottom: 10 }}>
+                  Load 3+ curves from the same panel or sheet to calibrate r₂
+                  and relMaxResidual against sibling controls before packaging a
+                  proof.
+                </small>
+              )}
 
               <div className="filter-pills">
                 <button
