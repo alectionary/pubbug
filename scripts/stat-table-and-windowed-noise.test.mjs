@@ -1,0 +1,185 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { require } from "./load-engine.mjs";
+
+const {
+  auditRegressionTable,
+  pFromChi2,
+  pFromF,
+  pFromT,
+  pFromZ,
+  parseStatCell,
+} = require("../src/lib/forensics/stat-table.ts");
+const {
+  clusterDuplicateGroups,
+  scanWindowedScaledNoise,
+} = require("../src/lib/forensics/windowed-noise.ts");
+
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967295;
+  };
+}
+
+test("stat-table exact distribution p-values match reference benchmarks", () => {
+  // Student's t
+  assert.ok(Math.abs(pFromT(1.96, 10000) - 0.05) < 5e-4);
+  assert.ok(Math.abs(pFromT(2.58, 859) - 0.01004) < 5e-4);
+  assert.ok(Math.abs(pFromT(2.11, 1208) - 0.03506) < 5e-4);
+  assert.ok(Math.abs(pFromT(2.228139, 10) - 0.05) < 1e-5);
+  assert.equal(pFromT(0, 100), 1);
+
+  // Chi-square, F, and Z
+  assert.ok(Math.abs(pFromChi2(3.841459, 1) - 0.05) < 1e-5);
+  assert.ok(Math.abs(pFromChi2(56.8393, 4) - 1.335e-11) < 1e-12);
+  assert.ok(Math.abs(pFromF(4.0, 2, 30) - 0.0288) < 5e-4);
+  assert.ok(Math.abs(pFromZ(1.959964) - 0.05) < 1e-5);
+});
+
+test("parseStatCell normalizes Unicode minus, middots, and trailing stars", () => {
+  assert.deepEqual(parseStatCell("−3.25**"), {
+    raw: "−3.25**",
+    value: -3.25,
+    stars: 2,
+    decimals: 2,
+  });
+  assert.deepEqual(parseStatCell("1.05*"), {
+    raw: "1.05*",
+    value: 1.05,
+    stars: 1,
+    decimals: 2,
+  });
+  assert.equal(parseStatCell("Reference"), null);
+});
+
+test("auditRegressionTable catches Wang-2020-style opposite signs, star flips, and p-values pasted into t", () => {
+  // Modeled on Wang et al. (2020, Brain, Behavior, and Immunity, Table 4)
+  const rows = [
+    // Clean baseline rows establishing SE_Anxiety/SE_Stress ≈ 1.58 and SE_Depression/SE_Stress ≈ 1.30
+    { rowLabel: "Cover mouth Always", outcome: "Stress", df: 1208, bRaw: "0.02", tRaw: "0.19" },
+    { rowLabel: "Cover mouth Always", outcome: "Anxiety", df: 1208, bRaw: "−0.19", tRaw: "−1.15" },
+    { rowLabel: "Cover mouth Always", outcome: "Depression", df: 1208, bRaw: "−0.09", tRaw: "−0.64" },
+    { rowLabel: "Wash soap Always", outcome: "Stress", df: 1208, bRaw: "−0.34", tRaw: "−2.64**" },
+    { rowLabel: "Wash soap Always", outcome: "Anxiety", df: 1208, bRaw: "−0.54", tRaw: "−2.63**" },
+    { rowLabel: "Wash soap Always", outcome: "Depression", df: 1208, bRaw: "−0.39", tRaw: "−2.37*" },
+    { rowLabel: "Wash cough Always", outcome: "Stress", df: 1208, bRaw: "−0.31", tRaw: "−3.42***" },
+    { rowLabel: "Wash cough Always", outcome: "Anxiety", df: 1208, bRaw: "−0.63", tRaw: "−4.43***" },
+    { rowLabel: "Wash cough Always", outcome: "Depression", df: 1208, bRaw: "−0.38", tRaw: "−3.32***" },
+    { rowLabel: "Mask Always (S1)", outcome: "Stress", df: 1208, bRaw: "−0.21", tRaw: "−1.78" },
+    { rowLabel: "Mask Always (S1)", outcome: "Anxiety", df: 1208, bRaw: "−0.43", tRaw: "−2.28*" },
+    { rowLabel: "Mask Always (S1)", outcome: "Depression", df: 1208, bRaw: "−0.37", tRaw: "−2.44*" },
+    // Survey 2 mask rows with opposite-sign B (1.05*, 0.85*) vs negative t, plus knife-edge t=-2.58*
+    { rowLabel: "Mask Always (S2)", outcome: "Depression", df: 859, bRaw: "1.05*", tRaw: "−3.25**" },
+    { rowLabel: "Mask Most (S2)", outcome: "Depression", df: 859, bRaw: "0.85*", tRaw: "−2.58*" },
+    // Cautious alpha=0.05 miss (t=-2.11, p=0.035, no star)
+    { rowLabel: "Wash cough Most", outcome: "Depression", df: 1208, bRaw: "−0.26", tRaw: "−2.11" },
+    // Hours-at-home rows: impossible stars on small positive t AND implied SE outliers matching p-values
+    { rowLabel: "Home [0-10]", outcome: "Stress", df: 1208, bRaw: "−0.16", tRaw: "−1.33" },
+    { rowLabel: "Home [0-10]", outcome: "Anxiety", df: 1208, bRaw: "−0.15", tRaw: "0.43*" },
+    { rowLabel: "Home [0-10]", outcome: "Depression", df: 1208, bRaw: "−0.21", tRaw: "0.16*" },
+    { rowLabel: "Home (10-20]", outcome: "Stress", df: 1208, bRaw: "−0.03", tRaw: "−0.46" },
+    { rowLabel: "Home (10-20]", outcome: "Depression", df: 1208, bRaw: "−0.08", tRaw: "0.33*" },
+  ];
+
+  const report = auditRegressionTable(rows, { referenceOutcome: "Stress" });
+
+  assert.equal(report.signMismatches, 5);
+  assert.equal(report.overstatedStars, 3);
+  assert.equal(report.understatedStars, 1);
+  assert.equal(report.alphaDecisionFlips, 4);
+
+  // Knife-edge t = -2.58* at df = 859 (p = 0.01004) must NOT trigger a false star error
+  const knifeEdge = report.findings.find(
+    (f) => f.rowLabel === "Mask Most (S2)" && (f.kind === "overstated_star" || f.kind === "understated_star"),
+  );
+  assert.equal(knifeEdge, undefined);
+
+  // Cautious alpha flip caught on t = -2.11
+  const cautious = report.findings.find(
+    (f) => f.rowLabel === "Wash cough Most" && f.kind === "understated_star",
+  );
+  assert.ok(cautious);
+  assert.equal(cautious.alphaDecisionFlip, true);
+
+  // Implied SE outliers caught on Home [0-10] Anxiety/Depression & Home (10-20] Depression, matching predicted p-values
+  const seHits = report.findings.filter((f) => f.kind === "se_ratio_outlier");
+  assert.equal(seHits.length, 3);
+  assert.ok(seHits.every((h) => h.matchesPredictedPValue === true));
+});
+
+test("scanWindowedScaledNoise detects scaled localized shared noise + smooth curve and ignores independent noise", () => {
+  const rng = makeRng(4242);
+  const n = 450;
+  const x = Array.from({ length: n }, (_, i) => 1000 + i * 2.5);
+  const a = Array.from({ length: n }, (_, i) => 500 + 80 * Math.sin(i / 45) + (rng() - 0.5) * 40);
+  const b = Array.from({ length: n }, (_, i) => 420 + 60 * Math.cos(i / 50) + (rng() - 0.5) * 40);
+
+  // Inject Wang-2021-style scaled shared noise + smooth quadratic offset over indices 120..300 (k = 0.7416)
+  for (let i = 120; i <= 300; i++) {
+    const smooth = 120 + 0.15 * (i - 120) - 0.0004 * (i - 120) ** 2;
+    b[i] = 0.7416 * a[i] + smooth;
+  }
+
+  const hits = scanWindowedScaledNoise(a, b, { xValues: x, windowSize: 50, stepSize: 25 });
+  assert.equal(hits.length, 1);
+  const seg = hits[0];
+  assert.ok(Math.abs(seg.scaleFactor - 0.7416) < 0.002);
+  assert.ok(seg.withinTolFraction > 0.9);
+  assert.ok(seg.secondDiffR > 0.99);
+  assert.ok(seg.startIndex >= 115 && seg.startIndex <= 150);
+  assert.ok(seg.endIndex >= 275 && seg.endIndex <= 305);
+  assert.ok(seg.xStart !== undefined && seg.xEnd !== undefined);
+
+  // Negative control: completely independent noise yields 0 segments
+  const c = Array.from({ length: n }, (_, i) => 300 + 50 * Math.sin(i / 30) + (rng() - 0.5) * 40);
+  assert.equal(scanWindowedScaledNoise(a, c, { windowSize: 50, stepSize: 25 }).length, 0);
+
+  // Negative control: flat/purely linear series must not trigger spurious shared-noise hits
+  const lin1 = Array.from({ length: 200 }, (_, i) => 10 + 0.5 * i);
+  const lin2 = Array.from({ length: 200 }, (_, i) => 25 + 0.9 * i);
+  assert.equal(scanWindowedScaledNoise(lin1, lin2).length, 0);
+});
+
+test("clusterDuplicateGroups collapses Zhang-2019 15 raw pairs into 11 independent groups and tracks condition crossings", () => {
+  const zhangPairs = [
+    // 785 nm (7 raw pairs -> 5 groups, incl. triplet {Q, AC, AL})
+    { sheet: "Fig 2d-785nm", a: "Q", b: "AL", conditionA: "5 min before", conditionB: "30 min after", scaleFactor: 2.12 },
+    { sheet: "Fig 2d-785nm", a: "AL", b: "AC", conditionA: "30 min after", conditionB: "20 min before", scaleFactor: 1.045 },
+    { sheet: "Fig 2d-785nm", a: "Q", b: "AC", conditionA: "5 min before", conditionB: "20 min before", scaleFactor: 2.2154 },
+    { sheet: "Fig 2d-785nm", a: "P", b: "T", conditionA: "5 min before", conditionB: "5 min after", scaleFactor: 1.125 },
+    { sheet: "Fig 2d-785nm", a: "AG", b: "AU", conditionA: "30 min before", conditionB: "960 min before", scaleFactor: 1.11 },
+    { sheet: "Fig 2d-785nm", a: "AQ", b: "AW", conditionA: "60 min after", conditionB: "960 min after", scaleFactor: 1.0 },
+    { sheet: "Fig 2d-785nm", a: "AB", b: "AI", conditionA: "20 min before", conditionB: "30 min before", scaleFactor: 1.0 },
+    // 638 nm (7 raw pairs -> 5 groups, incl. triplet {AM, AN, AU})
+    { sheet: "Fig 2d-638nm", a: "M", b: "AH", conditionA: "2 min after", conditionB: "30 min before", scaleFactor: 1.0 },
+    { sheet: "Fig 2d-638nm", a: "V", b: "AR", conditionA: "10 min before", conditionB: "60 min after", scaleFactor: 1.09 },
+    { sheet: "Fig 2d-638nm", a: "W", b: "AW", conditionA: "10 min before", conditionB: "960 min after", scaleFactor: 1.125 },
+    { sheet: "Fig 2d-638nm", a: "Z", b: "AP", conditionA: "10 min after", conditionB: "60 min after", scaleFactor: 1.76 },
+    { sheet: "Fig 2d-638nm", a: "AM", b: "AN", conditionA: "60 min before", conditionB: "60 min before", scaleFactor: 0.8636 },
+    { sheet: "Fig 2d-638nm", a: "AM", b: "AU", conditionA: "60 min before", conditionB: "960 min before", scaleFactor: 1.0 },
+    { sheet: "Fig 2d-638nm", a: "AN", b: "AU", conditionA: "60 min before", conditionB: "960 min before", scaleFactor: 1.158 },
+    // 532 nm S2c (1 pair -> 1 group)
+    { sheet: "Supp Fig 2c", a: "Q", b: "R", conditionA: "532 nm before", conditionB: "532 nm after", scaleFactor: 0.832 },
+  ];
+
+  const summary = clusterDuplicateGroups(zhangPairs);
+  assert.equal(summary.rawPairCount, 15);
+  assert.equal(summary.groupCount, 11);
+  assert.equal(summary.crossConditionGroupCount, 11);
+
+  const triplet785 = summary.groups.find(
+    (g) => g.sheet === "Fig 2d-785nm" && g.members.length === 3,
+  );
+  assert.ok(triplet785);
+  assert.deepEqual(triplet785.members, ["AC", "AL", "Q"]);
+  assert.equal(triplet785.pairCount, 3);
+
+  const triplet638 = summary.groups.find(
+    (g) => g.sheet === "Fig 2d-638nm" && g.members.length === 3,
+  );
+  assert.ok(triplet638);
+  assert.deepEqual(triplet638.members, ["AM", "AN", "AU"]);
+  assert.equal(triplet638.pairCount, 3);
+});
