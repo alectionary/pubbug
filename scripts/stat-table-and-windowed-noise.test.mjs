@@ -208,8 +208,19 @@ test("runDeterministicAudit wires scanRegressionTables live into audit_paper adv
   const regFindings = audit.advancedChecks.filter((f) => f.detector === "regression_table");
   assert.ok(regFindings.some((f) => /sign mismatch/i.test(f.label) && f.excerpt.includes("1.05*")));
   assert.ok(regFindings.some((f) => /overstated/i.test(f.label) && f.excerpt.includes("0.43*")));
-  assert.ok(regFindings.some((f) => /understated/i.test(f.label) && f.excerpt.includes("−2.11")));
-  assert.ok(regFindings.some((f) => /SE outlier/i.test(f.label) && f.excerpt.includes("0.16*")));
+  // This table reports only N = 1210, so df is not known. The missing star on
+  // t = −2.11 (p = 0.035 at df ≈ 1208) is not definitive without df, and the
+  // "p-value pasted into t" SE claim also depends on df, so neither is surfaced.
+  assert.ok(!regFindings.some((f) => /understated/i.test(f.label)));
+  assert.ok(!regFindings.some((f) => /SE outlier/i.test(f.label)));
+
+  // With df reported, both findings are surfaced as before.
+  const withDf = await runDeterministicAudit(
+    pastedTable.replace("(N = 1210)", "(N = 1210, df = 1208)"),
+  );
+  const dfFindings = withDf.advancedChecks.filter((f) => f.detector === "regression_table");
+  assert.ok(dfFindings.some((f) => /understated/i.test(f.label) && f.excerpt.includes("−2.11")));
+  assert.ok(dfFindings.some((f) => /SE outlier/i.test(f.label) && f.excerpt.includes("0.16*")));
 });
 
 test("compareSpectraCurves and sweepSpectraPairs wire windowed noise and duplicate groups live", () => {
@@ -255,4 +266,99 @@ test("compareSpectraCurves and sweepSpectraPairs wire windowed noise and duplica
     "30 min after",
     "5 min before",
   ]);
+});
+
+const { scanRegressionTables, auditRegressionTable: auditRegTableForDf } = require(
+  "../src/lib/forensics/stat-table.ts",
+);
+
+function dfCaseTable(title) {
+  return [
+    title,
+    "Variable\tB\tt",
+    "Predictor X1\t0.42\t2.10",
+    "Predictor X2\t0.10\t0.50",
+    "Predictor X3\t0.30\t1.20",
+    "",
+  ].join("\n");
+}
+
+const starFindings = (audit) =>
+  audit.advancedChecks.filter(
+    (f) => f.detector === "regression_table" && /star/i.test(f.label),
+  );
+
+test("unreported df: N = 30, t = 2.10 unstarred gives no definitive star verdict", async () => {
+  // Assumed df = N − 2 = 28 gives p = 0.0449, but a model with df = 10 gives p = 0.0621.
+  const text = dfCaseTable("Table 2. Regression results (N = 30)");
+  const audit = await runDeterministicAudit(text);
+  assert.deepEqual(audit.coverage.detectorErrors, []);
+  assert.equal(starFindings(audit).length, 0);
+
+  // The table report keeps it as an undetermined note rather than a defect.
+  const report = scanRegressionTables(text);
+  assert.equal(report.tablesParsed, 1);
+  const direct = auditRegTableForDf([
+    { rowLabel: "Predictor X1", outcome: "Y", df: 28, dfKnown: false, bRaw: "0.42", tRaw: "2.10" },
+  ]);
+  const star = direct.findings.filter((f) => /star/.test(f.kind));
+  assert.equal(star.length, 1);
+  assert.equal(star[0].classification, "undetermined");
+  assert.equal(direct.understatedStars, 0);
+});
+
+test("reported df = 10: N = 30, t = 2.10 unstarred is correct and not flagged", async () => {
+  const audit = await runDeterministicAudit(
+    dfCaseTable("Table 2. Regression results (N = 30, df = 10)"),
+  );
+  assert.deepEqual(audit.coverage.detectorErrors, []);
+  assert.equal(starFindings(audit).length, 0);
+});
+
+test("reported df = 28: N = 30, t = 2.10 unstarred is flagged as a missing star (two-sided .05)", async () => {
+  const audit = await runDeterministicAudit(
+    dfCaseTable("Table 2. Regression results (N = 30, df = 28)"),
+  );
+  const stars = starFindings(audit);
+  assert.equal(stars.length, 1);
+  assert.match(stars[0].label, /understated significance star/);
+  assert.match(stars[0].explanation, /df = 28/);
+  assert.match(stars[0].computed, /p = 0\.0449/);
+});
+
+test("reported single-digit df is read instead of falling back to N − 2", async () => {
+  // df = 8 reported: two-tailed p(2.10, 8) > .05, so no flag; previously "df = 8" was ignored and N − 2 = 28 used.
+  const audit = await runDeterministicAudit(
+    dfCaseTable("Table 2. Regression results (N = 30, df = 8)"),
+  );
+  assert.equal(starFindings(audit).length, 0);
+});
+
+test("unreported df: star verdicts that hold for every plausible df are still flagged", async () => {
+  const overstated = [
+    "Table 3. Regression results (N = 30)",
+    "Variable\tB\tt",
+    "Predictor X1\t0.42\t0.43*",
+    "Predictor X2\t0.10\t0.50",
+    "",
+  ].join("\n");
+  const a1 = await runDeterministicAudit(overstated);
+  const s1 = starFindings(a1);
+  assert.equal(s1.length, 1);
+  assert.match(s1[0].label, /overstated/);
+  assert.match(s1[0].explanation, /for any df/);
+
+  // Unstarred t = 15.00 is significant even at df = 1 (p = 0.0424).
+  const understated = [
+    "Table 3. Regression results (N = 30)",
+    "Variable\tB\tt",
+    "Predictor X1\t3.00\t15.00",
+    "Predictor X2\t0.10\t0.50",
+    "",
+  ].join("\n");
+  const a2 = await runDeterministicAudit(understated);
+  const s2 = starFindings(a2);
+  assert.equal(s2.length, 1);
+  assert.match(s2[0].label, /understated/);
+  assert.match(s2[0].explanation, /for any df/);
 });

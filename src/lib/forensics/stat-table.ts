@@ -20,6 +20,12 @@ export interface RegressionTableCell {
   rowLabel: string;
   outcome: string;
   df: number;
+  /**
+   * False when df was not reported and is only estimated from the sample size
+   * (df = N − 2). Star verdicts are then definitive only if they hold for every
+   * plausible df. Omitted/undefined means df is known (default).
+   */
+  dfKnown?: boolean | undefined;
   bRaw: string;
   tRaw: string;
 }
@@ -193,6 +199,8 @@ export function regularizedGammaQ(a: number, x: number): number {
 /** Exact two-tailed p-value from Student's t statistic and degrees of freedom. */
 export function pFromT(t: number, df: number): number {
   if (!Number.isFinite(t) || !(df > 0)) return Number.NaN;
+  // df → ∞ is the standard normal limit.
+  if (df === Number.POSITIVE_INFINITY) return pFromZ(t);
   const x = df / (df + t * t);
   return Math.max(0, Math.min(1, regularizedBeta(x, df / 2, 0.5)));
 }
@@ -242,6 +250,9 @@ function starTierForP(p: number, thresholds: readonly [number, number, number]):
   if (p < thresholds[0]) return 1;
   return 0;
 }
+
+/** Smallest degrees of freedom treated as plausible for a t statistic when df is unreported. */
+const MIN_PLAUSIBLE_DF = 1;
 
 function medianOf(values: readonly number[]): number {
   if (values.length === 0) return Number.NaN;
@@ -331,47 +342,117 @@ export function auditRegressionTable(
       validTPairs += 1;
       const tol = opts.tRoundingTol ?? Math.max(0.005, 0.5 * 10 ** -t.decimals);
       const absT = Math.abs(t.value);
-      const pExact = pFromT(absT, cell.df);
-      const pLo = pFromT(absT + tol, cell.df);
-      const pHi = pFromT(Math.max(0, absT - tol), cell.df);
-      const maxValidStars = starTierForP(pLo, thresholds);
-      const minValidStars = starTierForP(pHi, thresholds);
-      const expectedStars = starTierForP(pExact, thresholds);
+      const dfKnown = cell.dfKnown !== false;
+      if (dfKnown) {
+        const pExact = pFromT(absT, cell.df);
+        const pLo = pFromT(absT + tol, cell.df);
+        const pHi = pFromT(Math.max(0, absT - tol), cell.df);
+        const maxValidStars = starTierForP(pLo, thresholds);
+        const minValidStars = starTierForP(pHi, thresholds);
+        const expectedStars = starTierForP(pExact, thresholds);
 
-      if (t.stars > maxValidStars) {
-        overstatedStars += 1;
-        const alphaFlip = t.stars >= 1 && maxValidStars === 0;
-        if (alphaFlip) alphaDecisionFlips += 1;
-        findings.push({
-          kind: "overstated_star",
-          classification: "defect",
-          rowLabel: cell.rowLabel,
-          outcome: cell.outcome,
-          bRaw: cell.bRaw,
-          tRaw: cell.tRaw,
-          recomputedP: pExact,
-          expectedStars,
-          printedStars: t.stars,
-          alphaDecisionFlip: alphaFlip,
-          detail: `Printed ${t.stars} star(s) on t = ${cell.tRaw} (df = ${cell.df}) overstates significance: exact two-tailed p = ${pExact.toFixed(4)} (max valid stars within rounding: ${maxValidStars}).${alphaFlip ? " Alpha = 0.05 decision flip." : ""}`,
-        });
-      } else if (t.stars < minValidStars) {
-        understatedStars += 1;
-        const alphaFlip = t.stars === 0 && minValidStars >= 1;
-        if (alphaFlip) alphaDecisionFlips += 1;
-        findings.push({
-          kind: "understated_star",
-          classification: "defect",
-          rowLabel: cell.rowLabel,
-          outcome: cell.outcome,
-          bRaw: cell.bRaw,
-          tRaw: cell.tRaw,
-          recomputedP: pExact,
-          expectedStars,
-          printedStars: t.stars,
-          alphaDecisionFlip: alphaFlip,
-          detail: `Printed ${t.stars} star(s) on t = ${cell.tRaw} (df = ${cell.df}) understates significance: exact two-tailed p = ${pExact.toFixed(4)} (expected ${expectedStars} star(s)).${alphaFlip ? " Cautious alpha = 0.05 decision flip." : ""}`,
-        });
+        if (t.stars > maxValidStars) {
+          overstatedStars += 1;
+          const alphaFlip = t.stars >= 1 && maxValidStars === 0;
+          if (alphaFlip) alphaDecisionFlips += 1;
+          findings.push({
+            kind: "overstated_star",
+            classification: "defect",
+            rowLabel: cell.rowLabel,
+            outcome: cell.outcome,
+            bRaw: cell.bRaw,
+            tRaw: cell.tRaw,
+            recomputedP: pExact,
+            expectedStars,
+            printedStars: t.stars,
+            alphaDecisionFlip: alphaFlip,
+            detail: `Printed ${t.stars} star(s) on t = ${cell.tRaw} (df = ${cell.df}) overstates significance: exact two-tailed p = ${pExact.toFixed(4)} (max valid stars within rounding: ${maxValidStars}).${alphaFlip ? " Alpha = 0.05 decision flip." : ""}`,
+          });
+        } else if (t.stars < minValidStars) {
+          understatedStars += 1;
+          const alphaFlip = t.stars === 0 && minValidStars >= 1;
+          if (alphaFlip) alphaDecisionFlips += 1;
+          findings.push({
+            kind: "understated_star",
+            classification: "defect",
+            rowLabel: cell.rowLabel,
+            outcome: cell.outcome,
+            bRaw: cell.bRaw,
+            tRaw: cell.tRaw,
+            recomputedP: pExact,
+            expectedStars,
+            printedStars: t.stars,
+            alphaDecisionFlip: alphaFlip,
+            detail: `Printed ${t.stars} star(s) on t = ${cell.tRaw} (df = ${cell.df}) understates significance: exact two-tailed p = ${pExact.toFixed(4)} (expected ${expectedStars} star(s)).${alphaFlip ? " Cautious alpha = 0.05 decision flip." : ""}`,
+          });
+        }
+      } else {
+        // df not reported: the sample-size estimate df = N − 2 assumes a
+        // single-predictor model, so a star verdict is definitive only if it
+        // holds for every plausible df. Two-tailed t p-values decrease as df
+        // grows, so the smallest attainable p is the normal limit (df → ∞)
+        // and the largest is at the smallest plausible df (df = 1).
+        const pMinReachable = pFromT(absT + tol, Number.POSITIVE_INFINITY);
+        const pMaxReachable = pFromT(Math.max(0, absT - tol), MIN_PLAUSIBLE_DF);
+        const maxStarsAnyDf = starTierForP(pMinReachable, thresholds);
+        const minStarsAnyDf = starTierForP(pMaxReachable, thresholds);
+        const pNormal = pFromT(absT, Number.POSITIVE_INFINITY);
+        const pSmallDf = pFromT(absT, MIN_PLAUSIBLE_DF);
+
+        if (t.stars > maxStarsAnyDf) {
+          overstatedStars += 1;
+          const alphaFlip = t.stars >= 1 && maxStarsAnyDf === 0;
+          if (alphaFlip) alphaDecisionFlips += 1;
+          findings.push({
+            kind: "overstated_star",
+            classification: "defect",
+            rowLabel: cell.rowLabel,
+            outcome: cell.outcome,
+            bRaw: cell.bRaw,
+            tRaw: cell.tRaw,
+            recomputedP: pNormal,
+            expectedStars: maxStarsAnyDf,
+            printedStars: t.stars,
+            alphaDecisionFlip: alphaFlip,
+            detail: `Printed ${t.stars} star(s) on t = ${cell.tRaw} overstates significance for any df: df is not reported, and even at df → ∞ the two-tailed p = ${pNormal.toFixed(4)} (max valid stars at any df, within rounding: ${maxStarsAnyDf}).${alphaFlip ? " Alpha = 0.05 decision flip." : ""}`,
+          });
+        } else if (t.stars < minStarsAnyDf) {
+          understatedStars += 1;
+          const alphaFlip = t.stars === 0 && minStarsAnyDf >= 1;
+          if (alphaFlip) alphaDecisionFlips += 1;
+          findings.push({
+            kind: "understated_star",
+            classification: "defect",
+            rowLabel: cell.rowLabel,
+            outcome: cell.outcome,
+            bRaw: cell.bRaw,
+            tRaw: cell.tRaw,
+            recomputedP: pSmallDf,
+            expectedStars: minStarsAnyDf,
+            printedStars: t.stars,
+            alphaDecisionFlip: alphaFlip,
+            detail: `Printed ${t.stars} star(s) on t = ${cell.tRaw} understates significance for any df: df is not reported, and even at df = ${MIN_PLAUSIBLE_DF} the two-tailed p = ${pSmallDf.toFixed(4)} (at least ${minStarsAnyDf} star(s) at any df).${alphaFlip ? " Cautious alpha = 0.05 decision flip." : ""}`,
+          });
+        } else {
+          const pAssumed = pFromT(absT, cell.df);
+          const assumedLo = starTierForP(pFromT(absT + tol, cell.df), thresholds);
+          const assumedHi = starTierForP(pFromT(Math.max(0, absT - tol), cell.df), thresholds);
+          if (t.stars > assumedLo || t.stars < assumedHi) {
+            findings.push({
+              kind: t.stars > assumedLo ? "overstated_star" : "understated_star",
+              classification: "undetermined",
+              rowLabel: cell.rowLabel,
+              outcome: cell.outcome,
+              bRaw: cell.bRaw,
+              tRaw: cell.tRaw,
+              recomputedP: pAssumed,
+              expectedStars: starTierForP(pAssumed, thresholds),
+              printedStars: t.stars,
+              alphaDecisionFlip: false,
+              detail: `Printed ${t.stars} star(s) on t = ${cell.tRaw} disagrees with the stars implied by two-tailed p = ${pAssumed.toFixed(4)} at the sample-size estimate df = ${cell.df}, but df is not reported and the star verdict depends on df (two-tailed p ranges from ${pNormal.toFixed(4)} at df → ∞ to ${pSmallDf.toFixed(4)} at df = ${MIN_PLAUSIBLE_DF}). Undetermined until df is known.`,
+            });
+          }
+        }
       }
     }
   }
@@ -437,7 +518,12 @@ export function auditRegressionTable(
         if (foldDev >= seRatioThreshold) {
           seRatioOutliers += 1;
           const predictedT = pe.b.value / expectedSe;
-          const predictedP = pe.cell.df > 0 ? pFromT(predictedT, pe.cell.df) : Number.NaN;
+          // A "p-value pasted into t" claim needs a known df; with df estimated
+          // from N the predicted p can move by more than the matching tolerance.
+          const predictedP =
+            pe.cell.df > 0 && pe.cell.dfKnown !== false
+              ? pFromT(predictedT, pe.cell.df)
+              : Number.NaN;
           const matchesP =
             Number.isFinite(predictedP) &&
             pe.t.value >= 0 &&
@@ -501,19 +587,20 @@ function isTCellHeader(raw: string): boolean {
   return /^t(?:\s*-?\s*(?:stat|val(?:ue)?)?)?$/i.test(raw.trim());
 }
 
-function extractDfFromHeaderContext(context: string): number {
-  const dfMatch = /\bdf\s*=\s*(\d{2,6})\b/i.exec(context);
+function extractDfFromHeaderContext(context: string): { df: number; known: boolean } {
+  const dfMatch = /\bdf\s*=\s*(\d{1,6})\b/i.exec(context);
   if (dfMatch?.[1]) {
     const v = Number(dfMatch[1]);
-    if (Number.isFinite(v) && v >= 5) return v;
+    if (Number.isFinite(v) && v >= 1) return { df: v, known: true };
   }
   const nMatches = [...context.matchAll(/\bN\s*=\s*(\d{2,6})\b/gi)];
   const firstN = nMatches[0]?.[1];
   if (firstN) {
     const v = Number(firstN);
-    if (Number.isFinite(v) && v >= 10) return Math.max(5, v - 2);
+    if (Number.isFinite(v) && v >= 10)
+      return { df: Math.max(5, v - 2), known: false };
   }
-  return 0;
+  return { df: 0, known: false };
 }
 
 /**
@@ -554,7 +641,7 @@ export function scanRegressionTables(text: string): {
     // Gather up to 4 preceding lines for table title / sample-size context and outcome labels
     const prevLines = lines.slice(Math.max(0, i - 4), i);
     const headerContext = [...prevLines, rawLine].join(" ");
-    const defaultDf = extractDfFromHeaderContext(headerContext);
+    const { df: defaultDf, known: defaultDfKnown } = extractDfFromHeaderContext(headerContext);
     const prevRowCells = i > 0 ? splitTableCells(lines[i - 1] ?? "") : [];
 
     const regCells: RegressionTableCell[] = [];
@@ -587,6 +674,7 @@ export function scanRegressionTables(text: string): {
           rowLabel,
           outcome: outcomeLabel,
           df: defaultDf,
+          dfKnown: defaultDfKnown,
           bRaw,
           tRaw,
         });
@@ -603,11 +691,14 @@ export function scanRegressionTables(text: string): {
         const f = report.findings[fi];
         if (!f) continue;
         // Surface high-signal defects in audit_paper: sign mismatches, alpha flips, overstated stars, and SE outliers matching p-values
+        // Undetermined star verdicts (df unreported and the verdict depends on
+        // df) stay in the table report and are not surfaced as audit findings.
         const include =
-          f.kind === "sign_mismatch" ||
+          !(f.classification === "undetermined" && f.kind !== "se_ratio_outlier") &&
+          (f.kind === "sign_mismatch" ||
           f.kind === "overstated_star" ||
           (f.kind === "understated_star" && f.alphaDecisionFlip === true) ||
-          (f.kind === "se_ratio_outlier" && f.matchesPredictedPValue === true);
+          (f.kind === "se_ratio_outlier" && f.matchesPredictedPValue === true));
         if (!include) continue;
 
         const severity: AdvancedFinding["severity"] =
