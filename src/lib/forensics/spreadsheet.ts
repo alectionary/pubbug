@@ -1001,6 +1001,7 @@ export function analyzeSheets(
   const cleanSignalPairs = Math.max(0, signalPairsChecked - signalPairsFlagged);
   const cleanJouleTriplets = Math.max(0, jouleTripletsChecked - jouleTripletsFlagged);
   const partial = scanPartialSeriesReuse(literalRuns, { maxMatches: 30 });
+  let partialSpliceCount = 0;
   for (const m of partial.matches) {
     if (m.possibleAxis) continue;
     if (!m.crossSheet && !m.rowShifted && !m.beforeDisagrees && !m.afterDisagrees) {
@@ -1008,6 +1009,7 @@ export function analyzeSheets(
       const k2 = `${m.a.sheet}:${m.b.colLetter}:${m.a.colLetter}`;
       if (coveredPairs.has(k1) || coveredPairs.has(k2) || skippedGapPairs.has(k1) || skippedGapPairs.has(k2)) continue;
     }
+    partialSpliceCount++;
     const boundaryDesc =
       m.beforeDisagrees || m.afterDisagrees
         ? ` Neighboring numeric cells ${[m.beforeDisagrees ? "before" : "", m.afterDisagrees ? "after" : ""].filter(Boolean).join(" and ")} the slice disagree.`
@@ -1040,12 +1042,20 @@ export function analyzeSheets(
   if (findings.length > 0 && (signalPairsChecked > 0 || jouleTripletsChecked > 0)) {
     const parts: string[] = [];
     if (signalPairsChecked > 0) {
-      parts.push(`${cleanSignalPairs} of ${signalPairsChecked} eligible signal pairs`);
+      parts.push(
+        partialSpliceCount > 0
+          ? `${cleanSignalPairs} of ${signalPairsChecked} eligible cross-header signal pairs`
+          : `${cleanSignalPairs} of ${signalPairsChecked} eligible signal pairs`,
+      );
     }
     if (jouleTripletsChecked > 0) {
       parts.push(`${cleanJouleTriplets} of ${jouleTripletsChecked} power-density sweeps`);
     }
-    notes.push(`Negative-control baseline: ${parts.join(" and ")} showed no anomaly.`);
+    const spliceQualifier =
+      partialSpliceCount > 0
+        ? ` (${partialSpliceCount} additional partial/same-header splice${partialSpliceCount === 1 ? "" : "s"} flagged)`
+        : "";
+    notes.push(`Negative-control baseline: ${parts.join(" and ")} showed no anomaly${spliceQualifier}.`);
   }
   if (findings.length > 60) notes.push("Showing the first 60 of " + findings.length + " flags. Narrow the input to inspect the rest.");
   if (findings.length === 0) {

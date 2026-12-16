@@ -50,6 +50,13 @@ export interface SpreadsheetAnomaly {
     possibleAxis?: boolean;
     literalOnly?: boolean;
     excelFormula?: string;
+    withinGroup?: boolean;
+    groupLabel?: string;
+    groupRawN?: number;
+    groupDedupN?: number;
+    groupRawMean?: number;
+    groupDedupMean?: number;
+    groupMeanShift?: number;
   };
 }
 
@@ -232,9 +239,10 @@ function parseWorksheet(
   let maxRow = 0;
   let maxCol = 0;
 
-  for (const m of xml.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
+  for (const m of xml.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
     const attrs = m[1] ?? "";
-    const inner = m[2] ?? "";
+    const inner = m[2];
+    if (inner === undefined) continue;
     const refM = attrs.match(/\br="([A-Z]+)(\d+)"/);
     const colLetters = refM?.[1];
     const rowDigits = refM?.[2];
@@ -301,8 +309,100 @@ function parseWorksheet(
     rows.push(rowCells);
   }
 
-  const headers =
-    rows[0]?.map((cell, i) => cell.value.trim() || indexToCol(i)) || [];
+  // Propagate merged group-header spans (rows 0–5, <= 6 cols) and sparse horizontal
+  // group headers above numeric data so replicate columns retain their group label.
+  const headerGrid: string[][] = Array.from(
+    { length: Math.min(6, maxRow) },
+    (_, r) =>
+      Array.from({ length: maxCol }, (_col, c) => {
+        const cell = rows[r]?.[c];
+        return cell && cell.num === null ? cell.value.trim() : "";
+      }),
+  );
+  for (const mm of xml.matchAll(/<mergeCell\b[^>]*\bref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/g)) {
+    const c1 = colToIndex(mm[1] ?? "A");
+    const r1 = parseInt(mm[2] ?? "1", 10) - 1;
+    const c2 = Math.min(colToIndex(mm[3] ?? "A"), maxCol - 1);
+    const r2 = Math.min(parseInt(mm[4] ?? "1", 10) - 1, headerGrid.length - 1);
+    if (r1 < 0 || r1 >= headerGrid.length || c1 >= maxCol || c2 - c1 > 6) continue;
+    const anchor = headerGrid[r1]?.[c1] ?? "";
+    if (!anchor) continue;
+    for (let rr = r1; rr <= r2; rr++) {
+      const hRow = headerGrid[rr];
+      if (!hRow) continue;
+      for (let cc = c1; cc <= c2; cc++) {
+        if (!hRow[cc]) hRow[cc] = anchor;
+      }
+    }
+  }
+
+  const colFirstNumRow: number[] = Array(maxCol).fill(-1);
+  const colHasContent: boolean[] = Array(maxCol).fill(false);
+  for (let c = 0; c < maxCol; c++) {
+    for (let r = 0; r < maxRow; r++) {
+      const cell = rows[r]?.[c];
+      if (!cell) continue;
+      if (cell.num !== null) {
+        colHasContent[c] = true;
+        if ((colFirstNumRow[c] ?? -1) < 0) colFirstNumRow[c] = r;
+      } else if (r < 6 && cell.value.trim()) {
+        colHasContent[c] = true;
+      }
+    }
+  }
+
+  for (let r = 0; r < headerGrid.length; r++) {
+    const hRow = headerGrid[r];
+    if (!hRow) continue;
+    const labelCols: number[] = [];
+    for (let c = 0; c < maxCol; c++) {
+      const firstNum = colFirstNumRow[c] ?? -1;
+      if (hRow[c] && (firstNum < 0 || r < firstNum)) labelCols.push(c);
+    }
+    if (labelCols.length < 2 || labelCols.length >= maxCol) continue;
+    if (
+      r === 0 &&
+      labelCols.length <= 2 &&
+      labelCols[0] === 0 &&
+      /^(?:extended\s+data\s+|supplementary\s+)?fig(?:ure)?\.?\s*\d/i.test(hRow[0] ?? "")
+    ) {
+      continue;
+    }
+    let active = "";
+    for (let c = 0; c < maxCol; c++) {
+      if (!colHasContent[c]) {
+        active = "";
+        continue;
+      }
+      const firstNum = colFirstNumRow[c] ?? -1;
+      if (hRow[c] && (firstNum < 0 || r < firstNum)) {
+        active = hRow[c] ?? "";
+      } else if (active && firstNum >= 0 && r < firstNum) {
+        hRow[c] = active;
+      }
+    }
+  }
+
+  const headers: string[] = [];
+  for (let c = 0; c < maxCol; c++) {
+    const firstNum = colFirstNumRow[c] ?? -1;
+    const parts: string[] = [];
+    const limit = firstNum >= 0 ? Math.min(firstNum, headerGrid.length) : Math.min(1, headerGrid.length);
+    for (let r = 0; r < limit; r++) {
+      const txt = headerGrid[r]?.[c] ?? "";
+      if (
+        !txt ||
+        (r === 0 &&
+          c === 0 &&
+          limit > 1 &&
+          /^(?:extended\s+data\s+|supplementary\s+)?fig(?:ure)?\.?\s*\d/i.test(txt))
+      ) {
+        continue;
+      }
+      if (!parts.includes(txt)) parts.push(txt);
+    }
+    headers.push(parts.join(" · ") || indexToCol(c));
+  }
 
   return {
     name,
@@ -578,6 +678,14 @@ function analyzeSheets(
       }
     }
 
+    const sheetExactClones: Array<{
+      a: (typeof numericCols)[number];
+      b: (typeof numericCols)[number];
+      sharedRows: number[];
+      flaggedCells: string[];
+      n: number;
+    }> = [];
+
     for (let i = 0; i < numericCols.length; i++) {
       for (let j = i + 1; j < numericCols.length; j++) {
         const a = numericCols[i];
@@ -616,16 +724,7 @@ function analyzeSheets(
             cellLookup.get(ref)?.flags.push("cloned_column");
           }
           fullColumnCloneKeys.add(`${sheet.name}:${a.letter}:${b.letter}`);
-          anomalies.push({
-            id: `clone-${sheet.name}-${a.letter}-${b.letter}`,
-            kind: "cloned_column",
-            severity: "CRITICAL",
-            sheet: sheet.name,
-            location: `${sheet.name}!${a.letter}:${a.letter} & ${b.letter}:${b.letter}`,
-            title: `Exact cloned columns (${a.header} ≡ ${b.header})`,
-            detail: `Columns ${a.letter} ("${a.header}") and ${b.letter} ("${b.header}") have ${xs.length}/${xs.length} identical numeric values (max diff = 0).`,
-            cells: flaggedCells,
-          });
+          sheetExactClones.push({ a, b, sharedRows, flaggedCells, n: xs.length });
           continue;
         }
 
@@ -714,6 +813,107 @@ function analyzeSheets(
             });
           }
         }
+      }
+    }
+
+    // Emit exact cloned-column anomalies with within-group replicate vs. cross-condition
+    // severity calibration and deduplicated group n / mean-shift direction-of-effect metrics.
+    const dupColSetByGroup = new Map<string, Set<number>>();
+    for (const cl of sheetExactClones) {
+      const hA = cl.a.header.trim();
+      const hB = cl.b.header.trim();
+      if (
+        hA &&
+        hA !== cl.a.letter &&
+        hB !== cl.b.letter &&
+        hA.toLowerCase() === hB.toLowerCase()
+      ) {
+        const key = hA.toLowerCase();
+        const set = dupColSetByGroup.get(key) ?? new Set<number>();
+        set.add(cl.b.col);
+        dupColSetByGroup.set(key, set);
+      }
+    }
+
+    for (const cl of sheetExactClones) {
+      const { a, b, sharedRows, flaggedCells, n } = cl;
+      const hA = a.header.trim();
+      const hB = b.header.trim();
+      const withinGroup =
+        Boolean(hA) &&
+        hA !== a.letter &&
+        hB !== b.letter &&
+        hA.toLowerCase() === hB.toLowerCase();
+
+      if (withinGroup) {
+        const groupKey = hA.toLowerCase();
+        const rowSet = new Set(sharedRows);
+        const groupCols = numericCols.filter(
+          (col) => col.header.trim().toLowerCase() === groupKey,
+        );
+        const dupCols = dupColSetByGroup.get(groupKey) ?? new Set<number>();
+        const colMeans: Array<{ col: number; mean: number }> = [];
+        for (const col of groupCols) {
+          let sum = 0;
+          let count = 0;
+          for (let k = 0; k < col.rows.length; k++) {
+            const rv = col.rows[k];
+            const vv = col.vals[k];
+            if (rv !== undefined && vv !== undefined && rowSet.has(rv)) {
+              sum += vv;
+              count++;
+            }
+          }
+          if (count > 0) colMeans.push({ col: col.col, mean: sum / count });
+        }
+        const rawN = colMeans.length;
+        const dedupMeans = colMeans.filter((entry) => !dupCols.has(entry.col));
+        const dedupN = dedupMeans.length;
+        const rawMean =
+          rawN > 0 ? colMeans.reduce((s, e) => s + e.mean, 0) / rawN : 0;
+        const dedupMean =
+          dedupN > 0 ? dedupMeans.reduce((s, e) => s + e.mean, 0) / dedupN : rawMean;
+        const meanShift = dedupMean - rawMean;
+        const dirText =
+          Math.abs(meanShift) < 1e-6
+            ? "negligible group mean change"
+            : meanShift > 0
+              ? `duplicates lowered the reported group mean (removing them raises mean by +${meanShift.toFixed(3)})`
+              : `duplicates raised the reported group mean (removing them lowers mean by ${meanShift.toFixed(3)})`;
+
+        anomalies.push({
+          id: `clone-${sheet.name}-${a.letter}-${b.letter}`,
+          kind: "cloned_column",
+          severity: "HIGH",
+          sheet: sheet.name,
+          location: `${sheet.name}!${a.letter}:${a.letter} & ${b.letter}:${b.letter}`,
+          title: `Within-group duplicate replicate (${a.letter} ≡ ${b.letter} in ${hA})`,
+          detail: `Columns ${a.letter} and ${b.letter} inside "${hA}" have ${n}/${n} identical numeric values (max diff = 0). Deduplicating "${hA}" reduces n from ${rawN} to ${dedupN} and shifts the group column mean from ${rawMean.toFixed(3)} to ${dedupMean.toFixed(3)} (${dirText}). Re-run the paper's statistical test without duplicates to check whether conclusions move.`,
+          cells: flaggedCells,
+          meta: {
+            withinGroup: true,
+            groupLabel: hA,
+            groupRawN: rawN,
+            groupDedupN: dedupN,
+            groupRawMean: Number(rawMean.toFixed(6)),
+            groupDedupMean: Number(dedupMean.toFixed(6)),
+            groupMeanShift: Number(meanShift.toFixed(6)),
+          },
+        });
+      } else {
+        anomalies.push({
+          id: `clone-${sheet.name}-${a.letter}-${b.letter}`,
+          kind: "cloned_column",
+          severity: "CRITICAL",
+          sheet: sheet.name,
+          location: `${sheet.name}!${a.letter}:${a.letter} & ${b.letter}:${b.letter}`,
+          title: `Exact cloned columns (${a.header} ≡ ${b.header})`,
+          detail: `Columns ${a.letter} ("${a.header}") and ${b.letter} ("${b.header}") have ${n}/${n} identical numeric values (max diff = 0).`,
+          cells: flaggedCells,
+          meta: {
+            withinGroup: false,
+          },
+        });
       }
     }
   }
