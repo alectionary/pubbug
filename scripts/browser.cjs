@@ -51,6 +51,7 @@ async function main() {
           .getByLabel("Password", { exact: true })
           .fill("only-for-isolated-test");
         await page.getByRole("button", { name: "Create account" }).click();
+        await page.getByLabel("Publish anonymously").check();
         await page.getByRole("button", { name: "Submit comment" }).click();
         const n = Number(
           (await page.getByText(/Awaiting moderation/).innerText()).match(
@@ -74,6 +75,8 @@ async function main() {
         assert.equal((await metrics()).completed, Math.max(1, before));
         assert.ok((await metrics()).viaInvite30d >= 1);
         await page.goto(base + "/records/" + n, { waitUntil: "networkidle" });
+        assert.ok(!(await (await page.request.get(base+"/api/community")).text()).includes("checker-"+width));
+        await page.getByText(/By Anonymous/).first().waitFor();
         await page.getByText("Copy citation").click();
         assert.ok(
           (await page.evaluate(() => navigator.clipboard.readText())).includes(
@@ -130,6 +133,17 @@ async function main() {
         });
         await consensus.publish(reply.number);
         await peer.close();
+        await page.reload({waitUntil:"networkidle"});
+        const comment = page.locator("#comment-"+reply.number);
+        await comment.getByRole("button",{name:"Downvote"}).click();
+        await comment.getByText("-1",{exact:true}).waitFor();
+        await page.reload({waitUntil:"networkidle"});
+        await comment.locator('[aria-label="Downvote"][aria-pressed="true"]').waitFor();
+        await comment.getByText(/Independent reply/).waitFor();
+        await comment.getByRole("button",{name:"Upvote"}).click();
+        await comment.getByText("1",{exact:true}).waitFor();
+        await comment.getByRole("button",{name:"Upvote"}).click();
+        await comment.getByText("0",{exact:true}).waitFor();
         await page.goto(base + "/challenge", { waitUntil: "networkidle" });
         await page.getByText("1 new update on your work or watched papers").click();
         await page
@@ -172,6 +186,7 @@ async function main() {
           .getByLabel("Password", { exact: true })
           .fill("only-for-isolated-test");
         await page.getByRole("button", { name: "Create account" }).click();
+        await page.getByLabel("Publish anonymously").check();
         await page.getByRole("button", { name: "Submit comment" }).click();
         const receipt = await page.getByText(/Awaiting moderation/).innerText();
         await consensus.publish(Number(receipt.match(/#(\d+)/)[1]));

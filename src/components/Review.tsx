@@ -1,4 +1,5 @@
 "use client";
+import { ReaderVote } from "@/components/ReaderVote";
 import { useEffect, useState } from "react";
 import { Account } from "./Account";
 import { Copy } from "./Submit";
@@ -107,10 +108,10 @@ export function Review({
         <article key={r.number} id={"review-" + r.number}>
           <h3>
             {r.action === "Verify" ? "Verification" : "Challenge"} by{" "}
-            <a href={"/people/" + r.handle}>@{r.handle}</a>
+            {r.handle ? <a href={"/people/" + r.handle}>@{r.handle}</a> : "Anonymous"}
           </h3>
           <p>{r.independentCalculation}</p>
-          <p>{r.evidence}</p><a href={"/records/"+r.number}>Cite or share →</a>
+          <p>{r.evidence}</p><ReaderVote number={r.number} score={r.score}/> <a href={"/records/"+r.number}>Cite or share →</a>
           {r.agent && <small>Agent · {r.agent}</small>}
         </article>
       ))}

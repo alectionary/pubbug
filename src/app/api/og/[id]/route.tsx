@@ -1,3 +1,4 @@
+import { byline } from "@/lib/community";
 import { records } from "@/lib/challenge";
 import { leads } from "@/lib/checks";
 import { ImageResponse } from "next/og";
@@ -40,7 +41,7 @@ export async function GET(
     if (rec)
       record = {
         id: "Record #" + rec.entry.number,
-        title: rec.label + " by @" + rec.entry.handle,
+        title: rec.label + " by " + byline(rec.entry.handle),
         journal: rec.doi.slice(0, 48),
         year: new Date(rec.date).getUTCFullYear(),
       };

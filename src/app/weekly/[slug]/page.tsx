@@ -1,3 +1,4 @@
+import { byline } from "@/lib/community";
 import { notFound } from "next/navigation";
 import { first, scheduled, currentWeek, workbook7 } from "@/lib/weekly";
 import { leads } from "@/lib/checks";
@@ -30,7 +31,7 @@ export default async function Page({params}:Props) {
       {slug !== first && <details><summary>Reproduction method</summary><p>{c.steps}</p></details>}
       <p><a target="_blank" rel="noreferrer" href={c.credit}>Read the Bunsen analysis ↗</a></p>
       {!responses ? <p>Responses are unavailable.</p> : responses.length === 0 ? <p>No published responses yet. A different explanation is welcome.</p> :
-        responses.map(r => <p key={r.entry.number}><a href={r.url}>{r.label} by @{r.entry.handle}</a> · {r.entry.comment?.body}</p>)}
+        responses.map(r => <p key={r.entry.number}><a href={r.url}>{r.label} by {byline(r.entry.handle)}</a> · {r.entry.comment?.body}</p>)}
     </Independent>
     <div className="actions">
       <Invite question={title} url={"https://pubbug.org/weekly/" + slug} />

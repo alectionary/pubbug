@@ -1,3 +1,4 @@
+import { byline } from "@/lib/community";
 import { leads } from "@/lib/checks";
 import type { NextRequest } from "next/server";
 import { items } from "@/lib/registry";
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest) {
       const url = "https://pubbug.org/pcve/" + id;
       const cat = methods[draft.proof.method][0];
       const title = cat + " · " + (draft.meta?.paperTitle || draft.doi);
-      return `<item><title>${xml(title)}</title><link>${url}</link><guid>${url}</guid><pubDate>${new Date(created).toUTCString()}</pubDate><description>${xml([draft.doi, draft.location, draft.excerpt, draft.assumption, "Reported by @" + handle].join(" · "))}</description></item>`;
+      return `<item><title>${xml(title)}</title><link>${url}</link><guid>${url}</guid><pubDate>${new Date(created).toUTCString()}</pubDate><description>${xml([draft.doi, draft.location, draft.excerpt, draft.assumption, "Reported by " + byline(handle)].join(" · "))}</description></item>`;
     });
 
   const commentLinks = (communityData?.comments || [])
@@ -53,7 +54,7 @@ export async function GET(req: NextRequest) {
         "https://pubbug.org" + paperLink(comment.doi) + "#comment-" + number;
       const label = commentKinds[comment.kind] || "Comment";
       const title = label + " · " + (comment.meta?.paperTitle || comment.doi);
-      return `<item><title>${xml(title)}</title><link>${url}</link><guid>${url}</guid><pubDate>${new Date(created).toUTCString()}</pubDate><description>${xml([comment.doi, comment.location, comment.body, "By @" + handle].join(" · "))}</description></item>`;
+      return `<item><title>${xml(title)}</title><link>${url}</link><guid>${url}</guid><pubDate>${new Date(created).toUTCString()}</pubDate><description>${xml([comment.doi, comment.location, comment.body, "By " + byline(handle)].join(" · "))}</description></item>`;
     });
 
   const curatedLinks = [...items]

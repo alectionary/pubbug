@@ -13,7 +13,7 @@ export default async function Page() {
     <>
       <h1>Community review</h1>
       <p className="page-lead">
-        Recalculate a result, challenge an assumption or add a source. Published reviews appear under your chosen name.
+        Recalculate a result, challenge an assumption or add a source. Published reviews can appear anonymously or under your chosen name.
       </p>
       {!data && <p role="status" className="notice">Live responses and moderation counts are unavailable. You can still explore the curated findings.</p>}
       <div className="actions">

@@ -4,6 +4,7 @@ import { channel, count } from "@/lib/participation";
 import { Invite } from "./Invite";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
+  byline,
   reasons,
   link,
   paperLink,
@@ -88,6 +89,7 @@ export function Account({
   submitted?: (() => void) | undefined;
   body?: ({ draft: Draft } | ReviewData | { comment: CommentData }) | undefined;
 }) {
+  const [anonymous, setAnonymous] = useState(false);
   const [assist,allow]=useState(false);
   const pwId = useId();
   const [user, set] = useState<AccountState>(),
@@ -162,8 +164,7 @@ export function Account({
         <b>Received #{receipt.number} · Awaiting moderation</b>
         {(assist || numeric) && <p><a href="/me">Follow your AI review and see feedback →</a></p>}
         <p>
-          Community moderators can now check your submission. We hide
-          your PubBug name until publication.
+          Community moderators can now check your submission. If accepted, it will appear as {anonymous ? "Anonymous" : byline(user?.handle || "")}.
         </p>
         <div className="actions">
           <a className="run" href="/review">Help moderate another check →</a>
@@ -187,7 +188,7 @@ export function Account({
     );
   const handle = user?.handle;
   const publications = activity?.updates || [];
-  const published = user?.entries.some(e => e.status === "published");
+  const published = user?.entries.some(e => e.status === "published" && !e.anonymous);
   return (
     <section className={body ? "account" : "account account-standalone"}>
       {!user ? (
@@ -289,10 +290,14 @@ export function Account({
           </div>
           {body ? (
             <>
+              <label className="attest">
+                <input type="checkbox" checked={anonymous} disabled={busy} onChange={e=>setAnonymous(e.target.checked)} />
+                Publish anonymously
+              </label>
               <p>
-                By submitting, you share this text with community
-                moderators. Accepted work becomes public under your name. Remove
-                identifying details, private data and claims about intent.
+                Public byline · <b>{anonymous ? "Anonymous" : byline(handle)}</b>.{" "}
+                {anonymous && "Your profile won’t link to this post. PubBug keeps your account linked privately for moderation. "}
+                Moderators review your text. Remove identifying details from text and links, private data and claims about intent.
               </p>
               {numeric ? <p>Submitting sends this check to OpenAI without your account name. If the workbook matches and all three Codex reviews agree, it may publish automatically as <a href="/moderation">AI reviewed</a>.</p> :
               <label className="attest"><input type="checkbox" checked={assist} onChange={e=>allow(e.target.checked)}/>Request optional AI feedback. OpenAI receives your submission without your account name. People decide publication.</label>}
@@ -300,7 +305,7 @@ export function Account({
                 type="button"
                 disabled={busy}
                 onClick={() =>
-                  perform({ op: "submit", consent: true, aiReview:numeric || assist, numeric, body, as: handle })
+                  perform({ op: anonymous ? "submitAnonymous" : "submit", consent: true, aiReview:numeric || assist, numeric, body, as: handle })
                 }
               >
                 {busy
@@ -355,7 +360,7 @@ export function Account({
                         </h3>
                         <div className="actions">
                           {publications.filter(r => r.doi.toLowerCase() === w.doi.toLowerCase() && r.date > w.created).slice(0,5).map(r =>
-                            <a key={r.number} href={r.url}>{r.label} by @{r.handle} →</a>)}
+                            <a key={r.number} href={r.url}>{r.label} by {byline(r.handle)} →</a>)}
                           <a href={paperLink(w.doi)}>Open dossier →</a>
                           <a
                             href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}
@@ -405,7 +410,7 @@ export function Account({
               {user.entries.map((e) => (
                 <article key={e.number} className="card">
                   <div className="meta">
-                    #{e.number} · {new Date(e.created).toLocaleDateString()} ·{" "}
+                    #{e.number} · {e.anonymous && "Anonymous · "}{new Date(e.created).toLocaleDateString()} ·{" "}
                     {e.status === "pending"
                       ? e.split
                         ? "Split decision · awaiting more moderators"
@@ -556,7 +561,7 @@ function Responses({
       {responses.map((e) => (
         <p key={e.number}>
           <a href={e.url}>
-            @{e.handle} {e.label} →
+            {byline(e.handle)} {e.label} →
           </a>{" "}
           · {new Date(e.created).toLocaleDateString()}
         </p>

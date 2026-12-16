@@ -1,3 +1,4 @@
+import { ReaderVote } from "./ReaderVote";
 import type { publicData } from "@/lib/community";
 import { methods } from "@/lib/proof";
 import { Replay } from "./Replay";
@@ -20,7 +21,7 @@ export function Queue({
           <a href="/contribute">Start a report →</a>
         </p>
       ) : (
-        queue.map(({ draft, number, handle }) => {
+        queue.map(({ draft, number, handle, score }) => {
           const id = "C-" + number;
           const findingReviews = reviews?.filter((r) => r.finding === id) || [];
           const challenges = findingReviews.filter(
@@ -30,7 +31,7 @@ export function Queue({
             <article key={number} id={id}>
               <div className="meta">
                 <span>Community</span> {id} ·{" "}
-                <a href={"/people/" + handle}>@{handle}</a>
+                {handle ? <a href={"/people/" + handle}>@{handle}</a> : "Anonymous"}
                 {challenges > 0 && <b className="badge-challenge">Challenged</b>}
               </div>
               <h3>
@@ -49,6 +50,8 @@ export function Queue({
                 </small>
               )}
               <div className="actions">
+                <ReaderVote number={number} score={score}/>
+                <a href={"/records/"+number+"#discussion"}>Comments</a>
                 <Replay proof={draft.proof} />
                 <a href={"/pcve/" + id}>Verify or challenge →</a>
                 <small>

@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS reviewer_terms(handle TEXT PRIMARY KEY, accepted INTE
 CREATE TABLE IF NOT EXISTS decision_notes(entry INTEGER, reviewer TEXT, basis TEXT, PRIMARY KEY(entry,reviewer));
 CREATE TABLE IF NOT EXISTS submitted(entry INTEGER PRIMARY KEY,network TEXT);
 CREATE TABLE IF NOT EXISTS votes(entry INTEGER,reviewer TEXT,network TEXT,decision INTEGER,reason TEXT,created INTEGER, PRIMARY KEY(entry,reviewer),UNIQUE(entry,network));
+CREATE TABLE IF NOT EXISTS reader_votes(entry INTEGER NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1,1)), PRIMARY KEY(entry,voter));
+CREATE INDEX IF NOT EXISTS reader_by_voter ON reader_votes(voter);
 CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY, count INTEGER, expires INTEGER);
 CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created INTEGER, PRIMARY KEY(handle, doi));`);
 const sql = (q) => db.prepare(q);
@@ -152,12 +154,15 @@ function decide(member, ip, number, reason, reproduced, basis) {
     throw e;
   }
 }
+function readerScore(number) {
+  return sql("SELECT coalesce(sum(value),0) score FROM reader_votes WHERE entry=?").get(number).score;
+}
 function count(source, stage) {
   if (!["direct","bunsen","invite","club","x","bluesky","reddit","github"].includes(source)) source = "direct";
   sql("INSERT INTO participation VALUES(date('now'),?,?,1) ON CONFLICT(day,source,stage) DO UPDATE SET n=n+1").run(source,stage);
 }
 async function run({
-  stage, source, orcid, reproduced, aiReview, numeric,
+  value, stage, source, orcid, reproduced, aiReview, numeric,
   op,
   token,
   handle,
@@ -194,8 +199,12 @@ async function run({
   }
   if (op === "public")
     return {
-      profiles: sql("SELECT handle,orcid FROM profiles WHERE EXISTS(SELECT 1 FROM entries WHERE handle=profiles.handle AND status='published')").all(),
-      entries: rows("status='published'"),
+      profiles: sql("SELECT handle,orcid FROM profiles WHERE EXISTS(SELECT 1 FROM entries WHERE handle=profiles.handle AND status='published' AND json_extract(body,'$.anonymous') IS NOT 1)").all(),
+      entries: rows("status='published'").map(entry => ({
+        ...entry,
+        handle: entry.anonymous ? "" : entry.handle,
+        score: readerScore(entry.number),
+      })),
       ...sql("SELECT count(*) registrations30d, coalesce(sum(invited),0) viaInvite30d FROM registrations WHERE created>=?").get(Date.now()-30*86400000),
       pendingCount: sql(
         "SELECT count(*) n FROM entries JOIN submitted ON entry=number WHERE status='pending'",
@@ -255,9 +264,23 @@ async function run({
     );
     return { handle, token: fresh };
   }
+  if (op === "ballot") return member ? {
+    handle: member.handle,
+    choices: Object.fromEntries(sql("SELECT entry,value FROM reader_votes JOIN entries ON number=entry WHERE voter=? AND status='published'").all(member.handle).map(r=>[r.entry,r.value])),
+  } : { choices: {} };
   if (!member) fail("Sign in again before submitting.", 401);
   if (as !== member.handle)
     fail("Account changed. Reload and check your name.", 409);
+  if (op === "rate") {
+    if (!Number.isSafeInteger(number) || ![-1,0,1].includes(value)) fail("Invalid vote.");
+    limit("rate:" + as, 180);
+    limit("rate-ip:" + ip, 600);
+    if (!sql("SELECT 1 FROM entries WHERE number=? AND status='published'").get(number))
+      fail("Choose a published contribution.", 404);
+    if (value === 0) sql("DELETE FROM reader_votes WHERE entry=? AND voter=?").run(number,as);
+    else sql("INSERT INTO reader_votes VALUES(?,?,?) ON CONFLICT(entry,voter) DO UPDATE SET value=excluded.value").run(number,as,value);
+    return { score: readerScore(number), value };
+  }
   if (op === "profile") {
     if (!orcid) sql("DELETE FROM profiles WHERE handle=?").run(member.handle);
     else sql("INSERT OR REPLACE INTO profiles VALUES(?,?)").run(member.handle,orcid);
@@ -359,7 +382,8 @@ async function run({
     if(typeof basis!=="string" || basis.trim().length<12 || basis.length>600) fail("Record the source and basis for this decision.");
     return decide(as, ip, number, reason, reproduced, basis);
   }
-  if (op === "submit") {
+  if (op === "submit" || op === "submitAnonymous") {
+    if (op === "submitAnonymous") body = {...body, anonymous:true};
     if (consent !== true)
       fail("Reload to read the community review terms before submitting.");
 
@@ -377,8 +401,8 @@ async function run({
     const cm = body.comment;
     if (cm?.replyTo) {
       const parent = rows("number=? AND status='published'", cm.replyTo)[0];
-      if (!parent?.comment || parent.comment.doi.toLowerCase() !== cm.doi.toLowerCase())
-        fail("Choose a published comment on this paper.");
+      if (!parent || ((parent.comment || parent.draft) && (parent.comment || parent.draft).doi.toLowerCase() !== cm.doi.toLowerCase()))
+        fail("Choose a published record on this paper.");
     }
     const fingerprint = hash(
       JSON.stringify(

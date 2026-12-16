@@ -1,3 +1,4 @@
+import { ReaderVote } from "@/components/ReaderVote";
 import { PrivateNotes } from "@/components/studio/CommunityCheck";
 import { studioLink } from "@/lib/assignment";
 import { community } from "@/lib/store";
@@ -32,6 +33,7 @@ type UnifiedFinding = {
   category: string;
   handle?: string;
   community?: boolean;
+  score?: number | undefined;
 };
 
 async function resolveFinding(id: string): Promise<{
@@ -74,6 +76,7 @@ async function resolveFinding(id: string): Promise<{
           category: cat,
           handle: entry.handle,
           community: true,
+          score: entry.score,
         },
         responses: data.reviews.filter((r) => r.finding === id),
       };
@@ -136,6 +139,11 @@ export default async function Page({ params }: Props) {
         )}
       </div>
       <h1>{c.title}</h1>
+      {c.community && <div className="actions">
+        {!c.handle && "Anonymous"}
+        <ReaderVote number={Number(c.id.slice(2))} score={c.score}/>
+        <a href={"/records/"+c.id.slice(2)+"#discussion"}>Comments</a>
+      </div>}
       <p>
         <a href={paperLink(c.doi)}>{c.paperTitle}</a>
         <br />
@@ -214,7 +222,7 @@ export default async function Page({ params }: Props) {
       <p>
         Compare the numbers with the original, recalculate and explain how you
         handled the assumptions. Cite the section or correction. Accepted
-        verifications and challenges appear here under your PubBug name.
+        verifications and challenges appear here anonymously or under your PubBug name.
       </p>
       <PrivateNotes taskKey={c.id} />
       <Review

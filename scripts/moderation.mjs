@@ -37,7 +37,8 @@ try{
   const manual=await submit(true,false);
   assert.equal((await finish(await claim())).state,"human");
   await user("withdraw",manual);
-  const {number}=await submit(true);
+  await user("profile",{orcid:"0000-0002-1825-0097"});
+  const {number}=await user("submitAnonymous",{consent:true,aiReview:true,numeric:true,body});
   const live=await claim();
   assert.deepEqual(Object.keys(live).toSorted(),["body","lease","number"]);
   assert.deepEqual(await claim(),{});
@@ -58,7 +59,19 @@ try{
   }
   assert.equal((await published())[0].reviewLabel,"Independently reproduced by humans");
   assert.equal((await send({op:"moderation"})).enabled,false);
+  const data=await send({op:"public"});
+  assert.equal(data.entries[0].handle,"");
+  assert.deepEqual(data.profiles,[]);
+  assert.equal((await user("me")).entries[0].anonymous,true);
   const next=await account("another");
+  assert.deepEqual(await next("rate",{number,value:-1}),{score:-1,value:-1});
+  assert.equal((await published())[0].score,-1);
+  assert.equal((await next("ballot")).choices[number],-1);
+  assert.equal((await next("rate",{number,value:-1})).score,-1);
+  assert.equal((await next("rate",{number,value:1})).score,1);
+  assert.equal((await next("rate",{number,value:0})).score,0);
+  assert.deepEqual((await next("ballot")).choices,{});
+  assert.equal((await user("me")).entries[0].votes,4);
   await next("submit",{consent:true,aiReview:true,numeric:true,body});
   assert.equal((await finish(await claim())).state,"human");
   console.log("Opt-in, proof, dissent, withdrawal, blind human review, handover passed");

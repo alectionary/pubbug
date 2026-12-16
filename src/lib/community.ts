@@ -89,7 +89,13 @@ export type WatchItem = {
   created: number;
 };
 
+export function byline(handle: string) {
+  return handle ? "@" + handle : "Anonymous";
+}
+
 export type Entry = {
+  anonymous?: boolean;
+  score?: number;
   reviewLabel?: "Human reviewed" | "AI reviewed" | "Independently reproduced by humans";
   moderation?: {state:"queued"|"running"|"auto"|"human"; checked?:number; sha256?:string; answers?:number[]; reviews?:{role:string;model:string;verdict:string;rationale:string}[]};
   number: number;
@@ -117,7 +123,7 @@ export function publicData(entries: Entry[]) {
     e.comment ? [{ ...e, comment: e.comment }] : [],
   );
   const people = contributors(
-    entries.filter(e=>e.reviewLabel!=="AI reviewed").map((e) => ({
+    entries.filter(e=>e.handle && e.reviewLabel!=="AI reviewed").map((e) => ({
       issue: e.number,
       handle: e.handle,
       id: e.finding || (e.comment ? "D-" + e.number : "C-" + e.number),

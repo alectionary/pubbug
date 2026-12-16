@@ -1,4 +1,5 @@
 "use client";
+import { ReaderVote } from "@/components/ReaderVote";
 import { Assessment } from "./Assessment";
 import { useEffect, useState } from "react";
 import { MessageSquare, CornerDownRight } from "lucide-react";
@@ -19,15 +20,17 @@ const PREFILL_COMMENT_KEY = "pubbug_prefill_comment";
 export function PaperThread({
   doi,
   initialComments,
+  recordNumber,
   startAt = "",
   category = "statistical",
 }: {
   doi: string;
+  recordNumber?: number;
   startAt?: string | undefined;
   category?: CommentKind | undefined;
   initialComments: PublishedComment[];
 }) {
-  const storageKey = "pubbug_comment_" + doi.toLowerCase();
+  const storageKey = "pubbug_comment_" + doi.toLowerCase() + (recordNumber ? "_" + recordNumber : "");
   const [filter, setFilter] = useState<"all" | "concerns" | "author">("all");
   const [open, setOpen] = useState(!!startAt || initialComments.length === 0);
   const [kind, setKind] = useState<CommentKind>(category);
@@ -150,7 +153,7 @@ export function PaperThread({
       excerpt: excerpt.trim(),
       body: body.trim(),
       ...(evidenceUrl.trim() ? { evidenceUrl: evidenceUrl.trim() } : {}),
-      ...(replyTo ? { replyTo } : {}),
+      replyTo: replyTo ?? recordNumber,
       ...(authorDeclared ? { authorDeclared: true } : {}),
       agent: agent.trim(),
     },
@@ -189,7 +192,7 @@ export function PaperThread({
               {commentKinds[item.comment.kind] || "Comment"}
             </span>
             {isAuthor && <b className="badge-author">Declared author</b>}
-            <a href={"/people/" + item.handle}>@{item.handle}</a>
+            {item.handle ? <a href={"/people/" + item.handle}>@{item.handle}</a> : "Anonymous"}
             {" · "}
             {new Date(item.created).toLocaleDateString()}
             {" · "}
@@ -215,6 +218,7 @@ export function PaperThread({
           )}
           {item.comment.agent && <small>Agent · {item.comment.agent}</small>}
           <div className="actions">
+            <ReaderVote number={item.number} score={item.score}/>
             <button
               type="button"
               className="run"
@@ -234,7 +238,7 @@ export function PaperThread({
     <section id="discussion" className="section-block">
       <div className="section-head">
         <h2>
-          <MessageSquare size={20} /> Post-publication discussion (
+          <MessageSquare size={20} /> {recordNumber ? "Comments on record #" + recordNumber : "Post-publication discussion"} (
           {initialComments.length})
         </h2>
         {initialComments.length > 0 && (
@@ -267,10 +271,11 @@ export function PaperThread({
         )}
       </div>
 
+      <p className="meta">Reader votes never hide or reorder comments and don’t affect moderation.</p>
       {roots.length === 0 ? (
         <p className="empty-note">
           {initialComments.length === 0
-            ? "No published comments on this paper yet. Share a figure check, methodology note, statistical concern, data/code issue, or an author response below."
+            ? recordNumber ? "No published comments yet. Add a question or share evidence below." : "No published comments on this paper yet. Share a figure check, methodology note, statistical concern, data/code issue, or an author response below."
             : "No comments match this filter."}
         </p>
       ) : (

@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { getErrorMessage } from "@/lib/guards";
-import { store, type StorePayload } from "@/lib/store";
+import { records } from "@/lib/challenge";
+import { community, store, type StorePayload } from "@/lib/store";
 import { leads } from "@/lib/checks";
 import { findCase, items } from "@/lib/registry";
 import {
@@ -19,6 +20,8 @@ const text = z.string().trim();
 const review = text.min(8).max(500);
 const agent = text.max(60).default("");
 const command = z.union([
+  z.object({ op: z.literal("ballot") }),
+  z.object({ op: z.literal("rate"), as: text.max(24), number: z.number().int().positive(), value: z.number().int().min(-1).max(1) }),
   z.object({ op: z.literal("profile"), as: text.max(24), orcid: text.max(19).refine(value => {
     if (!value) return true;
     if (!/^\d{4}-\d{4}-\d{4}-\d{3}[0-9X]$/.test(value)) return false;
@@ -70,7 +73,7 @@ const command = z.union([
     password: z.string().min(12).max(128),
   }),
   z.object({
-    op: z.literal("submit"),
+    op: z.enum(["submit","submitAnonymous"]),
     consent: z.literal(true),
     aiReview:z.boolean().optional(), numeric:z.boolean().optional(),
     as: text.max(24),
@@ -132,7 +135,7 @@ function validationHint(op: unknown) {
   if (op === "register" || op === "login")
     return "Check your fields. Names use 3–24 letters, numbers or hyphens and start with a letter. Passwords need 12–128 characters.";
   if (op === "profile") return "Enter a valid 16-digit ORCID iD with hyphens, or clear the field to remove it.";
-  if (op === "submit")
+  if (op === "submit" || op === "submitAnonymous")
     return "Check your submission fields. Calculations and evidence need 8–500 characters.";
   if (op === "decide")
     return "Give a source note of 12–600 characters, choose a decision and confirm your independence.";
@@ -167,7 +170,7 @@ async function request(req: NextRequest) {
       typeof payload === "object" && payload !== null && "consent" in payload
         ? payload.consent
         : undefined;
-    if (payloadOp === "submit" && payloadConsent !== true)
+    if ((payloadOp === "submit" || payloadOp === "submitAnonymous") && payloadConsent !== true)
       return fail("Reload this page to review the community submission terms.");
     const parsed = command.safeParse(payload);
     if (!parsed.success) return fail(validationHint(payloadOp));
@@ -180,7 +183,7 @@ async function request(req: NextRequest) {
     )
       return fail("Choose a different name.");
     let forward: StorePayload = input;
-    if (input.op === "submit") {
+    if (input.op === "submit" || input.op === "submitAnonymous") {
       if ("draft" in input.body) {
         const d = {
           ...input.body.draft,
@@ -241,6 +244,11 @@ async function request(req: NextRequest) {
           return fail(
             "For an independent check include source values and at least 40 characters of reasoning.",
           );
+        if (cm.replyTo) {
+          const parent = records(await community()).find(r=>r.entry.number===cm.replyTo);
+          if (!parent || parent.doi.toLowerCase() !== cm.doi.toLowerCase())
+            return fail("Choose a published record on this paper.");
+        }
         if (cm.evidenceUrl) {
           try {
             const parsedUrl = new URL(cm.evidenceUrl);

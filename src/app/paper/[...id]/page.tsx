@@ -1,3 +1,4 @@
+import { ReaderVote } from "@/components/ReaderVote";
 import { cache } from "react";
 import { leads } from "@/lib/checks";
 import { byDoi } from "@/lib/registry";
@@ -340,7 +341,8 @@ export default async function Page({ params }: Props) {
                   <div className="meta">
                     <span className="pill">Community</span>
                     <span>{id}</span>
-                    <a href={"/people/" + entry.handle}>@{entry.handle}</a>
+                    {entry.handle ? <a href={"/people/" + entry.handle}>@{entry.handle}</a> : "Anonymous"}
+                    <ReaderVote number={entry.number} score={entry.score}/>
                     {challengedIds.has(id) && (
                       <b className="pill pill-challenge">Challenged</b>
                     )}

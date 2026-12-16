@@ -74,10 +74,11 @@ export function progress(data: Data) {
     prior = new Set<string>();
   for (const r of events) {
     const name = r.entry.handle;
+    if (!name) continue;
     if (r.date >= now - week) current.add(name);
     else if (r.date >= now - 2 * week) prior.add(name);
   }
-  for (const r of recent)
+  for (const r of recent.filter(r=>r.entry.handle))
     counts.set(r.entry.handle, (counts.get(r.entry.handle) || 0) + 1);
   return {
     completed: completed.size,

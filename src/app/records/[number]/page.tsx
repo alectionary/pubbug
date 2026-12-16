@@ -1,3 +1,6 @@
+import { PaperThread } from "@/components/PaperThread";
+import { byline } from "@/lib/community";
+import { ReaderVote } from "@/components/ReaderVote";
 import { Assessment } from "@/components/Assessment";
 import { cache } from "react";
 import { notFound } from "next/navigation";
@@ -10,17 +13,18 @@ import { source } from "@/lib/community";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ number: string }> };
+const getCommunity = cache(community);
 const lookup = cache(async (id: string) => {
   if (!/^[1-9]\d{0,12}$/.test(id)) notFound();
   return (
-    records(await community()).find((r) => r.entry.number === Number(id)) ??
+    records(await getCommunity()).find((r) => r.entry.number === Number(id)) ??
     notFound()
   );
 });
 export async function generateMetadata({ params }: Props) {
   const { number } = await params;
   const r = await lookup(number);
-  const title = r.label + " by @" + r.entry.handle + " · " + r.doi;
+  const title = r.label + " by " + byline(r.entry.handle) + " · " + r.doi;
   const images = ["/api/og/record-" + number];
   return {
     title,
@@ -32,8 +36,14 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params }: Props) {
   const r = await lookup((await params).number);
   const e = r.entry;
+  const ids = new Set([e.number]);
+  const replies = (await getCommunity()).comments.toSorted((a,b)=>a.number-b.number).filter(item=>{
+    if (!item.comment.replyTo || !ids.has(item.comment.replyTo)) return false;
+    ids.add(item.number);
+    return true;
+  });
   const date = new Date(r.date).toISOString().slice(0, 10);
-  const citation = `@${e.handle} (${date}). ${r.label} on ${r.doi}. PubBug #${e.number}. ${r.url}`;
+  const citation = `${byline(e.handle)} (${date}). ${r.label} on ${r.doi}. PubBug #${e.number}. ${r.url}`;
   return (
     <div className="narrow">
       <div className="meta">
@@ -42,7 +52,7 @@ export default async function Page({ params }: Props) {
       </div>
       <h1>{r.label}</h1><Assessment entry={e}/>
       <p>
-        By <a href={"/people/" + e.handle}>@{e.handle}</a> ·{" "}
+        By {e.handle ? <a href={"/people/" + e.handle}>@{e.handle}</a> : "Anonymous"} ·{" "}
         <a href={source(r.doi)}>{r.doi} ↗</a>
       </p>
       <article>
@@ -77,6 +87,7 @@ export default async function Page({ params }: Props) {
         </p>
         <a href={r.target}>Read the full discussion and respond →</a>
       </article>
+      <ReaderVote number={e.number} score={e.score}/>
       <p>{citation}</p>
       <div className="actions">
         <a download={"pubbug-"+e.number+".json"} href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify({citation,url:r.url,doi:r.doi,entry:e},null,2))}>Download evidence</a>
@@ -91,7 +102,7 @@ export default async function Page({ params }: Props) {
                 ? e.draft.location
                 : e.finding
           }
-          question={`${r.label} by @${e.handle} on ${r.doi}`}
+          question={`${r.label} by ${byline(e.handle)} on ${r.doi}`}
           details={
             e.comment
               ? e.comment.body
@@ -113,6 +124,7 @@ export default async function Page({ params }: Props) {
         />
         <a href="/checks">Pick another check</a>
       </div>
+      <PaperThread doi={r.doi} recordNumber={e.number} initialComments={replies} category="general" startAt={e.comment?.location || e.draft?.location || e.finding}/>
     </div>
   );
 }
