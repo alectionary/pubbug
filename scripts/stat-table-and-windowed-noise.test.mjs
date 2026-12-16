@@ -14,6 +14,10 @@ const {
   clusterDuplicateGroups,
   scanWindowedScaledNoise,
 } = require("../src/lib/forensics/windowed-noise.ts");
+const { runDeterministicAudit } = require("../src/lib/forensics/audit.ts");
+const { compareSpectraCurves, sweepSpectraPairs } = require(
+  "../src/lib/forensics/spectra.ts",
+);
 
 function makeRng(seed) {
   let s = seed >>> 0;
@@ -182,4 +186,73 @@ test("clusterDuplicateGroups collapses Zhang-2019 15 raw pairs into 11 independe
   assert.ok(triplet638);
   assert.deepEqual(triplet638.members, ["AM", "AN", "AU"]);
   assert.equal(triplet638.pairCount, 3);
+});
+
+test("runDeterministicAudit wires scanRegressionTables live into audit_paper advancedChecks", async () => {
+  const pastedTable = [
+    "Table 4. Precautionary measures and mental health (N = 1210)",
+    "Measure\tStress\t\tAnxiety\t\tDepression",
+    "Category\tB\tt\tB\tt\tB\tt",
+    "Cover mouth Always\t0.02\t0.19\t−0.19\t−1.15\t−0.09\t−0.64",
+    "Wash soap Always\t−0.34\t−2.64**\t−0.54\t−2.63**\t−0.39\t−2.37*",
+    "Wash cough Always\t−0.31\t−3.42***\t−0.63\t−4.43***\t−0.38\t−3.32***",
+    "Mask Always\t−0.21\t−1.78\t−0.43\t−2.28*\t1.05*\t−3.25**",
+    "Wash cough Most\t−0.17\t−1.78\t−0.44\t−2.87**\t−0.26\t−2.11",
+    "Home [0-10]\t−0.16\t−1.33\t−0.15\t0.43*\t−0.21\t0.16*",
+  ].join("\n");
+
+  const audit = await runDeterministicAudit(pastedTable);
+  assert.deepEqual(audit.coverage.detectorErrors, []);
+  assert.equal(audit.coverage.tablesParsed, 1);
+
+  const regFindings = audit.advancedChecks.filter((f) => f.detector === "regression_table");
+  assert.ok(regFindings.some((f) => /sign mismatch/i.test(f.label) && f.excerpt.includes("1.05*")));
+  assert.ok(regFindings.some((f) => /overstated/i.test(f.label) && f.excerpt.includes("0.43*")));
+  assert.ok(regFindings.some((f) => /understated/i.test(f.label) && f.excerpt.includes("−2.11")));
+  assert.ok(regFindings.some((f) => /SE outlier/i.test(f.label) && f.excerpt.includes("0.16*")));
+});
+
+test("compareSpectraCurves and sweepSpectraPairs wire windowed noise and duplicate groups live", () => {
+  const rng = makeRng(202604);
+  const n = 320;
+  const x = Array.from({ length: n }, (_, i) => 1000 + i * 2);
+  const aY = Array.from({ length: n }, (_, i) => 400 + 60 * Math.sin(i / 40) + (rng() - 0.5) * 35);
+  const bY = Array.from({ length: n }, (_, i) => 350 + 50 * Math.cos(i / 45) + (rng() - 0.5) * 35);
+  for (let i = 100; i <= 240; i++) {
+    bY[i] = 0.7416 * aY[i] + (80 + 0.12 * (i - 100));
+  }
+
+  const curveA = { id: "a", label: "0.09 V", source: "test", points: x.map((xv, i) => ({ x: xv, y: aY[i] })) };
+  const curveB = { id: "b", label: "0.29 V", source: "test", points: x.map((xv, i) => ({ x: xv, y: bY[i] })) };
+
+  const cmp = compareSpectraCurves(curveA, curveB);
+  assert.ok(cmp);
+  assert.ok(cmp.windowedNoiseSegments && cmp.windowedNoiseSegments.length >= 1);
+  assert.ok(Math.abs(cmp.windowedNoiseSegments[0].scaleFactor - 0.7416) < 0.01);
+
+  // Sweep 5 curves containing a scaled triplet {T1, T2, T3} + 2 independent controls {C1, C2}
+  const makeCurve = (id, label, ys) => ({
+    id,
+    label,
+    source: "test",
+    points: x.slice(0, 120).map((xv, i) => ({ x: xv, y: ys[i] })),
+  });
+  const base = aY.slice(0, 120);
+  const ctrl1 = Array.from({ length: 120 }, (_, i) => 400 + 40 * Math.cos(i / 18) + (rng() - 0.5) * 35);
+  const ctrl2 = Array.from({ length: 120 }, (_, i) => 380 + 30 * Math.sin(i / 14) + (rng() - 0.5) * 35);
+  const sweep = sweepSpectraPairs([
+    makeCurve("t1", "5 min before", base),
+    makeCurve("t2", "20 min before", base.map((v) => v * 1.045)),
+    makeCurve("t3", "30 min after", base.map((v) => v * 2.12)),
+    makeCurve("c1", "Ctrl A", ctrl1),
+    makeCurve("c2", "Ctrl B", ctrl2),
+  ]);
+  assert.equal(sweep.flaggedPairs.length, 3);
+  assert.equal(sweep.duplicateGroups.rawPairCount, 3);
+  assert.equal(sweep.duplicateGroups.groupCount, 1);
+  assert.deepEqual(sweep.duplicateGroups.groups[0].members, [
+    "20 min before",
+    "30 min after",
+    "5 min before",
+  ]);
 });

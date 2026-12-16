@@ -1,3 +1,10 @@
+import {
+  clusterDuplicateGroups,
+  scanWindowedScaledNoise,
+  type DuplicateGroupSummary,
+  type WindowedNoiseSegment,
+} from "./windowed-noise";
+
 export interface CurvePoint {
   x: number;
   y: number;
@@ -34,6 +41,7 @@ export interface CurveComparison {
   yB: number[];
   yBAligned: number[];
   residual: number[];
+  windowedNoiseSegments?: WindowedNoiseSegment[] | undefined;
 }
 
 function pearson(a: number[], b: number[]): number {
@@ -201,6 +209,36 @@ export function compareSpectraCurves(
         ? "HIGHLY_SIMILAR"
         : "DISTINCT";
 
+  let windowedNoiseSegments: WindowedNoiseSegment[] | undefined;
+  if (aSorted.length === bSorted.length && aSorted.length >= 80) {
+    let sameGrid = true;
+    for (let i = 0; i < aSorted.length; i++) {
+      const pa = aSorted[i];
+      const pb = bSorted[i];
+      if (!pa || !pb || Math.abs(pa.x - pb.x) > 1e-6 * Math.max(1, Math.abs(pa.x))) {
+        sameGrid = false;
+        break;
+      }
+    }
+    if (sameGrid) {
+      const segs = scanWindowedScaledNoise(
+        aSorted.map((p) => p.y),
+        bSorted.map((p) => p.y),
+        { xValues: aSorted.map((p) => p.x) },
+      );
+      if (segs.length > 0) windowedNoiseSegments = segs;
+    }
+  }
+  if (!windowedNoiseSegments && n >= 64) {
+    const winSize = Math.min(60, Math.max(24, Math.floor(n / 4)));
+    const segs = scanWindowedScaledNoise(yA, yB, {
+      xValues: alignedX,
+      windowSize: winSize,
+      stepSize: Math.max(12, Math.floor(winSize / 2)),
+    });
+    if (segs.length > 0) windowedNoiseSegments = segs;
+  }
+
   return {
     curveA,
     curveB,
@@ -225,6 +263,7 @@ export function compareSpectraCurves(
     yB,
     yBAligned,
     residual,
+    ...(windowedNoiseSegments ? { windowedNoiseSegments } : {}),
   };
 }
 
@@ -316,6 +355,7 @@ export interface SpectraSweepResult {
     relMaxResidual: RangeStats;
   } | null;
   flaggedPairs: SweptPairSummary[];
+  duplicateGroups: DuplicateGroupSummary;
 }
 
 function summarizeRange(values: number[]): RangeStats {
@@ -456,6 +496,7 @@ export function sweepSpectraPairs(
       normalPairCount: 0,
       normalBaseline: null,
       flaggedPairs: [],
+      duplicateGroups: clusterDuplicateGroups([]),
     };
   }
 
@@ -476,6 +517,17 @@ export function sweepSpectraPairs(
     .toSorted((a, b) => a.relMaxResidual - b.relMaxResidual);
   const normal = all.filter((p) => !isFlagged(p));
 
+  const duplicateGroups = clusterDuplicateGroups(
+    flagged.map((p) => ({
+      a: p.curveA,
+      b: p.curveB,
+      conditionA: p.curveA,
+      conditionB: p.curveB,
+      scaleFactor: p.slope,
+      maxResidual: p.maxAbsResidual,
+    })),
+  );
+
   return {
     curveCount: curves.length,
     pairsChecked: all.length,
@@ -488,6 +540,7 @@ export function sweepSpectraPairs(
           }
         : null,
     flaggedPairs: flagged.slice(0, maxFlagged),
+    duplicateGroups,
   };
 }
 

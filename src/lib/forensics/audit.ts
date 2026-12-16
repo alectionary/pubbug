@@ -15,6 +15,7 @@ import {
   type ContextGuardrail,
 } from "./advanced";
 import { scanClinicalAndMatrixTables } from "./clinical-tables";
+import { scanRegressionTables } from "./stat-table";
 import { methods, normalizeIdentifier } from "../proof";
 import type { publicData } from "../community";
 
@@ -98,12 +99,18 @@ export async function runDeterministicAudit(
     () => scanClinicalAndMatrixTables(scanBody),
     { tablesParsed: 0, findings: [] },
   );
+  const regTableResult = runIsolated(
+    "regression_tables",
+    () => scanRegressionTables(scanBody),
+    { tablesParsed: 0, findings: [] },
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
     ...regChecks,
     ...carlisleChecks,
     ...clinicalResult.findings,
+    ...regTableResult.findings,
   ];
   const contextGuardrails = runIsolated(
     "context_guardrails",
@@ -121,7 +128,7 @@ export async function runDeterministicAudit(
           : "metadata_only";
   const coverage: AuditCoverage = {
     scope,
-    tablesParsed: clinicalResult.tablesParsed,
+    tablesParsed: Math.max(clinicalResult.tablesParsed, regTableResult.tablesParsed),
     detectorsRun,
     detectorErrors,
   };

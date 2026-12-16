@@ -7,6 +7,8 @@
  * and cross-outcome implied SE = |B / t| consistency checks.
  */
 
+import type { AdvancedFinding } from "./advanced";
+
 export interface ParsedStatCell {
   raw: string;
   value: number;
@@ -376,7 +378,7 @@ export function auditRegressionTable(
 
   // Cross-outcome implied SE = |B / t| ratio check across rows sharing outcomes
   const byRow = new Map<string, Map<string, ParsedEntry>>();
-  const outcomeCounts = new Map<string, number>();
+  const outcomeStats = new Map<string, { clean: number; signBad: number }>();
   for (const pe of parsedEntries) {
     let rowMap = byRow.get(pe.cell.rowLabel);
     if (!rowMap) {
@@ -384,16 +386,22 @@ export function auditRegressionTable(
       byRow.set(pe.cell.rowLabel, rowMap);
     }
     rowMap.set(pe.cell.outcome, pe);
-    if (pe.cleanSign && pe.impliedSe !== null && Math.abs(pe.t.value) >= 0.25) {
-      outcomeCounts.set(pe.cell.outcome, (outcomeCounts.get(pe.cell.outcome) ?? 0) + 1);
+    const stat = outcomeStats.get(pe.cell.outcome) ?? { clean: 0, signBad: 0 };
+    if (!pe.cleanSign) {
+      stat.signBad += 1;
+    } else if (pe.impliedSe !== null && Math.abs(pe.t.value) >= 0.25) {
+      stat.clean += 1;
     }
+    outcomeStats.set(pe.cell.outcome, stat);
   }
 
   const refOutcome =
     opts.referenceOutcome ??
-    [...outcomeCounts.entries()].toSorted((a, b) => b[1] - a[1])[0]?.[0];
+    [...outcomeStats.entries()]
+      .filter(([, st]) => st.clean >= minBaselineRows)
+      .toSorted((a, b) => a[1].signBad - b[1].signBad || b[1].clean - a[1].clean)[0]?.[0];
 
-  if (refOutcome !== undefined && outcomeCounts.size >= 2) {
+  if (refOutcome !== undefined && outcomeStats.size >= 2) {
     const ratioSamples = new Map<string, number[]>();
     for (const rowMap of byRow.values()) {
       const ref = rowMap.get(refOutcome);
@@ -464,4 +472,178 @@ export function auditRegressionTable(
     seRatioOutliers,
     findings,
   };
+}
+
+function splitTableCells(line: string): string[] {
+  const trimmed = line.trim();
+  if (trimmed.includes("\t")) {
+    return trimmed.split("\t").map((c) => c.trim());
+  }
+  if (trimmed.includes("|")) {
+    return trimmed
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((c) => c.trim());
+  }
+  return [];
+}
+
+function isMarkdownDividerRow(cells: readonly string[]): boolean {
+  return cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+}
+
+function isBCellHeader(raw: string): boolean {
+  return /^(?:b|β|beta|coef\.?|estimate)$/i.test(raw.trim());
+}
+
+function isTCellHeader(raw: string): boolean {
+  return /^t(?:\s*-?\s*(?:stat|val(?:ue)?)?)?$/i.test(raw.trim());
+}
+
+function extractDfFromHeaderContext(context: string): number {
+  const dfMatch = /\bdf\s*=\s*(\d{2,6})\b/i.exec(context);
+  if (dfMatch?.[1]) {
+    const v = Number(dfMatch[1]);
+    if (Number.isFinite(v) && v >= 5) return v;
+  }
+  const nMatches = [...context.matchAll(/\bN\s*=\s*(\d{2,6})\b/gi)];
+  const firstN = nMatches[0]?.[1];
+  if (firstN) {
+    const v = Number(firstN);
+    if (Number.isFinite(v) && v >= 10) return Math.max(5, v - 2);
+  }
+  return 0;
+}
+
+/**
+ * Scans plain-text, TSV, or Markdown tables inside an academic paper excerpt for
+ * regression tables with `(B, t)` column pairs and runs `auditRegressionTable`.
+ * Emits `AdvancedFinding` entries for `runDeterministicAudit`.
+ */
+export function scanRegressionTables(text: string): {
+  tablesParsed: number;
+  findings: AdvancedFinding[];
+} {
+  if (!text || text.length < 20) {
+    return { tablesParsed: 0, findings: [] };
+  }
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const findings: AdvancedFinding[] = [];
+  let tablesParsed = 0;
+
+  let i = 0;
+  while (i < lines.length) {
+    const rawLine = lines[i] ?? "";
+    const cells = splitTableCells(rawLine);
+    const btPairs: Array<{ bIdx: number; tIdx: number }> = [];
+    for (let c = 0; c + 1 < cells.length; c++) {
+      const a = cells[c];
+      const b = cells[c + 1];
+      if (a !== undefined && b !== undefined && isBCellHeader(a) && isTCellHeader(b)) {
+        btPairs.push({ bIdx: c, tIdx: c + 1 });
+        c += 1;
+      }
+    }
+
+    if (btPairs.length === 0) {
+      i += 1;
+      continue;
+    }
+
+    // Gather up to 4 preceding lines for table title / sample-size context and outcome labels
+    const prevLines = lines.slice(Math.max(0, i - 4), i);
+    const headerContext = [...prevLines, rawLine].join(" ");
+    const defaultDf = extractDfFromHeaderContext(headerContext);
+    const prevRowCells = i > 0 ? splitTableCells(lines[i - 1] ?? "") : [];
+
+    const regCells: RegressionTableCell[] = [];
+    let j = i + 1;
+    let bodyRows = 0;
+    while (j < lines.length) {
+      const rowLine = lines[j] ?? "";
+      if (!rowLine.trim()) break;
+      const rowCells = splitTableCells(rowLine);
+      if (rowCells.length < 3) break;
+      if (isMarkdownDividerRow(rowCells)) {
+        j += 1;
+        continue;
+      }
+      const offset = rowCells.length - cells.length;
+      const rowLabel = rowCells[0]?.trim() || `Row ${bodyRows + 1}`;
+      let rowHadPair = false;
+      for (let pi = 0; pi < btPairs.length; pi++) {
+        const pair = btPairs[pi];
+        if (!pair) continue;
+        const bPos = pair.bIdx + (offset > 0 ? offset : 0);
+        const tPos = pair.tIdx + (offset > 0 ? offset : 0);
+        const bRaw = rowCells[bPos];
+        const tRaw = rowCells[tPos];
+        if (!bRaw || !tRaw) continue;
+        if (!parseStatCell(bRaw) || !parseStatCell(tRaw)) continue;
+        const outcomeLabel =
+          prevRowCells[pair.bIdx] || prevRowCells[pi + 1] || `Outcome ${pi + 1}`;
+        regCells.push({
+          rowLabel,
+          outcome: outcomeLabel,
+          df: defaultDf,
+          bRaw,
+          tRaw,
+        });
+        rowHadPair = true;
+      }
+      if (rowHadPair) bodyRows += 1;
+      j += 1;
+    }
+
+    if (regCells.length >= 2) {
+      tablesParsed += 1;
+      const report = auditRegressionTable(regCells);
+      for (let fi = 0; fi < report.findings.length; fi++) {
+        const f = report.findings[fi];
+        if (!f) continue;
+        // Surface high-signal defects in audit_paper: sign mismatches, alpha flips, overstated stars, and SE outliers matching p-values
+        const include =
+          f.kind === "sign_mismatch" ||
+          f.kind === "overstated_star" ||
+          (f.kind === "understated_star" && f.alphaDecisionFlip === true) ||
+          (f.kind === "se_ratio_outlier" && f.matchesPredictedPValue === true);
+        if (!include) continue;
+
+        const severity: AdvancedFinding["severity"] =
+          f.kind === "sign_mismatch" || (f.kind === "overstated_star" && f.alphaDecisionFlip)
+            ? "HIGH"
+            : "MEDIUM";
+
+        findings.push({
+          id: `regtab-${tablesParsed}-${fi + 1}`,
+          detector: "regression_table",
+          label:
+            f.kind === "sign_mismatch"
+              ? `Regression table sign mismatch (${f.rowLabel})`
+              : f.kind === "overstated_star"
+                ? `Regression table overstated significance star (${f.rowLabel})`
+                : f.kind === "understated_star"
+                  ? `Regression table understated significance star (${f.rowLabel})`
+                  : `Regression table implied SE outlier (${f.rowLabel})`,
+          severity,
+          excerpt: `${f.rowLabel} · ${f.outcome}: B = ${f.bRaw}, t = ${f.tRaw}`,
+          reported: `B = ${f.bRaw}, t = ${f.tRaw}`,
+          computed:
+            f.recomputedP !== undefined
+              ? `two-tailed p = ${f.recomputedP.toFixed(4)} (${f.expectedStars ?? 0} star(s))`
+              : f.predictedPValue !== undefined
+                ? `expected SE = ${f.expectedSe?.toFixed(3) ?? "?"}, predicted p = ${f.predictedPValue.toFixed(3)}`
+                : "same sign required for B and t",
+          explanation: f.detail,
+          assumption:
+            "Assumes standard OLS / linear regression where t = B / SE(B) with SE(B) > 0 and two-tailed significance thresholds (* p < 0.05, ** p < 0.01, *** p < 0.001). Check for typesetting minus-sign drops or non-standard star keys.",
+        });
+      }
+    }
+
+    i = Math.max(i + 1, j);
+  }
+
+  return { tablesParsed, findings };
 }
