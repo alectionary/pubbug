@@ -1,10 +1,10 @@
 name: Test Chrome download
 on:
-  push:
-    branches: [main]
+  pull_request:
     paths:
       - extension/**
       - data/cases.json
+      - data/checks.json
       - data/identifiers.json
       - scripts/*extension*
       - public/pubbug-extension.zip
@@ -21,6 +21,5 @@ jobs:
         with:
           node-version: "22"
       - run: |
-          python3 scripts/package-extension.py
-          git diff --exit-code -- extension/index.json public/pubbug-extension.zip
+          python3 scripts/package-extension.py --check
           bash scripts/check-extension.sh
