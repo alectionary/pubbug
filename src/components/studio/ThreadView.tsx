@@ -523,26 +523,65 @@ export function ThreadView({
           <div className="composer-starters" aria-label="Suggested checks">
             {(session.workflow === "presubmit"
               ? [
-                  "Check all percentages, counts, and sample N across Abstract, Methods, and Tables before submission.",
-                  "Verify every reported test statistic and confidence interval and flag typos to fix.",
+                  {
+                    label: "Check counts & N",
+                    prompt:
+                      "Check all percentages, counts, and sample N across Abstract, Methods, and Tables before submission.",
+                  },
+                  {
+                    label: "Check p-values & CIs",
+                    prompt:
+                      "Verify every reported test statistic and confidence interval and flag typos to fix before submission.",
+                  },
+                  {
+                    label: "Check tables vs text",
+                    prompt:
+                      "Cross-check table numbers against main text statements and highlight any drift or rounding issues.",
+                  },
                 ]
               : session.workflow === "peer-review"
                 ? [
-                    "Check key quantitative claims, test benign explanations first, and list constructive referee questions.",
-                    "Verify denominators, subgroup totals, and rounding across all reported tables.",
+                    {
+                      label: "Draft referee notes",
+                      prompt:
+                        "Check key quantitative claims, test benign explanations first, and list constructive referee questions.",
+                    },
+                    {
+                      label: "Check denominators",
+                      prompt:
+                        "Verify denominators, subgroup totals, and rounding across all reported tables.",
+                    },
+                    {
+                      label: "Test benign explanations",
+                      prompt:
+                        "Check whether any apparent numeric discrepancy can be explained by weighting, exclusions, or adjusted models.",
+                    },
                   ]
                 : [
-                    "Check reported statistics and percentages, and test benign explanations first.",
-                    "Verify sample sizes and degrees of freedom across Abstract, Methods, and Results.",
+                    {
+                      label: "Check stats & rounding",
+                      prompt:
+                        "Check reported statistics and percentages, and test benign explanations first.",
+                    },
+                    {
+                      label: "Track sample N",
+                      prompt:
+                        "Verify sample sizes and degrees of freedom across Abstract, Methods, and Results.",
+                    },
+                    {
+                      label: "Test benign explanations",
+                      prompt:
+                        "Search for benign explanations such as rounding, weighting, subgroup exclusions, or errata before flagging a discrepancy.",
+                    },
                   ]
-            ).map((starterPrompt) => (
+            ).map((starter) => (
               <button
-                key={starterPrompt}
+                key={starter.label}
                 type="button"
                 className="chip-btn"
-                onClick={() => onEditQuestion(starterPrompt)}
+                onClick={() => onEditQuestion(starter.prompt)}
               >
-                {starterPrompt.slice(0, 68)}…
+                {starter.label}
               </button>
             ))}
           </div>

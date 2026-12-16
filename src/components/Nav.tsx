@@ -18,6 +18,15 @@ export function Nav() {
   }, [pathname]);
 
   useEffect(() => {
+    const isDesktop =
+      /PubBugDesktop/i.test(navigator.userAgent) ||
+      new URLSearchParams(window.location.search).get("desktop") === "1";
+    if (isDesktop) {
+      document.documentElement.dataset.desktop = "true";
+    }
+  }, []);
+
+  useEffect(() => {
     function onPointerDown(e: MouseEvent) {
       const el = menuRef.current;
       if (el?.open && !el.contains(e.target as Node)) el.open = false;

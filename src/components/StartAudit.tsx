@@ -49,7 +49,7 @@ export function StartAudit() {
     <div className="opening">
       <div>
         <h1>Verify scientific papers locally</h1>
-        <p>Pre-check your manuscript, assist a peer review, or audit published statistics, source spreadsheets, and code — in your browser or with Codex, Claude Code, Gemini, or Antigravity.</p>
+        <p>Check numbers, source spreadsheets, figures, and code before submission, during peer review, or on published DOIs. Runs in your browser or with Codex, Claude Code, Gemini, and Antigravity.</p>
         <p className="author-link">Submitting a paper? <a href="/notebook">Check your manuscript privately →</a> No upload or account needed.</p>
         <div className="entry-controls">
           <div className="source-switch" role="group" aria-label="Choose a source">
@@ -127,11 +127,9 @@ export function StartAudit() {
           )}
         </p>
         <div className="entry-doors">
-          <a href="/studio?mode=presubmit">Pre-submission check (private) →</a>
-          <a href="/studio?mode=peer-review">Peer review co-pilot (private) →</a>
-          <a href="/lab?lens=sheet">Source Data X-Ray (.xlsx/.csv) →</a>
-          <a href="/lab">Forensic Lab (figures, spectra, sheets) →</a>
-          <a href="/agents">Desktop app &amp; MCP →</a>
+          <a href="/companion">Desktop app (Mac / Win) ↓</a>
+          <a href="/lab">Forensic Lab →</a>
+          <a href="/agents">Connect via MCP →</a>
         </div>
       </div>
       <AuditLibrary studio={studio}/>

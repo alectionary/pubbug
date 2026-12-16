@@ -1980,12 +1980,11 @@ export function Studio({
                 <div className="studio-paper-meta-row">
                   {session.isRetracted && <span className="pill pill-retracted">Retracted</span>}
                   {session.existing.length > 0 && <span className="pill pill-challenge">{session.existing.length} existing reports</span>}
-                  <div className="workflow-pill-group" role="group" aria-label="Workspace mode">
+                  <div className="workflow-segmented" role="group" aria-label="Workspace mode">
                     {WORKFLOW_MODES.map((wf) => (
                       <button
                         key={wf.id}
                         type="button"
-                        className={(session.workflow || workflowMode) === wf.id ? "chip-btn active" : "chip-btn"}
                         aria-pressed={(session.workflow || workflowMode) === wf.id}
                         onClick={() => handleSelectWorkflow(wf.id)}
                       >
@@ -2064,12 +2063,11 @@ export function Studio({
                 {WORKFLOW_MODES.find((w) => w.id === workflowMode)?.description ||
                   "Load a paper by ID, upload a PDF, or paste a table to check locally."}
               </p>
-              <div className="workflow-mode-bar" role="group" aria-label="Choose workflow">
+              <div className="workflow-segmented workflow-segmented-lg" role="group" aria-label="Choose workflow">
                 {WORKFLOW_MODES.map((wf) => (
                   <button
                     key={wf.id}
                     type="button"
-                    className={workflowMode === wf.id ? "chip-btn active" : "chip-btn"}
                     aria-pressed={workflowMode === wf.id}
                     onClick={() => handleSelectWorkflow(wf.id)}
                   >

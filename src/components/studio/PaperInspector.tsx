@@ -330,10 +330,19 @@ export function PaperInspector({
         {tab === "forensics" && (
           <div className="inspector-pane">
             <div className="verification-receipt" aria-label="Verification receipt">
-              <span className="receipt-pill receipt-ok">
-                <CheckCircle2 size={12} />
-                {receipt.consistent} consistent
-              </span>
+              {receipt.consistent > 0 ? (
+                <span className="receipt-pill receipt-ok">
+                  <CheckCircle2 size={12} />
+                  {receipt.consistent} consistent
+                </span>
+              ) : receipt.flagged === 0 ? (
+                <span className="receipt-pill receipt-ok">
+                  <CheckCircle2 size={12} />
+                  No automatic flags
+                </span>
+              ) : (
+                <span className="receipt-pill">Text screened locally</span>
+              )}
               <span className={receipt.flagged > 0 ? "receipt-pill receipt-warn" : "receipt-pill"}>
                 {receipt.flagged} to check
               </span>
