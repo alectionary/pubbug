@@ -25,6 +25,23 @@ export interface PreflightInput {
   controlSecondDiffR?: number | undefined;
   relResidual?: number | undefined;
   controlRelResidual?: number | undefined;
+  pixelChallenge?:
+    | {
+        centerR: number;
+        maxControlR: number;
+        quadrantMinR?: number | undefined;
+        overlapping?: boolean | undefined;
+      }
+    | undefined;
+  spreadsheetEvidence?:
+    | {
+        hasFormulaCells?: boolean | undefined;
+        possibleAxis?: boolean | undefined;
+        beforeDisagrees?: boolean | undefined;
+        afterDisagrees?: boolean | undefined;
+        literalCellCount?: number | undefined;
+      }
+    | undefined;
   sourceSha256?: string | undefined;
 }
 export const PROOF_CLAIM = "arithmetic_mismatch" as const;
@@ -373,6 +390,79 @@ export async function runAntiFalsePositivePreflight(
         label: "Strong second-difference noise match",
         outcome: "pass",
         detail: `High-frequency noise correlation r₂ = ${input.secondDiffR.toFixed(4)}${ctrlNote} strongly exceeds independent detector noise expectations.`,
+      });
+    }
+  }
+
+  if (input.lens === "Image / Blot" && input.pixelChallenge) {
+    const pc = input.pixelChallenge;
+    const margin = pc.centerR - pc.maxControlR;
+    if (pc.overlapping) {
+      checks.push({
+        id: "pixel-challenge",
+        label: "Overlapping self-crop rejected",
+        outcome: "block",
+        detail:
+          "Candidate boxes intersect on the same image. Reject overlapping self-crops before reporting.",
+      });
+    } else if (pc.centerR < 0.8 || margin <= 0.04) {
+      checks.push({
+        id: "pixel-challenge",
+        label: "Image match failed displaced-control pixel challenge",
+        outcome: "block",
+        detail: `Center correlation r = ${pc.centerR.toFixed(4)} does not cleanly separate from displaced shift controls (max control r = ${pc.maxControlR.toFixed(4)}, margin ${margin >= 0 ? "+" : ""}${margin.toFixed(4)}). High raw correlation on smooth backgrounds, text, or chart layouts is not evidence of duplication.`,
+      });
+    } else if (
+      typeof pc.quadrantMinR === "number" &&
+      Number.isFinite(pc.quadrantMinR) &&
+      pc.quadrantMinR < 0.55
+    ) {
+      checks.push({
+        id: "pixel-challenge",
+        label: "Image match beats controls but varies across quadrants",
+        outcome: "warn",
+        detail: `Center r = ${pc.centerR.toFixed(4)} beats displaced controls (margin +${margin.toFixed(4)}), but the weakest quadrant is r = ${pc.quadrantMinR.toFixed(3)}. Inspect original pixels to confirm the match is not driven by a single corner or axis label.`,
+      });
+    } else {
+      checks.push({
+        id: "pixel-challenge",
+        label: "Source pixels beat displaced shift controls",
+        outcome: "pass",
+        detail: `Center r = ${pc.centerR.toFixed(4)} beats all displaced shift controls (max control ${pc.maxControlR.toFixed(4)}, margin +${margin.toFixed(4)})${typeof pc.quadrantMinR === "number" ? ` with min quadrant r = ${pc.quadrantMinR.toFixed(3)}` : ""}.`,
+      });
+    }
+  }
+
+  if (input.lens === "Spreadsheet / Source Data" && input.spreadsheetEvidence) {
+    const se = input.spreadsheetEvidence;
+    if (se.hasFormulaCells) {
+      checks.push({
+        id: "spreadsheet-provenance",
+        label: "Matched range contains formula cells",
+        outcome: "block",
+        detail:
+          "Spreadsheet range includes live formula cells rather than literal values. Derived or linked formulas are not independent numeric clones.",
+      });
+    } else if (se.possibleAxis) {
+      checks.push({
+        id: "spreadsheet-provenance",
+        label: "Monotonic axis-like series detected",
+        outcome: "warn",
+        detail:
+          "Matched range is monotonic with an axis-like header. Verify it is not a shared coordinate grid or standard reference curve (e.g., ASTM G173 irradiance).",
+      });
+    } else {
+      const boundary = [
+        se.beforeDisagrees ? "preceding cell disagrees" : "",
+        se.afterDisagrees ? "following cell disagrees" : "",
+      ]
+        .filter(Boolean)
+        .join(" and ");
+      checks.push({
+        id: "spreadsheet-provenance",
+        label: "Literal numeric cells verified (no formulas)",
+        outcome: "pass",
+        detail: `Matched ${se.literalCellCount ? se.literalCellCount + " " : ""}literal cells without formula links${boundary ? `; boundary check: ${boundary}` : ""}.`,
       });
     }
   }

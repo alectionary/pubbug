@@ -1,3 +1,9 @@
+import {
+  scanPartialSeriesReuse,
+  type NumericRunInput,
+  type PartialSeriesMatch,
+} from "./partial-series";
+
 export interface SheetCell {
   ref: string;
   row: number;
@@ -28,6 +34,7 @@ export interface SpreadsheetAnomaly {
     | "tweaked_formula"
     | "suspicious_comment"
     | "repeated_block"
+    | "partial_reuse"
     | "terminal_digit";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   sheet: string;
@@ -35,6 +42,15 @@ export interface SpreadsheetAnomaly {
   title: string;
   detail: string;
   cells: string[];
+  meta?: {
+    crossSheet?: boolean;
+    rowShifted?: boolean;
+    beforeDisagrees?: boolean;
+    afterDisagrees?: boolean;
+    possibleAxis?: boolean;
+    literalOnly?: boolean;
+    excelFormula?: string;
+  };
 }
 
 export interface SpreadsheetReport {
@@ -42,12 +58,14 @@ export interface SpreadsheetReport {
   format: "xlsx" | "csv";
   sheets: ParsedSheet[];
   anomalies: SpreadsheetAnomaly[];
+  partialMatches: PartialSeriesMatch[];
   summary: {
     sheetCount: number;
     hiddenSheetCount: number;
     formulaCount: number;
     numericCellCount: number;
     anomalyCount: number;
+    partialReuseCount: number;
   };
 }
 
@@ -391,6 +409,9 @@ function analyzeSheets(
   let formulaCount = 0;
   let numericCellCount = 0;
   let hiddenSheetCount = 0;
+  const sheetCellLookups = new Map<string, Map<string, SheetCell>>();
+  const literalRuns: NumericRunInput[] = [];
+  const fullColumnCloneKeys = new Set<string>();
 
   for (const sheet of sheets) {
     if (sheet.state !== "visible") {
@@ -408,6 +429,7 @@ function analyzeSheets(
     }
 
     const cellLookup = new Map<string, SheetCell>();
+    sheetCellLookups.set(sheet.name, cellLookup);
     for (const row of sheet.rows) {
       for (const cell of row) {
         cellLookup.set(cell.ref, cell);
@@ -504,13 +526,38 @@ function analyzeSheets(
     for (let c = 0; c < sheet.colCount; c++) {
       const rIdx: number[] = [];
       const vals: number[] = [];
+      let runStart = -1;
+      let runVals: number[] = [];
+      const flushRun = () => {
+        if (runVals.length >= 16) {
+          literalRuns.push({
+            sheet: sheet.name,
+            colLetter: indexToCol(c),
+            header: sheet.headers[c] || indexToCol(c),
+            startRow: runStart + 1,
+            values: runVals,
+            hasFormulaCells: false,
+          });
+        }
+        runStart = -1;
+        runVals = [];
+      };
       for (let r = 0; r < sheet.rowCount; r++) {
         const cell = sheet.rows[r]?.[c];
         if (cell && cell.num !== null) {
           rIdx.push(r);
           vals.push(cell.num);
+          if (!cell.formula) {
+            if (runStart < 0) runStart = r;
+            runVals.push(cell.num);
+          } else {
+            flushRun();
+          }
+        } else {
+          flushRun();
         }
       }
+      flushRun();
       if (vals.length >= 6) {
         const uniq = new Set(vals.map((v) => v.toFixed(6))).size;
         const diffs = vals.slice(1).map((v, i) => v - (vals[i] ?? 0));
@@ -568,6 +615,7 @@ function analyzeSheets(
           for (const ref of flaggedCells) {
             cellLookup.get(ref)?.flags.push("cloned_column");
           }
+          fullColumnCloneKeys.add(`${sheet.name}:${a.letter}:${b.letter}`);
           anomalies.push({
             id: `clone-${sheet.name}-${a.letter}-${b.letter}`,
             kind: "cloned_column",
@@ -587,6 +635,7 @@ function analyzeSheets(
         );
         const span = Math.max(...xs) - Math.min(...xs);
         if (span > 1e-6 && maxShiftErr < Math.max(1e-5, span * 1e-5)) {
+          fullColumnCloneKeys.add(`${sheet.name}:${a.letter}:${b.letter}`);
           for (const ref of flaggedCells) {
             cellLookup.get(ref)?.flags.push("shifted_column");
           }
@@ -669,17 +718,75 @@ function analyzeSheets(
     }
   }
 
+  const partialReport = scanPartialSeriesReuse(literalRuns, { maxMatches: 30 });
+  const partialMatches = partialReport.matches.filter((m) => {
+    if (!m.crossSheet && !m.rowShifted && !m.beforeDisagrees && !m.afterDisagrees) {
+      const k1 = `${m.a.sheet}:${m.a.colLetter}:${m.b.colLetter}`;
+      const k2 = `${m.a.sheet}:${m.b.colLetter}:${m.a.colLetter}`;
+      if (fullColumnCloneKeys.has(k1) || fullColumnCloneKeys.has(k2)) return false;
+    }
+    return true;
+  });
+
+  for (const m of partialMatches) {
+    const lookupA = sheetCellLookups.get(m.a.sheet);
+    const lookupB = sheetCellLookups.get(m.b.sheet);
+    const flaggedRefs: string[] = [];
+    for (let r = m.a.startRow; r <= Math.min(m.a.endRow, m.a.startRow + 39); r++) {
+      const ref = `${m.a.colLetter}${r}`;
+      lookupA?.get(ref)?.flags.push("partial_reuse");
+      flaggedRefs.push(ref);
+    }
+    for (let r = m.b.startRow; r <= Math.min(m.b.endRow, m.b.startRow + 39); r++) {
+      const ref = `${m.b.colLetter}${r}`;
+      lookupB?.get(ref)?.flags.push("partial_reuse");
+      if (m.b.sheet === m.a.sheet) flaggedRefs.push(ref);
+    }
+
+    const scopeLabel = m.crossSheet
+      ? "Cross-sheet partial splice"
+      : m.rowShifted
+        ? "Row-shifted partial splice"
+        : "Partial range reuse";
+    const severity: SpreadsheetAnomaly["severity"] = m.possibleAxis
+      ? "MEDIUM"
+      : m.crossSheet || m.beforeDisagrees || m.afterDisagrees
+        ? "CRITICAL"
+        : "HIGH";
+    anomalies.push({
+      id: m.id,
+      kind: "partial_reuse",
+      severity,
+      sheet: m.a.sheet,
+      location: `${m.a.sheet}!${m.a.cells} ↔ ${m.b.sheet}!${m.b.cells}`,
+      title: `${scopeLabel} (${m.n} literal cells${m.possibleAxis ? " · possible axis" : ""})`,
+      detail: `${m.summary} Excel check: ${m.excelFormula}`,
+      cells: flaggedRefs,
+      meta: {
+        crossSheet: m.crossSheet,
+        rowShifted: m.rowShifted,
+        beforeDisagrees: m.beforeDisagrees,
+        afterDisagrees: m.afterDisagrees,
+        possibleAxis: m.possibleAxis,
+        literalOnly: true,
+        excelFormula: m.excelFormula,
+      },
+    });
+  }
+
   return {
     filename,
     format,
     sheets,
     anomalies,
+    partialMatches,
     summary: {
       sheetCount: sheets.length,
       hiddenSheetCount,
       formulaCount,
       numericCellCount,
       anomalyCount: anomalies.length,
+      partialReuseCount: partialMatches.length,
     },
   };
 }

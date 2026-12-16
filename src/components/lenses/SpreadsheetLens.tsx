@@ -119,11 +119,12 @@ export function SpreadsheetLens({
           <button
             type="button"
             className="run"
-            onClick={() =>
+            onClick={() => {
+              const firstPartial = report.partialMatches?.[0];
               onPackageProof({
                 lens: "Spreadsheet / Source Data",
                 location: `${report.filename} (${report.anomalies[0]?.location || prngHits[0]?.sheet || "Source Data"})`,
-                summary: `Automated workbook X-ray of ${report.filename} identified ${report.anomalies.length} structural/numeric anomalies and ${prngHits.length} PRNG sequence match(es) across ${report.summary.sheetCount} worksheet(s).`,
+                summary: `Automated workbook X-ray of ${report.filename} identified ${report.anomalies.length} structural/numeric anomalies (${report.summary.partialReuseCount || 0} partial/cross-sheet splice(s)) and ${prngHits.length} PRNG sequence match(es) across ${report.summary.sheetCount} worksheet(s).`,
                 observations: [
                   ...prngHits.map(
                     (h) =>
@@ -134,13 +135,22 @@ export function SpreadsheetLens({
                     .map((a) => `${a.location}: ${a.title} - ${a.detail}`),
                 ],
                 caveats: [
-                  "Verify whether cloned columns or seeded draws represent a disclosed simulation or shared reference series in the Methods.",
+                  "Verify whether cloned columns, partial splices, or seeded draws represent a disclosed simulation, shared coordinate axis, or standard reference curve in the Methods.",
                   "Inspect original supplementary archive directly from the publisher page.",
                 ],
                 contextChecks: [],
                 sourceName: report.filename,
-              })
-            }
+                spreadsheetEvidence: firstPartial
+                  ? {
+                      hasFormulaCells: false,
+                      possibleAxis: firstPartial.possibleAxis,
+                      beforeDisagrees: firstPartial.beforeDisagrees,
+                      afterDisagrees: firstPartial.afterDisagrees,
+                      literalCellCount: firstPartial.n,
+                    }
+                  : undefined,
+              });
+            }}
           >
             <FileCheck2 size={15} />
             Package proof
@@ -157,7 +167,8 @@ export function SpreadsheetLens({
             <code>.csv</code> file (or pull one straight from a Google Drive
             folder) to automatically expose hidden/veryHidden tabs, live{" "}
             <code>=RAND()</code>/<code>=RANDBETWEEN()</code> formulas, tweaked
-            averages, exact cloned columns, and constant-shifted series.
+            averages, exact/shifted columns, and cross-sheet or row-shifted
+            partial literal splices with boundary disagreement checks.
           </p>
           <small>
             100% local in-browser X-ray. Your unpublished spreadsheets never
@@ -236,6 +247,21 @@ export function SpreadsheetLens({
                       {a.severity}
                     </span>
                     <code>{a.location}</code>
+                    {a.meta?.crossSheet && (
+                      <span className="pill pill-muted">Cross-sheet</span>
+                    )}
+                    {a.meta?.rowShifted && (
+                      <span className="pill pill-muted">Row-shifted</span>
+                    )}
+                    {(a.meta?.beforeDisagrees || a.meta?.afterDisagrees) && (
+                      <span className="pill pill-challenge">Boundary disagrees</span>
+                    )}
+                    {a.meta?.literalOnly && (
+                      <span className="pill pill-verified">Literal cells</span>
+                    )}
+                    {a.meta?.possibleAxis && (
+                      <span className="pill pill-muted">Possible axis</span>
+                    )}
                   </div>
                   <strong>{a.title}</strong>
                   <p>{a.detail}</p>

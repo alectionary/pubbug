@@ -9,10 +9,16 @@ import {
   Play,
   RotateCw,
   ScanSearch,
+  ShieldCheck,
   FileCheck2,
 } from "lucide-react";
 import type { ExtractedPdfPage } from "@/lib/forensics/pdf-extract";
 import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
+import {
+  challengePanelMatch,
+  rgbaToGray,
+  type PixelChallengeResult,
+} from "@/lib/forensics/panel-challenge";
 
 export interface LabImageAsset {
   id: string;
@@ -32,6 +38,8 @@ interface CopyMoveHit {
   h: number;
   score: number;
   flipped: boolean;
+  flippedV?: boolean;
+  challenge: PixelChallengeResult;
 }
 
 function makeSampleBlotDataUrl(): string {
@@ -130,14 +138,16 @@ function scanCopyMove(img: HTMLImageElement): CopyMoveHit[] {
     x: number;
     y: number;
     vec: Float32Array;
-    flipVec: Float32Array;
+    flipHVec: Float32Array;
+    flipVVec: Float32Array;
     norm: number;
   }> = [];
 
   for (let y = 4; y <= h - ph - 4; y += step) {
     for (let x = 4; x <= w - pw - 4; x += step) {
       const vec = new Float32Array(pw * ph);
-      const flipVec = new Float32Array(pw * ph);
+      const flipHVec = new Float32Array(pw * ph);
+      const flipVVec = new Float32Array(pw * ph);
       let mean = 0;
       for (let py = 0; py < ph; py++) {
         for (let px = 0; px < pw; px++) {
@@ -152,18 +162,29 @@ function scanCopyMove(img: HTMLImageElement): CopyMoveHit[] {
         for (let px = 0; px < pw; px++) {
           const d = (vec[py * pw + px] ?? 0) - mean;
           vec[py * pw + px] = d;
-          flipVec[py * pw + (pw - 1 - px)] = d;
+          flipHVec[py * pw + (pw - 1 - px)] = d;
+          flipVVec[(ph - 1 - py) * pw + px] = d;
           ss += d * d;
         }
       }
       const norm = Math.sqrt(ss);
       if (norm > pw * ph * 0.65) {
-        patches.push({ x, y, vec, flipVec, norm });
+        patches.push({ x, y, vec, flipHVec, flipVVec, norm });
       }
     }
   }
 
-  const hits: CopyMoveHit[] = [];
+  const rawHits: Array<{
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    w: number;
+    h: number;
+    score: number;
+    flipped: boolean;
+    flippedV: boolean;
+  }> = [];
   for (let i = 0; i < patches.length; i++) {
     const a = patches[i];
     if (!a) continue;
@@ -174,17 +195,21 @@ function scanCopyMove(img: HTMLImageElement): CopyMoveHit[] {
         continue;
       }
       let dot = 0;
-      let dotFlip = 0;
+      let dotFlipH = 0;
+      let dotFlipV = 0;
       for (let k = 0; k < a.vec.length; k++) {
         const av = a.vec[k] ?? 0;
         dot += av * (b.vec[k] ?? 0);
-        dotFlip += av * (b.flipVec[k] ?? 0);
+        dotFlipH += av * (b.flipHVec[k] ?? 0);
+        dotFlipV += av * (b.flipVVec[k] ?? 0);
       }
-      const ncc = dot / (a.norm * b.norm);
-      const nccFlip = dotFlip / (a.norm * b.norm);
-      const best = Math.max(ncc, nccFlip);
-      if (best > 0.945) {
-        hits.push({
+      const denom = a.norm * b.norm;
+      const ncc = dot / denom;
+      const nccFlipH = dotFlipH / denom;
+      const nccFlipV = dotFlipV / denom;
+      const best = Math.max(ncc, nccFlipH, nccFlipV);
+      if (best > 0.92) {
+        rawHits.push({
           x1: a.x / scale,
           y1: a.y / scale,
           x2: b.x / scale,
@@ -192,13 +217,25 @@ function scanCopyMove(img: HTMLImageElement): CopyMoveHit[] {
           w: pw / scale,
           h: ph / scale,
           score: best,
-          flipped: nccFlip > ncc,
+          flipped: nccFlipH === best && nccFlipH > ncc,
+          flippedV: nccFlipV === best && nccFlipV > ncc && nccFlipV > nccFlipH,
         });
       }
     }
   }
 
-  const sortedHits = hits.toSorted((a, b) => b.score - a.score);
+  const sortedHits = rawHits.toSorted((a, b) => b.score - a.score);
+  const fullScale = Math.min(1, 640 / Math.max(img.naturalWidth, 1));
+  const fw = Math.max(64, Math.round(img.naturalWidth * fullScale));
+  const fh = Math.max(64, Math.round(img.naturalHeight * fullScale));
+  const fullCanvas = document.createElement("canvas");
+  fullCanvas.width = fw;
+  fullCanvas.height = fh;
+  const fullCtx = fullCanvas.getContext("2d");
+  if (!fullCtx) return [];
+  fullCtx.drawImage(img, 0, 0, fw, fh);
+  const fullGray = rgbaToGray(fullCtx.getImageData(0, 0, fw, fh).data, fw, fh);
+
   const deduped: CopyMoveHit[] = [];
   for (const hItem of sortedHits) {
     const overlap = deduped.some(
@@ -208,9 +245,44 @@ function scanCopyMove(img: HTMLImageElement): CopyMoveHit[] {
         Math.abs(d.x2 - hItem.x2) < d.w * 0.8 &&
         Math.abs(d.y2 - hItem.y2) < d.h * 0.8,
     );
-    if (!overlap) deduped.push(hItem);
+    if (overlap) continue;
+    const challenge = challengePanelMatch(
+      fullGray,
+      fullGray,
+      {
+        x: hItem.x1 * fullScale,
+        y: hItem.y1 * fullScale,
+        w: hItem.w * fullScale,
+        h: hItem.h * fullScale,
+      },
+      {
+        x: hItem.x2 * fullScale,
+        y: hItem.y2 * fullScale,
+        w: hItem.w * fullScale,
+        h: hItem.h * fullScale,
+      },
+      {
+        sameImage: true,
+        flipH: hItem.flipped,
+        flipV: hItem.flippedV,
+        minSupport: 180,
+      },
+    );
+    if (
+      challenge.status === "overlapping_bounds" ||
+      challenge.status === "flat_target"
+    ) {
+      continue;
+    }
+    deduped.push({ ...hItem, challenge });
     if (deduped.length >= 4) break;
   }
+  deduped.sort((a, b) => {
+    const aPass = a.challenge.status === "beats_displaced_controls" ? 1 : 0;
+    const bPass = b.challenge.status === "beats_displaced_controls" ? 1 : 0;
+    if (aPass !== bPass) return bPass - aPass;
+    return b.score - a.score;
+  });
   return deduped;
 }
 
@@ -252,6 +324,7 @@ export function ImageLens({
   const [scanning, setScanning] = useState(false);
   const [scanDone, setScanDone] = useState(false);
   const [hits, setHits] = useState<CopyMoveHit[]>([]);
+  const [pairChallenge, setPairChallenge] = useState<PixelChallengeResult | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imgARef = useRef<HTMLImageElement | null>(null);
@@ -524,6 +597,7 @@ export function ImageLens({
     if (!im) return;
     setScanning(true);
     setScanDone(false);
+    setPairChallenge(null);
     setMode("side");
     setTimeout(() => {
       const found = scanCopyMove(im);
@@ -531,6 +605,42 @@ export function ImageLens({
       setScanDone(true);
       setScanning(false);
     }, 30);
+  }
+
+  function runAlignedPairChallenge() {
+    const imA = imgARef.current;
+    const imB = imgBRef.current;
+    if (!imA || !imB) return;
+    const maxW = 480;
+    const scale = Math.min(1, maxW / Math.max(imA.naturalWidth, 1));
+    const w = Math.max(120, Math.round(imA.naturalWidth * scale));
+    const h = Math.max(120, Math.round(imA.naturalHeight * scale));
+    const cA = document.createElement("canvas");
+    cA.width = w;
+    cA.height = h;
+    const ctxA = cA.getContext("2d");
+    const cB = document.createElement("canvas");
+    cB.width = w;
+    cB.height = h;
+    const ctxB = cB.getContext("2d");
+    if (!ctxA || !ctxB) return;
+    drawTransformed(ctxA, imA, w, h, false);
+    drawTransformed(ctxB, imB, w, h, true);
+    const grayA = rgbaToGray(ctxA.getImageData(0, 0, w, h).data, w, h);
+    const grayB = rgbaToGray(ctxB.getImageData(0, 0, w, h).data, w, h);
+    const sameUntransformed =
+      assetA?.id === assetB?.id &&
+      !flipH &&
+      !flipV &&
+      rotate === 0 &&
+      Math.abs(offsetX) < 12 &&
+      Math.abs(offsetY) < 12;
+    const box = { x: 16, y: 16, w: w - 32, h: h - 32 };
+    const res = challengePanelMatch(grayA, grayB, box, box, {
+      sameImage: sameUntransformed,
+      minSupport: 256,
+    });
+    setPairChallenge(res);
   }
 
   function exportPng() {
@@ -573,6 +683,14 @@ export function ImageLens({
               <ScanSearch size={15} />
               {scanning ? "Scanning patches…" : "Auto-scan copy-move"}
             </button>
+            <button
+              type="button"
+              className="run"
+              onClick={runAlignedPairChallenge}
+            >
+              <ShieldCheck size={15} />
+              Challenge A vs B pixels
+            </button>
             <button type="button" className="run" onClick={exportPng}>
               <Download size={15} />
               Export PNG
@@ -582,26 +700,46 @@ export function ImageLens({
               className="run"
               onClick={() => {
                 const topHit = hits[0];
+                const topChallenge = topHit?.challenge ?? pairChallenge;
+                const pixelChallenge =
+                  topChallenge &&
+                  topChallenge.centerR !== null &&
+                  topChallenge.maxControlR !== null
+                    ? {
+                        centerR: topChallenge.centerR,
+                        maxControlR: topChallenge.maxControlR,
+                        quadrantMinR: topChallenge.quadrantMinR ?? undefined,
+                        overlapping: topChallenge.status === "overlapping_bounds",
+                      }
+                    : undefined;
                 onPackageProof({
                   lens: "Image / Blot",
                   location: assetA.name + (assetB && assetB.id !== assetA.id ? ` vs ${assetB.name}` : ""),
                   summary: topHit
-                    ? `Automated patch correlation found ${hits.length} highly similar non-overlapping region pair(s) (top normalized cross-correlation ${(topHit.score * 100).toFixed(1)}%${topHit.flipped ? ", horizontally flipped" : ""}).`
-                    : `Visual comparison of ${assetA.name} and ${assetB?.name || assetA.name} using ${mode} inspection${flipH || flipV || rotate ? ` with transform (flipH=${flipH}, flipV=${flipV}, rot=${rotate}°)` : ""}.`,
+                    ? `Automated patch correlation found ${hits.length} non-overlapping region pair(s) (top NCC ${(topHit.score * 100).toFixed(1)}%${topHit.flipped ? ", horizontally flipped" : topHit.flippedV ? ", vertically flipped" : ""}; displaced-control check: ${topHit.challenge.status.replaceAll("_", " ")}).`
+                    : pairChallenge
+                      ? `Aligned pixel comparison of ${assetA.name} and ${assetB?.name || assetA.name}: ${pairChallenge.note}`
+                      : `Visual comparison of ${assetA.name} and ${assetB?.name || assetA.name} using ${mode} inspection${flipH || flipV || rotate ? ` with transform (flipH=${flipH}, flipV=${flipV}, rot=${rotate}°)` : ""}.`,
                   observations:
                     hits.length > 0
                       ? hits.map(
                           (h, idx) =>
-                            `Region pair #${idx + 1}: box (${Math.round(h.x1)}, ${Math.round(h.y1)}) matches (${Math.round(h.x2)}, ${Math.round(h.y2)}), size ${Math.round(h.w)}×${Math.round(h.h)} px, NCC = ${h.score.toFixed(4)}${h.flipped ? " (horizontal flip)" : ""}.`,
+                            `Region pair #${idx + 1}: box (${Math.round(h.x1)}, ${Math.round(h.y1)}) matches (${Math.round(h.x2)}, ${Math.round(h.y2)}), size ${Math.round(h.w)}×${Math.round(h.h)} px, NCC = ${h.score.toFixed(4)}${h.flipped ? " (horizontal flip)" : h.flippedV ? " (vertical flip)" : ""}; ${h.challenge.note}`,
                         )
-                      : [
-                          `Inspected in ${mode} mode with gamma=${gamma.toFixed(2)}, contrast=${contrast.toFixed(2)}, shift=(${offsetX}, ${offsetY}) px.`,
-                        ],
+                      : pairChallenge
+                        ? [
+                            pairChallenge.note,
+                            `Quadrants (TL/TR/BL/BR): ${pairChallenge.quadrants.map((q) => (q !== null ? q.toFixed(3) : "n/a")).join(" / ")}`,
+                          ]
+                        : [
+                            `Inspected in ${mode} mode with gamma=${gamma.toFixed(2)}, contrast=${contrast.toFixed(2)}, shift=(${offsetX}, ${offsetY}) px.`,
+                          ],
                   caveats: [
                     "Check whether the figure caption discloses a shared loading control or reused reference panel.",
                     "Inspect the highest-resolution original source image before concluding duplication.",
                   ],
                   contextChecks: [],
+                  pixelChallenge,
                 });
               }}
             >
@@ -809,28 +947,92 @@ export function ImageLens({
             <canvas ref={canvasRef} className="lens-canvas" />
           </div>
 
+          {pairChallenge && (
+            <div className="notice" role="status">
+              <div className="meta" style={{ marginBottom: 4 }}>
+                <span
+                  className={
+                    pairChallenge.status === "beats_displaced_controls"
+                      ? "pill pill-retracted"
+                      : "pill pill-muted"
+                  }
+                >
+                  {pairChallenge.status === "beats_displaced_controls"
+                    ? "Beats all 16 shift controls"
+                    : pairChallenge.status.replaceAll("_", " ")}
+                </span>
+                {pairChallenge.centerR !== null && (
+                  <span>
+                    Center r = <strong>{pairChallenge.centerR.toFixed(4)}</strong>
+                    {pairChallenge.maxControlR !== null && (
+                      <>
+                        {" "}
+                        · Max displaced control ={" "}
+                        <strong>{pairChallenge.maxControlR.toFixed(4)}</strong>
+                      </>
+                    )}
+                  </span>
+                )}
+              </div>
+              <p style={{ margin: "4px 0" }}>{pairChallenge.note}</p>
+              {pairChallenge.quadrants.some((q) => q !== null) && (
+                <small>
+                  Quadrant r (TL / TR / BL / BR):{" "}
+                  <code>
+                    {pairChallenge.quadrants
+                      .map((q) => (q !== null ? q.toFixed(3) : "—"))
+                      .join(" · ")}
+                  </code>
+                </small>
+              )}
+            </div>
+          )}
+
           {hits.length > 0 ? (
             <div className="lens-hits">
               <h3>Suspected copy-move matches ({hits.length})</h3>
               {hits.map((hit, idx) => (
-                <div key={`${hit.x1}-${hit.y1}-${hit.x2}-${hit.y2}-${hit.score}-${hit.flipped}`} className="notice">
-                  <strong>
-                    Match #{idx + 1} · NCC {(hit.score * 100).toFixed(2)}%
-                    {hit.flipped ? " (horizontally flipped)" : ""}
-                  </strong>
+                <div key={`${hit.x1}-${hit.y1}-${hit.x2}-${hit.y2}-${hit.score}-${hit.flipped}-${hit.flippedV ?? false}`} className="notice">
+                  <div className="meta" style={{ marginBottom: 4 }}>
+                    <span
+                      className={
+                        hit.challenge.status === "beats_displaced_controls"
+                          ? "pill pill-retracted"
+                          : "pill pill-challenge"
+                      }
+                    >
+                      {hit.challenge.status === "beats_displaced_controls"
+                        ? `Beats 16 shift controls (+${(hit.challenge.margin ?? 0).toFixed(3)})`
+                        : "Inconclusive vs shift controls"}
+                    </span>
+                    <strong>
+                      Match #{idx + 1} · NCC {(hit.score * 100).toFixed(2)}%
+                      {hit.flipped
+                        ? " (horiz flip)"
+                        : hit.flippedV
+                          ? " (vert flip)"
+                          : ""}
+                    </strong>
+                  </div>
                   <small>
                     Box A ({Math.round(hit.x1)}, {Math.round(hit.y1)}) vs Box B (
                     {Math.round(hit.x2)}, {Math.round(hit.y2)}) · {Math.round(hit.w)}×
-                    {Math.round(hit.h)} px
+                    {Math.round(hit.h)} px · Center r ={" "}
+                    {hit.challenge.centerR?.toFixed(3) ?? "n/a"} vs max control{" "}
+                    {hit.challenge.maxControlR?.toFixed(3) ?? "n/a"} · Quadrants:{" "}
+                    {hit.challenge.quadrants
+                      .map((q) => (q !== null ? q.toFixed(2) : "—"))
+                      .join("/")}
                   </small>
                 </div>
               ))}
             </div>
           ) : scanDone ? (
             <p className="notice" role="status">
-              Auto-scan checked non-overlapping patches (including horizontal flips)
-              on Panel A and found no internal matches above 94.5% NCC. Use Blink,
-              Pixel diff, or False-color mode to compare Panel A against Panel B.
+              Auto-scan checked non-overlapping patches (direct, horizontal flip,
+              and vertical flip) with 16-shift displaced controls and found no
+              matches above threshold. Use Blink, Pixel diff, or Challenge A vs B
+              pixels to compare Panel A against Panel B.
             </p>
           ) : null}
         </>

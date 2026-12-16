@@ -20,6 +20,23 @@ export const PreflightSchema = z.object({
   controlSecondDiffR: z.number().min(-1).max(1).optional(),
   relResidual: z.number().min(0).optional(),
   controlRelResidual: z.number().min(0).optional(),
+  pixelChallenge: z
+    .object({
+      centerR: z.number().min(-1).max(1),
+      maxControlR: z.number().min(-1).max(1),
+      quadrantMinR: z.number().min(-1).max(1).optional(),
+      overlapping: z.boolean().optional(),
+    })
+    .optional(),
+  spreadsheetEvidence: z
+    .object({
+      hasFormulaCells: z.boolean().optional(),
+      possibleAxis: z.boolean().optional(),
+      beforeDisagrees: z.boolean().optional(),
+      afterDisagrees: z.boolean().optional(),
+      literalCellCount: z.number().int().min(1).optional(),
+    })
+    .optional(),
   sourceSha256: z.string().max(128).optional(),
   proof: z
     .object({

@@ -14,8 +14,16 @@ import {
   type AdvancedFinding,
   type ContextGuardrail,
 } from "./advanced";
+import { scanClinicalAndMatrixTables } from "./clinical-tables";
 import { methods, normalizeIdentifier } from "../proof";
 import type { publicData } from "../community";
+
+export interface AuditCoverage {
+  scope: "full_text" | "abstract_only" | "pasted_text" | "metadata_only";
+  tablesParsed: number;
+  detectorsRun: number;
+  detectorErrors: string[];
+}
 
 export interface ExistingFindingRef {
   id: string;
@@ -34,6 +42,7 @@ export interface PaperAuditReport {
   phraseChecks: PhraseFinding[];
   advancedChecks: AdvancedFinding[];
   contextGuardrails: ContextGuardrail[];
+  coverage: AuditCoverage;
   totalFlags: number;
   adversarialPrompt: string;
   scannedCharCount: number;
@@ -59,17 +68,64 @@ export async function runDeterministicAudit(
 ): Promise<PaperAuditReport> {
   const paper = await resolvePaperInput(input, extraText);
   const scanBody = [paper.fullTextExcerpt].filter(Boolean).join("\n\n");
-  const numberChecks = scanNumbers(scanBody);
-  const statChecks = runStatCheck(scanBody);
-  const grimChecks = runGrimScan(scanBody);
-  const phraseChecks = runPhraseScan(scanBody);
+  const detectorErrors: string[] = [];
+  let detectorsRun = 0;
+
+  const runIsolated = <T>(name: string, fn: () => T, fallback: T): T => {
+    detectorsRun++;
+    try {
+      return fn();
+    } catch {
+      detectorErrors.push(name);
+      return fallback;
+    }
+  };
+
+  const numberChecks = runIsolated("numbers", () => scanNumbers(scanBody), []);
+  const statChecks = runIsolated("statcheck", () => runStatCheck(scanBody), []);
+  const grimChecks = runIsolated("grim", () => runGrimScan(scanBody), []);
+  const phraseChecks = runIsolated("phrases", () => runPhraseScan(scanBody), []);
+  const mlChecks = runIsolated("ml_metrics", () => scanMlMetrics(scanBody), []);
+  const anovaChecks = runIsolated("anova_eta", () => scanAnovaEta(scanBody), []);
+  const regChecks = runIsolated("regression_ci", () => scanRegressionCi(scanBody), []);
+  const carlisleChecks = runIsolated(
+    "carlisle_rct",
+    () => scanCarlisleBaseline(scanBody),
+    [],
+  );
+  const clinicalResult = runIsolated(
+    "clinical_tables",
+    () => scanClinicalAndMatrixTables(scanBody),
+    { tablesParsed: 0, findings: [] },
+  );
   const advancedChecks = [
-    ...scanMlMetrics(scanBody),
-    ...scanAnovaEta(scanBody),
-    ...scanRegressionCi(scanBody),
-    ...scanCarlisleBaseline(scanBody),
+    ...mlChecks,
+    ...anovaChecks,
+    ...regChecks,
+    ...carlisleChecks,
+    ...clinicalResult.findings,
   ];
-  const contextGuardrails = scanContextGuardrails(scanBody);
+  const contextGuardrails = runIsolated(
+    "context_guardrails",
+    () => scanContextGuardrails(scanBody),
+    [],
+  );
+
+  const scope: AuditCoverage["scope"] =
+    paper.source === "raw"
+      ? "pasted_text"
+      : /full text/i.test(paper.fullTextSource)
+        ? "full_text"
+        : /abstract/i.test(paper.fullTextSource)
+          ? "abstract_only"
+          : "metadata_only";
+  const coverage: AuditCoverage = {
+    scope,
+    tablesParsed: clinicalResult.tablesParsed,
+    detectorsRun,
+    detectorErrors,
+  };
+
   const retractedCount =
     (paper.isRetracted ? 1 : 0) + paper.retractedReferences.length;
 
@@ -110,6 +166,7 @@ export async function runDeterministicAudit(
     phraseChecks,
     advancedChecks,
     contextGuardrails,
+    coverage,
     totalFlags:
       numberChecks.length +
       statChecks.length +

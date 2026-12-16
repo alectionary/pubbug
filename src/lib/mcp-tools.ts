@@ -20,7 +20,7 @@ export const MCP_TOOLS = [
   {
     name: "audit_paper",
     description:
-      "Run PubBug's full deterministic forensic battery on a DOI, PMID, arXiv ID, or public excerpt: Statcheck, GRIM, ML accuracy/F1 bounds, ANOVA partial eta-squared, OR/HR log-CI asymmetry, Carlisle RCT baseline uniformity, retracted references, Crossref errata, and Auto-Context benign-explanation guardrails.",
+      "Run PubBug's full deterministic forensic battery on a DOI, PMID, arXiv ID, or public excerpt: Statcheck, GRIM, ML accuracy/F1 bounds, ANOVA partial eta-squared, OR/HR log-CI asymmetry, Carlisle RCT baseline uniformity, clinical diagnostic Bayes (Sens/Spec/PPV/NPV/LR+), 2x2 RCT counts vs p/RR/OR, exp(beta) vs OR/HR, extreme SMD, non-PSD correlation matrices & triangle inequality, retracted references, Crossref errata, honest coverage reporting, and Auto-Context benign-explanation guardrails.",
     inputSchema: {
       type: "object",
       properties: {
@@ -93,6 +93,30 @@ export const MCP_TOOLS = [
           description:
             "Optional sibling-control relative affine residual (siblingBaseline.relMaxResidual.median from compare_spectra).",
         },
+        pixelChallenge: {
+          type: "object",
+          description:
+            "Optional displaced-control pixel verification metrics for Image / Blot findings (center correlation vs max of 16 displaced shift controls, min quadrant correlation, and overlap check).",
+          properties: {
+            centerR: { type: "number" },
+            maxControlR: { type: "number" },
+            quadrantMinR: { type: "number" },
+            overlapping: { type: "boolean" },
+          },
+          required: ["centerR", "maxControlR"],
+        },
+        spreadsheetEvidence: {
+          type: "object",
+          description:
+            "Optional literal-cell and boundary verification metadata for Spreadsheet / Source Data findings.",
+          properties: {
+            hasFormulaCells: { type: "boolean" },
+            possibleAxis: { type: "boolean" },
+            beforeDisagrees: { type: "boolean" },
+            afterDisagrees: { type: "boolean" },
+            literalCellCount: { type: "number" },
+          },
+        },
         sourceSha256: {
           type: "string",
           description:
@@ -107,7 +131,7 @@ export const MCP_TOOLS = [
   {
     name: "xray_spreadsheet",
     description:
-      "Scan CSV or TSV source data text for live RAND/RANDBETWEEN formulas, tweaked AVERAGE formulas, exact cloned columns, constant-shifted/affine columns, and seeded PRNG sequences (NumPy/Python).",
+      "Scan CSV or TSV source data text for live RAND/RANDBETWEEN formulas, tweaked AVERAGE formulas, exact cloned columns, constant-shifted/affine columns, partial-range row-shifted splices (with before/after boundary disagreement and possible-axis tagging), and seeded PRNG sequences (NumPy/Python).",
     inputSchema: {
       type: "object",
       properties: {

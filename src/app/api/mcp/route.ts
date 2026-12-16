@@ -163,6 +163,7 @@ async function runTool(
         retractedReferences: report.paper.retractedReferences,
       },
       scannedCharCount: report.scannedCharCount,
+      coverage: report.coverage,
       totalFlags: report.totalFlags,
       existingFindings: report.existingFindings,
       contextGuardrails: report.contextGuardrails,
@@ -200,6 +201,7 @@ async function runTool(
       filename,
       summary: xray.summary,
       anomalies: xray.anomalies,
+      partialMatches: xray.partialMatches,
       prngHits: prng.prngHits,
       pairHits: prng.pairHits,
     });
@@ -363,7 +365,7 @@ async function runTool(
   if (name === "instructions") {
     return ok(
       task +
-        "\n\nAnti-False-Positive Protocol:\n1. Pull a target via next_paper, drive_list, or user DOI.\n2. Run audit_paper / xray_spreadsheet / compare_spectra / audit_code on primary full text and Source Data.\n3. Full-design sibling sweep & multiplicity: sweep all sibling panels/blocks in the workbook and related figures (not just one control curve) to establish the instrument's empirical noise floor (secondDiffR and relMaxResidual), and report clean internal negative controls alongside flagged items.\n4. Cross-figure, cross-format & clean-row checks: verify whether supplementary/Source Data values match main-text figures or prose headline numbers (explicitly scoping both affected claims and clean/unaffected headline claims); check clean sibling rows before flagging complete-case tests (use missingness-invariant bounds when sibling rows diverge); and for whole-figure duplications/swaps, verify OA publisher HTML figure assets alongside rendered PDF figures (or pin scope strictly to the verified PDF SHA-256).\n5. Test competing operational explanations separately for each sub-finding (keeping reverse-coding vs. prose-inversion hypotheses open on sign anomalies), actively check PubPeer alongside Crossref for prior author replies or raw-data clarifications, record every inspected source file SHA-256, and name the single raw artifact that would settle open causes.\n6. Always call preflight_anti_fp (passing controlSecondDiffR, relResidual, and controlRelResidual for spectra) and resolve any blockers/warnings before presenting a finding.\n7. Only call package_draft once preflight_anti_fp returns PASS or warnings are verified against primary sources.",
+        "\n\nAnti-False-Positive Protocol:\n1. Pull a target via next_paper, drive_list, or user DOI.\n2. Run audit_paper / xray_spreadsheet / compare_spectra / audit_code on primary full text and Source Data. Check coverage.scope and coverage.tablesParsed — never treat an abstract-only scan as a clean full-paper screen.\n3. Full-design sibling sweep & multiplicity: sweep all sibling panels/blocks in the workbook and related figures (not just one control curve) to establish the instrument's empirical noise floor (secondDiffR and relMaxResidual), verify literal cells (no formulas) plus before/after boundary disagreement for partial splices, and report clean internal negative controls alongside flagged items.\n4. Image, cross-figure, cross-format & clean-row checks: challenge candidate image matches on source pixels against displaced shift controls (±4 px, ±12 px) and all 4 quadrants (rejecting overlapping self-crops and flat targets); verify whether supplementary/Source Data values match main-text figures or prose headline numbers; check clean sibling rows before flagging complete-case tests; and for whole-figure duplications/swaps, verify OA publisher HTML figure assets alongside rendered PDF figures.\n5. Test competing operational explanations separately for each sub-finding (shared controls, standard reference curves like ASTM G173, phase-specific denominators, adjusted models, reverse-coding vs. prose-inversion), actively check PubPeer alongside Crossref for prior author replies, record every inspected source file SHA-256, and name the single raw artifact that would settle open causes.\n6. Always call preflight_anti_fp (passing sibling control metrics for spectra, pixelChallenge for images, or spreadsheetEvidence for workbooks) and resolve any blockers/warnings before presenting a finding.\n7. Only call package_draft once preflight_anti_fp returns PASS or warnings are verified against primary sources.",
     );
   }
 

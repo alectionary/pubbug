@@ -3,7 +3,17 @@ import { pFromZ } from "./statcheck";
 
 export interface AdvancedFinding {
   id: string;
-  detector: "ml_metrics" | "anova_eta" | "regression_ci" | "carlisle_rct";
+  detector:
+    | "ml_metrics"
+    | "anova_eta"
+    | "regression_ci"
+    | "carlisle_rct"
+    | "clinical_bayes"
+    | "clinical_ci_p"
+    | "clinical_rct_2x2"
+    | "clinical_beta_ratio"
+    | "meta_extreme_smd"
+    | "corr_matrix";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
@@ -22,7 +32,9 @@ export interface ContextGuardrail {
     | "weighted_adjusted"
     | "reproduced_figure"
     | "one_sided"
-    | "multiple_comparison";
+    | "multiple_comparison"
+    | "reference_standard"
+    | "pooled_subgroup";
   label: string;
   snippet: string;
   advice: string;
@@ -309,13 +321,16 @@ export function scanCarlisleBaseline(text: string): AdvancedFinding[] {
     /\b(?:baseline|table\s*1\b|demographic|participant\s+characteristics|patient\s+characteristics|randomiz(?:ed|ation)|randomis(?:ed|ation)|\bRCT\b)/i.test(
       text,
     );
-  const armNMatches = [
+  const rawArmMatches = [
     ...text.matchAll(
-      /\b(?:group\s*[12AB]|intervention|treatment|control|placebo)\s*(?:\(\s*)?n\s*=\s*(\d{2,5})/gi,
+      /\b((?:overall|pooled|total|all|combined|group\s*[12AB]|intervention|treatment|control|placebo))\s*(?:\(\s*)?n\s*=\s*(\d{2,5})/gi,
     ),
   ];
-  const n1 = armNMatches[0] ? Number(armNMatches[0][1]) : NaN;
-  const n2 = armNMatches[1] ? Number(armNMatches[1][1]) : NaN;
+  const armNMatches = rawArmMatches.filter(
+    (m) => !/^(?:overall|pooled|total|all|combined)$/i.test(m[1] ?? ""),
+  );
+  const n1 = armNMatches[0] ? Number(armNMatches[0][2]) : NaN;
+  const n2 = armNMatches[1] ? Number(armNMatches[1][2]) : NaN;
   if (
     !Number.isFinite(n1) ||
     !Number.isFinite(n2) ||
@@ -352,6 +367,9 @@ export function scanCarlisleBaseline(text: string): AdvancedFinding[] {
     if (sd1 <= 0 || sd2 <= 0) continue;
     const se = Math.sqrt((sd1 * sd1) / n1 + (sd2 * sd2) / n2);
     if (se <= 0) continue;
+    const dp = Math.min(decimalsOf(m[1] ?? ""), decimalsOf(m[3] ?? ""));
+    const roundStep = 10 ** -dp;
+    if (roundStep > se * 0.85) continue;
     const z = Math.abs(m1 - m2) / se;
     const rawP = pFromZ(z);
     if (Number.isFinite(rawP)) {
@@ -451,6 +469,22 @@ export function scanContextGuardrails(text: string): ContextGuardrail[] {
         /\b(?:Bonferroni|Holm|Benjamini-?Hochberg|FDR-?adjusted|Tukey|Greenhouse-?Geisser)\b/i,
       advice:
         "Adjusted p-values and Greenhouse-Geisser degrees of freedom can legitimately differ from raw test-statistic recomputations.",
+    },
+    {
+      kind: "reference_standard",
+      label: "Standard reference spectrum / calibration grid cited",
+      regex:
+        /\b(?:ASTM\s*G173|AM\s*1\.5G|NIST\s+(?:standard|reference)|JCPDS|PDF#?\s*\d{2}-\d{4}|standard\s+reference\s+(?:spectrum|irradiance))\b/i,
+      advice:
+        "Standard reference curves (such as ASTM G173-03 solar irradiance or JCPDS/NIST standards) can match across papers without indicating data reuse.",
+    },
+    {
+      kind: "pooled_subgroup",
+      label: "Subgroup, phase-specific, or pooled denominators noted",
+      regex:
+        /\b(?:safety\s+population|per-?protocol\s+population|evaluable\s+patients|phase-?specific\s+denominator|intention-?to-?treat|modified\s+ITT)\b/i,
+      advice:
+        "Confirm that event percentages and 2×2 counts use the exact phase-specific or evaluable denominator rather than overall enrolled N.",
     },
   ];
 

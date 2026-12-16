@@ -887,8 +887,23 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
                     <strong>{auditReport.paper.title}</strong> ·{" "}
                     {auditReport.paper.fullTextSource} ·{" "}
                     {auditReport.scannedCharCount.toLocaleString()} chars ·{" "}
+                    {auditReport.coverage?.tablesParsed ?? 0} table(s) parsed ·{" "}
                     {auditReport.paper.totalReferencesChecked} refs checked
                   </p>
+                  {auditReport.coverage && auditReport.coverage.scope !== "full_text" && auditReport.coverage.scope !== "pasted_text" && (
+                    <div className="notice" style={{ marginBottom: 12 }}>
+                      <strong>Partial scan coverage ({auditReport.coverage.scope.replace("_", " ")}):</strong>{" "}
+                      {auditReport.paper.fullTextFallbackReason ||
+                        "Full article XML/tables were not available. Drop the PDF or paste tables in Math & Code for full table coverage."}
+                    </div>
+                  )}
+                  {auditReport.coverage && auditReport.coverage.detectorErrors.length > 0 && (
+                    <div className="notice" style={{ marginBottom: 12 }}>
+                      <strong>Isolated detector skip:</strong>{" "}
+                      {auditReport.coverage.detectorErrors.join(", ")} skipped on malformed input; remaining{" "}
+                      {auditReport.coverage.detectorsRun - auditReport.coverage.detectorErrors.length} detectors completed cleanly.
+                    </div>
+                  )}
                   <div className="stats-strip">
                     <div
                       className={

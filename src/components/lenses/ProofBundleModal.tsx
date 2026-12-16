@@ -73,6 +73,8 @@ export function ProofBundleModal({
               controlSecondDiffR: bundle.controlSecondDiffR,
               relResidual: bundle.relResidual,
               controlRelResidual: bundle.controlRelResidual,
+              pixelChallenge: bundle.pixelChallenge,
+              spreadsheetEvidence: bundle.spreadsheetEvidence,
               sourceSha256:
                 bundle.sourceHash && /^[a-f0-9]{64}$/i.test(bundle.sourceHash)
                   ? bundle.sourceHash

@@ -20,6 +20,23 @@ export interface ProofBundleInput {
   controlSecondDiffR?: number | undefined;
   relResidual?: number | undefined;
   controlRelResidual?: number | undefined;
+  pixelChallenge?:
+    | {
+        centerR: number;
+        maxControlR: number;
+        quadrantMinR?: number | undefined;
+        overlapping?: boolean | undefined;
+      }
+    | undefined;
+  spreadsheetEvidence?:
+    | {
+        hasFormulaCells?: boolean | undefined;
+        possibleAxis?: boolean | undefined;
+        beforeDisagrees?: boolean | undefined;
+        afterDisagrees?: boolean | undefined;
+        literalCellCount?: number | undefined;
+      }
+    | undefined;
   proof?: Proof | undefined;
   reproductionData?: Record<string, unknown> | undefined;
 }

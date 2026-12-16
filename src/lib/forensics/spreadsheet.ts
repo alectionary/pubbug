@@ -1,17 +1,25 @@
+import {
+  scanPartialSeriesReuse,
+  type NumericRunInput,
+} from "./partial-series";
+
 export type SheetGrid = {
   name: string;
   rows: (string | number | null)[][];
+  formulaCells?: Set<string>;
 };
 
 export type FindingKind =
   | "exact_duplicate"
   | "constant_offset"
   | "affine_scaling"
+  | "partial_splice"
   | "joule_violation";
 
 export type SpreadsheetFinding = {
   kind: FindingKind;
   sheet: string;
+  sheetB?: string;
   colA: string;
   colB: string;
   colC?: string;
@@ -20,12 +28,17 @@ export type SpreadsheetFinding = {
   headerC?: string;
   startRow: number;
   endRow: number;
+  startRowB?: number;
+  endRowB?: number;
   n: number;
   slope?: number;
   intercept?: number;
   r2?: number;
   secondDiffR?: number;
   maxResidual: number;
+  beforeDisagrees?: boolean;
+  afterDisagrees?: boolean;
+  possibleAxis?: boolean;
   summary: string;
   excelFormula: string;
   draft: string;
@@ -159,8 +172,9 @@ function parseSharedStrings(xml: string): string[] {
 function parseWorksheetXml(
   xml: string,
   shared: string[],
-): (string | number | null)[][] {
+): { rows: (string | number | null)[][]; formulaCells: Set<string> } {
   const rows: (string | number | null)[][] = [];
+  const formulaCells = new Set<string>();
   const cellRe =
     /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
   let m: RegExpExecArray | null;
@@ -172,6 +186,9 @@ function parseWorksheetXml(
     if (!refStr) continue;
     const r = rowIndexFromRef(refStr);
     const c = colIndexFromRef(refStr);
+    if (/<f(?:\s[^>]*)?>/.test(body)) {
+      formulaCells.add(`${r}:${c}`);
+    }
 
     const typeMatch = /\bt="([^"]+)"/.exec(attrs);
     const t = typeMatch?.[1] ?? "";
@@ -230,7 +247,7 @@ function parseWorksheetXml(
       }
     }
   }
-  return rows;
+  return { rows, formulaCells };
 }
 
 export async function parseXlsx(bytes: Uint8Array): Promise<SheetGrid[]> {
@@ -267,15 +284,18 @@ export async function parseXlsx(bytes: Uint8Array): Promise<SheetGrid[]> {
       const target = rid ? relMap.get(rid) : undefined;
       const shBytes = target ? entries.get(target) : undefined;
       if (!shBytes) throw new Error("Cannot read sheet " + name + ". No partial report was produced.");
-      sheets.push({ name, rows: parseWorksheetXml(dec.decode(shBytes), shared) });
+      const parsed = parseWorksheetXml(dec.decode(shBytes), shared);
+      sheets.push({ name, rows: parsed.rows, formulaCells: parsed.formulaCells });
     }
   }
   if (!sheets.length) {
     for (const [k, v] of entries) {
       if (/^xl\/worksheets\/sheet\d+\.xml$/.test(k)) {
+        const parsed = parseWorksheetXml(dec.decode(v), shared);
         sheets.push({
           name: k.replace("xl/worksheets/", "").replace(".xml", ""),
-          rows: parseWorksheetXml(dec.decode(v), shared),
+          rows: parsed.rows,
+          formulaCells: parsed.formulaCells,
         });
       }
     }
@@ -580,6 +600,9 @@ export function analyzeSheets(
   let signalPairsFlagged = 0;
   let jouleTripletsChecked = 0;
   let jouleTripletsFlagged = 0;
+  const literalRuns: NumericRunInput[] = [];
+  const coveredPairs = new Set<string>();
+  const skippedGapPairs = new Set<string>();
 
   for (const sheet of sheets) {
     if (sheet.rows.length > 50000 || sheet.rows.some(row => row.length > 200)) {
@@ -587,6 +610,42 @@ export function analyzeSheets(
     }
     const cols = extractColumns(sheet);
     columnsScanned += cols.length;
+
+    const maxColsForRuns = Math.min(
+      200,
+      sheet.rows.reduce((m, r) => Math.max(m, r.length), 0),
+    );
+    for (let c = 0; c < maxColsForRuns; c++) {
+      const colMeta = cols.find((col) => col.colIdx === c);
+      const header = colMeta?.header || `Column ${colLetter(c)}`;
+      let runStart = -1;
+      let runVals: number[] = [];
+      const flush = () => {
+        if (runVals.length >= 16) {
+          literalRuns.push({
+            sheet: sheet.name,
+            colLetter: colLetter(c),
+            header,
+            startRow: runStart + 1,
+            values: runVals,
+            hasFormulaCells: false,
+          });
+        }
+        runStart = -1;
+        runVals = [];
+      };
+      for (let r = 0; r < sheet.rows.length; r++) {
+        const v = sheet.rows[r]?.[c];
+        const isFormula = sheet.formulaCells?.has(`${r}:${c}`) ?? false;
+        if (typeof v === "number" && Number.isFinite(v) && !isFormula) {
+          if (runStart < 0) runStart = r;
+          runVals.push(v);
+        } else {
+          flush();
+        }
+      }
+      flush();
+    }
 
     const signalCols = cols.filter(
       (c) =>
@@ -630,6 +689,7 @@ export function analyzeSheets(
         if (startRow === undefined || endRow === undefined) continue;
         if (endRow - startRow + 1 !== xs.length) {
           gaps++;
+          skippedGapPairs.add(`${sheet.name}:${a.letter}:${b.letter}`);
           continue;
         }
         signalPairsChecked++;
@@ -646,6 +706,7 @@ export function analyzeSheets(
 
         if (maxAbsDiff === 0) {
           signalPairsFlagged++;
+          coveredPairs.add(`${sheet.name}:${a.letter}:${b.letter}`);
           const excelFormula = `=SUMPRODUCT(--(${rangeA}<>${rangeB}))`;
           findings.push({
             kind: "exact_duplicate",
@@ -678,6 +739,7 @@ export function analyzeSheets(
           diffs.every((d) => Math.abs(d - meanDiff) <= 1e-3 * Math.max(rangeX, 1e-9))
         ) {
           signalPairsFlagged++;
+          coveredPairs.add(`${sheet.name}:${a.letter}:${b.letter}`);
           const maxResid = Math.max(...diffs.map((d) => Math.abs(d - meanDiff)));
           const sign = meanDiff >= 0 ? "+" : "−";
           const absShift = String(Math.abs(meanDiff));
@@ -715,6 +777,7 @@ export function analyzeSheets(
           const d2r = pearson(d2x, d2y);
           if (d2r < 0.9995) continue;
           signalPairsFlagged++;
+          coveredPairs.add(`${sheet.name}:${a.letter}:${b.letter}`);
           const slopeStr = String(fit.slope);
           const intPart =
             fit.intercept !== 0
@@ -937,6 +1000,42 @@ export function analyzeSheets(
 
   const cleanSignalPairs = Math.max(0, signalPairsChecked - signalPairsFlagged);
   const cleanJouleTriplets = Math.max(0, jouleTripletsChecked - jouleTripletsFlagged);
+  const partial = scanPartialSeriesReuse(literalRuns, { maxMatches: 30 });
+  for (const m of partial.matches) {
+    if (m.possibleAxis) continue;
+    if (!m.crossSheet && !m.rowShifted && !m.beforeDisagrees && !m.afterDisagrees) {
+      const k1 = `${m.a.sheet}:${m.a.colLetter}:${m.b.colLetter}`;
+      const k2 = `${m.a.sheet}:${m.b.colLetter}:${m.a.colLetter}`;
+      if (coveredPairs.has(k1) || coveredPairs.has(k2) || skippedGapPairs.has(k1) || skippedGapPairs.has(k2)) continue;
+    }
+    const boundaryDesc =
+      m.beforeDisagrees || m.afterDisagrees
+        ? ` Neighboring numeric cells ${[m.beforeDisagrees ? "before" : "", m.afterDisagrees ? "after" : ""].filter(Boolean).join(" and ")} the slice disagree.`
+        : "";
+    findings.push({
+      kind: "partial_splice",
+      sheet: m.a.sheet,
+      sheetB: m.b.sheet,
+      colA: m.a.colLetter,
+      colB: m.b.colLetter,
+      headerA: m.a.header,
+      headerB: m.b.header,
+      startRow: m.a.startRow,
+      endRow: m.a.endRow,
+      startRowB: m.b.startRow,
+      endRowB: m.b.endRow,
+      n: m.n,
+      slope: m.slope,
+      intercept: m.offset,
+      maxResidual: m.maxError,
+      beforeDisagrees: m.beforeDisagrees,
+      afterDisagrees: m.afterDisagrees,
+      possibleAxis: m.possibleAxis,
+      summary: m.summary,
+      excelFormula: m.excelFormula,
+      draft: `In ${fileName}, literal numeric range ${m.a.sheet}!${m.a.cells} (${m.a.header}) matches ${m.b.sheet}!${m.b.cells} (${m.b.header}) across ${m.n} contiguous cells (slope ${m.slope.toPrecision(6)}, offset ${m.offset.toPrecision(6)}, max residual ${m.maxError.toExponential(2)}; check with Excel ${m.excelFormula}).${boundaryDesc} Could the authors clarify whether these slices come from a shared export and provide the original raw files?`,
+    });
+  }
   if (gaps) notes.push("Skipped " + gaps + " signal comparisons with gaps in the paired numeric rows.");
   if (findings.length > 0 && (signalPairsChecked > 0 || jouleTripletsChecked > 0)) {
     const parts: string[] = [];

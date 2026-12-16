@@ -15,6 +15,7 @@ const KIND_LABELS = {
   exact_duplicate: "Exact duplicate",
   constant_offset: "Approximate offset",
   affine_scaling: "Affine scaling",
+  partial_splice: "Partial / cross-sheet splice",
   joule_violation: "Power density mismatch",
 } as const;
 
@@ -184,8 +185,14 @@ export function SourceDataChecker() {
               style={{ marginTop: "1rem" }}
             >
               <small>
-                {KIND_LABELS[f.kind]} · Sheet “{f.sheet}” · Rows {f.startRow}–
-                {f.endRow} (n = {f.n})
+                {KIND_LABELS[f.kind]} · Sheet “{f.sheet}”
+                {f.sheetB && f.sheetB !== f.sheet ? ` ↔ “${f.sheetB}”` : ""} · Rows{" "}
+                {f.startRow}–{f.endRow}
+                {f.startRowB !== undefined && f.startRowB !== f.startRow
+                  ? ` ↔ ${f.startRowB}–${f.endRowB}`
+                  : ""}{" "}
+                (n = {f.n})
+                {(f.beforeDisagrees || f.afterDisagrees) && " · boundary disagrees"}
               </small>
               <p style={{ margin: "0.35rem 0" }}>{f.summary}</p>
               <p style={{ margin: "0.35rem 0", fontSize: "0.9rem" }}>

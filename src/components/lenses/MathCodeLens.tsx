@@ -1,7 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Code2, FileCheck2 } from "lucide-react";
+import { Code2, FileCheck2, Table2 } from "lucide-react";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
+import type { AdvancedFinding } from "@/lib/forensics/advanced";
+import {
+  SAMPLE_CLINICAL_TABLE_TEXT,
+  scanClinicalAndMatrixTables,
+} from "@/lib/forensics/clinical-tables";
 import {
   SAMPLE_LEAKY_PYTHON,
   type CodeAuditReport,
@@ -20,6 +25,11 @@ export function MathCodeLens({
   const [repoUrl, setRepoUrl] = useState(initialRepoUrl || "");
   const [codeText, setCodeText] = useState("");
   const [codeReport, setCodeReport] = useState<CodeAuditReport | null>(null);
+  const [tableText, setTableText] = useState("");
+  const [tableResult, setTableResult] = useState<{
+    tablesParsed: number;
+    findings: AdvancedFinding[];
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -74,7 +84,7 @@ export function MathCodeLens({
     <div className="lens-panel">
       <section className="card">
         <div className="page-head">
-          <h2>Math, ML Metrics, ANOVA &amp; Clinical RCT Checks</h2>
+          <h2>Math, Clinical Tables, Matrices &amp; RCT Checks</h2>
           {auditReport && mathHitsCount > 0 && (
             <button
               type="button"
@@ -124,7 +134,9 @@ export function MathCodeLens({
           <p>
             Select a paper from the Ready Queue or paste a DOI / drop a PDF
             above to run ML accuracy/F1 bounds, ANOVA partial η², OR/HR log-CI
-            symmetry, Carlisle RCT baseline uniformity, GRIM, and Statcheck.
+            symmetry, clinical Bayes diagnostic &amp; 2×2 event checks, non-PSD
+            correlation matrix tests, Carlisle RCT baseline uniformity, GRIM,
+            and Statcheck.
           </p>
         ) : mathHitsCount === 0 ? (
           <p>
@@ -187,6 +199,113 @@ export function MathCodeLens({
                 <p>{g.explanation}</p>
               </article>
             ))}
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <div className="page-head">
+          <h2>
+            <Table2 size={18} />
+            Clinical Table &amp; Correlation Matrix Checker
+          </h2>
+          {tableResult && tableResult.findings.length > 0 && (
+            <button
+              type="button"
+              className="run"
+              onClick={() =>
+                onPackageProof({
+                  lens: "Math / Tables",
+                  location: "Pasted clinical table / correlation matrix",
+                  summary: `Local table check parsed ${tableResult.tablesParsed} table(s) and flagged ${tableResult.findings.length} mathematical contradiction(s).`,
+                  observations: tableResult.findings.map(
+                    (a) =>
+                      `${a.label}: reported ${a.reported}, computed ${a.computed} (${a.excerpt})`,
+                  ),
+                  caveats: [
+                    "Confirm arm denominators, unadjusted vs adjusted models, and missing-data handling in the original table footnotes.",
+                  ],
+                  contextChecks: [],
+                  proof: tableResult.findings.find((a) => a.proof)?.proof,
+                })
+              }
+            >
+              <FileCheck2 size={15} />
+              Package proof
+            </button>
+          )}
+        </div>
+        <p>
+          Paste any tab-, pipe-, or space-aligned table from a paper to check
+          Bayes Sens/Spec/PPV/NPV prevalence consistency, 95% CI vs p-value
+          contradictions, 2×2 RCT event counts, exp(β) vs OR/HR, extreme
+          meta-analysis SMDs, and correlation-matrix positive-semidefiniteness
+          locally in your browser.
+        </p>
+        <textarea
+          rows={5}
+          value={tableText}
+          onChange={(e) => setTableText(e.target.value)}
+          placeholder="Paste a clinical table or correlation matrix (tab-, pipe-, or space-separated)…"
+          aria-label="Clinical table or correlation matrix text"
+          style={{ marginTop: 8 }}
+        />
+        <div className="actions" style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            disabled={!tableText.trim()}
+            onClick={() => setTableResult(scanClinicalAndMatrixTables(tableText))}
+          >
+            Check pasted table
+          </button>
+          <button
+            type="button"
+            className="run"
+            onClick={() => {
+              setTableText(SAMPLE_CLINICAL_TABLE_TEXT);
+              setTableResult(scanClinicalAndMatrixTables(SAMPLE_CLINICAL_TABLE_TEXT));
+            }}
+          >
+            Load clinical &amp; matrix demo
+          </button>
+        </div>
+
+        {tableResult && (
+          <div className="lens-hits" style={{ marginTop: 14 }}>
+            <small>
+              Parsed {tableResult.tablesParsed} table(s) ·{" "}
+              {tableResult.findings.length} finding(s)
+            </small>
+            {tableResult.findings.length === 0 ? (
+              <p className="notice">
+                {tableResult.tablesParsed === 0
+                  ? "No structured multi-column table detected. Separate columns with tabs, pipes (|), or two+ spaces."
+                  : "No diagnostic Bayes, CI-vs-p, 2×2, exp(β), extreme SMD, or correlation-matrix contradictions found in the parsed tables."}
+              </p>
+            ) : (
+              tableResult.findings.map((a) => (
+                <article key={a.id} className="card compact-card">
+                  <div className="meta">
+                    <span
+                      className={
+                        a.severity === "CRITICAL"
+                          ? "pill pill-retracted"
+                          : "pill pill-challenge"
+                      }
+                    >
+                      {a.label}
+                    </span>
+                    <span>
+                      Reported: <strong>{a.reported}</strong> · Computed:{" "}
+                      <strong>{a.computed}</strong>
+                    </span>
+                  </div>
+                  <code>{a.excerpt}</code>
+                  <p>{a.explanation}</p>
+                  <small>{a.assumption}</small>
+                </article>
+              ))
+            )}
           </div>
         )}
       </section>
