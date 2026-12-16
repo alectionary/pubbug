@@ -7,29 +7,57 @@ export type StudioCommand = {
   group: string;
   label: string;
   hint?: string;
-  run: () => void;
 };
 
 export function CommandPalette({
   open,
   commands,
+  onRun,
   onClose,
 }: {
   open: boolean;
   commands: StudioCommand[];
+  onRun: (id: string) => void;
+  onClose: () => void;
+}) {
+  if (!open) return null;
+  return (
+    <CommandPaletteDialog
+      commands={commands}
+      onRun={onRun}
+      onClose={onClose}
+    />
+  );
+}
+
+function CommandPaletteDialog({
+  commands,
+  onRun,
+  onClose,
+}: {
+  commands: StudioCommand[];
+  onRun: (id: string) => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      setCursor(0);
-      setTimeout(() => inputRef.current?.focus(), 10);
+    const timer = setTimeout(() => inputRef.current?.focus(), 10);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    function handleMouseDown(e: MouseEvent) {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
+        onClose();
+      }
     }
-  }, [open]);
+    document.addEventListener("mousedown", handleMouseDown);
+    return () => document.removeEventListener("mousedown", handleMouseDown);
+  }, [onClose]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -44,29 +72,23 @@ export function CommandPalette({
       .slice(0, 14);
   }, [commands, query]);
 
-  useEffect(() => {
-    setCursor(0);
-  }, [query]);
-
-  if (!open) return null;
-
   return (
     <div
       className="studio-cmd-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label="Studio command palette"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
-      <div className="studio-cmd-box">
+      <div className="studio-cmd-box" ref={boxRef}>
         <div className="studio-cmd-input">
           <Search size={15} />
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setCursor(0);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 e.preventDefault();
@@ -85,7 +107,7 @@ export function CommandPalette({
                 );
               } else if (e.key === "Enter" && filtered[cursor]) {
                 e.preventDefault();
-                filtered[cursor].run();
+                onRun(filtered[cursor].id);
                 onClose();
               }
             }}
@@ -104,7 +126,7 @@ export function CommandPalette({
                 className={idx === cursor ? "active" : ""}
                 onMouseEnter={() => setCursor(idx)}
                 onClick={() => {
-                  cmd.run();
+                  onRun(cmd.id);
                   onClose();
                 }}
               >

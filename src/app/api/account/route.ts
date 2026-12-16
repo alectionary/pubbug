@@ -1,10 +1,17 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
-import { store } from "@/lib/store";
+import { getErrorMessage } from "@/lib/guards";
+import { store, type StorePayload } from "@/lib/store";
 import { leads } from "@/lib/checks";
 import { findCase, items } from "@/lib/registry";
-import { normalizeIdentifier, validate } from "@/lib/proof";
+import {
+  normalizeIdentifier,
+  ProofMethodSchema,
+  ProofOperatorSchema,
+  validate,
+} from "@/lib/proof";
 import { lookupPaperMetadata } from "@/lib/forensics/paper-fetch";
 
 const name = "pubbug_session";
@@ -76,9 +83,9 @@ const command = z.union([
           assumption: text,
           agent,
           proof: z.object({
-            method: text,
-            inputs: z.array(z.number()),
-            operator: text,
+            method: ProofMethodSchema,
+            inputs: z.array(z.number().finite()),
+            operator: ProofOperatorSchema,
             reported: text,
           }),
         }),
@@ -141,7 +148,7 @@ async function request(req: NextRequest) {
       { handle: null, entries: [], watchlist: [] },
       { headers },
     );
-  let data: object = { op: "me" };
+  let data: StorePayload = { op: "me" };
   if (req.method === "POST") {
     if (
       req.headers.get("origin") !==
@@ -151,11 +158,19 @@ async function request(req: NextRequest) {
       return fail("Use the form on PubBug.", 403);
     const raw = await req.text();
     if (raw.length > 10000) return fail("Shorten the submission.", 413);
-    const payload = JSON.parse(raw);
-    if (payload?.op === "submit" && payload.consent !== true)
+    const payload: unknown = JSON.parse(raw);
+    const payloadOp =
+      typeof payload === "object" && payload !== null && "op" in payload
+        ? payload.op
+        : undefined;
+    const payloadConsent =
+      typeof payload === "object" && payload !== null && "consent" in payload
+        ? payload.consent
+        : undefined;
+    if (payloadOp === "submit" && payloadConsent !== true)
       return fail("Reload this page to review the community submission terms.");
     const parsed = command.safeParse(payload);
-    if (!parsed.success) return fail(validationHint(payload?.op));
+    if (!parsed.success) return fail(validationHint(payloadOp));
     const input = parsed.data;
     if (
       input.op === "register" &&
@@ -164,7 +179,7 @@ async function request(req: NextRequest) {
       )
     )
       return fail("Choose a different name.");
-    let forward: object = input;
+    let forward: StorePayload = input;
     if (input.op === "submit") {
       if ("draft" in input.body) {
         const d = {
@@ -173,8 +188,8 @@ async function request(req: NextRequest) {
         };
         try {
           validate(d);
-        } catch (e) {
-          return fail((e as Error).message);
+        } catch (e: unknown) {
+          return fail(getErrorMessage(e, "Invalid draft."));
         }
         const match = items.find(
           (c) =>
@@ -254,7 +269,9 @@ async function request(req: NextRequest) {
     }
     data = forward;
   }
-  const ip = createHmac("sha256", process.env.PUBBUG_STORE_KEY!)
+  const storeKey = process.env.PUBBUG_STORE_KEY;
+  if (!storeKey) return fail("Unable to reach PubBug. Try again shortly.", 503);
+  const ip = createHmac("sha256", storeKey)
     .update(
       req.headers.get("x-real-ip") ||
         req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
@@ -263,7 +280,8 @@ async function request(req: NextRequest) {
     )
     .digest("hex");
   const res = await store({ ...data, ip, token, source: req.headers.get("x-pubbug-source") });
-  const { token: fresh, ...result } = await res.json();
+  const responseBody = (await res.json()) as { token?: string; handle?: string | null; [key: string]: unknown };
+  const { token: fresh, ...result } = responseBody;
   const reply = NextResponse.json(result, { status: res.status, headers });
   if (fresh || (req.method === "POST" && result.handle === null))
     reply.cookies.set(name, fresh || "", {

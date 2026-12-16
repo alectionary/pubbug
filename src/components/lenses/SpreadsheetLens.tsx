@@ -82,6 +82,19 @@ export function SpreadsheetLens({
   const selectedCell = activeSheet?.rows
     .flat()
     .find((c) => c.ref === selectedRef);
+  const visibleHeaders = activeSheet
+    ? activeSheet.headers.slice(0, 18).map((label, colIndex) => ({
+        colId: `col-${colIndex}`,
+        label,
+      }))
+    : [];
+  const visibleRows = activeSheet
+    ? activeSheet.rows.slice(0, 60).map((cells, rowIndex) => ({
+        rowNum: rowIndex + 1,
+        rowId: cells[0]?.ref ?? `row-${rowIndex + 1}`,
+        cells: cells.slice(0, 18),
+      }))
+    : [];
 
   return (
     <div className="lens-panel">
@@ -252,7 +265,7 @@ export function SpreadsheetLens({
           <div className="filter-pills">
             {report.sheets.map((s, idx) => (
               <button
-                key={s.name + idx}
+                key={`${s.name}-${s.state}-${s.rowCount}-${s.colCount}`}
                 type="button"
                 className={idx === sheetIdx ? "cta" : "run"}
                 onClick={() => {
@@ -286,16 +299,16 @@ export function SpreadsheetLens({
                 <thead>
                   <tr>
                     <th>#</th>
-                    {activeSheet.headers.slice(0, 18).map((h, i) => (
-                      <th key={i}>{h}</th>
+                    {visibleHeaders.map((h) => (
+                      <th key={h.colId}>{h.label}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {activeSheet.rows.slice(0, 60).map((row, rIdx) => (
-                    <tr key={rIdx}>
-                      <td className="row-idx">{rIdx + 1}</td>
-                      {row.slice(0, 18).map((cell) => {
+                  {visibleRows.map((row) => (
+                    <tr key={row.rowId}>
+                      <td className="row-idx">{row.rowNum}</td>
+                      {row.cells.map((cell) => {
                         const flagged = cell.flags.length > 0;
                         const active = selectedRef === cell.ref;
                         return (

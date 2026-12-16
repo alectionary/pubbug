@@ -31,7 +31,7 @@ function toResidualPath(
   return xs
     .map((x, i) => {
       const px = pad + ((x - xMin) / dx) * (width - pad * 2);
-      const py = midY - (residual[i] / maxAbs) * halfH;
+      const py = midY - ((residual[i] ?? 0) / maxAbs) * halfH;
       return `${i === 0 ? "M" : "L"}${px.toFixed(1)},${py.toFixed(1)}`;
     })
     .join(" ");
@@ -54,7 +54,7 @@ function toSharedPath(
   return xs
     .map((x, i) => {
       const px = pad + ((x - xMin) / dx) * (width - pad * 2);
-      const py = height - pad - ((ys[i] - yMin) / dy) * (height - pad * 2);
+      const py = height - pad - (((ys[i] ?? 0) - yMin) / dy) * (height - pad * 2);
       return `${i === 0 ? "M" : "L"}${px.toFixed(1)},${py.toFixed(1)}`;
     })
     .join(" ");
@@ -79,11 +79,6 @@ export function SpectraLens({
   const curveB = curves.find((c) => c.id === idB) || curves[1];
 
   useEffect(() => {
-    if (!idA && curves[0]) setIdA(curves[0].id);
-    if (!idB && curves[1]) setIdB(curves[1].id);
-  }, [curves.length]);
-
-  useEffect(() => {
     if (view !== "blink" || !blinkOn) return;
     const t = setInterval(() => setShowB((v) => !v), 450);
     return () => clearInterval(t);
@@ -97,22 +92,23 @@ export function SpectraLens({
   function handleCsvUpload(file: File | undefined) {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.addEventListener("load", () => {
       const parsed = parseCsvCurves(String(reader.result || ""), file.name);
-      if (parsed.length) {
+      const first = parsed[0];
+      if (first) {
         onAddCurves(parsed);
-        setIdA(parsed[0].id);
+        setIdA(first.id);
         if (parsed[1]) setIdB(parsed[1].id);
       }
-    };
+    });
     reader.readAsText(file);
   }
 
   function loadDemo() {
     const sample = buildSampleSpectraCurves();
     onAddCurves(sample);
-    setIdA(sample[0].id);
-    setIdB(sample[1].id);
+    if (sample[0]) setIdA(sample[0].id);
+    if (sample[1]) setIdB(sample[1].id);
   }
 
   const width = 760;

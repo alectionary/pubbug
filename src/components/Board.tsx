@@ -1,6 +1,6 @@
 "use client";
 import { studioLink } from "@/lib/assignment";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Copy } from "./Submit";
 import { normalizeIdentifier } from "@/lib/proof";
 import type { board } from "@/lib/checks";
@@ -18,7 +18,10 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
   const [topic, setTopic] = useState("");
   const [first, toggle] = useState(false);
   const [ready, setReady] = useState(false);
-  const categories = ["All", ...new Set(rows.map(c => c.group))];
+  const categories = useMemo(
+    () => ["All", ...new Set(rows.map((c) => c.group))],
+    [rows],
+  );
   const available = rows.some(c => c.replies !== null);
   const params = new URLSearchParams();
   if (query.trim()) params.set("q", query.trim());
@@ -38,7 +41,7 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
     restore();
     window.addEventListener("hashchange", restore);
     return () => window.removeEventListener("hashchange", restore);
-  }, []);
+  }, [categories, available]);
   useEffect(() => {
     if (ready && location.hash !== hash) history.replaceState(history.state, "", location.pathname + location.search + hash);
   }, [ready, hash]);
@@ -96,14 +99,14 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
           <button
             type="button"
             className="run"
-            onClick={() =>
-              window.location.assign(
-                matches[Math.floor(Math.random() * matches.length)].url.replace(
-                  "https://pubbug.org",
-                  "",
-                ),
-              )
-            }
+            onClick={() => {
+              const pick = matches[Math.floor(Math.random() * matches.length)];
+              if (pick) {
+                window.location.assign(
+                  pick.url.replace("https://pubbug.org", ""),
+                );
+              }
+            }}
           >
             Pick one for me →
           </button>

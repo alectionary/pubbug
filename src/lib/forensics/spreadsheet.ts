@@ -83,8 +83,9 @@ function decodeXml(s: string): string {
 async function inflateRaw(bytes: Uint8Array): Promise<Uint8Array> {
   const ds = new DecompressionStream("deflate-raw");
   const writer = ds.writable.getWriter();
-  writer.write(bytes as unknown as BufferSource);
-  writer.close();
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  void writer.write(copy).then(() => writer.close());
   const out = await new Response(ds.readable).arrayBuffer();
   return new Uint8Array(out);
 }
@@ -142,7 +143,8 @@ function parseSharedStrings(xml: string): string[] {
     const parts: string[] = [];
     const tRe = /<t\b[^>]*>([\s\S]*?)<\/t>/g;
     let tm: RegExpExecArray | null;
-    while ((tm = tRe.exec(m[1]))) parts.push(decodeXml(tm[1]));
+    const siInner = m[1] ?? "";
+    while ((tm = tRe.exec(siInner))) parts.push(decodeXml(tm[1] ?? ""));
     out.push(parts.join(""));
   }
   return out;
@@ -157,36 +159,41 @@ function parseWorksheetXml(
     /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
   let m: RegExpExecArray | null;
   while ((m = cellRe.exec(xml))) {
-    const attrs = m[1];
+    const attrs = m[1] ?? "";
     const body = m[2] || "";
     const refMatch = /\br="([A-Z]+\d+)"/.exec(attrs);
-    if (!refMatch) continue;
-    const r = rowIndexFromRef(refMatch[1]);
-    const c = colIndexFromRef(refMatch[1]);
+    const refStr = refMatch?.[1];
+    if (!refStr) continue;
+    const r = rowIndexFromRef(refStr);
+    const c = colIndexFromRef(refStr);
 
     const typeMatch = /\bt="([^"]+)"/.exec(attrs);
-    const t = typeMatch ? typeMatch[1] : "";
+    const t = typeMatch?.[1] ?? "";
     let val: string | number | null = null;
     if (t === "s") {
-      const vm = /<v>([\s\S]*?)<\/v>/.exec(body);
-      if (vm) val = shared[parseInt(vm[1], 10)] ?? "";
+      const vStr = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1];
+      if (vStr !== undefined) val = shared[parseInt(vStr, 10)] ?? "";
     } else if (t === "inlineStr") {
-      const tm = /<t\b[^>]*>([\s\S]*?)<\/t>/.exec(body);
-      if (tm) val = decodeXml(tm[1]);
+      const tStr = /<t\b[^>]*>([\s\S]*?)<\/t>/.exec(body)?.[1];
+      if (tStr !== undefined) val = decodeXml(tStr);
     } else if (t === "str" || t === "e" || t === "b") {
-      const vm = /<v>([\s\S]*?)<\/v>/.exec(body);
-      if (vm) val = decodeXml(vm[1]);
+      const vStr = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1];
+      if (vStr !== undefined) val = decodeXml(vStr);
     } else {
-      const vm = /<v>([\s\S]*?)<\/v>/.exec(body);
-      if (vm) {
-        const num = Number(vm[1]);
-        val = Number.isFinite(num) ? num : decodeXml(vm[1]);
+      const vStr = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1];
+      if (vStr !== undefined) {
+        const num = Number(vStr);
+        val = Number.isFinite(num) ? num : decodeXml(vStr);
       }
     }
     if (val === null) continue;
     if (r >= 50000 || c >= 200) throw new Error("This sheet exceeds 50,000 rows or 200 columns. Select a smaller range to avoid a partial scan.");
     while (rows.length <= r) rows.push([]);
-    const row = rows[r];
+    let row = rows[r];
+    if (!row) {
+      row = [];
+      rows[r] = row;
+    }
     while (row.length <= c) row.push(null);
     row[c] = val;
   }
@@ -292,8 +299,10 @@ function isMonotonic(vals: number[]): boolean {
   let inc = true;
   let dec = true;
   for (let i = 1; i < vals.length; i++) {
-    if (vals[i] < vals[i - 1]) inc = false;
-    if (vals[i] > vals[i - 1]) dec = false;
+    const cur = vals[i] ?? 0;
+    const prev = vals[i - 1] ?? 0;
+    if (cur < prev) inc = false;
+    if (cur > prev) dec = false;
     if (!inc && !dec) return false;
   }
   return true;
@@ -320,8 +329,8 @@ function pearson(a: number[], b: number[]): number {
   let da = 0;
   let db = 0;
   for (let i = 0; i < a.length; i++) {
-    const xa = a[i] - ma;
-    const xb = b[i] - mb;
+    const xa = (a[i] ?? 0) - ma;
+    const xb = (b[i] ?? 0) - mb;
     num += xa * xb;
     da += xa * xa;
     db += xb * xb;
@@ -333,7 +342,7 @@ function pearson(a: number[], b: number[]): number {
 function secondDiff(xs: number[]): number[] {
   const out: number[] = [];
   for (let i = 0; i < xs.length - 2; i++) {
-    out.push(xs[i + 2] - 2 * xs[i + 1] + xs[i]);
+    out.push((xs[i + 2] ?? 0) - 2 * (xs[i + 1] ?? 0) + (xs[i] ?? 0));
   }
   return out;
 }
@@ -345,8 +354,8 @@ function linearFit(xs: number[], ys: number[]) {
   let sxy = 0;
   let syy = 0;
   for (let i = 0; i < xs.length; i++) {
-    const dx = xs[i] - mx;
-    const dy = ys[i] - my;
+    const dx = (xs[i] ?? 0) - mx;
+    const dy = (ys[i] ?? 0) - my;
     sxx += dx * dx;
     sxy += dx * dy;
     syy += dy * dy;
@@ -357,7 +366,7 @@ function linearFit(xs: number[], ys: number[]) {
   let ssRes = 0;
   let maxResidual = 0;
   for (let i = 0; i < xs.length; i++) {
-    const err = Math.abs(ys[i] - (slope * xs[i] + intercept));
+    const err = Math.abs((ys[i] ?? 0) - (slope * (xs[i] ?? 0) + intercept));
     ssRes += err * err;
     if (err > maxResidual) maxResidual = err;
   }
@@ -420,6 +429,16 @@ function extractColumns(sheet: SheetGrid): ColumnSeries[] {
   return out;
 }
 
+function unitPrefix(header: string, unit: string): number | undefined {
+  const match = new RegExp("(?:^|[^a-zA-Z])([mµμu]?)" + unit + "(?![a-zA-Z])").exec(header);
+  if (!match) return undefined;
+  return match[1] === "m" ? -3 : match[1] ? -6 : 0;
+}
+
+function areaUnit(label: string): string | undefined {
+  return /\b(mm|cm|m)\s*(?:\^?[-−]?2|²|⁻²)/i.exec(label)?.[1]?.toLowerCase();
+}
+
 export function analyzeSheets(
   sheets: SheetGrid[],
   fileName: string,
@@ -449,6 +468,7 @@ export function analyzeSheets(
       for (let j = i + 1; j < signalCols.length; j++) {
         const a = signalCols[i];
         const b = signalCols[j];
+        if (!a || !b) continue;
         if (a.header.toLowerCase() === b.header.toLowerCase()) continue;
 
         const sharedRows: number[] = [];
@@ -456,14 +476,24 @@ export function analyzeSheets(
           if (b.map.has(r)) sharedRows.push(r);
         }
         if (sharedRows.length < 15) continue;
-        sharedRows.sort((x, y) => x - y);
-        const xs = sharedRows.map((r) => a.map.get(r)!);
-        const ys = sharedRows.map((r) => b.map.get(r)!);
+        const sortedRows = sharedRows.toSorted((x, y) => x - y);
+        const xs: number[] = [];
+        const ys: number[] = [];
+        for (const r of sortedRows) {
+          const ax = a.map.get(r);
+          const by = b.map.get(r);
+          if (ax !== undefined && by !== undefined) {
+            xs.push(ax);
+            ys.push(by);
+          }
+        }
+        if (xs.length < 15) continue;
         if (new Set(xs).size < 10 || new Set(ys).size < 10) continue;
         if (isMonotonic(xs) || isMonotonic(ys)) continue;
 
-        const startRow = sharedRows[0];
-        const endRow = sharedRows[sharedRows.length - 1];
+        const startRow = sortedRows[0];
+        const endRow = sortedRows[sortedRows.length - 1];
+        if (startRow === undefined || endRow === undefined) continue;
         if (endRow - startRow + 1 !== xs.length) {
           gaps++;
           continue;
@@ -474,7 +504,7 @@ export function analyzeSheets(
         let maxAbsDiff = 0;
         const diffs: number[] = [];
         for (let k = 0; k < xs.length; k++) {
-          const d = ys[k] - xs[k];
+          const d = (ys[k] ?? 0) - (xs[k] ?? 0);
           diffs.push(d);
           if (Math.abs(d) > maxAbsDiff) maxAbsDiff = Math.abs(d);
         }
@@ -587,16 +617,10 @@ export function analyzeSheets(
         const ratios: number[] = [];
         let maxRel = 0;
         let badCount = 0;
-        const prefix = (header: string, unit: string) => {
-          const match = new RegExp("(?:^|[^a-zA-Z])([mµμu]?)" + unit + "(?![a-zA-Z])").exec(header);
-          if (!match) return undefined;
-          return match[1] === "m" ? -3 : match[1] ? -6 : 0;
-        };
-        const j = prefix(jCol.header,"A");
-        const v = prefix(vCol.header,"V");
-        const p = prefix(pCol.header,"W");
-        const area = (label: string) => /\b(mm|cm|m)\s*(?:\^?[-−]?2|²|⁻²)/i.exec(label)?.[1]?.toLowerCase();
-        if (area(jCol.header) !== area(pCol.header)) {
+        const j = unitPrefix(jCol.header, "A");
+        const v = unitPrefix(vCol.header, "V");
+        const p = unitPrefix(pCol.header, "W");
+        if (areaUnit(jCol.header) !== areaUnit(pCol.header)) {
           notes.push(sheet.name + " — power comparison skipped because area units differ.");
           continue;
         }
@@ -607,8 +631,11 @@ export function analyzeSheets(
         const unitScale = Number("1e" + (j + v - p));
         const used: number[] = [];
         for (const r of shared) {
-          const jv = jCol.map.get(r)! * vCol.map.get(r)! * unitScale;
-          const pv = pCol.map.get(r)!;
+          const jVal = jCol.map.get(r);
+          const vVal = vCol.map.get(r);
+          const pv = pCol.map.get(r);
+          if (jVal === undefined || vVal === undefined || pv === undefined) continue;
+          const jv = jVal * vVal * unitScale;
           if (jv < 1e-6 || pv <= 0) continue;
           used.push(r);
           const rel = Math.abs(pv - jv) / Math.abs(jv);

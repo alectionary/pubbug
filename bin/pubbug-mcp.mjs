@@ -100,14 +100,22 @@ async function walkFolder(rootDir, maxFiles = 200) {
   return results;
 }
 
-async function runLocalTool(name, args) {
-  const ok = (data) => ({
+function localOk(data) {
+  return {
     content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
-  });
-  const fail = (msg) => ({
+  };
+}
+
+function localFail(msg) {
+  return {
     isError: true,
     content: [{ type: "text", text: JSON.stringify({ error: msg }) }],
-  });
+  };
+}
+
+async function runLocalTool(name, args) {
+  const ok = localOk;
+  const fail = localFail;
 
   if (name === "scan_local_folder") {
     const folderPath = String(args.folderPath || "").trim();

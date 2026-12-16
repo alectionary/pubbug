@@ -17,7 +17,16 @@ import {
   ShieldAlert,
   X,
 } from "lucide-react";
-import { calculate, methods, type Draft, type Proof } from "@/lib/proof";
+import {
+  calculate,
+  isProofMethod,
+  isProofOperator,
+  methods,
+  type Draft,
+  type Proof,
+  type ProofMethod,
+  type ProofOperator,
+} from "@/lib/proof";
 import {
   exportDossierMarkdown,
   extractSections,
@@ -72,9 +81,9 @@ export function PaperInspector({
   const [submitDraftKey, setSubmitDraftKey] = useState<string | null>(null);
   const [forensicSubmitId, setForensicSubmitId] = useState<string | null>(null);
 
-  const [calcMethod, setCalcMethod] = useState<keyof typeof methods>("percent");
+  const [calcMethod, setCalcMethod] = useState<ProofMethod>("percent");
   const [calcInputs, setCalcInputs] = useState<string[]>(["3", "8"]);
-  const [calcOp, setCalcOp] = useState("=");
+  const [calcOp, setCalcOp] = useState<ProofOperator>("=");
   const [calcReported, setCalcReported] = useState("75.0");
   const [calcLocation, setCalcLocation] = useState("Table 1");
   const [calcExcerpt, setCalcExcerpt] = useState("");
@@ -86,15 +95,17 @@ export function PaperInspector({
 
   const sections = useMemo(() => extractSections(session.text), [session.text]);
 
-  const ledger = useMemo(() => findings(session), [
-    session.pinnedDrafts, session.reviews, session.text, session.decisions,
-  ]);
-  const [filter, setFilter] = useState<"all" | Decision>("all");
+  const ledger = useMemo(() => findings(session), [session]);
+  const ledgerKey = `${session.id}:${session.pinnedDrafts?.length ?? 0}:${session.reviews.length}`;
+  const [filterState, setFilterState] = useState<{
+    key: string;
+    value: "all" | Decision;
+  }>({ key: "", value: "all" });
+  const filter = filterState.key === ledgerKey ? filterState.value : "all";
+  const setFilter = (value: "all" | Decision) =>
+    setFilterState({ key: ledgerKey, value });
   const visible = ledger.filter(e => filter === "all" || e.decision === filter);
   const retained = ledger.filter(e => e.decision === "retain").length;
-  useEffect(() => {
-    setFilter("all");
-  }, [session.pinnedDrafts, session.reviews]);
   const pending = ledger.filter(e => e.decision === "pending").length;
 
   const highlightSpan = useMemo(() => {
@@ -102,8 +113,11 @@ export function PaperInspector({
     return findQuoteSpan(session.text, highlightQuote);
   }, [session.text, highlightQuote]);
 
+  const effectivePaperSearch = highlightQuote ? "" : paperSearch;
+  const effectiveSection = highlightQuote ? null : section;
+
   const searchMatches = useMemo(() => {
-    const q = paperSearch.trim();
+    const q = effectivePaperSearch.trim();
     if (q.length < 2) return [];
     const pattern = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
     const hits: { start: number; end: number }[] = [];
@@ -112,21 +126,14 @@ export function PaperInspector({
       if (hits.length === 120) break;
     }
     return hits;
-  }, [session.text, paperSearch]);
+  }, [session.text, effectivePaperSearch]);
+
+  const activeSearch = searchMatches[activeMatch] || null;
+  const focus = highlightSpan || effectiveSection || activeSearch;
+  const focusStart = focus?.start ?? -1;
 
   useEffect(() => {
-    if (highlightQuote) {
-      setSection(null);
-      setPaperSearch("");
-    }
-  }, [highlightQuote]);
-
-  useEffect(() => {
-    setActiveMatch(0);
-  }, [paperSearch]);
-
-  useEffect(() => {
-    if (tab !== "paper") return;
+    if (tab !== "paper" || focusStart < 0) return;
     const id = setTimeout(() => {
       const target = paperBoxRef.current?.querySelector(
         "mark.studio-mark-active",
@@ -136,12 +143,10 @@ export function PaperInspector({
       }
     }, 40);
     return () => clearTimeout(id);
-  }, [tab, highlightQuote, activeMatch, paperSearch, section]);
+  }, [tab, focusStart]);
 
   const renderedPaper = useMemo(() => {
     const text = session.text;
-    const activeSearch = searchMatches[activeMatch] || null;
-    const focus = highlightSpan || section || activeSearch;
     if (!focus) return text;
     return (
       <>
@@ -152,11 +157,17 @@ export function PaperInspector({
         {text.slice(focus.end)}
       </>
     );
-  }, [session.text, highlightSpan, searchMatches, activeMatch, section]);
+  }, [session.text, focus]);
+
+  function clearHighlight() {
+    setSection(null);
+    setPaperSearch("");
+    setActiveMatch(0);
+    onClearHighlight();
+  }
 
   function openSection(offset: number) {
-    onClearHighlight();
-    setPaperSearch("");
+    clearHighlight();
     const start = offset + (session.text.slice(offset).match(/^\s*/)?.[0].length || 0);
     const lineEnd = session.text.indexOf("\n", start);
     setSection({ start, end: Math.min(start + 60, lineEnd < 0 ? session.text.length : lineEnd) });
@@ -300,7 +311,7 @@ export function PaperInspector({
                       ["metadata", "Status"],
                     ] as const
                   )
-                    .filter(([k]) => countsByKind[k] > 0)
+                    .filter(([k]) => (countsByKind[k] ?? 0) > 0)
                     .map(([k, label]) => (
                       <button
                         key={k}
@@ -328,7 +339,9 @@ export function PaperInspector({
               </div>
             ) : (
               <div className="forensic-list">
-                {filteredForensics.map((hit) => (
+                {filteredForensics.map((hit) => {
+                  const hitDraft = hit.draft;
+                  return (
                   <article
                     key={hit.id}
                     className={`forensic-card sev-${hit.severity}`}
@@ -388,12 +401,12 @@ export function PaperInspector({
                         <MessageSquare size={12} />
                         Ask about this passage
                       </button>
-                      {hit.draft && (
+                      {hitDraft && (
                         <>
                           <button
                             type="button"
                             className="chip-btn"
-                            onClick={() => loadIntoCalculator(hit.draft!)}
+                            onClick={() => loadIntoCalculator(hitDraft)}
                           >
                             <Calculator size={12} />
                             Calc
@@ -402,7 +415,7 @@ export function PaperInspector({
                             type="button"
                             className="chip-btn"
                             onClick={() => {
-                              onPinDraft(hit.draft!);
+                              onPinDraft(hitDraft);
                               onTabChange("findings");
                             }}
                           >
@@ -412,7 +425,7 @@ export function PaperInspector({
                           <button
                             type="button"
                             className="chip-btn"
-                            disabled={!findQuoteSpan(session.text, hit.draft.excerpt)}
+                            disabled={!findQuoteSpan(session.text, hitDraft.excerpt)}
                             onClick={() =>
                               setForensicSubmitId(
                                 forensicSubmitId === hit.id ? null : hit.id,
@@ -427,13 +440,14 @@ export function PaperInspector({
                         </>
                       )}
                     </div>
-                    {forensicSubmitId === hit.id && hit.draft && (
+                    {forensicSubmitId === hit.id && hitDraft && (
                       <div className="inspector-inline-submit">
-                        <Submit initial={hit.draft} />
+                        <Submit initial={hitDraft} />
                       </div>
                     )}
                   </article>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -483,17 +497,16 @@ export function PaperInspector({
               <div className="paper-search">
                 <Search size={14} />
                 <input
-                  value={paperSearch}
+                  value={effectivePaperSearch}
                   onChange={(e) => {
                     onClearHighlight();
                     setSection(null);
+                    setActiveMatch(0);
                     setPaperSearch(e.target.value);
                   }}
                   onKeyDown={e => {
                     if (e.key === "Escape") {
-                      onClearHighlight();
-                      setSection(null);
-                      setPaperSearch("");
+                      clearHighlight();
                     } else if (e.key === "Enter" && searchMatches.length) {
                       onClearHighlight();
                       setActiveMatch((activeMatch + (e.shiftKey ? -1 : 1) + searchMatches.length) % searchMatches.length);
@@ -502,7 +515,7 @@ export function PaperInspector({
                   placeholder="Find in paper (table, p =, N = …)"
                   aria-label="Search paper text"
                 />
-                {paperSearch.trim().length > 1 && !searchMatches.length && <span className="paper-search-count" role="status">No matches</span>}
+                {effectivePaperSearch.trim().length > 1 && !searchMatches.length && <span className="paper-search-count" role="status">No matches</span>}
                 {searchMatches.length > 0 && (
                   <span className="paper-search-count">
                     {activeMatch + 1}/{searchMatches.length}{searchMatches.length === 120 ? "+" : ""}
@@ -548,7 +561,7 @@ export function PaperInspector({
                     type="button"
                     className="icon-mini"
                     aria-label="Clear highlight"
-                    onClick={onClearHighlight}
+                    onClick={clearHighlight}
                   >
                     <X size={12} />
                   </button>
@@ -620,7 +633,6 @@ export function PaperInspector({
             <div
               ref={paperBoxRef}
               className="studio-source studio-paper-reader"
-              tabIndex={0}
               aria-label="Paper text"
             >
               {renderedPaper}
@@ -806,7 +818,8 @@ export function PaperInspector({
               <select
                 value={calcMethod}
                 onChange={(e) => {
-                  const next = e.target.value as keyof typeof methods;
+                  const next = e.target.value;
+                  if (!isProofMethod(next)) return;
                   setCalcMethod(next);
                   setCalcInputs(methods[next].slice(1).map(() => ""));
                   setCalcOp("=");
@@ -841,7 +854,9 @@ export function PaperInspector({
                   Relation
                   <select
                     value={calcOp}
-                    onChange={(e) => setCalcOp(e.target.value)}
+                    onChange={(e) => {
+                      if (isProofOperator(e.target.value)) setCalcOp(e.target.value);
+                    }}
                   >
                     {["=", "<", ">", "<=", ">="].map((o) => (
                       <option key={o}>{o}</option>

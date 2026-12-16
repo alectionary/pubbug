@@ -23,8 +23,8 @@ export function PaperThread({
   category = "statistical",
 }: {
   doi: string;
-  startAt?: string;
-  category?: CommentKind;
+  startAt?: string | undefined;
+  category?: CommentKind | undefined;
   initialComments: PublishedComment[];
 }) {
   const storageKey = "pubbug_comment_" + doi.toLowerCase();
@@ -41,55 +41,58 @@ export function PaperThread({
   const [prefilled, setPrefilled] = useState(false);
 
   useEffect(() => {
-    try {
-      if (window.location.hash === "#compose-comment") setOpen(true);
-      const labPrefill = sessionStorage.getItem(PREFILL_COMMENT_KEY);
-      if (labPrefill) {
-        const parsed = JSON.parse(labPrefill);
-        if (parsed?.doi?.toLowerCase() === doi.toLowerCase()) {
-          sessionStorage.removeItem(PREFILL_COMMENT_KEY);
-          if (parsed.kind && parsed.kind in commentKinds) setKind(parsed.kind);
-          setLocation(parsed.location || "");
-          setExcerpt(parsed.excerpt || "");
-          setBody(parsed.body || "");
-          setEvidenceUrl(parsed.evidenceUrl || "");
-          setAuthorDeclared(false);
-          setAgent(parsed.agent || "");
-          setOpen(true);
-          setPrefilled(true);
-          return;
+    const timer = setTimeout(() => {
+      try {
+        if (window.location.hash === "#compose-comment") setOpen(true);
+        const labPrefill = sessionStorage.getItem(PREFILL_COMMENT_KEY);
+        if (labPrefill) {
+          const parsed = JSON.parse(labPrefill);
+          if (parsed?.doi?.toLowerCase() === doi.toLowerCase()) {
+            sessionStorage.removeItem(PREFILL_COMMENT_KEY);
+            if (parsed.kind && parsed.kind in commentKinds) setKind(parsed.kind);
+            setLocation(parsed.location || "");
+            setExcerpt(parsed.excerpt || "");
+            setBody(parsed.body || "");
+            setEvidenceUrl(parsed.evidenceUrl || "");
+            setAuthorDeclared(false);
+            setAgent(parsed.agent || "");
+            setOpen(true);
+            setPrefilled(true);
+            return;
+          }
         }
-      }
-      const resubmit = sessionStorage.getItem(RESUBMIT_COMMENT_KEY);
-      if (resubmit) {
-        const parsed = JSON.parse(resubmit);
-        if (parsed?.doi?.toLowerCase() === doi.toLowerCase()) {
-          sessionStorage.removeItem(RESUBMIT_COMMENT_KEY);
-          if (parsed.kind && parsed.kind in commentKinds) setKind(parsed.kind);
-          setLocation(parsed.location || "");
-          setExcerpt(parsed.excerpt || "");
-          setBody(parsed.body || "");
-          setEvidenceUrl(parsed.evidenceUrl || "");
-          setAuthorDeclared(Boolean(parsed.authorDeclared));
-          setAgent(parsed.agent || "");
-          setOpen(true);
-          return;
+        const resubmit = sessionStorage.getItem(RESUBMIT_COMMENT_KEY);
+        if (resubmit) {
+          const parsed = JSON.parse(resubmit);
+          if (parsed?.doi?.toLowerCase() === doi.toLowerCase()) {
+            sessionStorage.removeItem(RESUBMIT_COMMENT_KEY);
+            if (parsed.kind && parsed.kind in commentKinds) setKind(parsed.kind);
+            setLocation(parsed.location || "");
+            setExcerpt(parsed.excerpt || "");
+            setBody(parsed.body || "");
+            setEvidenceUrl(parsed.evidenceUrl || "");
+            setAuthorDeclared(Boolean(parsed.authorDeclared));
+            setAgent(parsed.agent || "");
+            setOpen(true);
+            return;
+          }
         }
-      }
-      const saved = sessionStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.body || parsed.location) {
-          if (parsed.kind && parsed.kind in commentKinds) setKind(parsed.kind);
-          setLocation(parsed.location || "");
-          setExcerpt(parsed.excerpt || "");
-          setBody(parsed.body || "");
-          setEvidenceUrl(parsed.evidenceUrl || "");
-          setAuthorDeclared(Boolean(parsed.authorDeclared));
-          setAgent(parsed.agent || "");
+        const saved = sessionStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.body || parsed.location) {
+            if (parsed.kind && parsed.kind in commentKinds) setKind(parsed.kind);
+            setLocation(parsed.location || "");
+            setExcerpt(parsed.excerpt || "");
+            setBody(parsed.body || "");
+            setEvidenceUrl(parsed.evidenceUrl || "");
+            setAuthorDeclared(Boolean(parsed.authorDeclared));
+            setAgent(parsed.agent || "");
+          }
         }
-      }
-    } catch {}
+      } catch {}
+    }, 0);
+    return () => clearTimeout(timer);
   }, [doi, storageKey]);
 
   useEffect(() => {
@@ -118,7 +121,7 @@ export function PaperThread({
     return true;
   });
 
-  const chronological = [...filtered].sort((a, b) => a.created - b.created);
+  const chronological = filtered.toSorted((a, b) => a.created - b.created);
   const byParent = new Map<number, PublishedComment[]>();
   const roots: PublishedComment[] = [];
   const visibleIds = new Set(chronological.map((c) => c.number));

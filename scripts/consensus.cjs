@@ -22,15 +22,16 @@ async function member(handle) {
   return (op, data = {}, status = 200) =>
     request({ op, token, ip, as: handle, ...data }, status);
 }
+const makeVote = (number, reason = "supported") => ({
+  number,
+  reason,
+  independent: true, basis:"Checked source table and denominator.",
+});
 async function setup() {
   const [a, b, c, d, author] = await Promise.all(
     ["alice", "betty", "chris", "delta", "example"].map(member),
   );
-  const vote = (number, reason = "supported") => ({
-    number,
-    reason,
-    independent: true, basis:"Checked source table and denominator.",
-  });
+  const vote = makeVote;
   const submit = async (finding) =>
     (
       await author("submit", {

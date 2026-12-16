@@ -43,9 +43,12 @@ export function runGrimScan(text: string): GrimFinding[] {
   ];
 
   for (let pIdx = 0; pIdx < patterns.length; pIdx++) {
-    for (const m of text.matchAll(patterns[pIdx])) {
+    const pattern = patterns[pIdx];
+    if (!pattern) continue;
+    for (const m of text.matchAll(pattern)) {
       const meanStr = pIdx === 0 ? m[1] : m[2];
       const nStr = pIdx === 0 ? m[2] : m[1];
+      if (!meanStr || !nStr) continue;
       const mean = parseFloat(meanStr);
       const n = parseInt(nStr, 10);
       if (n < 2 || n > 99) continue;

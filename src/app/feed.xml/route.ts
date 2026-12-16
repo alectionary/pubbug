@@ -1,5 +1,5 @@
 import { leads } from "@/lib/checks";
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { items } from "@/lib/registry";
 import { community } from "@/lib/store";
 import { methods, normalizeIdentifier } from "@/lib/proof";
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
     .map(({ number, handle, created, draft }) => {
       const id = "C-" + number;
       const url = "https://pubbug.org/pcve/" + id;
-      const cat = methods[draft.proof.method as keyof typeof methods][0];
+      const cat = methods[draft.proof.method][0];
       const title = cat + " · " + (draft.meta?.paperTitle || draft.doi);
       return `<item><title>${xml(title)}</title><link>${url}</link><guid>${url}</guid><pubDate>${new Date(created).toUTCString()}</pubDate><description>${xml([draft.doi, draft.location, draft.excerpt, draft.assumption, "Reported by @" + handle].join(" · "))}</description></item>`;
     });
@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
         return false;
       return true;
     })
-    .sort((a, b) => b.id.localeCompare(a.id))
+    .toSorted((a, b) => b.id.localeCompare(a.id))
     .map((c) => {
       const url = "https://pubbug.org/pcve/" + c.id;
       return `<item><title>${xml(c.title)}</title><link>${url}</link><guid>${url}</guid><description>${xml([c.paperTitle, c.location, c.excerpt, c.assumption, c.question].join(" · "))}</description></item>`;

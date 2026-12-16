@@ -19,6 +19,7 @@ async function reproduce(file: File, id: Figure) {
   const rows = sheet?.rows.slice(1,n+1);
   if (!rows || rows.length !== n) throw Error();
   const [a,b] = specs[id].answers;
+  if (a === undefined || b === undefined) throw Error();
   if (spectra) {
     if (rows.some(r => ![r[21],r[22],r[23]].every(Number.isFinite))) throw Error();
     return rows.filter(r => r[22] === r[23]).length === a &&

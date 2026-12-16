@@ -6,6 +6,13 @@ import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
+function hrefFor(id: string, doi?: string, issue?: number) {
+  if (id.startsWith("D-") && doi) {
+    return paperLink(doi) + (issue ? "#comment-" + issue : "");
+  }
+  return link(id);
+}
+
 export default async function Page({
   params,
 }: {
@@ -32,7 +39,7 @@ export default async function Page({
       const entry = data.queue.find((q) => "C-" + q.number === id);
       if (entry)
         return (
-          methods[entry.draft.proof.method as keyof typeof methods][0] +
+          methods[entry.draft.proof.method][0] +
           " · " +
           entry.draft.location
         );
@@ -47,12 +54,6 @@ export default async function Page({
         );
     }
     return id;
-  };
-  const hrefFor = (id: string, doi?: string, issue?: number) => {
-    if (id.startsWith("D-") && doi) {
-      return paperLink(doi) + (issue ? "#comment-" + issue : "");
-    }
-    return link(id);
   };
   return (
     <div className="narrow">

@@ -1,5 +1,20 @@
-import type { Proof } from "./proof";
-export const calculators = [
+import type { Proof, ProofMethod, ProofOperator } from "./proof";
+
+export type CalculatorTool = {
+  slug: string;
+  label: string;
+  title: string;
+  summary: string;
+  method: ProofMethod;
+  inputs: number[];
+  reported: string;
+  operator: ProofOperator;
+  caseId: string;
+  example: string;
+  limits: string;
+};
+
+export const calculators: readonly CalculatorTool[] = [
   {
     slug: "percentage-checker",
     label: "Percentages",
@@ -129,7 +144,7 @@ export const calculators = [
       "Bayes’ rule applies when sensitivity, specificity, prevalence and predictive values come from the same cohort at the same threshold. Check rounding of inputs.",
   },
 ];
-export const testDefaults: Record<string, Proof> = {
+export const testDefaults: Partial<Record<ProofMethod, Proof>> = {
   t: { method: "t", inputs: [1.2, 28], operator: "=", reported: "0.004" },
   F: { method: "F", inputs: [11.36, 1, 58], operator: "<", reported: "0.001" },
   chi2: { method: "chi2", inputs: [3.84, 1], operator: "=", reported: "0.05" },
@@ -164,7 +179,7 @@ export function initialProof(tool: (typeof calculators)[number]): Proof {
   const { method, inputs, reported, operator } = tool;
   return { method, inputs, reported, operator };
 }
-export const allowed = (tool: (typeof calculators)[number]) =>
+export const allowed = (tool: CalculatorTool): ProofMethod[] =>
   tool.method === "F"
     ? ["t", "F", "chi2", "r", "z"]
     : tool.method === "fisher2x2"

@@ -192,12 +192,14 @@ export default async function Page(props: Props) {
       <p>
         Written comments need two human approvals. <a href="/moderation">How reviews work →</a> <a href="/review">Help moderate →</a>
       </p>
-      <article className="card">
-        <small>Next question · {next.journal}</small>
-        <h3>
-          <a href={"/checks/" + next.slug}>{next.question} →</a>
-        </h3>
-      </article>
+      {next && (
+        <article className="card">
+          <small>Next question · {next.journal}</small>
+          <h3>
+            <a href={"/checks/" + next.slug}>{next.question} →</a>
+          </h3>
+        </article>
+      )}
     </div>
   );
 }

@@ -34,15 +34,15 @@ export async function GET(
       year: 2026,
     };
   if (/^record-[1-9]\d{0,12}$/.test(id)) {
-    const r = records(await community()).find(
-      (r) => r.entry.number === Number(id.slice(7)),
+    const rec = records(await community()).find(
+      (item) => item.entry.number === Number(id.slice(7)),
     );
-    if (r)
+    if (rec)
       record = {
-        id: "Record #" + r.entry.number,
-        title: r.label + " by @" + r.entry.handle,
-        journal: r.doi.slice(0, 48),
-        year: new Date(r.date).getUTCFullYear(),
+        id: "Record #" + rec.entry.number,
+        title: rec.label + " by @" + rec.entry.handle,
+        journal: rec.doi.slice(0, 48),
+        year: new Date(rec.date).getUTCFullYear(),
       };
   }
   const lead = leads.find((c) => c.slug === id);
@@ -59,7 +59,7 @@ export async function GET(
       .then((d) => d.queue.find((e) => e.number === num))
       .catch(() => undefined);
     if (entry) {
-      const cat = methods[entry.draft.proof.method as keyof typeof methods][0];
+      const cat = methods[entry.draft.proof.method][0];
       record = {
         id,
         title: cat + " · " + entry.draft.location,

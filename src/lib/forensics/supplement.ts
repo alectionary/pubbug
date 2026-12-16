@@ -97,10 +97,15 @@ class MT19937 {
     else this.seedInt(seed);
   }
 
+  private at(idx: number): number {
+    return this.mt[idx] ?? 0;
+  }
+
   private seedInt(s: number) {
     this.mt[0] = s >>> 0;
     for (let i = 1; i < 624; i++) {
-      const prev = this.mt[i - 1] ^ (this.mt[i - 1] >>> 30);
+      const prevVal = this.at(i - 1);
+      const prev = prevVal ^ (prevVal >>> 30);
       this.mt[i] = (Math.imul(1812433253, prev) + i) >>> 0;
     }
     this.index = 624;
@@ -113,23 +118,25 @@ class MT19937 {
     let j = 0;
     let k = 624 > key.length ? 624 : key.length;
     for (; k > 0; k--) {
-      const prev = this.mt[i - 1] ^ (this.mt[i - 1] >>> 30);
+      const prevVal = this.at(i - 1);
+      const prev = prevVal ^ (prevVal >>> 30);
       this.mt[i] =
-        ((this.mt[i] ^ Math.imul(prev, 1664525)) + key[j] + j) >>> 0;
+        ((this.at(i) ^ Math.imul(prev, 1664525)) + (key[j] ?? 0) + j) >>> 0;
       i++;
       j++;
       if (i >= 624) {
-        this.mt[0] = this.mt[623];
+        this.mt[0] = this.at(623);
         i = 1;
       }
       if (j >= key.length) j = 0;
     }
     for (k = 623; k > 0; k--) {
-      const prev = this.mt[i - 1] ^ (this.mt[i - 1] >>> 30);
-      this.mt[i] = ((this.mt[i] ^ Math.imul(prev, 1566083941)) - i) >>> 0;
+      const prevVal = this.at(i - 1);
+      const prev = prevVal ^ (prevVal >>> 30);
+      this.mt[i] = ((this.at(i) ^ Math.imul(prev, 1566083941)) - i) >>> 0;
       i++;
       if (i >= 624) {
-        this.mt[0] = this.mt[623];
+        this.mt[0] = this.at(623);
         i = 1;
       }
     }
@@ -139,8 +146,8 @@ class MT19937 {
 
   private twist() {
     for (let i = 0; i < 624; i++) {
-      const y = (this.mt[i] & 0x80000000) + (this.mt[(i + 1) % 624] & 0x7fffffff);
-      let next = this.mt[(i + 397) % 624] ^ (y >>> 1);
+      const y = (this.at(i) & 0x80000000) + (this.at((i + 1) % 624) & 0x7fffffff);
+      let next = this.at((i + 397) % 624) ^ (y >>> 1);
       if (y & 1) next ^= 0x9908b0df;
       this.mt[i] = next >>> 0;
     }
@@ -149,7 +156,7 @@ class MT19937 {
 
   nextUint32(): number {
     if (this.index >= 624) this.twist();
-    let y = this.mt[this.index++];
+    let y = this.at(this.index++);
     y ^= y >>> 11;
     y ^= (y << 7) & 0x9d2c5680;
     y ^= (y << 15) & 0xefc60000;
@@ -200,11 +207,12 @@ export function generatePrngSequence(
 
 function linearFit(x: number[], y: number[], offset = 0) {
   const n = y.length;
+  if (n === 0 || x.length < offset + n) return null;
   let sx = 0;
   let sy = 0;
   for (let i = 0; i < n; i++) {
-    sx += x[i + offset];
-    sy += y[i];
+    sx += x[i + offset] ?? 0;
+    sy += y[i] ?? 0;
   }
   const mx = sx / n;
   const my = sy / n;
@@ -212,8 +220,8 @@ function linearFit(x: number[], y: number[], offset = 0) {
   let syy = 0;
   let sxy = 0;
   for (let i = 0; i < n; i++) {
-    const dx = x[i + offset] - mx;
-    const dy = y[i] - my;
+    const dx = (x[i + offset] ?? 0) - mx;
+    const dy = (y[i] ?? 0) - my;
     sxx += dx * dx;
     syy += dy * dy;
     sxy += dx * dy;
@@ -225,10 +233,12 @@ function linearFit(x: number[], y: number[], offset = 0) {
   let maxResidual = 0;
   let maxDirect = 0;
   for (let i = 0; i < n; i++) {
-    const pred = slope * x[i + offset] + intercept;
-    const res = Math.abs(y[i] - pred);
+    const xi = x[i + offset] ?? 0;
+    const yi = y[i] ?? 0;
+    const pred = slope * xi + intercept;
+    const res = Math.abs(yi - pred);
     if (res > maxResidual) maxResidual = res;
-    const dir = Math.abs(y[i] - x[i + offset]);
+    const dir = Math.abs(yi - xi);
     if (dir > maxDirect) maxDirect = dir;
   }
   return { r, slope, intercept, maxResidual, maxDirect };
@@ -338,10 +348,16 @@ export function scanPrngColumns(
 
 function looksMonotonicGrid(values: number[]): boolean {
   if (values.length < 6) return false;
-  const d0 = values[1] - values[0];
+  const v0 = values[0];
+  const v1 = values[1];
+  if (v0 === undefined || v1 === undefined) return false;
+  const d0 = v1 - v0;
   if (Math.abs(d0) < 1e-12) return false;
   for (let i = 2; i < Math.min(values.length, 40); i++) {
-    if (Math.abs(values[i] - values[i - 1] - d0) > Math.max(1e-5, Math.abs(d0) * 1e-3)) {
+    const cur = values[i];
+    const prev = values[i - 1];
+    if (cur === undefined || prev === undefined) return false;
+    if (Math.abs(cur - prev - d0) > Math.max(1e-5, Math.abs(d0) * 1e-3)) {
       return false;
     }
   }
@@ -365,6 +381,7 @@ export function scanColumnPairs(columns: ColumnData[]): ColumnPairHit[] {
       for (let j = i + 1; j < capped.length; j++) {
         const a = capped[i];
         const b = capped[j];
+        if (!a || !b) continue;
         const n = Math.min(a.values.length, b.values.length);
         if (n < 10) continue;
         let maxAbsDiff = 0;
@@ -372,8 +389,8 @@ export function scanColumnPairs(columns: ColumnData[]): ColumnPairHit[] {
         let minA = Infinity;
         let maxA = -Infinity;
         for (let k = 0; k < n; k++) {
-          const va = a.values[k];
-          const vb = b.values[k];
+          const va = a.values[k] ?? 0;
+          const vb = b.values[k] ?? 0;
           const d = va - vb;
           if (Math.abs(d) > maxAbsDiff) maxAbsDiff = Math.abs(d);
           sumDiff += d;
@@ -397,7 +414,9 @@ export function scanColumnPairs(columns: ColumnData[]): ColumnPairHit[] {
         const meanDiff = sumDiff / n;
         let maxShiftRes = 0;
         for (let k = 0; k < n; k++) {
-          const res = Math.abs(a.values[k] - b.values[k] - meanDiff);
+          const va = a.values[k] ?? 0;
+          const vb = b.values[k] ?? 0;
+          const res = Math.abs(va - vb - meanDiff);
           if (res > maxShiftRes) maxShiftRes = res;
         }
         if (maxShiftRes <= Math.max(1e-5, rangeA * 1e-5)) {
@@ -415,28 +434,34 @@ export function scanColumnPairs(columns: ColumnData[]): ColumnPairHit[] {
         }
         const ratios: number[] = [];
         for (let k = 0; k < n; k++) {
-          if (Math.abs(b.values[k]) > 1e-9) ratios.push(a.values[k] / b.values[k]);
+          const va = a.values[k] ?? 0;
+          const vb = b.values[k] ?? 0;
+          if (Math.abs(vb) > 1e-9) ratios.push(va / vb);
         }
         if (ratios.length >= n * 0.9) {
-          ratios.sort((u, v) => u - v);
-          const med = ratios[Math.floor(ratios.length / 2)];
-          let maxScaleRes = 0;
-          for (let k = 0; k < n; k++) {
-            const res = Math.abs(a.values[k] - med * b.values[k]);
-            if (res > maxScaleRes) maxScaleRes = res;
-          }
-          if (Math.abs(med - 1) > 1e-4 && maxScaleRes <= Math.max(1e-5, rangeA * 1e-5)) {
-            hits.push({
-              sheet,
-              colA: a.name,
-              colB: b.name,
-              kind: "scaled",
-              count: n,
-              summary: `Constant multiplier ×${med.toPrecision(6)} reproduces all ${n} pairs (max residual ${maxScaleRes.toExponential(1)})`,
-              maxResidual: maxScaleRes,
-              parameter: med,
-            });
-            continue;
+          const sortedRatios = ratios.toSorted((u, v) => u - v);
+          const med = sortedRatios[Math.floor(sortedRatios.length / 2)];
+          if (med !== undefined) {
+            let maxScaleRes = 0;
+            for (let k = 0; k < n; k++) {
+              const va = a.values[k] ?? 0;
+              const vb = b.values[k] ?? 0;
+              const res = Math.abs(va - med * vb);
+              if (res > maxScaleRes) maxScaleRes = res;
+            }
+            if (Math.abs(med - 1) > 1e-4 && maxScaleRes <= Math.max(1e-5, rangeA * 1e-5)) {
+              hits.push({
+                sheet,
+                colA: a.name,
+                colB: b.name,
+                kind: "scaled",
+                count: n,
+                summary: `Constant multiplier ×${med.toPrecision(6)} reproduces all ${n} pairs (max residual ${maxScaleRes.toExponential(1)})`,
+                maxResidual: maxScaleRes,
+                parameter: med,
+              });
+              continue;
+            }
           }
         }
         const fit = linearFit(b.values.slice(0, n), a.values.slice(0, n), 0);
@@ -469,9 +494,8 @@ export function parseDelimitedText(
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  if (!lines.length) return [];
-
   const first = lines[0];
+  if (first === undefined) return [];
   const delimiter = first.includes("\t")
     ? "\t"
     : first.includes(",")
@@ -485,18 +509,21 @@ export function parseDelimitedText(
       ? line.split(delimiter).map((c) => c.trim().replace(/^"|"$/g, ""))
       : line.split(delimiter).map((c) => c.trim()),
   );
+  const firstRow = grid[0];
+  if (!firstRow) return [];
   const maxCols = Math.max(...grid.map((r) => r.length));
-  const firstRowNumeric = grid[0].filter((c) => c !== "" && Number.isFinite(Number(c))).length;
-  const hasHeader = grid.length > 1 && firstRowNumeric < grid[0].length / 2;
+  const firstRowNumeric = firstRow.filter((c) => c !== "" && Number.isFinite(Number(c))).length;
+  const hasHeader = grid.length > 1 && firstRowNumeric < firstRow.length / 2;
   const startRow = hasHeader ? 1 : 0;
 
   const columns: ColumnData[] = [];
   for (let c = 0; c < maxCols; c++) {
-    const header = hasHeader && grid[0][c] ? grid[0][c] : `Column ${c + 1}`;
+    const headerCell = firstRow[c];
+    const header = hasHeader && headerCell ? headerCell : `Column ${c + 1}`;
     const values: number[] = [];
     const rowIndices: number[] = [];
     for (let r = startRow; r < grid.length; r++) {
-      const raw = grid[r][c];
+      const raw = grid[r]?.[c];
       if (raw === undefined || raw === "") continue;
       const num = Number(raw);
       if (Number.isFinite(num)) {
@@ -611,8 +638,9 @@ export async function parseXlsxBuffer(buffer: ArrayBuffer): Promise<{
   const ssXml = entries.get("xl/sharedStrings.xml");
   if (ssXml) {
     for (const si of ssXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)) {
-      const parts = [...si[1].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((m) =>
-        unescapeXml(m[1]),
+      const siInner = si[1] ?? "";
+      const parts = [...siInner.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((m) =>
+        unescapeXml(m[1] ?? ""),
       );
       sharedStrings.push(parts.join(""));
     }
@@ -656,18 +684,19 @@ export async function parseXlsxBuffer(buffer: ArrayBuffer): Promise<{
     const numericCols = new Map<number, { values: number[]; rowIndices: number[] }>();
 
     for (const cellMatch of xml.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
-      const attrs = cellMatch[1];
-      const inner = cellMatch[2];
+      const attrs = cellMatch[1] ?? "";
+      const inner = cellMatch[2] ?? "";
       const ref = attrs.match(/\br="([A-Z]+)(\d+)"/);
-      if (!ref) continue;
-      const colLetters = ref[1];
-      const rowNum = Number(ref[2]);
+      const colLetters = ref?.[1];
+      const rowStr = ref?.[2];
+      if (!colLetters || !rowStr) continue;
+      const rowNum = Number(rowStr);
       const colIdx = colLettersToIndex(colLetters);
       const cellType = attrs.match(/\bt="([^"]+)"/)?.[1] || "";
 
-      const fMatch = inner.match(/<f\b[^>]*>([\s\S]*?)<\/f>/);
-      if (fMatch) {
-        const formula = unescapeXml(fMatch[1]).trim();
+      const fText = inner.match(/<f\b[^>]*>([\s\S]*?)<\/f>/)?.[1];
+      if (fText !== undefined) {
+        const formula = unescapeXml(fText).trim();
         if (/\b(RAND|RANDBETWEEN|RANDARRAY)\s*\(/i.test(formula)) {
           formulaHits.push({
             sheet: sheetName,
@@ -678,21 +707,24 @@ export async function parseXlsxBuffer(buffer: ArrayBuffer): Promise<{
         }
       }
 
-      const vMatch = inner.match(/<v>([\s\S]*?)<\/v>/);
-      const inlineMatch = cellType === "inlineStr" ? inner.match(/<t\b[^>]*>([\s\S]*?)<\/t>/) : null;
+      const vText = inner.match(/<v>([\s\S]*?)<\/v>/)?.[1];
+      const inlineText =
+        cellType === "inlineStr"
+          ? inner.match(/<t\b[^>]*>([\s\S]*?)<\/t>/)?.[1]
+          : undefined;
       let textVal = "";
-      if (cellType === "s" && vMatch) {
-        textVal = sharedStrings[Number(vMatch[1])] || "";
-      } else if (inlineMatch) {
-        textVal = unescapeXml(inlineMatch[1]);
-      } else if (vMatch) {
-        textVal = vMatch[1];
+      if (cellType === "s" && vText !== undefined) {
+        textVal = sharedStrings[Number(vText)] || "";
+      } else if (inlineText !== undefined) {
+        textVal = unescapeXml(inlineText);
+      } else if (vText !== undefined) {
+        textVal = vText;
       }
 
       if (rowNum <= 3 && textVal && !Number.isFinite(Number(textVal)) && !headers.has(colIdx)) {
         headers.set(colIdx, textVal.trim().slice(0, 48));
-      } else if (cellType !== "s" && cellType !== "str" && cellType !== "inlineStr" && vMatch) {
-        const num = Number(vMatch[1]);
+      } else if (cellType !== "s" && cellType !== "str" && cellType !== "inlineStr" && vText !== undefined) {
+        const num = Number(vText);
         if (Number.isFinite(num)) {
           const col = numericCols.get(colIdx) || { values: [], rowIndices: [] };
           col.values.push(num);

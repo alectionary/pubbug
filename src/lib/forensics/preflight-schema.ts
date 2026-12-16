@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PROOF_CLAIM } from "./anti-fp";
+import { ProofMethodSchema, ProofOperatorSchema } from "../proof";
 
 export const PreflightSchema = z.object({
   doi: z.string().max(200).optional(),
@@ -22,10 +23,10 @@ export const PreflightSchema = z.object({
   sourceSha256: z.string().max(128).optional(),
   proof: z
     .object({
-      method: z.string(),
-      inputs: z.array(z.number()).max(6),
+      method: ProofMethodSchema,
+      inputs: z.array(z.number().finite()).min(1).max(6),
       reported: z.string(),
-      operator: z.string(),
+      operator: ProofOperatorSchema,
       claim: z.literal(PROOF_CLAIM, {
         message:
           'proof is only for arithmetic-mismatch claims; set proof.claim to "arithmetic_mismatch", or omit proof and use secondDiffR / the lens evidence for duplication findings.',

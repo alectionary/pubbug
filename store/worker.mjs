@@ -52,7 +52,7 @@ async function assess(payload,i) {
       "--disable","shell_tool","--disable","multi_agent","--disable","plugins","--disable","unified_exec",
       "-c","web_search=\"disabled\"","-s","read-only","-m",model,"--json","-"],prompt)).split("\n").map(line=>JSON.parse(line));
     if(events.some(e=>e.item && !["agent_message","reasoning"].includes(e.item.type))) throw Error("Unexpected action");
-    raw=events.filter(e=>e.type==="item.completed" && e.item.type==="agent_message").at(-1)?.item.text;
+    raw=events.findLast(e=>e.type==="item.completed" && e.item.type==="agent_message")?.item.text;
   }
   const {verdict,reason}=JSON.parse(raw);
   return {role,model,verdict,reason};

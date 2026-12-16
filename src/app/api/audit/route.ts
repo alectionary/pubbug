@@ -1,6 +1,8 @@
-import { leads } from "@/lib/checks";
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
+import { leads } from "@/lib/checks";
+import { getErrorMessage, parseJsonBody } from "@/lib/guards";
 import { runDeterministicAudit } from "@/lib/forensics/audit";
 import { community } from "@/lib/store";
 
@@ -14,7 +16,7 @@ const AuditRequestSchema = z.object({
 
 const buckets = new Map<string, { count: number; reset: number }>();
 
-function checkRateLimit(req: NextRequest) {
+function checkRateLimit(req: NextRequest): boolean {
   const key =
     req.headers.get("x-real-ip") ||
     req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
@@ -38,13 +40,19 @@ function checkRateLimit(req: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!checkRateLimit(request)) {
     return NextResponse.json(
-      { error: "Too many paper checks from this network. Try again in a few minutes." },
+      {
+        error:
+          "Too many paper checks from this network. Try again in a few minutes.",
+      },
       { status: 429 },
     );
   }
   try {
-    const body = await request.json();
-    const parsed = AuditRequestSchema.safeParse(body);
+    const parsedBody = await parseJsonBody(request);
+    if (!parsedBody.ok) {
+      return NextResponse.json({ error: parsedBody.error }, { status: 400 });
+    }
+    const parsed = AuditRequestSchema.safeParse(parsedBody.data);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "Invalid request" },
@@ -60,12 +68,12 @@ export async function POST(request: NextRequest) {
     );
 
     const questions = leads
-      .filter(c => c.doi.toLowerCase() === report.paper.doi.toLowerCase())
+      .filter((c) => c.doi.toLowerCase() === report.paper.doi.toLowerCase())
       .map(({ slug, question }) => ({ slug, question }));
     return NextResponse.json({ ...report, questions });
-  } catch (err) {
+  } catch (err: unknown) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Audit failed" },
+      { error: getErrorMessage(err, "Audit failed") },
       { status: 500 },
     );
   }

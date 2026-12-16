@@ -1,8 +1,7 @@
 "use client";
 import { count as track } from "@/lib/participation";
 import { useEffect, useState } from "react";
-import type { CommunityFeed } from "@/lib/community";
-import type { Entry, WatchItem } from "@/lib/community";
+import type { CommunityFeed, Entry, WatchItem } from "@/lib/community";
 
 export function Inbox() {
   const [count, set] = useState(0);

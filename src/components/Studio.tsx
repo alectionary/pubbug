@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ClipboardPaste,
   Download,
@@ -62,7 +62,13 @@ const offline: Record<Provider, boolean> = {
   agy: false,
 };
 
-export function Studio({ assignment, initialAgent }: { assignment?: Assignment; initialAgent?: Provider }) {
+export function Studio({
+  assignment,
+  initialAgent,
+}: {
+  assignment?: Assignment | undefined;
+  initialAgent?: Provider | undefined;
+}) {
   const heading = useRef<HTMLDivElement>(null);
   const companion = useRef<Window | null>(null);
   const runsRef = useRef<Map<string, ActiveRun>>(new Map());
@@ -128,35 +134,39 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     [session],
   );
 
-  useEffect(() => {
-    if (!session) return;
-    const list = ensureThreads(session);
-    if (!list.some((t) => t.id === activeThreadId)) {
-      setActiveThreadId(list[0].id);
-    }
-  }, [session, activeThreadId]);
+  const effectiveThreadId = session
+    ? threads.some((t) => t.id === activeThreadId)
+      ? activeThreadId
+      : (threads[0]?.id ?? "main")
+    : activeThreadId;
 
   const threadReviews = useMemo(
-    () => (session ? reviewsForThread(session, activeThreadId) : []),
-    [session, activeThreadId],
+    () => (session ? reviewsForThread(session, effectiveThreadId) : []),
+    [session, effectiveThreadId],
   );
 
   const forensics = useMemo(
     () => (session ? runAllForensics(session) : []),
-    [session?.id, session?.text, session?.doi, session?.updates, session?.isRetracted, session?.retractedReferences],
+    [session],
   );
 
-  const connectedProviders = PROVIDERS.filter((k) => agents[k]);
+  const connectedProviders = useMemo(
+    () => PROVIDERS.filter((k) => agents[k]),
+    [agents],
+  );
   const connected = connectedProviders.length > 0;
-  const pairProviders = connectedProviders.slice(0, 2);
+  const pairProviders = useMemo(
+    () => connectedProviders.slice(0, 2),
+    [connectedProviders],
+  );
   const canRunPair = pairProviders.length === 2 && canParallel;
   const connectedLabels = connectedProviders
     .map((k) => PROVIDER_NAMES[k])
     .join(" + ");
 
-  function syncRunsState() {
+  const syncRunsState = useCallback(() => {
     setActiveRuns([...runsRef.current.values()]);
-  }
+  }, []);
 
   function persistSession(next: Session) {
     const prev = sessionsRef.current;
@@ -181,10 +191,10 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
   const model = modelByProvider[provider];
   useEffect(() => {
     if (!activeSessionId) return;
-    drafts.current.set(activeSessionId + "/" + activeThreadId, {
+    drafts.current.set(activeSessionId + "/" + effectiveThreadId, {
       question, selection: attachedSelection, provider, model, playbook,
     });
-  }, [activeSessionId, activeThreadId, question, attachedSelection, provider, model, playbook]);
+  }, [activeSessionId, effectiveThreadId, question, attachedSelection, provider, model, playbook]);
 
   function focusThread(paper: Session, thread: AuditThread) {
     const saved = drafts.current.get(paper.id + "/" + thread.id);
@@ -194,7 +204,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     pick(chosen);
     setModelByProvider(prev => ({ ...prev, [chosen]: saved?.model ?? thread.model ?? "" }));
     setPlaybook(saved?.playbook ?? "full");
-    ask(saved?.question ?? (paper.assignment && !paper.reviews.length && ensureThreads(paper)[0].id === thread.id ? assignmentPrompt(paper.assignment) : ""));
+    ask(saved?.question ?? (paper.assignment && !paper.reviews.length && ensureThreads(paper)[0]?.id === thread.id ? assignmentPrompt(paper.assignment) : ""));
     setAttachedSelection(saved?.selection ?? "");
   }
 
@@ -252,7 +262,8 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     if (next) {
       setInspectorTab(next.reviews.length || next.pinnedDrafts?.length ? "findings" : "forensics");
       const list = ensureThreads(next);
-      focusThread(next, list.find(t => t.id === lastThread.current.get(next.id)) || list[0]);
+      const targetThread = list.find(t => t.id === lastThread.current.get(next.id)) || list[0];
+      if (targetThread) focusThread(next, targetThread);
     } else {
       setActiveThreadId("main");
       ask("");
@@ -266,69 +277,107 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     setMobilePane(next && !connected ? "inspector" : "thread");
   }
 
+  const mountBridgeRef = useRef<{
+    assignment: Assignment | undefined;
+    initialAgent: Provider | undefined;
+    load: (file?: File, overrideIdentifier?: string) => Promise<void>;
+    openWorkbook: () => Promise<void>;
+    loadPasted: (source?: string) => void;
+    createSessionFromPaper: (paper: Paper) => void;
+    show: (next?: Session) => void;
+    persistSession: (next: Session) => void;
+    saveRequest: (request: AuditRequest, dismiss?: boolean) => void;
+  } | null>(null);
+
   useEffect(() => {
-    setWindows(/Windows/i.test(navigator.userAgent));
-    const q = new URLSearchParams(location.search).get("q") || "";
-    if (q && !assignment) edit(q);
+    mountBridgeRef.current = {
+      assignment,
+      initialAgent,
+      load,
+      openWorkbook,
+      loadPasted,
+      createSessionFromPaper,
+      show,
+      persistSession,
+      saveRequest,
+    };
+  });
+
+  useEffect(() => {
+    let cancelled = false;
     const action = location.hash;
-    if (action === "#setup") setShowSetup(true);
-    if (!assignment && ["#figure1g", "#demo", "#pdf", "#passage", "#load"].includes(action)) {
-      history.replaceState(history.state, "", location.pathname);
-      if (action === "#load" && q) void load(undefined, q);
-      if (action === "#demo" || action === "#figure1g") void openWorkbook();
-      if (action === "#passage") {
-        try {
-          const passage = sessionStorage.getItem("pubbug-passage");
-          sessionStorage.removeItem("pubbug-passage");
-          if (!passage) throw Error();
-          loadPasted(passage);
-        } catch {
-          setShowPaste(true);
-          warn("Paste the text again below. This tab could not retrieve it.");
+    const q = new URLSearchParams(location.search).get("q") || "";
+    const initTimer = setTimeout(() => {
+      if (cancelled) return;
+      const bridgeApi = mountBridgeRef.current;
+      if (!bridgeApi) return;
+      setWindows(/Windows/i.test(navigator.userAgent));
+      if (q && !bridgeApi.assignment) edit(q);
+      if (action === "#setup") setShowSetup(true);
+      if (!bridgeApi.assignment && ["#figure1g", "#demo", "#pdf", "#passage", "#load"].includes(action)) {
+        history.replaceState(history.state, "", location.pathname);
+        if (action === "#load" && q) void bridgeApi.load(undefined, q);
+        if (action === "#demo" || action === "#figure1g") void bridgeApi.openWorkbook();
+        if (action === "#passage") {
+          try {
+            const passage = sessionStorage.getItem("pubbug-passage");
+            sessionStorage.removeItem("pubbug-passage");
+            if (!passage) throw Error();
+            bridgeApi.loadPasted(passage);
+          } catch {
+            setShowPaste(true);
+            warn("Paste the text again below. This tab could not retrieve it.");
+          }
+        }
+        if (action === "#pdf") {
+          try {
+            const raw = sessionStorage.getItem("pubbug-pdf");
+            sessionStorage.removeItem("pubbug-pdf");
+            if (!raw) throw Error();
+            const paper = JSON.parse(raw);
+            if (!paper.text || typeof paper.text !== "string" || typeof paper.title !== "string" || typeof paper.doi !== "string" || typeof paper.coverage !== "string") throw Error();
+            bridgeApi.createSessionFromPaper({ text: paper.text, title: paper.title, doi: paper.doi, coverage: paper.coverage, existing: [] });
+          } catch {
+            warn("Choose the PDF again below. This tab could not retrieve the extracted text.");
+          }
         }
       }
-      if (action === "#pdf") {
+      if (!bridgeApi.assignment && action === "#excerpt") {
         try {
-          const raw = sessionStorage.getItem("pubbug-pdf");
-          sessionStorage.removeItem("pubbug-pdf");
-          if (!raw) throw Error();
-          const paper = JSON.parse(raw);
-          if (!paper.text || typeof paper.text !== "string" || typeof paper.title !== "string" || typeof paper.doi !== "string" || typeof paper.coverage !== "string") throw Error();
-          createSessionFromPaper({ text: paper.text, title: paper.title, doi: paper.doi, coverage: paper.coverage, existing: [] });
+          const excerpt = sessionStorage.getItem("pubbug-excerpt");
+          if (excerpt) {
+            setPasteText(excerpt);
+            setShowPaste(true);
+            sessionStorage.removeItem("pubbug-excerpt");
+            history.replaceState(null, "", location.pathname);
+          }
         } catch {
-          warn("Choose the PDF again below. This tab could not retrieve the extracted text.");
+          warn("Paste the result again. Browser storage is unavailable.");
         }
       }
-    }
-    if (!assignment && location.hash === "#excerpt") {
+    }, 0);
+
+    void (async () => {
       try {
-        const excerpt = sessionStorage.getItem("pubbug-excerpt");
-        if (excerpt) {
-          setPasteText(excerpt);
-          setShowPaste(true);
-          sessionStorage.removeItem("pubbug-excerpt");
-          history.replaceState(null, "", location.pathname);
-        }
-      } catch {
-        warn("Paste the result again. Browser storage is unavailable.");
-      }
-    }
-    loadLibrary()
-      .then((stored) => {
+        const stored = await loadLibrary();
+        if (cancelled) return;
         const current = sessionsRef.current;
         const ids = new Set(current.map(s => s.id));
-        sessionsRef.current = [...current, ...stored.filter(s => !ids.has(s.id))];
-        setSessions(sessionsRef.current);
+        const merged = [...current, ...stored.filter(s => !ids.has(s.id))];
+        sessionsRef.current = merged;
+        setSessions(merged);
         if (action.startsWith("#resume=")) {
           history.replaceState(history.state, "", location.pathname);
           const target = stored.find(s => encodeURIComponent(s.id) === action.slice(8));
-          if (target) show(target);
+          if (target) mountBridgeRef.current?.show(target);
           else warn("This audit is unavailable in this browser.");
         }
-      })
-      .catch(() =>
-        warn("Browser storage unavailable. Sessions may not persist."),
-      );
+      } catch {
+        if (!cancelled) {
+          warn("Browser storage unavailable. Sessions may not persist.");
+        }
+      }
+    })();
 
     function receive(event: MessageEvent) {
       if (event.origin !== bridge || event.source !== companion.current) return;
@@ -340,6 +389,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
           agy: Boolean(data.providers?.agy),
         };
         const firstConnected = PROVIDERS.find((k) => nextProviders[k]);
+        const initAgent = mountBridgeRef.current?.initialAgent;
         connect(nextProviders);
         setCanParallel(Boolean(data.capabilities?.parallel));
         pair(false);
@@ -350,8 +400,8 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
         );
         warn(
           firstConnected
-            ? initialAgent && !nextProviders[initialAgent]
-              ? PROVIDER_NAMES[initialAgent] +
+            ? initAgent && !nextProviders[initAgent]
+              ? PROVIDER_NAMES[initAgent] +
                 " is unavailable. Check the selected agent before running."
               : ""
             : "Sign in to Codex, Claude Code, or Antigravity CLI (agy login), then reconnect.",
@@ -378,7 +428,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
         runsRef.current.delete(data.id);
         syncRunsState();
         const request = sessionsRef.current.find(s => s.id === active.sessionId)?.requests?.find(r => r.id === data.id);
-        if (request) saveRequest({...request, error: data.message});
+        if (request) mountBridgeRef.current?.saveRequest({...request, error: data.message});
         warn(data.message);
         return;
       }
@@ -398,19 +448,20 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
           {
             threadId: active.threadId,
             playbook: active.playbook,
-            model: active.model || undefined,
+            ...(active.model ? { model: active.model } : {}),
             durationMs: Date.now() - active.startedAt,
-            selection: active.selection,
+            ...(active.selection !== undefined ? { selection: active.selection } : {}),
           },
         );
         const existingThreads = ensureThreads(latestSession);
+        const nextRequests = latestSession.requests?.filter(r => r.id !== active.id);
         const nextSession: Session = {
           ...latestSession,
           threads: existingThreads,
-          requests: latestSession.requests?.filter(r => r.id !== active.id),
+          ...(nextRequests !== undefined ? { requests: nextRequests } : {}),
           reviews: [...latestSession.reviews, reviewItem],
         };
-        persistSession(nextSession);
+        mountBridgeRef.current?.persistSession(nextSession);
         warn("");
       }
     }
@@ -430,11 +481,13 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     }, 800);
     window.addEventListener("message", receive);
     return () => {
+      cancelled = true;
+      clearTimeout(initTimer);
       clearInterval(timer);
       window.removeEventListener("message", receive);
       companion.current?.close();
     };
-  }, []);
+  }, [syncRunsState, mountBridgeRef, sessionsRef]);
 
   function link() {
     warn("");
@@ -454,17 +507,21 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
   }
 
   function createSessionFromPaper(paper: Paper) {
+    const firstModel = modelByProvider[provider];
     const firstThread: AuditThread = {
       id: "main",
       title: "Main audit",
       createdAt: Date.now(),
       provider,
-      model: modelByProvider[provider] || undefined,
+      ...(firstModel ? { model: firstModel } : {}),
     };
+    const matchedAssignment =
+      assignment && paper.doi.toLowerCase() === assignment.doi.toLowerCase()
+        ? assignment
+        : undefined;
     const next: Session = {
       ...paper,
-      assignment: assignment && paper.doi.toLowerCase() === assignment.doi.toLowerCase()
-        ? assignment : undefined,
+      ...(matchedAssignment ? { assignment: matchedAssignment } : {}),
       id: Date.now() + "-" + crypto.randomUUID(),
       reviews: [],
       threads: [firstThread],
@@ -524,9 +581,9 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
           authors: p.authors,
           journal: p.journal,
           year: p.publishedYear,
-          pmid: p.pmid,
-          pmcid: p.pmcid,
-          openAccessUrl: p.openAccessUrl,
+          ...(p.pmid !== undefined ? { pmid: p.pmid } : {}),
+          ...(p.pmcid !== undefined ? { pmcid: p.pmcid } : {}),
+          ...(p.openAccessUrl !== undefined ? { openAccessUrl: p.openAccessUrl } : {}),
           isRetracted: p.isRetracted,
           updates: p.updates,
           retractedReferences: p.retractedReferences,
@@ -549,7 +606,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     const doiMatch = clean.match(/\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/);
     createSessionFromPaper({
       title: pasteTitle.trim() || "Pasted Manuscript Excerpt",
-      doi: doiMatch ? doiMatch[1].replace(/[.,;)]+$/, "") : "",
+      doi: doiMatch?.[1] ? doiMatch[1].replace(/[.,;)]+$/, "") : "",
       text: clean.slice(0, 150000),
       coverage: `Pasted text (${clean.length.toLocaleString()} characters).${source.trim().length > clean.length ? " Partial text." : ""}`,
       existing: [],
@@ -582,12 +639,13 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
     const nextNum = existing.length + 1;
     const id = "t-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
     const chosenProvider = prov || provider;
+    const chosenModel = modelByProvider[chosenProvider];
     const nextThread: AuditThread = {
       id,
       title: title || `Thread ${nextNum}`,
       createdAt: Date.now(),
       provider: chosenProvider,
-      model: modelByProvider[chosenProvider] || undefined,
+      ...(chosenModel ? { model: chosenModel } : {}),
     };
     const nextSession: Session = {
       ...session,
@@ -607,21 +665,23 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       return;
     }
     const remaining = existing.filter((t) => t.id !== threadId);
-    const firstId = existing[0].id;
+    const firstId = existing[0]?.id ?? "main";
     const remainingReviews = session.reviews.filter(
       (r) => (r.threadId || firstId) !== threadId,
     );
     if (remainingReviews.length !== session.reviews.length &&
       !confirm("Delete this thread and its reports from this browser?")) return;
+    const remainingRequests = session.requests?.filter(r => r.threadId !== threadId);
     const nextSession: Session = {
       ...session,
       threads: remaining,
-      requests: session.requests?.filter(r => r.threadId !== threadId),
+      ...(remainingRequests !== undefined ? { requests: remainingRequests } : {}),
       reviews: remainingReviews,
     };
     persistSession(nextSession);
-    if (activeThreadId === threadId) {
-      focusThread(nextSession, remaining[0]);
+    const fallbackThread = remaining[0];
+    if (effectiveThreadId === threadId && fallbackThread) {
+      focusThread(nextSession, fallbackThread);
     }
   }
 
@@ -645,7 +705,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       return;
     }
 
-    const targetThreadId = opts?.threadId || activeThreadId;
+    const targetThreadId = opts?.threadId || effectiveThreadId;
     const targetPlaybook = mode === "Blind review" ? "blind" : opts?.playbook || playbook;
     const targetModel = modelByProvider[targetProvider] || "";
     const taskQuestion =
@@ -668,7 +728,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
 
     const text = prompt(targetSession, mode, taskQuestion, priorForPrompt, {
       playbook: targetPlaybook,
-      selection: targetSelection,
+      ...(targetSelection !== undefined ? { selection: targetSelection } : {}),
     });
     if (text.length > 240000) {
       warn("This review is too large. Try a blind review or a shorter PDF.");
@@ -685,7 +745,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       mode,
       playbook: targetPlaybook,
       question: taskQuestion,
-      selection: targetSelection,
+      ...(targetSelection !== undefined ? { selection: targetSelection } : {}),
       startedAt: Date.now(),
     };
     saveRequest(request);
@@ -725,18 +785,21 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       warn("Wait for two free agent slots.");
       return;
     }
-    const pair = pairProviders.map((provider) => ({
-      id: crypto.randomUUID(),
-      title: PROVIDER_SHORT[provider] + (task ? " check" : " blind"),
-      createdAt: Date.now(),
-      provider,
-      model: modelByProvider[provider] || undefined,
-    }));
-    const nextSession = { ...session, threads: [...ensureThreads(session), ...pair] };
+    const pairThreads: AuditThread[] = pairProviders.map((pairProvider) => {
+      const pairModel = modelByProvider[pairProvider];
+      return {
+        id: crypto.randomUUID(),
+        title: PROVIDER_SHORT[pairProvider] + (task ? " check" : " blind"),
+        createdAt: Date.now(),
+        provider: pairProvider,
+        ...(pairModel ? { model: pairModel } : {}),
+      };
+    });
+    const nextSession: Session = { ...session, threads: [...ensureThreads(session), ...pairThreads] };
     persistSession(nextSession);
-    focusThread(nextSession, pair[0]);
+    if (pairThreads[0]) focusThread(nextSession, pairThreads[0]);
     setMobilePane("thread");
-    for (const thread of pair) {
+    for (const thread of pairThreads) {
       launchRun(task ? "Audit" : "Blind review", {
         provider: thread.provider,
         playbook: task ? "full" : "blind",
@@ -757,6 +820,8 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
 
   function importManualResponse(rawText: string, mode: Review["mode"]) {
     if (!session) return;
+    const manualSelection =
+      mode === "Blind review" ? undefined : attachedSelection || undefined;
     const reviewItem = parseReview(
       rawText,
       provider,
@@ -764,9 +829,9 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       mode === "Blind review" ? "" : question || "Imported external audit JSON",
       session,
       {
-        threadId: activeThreadId,
+        threadId: effectiveThreadId,
         playbook,
-        selection: mode === "Blind review" ? undefined : attachedSelection || undefined,
+        ...(manualSelection !== undefined ? { selection: manualSelection } : {}),
       },
     );
     const nextSession: Session = {
@@ -848,21 +913,18 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
         group: "Paper",
         label: "New audit / load paper",
         hint: "DOI, PDF, or paste",
-        run: () => show(),
       },
       {
         id: "load-demo",
         group: "Paper",
         label: "Open Figure 1G source data",
         hint: "Feng et al. · 501 rows",
-        run: () => void openWorkbook(),
       },
       {
         id: "connect-agents",
         group: "Agents",
         label: connected ? "Reconnect local companion" : "Connect local agents",
         hint: "Codex / Claude Code / Antigravity",
-        run: () => link(),
       },
     ];
     if (session) {
@@ -871,9 +933,6 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
           id: "new-thread",
           group: "Thread",
           label: "New independent thread on this paper",
-          run: () => {
-            createThread();
-          },
         },
         ...(canRunPair
           ? [
@@ -882,7 +941,6 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                 group: "Agents",
                 label: `Run independent ${pairProviders.map((k) => PROVIDER_SHORT[k]).join(" and ")} reviews`,
                 hint: "Parallel blind threads",
-                run: () => runDualBlind(),
               },
             ]
           : []),
@@ -891,10 +949,6 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
           group: "Playbook",
           label: `${pb.slash} · ${pb.label}`,
           hint: connected ? `Run with ${PROVIDER_NAMES[provider]}` : "Select playbook",
-          run: () => {
-            setPlaybook(pb.id);
-            if (connected) launchRun(pb.mode, { playbook: pb.id });
-          },
         })),
         ...(
           [
@@ -907,21 +961,11 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
           id: "tab-" + t,
           group: "Inspector",
           label: `Open ${label}`,
-          run: () => {
-            setInspectorTab(t);
-            setShowInspector(true);
-            setMobilePane("inspector");
-          },
         })),
         {
           id: "copy-dossier",
           group: "Export",
           label: "Copy Markdown audit dossier",
-          run: () => {
-            navigator.clipboard
-              .writeText(exportDossierMarkdown(session))
-              .catch(() => {});
-          },
         },
       );
     }
@@ -931,11 +975,65 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
         group: "Switch paper",
         label: s.title,
         hint: s.doi || `${s.reviews.length} runs`,
-        run: () => show(s),
       });
     }
     return list;
-  }, [session, sessions, connected, agents, canParallel, provider, modelByProvider, activeThreadId, attachedSelection, question, playbook]);
+  }, [session, sessions, connected, canRunPair, pairProviders, provider]);
+
+  function handleRunCommand(id: string) {
+    if (id === "new-audit") {
+      show();
+      return;
+    }
+    if (id === "load-demo") {
+      void openWorkbook();
+      return;
+    }
+    if (id === "connect-agents") {
+      link();
+      return;
+    }
+    if (id === "new-thread") {
+      createThread();
+      return;
+    }
+    if (id === "dual-blind") {
+      runDualBlind();
+      return;
+    }
+    if (id.startsWith("pb-")) {
+      const pb = PLAYBOOKS.find((p) => "pb-" + p.id === id);
+      if (pb) {
+        setPlaybook(pb.id);
+        if (connected) launchRun(pb.mode, { playbook: pb.id });
+      }
+      return;
+    }
+    if (id.startsWith("tab-")) {
+      const tabName = id.slice(4);
+      if (
+        tabName === "forensics" ||
+        tabName === "paper" ||
+        tabName === "findings" ||
+        tabName === "calculator"
+      ) {
+        setInspectorTab(tabName);
+        setShowInspector(true);
+        setMobilePane("inspector");
+      }
+      return;
+    }
+    if (id === "copy-dossier" && session) {
+      navigator.clipboard
+        .writeText(exportDossierMarkdown(session))
+        .catch(() => {});
+      return;
+    }
+    if (id.startsWith("paper-")) {
+      const target = sessions.find((s) => "paper-" + s.id === id);
+      if (target) show(target);
+    }
+  }
 
   const companionSetupCard = (
     <div className="studio-connect">
@@ -1130,10 +1228,10 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                 const picker = document.createElement("input");
                 picker.type = "file";
                 picker.accept = ".json,application/json";
-                picker.onchange = () => {
+                picker.addEventListener("change", () => {
                   const f = picker.files?.[0];
                   if (f) void importSessionFile(f);
-                };
+                });
                 picker.click();
               }}
             >
@@ -1282,7 +1380,8 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
               <button className="run" onClick={() => saveRequest(request, true)}>Dismiss</button>
             </div>)}
           {session && session.reviews.length >= 2 && <CompareReports key={session.id} session={session} jump={handleJumpToQuote} open={review => {
-            focusThread(session, threads.find(t => t.id === review.threadId) || threads[0]);
+            const targetThread = threads.find(t => t.id === review.threadId) || threads[0];
+            if (targetThread) focusThread(session, targetThread);
             setMobilePane("thread");
           }}/>}
           {session && initialAgent && !connected && !showSetup && !pending && (
@@ -1297,13 +1396,18 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
             </div>
           )}
           {session?.assignment ? (
-            <CommunityCheck task={session.assignment} reviews={session.reviews}
-              pair={canRunPair ? () => runPair(session.assignment) : undefined}
-              pairLabel={pairProviders.map((k) => PROVIDER_SHORT[k]).join(" + ")}
-              focus={() => {
-                ask(assignmentPrompt(session.assignment!));
-                setMobilePane("thread");
-              }} />
+            (() => {
+              const sessionAssignment = session.assignment;
+              return (
+                <CommunityCheck task={sessionAssignment} reviews={session.reviews}
+                  pair={canRunPair ? () => runPair(sessionAssignment) : undefined}
+                  pairLabel={pairProviders.map((k) => PROVIDER_SHORT[k]).join(" + ")}
+                  focus={() => {
+                    ask(assignmentPrompt(sessionAssignment));
+                    setMobilePane("thread");
+                  }} />
+              );
+            })()
           ) : !session && assignment ? (
             <CommunityCheck task={assignment} resume={previousCheck ? () => show(previousCheck) : undefined} />
 
@@ -1383,8 +1487,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                 </div>
               )}
 
-              <label
-                className={dragging ? "studio-drop drop-active" : "studio-drop"}
+              <div
                 onDragEnter={(e) => {
                   e.preventDefault();
                   setDragging(true);
@@ -1401,22 +1504,26 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                   if (f) void load(f);
                 }}
               >
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-                  <FileText size={18} />
-                  <span>Drop a PDF here (up to 30 MB)</span>
-                </span>
-                <span className="run">Choose PDF file</span>
-                <input
-                  disabled={busy}
-                  type="file"
-                  accept=".pdf,application/pdf"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void load(f);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
+                <label
+                  className={dragging ? "studio-drop drop-active" : "studio-drop"}
+                >
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                    <FileText size={18} />
+                    <span>Drop a PDF here (up to 30 MB)</span>
+                  </span>
+                  <span className="run">Choose PDF file</span>
+                  <input
+                    disabled={busy}
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void load(f);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
               {busy && <p role="status">Reading paper…</p>}
 
               <small>Paper lookups send the identifier to PubBug. PDF and text checks run locally.</small>
@@ -1479,7 +1586,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                 }
               >
                 <ThreadView
-                  key={session.id + "/" + activeThreadId}
+                  key={session.id + "/" + effectiveThreadId}
                   forensicCount={forensics.length}
                   onOpenForensics={() => {
                     setShowInspector(true);
@@ -1513,7 +1620,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                   }}
                   session={session}
                   threads={threads}
-                  activeThreadId={activeThreadId}
+                  activeThreadId={effectiveThreadId}
                   threadReviews={threadReviews}
                   activeRuns={activeRuns}
                   agents={agents}
@@ -1523,7 +1630,10 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
                   playbook={playbook}
                   question={question}
                   attachedSelection={attachedSelection}
-                  onSelectThread={id => focusThread(session, threads.find(t => t.id === id)!)}
+                  onSelectThread={id => {
+                    const t = threads.find(item => item.id === id);
+                    if (t) focusThread(session, t);
+                  }}
                   onCreateThread={(title, prov) => {
                     createThread(title, prov);
                   }}
@@ -1577,6 +1687,7 @@ export function Studio({ assignment, initialAgent }: { assignment?: Assignment; 
       <CommandPalette
         open={cmdOpen}
         commands={paletteCommands}
+        onRun={handleRunCommand}
         onClose={() => setCmdOpen(false)}
       />
     </div>

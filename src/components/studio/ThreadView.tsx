@@ -49,12 +49,21 @@ function formatDuration(ms?: number) {
 }
 
 function LiveElapsed({ since }: { since: number }) {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(since);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(t);
   }, []);
   return <span>{formatDuration(Math.max(100, now - since))}</span>;
+}
+
+function withUniqueKeys(lines: string[]) {
+  const seen = new Map<string, number>();
+  return lines.map((line) => {
+    const count = (seen.get(line) ?? 0) + 1;
+    seen.set(line, count);
+    return { key: `${line}#${count}`, line };
+  });
 }
 
 export function ThreadView({
@@ -154,7 +163,7 @@ export function ThreadView({
   const slashMatches = useMemo(() => {
     const trimmed = question.trimStart();
     if (!trimmed.startsWith("/")) return [];
-    const token = trimmed.split(/\s+/)[0].toLowerCase();
+    const token = (trimmed.split(/\s+/)[0] ?? "").toLowerCase();
     if (trimmed.includes(" ")) return [];
     return PLAYBOOKS.filter(
       (p) => p.slash.startsWith(token) || p.id.startsWith(token.slice(1)),
@@ -162,23 +171,27 @@ export function ThreadView({
   }, [question]);
 
   const currentPlaybook =
-    PLAYBOOKS.find((p) => p.id === playbook) || PLAYBOOKS[0];
+    PLAYBOOKS.find((p) => p.id === playbook) ?? PLAYBOOKS[0];
 
-  const mode = playbook !== "full" || !threadReviews.length ? currentPlaybook.mode
-    : question.trim() || attachedSelection ? "Follow-up" : "Challenge";
+  const mode: Review["mode"] =
+    playbook !== "full" || !threadReviews.length
+      ? (currentPlaybook?.mode ?? "Audit")
+      : question.trim() || attachedSelection
+        ? "Follow-up"
+        : "Challenge";
 
   function copyManualPrompt() {
     const text = buildPrompt(session, mode, question, threadReviews, {
       playbook,
-      selection: attachedSelection || undefined,
+      ...(attachedSelection ? { selection: attachedSelection } : {}),
     });
-    navigator.clipboard
-      .writeText(text)
-      .then(() => {
+    void (async () => {
+      try {
+        await navigator.clipboard.writeText(text);
         setCopiedPrompt(true);
         setTimeout(() => setCopiedPrompt(false), 2500);
-      })
-      .catch(() => {});
+      } catch {}
+    })();
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -405,8 +418,8 @@ export function ThreadView({
                       ruled out by PubBug
                     </summary>
                     <ul>
-                      {r.rejectedDrafts.map((rej, rIdx) => (
-                        <li key={rIdx}>
+                      {r.rejectedDrafts.map((rej) => (
+                        <li key={`${rej.location}|${rej.method}|${rej.reason}|${rej.excerpt}`}>
                           <b>{rej.location}</b> ({rej.method}): {rej.reason}
                         </li>
                       ))}
@@ -454,8 +467,8 @@ export function ThreadView({
                 </div>
               </div>
               <div className="studio-live">
-                {run.log.map((line, i) => (
-                  <small key={i}>{line}</small>
+                {withUniqueKeys(run.log).map((entry) => (
+                  <small key={entry.key}>{entry.line}</small>
                 ))}
               </div>
               {run.streamText && (
@@ -594,7 +607,7 @@ export function ThreadView({
               </button>
             ) : playbook !== "full" ? (
               <button type="button" disabled={!canRunNew} onClick={() => onStartRun(mode)}>
-                <Play size={14} /> Run {currentPlaybook.shortLabel}
+                <Play size={14} /> Run {currentPlaybook?.shortLabel ?? "audit"}
               </button>
             ) : threadReviews.length ? (
               <>

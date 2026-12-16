@@ -35,6 +35,10 @@ export function extractNotebookCode(raw: string): string {
   }
 }
 
+function indentOf(s: string): number {
+  return s.length - s.trimStart().length;
+}
+
 export function auditMlCodeFiles(
   files: Array<{ name: string; content: string }>,
   source: string,
@@ -48,24 +52,25 @@ export function auditMlCodeFiles(
     const lines = text.split(/\r?\n/);
 
     const splitLines: number[] = [];
-    const indentOf = (s: string) => s.length - s.trimStart().length;
     const defScopes: Array<{ start: number; end: number }> = [];
     for (let i = 0; i < lines.length; i++) {
-      const trimmed = lines[i].trim();
+      const currentLine = lines[i] ?? "";
+      const trimmed = currentLine.trim();
       if (/^def\s+\w+\s*\(/.test(trimmed)) {
-        const defIndent = indentOf(lines[i]);
+        const defIndent = indentOf(currentLine);
         let end = i;
         for (let j = i + 1; j < lines.length; j++) {
-          const t = lines[j].trim();
+          const nextLine = lines[j] ?? "";
+          const t = nextLine.trim();
           if (!t || t.startsWith("#")) continue;
-          if (indentOf(lines[j]) <= defIndent) break;
+          if (indentOf(nextLine) <= defIndent) break;
           end = j;
         }
         defScopes.push({ start: i, end });
       }
       if (
         /\b(?:train_test_split|StratifiedKFold|KFold|GroupKFold|TimeSeriesSplit)\s*\(/.test(
-          lines[i],
+          currentLine,
         )
       ) {
         splitLines.push(i);
@@ -89,24 +94,27 @@ export function auditMlCodeFiles(
     const selectors = new Set<string>();
 
     for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
+      const line = lines[i] ?? "";
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith("#")) continue;
 
       const overInit = trimmed.match(
         /^(\w+)\s*=\s*(?:SMOTE|ADASYN|BorderlineSMOTE|SVMSMOTE|RandomOverSampler|SMOTETomek|SMOTEENN)\s*\(/,
       );
-      if (overInit) oversamplers.add(overInit[1]);
+      const overVar = overInit?.[1];
+      if (overVar) oversamplers.add(overVar);
 
       const scaleInit = trimmed.match(
         /^(\w+)\s*=\s*(?:StandardScaler|MinMaxScaler|RobustScaler|MaxAbsScaler|QuantileTransformer|PowerTransformer|Normalizer|TfidfVectorizer|CountVectorizer|SimpleImputer|KNNImputer|PCA)\s*\(/,
       );
-      if (scaleInit) scalers.add(scaleInit[1]);
+      const scaleVar = scaleInit?.[1];
+      if (scaleVar) scalers.add(scaleVar);
 
       const selInit = trimmed.match(
         /^(\w+)\s*=\s*(?:SelectKBest|SelectFromModel|RFE|RFECV|VarianceThreshold)\s*\(/,
       );
-      if (selInit) selectors.add(selInit[1]);
+      const selVar = selInit?.[1];
+      if (selVar) selectors.add(selVar);
 
       const upcomingSplit = nextSplitInSameScope(i);
       if (upcomingSplit > i) {

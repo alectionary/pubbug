@@ -1,26 +1,24 @@
+import type { Proof } from "../proof";
+import type { PreflightLens } from "./anti-fp";
+
 export interface ProofBundleInput {
-  doi?: string;
-  paperTitle?: string;
-  journal?: string;
-  year?: number | string;
-  lens: "Image / Blot" | "Spectra / Vector" | "Spreadsheet / Source Data" | "Math / Tables" | "ML Code";
+  doi?: string | undefined;
+  paperTitle?: string | undefined;
+  journal?: string | undefined;
+  year?: number | string | undefined;
+  lens: PreflightLens;
   location: string;
   summary: string;
   observations: string[];
   caveats: string[];
   contextChecks: string[];
-  sourceName?: string;
-  sourceHash?: string;
-  decisiveArtifact?: string;
-  paperText?: string;
-  secondDiffR?: number;
-  proof?: {
-    method: string;
-    inputs: number[];
-    reported: string;
-    operator: string;
-  };
-  reproductionData?: Record<string, unknown>;
+  sourceName?: string | undefined;
+  sourceHash?: string | undefined;
+  decisiveArtifact?: string | undefined;
+  paperText?: string | undefined;
+  secondDiffR?: number | undefined;
+  proof?: Proof | undefined;
+  reproductionData?: Record<string, unknown> | undefined;
 }
 
 export async function sha256Hex(data: ArrayBuffer | string): Promise<string> {
@@ -35,8 +33,8 @@ export async function sha256Hex(data: ArrayBuffer | string): Promise<string> {
       .join("");
   }
   let h = 2166136261;
-  for (let i = 0; i < bytes.length; i++) {
-    h ^= bytes[i];
+  for (const byte of bytes) {
+    h ^= byte;
     h = Math.imul(h, 16777619);
   }
   return (h >>> 0).toString(16).padStart(8, "0");

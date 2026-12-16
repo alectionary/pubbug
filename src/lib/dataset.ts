@@ -29,7 +29,15 @@ export function comparison(item: Entry, proof: Proof) {
   const data = dataset([item, { ...item, proof }]);
   return {
     ...data,
-    items: data.items.map((row, i) => ({ ...row, scenario: i ? "hypothetical" : "registry" })),
+    items: data.items.map((row, i) => ({
+      id: row.id,
+      doi: row.doi,
+      source: row.source,
+      corrected: row.corrected,
+      finding: row.finding,
+      proof: row.proof,
+      scenario: i ? "hypothetical" : "registry",
+    })),
   };
 }
 

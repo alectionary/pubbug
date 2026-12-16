@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Code2, FileCheck2 } from "lucide-react";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import {
@@ -14,7 +14,7 @@ export function MathCodeLens({
   onPackageProof,
 }: {
   auditReport: PaperAuditReport | null;
-  initialRepoUrl?: string;
+  initialRepoUrl?: string | undefined;
   onPackageProof: (bundle: Omit<ProofBundleInput, "doi" | "paperTitle" | "journal" | "year">) => void;
 }) {
   const [repoUrl, setRepoUrl] = useState(initialRepoUrl || "");
@@ -23,34 +23,44 @@ export function MathCodeLens({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const executeCodeAudit = useCallback(
+    async (payload: { code: string; filename: string } | { repoUrl: string }) => {
+      setBusy(true);
+      setError("");
+      try {
+        const res = await fetch("/api/code-audit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const json = (await res.json()) as CodeAuditReport & { error?: string };
+        if (!res.ok) throw new Error(json.error || "Code audit failed");
+        setCodeReport(json);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Code audit failed");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
-    if (initialRepoUrl && initialRepoUrl.trim()) {
-      setRepoUrl(initialRepoUrl.trim());
-      void runCodeAudit({ repoUrl: initialRepoUrl.trim() });
-    }
-  }, [initialRepoUrl]);
+    const trimmed = initialRepoUrl?.trim();
+    if (!trimmed) return;
+    const timer = setTimeout(() => {
+      setRepoUrl(trimmed);
+      void executeCodeAudit({ repoUrl: trimmed });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [initialRepoUrl, executeCodeAudit]);
 
   async function runCodeAudit(override?: { repoUrl?: string; code?: string }) {
-    setBusy(true);
-    setError("");
-    try {
-      const payload =
-        override?.code || (!override?.repoUrl && codeText.trim())
-          ? { code: override?.code ?? codeText, filename: "pipeline.py" }
-          : { repoUrl: (override?.repoUrl ?? repoUrl).trim() };
-      const res = await fetch("/api/code-audit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const json = (await res.json()) as CodeAuditReport & { error?: string };
-      if (!res.ok) throw new Error(json.error || "Code audit failed");
-      setCodeReport(json);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Code audit failed");
-    } finally {
-      setBusy(false);
-    }
+    const payload =
+      override?.code || (!override?.repoUrl && codeText.trim())
+        ? { code: override?.code ?? codeText, filename: "pipeline.py" }
+        : { repoUrl: (override?.repoUrl ?? repoUrl).trim() };
+    await executeCodeAudit(payload);
   }
 
   const mathHitsCount = auditReport
@@ -69,7 +79,10 @@ export function MathCodeLens({
             <button
               type="button"
               className="run"
-              onClick={() =>
+              onClick={() => {
+                const firstProof =
+                  auditReport.advancedChecks.find((a) => a.proof)?.proof ||
+                  auditReport.numberChecks[0]?.proof;
                 onPackageProof({
                   lens: "Math / Tables",
                   location: "Reported tables and inline statistics",
@@ -97,11 +110,9 @@ export function MathCodeLens({
                   contextChecks: (auditReport.contextGuardrails || []).map(
                     (c) => c.label,
                   ),
-                  proof:
-                    auditReport.advancedChecks.find((a) => a.proof)?.proof ||
-                    auditReport.numberChecks[0]?.proof,
-                })
-              }
+                  ...(firstProof ? { proof: firstProof } : {}),
+                });
+              }}
             >
               <FileCheck2 size={15} />
               Package proof
@@ -147,8 +158,8 @@ export function MathCodeLens({
                 <small>{a.assumption}</small>
               </article>
             ))}
-            {auditReport.numberChecks.map((n, idx) => (
-              <article key={idx} className="card compact-card">
+            {auditReport.numberChecks.map((n) => (
+              <article key={`${n.excerpt}|${n.result}|${n.assumption}`} className="card compact-card">
                 <div className="meta">
                   <span className="pill pill-challenge">Arithmetic lead</span>
                   <span>Recomputed: {n.result}</span>

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Download,
   FlipHorizontal2,
@@ -66,7 +66,8 @@ function makeSampleBlotDataUrl(): string {
       const bx = ox + 16 + i * 41;
       const by = oy + 85 + (i % 3) * 14;
       const w = 28;
-      const h = 14 + laneIntensities[i] * 6;
+      const intensity = laneIntensities[i] ?? 0;
+      const h = 14 + intensity * 6;
       const grad = ctx.createRadialGradient(
         bx + w / 2,
         by + h / 2,
@@ -75,7 +76,7 @@ function makeSampleBlotDataUrl(): string {
         by + h / 2,
         w * 0.72,
       );
-      const dark = Math.max(15, Math.floor(80 - laneIntensities[i] * 55));
+      const dark = Math.max(15, Math.floor(80 - intensity * 55));
       grad.addColorStop(0, `rgba(${dark},${dark},${dark + 5},0.94)`);
       grad.addColorStop(0.65, `rgba(${dark + 40},${dark + 40},${dark + 45},0.6)`);
       grad.addColorStop(1, "rgba(220,223,230,0)");
@@ -116,7 +117,9 @@ function scanCopyMove(img: HTMLImageElement): CopyMoveHit[] {
   const gray = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) {
     gray[i] =
-      0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+      0.299 * (data[i * 4] ?? 0) +
+      0.587 * (data[i * 4 + 1] ?? 0) +
+      0.114 * (data[i * 4 + 2] ?? 0);
   }
 
   const pw = Math.max(16, Math.round(w * 0.14));
@@ -138,7 +141,7 @@ function scanCopyMove(img: HTMLImageElement): CopyMoveHit[] {
       let mean = 0;
       for (let py = 0; py < ph; py++) {
         for (let px = 0; px < pw; px++) {
-          const val = gray[(y + py) * w + (x + px)];
+          const val = gray[(y + py) * w + (x + px)] ?? 0;
           vec[py * pw + px] = val;
           mean += val;
         }
@@ -147,7 +150,7 @@ function scanCopyMove(img: HTMLImageElement): CopyMoveHit[] {
       let ss = 0;
       for (let py = 0; py < ph; py++) {
         for (let px = 0; px < pw; px++) {
-          const d = vec[py * pw + px] - mean;
+          const d = (vec[py * pw + px] ?? 0) - mean;
           vec[py * pw + px] = d;
           flipVec[py * pw + (pw - 1 - px)] = d;
           ss += d * d;
@@ -163,16 +166,19 @@ function scanCopyMove(img: HTMLImageElement): CopyMoveHit[] {
   const hits: CopyMoveHit[] = [];
   for (let i = 0; i < patches.length; i++) {
     const a = patches[i];
+    if (!a) continue;
     for (let j = i + 1; j < patches.length; j++) {
       const b = patches[j];
+      if (!b) continue;
       if (Math.abs(a.x - b.x) < pw * 1.15 && Math.abs(a.y - b.y) < ph * 1.15) {
         continue;
       }
       let dot = 0;
       let dotFlip = 0;
       for (let k = 0; k < a.vec.length; k++) {
-        dot += a.vec[k] * b.vec[k];
-        dotFlip += a.vec[k] * b.flipVec[k];
+        const av = a.vec[k] ?? 0;
+        dot += av * (b.vec[k] ?? 0);
+        dotFlip += av * (b.flipVec[k] ?? 0);
       }
       const ncc = dot / (a.norm * b.norm);
       const nccFlip = dotFlip / (a.norm * b.norm);
@@ -192,9 +198,9 @@ function scanCopyMove(img: HTMLImageElement): CopyMoveHit[] {
     }
   }
 
-  hits.sort((a, b) => b.score - a.score);
+  const sortedHits = hits.toSorted((a, b) => b.score - a.score);
   const deduped: CopyMoveHit[] = [];
-  for (const hItem of hits) {
+  for (const hItem of sortedHits) {
     const overlap = deduped.some(
       (d) =>
         Math.abs(d.x1 - hItem.x1) < d.w * 0.8 &&
@@ -253,13 +259,9 @@ export function ImageLens({
 
   const assetA = allAssets.find((a) => a.id === idA) || allAssets[0];
   const assetB = allAssets.find((a) => a.id === idB) || allAssets[1] || allAssets[0];
-
-  useEffect(() => {
-    if (!idA && allAssets[0]) setIdA(allAssets[0].id);
-    if (!idB && (allAssets[1] || allAssets[0])) {
-      setIdB((allAssets[1] || allAssets[0]).id);
-    }
-  }, [allAssets.length]);
+  const assetAUrl = assetA?.url;
+  const assetBUrl = assetB?.url;
+  const isSinglePanel = assetA?.id === assetB?.id;
 
   useEffect(() => {
     if (mode !== "blink" || !blinkOn) return;
@@ -268,207 +270,217 @@ export function ImageLens({
     return () => clearInterval(timer);
   }, [mode, blinkOn, blinkHz]);
 
+  const drawTransformed = useCallback(
+    (
+      ctx: CanvasRenderingContext2D,
+      im: HTMLImageElement,
+      w: number,
+      h: number,
+      applyTransform: boolean,
+    ) => {
+      ctx.save();
+      if (applyTransform) {
+        ctx.translate(w / 2 + offsetX, h / 2 + offsetY);
+        ctx.rotate((rotate * Math.PI) / 180);
+        ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+        ctx.drawImage(im, -w / 2, -h / 2, w, h);
+      } else {
+        ctx.drawImage(im, 0, 0, w, h);
+      }
+      ctx.restore();
+    },
+    [offsetX, offsetY, rotate, flipH, flipV],
+  );
+
+  const applyGammaContrast = useCallback(
+    (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+      if (Math.abs(gamma - 1) < 0.01 && Math.abs(contrast - 1) < 0.01) return;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const invGamma = 1 / gamma;
+      for (let i = 0; i < d.length; i += 4) {
+        for (let c = 0; c < 3; c++) {
+          let v = (d[i + c] ?? 0) / 255;
+          v = Math.pow(Math.max(0, Math.min(1, v)), invGamma);
+          v = (v - 0.5) * contrast + 0.5;
+          d[i + c] = Math.max(0, Math.min(255, Math.round(v * 255)));
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    },
+    [gamma, contrast],
+  );
+
+  const drawComparison = useCallback(
+    (imA: HTMLImageElement, imB: HTMLImageElement) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const maxW = 680;
+      const scale = Math.min(1, maxW / Math.max(imA.naturalWidth, 1));
+      const w = Math.max(240, Math.round(imA.naturalWidth * scale));
+      const h = Math.max(160, Math.round(imA.naturalHeight * scale));
+
+      if (mode === "side") {
+        canvas.width = isSinglePanel ? w : w * 2 + 12;
+        canvas.height = h;
+        ctx.fillStyle = "#0e121b";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawTransformed(ctx, imA, w, h, false);
+        if (!isSinglePanel) {
+          ctx.save();
+          ctx.translate(w + 12, 0);
+          drawTransformed(ctx, imB, w, h, true);
+          ctx.restore();
+        }
+        applyGammaContrast(ctx, canvas.width, canvas.height);
+        if (hits.length > 0) {
+          const colors = ["#ff5c6c", "#4fd1c5", "#fbbf24", "#a78bfa"];
+          hits.forEach((hit, idx) => {
+            const color = colors[idx % colors.length] ?? "#ff5c6c";
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(
+              hit.x1 * scale,
+              hit.y1 * scale,
+              hit.w * scale,
+              hit.h * scale,
+            );
+            ctx.strokeRect(
+              hit.x2 * scale,
+              hit.y2 * scale,
+              hit.w * scale,
+              hit.h * scale,
+            );
+            ctx.fillStyle = color;
+            ctx.font = "600 11px monospace";
+            ctx.fillText(
+              `#${idx + 1}A (${(hit.score * 100).toFixed(1)}%)`,
+              hit.x1 * scale + 3,
+              Math.max(12, hit.y1 * scale - 4),
+            );
+            ctx.fillText(
+              `#${idx + 1}B${hit.flipped ? " flip" : ""}`,
+              hit.x2 * scale + 3,
+              Math.max(12, hit.y2 * scale - 4),
+            );
+          });
+        }
+        return;
+      }
+
+      canvas.width = w;
+      canvas.height = h;
+      ctx.fillStyle = "#0e121b";
+      ctx.fillRect(0, 0, w, h);
+
+      if (mode === "blink") {
+        if (blinkShowB) drawTransformed(ctx, imB, w, h, true);
+        else drawTransformed(ctx, imA, w, h, false);
+        applyGammaContrast(ctx, w, h);
+        ctx.fillStyle = "rgba(16,20,30,0.82)";
+        ctx.fillRect(10, 10, 118, 26);
+        ctx.fillStyle = blinkShowB ? "#ff9899" : "#8cabff";
+        ctx.font = "600 12px monospace";
+        ctx.fillText(blinkShowB ? "SHOWING: B" : "SHOWING: A", 18, 27);
+        return;
+      }
+
+      if (mode === "overlay") {
+        drawTransformed(ctx, imA, w, h, false);
+        ctx.save();
+        ctx.globalAlpha = opacity;
+        drawTransformed(ctx, imB, w, h, true);
+        ctx.restore();
+        applyGammaContrast(ctx, w, h);
+        return;
+      }
+
+      const bufA = document.createElement("canvas");
+      bufA.width = w;
+      bufA.height = h;
+      const ctxA = bufA.getContext("2d");
+      const bufB = document.createElement("canvas");
+      bufB.width = w;
+      bufB.height = h;
+      const ctxB = bufB.getContext("2d");
+      if (!ctxA || !ctxB) return;
+
+      drawTransformed(ctxA, imA, w, h, false);
+      drawTransformed(ctxB, imB, w, h, true);
+      const dataA = ctxA.getImageData(0, 0, w, h).data;
+      const dataB = ctxB.getImageData(0, 0, w, h).data;
+      const out = ctx.createImageData(w, h);
+
+      for (let i = 0; i < dataA.length; i += 4) {
+        const a0 = dataA[i] ?? 0;
+        const a1 = dataA[i + 1] ?? 0;
+        const a2 = dataA[i + 2] ?? 0;
+        const b0 = dataB[i] ?? 0;
+        const b1 = dataB[i + 1] ?? 0;
+        const b2 = dataB[i + 2] ?? 0;
+        if (mode === "diff") {
+          const dr = Math.abs(a0 - b0);
+          const dg = Math.abs(a1 - b1);
+          const db = Math.abs(a2 - b2);
+          const amp = contrast * 2.2;
+          out.data[i] = Math.min(255, Math.round(dr * amp));
+          out.data[i + 1] = Math.min(255, Math.round(dg * amp));
+          out.data[i + 2] = Math.min(255, Math.round(db * amp));
+          out.data[i + 3] = 255;
+        } else {
+          const lumA = 0.299 * a0 + 0.587 * a1 + 0.114 * a2;
+          const lumB = 0.299 * b0 + 0.587 * b1 + 0.114 * b2;
+          out.data[i] = Math.min(255, Math.round(lumA * contrast));
+          out.data[i + 1] = Math.min(255, Math.round(lumB * contrast));
+          out.data[i + 2] = Math.min(255, Math.round(Math.abs(lumA - lumB) * 1.5));
+          out.data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(out, 0, 0);
+    },
+    [
+      isSinglePanel,
+      mode,
+      blinkShowB,
+      opacity,
+      contrast,
+      hits,
+      drawTransformed,
+      applyGammaContrast,
+    ],
+  );
+
   useEffect(() => {
-    if (!assetA) return;
+    if (!assetAUrl) return;
     let cancelled = false;
     const loadImg = (url: string) =>
       new Promise<HTMLImageElement>((resolve, reject) => {
         const im = new Image();
-        im.onload = () => resolve(im);
-        im.onerror = reject;
+        im.addEventListener("load", () => resolve(im));
+        im.addEventListener("error", reject);
         im.src = url;
       });
 
-    void Promise.all([
-      loadImg(assetA.url),
-      assetB ? loadImg(assetB.url) : loadImg(assetA.url),
-    ])
-      .then(([imA, imB]) => {
+    void (async () => {
+      try {
+        const [imA, imB] = await Promise.all([
+          loadImg(assetAUrl),
+          loadImg(assetBUrl || assetAUrl),
+        ]);
         if (cancelled) return;
         imgARef.current = imA;
         imgBRef.current = imB;
         drawComparison(imA, imB);
-      })
-      .catch(() => {});
+      } catch {}
+    })();
 
     return () => {
       cancelled = true;
     };
-  }, [
-    assetA?.url,
-    assetB?.url,
-    mode,
-    blinkShowB,
-    opacity,
-    gamma,
-    contrast,
-    flipH,
-    flipV,
-    rotate,
-    offsetX,
-    offsetY,
-    hits,
-  ]);
-
-  function drawTransformed(
-    ctx: CanvasRenderingContext2D,
-    im: HTMLImageElement,
-    w: number,
-    h: number,
-    applyTransform: boolean,
-  ) {
-    ctx.save();
-    if (applyTransform) {
-      ctx.translate(w / 2 + offsetX, h / 2 + offsetY);
-      ctx.rotate((rotate * Math.PI) / 180);
-      ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
-      ctx.drawImage(im, -w / 2, -h / 2, w, h);
-    } else {
-      ctx.drawImage(im, 0, 0, w, h);
-    }
-    ctx.restore();
-  }
-
-  function applyGammaContrast(ctx: CanvasRenderingContext2D, w: number, h: number) {
-    if (Math.abs(gamma - 1) < 0.01 && Math.abs(contrast - 1) < 0.01) return;
-    const imgData = ctx.getImageData(0, 0, w, h);
-    const d = imgData.data;
-    const invGamma = 1 / gamma;
-    for (let i = 0; i < d.length; i += 4) {
-      for (let c = 0; c < 3; c++) {
-        let v = d[i + c] / 255;
-        v = Math.pow(Math.max(0, Math.min(1, v)), invGamma);
-        v = (v - 0.5) * contrast + 0.5;
-        d[i + c] = Math.max(0, Math.min(255, Math.round(v * 255)));
-      }
-    }
-    ctx.putImageData(imgData, 0, 0);
-  }
-
-  function drawComparison(imA: HTMLImageElement, imB: HTMLImageElement) {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const maxW = 680;
-    const scale = Math.min(1, maxW / Math.max(imA.naturalWidth, 1));
-    const w = Math.max(240, Math.round(imA.naturalWidth * scale));
-    const h = Math.max(160, Math.round(imA.naturalHeight * scale));
-
-    if (mode === "side") {
-      const single = assetA?.id === assetB?.id;
-      canvas.width = single ? w : w * 2 + 12;
-      canvas.height = h;
-      ctx.fillStyle = "#0e121b";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      drawTransformed(ctx, imA, w, h, false);
-      if (!single) {
-        ctx.save();
-        ctx.translate(w + 12, 0);
-        drawTransformed(ctx, imB, w, h, true);
-        ctx.restore();
-      }
-      applyGammaContrast(ctx, canvas.width, canvas.height);
-      if (hits.length > 0) {
-        const colors = ["#ff5c6c", "#4fd1c5", "#fbbf24", "#a78bfa"];
-        hits.forEach((hit, idx) => {
-          const color = colors[idx % colors.length];
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(
-            hit.x1 * scale,
-            hit.y1 * scale,
-            hit.w * scale,
-            hit.h * scale,
-          );
-          ctx.strokeRect(
-            hit.x2 * scale,
-            hit.y2 * scale,
-            hit.w * scale,
-            hit.h * scale,
-          );
-          ctx.fillStyle = color;
-          ctx.font = "600 11px monospace";
-          ctx.fillText(
-            `#${idx + 1}A (${(hit.score * 100).toFixed(1)}%)`,
-            hit.x1 * scale + 3,
-            Math.max(12, hit.y1 * scale - 4),
-          );
-          ctx.fillText(
-            `#${idx + 1}B${hit.flipped ? " flip" : ""}`,
-            hit.x2 * scale + 3,
-            Math.max(12, hit.y2 * scale - 4),
-          );
-        });
-      }
-      return;
-    }
-
-    canvas.width = w;
-    canvas.height = h;
-    ctx.fillStyle = "#0e121b";
-    ctx.fillRect(0, 0, w, h);
-
-    if (mode === "blink") {
-      if (blinkShowB) drawTransformed(ctx, imB, w, h, true);
-      else drawTransformed(ctx, imA, w, h, false);
-      applyGammaContrast(ctx, w, h);
-      ctx.fillStyle = "rgba(16,20,30,0.82)";
-      ctx.fillRect(10, 10, 118, 26);
-      ctx.fillStyle = blinkShowB ? "#ff9899" : "#8cabff";
-      ctx.font = "600 12px monospace";
-      ctx.fillText(blinkShowB ? "SHOWING: B" : "SHOWING: A", 18, 27);
-      return;
-    }
-
-    if (mode === "overlay") {
-      drawTransformed(ctx, imA, w, h, false);
-      ctx.save();
-      ctx.globalAlpha = opacity;
-      drawTransformed(ctx, imB, w, h, true);
-      ctx.restore();
-      applyGammaContrast(ctx, w, h);
-      return;
-    }
-
-    const bufA = document.createElement("canvas");
-    bufA.width = w;
-    bufA.height = h;
-    const ctxA = bufA.getContext("2d");
-    const bufB = document.createElement("canvas");
-    bufB.width = w;
-    bufB.height = h;
-    const ctxB = bufB.getContext("2d");
-    if (!ctxA || !ctxB) return;
-
-    drawTransformed(ctxA, imA, w, h, false);
-    drawTransformed(ctxB, imB, w, h, true);
-    const dataA = ctxA.getImageData(0, 0, w, h).data;
-    const dataB = ctxB.getImageData(0, 0, w, h).data;
-    const out = ctx.createImageData(w, h);
-
-    for (let i = 0; i < dataA.length; i += 4) {
-      if (mode === "diff") {
-        const dr = Math.abs(dataA[i] - dataB[i]);
-        const dg = Math.abs(dataA[i + 1] - dataB[i + 1]);
-        const db = Math.abs(dataA[i + 2] - dataB[i + 2]);
-        const amp = contrast * 2.2;
-        out.data[i] = Math.min(255, Math.round(dr * amp));
-        out.data[i + 1] = Math.min(255, Math.round(dg * amp));
-        out.data[i + 2] = Math.min(255, Math.round(db * amp));
-        out.data[i + 3] = 255;
-      } else {
-        const lumA = 0.299 * dataA[i] + 0.587 * dataA[i + 1] + 0.114 * dataA[i + 2];
-        const lumB = 0.299 * dataB[i] + 0.587 * dataB[i + 1] + 0.114 * dataB[i + 2];
-        out.data[i] = Math.min(255, Math.round(lumA * contrast));
-        out.data[i + 1] = Math.min(255, Math.round(lumB * contrast));
-        out.data[i + 2] = Math.min(255, Math.round(Math.abs(lumA - lumB) * 1.5));
-        out.data[i + 3] = 255;
-      }
-    }
-    ctx.putImageData(out, 0, 0);
-  }
+  }, [assetAUrl, assetBUrl, drawComparison]);
 
   function handleUpload(files: FileList | null) {
     if (!files?.length) return;
@@ -482,9 +494,10 @@ export function ImageLens({
         source: "Uploaded figure",
       });
     }
-    if (added.length) {
+    const firstAdded = added[0];
+    if (firstAdded) {
       onAddImages(added);
-      setIdA(added[0].id);
+      setIdA(firstAdded.id);
       if (added[1]) setIdB(added[1].id);
       setHits([]);
     }
@@ -567,14 +580,14 @@ export function ImageLens({
             <button
               type="button"
               className="run"
-              onClick={() =>
+              onClick={() => {
+                const topHit = hits[0];
                 onPackageProof({
                   lens: "Image / Blot",
                   location: assetA.name + (assetB && assetB.id !== assetA.id ? ` vs ${assetB.name}` : ""),
-                  summary:
-                    hits.length > 0
-                      ? `Automated patch correlation found ${hits.length} highly similar non-overlapping region pair(s) (top normalized cross-correlation ${(hits[0].score * 100).toFixed(1)}%${hits[0].flipped ? ", horizontally flipped" : ""}).`
-                      : `Visual comparison of ${assetA.name} and ${assetB?.name || assetA.name} using ${mode} inspection${flipH || flipV || rotate ? ` with transform (flipH=${flipH}, flipV=${flipV}, rot=${rotate}°)` : ""}.`,
+                  summary: topHit
+                    ? `Automated patch correlation found ${hits.length} highly similar non-overlapping region pair(s) (top normalized cross-correlation ${(topHit.score * 100).toFixed(1)}%${topHit.flipped ? ", horizontally flipped" : ""}).`
+                    : `Visual comparison of ${assetA.name} and ${assetB?.name || assetA.name} using ${mode} inspection${flipH || flipV || rotate ? ` with transform (flipH=${flipH}, flipV=${flipV}, rot=${rotate}°)` : ""}.`,
                   observations:
                     hits.length > 0
                       ? hits.map(
@@ -589,8 +602,8 @@ export function ImageLens({
                     "Inspect the highest-resolution original source image before concluding duplication.",
                   ],
                   contextChecks: [],
-                })
-              }
+                });
+              }}
             >
               <FileCheck2 size={15} />
               Package proof
@@ -800,7 +813,7 @@ export function ImageLens({
             <div className="lens-hits">
               <h3>Suspected copy-move matches ({hits.length})</h3>
               {hits.map((hit, idx) => (
-                <div key={idx} className="notice">
+                <div key={`${hit.x1}-${hit.y1}-${hit.x2}-${hit.y2}-${hit.score}-${hit.flipped}`} className="notice">
                   <strong>
                     Match #{idx + 1} · NCC {(hit.score * 100).toFixed(2)}%
                     {hit.flipped ? " (horizontally flipped)" : ""}

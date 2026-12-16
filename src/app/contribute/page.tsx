@@ -29,7 +29,7 @@ export default async function Page({
       <p className="page-lead">
         New here? <a href="/start">Try a guided audit</a> or <a href="/audit">check your own paper</a>. If you already have a calculation, enter it below.
       </p>
-      <Submit persist={!initial} initial={initial} />
+      {initial ? <Submit persist={false} initial={initial} /> : <Submit persist={true} />}
     </div>
   );
 }

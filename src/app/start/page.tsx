@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { FirstAudit } from "@/components/FirstAudit";
 import { feature, workbook } from "@/lib/challenge";
 import { leads } from "@/lib/checks";
@@ -9,7 +10,8 @@ export const metadata = {
 };
 
 export default function Page() {
-  const check = leads.find(c => c.slug === feature)!;
+  const check = leads.find(c => c.slug === feature);
+  if (!check) notFound();
   return (
     <div className="narrow first-audit">
       <div className="meta"><span className="pill">Guided audit</span><a href="/audit">Use your own paper →</a></div>

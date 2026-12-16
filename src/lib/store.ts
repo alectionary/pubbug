@@ -1,7 +1,18 @@
 import { publicData, type Entry } from "./community";
-export async function store(data: object) {
+
+export type StorePayload = Record<string, unknown>;
+
+export interface CommunityStoreResponse {
+  profiles?: Array<{ handle: string; orcid: string }>;
+  entries: Entry[];
+  pendingCount?: number;
+  registrations30d?: number | null;
+  viaInvite30d?: number | null;
+}
+
+export async function store(data: StorePayload): Promise<Response> {
   const key = process.env.PUBBUG_STORE_KEY;
-  if (!key) throw Error("Missing store configuration");
+  if (!key) throw new Error("Missing store configuration");
   return fetch(process.env.PUBBUG_STORE_URL || "https://store.pubbug.org/", {
     method: "POST",
     cache: "no-store",
@@ -14,22 +25,17 @@ export async function store(data: object) {
     signal: AbortSignal.timeout(8000),
   });
 }
+
 export async function community() {
   const res = await store({ op: "public" });
-  if (!res.ok) throw Error("Community temporarily unavailable");
+  if (!res.ok) throw new Error("Community temporarily unavailable");
   const {
-    profiles = [] as {handle:string;orcid:string}[],
+    profiles = [],
     entries,
     pendingCount = 0,
     registrations30d = null,
     viaInvite30d = null,
-  }: {
-    profiles?: {handle:string;orcid:string}[];
-    entries: Entry[];
-    pendingCount: number;
-    registrations30d?: number | null;
-    viaInvite30d?: number | null;
-  } = await res.json();
+  } = (await res.json()) as CommunityStoreResponse;
   return {
     ...publicData(entries),
     profiles,

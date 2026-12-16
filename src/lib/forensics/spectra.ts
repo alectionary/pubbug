@@ -42,8 +42,8 @@ function pearson(a: number[], b: number[]): number {
   let mx = 0;
   let my = 0;
   for (let i = 0; i < n; i++) {
-    mx += a[i];
-    my += b[i];
+    mx += a[i] ?? 0;
+    my += b[i] ?? 0;
   }
   mx /= n;
   my /= n;
@@ -51,8 +51,8 @@ function pearson(a: number[], b: number[]): number {
   let dx2 = 0;
   let dy2 = 0;
   for (let i = 0; i < n; i++) {
-    const dx = a[i] - mx;
-    const dy = b[i] - my;
+    const dx = (a[i] ?? 0) - mx;
+    const dy = (b[i] ?? 0) - my;
     num += dx * dy;
     dx2 += dx * dx;
     dy2 += dy * dy;
@@ -62,31 +62,44 @@ function pearson(a: number[], b: number[]): number {
 
 function diff1(vals: number[]): number[] {
   const out: number[] = [];
-  for (let i = 1; i < vals.length; i++) out.push(vals[i] - vals[i - 1]);
+  for (let i = 1; i < vals.length; i++) {
+    const curr = vals[i];
+    const prev = vals[i - 1];
+    if (curr !== undefined && prev !== undefined) out.push(curr - prev);
+  }
   return out;
 }
 
 function diff2(vals: number[]): number[] {
   const out: number[] = [];
   for (let i = 1; i < vals.length - 1; i++) {
-    out.push(vals[i + 1] - 2 * vals[i] + vals[i - 1]);
+    const next = vals[i + 1];
+    const curr = vals[i];
+    const prev = vals[i - 1];
+    if (next !== undefined && curr !== undefined && prev !== undefined) {
+      out.push(next - 2 * curr + prev);
+    }
   }
   return out;
 }
 
 function interpolateAt(points: CurvePoint[], x: number): number {
-  if (x <= points[0].x) return points[0].y;
+  const first = points[0];
   const last = points[points.length - 1];
+  if (!first || !last) return 0;
+  if (x <= first.x) return first.y;
   if (x >= last.x) return last.y;
   let lo = 0;
   let hi = points.length - 1;
   while (hi - lo > 1) {
     const mid = (lo + hi) >> 1;
-    if (points[mid].x <= x) lo = mid;
+    const midPt = points[mid];
+    if (midPt && midPt.x <= x) lo = mid;
     else hi = mid;
   }
   const p0 = points[lo];
   const p1 = points[hi];
+  if (!p0 || !p1) return first.y;
   const span = p1.x - p0.x;
   if (span <= 0) return p0.y;
   const t = (x - p0.x) / span;
@@ -98,15 +111,17 @@ export function compareSpectraCurves(
   curveB: SpectrumCurve,
   samples = 180,
 ): CurveComparison | null {
-  const aSorted = [...curveA.points].sort((p, q) => p.x - q.x);
-  const bSorted = [...curveB.points].sort((p, q) => p.x - q.x);
+  const aSorted = curveA.points.toSorted((p, q) => p.x - q.x);
+  const bSorted = curveB.points.toSorted((p, q) => p.x - q.x);
   if (aSorted.length < 8 || bSorted.length < 8) return null;
 
-  const xMin = Math.max(aSorted[0].x, bSorted[0].x);
-  const xMax = Math.min(
-    aSorted[aSorted.length - 1].x,
-    bSorted[bSorted.length - 1].x,
-  );
+  const aFirst = aSorted[0];
+  const bFirst = bSorted[0];
+  const aLast = aSorted[aSorted.length - 1];
+  const bLast = bSorted[bSorted.length - 1];
+  if (!aFirst || !bFirst || !aLast || !bLast) return null;
+  const xMin = Math.max(aFirst.x, bFirst.x);
+  const xMax = Math.min(aLast.x, bLast.x);
   if (xMax <= xMin) return null;
 
   const n = Math.min(
@@ -131,23 +146,26 @@ export function compareSpectraCurves(
   let cov = 0;
   let varB = 0;
   for (let i = 0; i < n; i++) {
-    cov += (yB[i] - meanB) * (yA[i] - meanA);
-    varB += (yB[i] - meanB) * (yB[i] - meanB);
+    const ya = yA[i] ?? 0;
+    const yb = yB[i] ?? 0;
+    cov += (yb - meanB) * (ya - meanA);
+    varB += (yb - meanB) * (yb - meanB);
   }
   if (!(varB > 0)) return null;
   const slope = cov / varB;
   const intercept = meanA - slope * meanB;
 
   const yBAligned = yB.map((y) => slope * y + intercept);
-  const residual = yA.map((y, i) => y - yBAligned[i]);
+  const residual = yA.map((y, i) => y - (yBAligned[i] ?? 0));
 
   let minA = Infinity;
   let maxA = -Infinity;
   let maxAbsResidual = 0;
   for (let i = 0; i < n; i++) {
-    if (yA[i] < minA) minA = yA[i];
-    if (yA[i] > maxA) maxA = yA[i];
-    const absR = Math.abs(residual[i]);
+    const ya = yA[i] ?? 0;
+    if (ya < minA) minA = ya;
+    if (ya > maxA) maxA = ya;
+    const absR = Math.abs(residual[i] ?? 0);
     if (absR > maxAbsResidual) maxAbsResidual = absR;
   }
   const ySpan = maxA - minA;
@@ -157,13 +175,15 @@ export function compareSpectraCurves(
   const relMaxResidual = ySpan > 0 ? maxAbsResidual / ySpan : 0;
   const relRmse = ySpan > 0 ? rmseAffine / ySpan : 0;
   const rmseShift = Math.sqrt(
-    yA.reduce((s, y, i) => s + Math.pow(y - (yB[i] + pureShift), 2), 0) / n,
+    yA.reduce((s, y, i) => s + Math.pow(y - ((yB[i] ?? 0) + pureShift), 2), 0) / n,
   );
   const d2A = diff2(yA);
   const d2B = diff2(yB);
   let signChanges = 0;
   for (let i = 1; i < d2A.length; i++) {
-    if ((d2A[i] > 0 && d2A[i - 1] < 0) || (d2A[i] < 0 && d2A[i - 1] > 0)) {
+    const cur = d2A[i] ?? 0;
+    const prev = d2A[i - 1] ?? 0;
+    if ((cur > 0 && prev < 0) || (cur < 0 && prev > 0)) {
       signChanges++;
     }
   }
@@ -214,13 +234,14 @@ export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  if (lines.length < 6) return [];
-  const sep = lines[0].includes("\t")
+  const firstLine = lines[0];
+  if (lines.length < 6 || !firstLine) return [];
+  const sep = firstLine.includes("\t")
     ? "\t"
-    : lines[0].includes(";")
+    : firstLine.includes(";")
       ? ";"
       : ",";
-  const firstCols = lines[0].split(sep).map((s) => s.replace(/^"|"$/g, "").trim());
+  const firstCols = firstLine.split(sep).map((s) => s.replace(/^"|"$/g, "").trim());
   const hasHeader = firstCols.some((c) => !Number.isFinite(Number(c)));
   const headers = hasHeader
     ? firstCols
@@ -232,7 +253,9 @@ export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
   for (let c = 1; c < Math.min(colCount, 64); c++) {
     const points: CurvePoint[] = [];
     for (let r = startRow; r < lines.length; r++) {
-      const cells = lines[r].split(sep);
+      const rowLine = lines[r];
+      if (!rowLine) continue;
+      const cells = rowLine.split(sep);
       if (!cells[0]?.trim() || !cells[c]?.trim()) continue;
       const x = Number(cells[0]);
       const y = Number(cells[c]);
@@ -296,16 +319,16 @@ export interface SpectraSweepResult {
 }
 
 function summarizeRange(values: number[]): RangeStats {
-  const sorted = [...values].sort((a, b) => a - b);
+  const sorted = values.toSorted((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
+  const midVal = sorted[mid] ?? 0;
+  const prevMidVal = sorted[mid - 1] ?? midVal;
   const median =
-    sorted.length % 2 === 1
-      ? sorted[mid]
-      : (sorted[mid - 1] + sorted[mid]) / 2;
+    sorted.length % 2 === 1 ? midVal : (prevMidVal + midVal) / 2;
   return {
-    min: sorted[0],
+    min: sorted[0] ?? 0,
     median,
-    max: sorted[sorted.length - 1],
+    max: sorted[sorted.length - 1] ?? 0,
   };
 }
 
@@ -319,7 +342,10 @@ export function computeSiblingBaseline(
   if (curves.length < 3) return null;
   const lo = Math.min(colA, colB);
   const hi = Math.max(colA, colB);
-  const targetCmp = target ?? compareSpectraCurves(curves[colA], curves[colB]);
+  const targetA = curves[colA];
+  const targetB = curves[colB];
+  const targetCmp =
+    target ?? (targetA && targetB ? compareSpectraCurves(targetA, targetB) : null);
   if (!targetCmp) return null;
 
   const candidatePairs: Array<[number, number]> = [];
@@ -343,8 +369,13 @@ export function computeSiblingBaseline(
   const limit = Math.min(candidatePairs.length, maxSiblingPairs);
   for (let k = 0; k < limit; k++) {
     const idx = Math.floor(k * stride);
-    const [i, j] = candidatePairs[idx];
-    const cmp = compareSpectraCurves(curves[i], curves[j]);
+    const pair = candidatePairs[idx];
+    if (!pair) continue;
+    const [i, j] = pair;
+    const ci = curves[i];
+    const cj = curves[j];
+    if (!ci || !cj) continue;
+    const cmp = compareSpectraCurves(ci, cj);
     if (!cmp) continue;
     r2Vals.push(cmp.secondDiffR);
     relVals.push(cmp.relMaxResidual);
@@ -394,8 +425,12 @@ export function sweepSpectraPairs(
 ): SpectraSweepResult {
   const all: SweptPairSummary[] = [];
   for (let i = 0; i < curves.length; i++) {
+    const ci = curves[i];
+    if (!ci) continue;
     for (let j = i + 1; j < curves.length; j++) {
-      const cmp = compareSpectraCurves(curves[i], curves[j]);
+      const cj = curves[j];
+      if (!cj) continue;
+      const cmp = compareSpectraCurves(ci, cj);
       if (!cmp) continue;
       all.push({
         colA: i,
@@ -438,7 +473,7 @@ export function sweepSpectraPairs(
 
   const flagged = all
     .filter(isFlagged)
-    .sort((a, b) => a.relMaxResidual - b.relMaxResidual);
+    .toSorted((a, b) => a.relMaxResidual - b.relMaxResidual);
   const normal = all.filter((p) => !isFlagged(p));
 
   return {
@@ -456,6 +491,15 @@ export function sweepSpectraPairs(
   };
 }
 
+function basePeak(
+  x: number,
+  center: number,
+  amp: number,
+  width: number,
+): number {
+  return amp * Math.exp(-Math.pow((x - center) / width, 2));
+}
+
 export function buildSampleSpectraCurves(): SpectrumCurve[] {
   const n = 160;
   const noise: number[] = [];
@@ -471,9 +515,6 @@ export function buildSampleSpectraCurves(): SpectrumCurve[] {
     indepNoise.push(((seed2 / 4294967295) - 0.5) * 4.2);
   }
 
-  const basePeak = (x: number, center: number, amp: number, width: number) =>
-    amp * Math.exp(-Math.pow((x - center) / width, 2));
-
   const traceA: CurvePoint[] = [];
   const traceBCloned: CurvePoint[] = [];
   const traceCControl: CurvePoint[] = [];
@@ -485,11 +526,13 @@ export function buildSampleSpectraCurves(): SpectrumCurve[] {
       basePeak(x, 3020, 42, 65) +
       basePeak(x, 3165, 29, 55) +
       0.012 * (x - 2800);
-    traceA.push({ x, y: signal + noise[i] });
-    traceBCloned.push({ x, y: signal * 1.18 + 26.4 + noise[i] * 1.18 });
+    const nVal = noise[i] ?? 0;
+    const indepVal = indepNoise[i] ?? 0;
+    traceA.push({ x, y: signal + nVal });
+    traceBCloned.push({ x, y: signal * 1.18 + 26.4 + nVal * 1.18 });
     traceCControl.push({
       x,
-      y: signal * 1.12 + 52.0 + indepNoise[i] * 1.15,
+      y: signal * 1.12 + 52.0 + indepVal * 1.15,
     });
   }
 

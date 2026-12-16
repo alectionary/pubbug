@@ -178,9 +178,9 @@ export function SourceDataChecker() {
             </label>
           )}
 
-          {report.findings.map((f, idx) => (
+          {report.findings.map((f) => (
             <article
-              key={`${f.sheet}-${f.colA}-${f.colB}-${idx}`}
+              key={`${f.sheet}-${f.colA}-${f.colB}-${f.kind}-${f.startRow}-${f.endRow}-${f.excelFormula}`}
               style={{ marginTop: "1rem" }}
             >
               <small>
@@ -205,8 +205,8 @@ export function SourceDataChecker() {
             </article>
           ))}
 
-          {report.notes.map((n, i) => (
-            <p key={i} style={{ marginTop: "0.9rem", fontSize: "0.92rem" }}>
+          {report.notes.map((n) => (
+            <p key={n} style={{ marginTop: "0.9rem", fontSize: "0.92rem" }}>
               {n}
             </p>
           ))}

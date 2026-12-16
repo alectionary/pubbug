@@ -17,15 +17,15 @@ export type CommentKind = keyof typeof commentKinds;
 export type CommentData = {
   doi: string;
   kind: CommentKind;
-  outcome?: "Verify" | "Challenge" | "Unsure";
+  outcome?: "Verify" | "Challenge" | "Unsure" | undefined;
   location: string;
   excerpt: string;
   body: string;
-  evidenceUrl?: string;
-  replyTo?: number;
-  authorDeclared?: boolean;
+  evidenceUrl?: string | undefined;
+  replyTo?: number | undefined;
+  authorDeclared?: boolean | undefined;
   agent: string;
-  meta?: DraftMeta;
+  meta?: DraftMeta | undefined;
 };
 
 export type Credit = {
@@ -33,7 +33,7 @@ export type Credit = {
   handle: string;
   role: "report" | "verify" | "correct" | "comment";
   issue: number;
-  doi?: string;
+  doi?: string | undefined;
 };
 
 export function contributors(rows: Credit[]) {
@@ -68,7 +68,7 @@ export function contributors(rows: Credit[]) {
     user.work.push(r);
     authors.set(handle, user);
   }
-  return [...authors.values()].sort(
+  return [...authors.values()].toSorted(
     (a, b) => a.handle.localeCompare(b.handle),
   );
 }

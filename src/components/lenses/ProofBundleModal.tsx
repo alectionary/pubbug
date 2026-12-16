@@ -39,51 +39,59 @@ export function ProofBundleModal({
 }) {
   const [tab, setTab] = useState<"pubpeer" | "editor" | "json">("pubpeer");
   const [doiInput, setDoiInput] = useState(bundle.doi || "");
-  const [preflight, setPreflight] = useState<PreflightResult | null>(null);
-  const [checking, setChecking] = useState(true);
+  const [preflightState, setPreflightState] = useState<{
+    key: string;
+    data: PreflightResult | null;
+  } | null>(null);
 
   const normalizedDoi = doiInput.trim() ? normalizeIdentifier(doiInput) : "";
   const validDoi = isValidTargetId(normalizedDoi);
+  const requestKey = `${validDoi ? normalizedDoi : ""}|${bundle.lens}|${bundle.location}|${bundle.summary}|${bundle.observations.length}`;
+  const checking = preflightState?.key !== requestKey;
+  const preflight =
+    preflightState?.key === requestKey ? preflightState.data : null;
 
   useEffect(() => {
     let cancelled = false;
-    setChecking(true);
     const timer = setTimeout(() => {
-      fetch("/api/preflight", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          doi: validDoi ? normalizedDoi : undefined,
-          lens: bundle.lens,
-          location: bundle.location,
-          summary: bundle.summary,
-          excerpt: bundle.observations.join(" ").slice(0, 3900),
-          paperText: bundle.paperText ? bundle.paperText.slice(0, 58000) : undefined,
-          competingExplanationsTested: bundle.caveats,
-          secondDiffR: bundle.secondDiffR,
-          proof: bundle.proof
-            ? { ...bundle.proof, claim: "arithmetic_mismatch" }
-            : undefined,
-        }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data: PreflightResult | null) => {
-          if (!cancelled) setPreflight(data);
-        })
-        .catch(() => {})
-        .finally(() => {
-          if (!cancelled) setChecking(false);
-        });
+      void (async () => {
+        try {
+          const r = await fetch("/api/preflight", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              doi: validDoi ? normalizedDoi : undefined,
+              lens: bundle.lens,
+              location: bundle.location,
+              summary: bundle.summary,
+              excerpt: bundle.observations.join(" ").slice(0, 3900),
+              paperText: bundle.paperText
+                ? bundle.paperText.slice(0, 58000)
+                : undefined,
+              competingExplanationsTested: bundle.caveats,
+              secondDiffR: bundle.secondDiffR,
+              proof: bundle.proof
+                ? { ...bundle.proof, claim: "arithmetic_mismatch" }
+                : undefined,
+            }),
+          });
+          const data = r.ok ? ((await r.json()) as PreflightResult) : null;
+          if (!cancelled) setPreflightState({ key: requestKey, data });
+        } catch {
+          if (!cancelled) setPreflightState({ key: requestKey, data: null });
+        }
+      })();
     }, 180);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [bundle, normalizedDoi, validDoi]);
+  }, [bundle, normalizedDoi, validDoi, requestKey]);
 
+  const nextDoi = validDoi ? normalizedDoi : bundle.doi;
   const effectiveBundle: ProofBundleInput = {
     ...bundle,
-    doi: validDoi ? normalizedDoi : bundle.doi,
+    ...(nextDoi !== undefined ? { doi: nextDoi } : {}),
     summary: preflight?.sanitizedSummary || bundle.summary,
   };
 

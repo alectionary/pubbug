@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { Download, RotateCcw } from "lucide-react";
 import { comparison, replay } from "@/lib/dataset";
 import { items } from "@/lib/registry";
@@ -16,20 +16,29 @@ function verdictState(run?: ReturnType<typeof calculate>) {
 }
 
 export function Workbench() {
-  const [item, select] = useState(items[0]);
+  const firstItem = items[0];
+  if (!firstItem) return null;
+  return <WorkbenchView firstItem={firstItem} />;
+}
+
+function WorkbenchView({ firstItem }: { firstItem: (typeof items)[number] }) {
+  const [item, select] = useState(firstItem);
   const [values, edit] = useState(item.proof.inputs.map(String));
   const [notice, say] = useState("");
-  function open(entry: typeof item, inputs = entry.proof.inputs) {
-    select(entry);
-    edit(inputs.map(String));
-    say("");
-  }
+  const open = useCallback(
+    (entry: (typeof items)[number], inputs = entry.proof.inputs) => {
+      select(entry);
+      edit(inputs.map(String));
+      say("");
+    },
+    [],
+  );
   useEffect(() => {
     function read() {
       const [id, params] = location.hash.slice(1).split("?");
-      const match = id ? items.find(i => i.id === id) : items[0];
+      const match = id ? items.find((i) => i.id === id) : firstItem;
       if (!match) {
-        open(items[0]);
+        open(firstItem);
         say("Unknown finding. Select a case below.");
         return;
       }
@@ -38,7 +47,7 @@ export function Workbench() {
       if (encoded !== null) {
         try {
           const inputs = JSON.parse(encoded);
-          calculate({...match.proof, inputs});
+          calculate({ ...match.proof, inputs });
           open(match, inputs);
           say("Shared comparison loaded. Check the hypothetical inputs against the source.");
         } catch {
@@ -49,9 +58,9 @@ export function Workbench() {
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
-  }, []);
+  }, [firstItem, open]);
   const proof: Proof = { ...item.proof, inputs: values.map(v => v.trim() ? Number(v) : NaN) };
-  const [name, ...labels] = methods[proof.method as keyof typeof methods];
+  const [name, ...labels] = methods[proof.method];
   let run, error;
   try {
     run = calculate(proof);

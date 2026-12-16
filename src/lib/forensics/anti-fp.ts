@@ -1,31 +1,34 @@
 import { byDoi } from "../registry";
 import { normalizeIdentifier, calculate, type Proof } from "../proof";
+import { isRecord } from "../guards";
 import { scanContextGuardrails, type ContextGuardrail } from "./advanced";
 import { fetchPaperDossier } from "./paper-fetch";
 import type { publicData } from "../community";
 
+export type PreflightLens =
+  | "Image / Blot"
+  | "Spectra / Vector"
+  | "Spreadsheet / Source Data"
+  | "Math / Tables"
+  | "ML Code";
+
 export interface PreflightInput {
-  doi?: string;
-  lens:
-    | "Image / Blot"
-    | "Spectra / Vector"
-    | "Spreadsheet / Source Data"
-    | "Math / Tables"
-    | "ML Code";
+  doi?: string | undefined;
+  lens: PreflightLens;
   location: string;
   summary: string;
-  excerpt?: string;
-  paperText?: string;
-  competingExplanationsTested?: string[];
-  proof?: PreflightProof;
-  secondDiffR?: number;
-  controlSecondDiffR?: number;
-  relResidual?: number;
-  controlRelResidual?: number;
-  sourceSha256?: string;
+  excerpt?: string | undefined;
+  paperText?: string | undefined;
+  competingExplanationsTested?: string[] | undefined;
+  proof?: PreflightProof | undefined;
+  secondDiffR?: number | undefined;
+  controlSecondDiffR?: number | undefined;
+  relResidual?: number | undefined;
+  controlRelResidual?: number | undefined;
+  sourceSha256?: string | undefined;
 }
 export const PROOF_CLAIM = "arithmetic_mismatch" as const;
-export const PROOF_LENSES: ReadonlyArray<PreflightInput["lens"]> = [
+export const PROOF_LENSES: ReadonlyArray<PreflightLens> = [
   "Math / Tables",
   "ML Code",
 ];
@@ -38,18 +41,21 @@ export class PreflightInputError extends Error {
   }
 }
 export function validatePreflightProof(input: {
-  lens?: string;
+  lens?: string | undefined;
   proof?: unknown;
 }): string | null {
   if (input.proof === undefined || input.proof === null) return null;
-  const claim = (input.proof as { claim?: unknown }).claim;
+  const claim = isRecord(input.proof) ? input.proof.claim : undefined;
   if (claim !== PROOF_CLAIM) {
     return (
       'proof is only for arithmetic-mismatch claims (a reported number that cannot follow from its inputs). Set proof.claim to "arithmetic_mismatch" if that is what you are reporting. ' +
       "For duplication, cloned-data or constant-offset evidence, omit proof and use the lens evidence instead (secondDiffR with the Spectra / Vector lens, or xray_spreadsheet / compare_spectra output)."
     );
   }
-  if (!PROOF_LENSES.includes(input.lens as PreflightInput["lens"])) {
+  const isProofLens =
+    typeof input.lens === "string" &&
+    (PROOF_LENSES as readonly string[]).includes(input.lens);
+  if (!isProofLens) {
     return (
       `proof cannot be attached to a "${String(input.lens)}" finding; it accepts arithmetic-mismatch claims under the ${PROOF_LENSES.map((l) => '"' + l + '"').join(" or ")} lens. ` +
       "Duplication or cloned-data evidence belongs in that lens's own evidence (for Spectra / Vector, pass secondDiffR) rather than in proof."
@@ -72,10 +78,10 @@ export interface PreflightResult {
   warnings: PreflightCheck[];
   passed: PreflightCheck[];
   contextGuardrails: ContextGuardrail[];
-  existingFindings: Array<{ id: string; title: string; challenged?: boolean }>;
-  publisherUpdates: Array<{ label: string; doi: string; date?: string }>;
+  existingFindings: Array<{ id: string; title: string; challenged?: boolean | undefined }>;
+  publisherUpdates: Array<{ label: string; doi: string; date?: string | undefined }>;
   isRetracted: boolean;
-  pubpeerSearchUrl?: string;
+  pubpeerSearchUrl?: string | undefined;
   sanitizedSummary: string;
 }
 
@@ -182,7 +188,7 @@ export async function runAntiFalsePositivePreflight(
     });
   }
 
-  let publisherUpdates: Array<{ label: string; doi: string; date?: string }> = [];
+  let publisherUpdates: Array<{ label: string; doi: string; date?: string | undefined }> = [];
   let isRetracted = false;
   let fetchedAbstract = "";
 
@@ -297,19 +303,27 @@ export async function runAntiFalsePositivePreflight(
   }
 
   if (input.lens === "Spectra / Vector" && typeof input.secondDiffR === "number") {
-    const hasControlR2 =
+    const controlR2 =
       typeof input.controlSecondDiffR === "number" &&
-      Number.isFinite(input.controlSecondDiffR);
-    const hasResiduals =
+      Number.isFinite(input.controlSecondDiffR)
+        ? input.controlSecondDiffR
+        : null;
+    const relRes =
       typeof input.relResidual === "number" &&
-      Number.isFinite(input.relResidual) &&
+      Number.isFinite(input.relResidual)
+        ? input.relResidual
+        : null;
+    const ctrlRelRes =
       typeof input.controlRelResidual === "number" &&
       Number.isFinite(input.controlRelResidual) &&
-      input.controlRelResidual > 0;
+      input.controlRelResidual > 0
+        ? input.controlRelResidual
+        : null;
+    const hasResiduals = relRes !== null && ctrlRelRes !== null;
     const residualSeparated =
-      hasResiduals && input.relResidual! <= input.controlRelResidual! * 0.01;
+      hasResiduals && relRes <= ctrlRelRes * 0.01;
     const residualComparable =
-      hasResiduals && input.relResidual! > input.controlRelResidual! * 0.1;
+      hasResiduals && relRes > ctrlRelRes * 0.1;
 
     if (input.secondDiffR < 0.75) {
       checks.push({
@@ -318,29 +332,28 @@ export async function runAntiFalsePositivePreflight(
         outcome: "block",
         detail: `Second-difference noise correlation r₂ = ${input.secondDiffR.toFixed(3)} is below 0.75. High raw correlation alone is normal for similar physical spectra and is not evidence of duplication.`,
       });
-    } else if (hasControlR2 && input.secondDiffR - input.controlSecondDiffR! < 0.03) {
+    } else if (controlR2 !== null && input.secondDiffR - controlR2 < 0.03) {
       if (residualSeparated) {
-        const factor =
-          input.controlRelResidual! / Math.max(input.relResidual!, 1e-16);
+        const factor = ctrlRelRes / Math.max(relRes, 1e-16);
         checks.push({
           id: "spectra-noise",
           label: "Residual-calibrated spectra match",
           outcome: "pass",
-          detail: `Sibling control r₂ is also high (${input.controlSecondDiffR!.toFixed(4)} vs target ${input.secondDiffR.toFixed(4)}), but target relative residual (${input.relResidual!.toExponential(2)}) is ${factor >= 1e4 ? factor.toExponential(1) : Math.round(factor)}x smaller than sibling control (${input.controlRelResidual!.toExponential(2)}).`,
+          detail: `Sibling control r₂ is also high (${controlR2.toFixed(4)} vs target ${input.secondDiffR.toFixed(4)}), but target relative residual (${relRes.toExponential(2)}) is ${factor >= 1e4 ? factor.toExponential(1) : Math.round(factor)}x smaller than sibling control (${ctrlRelRes.toExponential(2)}).`,
         });
       } else if (residualComparable) {
         checks.push({
           id: "spectra-noise",
           label: "Not separated from sibling controls (likely smooth-spectrum FP)",
           outcome: "block",
-          detail: `Target r₂ = ${input.secondDiffR.toFixed(4)} is within 0.03 of sibling control r₂ = ${input.controlSecondDiffR!.toFixed(4)}, and target relative residual (${input.relResidual!.toExponential(2)}) is comparable to control (${input.controlRelResidual!.toExponential(2)}). High r₂ reflects smooth baseline/instrument behavior, not duplication.`,
+          detail: `Target r₂ = ${input.secondDiffR.toFixed(4)} is within 0.03 of sibling control r₂ = ${controlR2.toFixed(4)}, and target relative residual (${relRes.toExponential(2)}) is comparable to control (${ctrlRelRes.toExponential(2)}). High r₂ reflects smooth baseline/instrument behavior, not duplication.`,
         });
       } else {
         checks.push({
           id: "spectra-noise",
           label: "Sibling control also has high r₂ — verify relative residuals",
           outcome: "warn",
-          detail: `Target r₂ = ${input.secondDiffR.toFixed(4)} is close to sibling control r₂ = ${input.controlSecondDiffR!.toFixed(4)}. Supply relResidual and controlRelResidual from compare_spectra to confirm the candidate pair separates from normal sibling pairs.`,
+          detail: `Target r₂ = ${input.secondDiffR.toFixed(4)} is close to sibling control r₂ = ${controlR2.toFixed(4)}. Supply relResidual and controlRelResidual from compare_spectra to confirm the candidate pair separates from normal sibling pairs.`,
         });
       }
     } else if (input.secondDiffR < 0.9) {
@@ -351,9 +364,10 @@ export async function runAntiFalsePositivePreflight(
         detail: `r₂ = ${input.secondDiffR.toFixed(3)}. Compare against a third neighboring curve from the same figure as an independent control.`,
       });
     } else {
-      const ctrlNote = hasControlR2
-        ? ` (sibling control r₂ = ${input.controlSecondDiffR!.toFixed(4)}${hasResiduals ? `; relResidual ${input.relResidual!.toExponential(2)} vs control ${input.controlRelResidual!.toExponential(2)}` : ""})`
-        : "";
+      const ctrlNote =
+        controlR2 !== null
+          ? ` (sibling control r₂ = ${controlR2.toFixed(4)}${hasResiduals ? `; relResidual ${relRes.toExponential(2)} vs control ${ctrlRelRes.toExponential(2)}` : ""})`
+          : "";
       checks.push({
         id: "spectra-noise",
         label: "Strong second-difference noise match",

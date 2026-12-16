@@ -1,14 +1,14 @@
 "use client";
 import { Assessment } from "./Assessment";
-import type { CommunityFeed } from "@/lib/community";
 import { channel, count } from "@/lib/participation";
 import { Invite } from "./Invite";
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   reasons,
   link,
   paperLink,
   commentKinds,
+  type CommunityFeed,
   type CommentData,
   type Entry,
   type ReviewData,
@@ -48,15 +48,45 @@ export async function api(data?: object) {
 function invited(){
  try{return sessionStorage.getItem("pubbug_invite")==="1"}catch{return false}
 }
+function editAndResubmit(e: Entry) {
+  try {
+    if (e.draft) {
+      sessionStorage.setItem(RESUBMIT_DRAFT_KEY, JSON.stringify(e.draft));
+      location.href = "/contribute";
+    } else if (e.comment) {
+      sessionStorage.setItem(RESUBMIT_COMMENT_KEY, JSON.stringify(e.comment));
+      location.href = paperLink(e.comment.doi) + "#compose-comment";
+    } else {
+      sessionStorage.setItem(
+        RESUBMIT_REVIEW_KEY,
+        JSON.stringify({
+          finding: e.finding,
+          action: e.action,
+          independentCalculation: e.independentCalculation,
+          evidence: e.evidence,
+          agent: e.agent,
+        }),
+      );
+      location.href = link(e.finding) + "#review";
+    }
+  } catch {
+    location.href = e.draft
+      ? "/contribute"
+      : e.comment
+        ? paperLink(e.comment.doi) + "#compose-comment"
+        : link(e.finding) + "#review";
+  }
+}
+
 export function Account({
   body, numeric=false,
   joined,
   submitted,
 }: {
-  numeric?:boolean;
-  joined?: (handle: string) => void;
-  submitted?: () => void;
-  body?: { draft: Draft } | ReviewData | { comment: CommentData };
+  numeric?: boolean | undefined;
+  joined?: ((handle: string) => void) | undefined;
+  submitted?: (() => void) | undefined;
+  body?: ({ draft: Draft } | ReviewData | { comment: CommentData }) | undefined;
 }) {
   const [assist,allow]=useState(false);
   const pwId = useId();
@@ -82,24 +112,33 @@ export function Account({
       .then(setActivity)
       .catch(() => setActivity(undefined));
   }, [body, user?.handle]);
-  async function refresh() {
+  const joinedRef = useRef(joined);
+  const hasBodyRef = useRef(Boolean(body));
+  useEffect(() => {
+    joinedRef.current = joined;
+    hasBodyRef.current = Boolean(body);
+  });
+  const refresh = useCallback(async () => {
     const result = await api();
     set(result);
-    if (result.handle) joined?.(result.handle);
-    else if (body) count("signup");
-  }
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(LOCAL_WATCH_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setLocalWatch(parsed);
-      }
-    } catch {}
-    refresh().catch(() =>
-      warn("Could not load your account. Reload to try again."),
-    );
+    if (result.handle) joinedRef.current?.(result.handle);
+    else if (hasBodyRef.current) count("signup");
   }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const raw = localStorage.getItem(LOCAL_WATCH_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) setLocalWatch(parsed);
+        }
+      } catch {}
+      void refresh().catch(() =>
+        warn("Could not load your account. Reload to try again."),
+      );
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [refresh]);
   async function perform(data: { op: string; [key: string]: unknown }) {
     wait(true);
     warn("");
@@ -115,35 +154,6 @@ export function Account({
       warn((e as Error).message);
     } finally {
       wait(false);
-    }
-  }
-  function editAndResubmit(e: Entry) {
-    try {
-      if (e.draft) {
-        sessionStorage.setItem(RESUBMIT_DRAFT_KEY, JSON.stringify(e.draft));
-        location.href = "/contribute";
-      } else if (e.comment) {
-        sessionStorage.setItem(RESUBMIT_COMMENT_KEY, JSON.stringify(e.comment));
-        location.href = paperLink(e.comment.doi) + "#compose-comment";
-      } else {
-        sessionStorage.setItem(
-          RESUBMIT_REVIEW_KEY,
-          JSON.stringify({
-            finding: e.finding,
-            action: e.action,
-            independentCalculation: e.independentCalculation,
-            evidence: e.evidence,
-            agent: e.agent,
-          }),
-        );
-        location.href = link(e.finding) + "#review";
-      }
-    } catch {
-      location.href = e.draft
-        ? "/contribute"
-        : e.comment
-          ? paperLink(e.comment.doi) + "#compose-comment"
-          : link(e.finding) + "#review";
     }
   }
   if (receipt && receipt.sent === JSON.stringify(body))
@@ -521,20 +531,24 @@ function Responses({
     ...activity.comments
       .filter((e) => e.comment.replyTo && comments.has(e.comment.replyTo))
       .map((e) => ({
-        ...e,
+        number: e.number,
+        handle: e.handle,
+        created: e.created,
         url: paperLink(e.comment.doi) + "#comment-" + e.number,
         label: "replied to your comment",
       })),
     ...activity.reviews
       .filter((e) => reports.has(e.finding))
       .map((e) => ({
-        ...e,
+        number: e.number,
+        handle: e.handle,
+        created: e.created,
         url: link(e.finding) + "#review",
         label: "reviewed your finding",
       })),
   ]
     .filter((e) => e.handle !== user.handle)
-    .sort((a, b) => b.created - a.created);
+    .toSorted((a, b) => b.created - a.created);
   if (!responses.length) return null;
   return (
     <section id="responses" className="check-call">

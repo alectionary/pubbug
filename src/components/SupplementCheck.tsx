@@ -192,13 +192,13 @@ export function SupplementCheck() {
           {
             sheet: "Figure 1G",
             name: "La-Cu HS (col D)",
-            values: rows.map((r) => r[1]),
+            values: rows.map((r) => r[1] ?? 0),
             rowIndices: rows.map((_, i) => i + 2),
           },
           {
             sheet: "Figure 1G",
             name: "Cu HS (col F)",
-            values: rows.map((r) => r[3]),
+            values: rows.map((r) => r[3] ?? 0),
             rowIndices: rows.map((_, i) => i + 2),
           },
         ],

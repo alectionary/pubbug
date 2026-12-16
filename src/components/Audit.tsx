@@ -1,6 +1,6 @@
 "use client";
 import { count as track } from "@/lib/participation";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { blank, methods, type Proof, type Draft } from "@/lib/proof";
 import { paperLink, source } from "@/lib/community";
@@ -24,7 +24,7 @@ export function Audit({ query }: { query: string }) {
     show(undefined);
     warn("");
   }
-  async function scan(nextInput = input, nextExtra = extra) {
+  const runScan = useCallback(async (nextInput: string, nextExtra: string) => {
     track("start");
     active.current?.abort();
     const controller = new AbortController();
@@ -52,11 +52,17 @@ export function Audit({ query }: { query: string }) {
     } finally {
       if (active.current === controller) wait(false);
     }
-  }
+  }, []);
   useEffect(() => {
-    if (query) void scan(query, "");
-    return () => active.current?.abort();
-  }, [query]);
+    if (!query) return;
+    const timer = setTimeout(() => {
+      void runScan(query, "");
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      active.current?.abort();
+    };
+  }, [query, runScan]);
   const paper = report?.paper;
   function open(excerpt = "", proof: Proof = blank.proof, assumption = "") {
     choose({
@@ -78,7 +84,7 @@ export function Audit({ query }: { query: string }) {
         className="card"
         onSubmit={(e) => {
           e.preventDefault();
-          void scan();
+          void runScan(input, extra);
         }}
       >
         <textarea
@@ -121,7 +127,7 @@ export function Audit({ query }: { query: string }) {
             onClick={() => {
               set(EXAMPLE_TEXT);
               add("");
-              void scan(EXAMPLE_TEXT, "");
+              void runScan(EXAMPLE_TEXT, "");
             }}
           >
             Try example text

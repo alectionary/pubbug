@@ -24,7 +24,7 @@ const existing = new Set([
 const auditFiles = fs
   .readdirSync(auditsDir)
   .filter((f) => f.endsWith(".json") && !f.startsWith("_"))
-  .sort();
+  .toSorted();
 
 const missing = [];
 for (const file of auditFiles) {

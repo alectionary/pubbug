@@ -25,12 +25,14 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
   const [note, setNote] = useState("");
 
   useEffect(() => {
-    const local = readLocalWatchlist();
-    if (local.some((x) => x.doi.toLowerCase() === norm.toLowerCase())) {
-      setWatched(true);
-    }
-    api()
-      .then((res) => {
+    let cancelled = false;
+    const localWatched = readLocalWatchlist().some(
+      (x) => x.doi.toLowerCase() === norm.toLowerCase(),
+    );
+    void (async () => {
+      try {
+        const res = await api();
+        if (cancelled) return;
         if (res.handle) {
           setHandle(res.handle);
           const list = Array.isArray(res.watchlist) ? res.watchlist : [];
@@ -39,9 +41,18 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
               (x: { doi: string }) => x.doi.toLowerCase() === norm.toLowerCase(),
             ),
           );
+        } else if (localWatched) {
+          setWatched(true);
         }
-      })
-      .catch(() => {});
+      } catch {
+        if (!cancelled && localWatched) {
+          setWatched(true);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [norm]);
 
   async function toggle() {

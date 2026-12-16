@@ -29,7 +29,7 @@ export async function GET() {
       paperTitle: draft.meta?.paperTitle,
       keys: [...keys],
       title:
-        methods[draft.proof.method as keyof typeof methods][0] +
+        methods[draft.proof.method][0] +
         " · " +
         draft.location,
       corrected: false,
@@ -54,10 +54,9 @@ export async function GET() {
     };
   });
   return Response.json(
-    [...bundled, ...rows, ...commentRows].map((r) => ({
-      ...r,
-      challenged: challenged.has(r.id),
-    })),
+    [...bundled, ...rows, ...commentRows].map((r) =>
+      Object.assign({}, r, { challenged: challenged.has(r.id) }),
+    ),
     { headers: { "Cache-Control": "public, s-maxage=300" } },
   );
 }

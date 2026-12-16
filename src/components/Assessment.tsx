@@ -5,7 +5,7 @@ export function Assessment({entry}: {entry:Entry}) {
   return <>
     {entry.reviewLabel && <p><a href="/moderation">{entry.reviewLabel}</a></p>}
     {m && (m.reviews?.length ? <details open={entry.status==="pending"}>
-      <summary>AI review · {new Date(m.checked!).toISOString().slice(0,10)}</summary>
+      <summary>AI review{m.checked !== undefined ? ` · ${new Date(m.checked).toISOString().slice(0,10)}` : ""}</summary>
       {m.reviews.map(r=><p key={r.role}><b>{r.role} · {r.verdict}</b><br/>{r.rationale}<br/><small>{r.model}</small></p>)}
       {m.sha256 && <p style={{overflowWrap:"anywhere"}}>Workbook results · {m.answers?.join(", ")}<br/><small>SHA-256 · {m.sha256}</small></p>}
       {entry.status==="pending" && <p>Awaiting human review. To make changes, save a copy, withdraw and submit again.</p>}

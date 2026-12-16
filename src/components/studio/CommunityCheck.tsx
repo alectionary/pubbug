@@ -9,11 +9,11 @@ const storageKey = "pubbug-studio-return:";
 
 export function CommunityCheck({ task, reviews, pair, pairLabel, focus, resume }: {
   task: Assignment;
-  reviews?: Review[];
-  resume?: () => void;
-  pair?: () => void;
-  pairLabel?: string;
-  focus?: () => void;
+  reviews?: Review[] | undefined;
+  resume?: (() => void) | undefined;
+  pair?: (() => void) | undefined;
+  pairLabel?: string | undefined;
+  focus?: (() => void) | undefined;
 }) {
   const [error, setError] = useState(false);
   const target = "/" + task.kind + "/" + encodeURIComponent(task.key);
@@ -54,10 +54,13 @@ export function CommunityCheck({ task, reviews, pair, pairLabel, focus, resume }
 export function PrivateNotes({ taskKey }: { taskKey: string }) {
   const [notes, setNotes] = useState<Note[]>([]);
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(storageKey + taskKey);
-      if (saved) setNotes(JSON.parse(saved));
-    } catch {}
+    const timer = setTimeout(() => {
+      try {
+        const saved = sessionStorage.getItem(storageKey + taskKey);
+        if (saved) setNotes(JSON.parse(saved));
+      } catch {}
+    }, 0);
+    return () => clearTimeout(timer);
   }, [taskKey]);
   if (!notes.length) return <div id="studio-notes" />;
   return (
@@ -65,7 +68,7 @@ export function PrivateNotes({ taskKey }: { taskKey: string }) {
       <strong>Private Studio notes · {notes.length}</strong>
       <p>Compare the accounts with the original. Write your own conclusion below and name any agents you used. These notes stay in this tab.</p>
       <div className="check-notes">
-        {notes.map((n, i) => <article key={i}>
+        {notes.map((n) => <article key={`${n.provider}|${n.mode}|${n.summary}|${n.evidence}|${n.limitations}`}>
           <small>{n.imported ? "Imported result" : PROVIDER_NAMES[n.provider]} · {n.mode}</small>
           <p><strong>{n.summary}</strong></p>
           <p>{n.evidence || "No evidence supplied."}</p>

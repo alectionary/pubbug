@@ -11,7 +11,7 @@ export interface AdvancedFinding {
   computed: string;
   explanation: string;
   assumption: string;
-  proof?: Proof;
+  proof?: Proof | undefined;
 }
 
 export interface ContextGuardrail {
@@ -57,10 +57,17 @@ export function scanMlMetrics(text: string): AdvancedFinding[] {
       /\b(?:accuracy|ACC)\s*(?:=|of|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/i,
     );
 
-    if (sensM && specM && accM) {
-      const sRaw = sensM[1];
-      const spRaw = specM[1];
-      const aRaw = accM[1];
+    const sRaw = sensM?.[1];
+    const spRaw = specM?.[1];
+    const aRaw = accM?.[1];
+    if (
+      sensM &&
+      specM &&
+      accM &&
+      sRaw !== undefined &&
+      spRaw !== undefined &&
+      aRaw !== undefined
+    ) {
       const isPct =
         Boolean(sensM[2] || specM[2] || accM[2]) ||
         Number(sRaw) > 1 ||
@@ -136,10 +143,20 @@ export function scanMlMetrics(text: string): AdvancedFinding[] {
       /\b(?:F1(?:-score|\s*score)?|F-measure)\s*(?:=|of|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/i,
     );
 
-    if (precM && recM && f1M) {
-      const pNum = Number(precM[1]);
-      const rNum = Number(recM[1]);
-      const fNum = Number(f1M[1]);
+    const pRaw = precM?.[1];
+    const rRaw = recM?.[1];
+    const fRaw = f1M?.[1];
+    if (
+      precM &&
+      recM &&
+      f1M &&
+      pRaw !== undefined &&
+      rRaw !== undefined &&
+      fRaw !== undefined
+    ) {
+      const pNum = Number(pRaw);
+      const rNum = Number(rRaw);
+      const fNum = Number(fRaw);
       const isPct =
         Boolean(precM[2] || recM[2] || f1M[2]) ||
         pNum > 1 ||
@@ -149,7 +166,7 @@ export function scanMlMetrics(text: string): AdvancedFinding[] {
       const r = isPct ? (rNum > 1 ? rNum / 100 : rNum) : rNum;
       const f1 = isPct ? (fNum > 1 ? fNum / 100 : fNum) : fNum;
       if (p > 0 && p <= 1 && r > 0 && r <= 1 && f1 > 0 && f1 <= 1) {
-        const rawDp = Math.max(decimalsOf(precM[1]), decimalsOf(recM[1]));
+        const rawDp = Math.max(decimalsOf(pRaw), decimalsOf(rRaw));
         const dp = Math.min(4, Math.max(isPct ? rawDp + 2 : rawDp, 2));
         const harmonic = (2 * p * r) / (p + r);
         if (f1 > harmonic + 0.008) {
@@ -193,10 +210,12 @@ export function scanAnovaEta(text: string): AdvancedFinding[] {
     /F\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;](?:\.\d|[^.;\n]){0,90}?(?:partial\s*(?:η²|η2|eta-?squared|eta\s*2)|ηp²|η_p\^2|η²p)\s*=\s*(\.?\d+(?:\.\d+)?)/gi;
 
   for (const m of text.matchAll(pattern)) {
+    const etaRaw = m[4];
+    if (etaRaw === undefined) continue;
     const df1 = Number(m[1]);
     const df2 = Number(m[2]);
     const fVal = Number(m[3]);
-    const etaRep = Number(m[4]);
+    const etaRep = Number(etaRaw);
     if (
       !Number.isFinite(df1) ||
       !Number.isFinite(df2) ||
@@ -218,7 +237,7 @@ export function scanAnovaEta(text: string): AdvancedFinding[] {
       const proof: Proof = {
         method: "eta",
         inputs: [fVal, df1, df2],
-        reported: m[4],
+        reported: etaRaw,
         operator: "=",
       };
       findings.push({
@@ -227,9 +246,9 @@ export function scanAnovaEta(text: string): AdvancedFinding[] {
         label: "Partial η² inconsistent with F and df",
         severity: Math.abs(computed - etaRep) > 0.08 ? "CRITICAL" : "HIGH",
         excerpt: m[0],
-        reported: m[4],
+        reported: etaRaw,
         computed: computed.toFixed(3),
-        explanation: `From F(${df1}, ${df2}) = ${fVal}, exact partial η² = (df1·F)/(df1·F + df2) = ${computed.toFixed(3)}, compared with printed ${m[4]}.`,
+        explanation: `From F(${df1}, ${df2}) = ${fVal}, exact partial η² = (df1·F)/(df1·F + df2) = ${computed.toFixed(3)}, compared with printed ${etaRaw}.`,
         assumption:
           "Assumes standard univariate ANOVA partial eta-squared (check generalized η² or Greenhouse-Geisser adjusted df).",
         proof,
@@ -247,6 +266,7 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
 
   for (const m of text.matchAll(pattern)) {
     const label = m[1];
+    if (!label) continue;
     const est = Number(m[2]);
     const lo = Number(m[3]);
     const hi = Number(m[4]);

@@ -178,8 +178,9 @@ function parseSharedStrings(xml: string | undefined): string[] {
   if (!xml) return [];
   const out: string[] = [];
   for (const m of xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)) {
-    const parts = [...m[1].matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((t) =>
-      decodeXmlEntities(t[1]),
+    const siInner = m[1] ?? "";
+    const parts = [...siInner.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((t) =>
+      decodeXmlEntities(t[1] ?? ""),
     );
     out.push(parts.join(""));
   }
@@ -191,8 +192,10 @@ function parseComments(xml: string | undefined): Map<string, string> {
   if (!xml) return map;
   for (const m of xml.matchAll(/<comment\b[^>]*ref="([^"]+)"[^>]*>([\s\S]*?)<\/comment>/g)) {
     const ref = m[1];
-    const parts = [...m[2].matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((t) =>
-      decodeXmlEntities(t[1]),
+    const body = m[2] ?? "";
+    if (!ref) continue;
+    const parts = [...body.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((t) =>
+      decodeXmlEntities(t[1] ?? ""),
     );
     const text = parts.join("").trim();
     if (text) map.set(ref, text);
@@ -212,31 +215,33 @@ function parseWorksheet(
   let maxCol = 0;
 
   for (const m of xml.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
-    const attrs = m[1];
-    const inner = m[2];
+    const attrs = m[1] ?? "";
+    const inner = m[2] ?? "";
     const refM = attrs.match(/\br="([A-Z]+)(\d+)"/);
-    if (!refM) continue;
-    const col = colToIndex(refM[1]);
-    const row = parseInt(refM[2], 10) - 1;
+    const colLetters = refM?.[1];
+    const rowDigits = refM?.[2];
+    if (!colLetters || !rowDigits) continue;
+    const col = colToIndex(colLetters);
+    const row = parseInt(rowDigits, 10) - 1;
     if (row > 2000 || col > 80) continue;
-    const ref = refM[1] + refM[2];
+    const ref = colLetters + rowDigits;
     const type = attrs.match(/\bt="([^"]+)"/)?.[1] || "";
-    const formulaM = inner.match(/<f(?:\s[^>]*)?>([\s\S]*?)<\/f>/);
-    const valM = inner.match(/<v>([\s\S]*?)<\/v>/);
-    const isM = inner.match(/<is>([\s\S]*?)<\/is>/);
+    const formulaText = inner.match(/<f(?:\s[^>]*)?>([\s\S]*?)<\/f>/)?.[1];
+    const valText = inner.match(/<v>([\s\S]*?)<\/v>/)?.[1];
+    const isText = inner.match(/<is>([\s\S]*?)<\/is>/)?.[1];
 
     let value = "";
-    if (type === "s" && valM) {
-      const idx = parseInt(valM[1], 10);
+    if (type === "s" && valText !== undefined) {
+      const idx = parseInt(valText, 10);
       value = sharedStrings[idx] ?? "";
-    } else if (type === "inlineStr" && isM) {
-      value = [...isM[1].matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)]
-        .map((t) => decodeXmlEntities(t[1]))
+    } else if (type === "inlineStr" && isText !== undefined) {
+      value = [...isText.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)]
+        .map((t) => decodeXmlEntities(t[1] ?? ""))
         .join("");
-    } else if (valM) {
-      value = decodeXmlEntities(valM[1]);
+    } else if (valText !== undefined) {
+      value = decodeXmlEntities(valText);
     }
-    const formula = formulaM ? decodeXmlEntities(formulaM[1]).trim() : undefined;
+    const formula = formulaText !== undefined ? decodeXmlEntities(formulaText).trim() : undefined;
     const num =
       value !== "" && type !== "s" && type !== "inlineStr" && Number.isFinite(Number(value))
         ? Number(value)
@@ -245,16 +250,18 @@ function parseWorksheet(
     if (row + 1 > maxRow) maxRow = row + 1;
     if (col + 1 > maxCol) maxCol = col + 1;
 
-    cellMap.set(`${row}:${col}`, {
+    const comment = comments.get(ref);
+    const cell: SheetCell = {
       ref,
       row,
       col,
       value,
       num,
-      formula,
-      comment: comments.get(ref),
       flags: [],
-    });
+    };
+    if (formula !== undefined) cell.formula = formula;
+    if (comment !== undefined) cell.comment = comment;
+    cellMap.set(`${row}:${col}`, cell);
   }
 
   const rows: SheetCell[][] = [];
@@ -344,15 +351,16 @@ export function parseCsvToSheet(text: string, name = "Sheet1"): ParsedSheet {
         !formula && value !== "" && Number.isFinite(Number(value))
           ? Number(value)
           : null;
-      return {
+      const cell: SheetCell = {
         ref: `${indexToCol(c)}${r + 1}`,
         row: r,
         col: c,
         value,
         num,
-        formula,
         flags: [],
       };
+      if (formula !== undefined) cell.formula = formula;
+      return cell;
     }),
   );
 
@@ -366,6 +374,12 @@ export function parseCsvToSheet(text: string, name = "Sheet1"): ParsedSheet {
     headers,
     rows,
   };
+}
+
+function isPowerOfTen(val: number): boolean {
+  if (!Number.isFinite(val) || val <= 0) return false;
+  const log10 = Math.log10(val);
+  return Math.abs(log10 - Math.round(log10)) < 1e-9;
 }
 
 function analyzeSheets(
@@ -426,11 +440,6 @@ function analyzeSheets(
           const avgMul = cell.formula.match(
             /\b(?:AVERAGE|MEAN|MEDIAN)\s*\([^)]+\)\s*([*/])\s*(\d+(?:\.\d+)?)/i,
           );
-          const isPowerOfTen = (val: number) => {
-            if (!Number.isFinite(val) || val <= 0) return false;
-            const log10 = Math.log10(val);
-            return Math.abs(log10 - Math.round(log10)) < 1e-9;
-          };
           if (avgAdd && Number(avgAdd[2]) !== 0) {
             cell.flags.push("tweaked_formula");
             anomalies.push({
@@ -504,10 +513,12 @@ function analyzeSheets(
       }
       if (vals.length >= 6) {
         const uniq = new Set(vals.map((v) => v.toFixed(6))).size;
-        const diffs = vals.slice(1).map((v, i) => v - vals[i]);
+        const diffs = vals.slice(1).map((v, i) => v - (vals[i] ?? 0));
+        const firstDiff = diffs[0];
         const isMonotonicGrid =
           diffs.length >= 5 &&
-          diffs.every((d) => Math.abs(d - diffs[0]) < 1e-6);
+          firstDiff !== undefined &&
+          diffs.every((d) => Math.abs(d - firstDiff) < 1e-6);
         if (uniq >= 5 && !isMonotonicGrid) {
           numericCols.push({
             col: c,
@@ -524,22 +535,30 @@ function analyzeSheets(
       for (let j = i + 1; j < numericCols.length; j++) {
         const a = numericCols[i];
         const b = numericCols[j];
+        if (!a || !b) continue;
         const mapA = new Map<number, number>();
-        for (let k = 0; k < a.rows.length; k++) mapA.set(a.rows[k], a.vals[k]);
+        for (let k = 0; k < a.rows.length; k++) {
+          const rVal = a.rows[k];
+          const vVal = a.vals[k];
+          if (rVal !== undefined && vVal !== undefined) mapA.set(rVal, vVal);
+        }
         const sharedRows: number[] = [];
         const xs: number[] = [];
         const ys: number[] = [];
         for (let k = 0; k < b.rows.length; k++) {
-          const av = mapA.get(b.rows[k]);
+          const br = b.rows[k];
+          const bv = b.vals[k];
+          if (br === undefined || bv === undefined) continue;
+          const av = mapA.get(br);
           if (av !== undefined) {
-            sharedRows.push(b.rows[k]);
+            sharedRows.push(br);
             xs.push(av);
-            ys.push(b.vals[k]);
+            ys.push(bv);
           }
         }
         if (xs.length < 6) continue;
 
-        const diffs = xs.map((x, idx) => ys[idx] - x);
+        const diffs = xs.map((x, idx) => (ys[idx] ?? 0) - x);
         const exactMatches = diffs.filter((d) => Math.abs(d) < 1e-7).length;
         const flaggedCells = sharedRows
           .slice(0, 40)
@@ -590,8 +609,8 @@ function analyzeSheets(
         let denX = 0;
         let denY = 0;
         for (let k = 0; k < xs.length; k++) {
-          const dx = xs[k] - meanX;
-          const dy = ys[k] - meanY;
+          const dx = (xs[k] ?? 0) - meanX;
+          const dy = (ys[k] ?? 0) - meanY;
           num += dx * dy;
           denX += dx * dx;
           denY += dy * dy;
@@ -601,12 +620,14 @@ function analyzeSheets(
           const d2x: number[] = [];
           const d2y: number[] = [];
           for (let k = 1; k < xs.length - 1; k++) {
-            d2x.push(xs[k + 1] - 2 * xs[k] + xs[k - 1]);
-            d2y.push(ys[k + 1] - 2 * ys[k] + ys[k - 1]);
+            d2x.push((xs[k + 1] ?? 0) - 2 * (xs[k] ?? 0) + (xs[k - 1] ?? 0));
+            d2y.push((ys[k + 1] ?? 0) - 2 * (ys[k] ?? 0) + (ys[k - 1] ?? 0));
           }
           let signChanges = 0;
           for (let k = 1; k < d2x.length; k++) {
-            if ((d2x[k] > 0 && d2x[k - 1] < 0) || (d2x[k] < 0 && d2x[k - 1] > 0)) {
+            const cur = d2x[k] ?? 0;
+            const prev = d2x[k - 1] ?? 0;
+            if ((cur > 0 && prev < 0) || (cur < 0 && prev > 0)) {
               signChanges++;
             }
           }
@@ -616,8 +637,8 @@ function analyzeSheets(
           let den2x = 0;
           let den2y = 0;
           for (let k = 0; k < d2x.length; k++) {
-            const ux = d2x[k] - m2x;
-            const uy = d2y[k] - m2y;
+            const ux = (d2x[k] ?? 0) - m2x;
+            const uy = (d2y[k] ?? 0) - m2y;
             num2 += ux * uy;
             den2x += ux * ux;
             den2y += uy * uy;
@@ -676,14 +697,16 @@ export async function analyzeXlsxBuffer(
   for (const m of relsXml.matchAll(
     /<Relationship\b[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g,
   )) {
-    relMap.set(m[1], m[2].replace(/^\/+/, ""));
+    const id = m[1];
+    const target = m[2];
+    if (id && target) relMap.set(id, target.replace(/^\/+/, ""));
   }
 
   const sheets: ParsedSheet[] = [];
   let sheetIndex = 0;
   for (const m of workbookXml.matchAll(/<sheet\b([^>]+)\/>/g)) {
     sheetIndex++;
-    const attrs = m[1];
+    const attrs = m[1] ?? "";
     const name = decodeXmlEntities(
       attrs.match(/\bname="([^"]+)"/)?.[1] || `Sheet${sheetIndex}`,
     );

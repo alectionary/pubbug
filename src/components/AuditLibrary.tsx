@@ -6,12 +6,29 @@ type Recent = { id: string; title: string; reviews: number; threads: number };
 export function AuditLibrary({studio}: {studio: string}) {
   const [papers, setPapers] = useState<Recent[]>([]);
   useEffect(() => {
-    import("@/lib/studio").then(async ({loadLibrary, ensureThreads}) => {
-      const library = await loadLibrary();
-      setPapers(library.sort((a,b) => (b.reviews.at(-1)?.time ?? ensureThreads(b)[0].createdAt) -
-        (a.reviews.at(-1)?.time ?? ensureThreads(a)[0].createdAt)).slice(0,3)
-        .map(s => ({id:s.id, title:s.title, reviews:s.reviews.length, threads:ensureThreads(s).length})));
-    }).catch(() => setPapers([]));
+    void (async () => {
+      try {
+        const { loadLibrary, ensureThreads } = await import("@/lib/studio");
+        const library = await loadLibrary();
+        setPapers(
+          library
+            .toSorted(
+              (a, b) =>
+                (b.reviews.at(-1)?.time ?? ensureThreads(b)[0]?.createdAt ?? 0) -
+                (a.reviews.at(-1)?.time ?? ensureThreads(a)[0]?.createdAt ?? 0),
+            )
+            .slice(0, 3)
+            .map((s) => ({
+              id: s.id,
+              title: s.title,
+              reviews: s.reviews.length,
+              threads: ensureThreads(s).length,
+            })),
+        );
+      } catch {
+        setPapers([]);
+      }
+    })();
   }, []);
   return <section className="example audit-library" aria-label="Audit workspace">
     <div className="example-top"><strong>Audit Studio</strong><a href="/studio">Open workspace →</a></div>

@@ -1,22 +1,34 @@
 import cases from "../../data/cases.json";
 import identifiers from "../../data/identifiers.json";
-import { calculate, methods, normalizeIdentifier } from "./proof";
+import {
+  calculate,
+  methods,
+  normalizeIdentifier,
+  ProofSchema,
+} from "./proof";
 import { source, type publicData } from "./community";
 
 type ExtraIds = { pmid?: string; pmcid?: string };
 const idMap = identifiers as Record<string, ExtraIds>;
 
-export const items = cases.map((c) => {
+function buildItem(c: (typeof cases)[number]) {
   const extra = idMap[c.id] || {};
+  const proof = ProofSchema.parse(c.proof);
   return {
     ...c,
+    proof,
     corrected: Boolean("corrected" in c && c.corrected),
     pmid: extra.pmid,
     pmcid: extra.pmcid,
-    category: methods[c.proof.method as keyof typeof methods][0],
-    run: calculate(c.proof),
+    category: methods[proof.method][0],
+    run: calculate(proof),
   };
-});
+}
+
+export const items: ReturnType<typeof buildItem>[] = [];
+for (const c of cases) {
+  items.push(buildItem(c));
+}
 
 export const findCase = (id: string) =>
   items.find((c) => c.id === id || c.legacy === id);
@@ -58,7 +70,7 @@ export function reviewQueue(
   );
   const communityEntries = communityQueue.map(({ number, draft }) => {
     const id = "C-" + number;
-    const category = methods[draft.proof.method as keyof typeof methods][0];
+    const category = methods[draft.proof.method][0];
     return {
       id,
       doi: draft.doi,
@@ -75,7 +87,7 @@ export function reviewQueue(
       url: "https://pubbug.org/pcve/" + id,
     };
   });
-  return [...curated, ...communityEntries].sort(
+  return [...curated, ...communityEntries].toSorted(
     (a, b) =>
       a.publishedReviews - b.publishedReviews || b.id.localeCompare(a.id),
   );

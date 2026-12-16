@@ -96,7 +96,7 @@ export function StartAudit() {
           </div>
           {results && <section aria-label="Local arithmetic" className="quick-check">
             <strong role="status">{results.length ? `${results.filter(c => c.mismatch).length} of ${results.length} calculations need review` : "No supported calculation found. Studio can also check test statistics and means."}</strong>
-            {results.slice(0,5).map(({excerpt, proof, assumption}, i) => <div key={i}>
+            {results.slice(0,5).map(({excerpt, proof, assumption}) => <div key={`${excerpt}|${proof.method}|${proof.inputs.join(",")}|${proof.reported}|${assumption}`}>
               <b>{excerpt}</b><Replay proof={proof} defaultOpen/><small>{assumption}</small>
             </div>)}
             {results.length > 5 && <small>Showing the first five.</small>}

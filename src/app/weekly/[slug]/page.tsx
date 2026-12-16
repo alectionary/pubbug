@@ -25,7 +25,7 @@ export default async function Page({params}:Props) {
     <div className="meta"><span className="pill">{slug === scheduled(week) ? "Weekly review" : "Independent check"}</span>{c.journal} · {c.year}</div>
     <h1>{title}</h1>
     <p>{c.title}</p>
-    <Independent key={slug} check={c} workbook={slug === first ? workbook7 : undefined}>
+    <Independent key={slug} check={c} {...(slug === first ? { workbook: workbook7 } : {})}>
       <h2>Evidence and discussion</h2>
       {slug !== first && <details><summary>Reproduction method</summary><p>{c.steps}</p></details>}
       <p><a target="_blank" rel="noreferrer" href={c.credit}>Read the Bunsen analysis ↗</a></p>

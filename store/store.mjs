@@ -35,12 +35,13 @@ const rows = (where, ...args) =>
       " ORDER BY number DESC",
   )
     .all(...args)
-    .map(({ body, ...row }) => {
+    .map((entry) => {
+      const { body, ...row } = entry;
       const assessment=sql("SELECT state,report FROM assessments WHERE entry=?").get(row.number);
       const moderation=assessment ? {...JSON.parse(assessment.report),state:assessment.state} : undefined;
       const reviewLabel=row.status!=="published" ? undefined : moderation?.state==="auto" ? "AI reviewed" :
         sql("SELECT count(*) n FROM reproductions WHERE entry=?").get(row.number).n>=2 ? "Independently reproduced by humans" : "Human reviewed";
-      return {...row,...JSON.parse(body),moderation,reviewLabel};
+      return Object.assign({}, row, JSON.parse(body), { moderation, reviewLabel });
     });
 let lastRun=0;
 function activity(){
@@ -82,10 +83,10 @@ const fail = (error, status = 400) => {
 function limit(bucket, max) {
   const now = Date.now();
   sql("DELETE FROM attempts WHERE expires<?").run(now);
-  const { count } = sql(
+  const { count: attempts } = sql(
     "INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count",
   ).get(bucket, now + 900000);
-  if (count > max) fail("Too many attempts. Try again in 15 minutes.", 429);
+  if (attempts > max) fail("Too many attempts. Try again in 15 minutes.", 429);
 }
 function qualified(handle) {
   return Boolean(sql("SELECT 1 FROM reviewer_terms WHERE handle=?").get(handle));
@@ -101,7 +102,7 @@ function eligible(handle, ip) {
     ip,
     handle,
     ip,
-  ).reverse();
+  ).toReversed();
 }
 function progress(e) {
   const { n, score } = sql(
@@ -274,24 +275,24 @@ async function run({
       offset: start,
       work: available
         .slice(start, start + 12)
-        .map(({ handle, created, status, publishedAt, reviewLabel, moderation, ...work }) =>
-          work.finding?.startsWith("C-")
-            ? {
-                ...work,
+        .map((entry) => {
+          const { handle: _entryHandle, created: _created, status: _status, publishedAt: _publishedAt, reviewLabel: _reviewLabel, moderation: _moderation, ...work } = entry;
+          return work.finding?.startsWith("C-")
+            ? Object.assign({}, work, {
                 parent: rows(
                   "number=? AND status='published'",
                   work.finding.slice(2),
                 )[0]?.draft,
-              }
-            : work,
-        ),
+              })
+            : work;
+        }),
     };
   }
   if (op === "watch") {
     const cleanDoi = String(doi || "").trim().slice(0, 180);
     if (!cleanDoi) fail("Provide a paper identifier.");
-    const count = sql("SELECT count(*) n FROM watchlist WHERE handle=?").get(as).n;
-    if (count >= 200) fail("Watchlist limit (200 papers) reached.");
+    const watchCount = sql("SELECT count(*) n FROM watchlist WHERE handle=?").get(as).n;
+    if (watchCount >= 200) fail("Watchlist limit (200 papers) reached.");
     sql(
       "INSERT INTO watchlist(handle,doi,title,created) VALUES(?,?,?,?) ON CONFLICT(handle,doi) DO UPDATE SET title=excluded.title,created=excluded.created",
     ).run(as, cleanDoi, String(title || cleanDoi).trim().slice(0, 240), Date.now());

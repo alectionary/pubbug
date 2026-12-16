@@ -2,7 +2,9 @@ import { studioLink } from "@/lib/assignment";
 import { community } from "@/lib/store";
 import { board } from "@/lib/checks";
 import { feature, workbook, records } from "@/lib/challenge";
+
 export const dynamic = "force-dynamic";
+
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const launch = url.searchParams.get("studio") === "1";
@@ -11,8 +13,7 @@ export async function GET(req: Request) {
   if (!data && launch) return fallback();
   if (!data)
     return Response.json({ error: "Community unavailable" }, { status: 503 });
-  const topic =
-    url.searchParams.get("topic")?.trim().toLowerCase() || "";
+  const topic = url.searchParams.get("topic")?.trim().toLowerCase() || "";
   const answered = new Set(
     records(data)
       .filter((r) => r.outcome === "Verify" || r.outcome === "Challenge")
@@ -26,14 +27,14 @@ export async function GET(req: Request) {
         .toLowerCase()
         .includes(topic),
   );
-  if (!available.length && launch) return fallback();
-  if (!available.length)
+  const task = available[Math.floor(Math.random() * available.length)];
+  if (!task && launch) return fallback();
+  if (!task)
     return Response.json({
       task: null,
       message:
         "No unanswered match. Try another topic or browse https://pubbug.org/checks",
     });
-  const task = available[Math.floor(Math.random() * available.length)];
   const studio = studioLink("slug" in task ? task.slug : task.id);
   if (launch) return Response.redirect(new URL(studio, url), 303);
   return Response.json(

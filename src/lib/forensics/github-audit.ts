@@ -8,8 +8,10 @@ export function parseGithubRepo(
     .match(
       /^https?:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/.*)?$/i,
     );
-  if (!m) return null;
-  return { owner: m[1], repo: m[2] };
+  const owner = m?.[1];
+  const repo = m?.[2];
+  if (!owner || !repo) return null;
+  return { owner, repo };
 }
 
 function filePriority(path: string): number {
@@ -109,7 +111,7 @@ export async function auditGithubRepository(
         (n.size || 0) > 0 &&
         (n.size || 0) < 300000,
     )
-    .sort((a, b) => filePriority(a.path || "") - filePriority(b.path || ""))
+    .toSorted((a, b) => filePriority(a.path || "") - filePriority(b.path || ""))
     .slice(0, 14);
 
   const files: Array<{ name: string; content: string }> = [];
@@ -131,9 +133,11 @@ export async function auditGithubRepository(
     }),
   );
 
-  files.sort((a, b) => filePriority(a.name) - filePriority(b.name));
+  const sortedFiles = files.toSorted(
+    (a, b) => filePriority(a.name) - filePriority(b.name),
+  );
   return {
     status: 200,
-    report: auditMlCodeFiles(files, `${gh.owner}/${gh.repo}@${branch}`),
+    report: auditMlCodeFiles(sortedFiles, `${gh.owner}/${gh.repo}@${branch}`),
   };
 }

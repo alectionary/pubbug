@@ -4,14 +4,15 @@ import rows from "../../data/figure1g.json";
 
 export function Trace() {
   const [aligned,align] = useState(false);
-  const gap = rows[0][1] - rows[0][3];
+  const first = rows[0];
+  const gap = first ? (first[1] ?? 0) - (first[3] ?? 0) : 0;
   const offset = aligned ? gap : 0;
-  const min = Math.min(...rows.map((r) => r[3])),
-    max = Math.max(...rows.map((r) => r[1]));
+  const min = Math.min(...rows.map((r) => r[3] ?? 0)),
+    max = Math.max(...rows.map((r) => r[1] ?? 0));
   const line = (i: number, shift: number) =>
     rows
       .map((r, j) =>
-        [j * 1.2, 175 - (160 * (r[i] + shift - min)) / (max - min)].join(","),
+        [j * 1.2, 175 - (160 * ((r[i] ?? 0) + shift - min)) / (max - min)].join(","),
       )
       .join(" ");
   return (

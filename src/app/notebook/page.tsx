@@ -7,8 +7,8 @@ const fields = ["Claim and source location","Methods, controls and exclusions","
 export default function Page() {
   const [text, edit] = useState("");
   const [notes, write] = useState(fields.map(()=>""));
-  const [result, set] = useState<string[]>();
-  const report = ["# Private paper review", ...fields.map((f,i)=>"## "+f+"\n"+notes[i]), "## Arithmetic checks",...(result || ["Not run"])].join("\n\n");
+  const [result, set] = useState<Array<{ id: string; text: string }>>();
+  const report = ["# Private paper review", ...fields.map((f,i)=>"## "+f+"\n"+notes[i]), "## Arithmetic checks",...(result ? result.map((r) => r.text) : ["Not run"])].join("\n\n");
   return <div className="narrow">
     <h1>Review a manuscript</h1>
     <p className="page-lead">Check percentages, arithmetic and reported test statistics before submission or during peer review. Text and notes stay in memory in this tab. Download your review before leaving.</p>
@@ -16,12 +16,12 @@ export default function Page() {
       <label>Results excerpt<textarea spellCheck={false} autoComplete="off" maxLength={40000} value={text} placeholder="For example, 3 of 8 (75.0%)" onChange={e=>{edit(e.target.value); set(undefined);}} /></label>
       <button disabled={!text.trim()} onClick={()=>{
         count("start");
-        const numbers = checkNumbers(text).map(n => n.excerpt+" → "+n.result+" · "+n.assumption);
-        const tests = runStatCheck(text).map(t=>t.rawMatch+" · "+t.explanation);
+        const numbers = checkNumbers(text).map((n, idx) => ({ id: "num-" + idx + "-" + n.excerpt, text: n.excerpt+" → "+n.result+" · "+n.assumption }));
+        const tests = runStatCheck(text).map((t) => ({ id: t.id, text: t.rawMatch+" · "+t.explanation }));
         set([...numbers,...tests]);
         count("finish");
       }}>Check locally</button>
-      {result && <div role="status"><p>{result.length} calculations or statistical leads. Check the original methods before drawing conclusions. Unrecognised expressions are skipped.</p>{result.map((v,i)=><p key={i}>{v}</p>)}</div>}
+      {result && <div role="status"><p>{result.length} calculations or statistical leads. Check the original methods before drawing conclusions. Unrecognised expressions are skipped.</p>{result.map((v)=><p key={v.id}>{v.text}</p>)}</div>}
     </article>
     <h2>Review notes</h2>
     {fields.map((f,i)=><label key={f}>{f}<textarea spellCheck={false} value={notes[i]} onChange={e=>write(notes.map((v,j)=>j===i?e.target.value:v))}/></label>)}

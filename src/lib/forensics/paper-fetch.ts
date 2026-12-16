@@ -1,15 +1,15 @@
 export interface RetractedReference {
   openAlexId: string;
-  doi?: string;
+  doi?: string | undefined;
   title: string;
-  year?: number;
+  year?: number | undefined;
 }
 
 export interface CrossrefUpdate {
   type: string;
   label: string;
   doi: string;
-  date?: string;
+  date?: string | undefined;
 }
 
 export interface ResolvedPaper {
@@ -20,16 +20,16 @@ export interface ResolvedPaper {
   journal: string;
   publishedYear: number;
   doi: string;
-  arxivId?: string;
-  pmid?: string;
-  pmcid?: string;
-  openAccessUrl?: string;
+  arxivId?: string | undefined;
+  pmid?: string | undefined;
+  pmcid?: string | undefined;
+  openAccessUrl?: string | undefined;
   abstract: string;
   fullTextExcerpt: string;
   fullTextSource: string;
-  fullTextTruncated?: boolean;
-  fullTextOriginalLength?: number;
-  fullTextFallbackReason?: string;
+  fullTextTruncated?: boolean | undefined;
+  fullTextOriginalLength?: number | undefined;
+  fullTextFallbackReason?: string | undefined;
   citedByCount: number;
   isRetracted: boolean;
   updates: CrossrefUpdate[];
@@ -86,8 +86,10 @@ function reconstructAbstract(
       pairs.push([pos, word]);
     }
   }
-  pairs.sort((a, b) => a[0] - b[0]);
-  return pairs.map((p) => p[1]).join(" ");
+  return pairs
+    .toSorted((a, b) => a[0] - b[0])
+    .map((p) => p[1])
+    .join(" ");
 }
 
 function parseIdentifier(input: string): {
@@ -98,24 +100,28 @@ function parseIdentifier(input: string): {
   const doiMatch = trimmed.match(
     /^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)$/i,
   );
-  if (doiMatch) {
-    return { source: "doi", value: doiMatch[1] };
+  const doiVal = doiMatch?.[1];
+  if (doiVal !== undefined) {
+    return { source: "doi", value: doiVal };
   }
   const arxivUrlMatch = trimmed.match(
     /^https?:\/\/arxiv\.org\/(?:abs|pdf|html)\/(\d{4}\.\d{4,5}(?:v\d+)?)/i,
   );
-  if (arxivUrlMatch) {
-    return { source: "arxiv", value: arxivUrlMatch[1] };
+  const arxivUrlVal = arxivUrlMatch?.[1];
+  if (arxivUrlVal !== undefined) {
+    return { source: "arxiv", value: arxivUrlVal };
   }
   const arxivIdMatch = trimmed.match(/^(?:arxiv:)?(\d{4}\.\d{4,5}(?:v\d+)?)$/i);
-  if (arxivIdMatch) {
-    return { source: "arxiv", value: arxivIdMatch[1] };
+  const arxivIdVal = arxivIdMatch?.[1];
+  if (arxivIdVal !== undefined) {
+    return { source: "arxiv", value: arxivIdVal };
   }
   const pmidMatch = trimmed.match(
     /^(?:pmid[:\s]*|https?:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/)?(\d{5,9})\/?$/i,
   );
-  if (pmidMatch) {
-    return { source: "pmid", value: pmidMatch[1] };
+  const pmidVal = pmidMatch?.[1];
+  if (pmidVal !== undefined) {
+    return { source: "pmid", value: pmidVal };
   }
   return { source: "raw", value: trimmed };
 }
@@ -240,6 +246,10 @@ async function fetchAttempt(
   return { body: null, note };
 }
 
+function decodeCodePoint(code: number): string {
+  return code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+}
+
 function jatsToText(xml: string, pmcid: string): string {
   const article = xml.match(/<article(?:\s[^>]*)?>([\s\S]*?)<\/article>/i)?.[1];
   if (!article || /<html\b/i.test(xml)) return "";
@@ -249,8 +259,6 @@ function jatsToText(xml: string, pmcid: string): string {
   if (!id || "PMC" + id !== pmcid) return "";
   const body = article.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1];
   if (!body) return "";
-  const decode = (code: number) =>
-    code <= 0x10ffff ? String.fromCodePoint(code) : " ";
   return body
     .replace(/<ref-list[\s\S]*?<\/ref-list>/gi, " ")
     .replace(/<(?:script|style)[\s\S]*?<\/(?:script|style)>/gi, " ")
@@ -258,8 +266,8 @@ function jatsToText(xml: string, pmcid: string): string {
     .replace(/<\/(?:tr|p|title|label|caption|sec|abstract)>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => decode(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => decode(Number(d)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => decodeCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => decodeCodePoint(Number(d)))
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&")
@@ -386,7 +394,7 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
     `https://export.arxiv.org/api/query?id_list=${encodeURIComponent(arxivId)}`,
   );
   const entryMatch = atomXml?.match(/<entry>([\s\S]*?)<\/entry>/i);
-  const entry = entryMatch ? entryMatch[1] : "";
+  const entry = entryMatch?.[1] ?? "";
   const title = stripTags(
     entry.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ?? `arXiv:${arxivId}`,
   );
@@ -395,7 +403,7 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
   );
   const published = entry.match(/<published>(\d{4})/i)?.[1];
   const authors = [...entry.matchAll(/<name>([\s\S]*?)<\/name>/gi)].map((m) =>
-    stripTags(m[1]),
+    stripTags(m[1] ?? ""),
   );
 
   let fullTextExcerpt = abstract;
@@ -684,17 +692,17 @@ export async function resolvePaperInput(
 
 export interface PaperDossierMeta {
   doi: string;
-  pmid?: string;
-  pmcid?: string;
+  pmid?: string | undefined;
+  pmcid?: string | undefined;
   title: string;
   authors: string[];
   journal: string;
-  year?: number;
+  year?: number | undefined;
   abstract: string;
   citedByCount: number;
   isRetracted: boolean;
   updates: CrossrefUpdate[];
-  openAccessUrl?: string;
+  openAccessUrl?: string | undefined;
   sourceUrl: string;
   referencedDois: string[];
 }
@@ -725,7 +733,7 @@ export async function fetchPaperDossier(
       entry.match(/<summary>([\s\S]*?)<\/summary>/i)?.[1] ?? "",
     );
     const authors = [...entry.matchAll(/<name>([\s\S]*?)<\/name>/gi)].map((m) =>
-      stripTags(m[1]),
+      stripTags(m[1] ?? ""),
     );
     const yearMatch = entry.match(/<published>(\d{4})/i)?.[1];
     return {

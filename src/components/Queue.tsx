@@ -1,4 +1,4 @@
-import { type publicData } from "@/lib/community";
+import type { publicData } from "@/lib/community";
 import { methods } from "@/lib/proof";
 import { Replay } from "./Replay";
 
@@ -6,7 +6,7 @@ export function Queue({
   queue,
   reviews,
 }: {
-  reviews?: ReturnType<typeof publicData>["reviews"];
+  reviews?: ReturnType<typeof publicData>["reviews"] | undefined;
   queue: ReturnType<typeof publicData>["queue"] | undefined;
 }) {
   return (
@@ -35,7 +35,7 @@ export function Queue({
               </div>
               <h3>
                 <a href={"/pcve/" + id}>
-                  {methods[draft.proof.method as keyof typeof methods][0]} ·{" "}
+                  {methods[draft.proof.method][0]} ·{" "}
                   {draft.meta?.paperTitle || draft.doi}
                 </a>
               </h3>

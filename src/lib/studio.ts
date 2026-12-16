@@ -1,11 +1,19 @@
 import { loadPdfReader } from "./pdf-reader";
 import { z } from "zod";
-import { methods, calculate, type Draft, type Proof } from "./proof";
+import {
+  methods,
+  calculate,
+  ProofSchema,
+  type Draft,
+  type Proof,
+} from "./proof";
+import { getErrorMessage, isRecord } from "./guards";
 import { scanNumbers } from "./forensics/numbers";
 import { runStatCheck } from "./forensics/statcheck";
 import { runGrimScan } from "./forensics/grim";
 import { runPhraseScan } from "./forensics/phrases";
 import type { CrossrefUpdate, RetractedReference } from "./forensics/paper-fetch";
+import type { Assignment } from "./assignment";
 
 export type Provider = "codex" | "claude" | "agy";
 
@@ -154,15 +162,15 @@ export type Paper = {
   text: string;
   coverage: string;
   existing: string[];
-  authors?: string[];
-  journal?: string;
-  year?: number;
-  pmid?: string;
-  pmcid?: string;
-  openAccessUrl?: string;
-  isRetracted?: boolean;
-  updates?: CrossrefUpdate[];
-  retractedReferences?: RetractedReference[];
+  authors?: string[] | undefined;
+  journal?: string | undefined;
+  year?: number | undefined;
+  pmid?: string | undefined;
+  pmcid?: string | undefined;
+  openAccessUrl?: string | undefined;
+  isRetracted?: boolean | undefined;
+  updates?: CrossrefUpdate[] | undefined;
+  retractedReferences?: RetractedReference[] | undefined;
 };
 
 export type RejectedDraft = {
@@ -177,28 +185,28 @@ export type AuditThread = {
   title: string;
   createdAt: number;
   provider: Provider;
-  model?: string;
+  model?: string | undefined;
 };
 
 export type Review = {
-  imported?: boolean;
-  id?: string;
-  threadId?: string;
+  imported?: boolean | undefined;
+  id?: string | undefined;
+  threadId?: string | undefined;
   provider: Provider;
-  model?: string;
+  model?: string | undefined;
   time: number;
-  durationMs?: number;
+  durationMs?: number | undefined;
   mode: "Audit" | "Blind review" | "Challenge" | "Follow-up";
-  playbook?: PlaybookId;
+  playbook?: PlaybookId | undefined;
   question: string;
-  selection?: string;
+  selection?: string | undefined;
   summary: string;
   evidence: string;
   limitations: string;
-  verdict?: "discrepancy" | "clean" | "needs_review";
-  draft?: Draft;
-  drafts?: Draft[];
-  rejectedDrafts?: RejectedDraft[];
+  verdict?: "discrepancy" | "clean" | "needs_review" | undefined;
+  draft?: Draft | undefined;
+  drafts?: Draft[] | undefined;
+  rejectedDrafts?: RejectedDraft[] | undefined;
 };
 
 export type AuditRequest = {
@@ -210,20 +218,20 @@ export type AuditRequest = {
   mode: Review["mode"];
   playbook: PlaybookId;
   question: string;
-  selection?: string;
+  selection?: string | undefined;
   startedAt: number;
-  error?: string;
+  error?: string | undefined;
 };
 
 export type Session = Paper & {
-  requests?: AuditRequest[];
-  assignment?: import("./assignment").Assignment;
+  requests?: AuditRequest[] | undefined;
+  assignment?: Assignment | undefined;
   id: string;
   reviews: Review[];
-  threads?: AuditThread[];
-  pinnedDrafts?: Draft[];
-  notes?: string;
-  decisions?: Record<string, Decision>;
+  threads?: AuditThread[] | undefined;
+  pinnedDrafts?: Draft[] | undefined;
+  notes?: string | undefined;
+  decisions?: Record<string, Decision> | undefined;
 };
 
 export type ForensicHit = {
@@ -233,10 +241,10 @@ export type ForensicHit = {
   label: string;
   excerpt: string;
   detail: string;
-  formula?: string;
-  reported?: string;
-  computed?: string;
-  draft?: Draft;
+  formula?: string | undefined;
+  reported?: string | undefined;
+  computed?: string | undefined;
+  draft?: Draft | undefined;
 };
 
 export type PaperSection = {
@@ -301,7 +309,7 @@ export function prompt(
   mode: Review["mode"],
   question: string,
   previous: Review[],
-  options?: { playbook?: PlaybookId; selection?: string },
+  options?: { playbook?: PlaybookId | undefined; selection?: string | undefined },
 ) {
   if (mode === "Blind review") {
     question = "";
@@ -363,12 +371,7 @@ const candidateSchema = z.object({
   location: z.string().min(1).max(120),
   excerpt: z.string().min(8).max(400),
   assumption: z.string().min(8).max(320),
-  proof: z.object({
-    method: z.string(),
-    inputs: z.array(z.number()).max(4),
-    reported: z.string(),
-    operator: z.string(),
-  }),
+  proof: ProofSchema,
 });
 
 export function parseReview(
@@ -378,11 +381,11 @@ export function parseReview(
   question: string,
   paper: Paper,
   meta?: {
-    threadId?: string;
-    playbook?: PlaybookId;
-    model?: string;
-    durationMs?: number;
-    selection?: string;
+    threadId?: string | undefined;
+    playbook?: PlaybookId | undefined;
+    model?: string | undefined;
+    durationMs?: number | undefined;
+    selection?: string | undefined;
   },
 ): Review {
   const base: Omit<Review, "summary" | "evidence" | "limitations"> = {
@@ -437,18 +440,15 @@ export function parseReview(
       : undefined;
 
   for (const item of rawCandidates) {
-    if (!item || typeof item !== "object") continue;
+    if (!isRecord(item)) continue;
     const parsedCand = candidateSchema.safeParse(item);
     if (!parsedCand.success) {
-      const obj = item as Record<string, unknown>;
+      const rawProof = isRecord(item.proof) ? item.proof : undefined;
       rejectedDrafts.push({
-        location: typeof obj.location === "string" ? obj.location : "Unspecified",
-        excerpt: typeof obj.excerpt === "string" ? obj.excerpt.slice(0, 140) : "",
+        location: typeof item.location === "string" ? item.location : "Unspecified",
+        excerpt: typeof item.excerpt === "string" ? item.excerpt.slice(0, 140) : "",
         method:
-          typeof (obj.proof as Record<string, unknown> | undefined)?.method ===
-          "string"
-            ? String((obj.proof as Record<string, unknown>).method)
-            : "unknown",
+          typeof rawProof?.method === "string" ? rawProof.method : "unknown",
         reason: "Malformed draft fields or unsupported input count.",
       });
       continue;
@@ -480,7 +480,7 @@ export function parseReview(
         location: parsedCand.data.location,
         excerpt: parsedCand.data.excerpt,
         method: parsedCand.data.proof.method,
-        reason: (e as Error).message || "Calculation failed.",
+        reason: getErrorMessage(e, "Calculation failed."),
       });
     }
   }
@@ -559,7 +559,7 @@ export function runAllForensics(paper: Paper): ForensicHit[] {
       id: `num-${idx}`,
       kind: "arithmetic",
       severity: "high",
-      label: methods[lead.proof.method as keyof typeof methods]?.[0] || lead.proof.method,
+      label: methods[lead.proof.method][0],
       excerpt: lead.excerpt,
       detail: lead.assumption,
       formula,
@@ -692,8 +692,10 @@ export function extractSections(text: string): PaperSection[] {
   const headingRe =
     /(?:^|\n)\s*((?:Abstract|Introduction|Background|Methods|Materials and Methods|Participants|Results|Table\s+\d+|Figure\s+\d+|Discussion|Limitations|Conclusions?|References)\b[^\n]{0,36})/gi;
   for (const m of text.matchAll(headingRe)) {
-    const raw = m[1].trim().replace(/\s+/g, " ");
-    const short = raw.split(/[:.—–-]/)[0].trim().slice(0, 26);
+    const matched = m[1];
+    if (!matched) continue;
+    const raw = matched.trim().replace(/\s+/g, " ");
+    const short = (raw.split(/[:.—–-]/)[0] ?? "").trim().slice(0, 26);
     const key = short.toLowerCase();
     if (!seen.has(key) && m.index !== undefined) {
       seen.add(key);
@@ -701,7 +703,7 @@ export function extractSections(text: string): PaperSection[] {
     }
     if (sections.length >= 24) break;
   }
-  return sections.sort((a, b) => a.offset - b.offset).slice(0, 24);
+  return sections.toSorted((a, b) => a.offset - b.offset).slice(0, 24);
 }
 
 export function findQuoteSpan(
@@ -803,12 +805,20 @@ export function restoreSession(value: unknown): Session {
     if (!run.mismatch || run.inconclusive) throw Error("Cannot reproduce the imported calculation at " + d.location);
     return {...d, doi:data.doi, agent:"imported"};
   }
+  const reviews: Review[] = [];
+  for (const r of data.reviews) {
+    reviews.push({
+      ...r,
+      imported: true,
+      draft: r.draft ? replay(r.draft) : undefined,
+      drafts: r.drafts?.map(replay),
+    });
+  }
   return {
-    ...data, id: Date.now() + "-" + crypto.randomUUID(),
+    ...data,
+    id: Date.now() + "-" + crypto.randomUUID(),
     pinnedDrafts: data.pinnedDrafts.map(replay),
-    reviews: data.reviews.map(r => ({
-      ...r, imported:true, draft:r.draft && replay(r.draft), drafts:r.drafts?.map(replay),
-    })),
+    reviews,
   };
 }
 
@@ -860,9 +870,14 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false) {
   if (session.reviews.length > 0) {
     lines.push(`## Agent Audit Log (${session.reviews.length} runs)`, "");
     for (const r of session.reviews) {
+      const threads = ensureThreads(session);
+      const threadTitle =
+        threads.find((t) => t.id === r.threadId)?.title ||
+        threads[0]?.title ||
+        "Main audit";
       lines.push(
         `### ${r.imported ? "Imported" : r.provider}${r.model ? "/" + r.model : ""} · ${r.mode} (${new Date(r.time).toISOString()})`,
-        `**Thread**: ${ensureThreads(session).find(t => t.id === r.threadId)?.title || ensureThreads(session)[0].title}`,
+        `**Thread**: ${threadTitle}`,
         ...(r.selection ? [`**Selected text**: ${r.selection}`] : []),
         ...(r.question ? [`**Prompt**: ${r.question}`, ""] : []),
         `**Summary**: ${r.summary}`,
@@ -930,7 +945,7 @@ export async function extract(file: File): Promise<Paper> {
     const doiMatch = text.match(/\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/);
     return {
       title: file.name,
-      doi: doiMatch ? doiMatch[1].replace(/[.,;)]+$/, "") : "",
+      doi: (doiMatch?.[1] ?? "").replace(/[.,;)]+$/, ""),
       text: text.slice(0, 150000),
       coverage:
         pages +
@@ -951,38 +966,44 @@ function openLibrary() {
   if (connection) return connection;
   connection = new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open("pubbug-studio", 1);
-    req.onupgradeneeded = () =>
+    req.addEventListener("upgradeneeded", () => {
       req.result.createObjectStore("papers", { keyPath: "id" });
-    req.onsuccess = () => {
+    });
+    req.addEventListener("success", () => {
       const db = req.result;
-      db.onversionchange = () => {
+      db.addEventListener("versionchange", () => {
         connection = undefined;
         db.close();
-      };
-      db.onclose = () => { connection = undefined; };
+      });
+      db.addEventListener("close", () => {
+        connection = undefined;
+      });
       resolve(db);
-    };
-    req.onerror = () => reject(req.error);
-  }).catch(error => {
+    });
+    req.addEventListener("error", () => reject(req.error));
+  }).catch((error) => {
     connection = undefined;
     throw error;
   });
   return connection;
 }
 
-async function libraryRequest<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>) {
+async function libraryRequest<T>(
+  mode: IDBTransactionMode,
+  action: (store: IDBObjectStore) => IDBRequest<T>,
+) {
   const db = await openLibrary();
   return new Promise<T>((resolve, reject) => {
     const tx = db.transaction("papers", mode);
     const request = action(tx.objectStore("papers"));
-    tx.oncomplete = () => resolve(request.result);
-    tx.onabort = () => reject(tx.error);
+    tx.addEventListener("complete", () => resolve(request.result));
+    tx.addEventListener("abort", () => reject(tx.error));
   });
 }
 
 export async function loadLibrary(): Promise<Session[]> {
-  const papers = await libraryRequest("readonly", store => store.getAll());
-  return papers.reverse();
+  const papers = await libraryRequest("readonly", (store) => store.getAll());
+  return papers.toReversed();
 }
 
 export const savePaper = (paper: Session) =>

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   CheckCircle2,
@@ -71,7 +71,7 @@ function isDriveLink(raw: string): boolean {
   return /drive\.google\.com|docs\.google\.com\/spreadsheets/i.test(raw.trim());
 }
 
-export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
+export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | undefined }) {
   const [queueSource, setQueueSource] = useState<"staged" | "drive">("staged");
   const [track, setTrack] = useState<"All" | "Figures" | "Data" | "Statistics" | "Methods">("All");
   const [queueSearch, setQueueSearch] = useState("");
@@ -103,13 +103,16 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
   const ranInitial = useRef(false);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(VERDICT_STORAGE_KEY);
-      if (saved) setVerdicts(JSON.parse(saved) as Record<string, Verdict>);
-    } catch {}
+    const timer = setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(VERDICT_STORAGE_KEY);
+        if (saved) setVerdicts(JSON.parse(saved) as Record<string, Verdict>);
+      } catch {}
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
-  function setVerdict(key: string, v: Verdict) {
+  const setVerdict = useCallback((key: string, v: Verdict) => {
     setVerdicts((prev) => {
       const next = { ...prev, [key]: v };
       try {
@@ -117,7 +120,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
       } catch {}
       return next;
     });
-  }
+  }, []);
 
   const filteredChecks: CheckQueueItem[] = useMemo(() => {
     const q = queueSearch.trim().toLowerCase();
@@ -141,7 +144,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
 
   const activeVerdict = verdicts[activeKey];
 
-  async function scanIdentifierOrText(rawInput: string, extraText = "") {
+  const scanIdentifierOrText = useCallback(async (rawInput: string, extraText = "") => {
     setBusy(true);
     setErrorMsg("");
     setStatusMsg("Fetching metadata, full text, Crossref notices, and running forensic detectors…");
@@ -165,13 +168,13 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
     } finally {
       setBusy(false);
     }
-  }
+  }, []);
 
-  async function ingestFileBytes(
+  const ingestFileBytes = useCallback(async (
     buffer: ArrayBuffer,
     filename: string,
     mime = "",
-  ) {
+  ) => {
     const kind = classifyFileName(filename);
     const digest = await sha256Hex(buffer);
     setSourceMeta({ name: filename, hash: digest });
@@ -239,7 +242,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
       setActiveTab("images");
       setStatusMsg(`Loaded ${filename} into Images & Blots microscope.`);
     }
-  }
+  }, [scanIdentifierOrText]);
 
   async function handleDroppedFiles(fileList: FileList | File[]) {
     const files = Array.from(fileList);
@@ -257,21 +260,24 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
           file: f,
         }));
 
-      if (queued.length > 1) {
+      const firstQueued = queued[0];
+      if (queued.length > 1 && firstQueued && firstQueued.file) {
         setDriveQueue((prev) => [...queued, ...prev]);
         setQueueSource("drive");
-        setActiveDriveId(queued[0].id);
+        setActiveDriveId(firstQueued.id);
         setStatusMsg(
-          `Lined up ${queued.length} files in your Folder Queue. Opening ${queued[0].name}…`,
+          `Lined up ${queued.length} files in your Folder Queue. Opening ${firstQueued.name}…`,
         );
         await ingestFileBytes(
-          await queued[0].file!.arrayBuffer(),
-          queued[0].file!.name,
-          queued[0].file!.type,
+          await firstQueued.file.arrayBuffer(),
+          firstQueued.file.name,
+          firstQueued.file.type,
         );
       } else {
         const f = files[0];
-        await ingestFileBytes(await f.arrayBuffer(), f.name, f.type);
+        if (f) {
+          await ingestFileBytes(await f.arrayBuffer(), f.name, f.type);
+        }
       }
     } catch (e) {
       setErrorMsg(e instanceof Error ? e.message : "Could not process file.");
@@ -280,7 +286,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
     }
   }
 
-  async function pullGoogleDrive(rawUrl: string) {
+  const pullGoogleDrive = useCallback(async (rawUrl: string) => {
     setBusy(true);
     setErrorMsg("");
     setStatusMsg("Pulling from Google Drive…");
@@ -341,7 +347,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
     } finally {
       setBusy(false);
     }
-  }
+  }, [ingestFileBytes]);
 
   async function openQueuedDriveFile(item: QueuedFile) {
     setActiveDriveId(item.id);
@@ -382,12 +388,15 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
   }
 
   useEffect(() => {
-    if (initialQuery && !ranInitial.current) {
+    if (!initialQuery) return;
+    const timer = setTimeout(() => {
+      if (ranInitial.current) return;
       ranInitial.current = true;
       if (isDriveLink(initialQuery)) void pullGoogleDrive(initialQuery);
       else void scanIdentifierOrText(initialQuery);
-    }
-  }, [initialQuery]);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [initialQuery, pullGoogleDrive, scanIdentifierOrText]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -419,7 +428,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string }) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [queueSource, filteredChecks.length, activeKey]);
+  }, [queueSource, filteredChecks.length, activeKey, setVerdict]);
 
   const triagedCount = Object.keys(verdicts).length;
   const mathFlagCount = auditReport

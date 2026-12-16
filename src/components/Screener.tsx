@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, FileUp, ListChecks, ShieldAlert } from "lucide-react";
 import { paperLink } from "@/lib/community";
 
@@ -62,17 +62,17 @@ function extractIdentifiers(raw: string): string[] {
   for (const m of raw.matchAll(
     /\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/gi,
   )) {
-    add(m[1]);
+    if (m[1]) add(m[1]);
   }
   for (const m of raw.matchAll(
     /(?:pmid\s*[:=]\s*|pubmed\.ncbi\.nlm\.nih\.gov\/)(\d{5,9})/gi,
   )) {
-    add("PMID:" + m[1]);
+    if (m[1]) add("PMID:" + m[1]);
   }
   for (const m of raw.matchAll(
     /(?:arxiv\s*[:=]\s*|arxiv\.org\/(?:abs|pdf|html)\/)(\d{4}\.\d{4,5})/gi,
   )) {
-    add("10.48550/arXiv." + m[1]);
+    if (m[1]) add("10.48550/arXiv." + m[1]);
   }
   for (const line of raw.split(/\r?\n/)) {
     const t = line.trim();
@@ -91,7 +91,11 @@ function downloadBlob(content: string, filename: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
-export function Screener({ initialSource = "" }: { initialSource?: string }) {
+function escCsv(v: unknown) {
+  return '"' + String(v ?? "").replaceAll('"', '""') + '"';
+}
+
+export function Screener({ initialSource = "" }: { initialSource?: string | undefined }) {
   const [mode, setMode] = useState<"list" | "references">(
     initialSource ? "references" : "list",
   );
@@ -105,48 +109,76 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
   );
   const ranInitial = useRef(false);
 
-  async function runScreen(opts?: { listText?: string; refDoi?: string; nextMode?: "list" | "references" }) {
-    const activeMode = opts?.nextMode || mode;
-    setData(null);
-    setFilter("all");
-    setBusy(true);
-    setError("");
-    try {
-      let body: Record<string, unknown>;
-      if (activeMode === "references") {
-        const id = (opts?.refDoi ?? sourceDoi).trim();
-        if (!id) throw Error("Enter a paper DOI or PMID to screen its references.");
-        body = { sourceDoi: id, checkRetractions: true };
-      } else {
-        const ids = extractIdentifiers(opts?.listText ?? text);
-        if (!ids.length)
-          throw Error(
-            "No DOIs, PMIDs or arXiv IDs found. Paste one per line or upload a .bib / .ris file.",
-          );
-        if (ids.length > 100) throw Error(`Found ${ids.length} distinct identifiers. Split the list into groups of 100 or fewer. Nothing was sent.`);
-        body = { identifiers: ids, checkRetractions: true };
+  const executeScreen = useCallback(
+    async ({
+      activeMode,
+      refDoi,
+      listText,
+    }: {
+      activeMode: "list" | "references";
+      refDoi: string;
+      listText: string;
+    }) => {
+      setData(null);
+      setFilter("all");
+      setBusy(true);
+      setError("");
+      try {
+        let body: Record<string, unknown>;
+        if (activeMode === "references") {
+          const id = refDoi.trim();
+          if (!id) throw Error("Enter a paper DOI or PMID to screen its references.");
+          body = { sourceDoi: id, checkRetractions: true };
+        } else {
+          const ids = extractIdentifiers(listText);
+          if (!ids.length)
+            throw Error(
+              "No DOIs, PMIDs or arXiv IDs found. Paste one per line or upload a .bib / .ris file.",
+            );
+          if (ids.length > 100)
+            throw Error(
+              `Found ${ids.length} distinct identifiers. Split the list into groups of 100 or fewer. Nothing was sent.`,
+            );
+          body = { identifiers: ids, checkRetractions: true };
+        }
+        const res = await fetch("/api/lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const json = (await res.json()) as LookupResponse;
+        if (!res.ok || json.error) throw Error(json.error || "Screening failed.");
+        setData(json);
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setBusy(false);
       }
-      const res = await fetch("/api/lookup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const json = (await res.json()) as LookupResponse;
-      if (!res.ok || json.error) throw Error(json.error || "Screening failed.");
-      setData(json);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    },
+    [],
+  );
+
+  function runScreen(opts?: { listText?: string; refDoi?: string; nextMode?: "list" | "references" }) {
+    return executeScreen({
+      activeMode: opts?.nextMode || mode,
+      refDoi: opts?.refDoi ?? sourceDoi,
+      listText: opts?.listText ?? text,
+    });
   }
 
   useEffect(() => {
-    if (initialSource && !ranInitial.current) {
+    if (!initialSource) return;
+    const timer = setTimeout(() => {
+      if (ranInitial.current) return;
       ranInitial.current = true;
-      void runScreen({ refDoi: initialSource, nextMode: "references" });
-    }
-  }, [initialSource]);
+      void executeScreen({
+        activeMode: "references",
+        refDoi: initialSource,
+        listText: "",
+      });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [initialSource, executeScreen]);
 
   function handleFile(file: File | undefined) {
     if (!file) return;
@@ -157,11 +189,11 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
     }
     setBusy(true);
     const reader = new FileReader();
-    reader.onerror = () => {
+    reader.addEventListener("error", () => {
       setBusy(false);
       setError("Could not read the file. Paste the identifiers instead.");
-    };
-    reader.onload = () => {
+    });
+    reader.addEventListener("load", () => {
       setBusy(false);
       const content = String(reader.result || "");
       const ids = extractIdentifiers(content);
@@ -173,7 +205,7 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
       setText(ids.join("\n"));
       setError("");
       void runScreen({ listText: ids.join("\n"), nextMode: "list" });
-    };
+    });
     reader.readAsText(file);
   }
 
@@ -187,8 +219,6 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
 
   function exportCsv() {
     if (!data) return;
-    const esc = (v: unknown) =>
-      '"' + String(v ?? "").replaceAll('"', '""') + '"';
     const header = [
       "doi",
       "title",
@@ -218,7 +248,7 @@ export function Screener({ initialSource = "" }: { initialSource?: string }) {
           r.corrected,
           r.paperUrl,
         ]
-          .map(esc)
+          .map(escCsv)
           .join(","),
       ),
     ];

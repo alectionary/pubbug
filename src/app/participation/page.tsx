@@ -13,7 +13,7 @@ export default async function Page() {
     <h1>Participation</h1>
     <p>Last 30 UTC dates. {registrations} registrations · {submissions} submissions · {published} published contributions by {people} people · {repeat} with multiple publications.</p>
     <p>Right now, {pending} pending · {reviewers} accounts have accepted reviewer responsibilities.</p>
-    <div className="worksheet" style={{overflowX:"auto"}} tabIndex={0} role="region" aria-label="Participation by source">
+    <div className="worksheet" style={{overflowX:"auto"}} role="region" aria-label="Participation by source">
       <table>
         <caption>Activity by referral source</caption>
         <thead><tr><th>Activity</th>{channels.map(c => <th key={c}>{c}</th>)}</tr></thead>

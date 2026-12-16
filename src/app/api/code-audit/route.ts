@@ -1,5 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getErrorMessage, parseJsonBody } from "@/lib/guards";
 import { auditMlCodeFiles } from "@/lib/forensics/code-audit";
 import { auditGithubRepository } from "@/lib/forensics/github-audit";
 
@@ -11,8 +13,11 @@ const BodySchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const parsed = BodySchema.safeParse(body);
+    const parsedBody = await parseJsonBody(request);
+    if (!parsedBody.ok) {
+      return NextResponse.json({ error: parsedBody.error }, { status: 400 });
+    }
+    const parsed = BodySchema.safeParse(parsedBody.data);
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Provide a GitHub repository URL or Python/notebook code." },
@@ -44,9 +49,9 @@ export async function POST(request: NextRequest) {
       );
     }
     return NextResponse.json(res.report);
-  } catch (err) {
+  } catch (err: unknown) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Code audit failed" },
+      { error: getErrorMessage(err, "Code audit failed") },
       { status: 500 },
     );
   }

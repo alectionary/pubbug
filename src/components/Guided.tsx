@@ -20,8 +20,8 @@ export function Guided({
   location: string;
   kind: CommentKind;
   source: string;
-  sample?: string;
-  initialReasoning?: string;
+  sample?: string | undefined;
+  initialReasoning?: string | undefined;
 }) {
   const [outcome, set] = useState<CommentData["outcome"]>();
   const [excerpt, quote] = useState(""),
@@ -30,30 +30,39 @@ export function Guided({
   const key = checkDraftKey(doi, location);
   const [storage, status] = useState<"loading" | "ready" | "unavailable">("loading");
   const [sent, submitted] = useState(false);
-  useEffect(() => {
-    try {
-      const draft = JSON.parse(sessionStorage.getItem(key) || "null");
-      if (draft && ["Verify", "Challenge", "Unsure"].includes(draft.outcome) &&
-          [draft.excerpt, draft.body, draft.agent].every(x => typeof x === "string")) {
-        set(draft.outcome);
-        quote(draft.excerpt);
-        write(draft.body);
-        tool(draft.agent);
-      }
-      status("ready");
-    } catch {
-      status("unavailable");
-    }
-  }, [key]);
-  useEffect(() => {
+  function persist(next: {
+    outcome: CommentData["outcome"];
+    excerpt: string;
+    body: string;
+    agent: string;
+    sent?: boolean;
+  }) {
     if (storage !== "ready") return;
     try {
-      if (!outcome || sent) sessionStorage.removeItem(key);
-      else sessionStorage.setItem(key, JSON.stringify({ outcome, excerpt, body, agent }));
+      if (!next.outcome || next.sent) sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, JSON.stringify({ outcome: next.outcome, excerpt: next.excerpt, body: next.body, agent: next.agent }));
     } catch {
       status("unavailable");
     }
-  }, [key, storage, outcome, excerpt, body, agent, sent]);
+  }
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const draft = JSON.parse(sessionStorage.getItem(key) || "null");
+        if (draft && ["Verify", "Challenge", "Unsure"].includes(draft.outcome) &&
+            [draft.excerpt, draft.body, draft.agent].every(x => typeof x === "string")) {
+          set(draft.outcome);
+          quote(draft.excerpt);
+          write(draft.body);
+          tool(draft.agent);
+        }
+        status("ready");
+      } catch {
+        status("unavailable");
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [key]);
   const comment = {
     doi,
     location,
@@ -81,7 +90,7 @@ export function Guided({
             key={o}
             className={outcome === o ? "cta" : "run"}
             aria-pressed={outcome === o}
-            onClick={() => { track("start"); track("draft"); set(o); }}
+            onClick={() => { track("start"); track("draft"); set(o); persist({ outcome: o, excerpt, body, agent }); }}
           >
             {["I reproduced it", "I found a problem", "Still unclear"][i]}
           </button>
@@ -89,14 +98,14 @@ export function Guided({
       </div>
       {outcome && (
         <>
-          {sample && !excerpt && <button className="run" onClick={() => quote(sample)}>Use the rows I inspected</button>}
+          {sample && !excerpt && <button className="run" onClick={() => { quote(sample); persist({ outcome, excerpt: sample, body, agent }); }}>Use the rows I inspected</button>}
           <label>
             Source values or exact passage
             <textarea
               maxLength={500}
               placeholder="Include the sheet, row, table or page"
               value={excerpt}
-              onChange={(e) => quote(e.target.value)}
+              onChange={(e) => { quote(e.target.value); persist({ outcome, excerpt: e.target.value, body, agent }); }}
             />
           </label>
           <label>
@@ -105,7 +114,7 @@ export function Guided({
               maxLength={2000}
               placeholder="Explain what the source establishes, any alternatives and what remains uncertain."
               value={body}
-              onChange={(e) => write(e.target.value)}
+              onChange={(e) => { write(e.target.value); persist({ outcome, excerpt, body: e.target.value, agent }); }}
             />
           </label>
           <label>
@@ -113,7 +122,7 @@ export function Guided({
             <input
               maxLength={60}
               value={agent}
-              onChange={(e) => tool(e.target.value)}
+              onChange={(e) => { tool(e.target.value); persist({ outcome, excerpt, body, agent: e.target.value }); }}
             />
           </label>
           <small>
@@ -131,13 +140,14 @@ export function Guided({
               quote("");
               write("");
               tool("");
+              persist({ outcome: undefined, excerpt: "", body: "", agent: "" });
             }}>Discard draft</button>
           </div>
         </>
       )}
       </>}
       {outcome && comment.excerpt.length >= 4 && comment.body.length >= 40 &&
-        <Account body={{ comment }} submitted={() => submitted(true)} />}
+        <Account body={{ comment }} submitted={() => { submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
     </article>
   );
 }

@@ -16,8 +16,8 @@ export function Review({
   id: string;
   source: string;
   location: string;
-  question?: string;
-  published?: ReturnType<typeof publicData>["reviews"];
+  question?: string | undefined;
+  published?: ReturnType<typeof publicData>["reviews"] | undefined;
 }) {
   const storageKey = "pubbug_review_" + id;
   const [action, select] = useState<"Verify" | "Challenge">("Verify");
@@ -30,31 +30,34 @@ export function Review({
   );
 
   useEffect(() => {
-    try {
-      const resubmit = sessionStorage.getItem(RESUBMIT_REVIEW_KEY);
-      if (resubmit) {
-        const parsed = JSON.parse(resubmit);
-        if (parsed?.finding === id) {
-          sessionStorage.removeItem(RESUBMIT_REVIEW_KEY);
-          select(parsed.action === "Challenge" ? "Challenge" : "Verify");
-          set(parsed.independentCalculation || "");
-          note(parsed.evidence || "");
-          tool(parsed.agent || "");
-          setOpen(true);
-          return;
+    const timer = setTimeout(() => {
+      try {
+        const resubmit = sessionStorage.getItem(RESUBMIT_REVIEW_KEY);
+        if (resubmit) {
+          const parsed = JSON.parse(resubmit);
+          if (parsed?.finding === id) {
+            sessionStorage.removeItem(RESUBMIT_REVIEW_KEY);
+            select(parsed.action === "Challenge" ? "Challenge" : "Verify");
+            set(parsed.independentCalculation || "");
+            note(parsed.evidence || "");
+            tool(parsed.agent || "");
+            setOpen(true);
+            return;
+          }
         }
-      }
-      const saved = sessionStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.independentCalculation || parsed.evidence) {
-          select(parsed.action === "Challenge" ? "Challenge" : "Verify");
-          set(parsed.independentCalculation || "");
-          note(parsed.evidence || "");
-          tool(parsed.agent || "");
+        const saved = sessionStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.independentCalculation || parsed.evidence) {
+            select(parsed.action === "Challenge" ? "Challenge" : "Verify");
+            set(parsed.independentCalculation || "");
+            note(parsed.evidence || "");
+            tool(parsed.agent || "");
+          }
         }
-      }
-    } catch {}
+      } catch {}
+    }, 0);
+    return () => clearTimeout(timer);
   }, [id, storageKey]);
 
   useEffect(() => {

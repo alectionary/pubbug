@@ -1,10 +1,19 @@
 import { fetchOpenAlexBatch } from "@/lib/batch";
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { parseJsonBody } from "@/lib/guards";
 import { byDoi } from "@/lib/registry";
 import { leads } from "@/lib/checks";
 import { community } from "@/lib/store";
 import { methods, normalizeIdentifier } from "@/lib/proof";
 import { paperLink } from "@/lib/community";
+
+const LookupPostSchema = z.object({
+  identifiers: z.array(z.string()).optional(),
+  sourceDoi: z.string().optional(),
+  checkRetractions: z.boolean().optional(),
+});
 
 export const dynamic = "force-dynamic";
 
@@ -165,10 +174,10 @@ async function resolveBatch(
       ...commFindings.map((e) => ({
         id: "C-" + e.number,
         title:
-          methods[e.draft.proof.method as keyof typeof methods][0] +
+          methods[e.draft.proof.method][0] +
           " · " +
           e.draft.location,
-        category: methods[e.draft.proof.method as keyof typeof methods][0],
+        category: methods[e.draft.proof.method][0],
         corrected: false,
         challenged: challengedIds.has("C-" + e.number),
         url: "https://pubbug.org/pcve/C-" + e.number,
@@ -267,22 +276,30 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as {
-      identifiers?: unknown;
-      sourceDoi?: unknown;
-      checkRetractions?: boolean;
-    };
+    const parsedBody = await parseJsonBody(req);
+    if (!parsedBody.ok) {
+      return NextResponse.json(
+        { error: parsedBody.error },
+        { status: 400, headers: corsHeaders },
+      );
+    }
+    const parsed = LookupPostSchema.safeParse(parsedBody.data);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Provide an array of DOIs, PMIDs or arXiv IDs." },
+        { status: 400, headers: corsHeaders },
+      );
+    }
+    const body = parsed.data;
     let sourcePaper: { title: string; doi: string; total: number } | undefined;
     let identifiers: string[] = [];
-    if (typeof body.sourceDoi === "string" && body.sourceDoi.trim()) {
+    if (body.sourceDoi && body.sourceDoi.trim()) {
       const refResult = await fetchPaperReferences(body.sourceDoi.trim()).catch(() => null);
       if (!refResult) return NextResponse.json({error: "Could not retrieve references. Try again or paste the list."}, {status: 502, headers: corsHeaders});
       sourcePaper = { title: refResult.sourceTitle, doi: refResult.sourceDoi, total: refResult.total };
       identifiers = refResult.references;
-    } else if (Array.isArray(body.identifiers)) {
-      identifiers = body.identifiers.filter(
-        (x): x is string => typeof x === "string",
-      );
+    } else if (body.identifiers) {
+      identifiers = body.identifiers;
     }
     if (!identifiers.length) {
       return NextResponse.json(

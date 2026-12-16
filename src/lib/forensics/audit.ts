@@ -93,7 +93,7 @@ export async function runDeterministicAudit(
       id: "C-" + entry.number,
       title:
         entry.draft.meta?.paperTitle ||
-        methods[entry.draft.proof.method as keyof typeof methods][0] +
+        methods[entry.draft.proof.method][0] +
           " · " +
           entry.draft.location,
       doi: entry.draft.doi,

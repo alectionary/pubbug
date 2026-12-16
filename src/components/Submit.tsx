@@ -9,6 +9,8 @@ import {
   validate,
   missingFields,
   normalizeIdentifier,
+  isProofMethod,
+  isProofOperator,
   type Draft,
 } from "@/lib/proof";
 import { sanitizeNeutralTone, type PreflightResult } from "@/lib/forensics/anti-fp";
@@ -31,7 +33,7 @@ export function Copy({
   label = "Copy JSON",
 }: {
   value: string | (() => string);
-  label?: string;
+  label?: string | undefined;
 }) {
   const [msg, set] = useState("");
   const [manual, setManual] = useState("");
@@ -72,8 +74,8 @@ export function Submit({
   initial = blank,
   persist = false,
 }: {
-  initial?: Draft;
-  persist?: boolean;
+  initial?: Draft | undefined;
+  persist?: boolean | undefined;
 }) {
   const [d, set] = useState(initial),
     [raw, edit] = useState(""),
@@ -85,28 +87,31 @@ export function Submit({
     [preflightError, setPreflightError] = useState("");
 
   useEffect(() => {
-    try {
-      const resubmit = initial === blank && sessionStorage.getItem(RESUBMIT_KEY);
-      if (resubmit) {
-        sessionStorage.removeItem(RESUBMIT_KEY);
-        const parsed = JSON.parse(resubmit) as Draft;
-        if (parsed?.proof) {
-          set(parsed);
-          markRestored(true);
-          return;
-        }
-      }
-      if (persist && initial === blank) {
-        const saved = sessionStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved) as Draft;
+    const timer = setTimeout(() => {
+      try {
+        const resubmit = initial === blank && sessionStorage.getItem(RESUBMIT_KEY);
+        if (resubmit) {
+          sessionStorage.removeItem(RESUBMIT_KEY);
+          const parsed = JSON.parse(resubmit) as Draft;
           if (parsed?.proof) {
             set(parsed);
             markRestored(true);
+            return;
           }
         }
-      }
-    } catch {}
+        if (persist && initial === blank) {
+          const saved = sessionStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved) as Draft;
+            if (parsed?.proof) {
+              set(parsed);
+              markRestored(true);
+            }
+          }
+        }
+      } catch {}
+    }, 0);
+    return () => clearTimeout(timer);
   }, [persist, initial]);
 
   useEffect(() => {
@@ -323,16 +328,18 @@ export function Submit({
         Calculation
         <select
           value={p.method}
-          onChange={(e) =>
+          onChange={(e) => {
+            const method = e.target.value;
+            if (!isProofMethod(method)) return;
             change({
-              method: e.target.value,
-              inputs: methods[e.target.value as keyof typeof methods]
+              method,
+              inputs: methods[method]
                 .slice(1)
                 .map(() => NaN),
               operator: "=",
               reported: "",
-            })
-          }
+            });
+          }}
         >
           {Object.entries(methods).map(([m, [name]]) => (
             <option key={m} value={m}>
@@ -342,7 +349,7 @@ export function Submit({
         </select>
       </label>
       <div className="fields">
-        {methods[p.method as keyof typeof methods].slice(1).map((field, i) => (
+        {methods[p.method].slice(1).map((field, i) => (
           <label key={field}>
             {field}
             <input
@@ -364,7 +371,11 @@ export function Submit({
             Relation
             <select
               value={p.operator}
-              onChange={(e) => change({ operator: e.target.value })}
+              onChange={(e) => {
+                if (isProofOperator(e.target.value)) {
+                  change({ operator: e.target.value });
+                }
+              }}
             >
               {["=", "<", ">", "<=", ">="].map((o) => (
                 <option key={o}>{o}</option>

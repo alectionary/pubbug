@@ -1,10 +1,13 @@
 import { PreflightSchema } from "@/lib/forensics/preflight-schema";
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getErrorMessage, isRecord, parseJsonBody } from "@/lib/guards";
 import { runDeterministicAudit } from "@/lib/forensics/audit";
 import {
   runAntiFalsePositivePreflight,
   validatePreflightProof,
-  type PreflightInput,
+  type PreflightLens,
 } from "@/lib/forensics/anti-fp";
 import { analyzeCsvText } from "@/lib/forensics/xray-sheet";
 import { analyzeColumns, parseDelimitedText } from "@/lib/forensics/supplement";
@@ -18,7 +21,13 @@ import { auditMlCodeFiles } from "@/lib/forensics/code-audit";
 import { auditGithubRepository } from "@/lib/forensics/github-audit";
 import { listPublicDriveFolder, parseDriveUrl } from "@/lib/forensics/google-drive";
 import { buildPubPeerDraft, buildEditorEmailDraft } from "@/lib/forensics/proof-bundle";
-import { calculate, normalizeIdentifier, validate, type Draft, type Proof } from "@/lib/proof";
+import {
+  calculate,
+  DraftSchema,
+  normalizeIdentifier,
+  ProofSchema,
+  validate,
+} from "@/lib/proof";
 import { MCP_TOOLS } from "@/lib/mcp-tools";
 import { byDoi, items as curatedItems } from "@/lib/registry";
 import { community } from "@/lib/store";
@@ -26,18 +35,25 @@ import { board } from "@/lib/checks";
 import { records } from "@/lib/challenge";
 import { task } from "@/lib/task";
 
+const JsonRpcRequestSchema = z.object({
+  jsonrpc: z.string().optional(),
+  id: z.union([z.string(), z.number(), z.null()]).optional(),
+  method: z.string().optional(),
+  params: z.record(z.unknown()).optional(),
+});
+
 export const maxDuration = 60;
 
 export const dynamic = "force-dynamic";
 
-const PROTOCOL_VERSIONS = [
+const PROTOCOL_VERSIONS = new Set([
   "2024-11-05",
   "2025-03-26",
   "2025-06-18",
   "2025-11-25",
-];
+]);
 
-const VALID_LENSES = new Set<PreflightInput["lens"]>([
+const VALID_LENSES = new Set<PreflightLens>([
   "Image / Blot",
   "Spectra / Vector",
   "Spreadsheet / Source Data",
@@ -45,28 +61,45 @@ const VALID_LENSES = new Set<PreflightInput["lens"]>([
   "ML Code",
 ]);
 
+function isPreflightLens(value: string): value is PreflightLens {
+  return (VALID_LENSES as ReadonlySet<string>).has(value);
+}
+
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Mcp-Session-Id, MCP-Protocol-Version",
 };
 
-async function runTool(
-  name: string,
-  args: Record<string, unknown>,
-): Promise<{ isError?: boolean; content: Array<{ type: "text"; text: string }> }> {
-  const ok = (data: unknown) => ({
+function mcpOk(data: unknown): {
+  content: Array<{ type: "text"; text: string }>;
+} {
+  return {
     content: [
       {
         type: "text" as const,
         text: typeof data === "string" ? data : JSON.stringify(data, null, 2),
       },
     ],
-  });
-  const fail = (message: string) => ({
+  };
+}
+
+function mcpFail(message: string): {
+  isError: true;
+  content: Array<{ type: "text"; text: string }>;
+} {
+  return {
     isError: true,
     content: [{ type: "text" as const, text: JSON.stringify({ error: message }) }],
-  });
+  };
+}
+
+async function runTool(
+  name: string,
+  args: Record<string, unknown>,
+): Promise<{ isError?: boolean; content: Array<{ type: "text"; text: string }> }> {
+  const ok = mcpOk;
+  const fail = mcpFail;
 
   if (name === "next_paper") {
     const comm = await community().catch(() => null);
@@ -183,7 +216,11 @@ async function runTool(
       typeof i === "number" && Number.isInteger(i) && i >= 0 && i < curves.length;
     if (!validIndex(idxA) || !validIndex(idxB) || idxA === idxB)
       return fail("Select two distinct, in-range curve indices.");
-    const cmp = compareSpectraCurves(curves[idxA], curves[idxB]);
+    const curveA = curves[idxA];
+    const curveB = curves[idxB];
+    if (!curveA || !curveB)
+      return fail("Select two distinct, in-range curve indices.");
+    const cmp = compareSpectraCurves(curveA, curveB);
     if (!cmp) return fail("Both curves must vary over a shared X range.");
     const siblingBaseline = computeSiblingBaseline(curves, idxA, idxB, cmp);
     const sweep = args.sweepAllPairs === true ? sweepSpectraPairs(curves) : undefined;
@@ -250,18 +287,26 @@ async function runTool(
   }
 
   if (name === "check_proof") {
-    if (args.draft && typeof args.draft === "object") {
+    if (isRecord(args.draft)) {
+      const parsed = DraftSchema.safeParse(args.draft);
+      if (!parsed.success) {
+        return fail(parsed.error.issues[0]?.message ?? "Invalid draft.");
+      }
       try {
-        return ok(validate(args.draft as Draft));
-      } catch (e) {
-        return fail(e instanceof Error ? e.message : "Invalid draft.");
+        return ok(validate(parsed.data));
+      } catch (e: unknown) {
+        return fail(getErrorMessage(e, "Invalid draft."));
       }
     }
-    if (args.proof && typeof args.proof === "object") {
+    if (isRecord(args.proof)) {
+      const parsed = ProofSchema.safeParse(args.proof);
+      if (!parsed.success) {
+        return fail(parsed.error.issues[0]?.message ?? "Invalid proof.");
+      }
       try {
-        return ok(calculate(args.proof as Proof));
-      } catch (e) {
-        return fail(e instanceof Error ? e.message : "Invalid proof.");
+        return ok(calculate(parsed.data));
+      } catch (e: unknown) {
+        return fail(getErrorMessage(e, "Invalid proof."));
       }
     }
     return fail("Provide proof or draft object.");
@@ -288,12 +333,15 @@ async function runTool(
   }
 
   if (name === "package_draft") {
-    const lens = String(args.lens || "Math / Tables") as PreflightInput["lens"];
+    const rawLens = String(args.lens || "Math / Tables");
+    const lens: PreflightLens = isPreflightLens(rawLens)
+      ? rawLens
+      : "Math / Tables";
     const bundleInput = {
       doi: typeof args.doi === "string" ? normalizeIdentifier(args.doi) : undefined,
       paperTitle: typeof args.paperTitle === "string" ? args.paperTitle : undefined,
       journal: typeof args.journal === "string" ? args.journal : undefined,
-      lens: VALID_LENSES.has(lens) ? lens : "Math / Tables",
+      lens,
       location: String(args.location || ""),
       summary: String(args.summary || ""),
       observations: Array.isArray(args.observations)
@@ -346,12 +394,29 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   let id: string | number | null = null;
   try {
-    const body = (await request.json()) as {
-      jsonrpc?: string;
-      id?: string | number | null;
-      method?: string;
-      params?: Record<string, unknown>;
-    };
+    const parsedBody = await parseJsonBody(request);
+    if (!parsedBody.ok) {
+      return NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32700, message: parsedBody.error },
+        },
+        { status: 400, headers: CORS_HEADERS },
+      );
+    }
+    const parsedReq = JsonRpcRequestSchema.safeParse(parsedBody.data);
+    if (!parsedReq.success) {
+      return NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32600, message: "Invalid JSON-RPC request" },
+        },
+        { status: 400, headers: CORS_HEADERS },
+      );
+    }
+    const body = parsedReq.data;
 
     if (body.id === undefined && body.method?.startsWith("notifications/")) {
       return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
@@ -368,7 +433,7 @@ export async function POST(request: NextRequest) {
           jsonrpc: "2.0",
           id,
           result: {
-            protocolVersion: PROTOCOL_VERSIONS.includes(requested)
+            protocolVersion: PROTOCOL_VERSIONS.has(requested)
               ? requested
               : "2025-06-18",
             capabilities: { tools: {} },
@@ -399,10 +464,7 @@ export async function POST(request: NextRequest) {
 
     if (method === "tools/call") {
       const toolName = String(params.name || "");
-      const toolArgs =
-        params.arguments && typeof params.arguments === "object"
-          ? (params.arguments as Record<string, unknown>)
-          : {};
+      const toolArgs = isRecord(params.arguments) ? params.arguments : {};
       const result = await runTool(toolName, toolArgs);
       return NextResponse.json(
         { jsonrpc: "2.0", id, result },
@@ -418,14 +480,14 @@ export async function POST(request: NextRequest) {
       },
       { status: 400, headers: CORS_HEADERS },
     );
-  } catch (err) {
+  } catch (err: unknown) {
     return NextResponse.json(
       {
         jsonrpc: "2.0",
         id,
         error: {
           code: -32700,
-          message: err instanceof Error ? err.message : "Invalid JSON-RPC request",
+          message: getErrorMessage(err, "Invalid JSON-RPC request"),
         },
       },
       { status: 400, headers: CORS_HEADERS },

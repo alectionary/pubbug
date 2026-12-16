@@ -6,10 +6,15 @@ import { count } from "@/lib/participation";
 import { Guided } from "./Guided";
 import pairs from "../../data/figure7a.json";
 
-export function Independent({check, workbook, children}: {check:typeof leads[number];workbook?:string;children:ReactNode}) {
+const FIGURE_7A_ROWS = pairs.map((values, idx) => ({ rowNum: idx + 2, values }));
+
+export function Independent({check, workbook, children}: {check:typeof leads[number];workbook?:string | undefined;children:ReactNode}) {
   const [savedDraft,restore]=useState("");
   useEffect(()=>{
-    try {restore(sessionStorage.getItem("pubbug-private-answer/"+check.slug)||"");} catch {}
+    const timer = setTimeout(() => {
+      try {restore(sessionStorage.getItem("pubbug-private-answer/"+check.slug)||"");} catch {}
+    }, 0);
+    return () => clearTimeout(timer);
   },[check.slug]);
   return <>
     <article className="card">
@@ -22,7 +27,7 @@ export function Independent({check, workbook, children}: {check:typeof leads[num
       {workbook && <details className="worksheet"><summary>Inspect all 51 rows here</summary>
         <table><caption>Williams et al. · Figure 7A, source data</caption>
         <thead><tr><th>Row</th><th>V</th><th>W</th><th>X</th></tr></thead>
-        <tbody>{pairs.map((r,i) => <tr key={i}><th>{i+2}</th>{r.map((v,j) => <td key={j}>{v}</td>)}</tr>)}</tbody></table>
+        <tbody>{FIGURE_7A_ROWS.map((row) => <tr key={row.rowNum}><th>{row.rowNum}</th><td>{row.values[0]}</td><td>{row.values[1]}</td><td>{row.values[2]}</td></tr>)}</tbody></table>
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></details>}
       {workbook && <NumericCheck id="figure7a"/>}
       {savedDraft && <details><summary>Earlier private notes</summary><p>{savedDraft}</p></details>}

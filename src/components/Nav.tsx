@@ -14,7 +14,7 @@ export function Nav() {
   const menuRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
-    if (menuRef.current) menuRef.current.open = false;
+    if (pathname && menuRef.current) menuRef.current.open = false;
   }, [pathname]);
 
   useEffect(() => {
@@ -37,11 +37,16 @@ export function Nav() {
     };
   }, []);
 
+  const closeMenu = () => {
+    if (menuRef.current) menuRef.current.open = false;
+  };
+
   const navLink = (href: string, label: string, className = "nav-main") => (
     <a
       className={className}
       href={href}
       aria-current={isActive(pathname, href) ? "page" : undefined}
+      onClick={closeMenu}
     >
       {label}
     </a>
@@ -63,7 +68,7 @@ export function Nav() {
           <span>Menu</span>
           <ChevronDown size={14} className="nav-chevron" aria-hidden="true" />
         </summary>
-        <div className="nav-menu-panel" onClick={e => { if ((e.target as Element).closest("a") && menuRef.current) menuRef.current.open = false; }}>
+        <div className="nav-menu-panel">
           <div className="nav-section">
             <strong>Check evidence</strong>
             {navLink("/lab", "Forensic Lab", "mobile-only")}
@@ -88,10 +93,10 @@ export function Nav() {
             <strong>Agents &amp; project</strong>
             {navLink("/agents", "Connect AI agents (MCP)", "")}
             {navLink("/extension", "Browser extension", "")}
-            <a href={repo} target="_blank" rel="noreferrer">
+            <a href={repo} target="_blank" rel="noreferrer" onClick={closeMenu}>
               GitHub ↗
             </a>
-            <a href="https://bunsen.science/" target="_blank" rel="noreferrer">
+            <a href="https://bunsen.science/" target="_blank" rel="noreferrer" onClick={closeMenu}>
               Bunsen ↗
             </a>
           </div>

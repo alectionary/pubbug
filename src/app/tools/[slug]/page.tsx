@@ -9,30 +9,31 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const t = calculators.find((c) => c.slug === slug);
-  if (t)
-    return {
+  if (!t) return {};
+  return {
+    title: t.title,
+    description: t.summary,
+    alternates: { canonical: "/tools/" + slug },
+    openGraph: {
       title: t.title,
       description: t.summary,
-      alternates: { canonical: "/tools/" + slug },
-      openGraph: {
-        title: t.title,
-        description: t.summary,
-        url: "/tools/" + slug,
-        images: [{ url: "/og.jpg?v=badde13d", width: 1200, height: 630, type: "image/jpeg" }],
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: t.title,
-        description: t.summary,
-        images: ["/og.jpg?v=badde13d"],
-      },
-    };
+      url: "/tools/" + slug,
+      images: [{ url: "/og.jpg?v=badde13d", width: 1200, height: 630, type: "image/jpeg" }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: t.title,
+      description: t.summary,
+      images: ["/og.jpg?v=badde13d"],
+    },
+  };
 }
 export default async function Page({ params }: Props) {
   const { slug } = await params;
   const t = calculators.find((c) => c.slug === slug);
   if (!t) notFound();
-  const record = findCase(t.caseId)!;
+  const record = findCase(t.caseId);
+  if (!record) notFound();
   return (
     <div className="narrow">
       <a className="back-link" href="/tools#calculators">← All calculators</a>

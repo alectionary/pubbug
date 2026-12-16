@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { byDoi } from "@/lib/registry";
 import { leads } from "@/lib/checks";
 import { community } from "@/lib/store";

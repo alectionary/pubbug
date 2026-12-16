@@ -11,7 +11,7 @@ type Data = ReturnType<typeof publicData>;
 export function records(data: Data) {
   const all: Entry[] = [...data.queue, ...data.comments, ...data.reviews];
   return all
-    .sort((a, b) => (b.publishedAt ?? b.created) - (a.publishedAt ?? a.created))
+    .toSorted((a, b) => (b.publishedAt ?? b.created) - (a.publishedAt ?? a.created))
     .map((e) => {
       const lead =
         e.comment &&

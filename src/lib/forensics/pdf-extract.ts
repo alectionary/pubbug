@@ -75,7 +75,9 @@ export async function unpackPdfFile(
               if (dx > 20 && dy > 2) {
                 let monotonic = 0;
                 for (let k = 1; k < currentPts.length; k++) {
-                  if (currentPts[k].x >= currentPts[k - 1].x - 0.5) monotonic++;
+                  const curr = currentPts[k];
+                  const prev = currentPts[k - 1];
+                  if (curr && prev && curr.x >= prev.x - 0.5) monotonic++;
                 }
                 const ratio = monotonic / (currentPts.length - 1);
                 if (ratio > 0.72 || ratio < 0.28) {
@@ -99,19 +101,26 @@ export async function unpackPdfFile(
               const coords = args[1] as number[] | Float32Array | undefined;
               if (Array.isArray(subOps) && coords) {
                 let ci = 0;
+                const pushCoord = (xIdx: number, yIdx: number) => {
+                  const x = coords[xIdx];
+                  const y = coords[yIdx];
+                  if (x !== undefined && y !== undefined) {
+                    currentPts.push({ x, y });
+                  }
+                };
                 for (const sub of subOps) {
                   if (sub === ops.moveTo) {
                     flush();
-                    currentPts.push({ x: coords[ci], y: coords[ci + 1] });
+                    pushCoord(ci, ci + 1);
                     ci += 2;
                   } else if (sub === ops.lineTo) {
-                    currentPts.push({ x: coords[ci], y: coords[ci + 1] });
+                    pushCoord(ci, ci + 1);
                     ci += 2;
                   } else if (sub === ops.curveTo) {
-                    currentPts.push({ x: coords[ci + 4], y: coords[ci + 5] });
+                    pushCoord(ci + 4, ci + 5);
                     ci += 6;
                   } else if (sub === ops.curveTo2 || sub === ops.curveTo3) {
-                    currentPts.push({ x: coords[ci + 2], y: coords[ci + 3] });
+                    pushCoord(ci + 2, ci + 3);
                     ci += 4;
                   } else if (sub === ops.rectangle) {
                     flush();

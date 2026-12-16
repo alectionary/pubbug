@@ -26,16 +26,16 @@ export function parseDriveUrl(raw: string): {
   const folderM = s.match(
     /drive\.google\.com\/drive\/(?:(?:u\/\d+|mobile)\/)?folders\/([A-Za-z0-9_-]{10,120})/,
   );
-  if (folderM) return { kind: "folder", id: folderM[1] };
+  if (folderM?.[1]) return { kind: "folder", id: folderM[1] };
   const sheetM = s.match(
     /docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{10,120})/,
   );
-  if (sheetM) return { kind: "sheet", id: sheetM[1] };
+  if (sheetM?.[1]) return { kind: "sheet", id: sheetM[1] };
   const fileM =
     s.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,120})/) ||
     s.match(/drive\.google\.com\/open\?[^#]*\bid=([A-Za-z0-9_-]{10,120})/) ||
     s.match(/drive\.google\.com\/uc\?[^#]*\bid=([A-Za-z0-9_-]{10,120})/);
-  if (fileM) return { kind: "file", id: fileM[1] };
+  if (fileM?.[1]) return { kind: "file", id: fileM[1] };
   if (ID_RE.test(s)) return { kind: "file", id: s };
   return { kind: "unknown", id: "" };
 }
@@ -58,7 +58,9 @@ export function extractDriveFolderEntries(html: string): DriveItem[] {
     /data-id="([A-Za-z0-9_-]{15,80})"[\s\S]{0,600}?data-tooltip="([^"]{2,220})"/g,
   )) {
     const id = m[1];
-    const name = decodeHtmlAttr(m[2]);
+    const rawName = m[2];
+    if (!id || !rawName) continue;
+    const name = decodeHtmlAttr(rawName);
     if (seen.has(id) || !name) continue;
     seen.add(id);
     items.push({
@@ -73,7 +75,9 @@ export function extractDriveFolderEntries(html: string): DriveItem[] {
     /id="entry-([A-Za-z0-9_-]{15,80})"[\s\S]{0,700}?class="flip-entry-title"[^>]*>([^<]{2,220})</g,
   )) {
     const id = m[1];
-    const name = decodeHtmlAttr(m[2]);
+    const rawName = m[2];
+    if (!id || !rawName) continue;
+    const name = decodeHtmlAttr(rawName);
     if (seen.has(id) || !name) continue;
     seen.add(id);
     items.push({
@@ -88,7 +92,9 @@ export function extractDriveFolderEntries(html: string): DriveItem[] {
     /\["([A-Za-z0-9_-]{20,60})"\s*,\s*\["[^"]*"\]\s*,\s*"([^"]{2,220}\.(?:pdf|xlsx|csv|tsv|png|jpe?g|webp))"/gi,
   )) {
     const id = m[1];
-    const name = decodeHtmlAttr(m[2]);
+    const rawName = m[2];
+    if (!id || !rawName) continue;
+    const name = decodeHtmlAttr(rawName);
     if (seen.has(id) || !name) continue;
     seen.add(id);
     items.push({
@@ -106,9 +112,9 @@ export async function listPublicDriveFolder(folderId: string): Promise<{
   status: number;
   kind: "folder";
   folderId: string;
-  items?: DriveItem[];
-  hint?: string;
-  error?: string;
+  items?: DriveItem[] | undefined;
+  hint?: string | undefined;
+  error?: string | undefined;
 }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
@@ -226,7 +232,7 @@ export async function downloadPublicDriveFile(
       kind === "sheet"
         ? `drive-${id.slice(0, 8)}.xlsx`
         : `drive-${id.slice(0, 8)}`;
-    if (nameMatch) {
+    if (nameMatch?.[1]) {
       try {
         filename = decodeURIComponent(nameMatch[1]).replace(/[\r\n]/g, "").trim();
       } catch {

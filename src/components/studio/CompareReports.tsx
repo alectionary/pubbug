@@ -9,11 +9,12 @@ export function CompareReports({session, jump, open}: {
   open: (review: Review) => void;
 }) {
   const [expanded, expand] = useState(false);
-  const [pair, choose] = useState<number[]>();
+  const [pair, choose] = useState<[number, number]>();
   const reports = session.reviews;
   const last = reports.length - 1;
   const threads = ensureThreads(session);
-  const indexes = pair?.every(i => reports[i]) ? pair : [last - 1, last];
+  const indexes: [number, number] =
+    pair && reports[pair[0]] && reports[pair[1]] ? pair : [last - 1, last];
   const label = (r: Review, i: number) => [
     "#" + (i + 1), r.imported ? "Imported" : PROVIDER_SHORT[r.provider],
     r.model, r.mode, threads.find(t => t.id === r.threadId)?.title,
@@ -23,29 +24,43 @@ export function CompareReports({session, jump, open}: {
     {expanded && <>
       <small>Compare the quoted passages, calculations and assumptions. Matching calculations can share the same mistaken assumption.</small>
       <div className="report-columns">
-        {indexes.map((index, side) => {
+        {(["first", "second"] as const).map((slot) => {
+          const side = slot === "first" ? 0 : 1;
+          const index = indexes[side];
+          const otherIndex = side === 0 ? indexes[1] : indexes[0];
           const report = reports[index];
-          const other = reports[indexes[1-side]];
-          return <article key={side}>
+          if (!report) return null;
+          const other = reports[otherIndex];
+          return <article key={slot}>
             <select aria-label={side ? "Second report" : "First report"} value={index} onChange={e => {
-              const next = [...indexes];
-              next[side] = Number(e.target.value);
+              const val = Number(e.target.value);
+              const next: [number, number] = side === 0 ? [val, indexes[1]] : [indexes[0], val];
               choose(next);
             }}>
-              {reports.map((r,i) => <option key={i} value={i} disabled={i === indexes[1-side]}>{label(r,i)}</option>)}
+              {reports.map((r, i) => (
+                <option
+                  key={r.id || `${r.provider}-${r.time}-${r.mode}-${r.summary.slice(0, 24)}`}
+                  value={i}
+                  disabled={i === otherIndex}
+                >
+                  {label(r, i)}
+                </option>
+              ))}
             </select>
             {report.question && <p><b>Request</b> {report.question}</p>}
             <p>{report.summary}</p>
             <p><b>Evidence</b> {report.evidence}</p>
-            {getReviewDrafts(report).map((draft,i) => {
-              const span = findQuoteSpan(session.text,draft.excerpt);
-              const same = getReviewDrafts(other).some(d => {
-                const match = findQuoteSpan(session.text,d.excerpt);
-                return span && match && span.start === match.start && span.end === match.end &&
-                  d.proof.method === draft.proof.method && d.proof.reported === draft.proof.reported &&
-                  d.proof.operator === draft.proof.operator && JSON.stringify(d.proof.inputs) === JSON.stringify(draft.proof.inputs);
-              });
-              return <section key={i}>
+            {getReviewDrafts(report).map((draft) => {
+              const span = findQuoteSpan(session.text, draft.excerpt);
+              const same = other
+                ? getReviewDrafts(other).some(d => {
+                    const match = findQuoteSpan(session.text, d.excerpt);
+                    return span && match && span.start === match.start && span.end === match.end &&
+                      d.proof.method === draft.proof.method && d.proof.reported === draft.proof.reported &&
+                      d.proof.operator === draft.proof.operator && JSON.stringify(d.proof.inputs) === JSON.stringify(draft.proof.inputs);
+                  })
+                : false;
+              return <section key={`${draft.location}|${draft.excerpt}|${draft.proof.method}|${draft.proof.inputs.join(",")}|${draft.proof.reported}`}>
                 <strong>{draft.location}</strong>
                 <blockquote>{draft.excerpt}</blockquote>
                 <code>{draft.proof.method}({draft.proof.inputs.join(", ")}) → {calculate(draft.proof).result}</code>

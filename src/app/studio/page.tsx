@@ -11,7 +11,13 @@ export default async function Page({ searchParams }: {
   searchParams: Promise<{ check?: string; agent?: string }>;
 }) {
   const { check, agent } = await searchParams;
-  if (!check) return <Studio initialAgent={agent === "claude" || agent === "codex" || agent === "agy" ? agent : undefined} />;
+  if (!check) {
+    const initialAgent =
+      agent === "claude" || agent === "codex" || agent === "agy"
+        ? agent
+        : undefined;
+    return initialAgent ? <Studio initialAgent={initialAgent} /> : <Studio />;
+  }
   const data = typeof check === "string" && check.startsWith("C-")
     ? await community().catch(() => null) : null;
   const row = board(data).find(c => ("slug" in c ? c.slug : c.id) === check);
@@ -22,6 +28,6 @@ export default async function Page({ searchParams }: {
     doi: row.doi,
     location: row.location,
     question: row.question,
-    workbook: check === feature ? workbook : undefined,
+    ...(check === feature ? { workbook } : {}),
   }} />;
 }

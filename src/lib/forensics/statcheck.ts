@@ -4,7 +4,7 @@ export interface StatCheckFinding {
   testType: "t" | "F" | "r" | "chi2" | "z";
   statistic: number;
   df1: number;
-  df2?: number;
+  df2?: number | undefined;
   reportedOperator: "=" | "<" | ">" | "<=" | ">=";
   reportedP: number;
   computedP: number;
@@ -25,9 +25,9 @@ function logGamma(z: number): number {
     return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
   }
   const shifted = z - 1;
-  let x = p[0];
+  let x = p[0] ?? 0;
   for (let i = 1; i < g + 2; i++) {
-    x += p[i] / (shifted + i);
+    x += (p[i] ?? 0) / (shifted + i);
   }
   const t = shifted + g + 0.5;
   return (
@@ -237,15 +237,27 @@ export function runStatCheck(text: string): StatCheckFinding[] {
   const tRegex =
     /\bt\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
   for (const m of normalized.matchAll(tRegex)) {
-    const df = parseFloat(m[1]);
-    const stat = parseFloat(m[2]);
-    const op = normalizeOp(m[3]);
-    const repP = parseFloat(m[4]);
+    const dfRaw = m[1];
+    const statRaw = m[2];
+    const opRaw = m[3];
+    const repPRaw = m[4];
+    if (
+      dfRaw === undefined ||
+      statRaw === undefined ||
+      opRaw === undefined ||
+      repPRaw === undefined
+    ) {
+      continue;
+    }
+    const df = parseFloat(dfRaw);
+    const stat = parseFloat(statRaw);
+    const op = normalizeOp(opRaw);
+    const repP = parseFloat(repPRaw);
     const key = `t:${df}:${stat}:${op}:${repP}`;
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
     const compP = pFromT(stat, df);
-    const half = statHalfStep(m[2]);
+    const half = statHalfStep(statRaw);
     const absStat = Math.abs(stat);
     const pMin = pFromT(absStat + half, df);
     const pMax = pFromT(Math.max(0, absStat - half), df);
@@ -255,7 +267,7 @@ export function runStatCheck(text: string): StatCheckFinding[] {
       pMax,
       repP,
       op,
-      m[0].split(".").pop()!.length,
+      (m[0].split(".").pop() ?? "").length,
     );
     if (isError) {
       findings.push({
@@ -280,16 +292,30 @@ export function runStatCheck(text: string): StatCheckFinding[] {
   const fRegex =
     /\bF\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
   for (const m of normalized.matchAll(fRegex)) {
-    const df1 = parseFloat(m[1]);
-    const df2 = parseFloat(m[2]);
-    const stat = parseFloat(m[3]);
-    const op = normalizeOp(m[4]);
-    const repP = parseFloat(m[5]);
+    const df1Raw = m[1];
+    const df2Raw = m[2];
+    const statRaw = m[3];
+    const opRaw = m[4];
+    const repPRaw = m[5];
+    if (
+      df1Raw === undefined ||
+      df2Raw === undefined ||
+      statRaw === undefined ||
+      opRaw === undefined ||
+      repPRaw === undefined
+    ) {
+      continue;
+    }
+    const df1 = parseFloat(df1Raw);
+    const df2 = parseFloat(df2Raw);
+    const stat = parseFloat(statRaw);
+    const op = normalizeOp(opRaw);
+    const repP = parseFloat(repPRaw);
     const key = `F:${df1}:${df2}:${stat}:${op}:${repP}`;
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
     const compP = pFromF(stat, df1, df2);
-    const half = statHalfStep(m[3]);
+    const half = statHalfStep(statRaw);
     const pMin = pFromF(stat + half, df1, df2);
     const pMax = pFromF(Math.max(0, stat - half), df1, df2);
     const { isError, isDecisionError } = checkInconsistency(
@@ -298,7 +324,7 @@ export function runStatCheck(text: string): StatCheckFinding[] {
       pMax,
       repP,
       op,
-      m[0].split(".").pop()!.length,
+      (m[0].split(".").pop() ?? "").length,
     );
     if (isError) {
       findings.push({
@@ -324,15 +350,27 @@ export function runStatCheck(text: string): StatCheckFinding[] {
   const rRegex =
     /\br\s*\(\s*(\d+)\s*\)\s*=\s*(-?0?\.\d+)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
   for (const m of normalized.matchAll(rRegex)) {
-    const df = parseInt(m[1], 10);
-    const stat = parseFloat(m[2]);
-    const op = normalizeOp(m[3]);
-    const repP = parseFloat(m[4]);
+    const dfRaw = m[1];
+    const statRaw = m[2];
+    const opRaw = m[3];
+    const repPRaw = m[4];
+    if (
+      dfRaw === undefined ||
+      statRaw === undefined ||
+      opRaw === undefined ||
+      repPRaw === undefined
+    ) {
+      continue;
+    }
+    const df = parseInt(dfRaw, 10);
+    const stat = parseFloat(statRaw);
+    const op = normalizeOp(opRaw);
+    const repP = parseFloat(repPRaw);
     const key = `r:${df}:${stat}:${op}:${repP}`;
     if (seen.has(key) || repP > 1 || Math.abs(stat) >= 1) continue;
     seen.add(key);
     const compP = pFromR(stat, df);
-    const half = statHalfStep(m[2]);
+    const half = statHalfStep(statRaw);
     const absStat = Math.abs(stat);
     const pMin = absStat + half >= 1 ? 0 : pFromR(absStat + half, df);
     const pMax = pFromR(Math.max(0, absStat - half), df);
@@ -342,7 +380,7 @@ export function runStatCheck(text: string): StatCheckFinding[] {
       pMax,
       repP,
       op,
-      m[0].split(".").pop()!.length,
+      (m[0].split(".").pop() ?? "").length,
     );
     if (isError) {
       findings.push({
@@ -365,15 +403,27 @@ export function runStatCheck(text: string): StatCheckFinding[] {
   const chiRegex =
     /(?:χ2|χ²|chi2|chi-square)\s*\(\s*(\d+)\s*(?:,\s*N\s*=\s*\d+)?\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
   for (const m of normalized.matchAll(chiRegex)) {
-    const df = parseInt(m[1], 10);
-    const stat = parseFloat(m[2]);
-    const op = normalizeOp(m[3]);
-    const repP = parseFloat(m[4]);
+    const dfRaw = m[1];
+    const statRaw = m[2];
+    const opRaw = m[3];
+    const repPRaw = m[4];
+    if (
+      dfRaw === undefined ||
+      statRaw === undefined ||
+      opRaw === undefined ||
+      repPRaw === undefined
+    ) {
+      continue;
+    }
+    const df = parseInt(dfRaw, 10);
+    const stat = parseFloat(statRaw);
+    const op = normalizeOp(opRaw);
+    const repP = parseFloat(repPRaw);
     const key = `chi2:${df}:${stat}:${op}:${repP}`;
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
     const compP = pFromChi2(stat, df);
-    const half = statHalfStep(m[2]);
+    const half = statHalfStep(statRaw);
     const pMin = pFromChi2(stat + half, df);
     const pMax = pFromChi2(Math.max(0, stat - half), df);
     const { isError, isDecisionError } = checkInconsistency(
@@ -382,7 +432,7 @@ export function runStatCheck(text: string): StatCheckFinding[] {
       pMax,
       repP,
       op,
-      m[0].split(".").pop()!.length,
+      (m[0].split(".").pop() ?? "").length,
     );
     if (isError) {
       findings.push({
@@ -405,14 +455,24 @@ export function runStatCheck(text: string): StatCheckFinding[] {
   const zRegex =
     /\bz\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
   for (const m of normalized.matchAll(zRegex)) {
-    const stat = parseFloat(m[1]);
-    const op = normalizeOp(m[2]);
-    const repP = parseFloat(m[3]);
+    const statRaw = m[1];
+    const opRaw = m[2];
+    const repPRaw = m[3];
+    if (
+      statRaw === undefined ||
+      opRaw === undefined ||
+      repPRaw === undefined
+    ) {
+      continue;
+    }
+    const stat = parseFloat(statRaw);
+    const op = normalizeOp(opRaw);
+    const repP = parseFloat(repPRaw);
     const key = `z:${stat}:${op}:${repP}`;
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
     const compP = pFromZ(stat);
-    const half = statHalfStep(m[1]);
+    const half = statHalfStep(statRaw);
     const absStat = Math.abs(stat);
     const pMin = pFromZ(absStat + half);
     const pMax = pFromZ(Math.max(0, absStat - half));
@@ -422,7 +482,7 @@ export function runStatCheck(text: string): StatCheckFinding[] {
       pMax,
       repP,
       op,
-      m[0].split(".").pop()!.length,
+      (m[0].split(".").pop() ?? "").length,
     );
     if (isError) {
       findings.push({

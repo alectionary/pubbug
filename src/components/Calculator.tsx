@@ -1,14 +1,20 @@
 "use client";
-import { useEffect, useState } from "react";
-import { calculators, allowed, initialProof, testDefaults } from "@/lib/tools";
-import { calculate, methods, type Proof, blank } from "@/lib/proof";
+import { useEffect, useMemo, useState } from "react";
+import { calculators, allowed, initialProof, testDefaults, type CalculatorTool } from "@/lib/tools";
+import { calculate, methods, type Proof, blank, isProofMethod, isProofOperator } from "@/lib/proof";
 import { Copy, Submit } from "./Submit";
+
 export function Calculator({ slug }: { slug: string }) {
-  const tool = calculators.find((t) => t.slug === slug)!;
+  const tool = calculators.find((t) => t.slug === slug);
+  if (!tool) return null;
+  return <CalculatorView key={tool.slug} tool={tool} slug={slug} />;
+}
+
+function CalculatorView({ tool, slug }: { tool: CalculatorTool; slug: string }) {
   const [p, set] = useState<Proof>(() => initialProof(tool)),
     [open, edit] = useState(false),
     [notice, say] = useState("");
-  const tests = allowed(tool);
+  const tests = useMemo(() => allowed(tool), [tool]);
   useEffect(() => {
     function read() {
       try {
@@ -16,8 +22,8 @@ export function Calculator({ slug }: { slug: string }) {
         const [method, inputs, operator, reported] = JSON.parse(
           decodeURIComponent(location.hash.slice(7)),
         );
-        if (!tests.includes(method)) throw Error();
-        const next = { method, inputs, operator, reported };
+        if (!isProofMethod(method) || !tests.includes(method) || !isProofOperator(operator)) throw Error();
+        const next: Proof = { method, inputs, operator, reported };
         calculate(next);
         set(next);
         edit(false);
@@ -30,7 +36,7 @@ export function Calculator({ slug }: { slug: string }) {
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
-  }, [slug]);
+  }, [tool, tests]);
   const change = (patch: Partial<Proof>) => {
     set({ ...p, ...patch });
     edit(false);
@@ -84,11 +90,12 @@ export function Calculator({ slug }: { slug: string }) {
               value={p.method}
               onChange={(e) => {
                 const method = e.target.value;
+                if (!isProofMethod(method)) return;
                 const preset = testDefaults[method];
                 change(
                   preset || {
                     method,
-                    inputs: methods[method as keyof typeof methods]
+                    inputs: methods[method]
                       .slice(1)
                       .map(() => NaN),
                     reported: "",
@@ -99,13 +106,13 @@ export function Calculator({ slug }: { slug: string }) {
             >
               {tests.map((m) => (
                 <option key={m} value={m}>
-                  {methods[m as keyof typeof methods][0]}
+                  {methods[m][0]}
                 </option>
               ))}
             </select>
           </label>
         )}
-        {methods[p.method as keyof typeof methods].slice(1).map((field, i) => (
+        {methods[p.method].slice(1).map((field, i) => (
           <label key={field}>
             {field}
             <input
@@ -127,7 +134,11 @@ export function Calculator({ slug }: { slug: string }) {
             Relation
             <select
               value={p.operator}
-              onChange={(e) => change({ operator: e.target.value })}
+              onChange={(e) => {
+                if (isProofOperator(e.target.value)) {
+                  change({ operator: e.target.value });
+                }
+              }}
             >
               {["=", "<", ">", "<=", ">="].map((o) => (
                 <option key={o}>{o}</option>

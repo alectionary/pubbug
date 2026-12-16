@@ -35,8 +35,8 @@ type UnifiedFinding = {
 };
 
 async function resolveFinding(id: string): Promise<{
-  finding?: UnifiedFinding;
-  responses?: Awaited<ReturnType<typeof community>>["reviews"];
+  finding?: UnifiedFinding | undefined;
+  responses?: Awaited<ReturnType<typeof community>>["reviews"] | undefined;
 }> {
   const data = await community().catch(() => undefined);
   const curated = findCase(id);
@@ -50,7 +50,7 @@ async function resolveFinding(id: string): Promise<{
     const num = Number(id.slice(2));
     const entry = data.queue.find((e) => e.number === num);
     if (entry) {
-      const cat = methods[entry.draft.proof.method as keyof typeof methods][0];
+      const cat = methods[entry.draft.proof.method][0];
       return {
         finding: {
           id,
@@ -218,7 +218,7 @@ export default async function Page({ params }: Props) {
       </p>
       <PrivateNotes taskKey={c.id} />
       <Review
-        published={responses}
+        {...(responses ? { published: responses } : {})}
         question={c.question}
         id={c.id}
         source={c.source}
@@ -229,12 +229,14 @@ export default async function Page({ params }: Props) {
           Check the rest of the paper
         </a>
       </p>
-      <article>
-        <small>Next finding · {next.journal}</small>
-        <h3>
-          <a href={"/pcve/" + next.id}>{next.title} →</a>
-        </h3>
-      </article>
+      {next && (
+        <article>
+          <small>Next finding · {next.journal}</small>
+          <h3>
+            <a href={"/pcve/" + next.id}>{next.title} →</a>
+          </h3>
+        </article>
+      )}
     </div>
   );
 }

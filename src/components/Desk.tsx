@@ -34,12 +34,40 @@ export function Desk() {
     [index, select] = useState(0);
 
   useEffect(() => {
-    api()
-      .then((r) => set(r.handle))
-      .catch(() => warn("Could not load your account. Reload this page."));
+    let cancelled = false;
+    void (async () => {
+      let handle: string | null;
+      try {
+        const r = await api();
+        if (cancelled) return;
+        handle = r.handle;
+        set(handle);
+      } catch {
+        if (!cancelled) warn("Could not load your account. Reload this page.");
+        return;
+      }
+      if (!handle) return;
+      wait(true);
+      warn("");
+      say("");
+      try {
+        const next = await api({ op: "desk", as: handle, offset: 0 });
+        if (!cancelled) {
+          select(0);
+          load(next);
+        }
+      } catch (e) {
+        if (!cancelled) warn(e instanceof Error ? e.message : String(e));
+      } finally {
+        if (!cancelled) wait(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  async function run(cmd: Record<string, unknown>, nextOffset = 0) {
+  async function run(cmd: Record<string, unknown>, nextOffset = 0, asUser = user) {
     wait(true);
     warn("");
     say("");
@@ -51,7 +79,7 @@ export function Desk() {
         return;
       }
       if (cmd.op !== "desk") {
-        const result = await api({ ...cmd, as: user });
+        const result = await api({ ...cmd, as: asUser });
         say(
           result.qualified
             ? "Reviewer responsibilities accepted."
@@ -63,7 +91,7 @@ export function Desk() {
         );
         load(undefined);
       }
-      const next = await api({ op: "desk", as: user, offset: nextOffset });
+      const next = await api({ op: "desk", as: asUser, offset: nextOffset });
       select(0);
       load(next);
     } catch (e) {
@@ -72,10 +100,6 @@ export function Desk() {
       wait(false);
     }
   }
-
-  useEffect(() => {
-    if (user) run({ op: "desk" }, 0);
-  }, [user]);
 
   const item = data?.work?.[index];
   const original = item?.finding ? findCase(item.finding) : undefined;
@@ -100,7 +124,7 @@ export function Desk() {
   return (
     <>
       {user === null ? (
-        <Account joined={set} />
+        <Account joined={(handle) => { set(handle); void run({ op: "desk" }, 0, handle); }} />
       ) : user ? (
         <div className="actions">
           <span>

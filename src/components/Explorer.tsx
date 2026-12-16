@@ -38,6 +38,38 @@ function methodGroup(method: string): Exclude<GroupKey, "all" | "comments"> {
   return "ci";
 }
 
+type StatusFilter = "all" | "open" | "verified" | "challenged" | "corrected";
+
+function isStatusOpen(
+  id: string,
+  corrected: boolean,
+  verifiedCounts: Map<string, number>,
+  challengedIds: Set<string>,
+) {
+  return !verifiedCounts.has(id) && !challengedIds.has(id) && !corrected;
+}
+
+function checkStatusMatch(
+  id: string,
+  corrected: boolean,
+  statusFilter: StatusFilter,
+  challengedIds: Set<string>,
+  verifiedCounts: Map<string, number>,
+) {
+  if (statusFilter === "all") return true;
+  const isChallenged = challengedIds.has(id);
+  const vCount = verifiedCounts.get(id) || 0;
+  if (statusFilter === "corrected") return corrected;
+  if (statusFilter === "challenged") return isChallenged;
+  if (statusFilter === "verified") return vCount > 0 && !isChallenged;
+  if (statusFilter === "open") return vCount === 0 && !isChallenged && !corrected;
+  return true;
+}
+
+function orderNum(id: string) {
+  return parseInt(id.replace(/\D/g, ""), 10) || 0;
+}
+
 export function Explorer({ questionCount }: { questionCount: number }) {
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -59,24 +91,27 @@ export function Explorer({ questionCount }: { questionCount: number }) {
   >([]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const qParam = params.get("q");
-    const jParam = params.get("journal");
-    const sParam = params.get("status");
-    const category = params.get("group");
-    const sort = params.get("sort");
-    if (category && ["stats", "diagnostic", "counts", "ci", "comments"].includes(category)) setGroup(category as GroupKey);
-    if (sort === "year" || sort === "verified" || sort === "open") setSortBy(sort);
-    if (qParam) set(qParam);
-    if (jParam) setJournalFilter(jParam);
-    if (category !== "comments" && (
-      sParam === "open" ||
-      sParam === "verified" ||
-      sParam === "challenged" ||
-      sParam === "corrected"
-    ))
-      setStatusFilter(sParam);
-    setReady(true);
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      const qParam = params.get("q");
+      const jParam = params.get("journal");
+      const sParam = params.get("status");
+      const category = params.get("group");
+      const sort = params.get("sort");
+      if (category && ["stats", "diagnostic", "counts", "ci", "comments"].includes(category)) setGroup(category as GroupKey);
+      if (sort === "year" || sort === "verified" || sort === "open") setSortBy(sort);
+      if (qParam) set(qParam);
+      if (jParam) setJournalFilter(jParam);
+      if (category !== "comments" && (
+        sParam === "open" ||
+        sParam === "verified" ||
+        sParam === "challenged" ||
+        sParam === "corrected"
+      ))
+        setStatusFilter(sParam);
+      setReady(true);
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -93,14 +128,18 @@ export function Explorer({ questionCount }: { questionCount: number }) {
   }, [ready, group, journalFilter, sortBy, statusFilter, query]);
 
   useEffect(() => {
-    fetch("/api/community")
-      .then((r) => { if (!r.ok) throw Error(); return r.json(); })
-      .then((data) => {
+    void (async () => {
+      try {
+        const r = await fetch("/api/community");
+        if (!r.ok) throw Error();
+        const data = await r.json();
         show(data.queue || []);
         setReviews(data.reviews || []);
         setComments(data.comments || []);
-      })
-      .catch(() => setUnavailable(true));
+      } catch {
+        setUnavailable(true);
+      }
+    })();
   }, []);
 
   const challengedIds = useMemo(
@@ -134,7 +173,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
     for (const c of items) if (c.journal) setJ.add(c.journal);
     for (const r of reports) if (r.draft.meta?.journal) setJ.add(r.draft.meta.journal);
     for (const c of comments) if (c.comment.meta?.journal) setJ.add(c.comment.meta.journal);
-    return [...setJ].sort((a, b) => a.localeCompare(b));
+    return [...setJ].toSorted((a, b) => a.localeCompare(b));
   }, [reports, comments]);
 
   const q = normalizeIdentifier(query).toLowerCase();
@@ -143,25 +182,12 @@ export function Explorer({ questionCount }: { questionCount: number }) {
     /^\d{4}\.\d{4,5}(?:v\d+)?$/i.test(trimmed) ? normalizeIdentifier("arXiv:" + trimmed) :
     isDirectIdentifier(query) ? normalizeIdentifier(query) : "";
 
-  const matchesStatusOpen = (id: string, corrected: boolean) =>
-    !verifiedCounts.has(id) && !challengedIds.has(id) && !corrected;
-  const matchesStatus = (id: string, corrected: boolean) => {
-    if (statusFilter === "all") return true;
-    const isChallenged = challengedIds.has(id);
-    const vCount = verifiedCounts.get(id) || 0;
-    if (statusFilter === "corrected") return corrected;
-    if (statusFilter === "challenged") return isChallenged;
-    if (statusFilter === "verified") return vCount > 0 && !isChallenged;
-    if (statusFilter === "open") return vCount === 0 && !isChallenged && !corrected;
-    return true;
-  };
-
   const results = useMemo(() => {
     if (group === "comments") return [];
     const list = items.filter((c) => {
       if (group !== "all" && methodGroup(c.proof.method) !== group) return false;
       if (journalFilter && c.journal !== journalFilter) return false;
-      if (!matchesStatus(c.id, c.corrected)) return false;
+      if (!checkStatusMatch(c.id, c.corrected, statusFilter, challengedIds, verifiedCounts)) return false;
       if (!q) return true;
       return [
         c.title,
@@ -182,8 +208,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
         .toLowerCase()
         .includes(q);
     });
-    const orderNum = (id: string) => parseInt(id.replace(/\D/g, ""), 10) || 0;
-    return [...list].sort((a, b) => {
+    return list.toSorted((a, b) => {
       if (sortBy === "year") return b.year - a.year || orderNum(b.id) - orderNum(a.id);
       if (sortBy === "verified")
         return (
@@ -192,7 +217,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
         );
       if (sortBy === "open")
         return (
-          Number(!matchesStatusOpen(a.id, a.corrected)) - Number(!matchesStatusOpen(b.id, b.corrected)) ||
+          Number(!isStatusOpen(a.id, a.corrected, verifiedCounts, challengedIds)) - Number(!isStatusOpen(b.id, b.corrected, verifiedCounts, challengedIds)) ||
           (verifiedCounts.get(a.id) || 0) - (verifiedCounts.get(b.id) || 0) ||
           orderNum(b.id) - orderNum(a.id)
         );
@@ -208,7 +233,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
         return false;
       if (journalFilter && (draft.meta?.journal || "") !== journalFilter)
         return false;
-      if (!matchesStatus(id, false)) return false;
+      if (!checkStatusMatch(id, false, statusFilter, challengedIds, verifiedCounts)) return false;
       if (!q) return true;
       return [
         draft.doi,
@@ -218,7 +243,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
         draft.excerpt,
         handle,
         id,
-        methods[draft.proof.method as keyof typeof methods][0],
+        methods[draft.proof.method][0],
       ]
         .join(" ")
         .toLowerCase()
@@ -458,7 +483,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
                 </div>
                 <h3>
                   <a href={"/pcve/" + id}>
-                    {methods[draft.proof.method as keyof typeof methods][0]} ·{" "}
+                    {methods[draft.proof.method][0]} ·{" "}
                     {draft.meta?.paperTitle || draft.doi}
                   </a>
                 </h3>

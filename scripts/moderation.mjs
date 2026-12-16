@@ -45,7 +45,7 @@ try{
   await user("withdraw",manual);
   const {number}=await submit(true);
   const live=await claim();
-  assert.deepEqual(Object.keys(live).sort(),["body","lease","number"]);
+  assert.deepEqual(Object.keys(live).toSorted(),["body","lease","number"]);
   assert.deepEqual(await claim(),{});
   assert.equal((await finish(live)).state,"auto");
   await finish(live,409);

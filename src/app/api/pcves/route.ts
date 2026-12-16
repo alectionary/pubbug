@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const communityData = await community().catch(() => null);
   const communityItems = (communityData?.queue || []).map(
     ({ number, handle, created, draft, run }) => {
-      const cat = methods[draft.proof.method as keyof typeof methods][0];
+      const cat = methods[draft.proof.method][0];
       return {
         id: "C-" + number,
         title: cat + " · " + draft.location,

@@ -189,7 +189,7 @@ const { items: registry } = require("../src/lib/registry.ts");
 const exported = dataset(registry);
 assert.equal(exported.items.length, items.length);
 assert.deepEqual(Object.keys(exported.items[0]), ["id", "doi", "source", "corrected", "finding", "proof"]);
-assert.deepEqual(replay(exported), registry.map(({ id, run }) => ({ id, ...run })));
+assert.deepEqual(replay(exported), registry.map(({ id, run: calc }) => ({ id, ...calc })));
 assert.throws(() => replay({ ...exported, format: "other" }));
 const sample = registry.find(i => i.id === "PB-003");
 const alternative = { ...sample, proof: { ...sample.proof, inputs: [286] } };
@@ -233,7 +233,7 @@ assert.equal(xpsReport.findings.length, 1);
 assert.equal(xpsReport.findings[0].kind, "constant_offset");
 assert.ok(Math.abs(xpsReport.findings[0].intercept + 68.52) < 1e-4);
 const cvReport = analyzeSheets(buildDemoWorkbook("cv"), "demo_cv.xlsx");
-assert.deepEqual(cvReport.findings.map(f => f.kind).sort(), ["affine_scaling", "exact_duplicate"]);
+assert.deepEqual(cvReport.findings.map(f => f.kind).toSorted(), ["affine_scaling", "exact_duplicate"]);
 const jouleCsv = [
   "Current density (A cm-2),Cell Voltage (V),Power density (W cm-2)",
   "0.1,0.80,0.084",

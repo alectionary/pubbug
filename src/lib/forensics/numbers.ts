@@ -24,13 +24,15 @@ export function checkNumbers(text: string) {
   for (const m of text.matchAll(
     /\b(\d{1,7})\s*(?:\/|out of|of)\s*(\d{1,7})\s*\(\s*(\d{1,3}(?:\.\d+)?)\s*%\s*\)/gi,
   )) {
+    const reported = m[3];
+    if (reported === undefined) continue;
     add(
       m[0],
       {
         method: "percent",
         inputs: [Number(m[1]), Number(m[2])],
         operator: "=",
-        reported: m[3],
+        reported,
       },
       "Assumes the printed count and denominator describe the same unweighted percentage.",
     );
@@ -39,13 +41,15 @@ export function checkNumbers(text: string) {
   for (const m of text.matchAll(
     /(?<![\d.,-])(\d{1,12}(?:\.\d+)?)\s*[×*]\s*(\d{1,12}(?:\.\d+)?)\s*=\s*(\d{1,12}(?:\.\d+)?)(?![\d,eE])/g,
   )) {
+    const reported = m[3];
+    if (reported === undefined) continue;
     add(
       m[0],
       {
         method: "product",
         inputs: [Number(m[1]), Number(m[2])],
         operator: "=",
-        reported: m[3],
+        reported,
       },
       "Assumes exact input factors, matching units and no omitted power of ten.",
     );
@@ -53,6 +57,8 @@ export function checkNumbers(text: string) {
   for (const m of text.matchAll(
     /\b(?:OR|aOR|HR|aHR|RR|aRR|IRR|PR)\s*(?:=|:)?\s*(-?\d+(?:\.\d+)?)\s*\(\s*(?:95%\s*CI\s*[:=]?\s*)?(-?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*(-?\d+(?:\.\d+)?)\s*\)/gi,
   )) {
+    const reported = m[1];
+    if (reported === undefined) continue;
     const lo = Number(m[2]);
     const hi = Number(m[3]);
     if (lo <= hi) {
@@ -62,7 +68,7 @@ export function checkNumbers(text: string) {
           method: "ciBound",
           inputs: [lo, hi],
           operator: "=",
-          reported: m[1],
+          reported,
         },
         "A point estimate must lie inside its own confidence interval.",
       );
@@ -92,18 +98,25 @@ interface GroupTable {
 const LABEL_STOP =
   /^(?:overall|total|all|both|n|characteristic|characteristics|variable|variables|group|groups|patients?|participants?|subjects?|respondents?|sample|cohort|study|mean|median|value|p|p value)$/i;
 
+function escapeRegex(k: string): string {
+  return k.replace(/[.*+?^$|()[\]\\]/g, "\\$&");
+}
+
 function abbreviationDefinitions(text: string): Map<string, string> {
   const out = new Map<string, string>();
   for (const m of text.matchAll(/\(([A-Z][A-Za-z]{1,7})\)/g)) {
     const abbr = m[1];
+    if (!abbr) continue;
     const words = text
-      .slice(Math.max(0, m.index! - 80), m.index!)
+      .slice(Math.max(0, m.index - 80), m.index)
       .replace(/[^A-Za-z\s-]/g, " ")
       .split(/[\s-]+/)
       .filter(Boolean);
     if (words.length < abbr.length) continue;
     const tail = words.slice(words.length - abbr.length);
-    if (tail.map((w) => w[0].toUpperCase()).join("") === abbr.toUpperCase())
+    if (
+      tail.map((w) => (w[0] ?? "").toUpperCase()).join("") === abbr.toUpperCase()
+    )
       out.set(abbr, tail.join(" ").toLowerCase());
   }
   return out;
@@ -111,10 +124,7 @@ function abbreviationDefinitions(text: string): Map<string, string> {
 
 function cleanLabel(raw: string): string | undefined {
   let s = raw.replace(/[\s:]+$/g, "").trim();
-  s = s
-    .split(/[\t\n,;:.()[\]]/)
-    .pop()!
-    .trim();
+  s = (s.split(/[\t\n,;:.()[\]]/).pop() ?? "").trim();
   s = s
     .replace(
       /^(?:(?:in|the|of|for|with|among|and|to|by|between|versus|vs|than|from|under|a|an)\s+)+/i,
@@ -142,11 +152,16 @@ function extractGroupSizes(text: string): GroupTable {
   const canon = (label: string) => {
     const abbr = defs.has(label) ? label : fullToAbbr.get(label.toLowerCase());
     const c = abbr ?? label.toLowerCase();
-    if (!names.has(c)) names.set(c, new Set());
-    names.get(c)!.add(label);
+    let set = names.get(c);
+    if (!set) {
+      set = new Set();
+      names.set(c, set);
+    }
+    set.add(label);
     if (abbr) {
-      names.get(c)!.add(abbr);
-      names.get(c)!.add(defs.get(abbr)!);
+      set.add(abbr);
+      const full = defs.get(abbr);
+      if (full !== undefined) set.add(full);
     }
     return c;
   };
@@ -161,8 +176,15 @@ function extractGroupSizes(text: string): GroupTable {
   for (const m of text.matchAll(
     /([^\n]{1,80}?)\(\s*[nN]\s*=\s*(\d{1,3}(?:,\d{3}){1,2}|\d{1,7})\s*\)/g,
   )) {
-    const label = cleanLabel(m[1]);
-    put(label, Number(m[2].replace(/,/g, "")), label + " (n = " + m[2] + ")");
+    const rawLabel = m[1];
+    const rawCount = m[2];
+    if (rawLabel === undefined || rawCount === undefined) continue;
+    const label = cleanLabel(rawLabel);
+    put(
+      label,
+      Number(rawCount.replace(/,/g, "")),
+      label + " (n = " + rawCount + ")",
+    );
   }
   for (const sent of text.split(/(?<=[.!?])\s+|\n+/)) {
     const parts = [
@@ -173,16 +195,23 @@ function extractGroupSizes(text: string): GroupTable {
     if (parts.length >= 2) {
       const sum = parts.reduce((a, p) => a + Number(p[2]), 0);
       if (sum >= 99 && sum <= 101)
-        for (const p of parts)
-          put(cleanLabel(p[3]), Number(p[1].replace(/,/g, "")), p[0]);
+        for (const p of parts) {
+          const rawN = p[1];
+          const rawLbl = p[3];
+          if (rawN === undefined || rawLbl === undefined) continue;
+          put(cleanLabel(rawLbl), Number(rawN.replace(/,/g, "")), p[0]);
+        }
     }
   }
-  const known = [...names.values()].flatMap((s) => [...s]);
+  const known: string[] = [];
+  for (const s of names.values()) {
+    for (const v of s) known.push(v);
+  }
   for (const [a, f] of defs) known.push(a, f);
   if (known.length && known.length <= 256) {
     const alt = [...new Set(known)]
-      .sort((x, y) => y.length - x.length)
-      .map((k) => k.replace(/[.*+?^$|()[\]\\]/g, "\\$&"))
+      .toSorted((x, y) => y.length - x.length)
+      .map(escapeRegex)
       .join("|");
     const re = new RegExp(
       "\\b(\\d{1,3}(?:,\\d{3}){1,2}|\\d{1,7})\\s+(?:\\w+\\s+){0,2}?" +
@@ -192,8 +221,11 @@ function extractGroupSizes(text: string): GroupTable {
         ")\\b",
       "gi",
     );
-    for (const m of text.matchAll(re))
-      put(m[2], Number(m[1].replace(/,/g, "")), m[0]);
+    for (const m of text.matchAll(re)) {
+      const rawCount = m[1];
+      if (rawCount === undefined) continue;
+      put(m[2], Number(rawCount.replace(/,/g, "")), m[0]);
+    }
   }
   return { sizes, names };
 }
@@ -205,11 +237,10 @@ function labelRegex(
   for (const c of g.sizes.keys())
     for (const nm of g.names.get(c) ?? []) all.push([nm, c]);
   if (!all.length || all.length > 256) return undefined;
-  all.sort((a, b) => b[0].length - a[0].length);
-  const esc = (k: string) => k.replace(/[.*+?^$|()[\]\\]/g, "\\$&");
-  const alt = all.map(([k]) => esc(k)).join("|");
+  const sortedAll = all.toSorted((a, b) => b[0].length - a[0].length);
+  const alt = sortedAll.map(([k]) => escapeRegex(k)).join("|");
   const lookup = new Map(
-    all.map(([k, c]) => [/^[A-Z]+$/.test(k) ? k : k.toLowerCase(), c]),
+    sortedAll.map(([k, c]) => [/^[A-Z]+$/.test(k) ? k : k.toLowerCase(), c]),
   );
   return {
     re: new RegExp("\\b(?:" + alt + ")\\b", "gi"),
@@ -225,49 +256,64 @@ function assignPercentsToGroups(
   const pcts = [
     ...sentence.matchAll(/(?<![\d.,])(\d{1,3}(?:\.\d{1,6})?)\s*%/g),
   ];
-  const labs = [...sentence.matchAll(lr.re)]
-    .map((m) => ({
-      c: lr.canonOf(m[0]),
-      i: m.index!,
-      end: m.index! + m[0].length,
-    }))
-    .filter((l): l is typeof l & { c: string } => !!l.c);
+  const labs: { c: string; i: number; end: number }[] = [];
+  for (const m of sentence.matchAll(lr.re)) {
+    const c = lr.canonOf(m[0]);
+    if (c) {
+      labs.push({ c, i: m.index, end: m.index + m[0].length });
+    }
+  }
   if (!pcts.length || !labs.length) return out;
   const distinct: string[] = [];
   for (const l of labs) if (!distinct.includes(l.c)) distinct.push(l.c);
+  const reversedLabs = labs.toReversed();
   pcts.forEach((p, idx) => {
+    const pEnd = p.index + p[0].length;
     const near = labs.find(
       (l) =>
-        l.i >= p.index! + p[0].length &&
-        l.i - (p.index! + p[0].length) <= 14 &&
+        l.i >= pEnd &&
+        l.i - pEnd <= 14 &&
         /^\s*(?:in|for|among|of|with)?\s*(?:the\s+)?$/i.test(
-          sentence.slice(p.index! + p[0].length, l.i),
+          sentence.slice(pEnd, l.i),
         ),
     );
-    if (near) return void out.set(idx, near.c);
-    const prev = [...labs]
-      .reverse()
-      .find(
-        (l) =>
-          l.end <= p.index! &&
-          p.index! - l.end <= 24 &&
-          /^(?:\s+(?:group|arm|cohort|patients?))?\s*(?::|=|was|were|reported|had|of)\s*$/i.test(
-            sentence.slice(l.end, p.index!),
-          ),
-      );
-    if (prev) return void out.set(idx, prev.c);
+    if (near) {
+      out.set(idx, near.c);
+      return;
+    }
+    const prev = reversedLabs.find(
+      (l) =>
+        l.end <= p.index &&
+        p.index - l.end <= 24 &&
+        /^(?:\s+(?:group|arm|cohort|patients?))?\s*(?::|=|was|were|reported|had|of)\s*$/i.test(
+          sentence.slice(l.end, p.index),
+        ),
+    );
+    if (prev) {
+      out.set(idx, prev.c);
+    }
   });
+  const lab0 = labs[0];
+  const lab1 = labs[1];
+  const pct0 = pcts[0];
   if (
     labs.length === 2 &&
+    lab0 &&
+    lab1 &&
+    pct0 &&
     distinct.length === 2 &&
-    /\b(?:versus|vs\.?)\s/i.test(sentence.slice(labs[0].end, labs[1].i)) &&
-    labs[1].end < pcts[0].index! &&
-    /\b(?:versus|vs\.?)\s/i.test(sentence.slice(pcts[0].index!)) &&
+    /\b(?:versus|vs\.?)\s/i.test(sentence.slice(lab0.end, lab1.i)) &&
+    lab1.end < pct0.index &&
+    /\b(?:versus|vs\.?)\s/i.test(sentence.slice(pct0.index)) &&
     distinct.length === pcts.length &&
     pcts.every((_, i) => !out.has(i)) &&
-    labs[0].i < pcts[0].index!
-  )
-    pcts.forEach((_, i) => out.set(i, distinct[i]));
+    lab0.i < pct0.index
+  ) {
+    pcts.forEach((_, i) => {
+      const d = distinct[i];
+      if (d !== undefined) out.set(i, d);
+    });
+  }
   return out;
 }
 
@@ -304,7 +350,7 @@ function scanPercentOfN(
     )) {
       index++;
       const reported = match[1];
-      if (+reported > 100) continue;
+      if (reported === undefined || +reported > 100) continue;
       const before = sentence.slice(
         Math.max(0, match.index - 100),
         match.index,
@@ -325,8 +371,11 @@ function scanPercentOfN(
       const named =
         candidates && candidates.length === 1 ? candidates[0] : undefined;
       const explicit = right ?? left;
-      if (!explicit && (!named || /\d\s*\(\s*$/.test(before))) continue;
-      const n = explicit ? Number(explicit[1].replace(/,/g, "")) : named!.n;
+      const explicitCount = explicit?.[1];
+      if (!explicitCount && (!named || /\d\s*\(\s*$/.test(before))) continue;
+      const n = explicitCount
+        ? Number(explicitCount.replace(/,/g, ""))
+        : (named?.n ?? 0);
       if (n < 2 || n > 1e7) continue;
       const scale = 10 ** (reported.split(".")[1]?.length ?? 0);
       const units = Math.round(+reported * scale);
@@ -341,7 +390,11 @@ function scanPercentOfN(
         reported,
       };
       if (explicit) {
-        const excerpt = right ? match[0] + right[0] : left![0] + match[0];
+        const excerpt = right
+          ? match[0] + right[0]
+          : left
+            ? left[0] + match[0]
+            : match[0];
         if (fits(n) && calculate(proof).mismatch) continue;
         add(
           excerpt,
