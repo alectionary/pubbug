@@ -1,14 +1,37 @@
 # Feedback net
 
+Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --frozen-lockfile`, run `corepack pnpm validate` while editing. Run `bash scripts/gate.sh` in a clean Linux checkout with Chromium libraries before merging. Next checks types during the build. The three browser suites share the build and browser install. Use the individual scripts without flags to reproduce failures.
+
 ## Signals by tier
 
 | Tier | Signal | Command | Runs | Time | Status |
 |---|---|---|---|---|---|
 | inner | Static analysis and lint | pnpm lint | inner, gate | 1.2 s | active |
 | inner | Strict TypeScript typecheck | pnpm typecheck | inner, gate | seconds | active |
-| inner | Unit, API route, contract, and registry tests | pnpm test | inner, gate | 4.6 s | active |
+| inner | Unit, API route, contract, and registry tests | pnpm test | inner, gate | seconds | active |
+| inner | Feedback log structure and triggers | python3 scripts/netcheck.py NET.md | inner, gate | <1 s | active |
+| inner | Extension index and ZIP from source | python3 scripts/package-extension.py --check | inner, gate | 0.03 s | active |
+| inner | SQLite review lifecycle | node scripts/moderation.mjs | inner, gate | seconds | active |
+| gate | Build, dataset round trip, audit, contribution and review | bash scripts/gate.sh | PR and main CI | minutes | active |
+| gate | Chromium extension matching | bash scripts/check-extension.sh | extension and registry PR CI | minutes | active |
 | inner | Card layout and registry replay | node scripts/verify-registry.mjs | inner, gate | seconds | active |
 | production | Every card renders at social dimensions | node scripts/check-cards.mjs | release | seconds | active |
+
+## Coverage and remaining risks
+
+| Surface | Likelihood × impact | Evidence |
+|---|---|---|
+| src/lib/forensics, proof and registry | high × high | Fixture tests, boundary cases and offline replay |
+| store/rules.mjs and store/store.mjs | medium × high | Every replay fixture, altered fields, dissent, withdrawal, lease checks and publication |
+| src/components and bin/pubbug-studio.mjs | high × high | Chromium with local PDF, clipboard, fixture CLIs and isolated accounts |
+| extension and public download | high × medium | Byte comparison on every change and Chromium matching on affected PRs |
+| External providers and native installers | medium × high | Fixture CLIs and separate Windows packaging. Live provider and native interactions remain outside PRs |
+
+## Ranked holes
+
+1. Exercise migration of an existing SQLite file and recovery of pending reviews after a store restart in scripts/moderation.mjs.
+2. Test provider timeouts and interrupted streams in scripts/studio-fixture.cjs without spending provider allowance.
+3. Add a release check for the publicly served ZIP digest alongside scripts/check-cards.mjs.
 
 ## Escape log
 
@@ -19,6 +42,8 @@
 | 2026-12-15 | Wordmark split at 1080px without horizontal scroll | Fixed navigation links crowded the flexible brand | Header wrapping | Launch screenshot | Keep brand on one line and move links into Menu earlier | scripts/header.cjs at 14 widths in check-contributions.sh | 4 test | 3.3 s | Original production header had two lines at 1080px. above: font shaping and flex sizing depend on browser layout and viewport, outside schema, API and static analysis |
 | 2026-12-16 | Malformed JSON bodies triggered HTTP 500 or null-deref crashes in API routes, and missing PUBBUG_STORE_KEY crashed HMAC signing | Unvalidated request.json() calls, untyped body access, and non-null assertion on env var | API boundary validation | Static audit and route replay | Shared parseJsonBody, isRecord, getErrorMessage, Zod schemas (ProofSchema, DraftSchema, LookupPostSchema, JsonRpcRequestSchema), and explicit env guard across /api/check, /api/preflight, /api/audit, /api/code-audit, /api/lookup, /api/mcp, /api/account | src/lib/guards.ts + Zod schemas + scripts/api-routes.test.mjs | 1 schema / 2 API | 0.1 s | All 8 route suites assert HTTP 400 on malformed JSON/null payloads and HTTP 503 when store key is unset |
 | 2026-12-16 | Unchecked array/regex indexing, stringly-typed proof methods/operators, non-null assertions, in-place array mutations, and missing return path in tools/[slug] | Loose tsconfig flags, string Proof.method/operator, and minimal 97-rule oxlint config | Type and lint soundness | Strict tsc + 259-rule oxlint audit | Enabled noUncheckedIndexedAccess, exactOptionalPropertyTypes, noImplicitReturns, noImplicitOverride, noFallthroughCasesInSwitch, verbatimModuleSyntax, erasableSyntaxOnly; narrowed ProofMethod/ProofOperator with assertNever; upgraded .oxlintrc.json to 259 rules (correctness, suspicious, perf, typescript, react, nextjs, import, promise, jsx-a11y, node) and fixed all 650+ type and 230 lint issues | tsconfig.json + .oxlintrc.json + scripts/guards-and-contracts.test.mjs + scripts/proof-engine.test.mjs | 1 type / 3 rule | 1.2 s lint / 5 s tests | Strict tsc, 259-rule oxlint, and all 53 tests fail on type escapes, non-null assertions, or unguarded indexing |
+| 2026-12-16 | Live Chrome ZIP omitted 14 checks and carried 70 stale entries | Post-merge path filter omitted checks.json | Generated download drift | Rebuild and compare | Rebuilt both files, included checks.json in Chromium PR paths | package-extension.py --check compares both outputs in memory | 4 sweep | 0.03 s | Original index and ZIP failed, changed worker failed ZIP alone |
+| 2026-12-16 | PR checks skipped automatic publication rules | Database script outside validate and only one positive example | Publication coverage | CI inventory | Run SQLite lifecycle and sweep every fixture and review role | auto-review.test.mjs | 4 sweep | 0.12 s | Dropped location, hold and model diversity separately. Both fixtures failed each mutation |
 
 15 December 2026 · Spreadsheet reports. Four failing fixtures caught lost row numbers, truncated coverage, false exactness and inconsistent power conversion. The reader now refuses oversize inputs, preserves empty rows, discloses missing comparisons and applies one scale to both the test and formula. Above: file contents and measurement units vary at runtime. Loader checks and numerical regression tests cover those boundaries.
 
