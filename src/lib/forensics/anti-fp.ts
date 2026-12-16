@@ -40,6 +40,11 @@ export interface PreflightInput {
         beforeDisagrees?: boolean | undefined;
         afterDisagrees?: boolean | undefined;
         literalCellCount?: number | undefined;
+        matchesPublishedPlot?: boolean | undefined;
+        rebuiltFromSiblingSheet?: boolean | undefined;
+        siblingSheetName?: string | undefined;
+        captionUnitVerified?: boolean | undefined;
+        rowUnit?: string | undefined;
       }
     | undefined;
   sourceSha256?: string | undefined;
@@ -113,6 +118,17 @@ const ACCUSATORY_TERMS = [
   { re: /\bdeliberately\b/gi, safe: "apparently" },
   { re: /\bintentionally\b/gi, safe: "apparently" },
 ];
+
+const PLACEHOLDER_EXPLANATION_RE =
+  /^(?:none(?:\s+(?:found|tested|applicable|identified|known|noted|checked))?|n\/a|na|nil|null|todo|tbd|unknown|not\s+(?:applicable|tested|checked)|no\s+benign\s+(?:explanations?|causes?)(?:\s+(?:found|identified))?|nothing(?:\s+found)?|checked|tested|verified|ok|pass|true|false|yes|no|same|ditto|see\s+above)\W*$/i;
+
+export function isSubstantiveCompetingExplanation(raw: string): boolean {
+  const cleaned = raw.trim().replace(/\s+/g, " ");
+  if (cleaned.length < 10) return false;
+  if (PLACEHOLDER_EXPLANATION_RE.test(cleaned)) return false;
+  const words = cleaned.match(/[A-Za-z0-9]{2,}/g) ?? [];
+  return words.length >= 2;
+}
 
 export function sanitizeNeutralTone(text: string): {
   cleaned: string;
@@ -465,6 +481,62 @@ export async function runAntiFalsePositivePreflight(
         detail: `Matched ${se.literalCellCount ? se.literalCellCount + " " : ""}literal cells without formula links${boundary ? `; boundary check: ${boundary}` : ""}.`,
       });
     }
+
+    if (se.matchesPublishedPlot === false) {
+      checks.push({
+        id: "spreadsheet-plot-match",
+        label: "Duplicated spreadsheet tab does not match published plot",
+        outcome: "warn",
+        detail:
+          "The published figure plot disagrees with the duplicated Source Data columns, pointing to a Source Data export/assembly copy-paste error rather than a flaw in the published figure or paper conclusion. Scope strictly as a Source Data erratum.",
+      });
+    } else if (se.matchesPublishedPlot === true) {
+      checks.push({
+        id: "spreadsheet-plot-match",
+        label: "Flagged spreadsheet values verified against published plot",
+        outcome: "pass",
+        detail:
+          "Inspected spreadsheet values match the plotted data in the published figure.",
+      });
+    }
+
+    if (se.rebuiltFromSiblingSheet === true) {
+      const siblingLabel = se.siblingSheetName?.trim()
+        ? `sibling sheet "${se.siblingSheetName.trim()}"`
+        : "a sibling sheet in the workbook";
+      checks.push({
+        id: "spreadsheet-sibling-rebuild",
+        label: "Correct derived values recoverable from sibling sheet",
+        outcome: "warn",
+        detail: `Distinct raw measurements on ${siblingLabel} rebuild the expected derived values and published statistic. Frame strictly as a Source Data tab copy-paste erratum — do not claim the paper's underlying result is invalidated.`,
+      });
+    } else if (se.rebuiltFromSiblingSheet === false) {
+      checks.push({
+        id: "spreadsheet-sibling-rebuild",
+        label: "Sibling sheets checked; values not recoverable elsewhere",
+        outcome: "pass",
+        detail:
+          "Sibling tabs in the workbook do not supply distinct raw values that reconstruct a non-duplicated version of the flagged columns.",
+      });
+    }
+
+    if (se.captionUnitVerified === false) {
+      checks.push({
+        id: "spreadsheet-caption-unit",
+        label: "Row unit of observation not verified against caption",
+        outcome: "warn",
+        detail:
+          "Confirm what each spreadsheet row represents in the figure caption and Methods (e.g., individual tumours vs. patients, replicate wells vs. animals) before stating sample size n.",
+      });
+    } else if (se.captionUnitVerified === true) {
+      const unitNote = se.rowUnit?.trim() ? `: ${se.rowUnit.trim()}` : "";
+      checks.push({
+        id: "spreadsheet-caption-unit",
+        label: "Row unit of observation verified against caption",
+        outcome: "pass",
+        detail: `Confirmed spreadsheet row unit against caption/Methods${unitNote}.`,
+      });
+    }
   }
 
   if (typeof input.sourceSha256 === "string" && input.sourceSha256.trim()) {
@@ -519,16 +591,22 @@ export async function runAntiFalsePositivePreflight(
     });
   }
 
-  const testedCount = (input.competingExplanationsTested || []).filter(
-    (s) => s.trim().length >= 5,
-  ).length;
+  const rawExplanations = (input.competingExplanationsTested || [])
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  const testedCount = rawExplanations.filter(isSubstantiveCompetingExplanation).length;
   if (testedCount === 0) {
     checks.push({
       id: "competing-explanations",
-      label: "No competing benign explanations logged",
+      label:
+        rawExplanations.length > 0
+          ? "Logged competing explanation(s) lack a concrete check"
+          : "No competing benign explanations logged",
       outcome: "warn",
       detail:
-        "Explicitly test and record at least one benign explanation (rounding, exclusions, weights, shared control, or unit conversion) before sharing.",
+        rawExplanations.length > 0
+          ? "Record what benign explanation was actually tested and what the check found (avoid placeholders like 'none', 'n/a', or 'checked')."
+          : "Explicitly test and record at least one benign explanation (rounding, exclusions, weights, shared control, Source Data assembly, or unit conversion) before sharing.",
     });
   } else {
     checks.push({
