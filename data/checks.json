@@ -1066,5 +1066,27 @@
     "title": "Identification of Oxidative Stress and Toll-like Receptor 4 Signaling as a Key Pathway of Acute Lung Injury",
     "journal": "Cell",
     "year": 2008
+  },
+  {
+    "slug": "xu-2020-colorectal-rescue",
+    "question": "Do the SW620 pictures with and without the inhibitor show separate microscope fields?",
+    "steps": "Find the second picture in the top row of 4F and the fourth in the top row of 7D. Resize the first to the width of the second. Look for the same clusters of purple cells at the lower right. Slide one image sideways and check whether the clusters still line up. Return both crops and any contrary alignment. Can the pictures alone tell us which fields went into the counts?",
+    "location": "Figure 4F, SW620 si-circ, and Figure 7D, SW620 si-circ + in-miR",
+    "doi": "10.1186/s13046-020-01799-1",
+    "group": "Figures",
+    "title": "CircRNA_0000392 promotes colorectal cancer progression through the miR-193a-5p/PIK3R3/AKT axis",
+    "journal": "Journal of Experimental & Clinical Cancer Research",
+    "year": 2020
+  },
+  {
+    "slug": "zhang-2022-pancreatic-migration",
+    "question": "Do the genetic and drug tests show different fields of migrating pancreatic cancer cells?",
+    "steps": "Find the third picture in the top row of 3I and the second in the top row of 5B. Resize the first to match the second. Look for the same blue clusters and gaps even where the black arrows differ. Shift one crop sideways and repeat. Return the labelled crops and any conflicting result. Check the lower chamber in each caption before deciding what the overlap means.",
+    "location": "Figure 3I, BxPC-3 with RSC96 shATG7, and Figure 5B, BxPC-3 with RO",
+    "doi": "10.1186/s13046-021-02198-w",
+    "group": "Figures",
+    "title": "Autophagic Schwann cells promote perineural invasion mediated by the NGF/ATG7 paracrine pathway in pancreatic cancer",
+    "journal": "Journal of Experimental & Clinical Cancer Research",
+    "year": 2022
   }
 ]

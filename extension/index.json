@@ -1334,5 +1334,27 @@
     "title": "Do the two control photographs in Figures 1F and 2E show separate areas of lung tissue?",
     "corrected": false,
     "kind": "check"
+  },
+  {
+    "id": "CHK-xu-2020-colorectal-rescue",
+    "doi": "10.1186/s13046-020-01799-1",
+    "paperTitle": "CircRNA_0000392 promotes colorectal cancer progression through the miR-193a-5p/PIK3R3/AKT axis",
+    "keys": [
+      "10.1186/s13046-020-01799-1"
+    ],
+    "title": "Do the SW620 pictures with and without the inhibitor show separate microscope fields?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhang-2022-pancreatic-migration",
+    "doi": "10.1186/s13046-021-02198-w",
+    "paperTitle": "Autophagic Schwann cells promote perineural invasion mediated by the NGF/ATG7 paracrine pathway in pancreatic cancer",
+    "keys": [
+      "10.1186/s13046-021-02198-w"
+    ],
+    "title": "Do the genetic and drug tests show different fields of migrating pancreatic cancer cells?",
+    "corrected": false,
+    "kind": "check"
   }
 ]
