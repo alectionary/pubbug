@@ -97,9 +97,9 @@ async function runTool(
       task: picked,
       remainingInTopic: available.length,
       workflow: [
-        "1. Call audit_paper on the DOI and fetch primary OA full text, Source Data, and rendered PDF figures.",
-        "2. Sweep all sibling panels/blocks in the workbook (not just one control curve) to establish the instrument's empirical noise floor and check cross-figure/main-text identities.",
-        "3. Test competing benign explanations separately for each sub-finding, record the inspected source SHA-256, and name the single raw artifact that would settle open causes.",
+        "1. Call audit_paper on the DOI and fetch primary OA full text, Source Data, rendered PDF figures, and (for whole-figure checks) OA HTML figure assets.",
+        "2. Sweep all sibling panels/blocks in the workbook and related figures (reporting clean internal negative controls alongside flagged items) to establish the instrument's empirical noise floor and check clean-row identities and missingness-invariant bounds.",
+        "3. Test competing operational explanations separately for each sub-finding (starting with your own extraction/reading), pin exact artifact scope with each inspected file's SHA-256, and name the single raw artifact that would settle open causes.",
         "4. Call preflight_anti_fp (passing sibling control metrics when checking spectra) before presenting any discrepancy to the human.",
       ],
     });
@@ -315,7 +315,7 @@ async function runTool(
   if (name === "instructions") {
     return ok(
       task +
-        "\n\nAnti-False-Positive Protocol:\n1. Pull a target via next_paper, drive_list, or user DOI.\n2. Run audit_paper / xray_spreadsheet / compare_spectra / audit_code on primary full text and Source Data.\n3. Full-design sibling sweep: sweep all sibling panels/blocks in the workbook (not just one control curve) to establish the instrument's empirical noise floor (secondDiffR and relMaxResidual).\n4. Cross-figure & visual checks: verify whether supplementary/Source Data values match main-text figures or prose headline numbers, and visually inspect rendered PDF figures when available.\n5. Test competing benign explanations separately for each sub-finding, record the inspected source file SHA-256, and name the single raw artifact that would settle open causes.\n6. Always call preflight_anti_fp (passing controlSecondDiffR, relResidual, and controlRelResidual for spectra) and resolve any blockers/warnings before presenting a finding.\n7. Only call package_draft once preflight_anti_fp returns PASS or warnings are verified against primary sources.",
+        "\n\nAnti-False-Positive Protocol:\n1. Pull a target via next_paper, drive_list, or user DOI.\n2. Run audit_paper / xray_spreadsheet / compare_spectra / audit_code on primary full text and Source Data.\n3. Full-design sibling sweep & multiplicity: sweep all sibling panels/blocks in the workbook and related figures (not just one control curve) to establish the instrument's empirical noise floor (secondDiffR and relMaxResidual), and report clean internal negative controls alongside flagged items.\n4. Cross-figure, cross-format & clean-row checks: verify whether supplementary/Source Data values match main-text figures or prose headline numbers; check clean sibling rows before flagging complete-case tests (use missingness-invariant bounds when sibling rows diverge); and for whole-figure duplications/swaps, verify OA publisher HTML figure assets alongside rendered PDF figures (or pin scope strictly to the verified PDF SHA-256).\n5. Test competing operational explanations separately for each sub-finding (keeping reverse-coding vs. prose-inversion hypotheses open on sign anomalies), record every inspected source file SHA-256, and name the single raw artifact that would settle open causes.\n6. Always call preflight_anti_fp (passing controlSecondDiffR, relResidual, and controlRelResidual for spectra) and resolve any blockers/warnings before presenting a finding.\n7. Only call package_draft once preflight_anti_fp returns PASS or warnings are verified against primary sources.",
     );
   }
 
