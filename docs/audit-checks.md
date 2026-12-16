@@ -27,14 +27,15 @@ Sources: `review/paper/SKILL.md` ("Printed-exhibit consistency") and `review/ref
 
 - Compare the cells you rely on with the printed page image, not only with an HTML, XML or extracted copy. This separates a typesetting or conversion artefact from what the journal printed.
 - Where a table's columns are linked by an identity, check it on every row, for example CUI+ = sensitivity × PPV, CUI− = specificity × NPV, or totals that should equal the sum of their parts. An identity that holds on aligned rows and fails on suspect rows tells you which column each cell belongs to.
-- As the checklist warns, "weighted or adjusted summaries can invalidate a naive integer-feasibility check". Pooled or adjusted estimates may not obey exact identities. Before calling a value impossible, check whether the identity fails on rows with nothing wrong. If it does, claim only what the identity supports, such as a misalignment, not an impossible value.
+- As the checklist warns, "weighted or adjusted summaries can invalidate a naive integer-feasibility check". Pooled or adjusted estimates may not obey exact identities. Before calling a value impossible, check whether the identity fails on rows with nothing wrong. If it does, claim only what the identity supports, such as a misalignment, not an impossible value. When clean sibling rows already deviate from naive complete-case tests (indicating unreported item missingness or multi-category coding), drop complete-case `χ²` contradictions and instead test worst-case bounds that hold under arbitrary missingness (for example, the strict upper bound on subgroup counts versus the reported overall total).
+- For whole-figure duplications, swaps, or missing figures in a typeset PDF, inspect the publisher's open-access HTML figure assets (such as journal `MediaObjects` or PMC web figures) whenever publicly accessible and compare dimensions, SHA-256 digests, and full-resolution labels/scale bars across both formats. Matching defects in both formats rule out a PDF-only build glitch; diverging formats isolate a PDF-only typesetting bug. If the other format is paywalled or bot-gated, never bypass a gate — pin the claim strictly to the inspected artifact's SHA-256 and note the uninspected format.
 
 ## 4. Trace each anomaly to the claim that cites it
 
 Source: `audit-review/references/audit-cases.md`, section 2d ("anomaly propagation").
 
 - For every anomaly, name the figure, table or sentence that relies on the affected cells, and say what conclusion depends on them. If no claim cites the cells, say so.
-- Scope the impact. A duplicated panel that feeds only one supplementary figure is a narrower problem than one that feeds a headline estimate. Write down any claims you have not yet traced.
+- Scope the impact in both directions. Name the claims and summary tables that rely on affected cells, and explicitly note when headline Abstract or Results claims come from clean curves or analyses and remain unaffected. A duplicated panel that feeds only one supplementary figure is a narrower problem than one that feeds a headline estimate. Write down any claims you have not yet traced.
 
 ## 5. Word the outcome with the evidence ladder
 
@@ -50,9 +51,18 @@ Use the ladder to pick outcome labels consistently:
 
 Describe what you observed (a duplicated column, a shifted cell, a contradicted statement). Do not use words for intent, misconduct or fraud. PubBug's factual-language rule already forbids them, and evidence from a spreadsheet alone cannot reach rungs 4 and 5.
 
+## 6. Report negative controls, competing coding hypotheses, and exact artifact scope
+
+Sources: `isitcredible/research_skills` (`review/references/anomaly-tests.md`, "Reporting a flag"; `review/challenge/SKILL.md`, "Traps (both directions)"; `review/verdict/SKILL.md`, "Data integrity") and `alectionary/vibe-math` (`.agents/skills/replication-paper/SKILL.md`, "Full design", "The source and every figure and table in it", and "Every disagreement gets theories and tests").
+
+- **Report the full tested denominator and internal negative controls.** List all panels, figures, or columns tested in the same family, including clean negative controls alongside flagged items, so readers can confirm the finding was not cherry-picked.
+- **Test competing hypotheses in both directions (starting with your own reading).** When signs or labels disagree with prose (for example, negative coefficients paired with opposite-direction prose), keep competing operational explanations open (such as undisclosed reverse-coding of an item versus inverted prose) rather than asserting one unverified cause. When the same anomaly recurs across multiple figures or instruments, avoid attributing it to a single accidental paste; report the cross-figure observations factually and name the single raw artifact (for example, raw instrument exports with timestamps or de-identified analysis logs) that would resolve them.
+- **Check PubPeer and post-publication discussions actively.** Alongside Crossref errata/retractions, actively search PubPeer (for example via `pubpeerSearchUrl` or the paper's DOI/title) and note whether any prior thread, author reply, or raw-data clarification already exists before finalizing a report.
+- **Pin exact artifact scope.** Record the 64-character SHA-256 digest of every primary file inspected and never clear or indict formats, tables, or supplements you did not inspect.
+
 ## Attribution
 
-These checks adapt and briefly quote [isitcredible/research_skills](https://github.com/isitcredible/research_skills) (commit 87942f74d22d914a6bedc32e804b007180e83c4f), which carries this notice:
+Sections 1–6 adapt and briefly quote [isitcredible/research_skills](https://github.com/isitcredible/research_skills) (commit `87942f74d22d914a6bedc32e804b007180e83c4f`, author Joseph Francis, The Catalogue of Errors Ltd), which carries this notice:
 
 > MIT License
 >
@@ -65,3 +75,5 @@ These checks adapt and briefly quote [isitcredible/research_skills](https://gith
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 PubBug itself is MIT-licensed ([LICENSE](../LICENSE)).
+
+Missingness-invariant bounds, full-design cross-figure sweeps, SHA-256 source pinning, and mandatory two-hypothesis disagreement testing in Sections 3 and 6 also adapt [alectionary/vibe-math](https://github.com/alectionary/vibe-math) (commit [`5729b77`](https://github.com/alectionary/vibe-math/tree/5729b7752f07e78cacdc6cc245873e21d314690a), `.agents/skills/replication-paper/SKILL.md`, dual-licensed `MIT OR Apache-2.0` per [`LICENSING.md`](https://github.com/alectionary/vibe-math/blob/5729b7752f07e78cacdc6cc245873e21d314690a/LICENSING.md) and [`LICENSE-MIT`](https://github.com/alectionary/vibe-math/blob/5729b7752f07e78cacdc6cc245873e21d314690a/LICENSE-MIT), adapted here under the MIT License, author `alectionary`).
