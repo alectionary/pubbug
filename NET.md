@@ -49,3 +49,5 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 15 December 2026 · Strict comparisons. The old proof engine and paper scanner both flagged z = 6.00, p < .00000001. The shared proof comparison now keeps numerical uncertainty out of mismatch territory. Scanner decisions require the whole rounding interval to support the claimed significance. scripts/thresholds.test.mjs failed on both original paths and checks both directions, Fisher, predictive values and a genuine contradiction.
 
 15 December 2026 · Starting a PDF review from home hit “Object.defineProperty called on non-object” while loading the bundled PDF reader in development. Serve the pinned reader and its worker as browser modules. scripts/audit-entry.cjs exercises the PDF path through provider selection, review and a private decision, and reports extraction failures at the form.
+
+16 December 2026 · Community hydration. The 1280px contribution run on 30eb04f caught React 418 without a page URL. Public thread and discovery dates now use UTC and scripts/browser.cjs reports the failing URL. Both widths passed on b342e9d. The original cause remains unconfirmed.
