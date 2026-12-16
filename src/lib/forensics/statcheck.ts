@@ -229,6 +229,71 @@ function checkInconsistency(
   return { isError, isDecisionError };
 }
 
+const SUPERSCRIPT_MAP: Record<string, string> = {
+  "⁰": "0",
+  "¹": "1",
+  "²": "2",
+  "³": "3",
+  "⁴": "4",
+  "⁵": "5",
+  "⁶": "6",
+  "⁷": "7",
+  "⁸": "8",
+  "⁹": "9",
+  "⁻": "-",
+  "⁺": "+",
+};
+
+const P_EXP = String.raw`[ \u00a0\u2009\u202f]?(?:\^(?:[+-]?\d+|[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)|[⁻⁺+-]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|[⁻⁺+-]\d+)`;
+const P_END = String.raw`(?!\d|\.\d|[⁰¹²³⁴⁵⁶⁷⁸⁹]|%)`;
+const P_VALUE = String.raw`(?:(?:\d+(?:\.\d+)?|\.\d+)(?:e(?:[+-]?\d+|[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)|\s*×\s*10${P_EXP})${P_END}|10${P_EXP}${P_END}|0?\.\d+(?!\d|\s*[×*x]\s*10|e[+-]?\d|e[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]))`;
+
+function decodeSuperscript(raw: string): string {
+  return raw.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]/g, (ch) => SUPERSCRIPT_MAP[ch] ?? ch);
+}
+
+function parseReportedP(raw: string): { value: number; places: number } | null {
+  let mantissa = "1";
+  let expStr = "0";
+
+  const eMatch = raw.match(
+    /^(\d+(?:\.\d+)?|\.\d+)e([+-]?\d+|[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/i,
+  );
+  if (eMatch && eMatch[1] !== undefined && eMatch[2] !== undefined) {
+    mantissa = eMatch[1];
+    expStr = decodeSuperscript(eMatch[2]);
+  } else {
+    const timesMatch = raw.match(
+      /^(\d+(?:\.\d+)?|\.\d+)\s*×\s*10[ \u00a0\u2009\u202f]?(?:\^([+-]?\d+|[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)|([⁻⁺+-]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|[⁻⁺+-]\d+))$/,
+    );
+    const timesExp = timesMatch?.[2] ?? timesMatch?.[3];
+    if (timesMatch && timesMatch[1] !== undefined && timesExp !== undefined) {
+      mantissa = timesMatch[1];
+      expStr = decodeSuperscript(timesExp);
+    } else {
+      const powMatch = raw.match(
+        /^10[ \u00a0\u2009\u202f]?(?:\^([+-]?\d+|[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)|([⁻⁺+-]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|[⁻⁺+-]\d+))$/,
+      );
+      const powExp = powMatch?.[1] ?? powMatch?.[2];
+      if (powExp !== undefined) {
+        expStr = decodeSuperscript(powExp);
+      } else if (/^0?\.\d+$/.test(raw)) {
+        mantissa = raw;
+      } else {
+        return null;
+      }
+    }
+  }
+
+  const exp = parseInt(expStr, 10);
+  if (!Number.isFinite(exp)) return null;
+  const value = Number(`${mantissa}e${exp}`);
+  if (!Number.isFinite(value)) return null;
+  const dotIdx = mantissa.indexOf(".");
+  const mantissaDecimals = dotIdx === -1 ? 0 : mantissa.length - dotIdx - 1;
+  return { value, places: mantissaDecimals - exp };
+}
+
 export function runStatCheck(text: string): StatCheckFinding[] {
   const findings: StatCheckFinding[] = [];
   const seen = new Set<string>();
@@ -237,8 +302,10 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     .replace(/–/g, "-")
     .replace(/(?<![\p{L}\d])[\u2010\u2011\u2012\ufe63\uff0d](?=\.?\d)/gu, "-");
 
-  const tRegex =
-    /\bt\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
+  const tRegex = new RegExp(
+    String.raw`\bt\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    "gi",
+  );
   for (const m of normalized.matchAll(tRegex)) {
     const dfRaw = m[1];
     const statRaw = m[2];
@@ -255,7 +322,9 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     const df = parseFloat(dfRaw);
     const stat = parseFloat(statRaw);
     const op = normalizeOp(opRaw);
-    const repP = parseFloat(repPRaw);
+    const parsedP = parseReportedP(repPRaw);
+    if (!parsedP) continue;
+    const { value: repP, places } = parsedP;
     const key = `t:${df}:${stat}:${op}:${repP}`;
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
@@ -270,7 +339,7 @@ export function runStatCheck(text: string): StatCheckFinding[] {
       pMax,
       repP,
       op,
-      (m[0].split(".").pop() ?? "").length,
+      places,
     );
     if (isError) {
       findings.push({
@@ -292,8 +361,10 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     }
   }
 
-  const fRegex =
-    /\bF\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
+  const fRegex = new RegExp(
+    String.raw`\bF\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    "gi",
+  );
   for (const m of normalized.matchAll(fRegex)) {
     const df1Raw = m[1];
     const df2Raw = m[2];
@@ -313,7 +384,9 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     const df2 = parseFloat(df2Raw);
     const stat = parseFloat(statRaw);
     const op = normalizeOp(opRaw);
-    const repP = parseFloat(repPRaw);
+    const parsedP = parseReportedP(repPRaw);
+    if (!parsedP) continue;
+    const { value: repP, places } = parsedP;
     const key = `F:${df1}:${df2}:${stat}:${op}:${repP}`;
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
@@ -327,7 +400,7 @@ export function runStatCheck(text: string): StatCheckFinding[] {
       pMax,
       repP,
       op,
-      (m[0].split(".").pop() ?? "").length,
+      places,
     );
     if (isError) {
       findings.push({
@@ -350,8 +423,10 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     }
   }
 
-  const rRegex =
-    /\br\s*\(\s*(\d+)\s*\)\s*=\s*(-?0?\.\d+)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
+  const rRegex = new RegExp(
+    String.raw`\br\s*\(\s*(\d+)\s*\)\s*=\s*(-?0?\.\d+)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    "gi",
+  );
   for (const m of normalized.matchAll(rRegex)) {
     const dfRaw = m[1];
     const statRaw = m[2];
@@ -368,7 +443,9 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     const df = parseInt(dfRaw, 10);
     const stat = parseFloat(statRaw);
     const op = normalizeOp(opRaw);
-    const repP = parseFloat(repPRaw);
+    const parsedP = parseReportedP(repPRaw);
+    if (!parsedP) continue;
+    const { value: repP, places } = parsedP;
     const key = `r:${df}:${stat}:${op}:${repP}`;
     if (seen.has(key) || repP > 1 || Math.abs(stat) >= 1) continue;
     seen.add(key);
@@ -383,7 +460,7 @@ export function runStatCheck(text: string): StatCheckFinding[] {
       pMax,
       repP,
       op,
-      (m[0].split(".").pop() ?? "").length,
+      places,
     );
     if (isError) {
       findings.push({
@@ -403,8 +480,10 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     }
   }
 
-  const chiRegex =
-    /(?:χ2|χ²|chi2|chi-square)\s*\(\s*(\d+)\s*(?:,\s*N\s*=\s*\d+)?\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
+  const chiRegex = new RegExp(
+    String.raw`(?:χ2|χ²|chi2|chi-square)\s*\(\s*(\d+)\s*(?:,\s*N\s*=\s*\d+)?\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    "gi",
+  );
   for (const m of normalized.matchAll(chiRegex)) {
     const dfRaw = m[1];
     const statRaw = m[2];
@@ -421,7 +500,9 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     const df = parseInt(dfRaw, 10);
     const stat = parseFloat(statRaw);
     const op = normalizeOp(opRaw);
-    const repP = parseFloat(repPRaw);
+    const parsedP = parseReportedP(repPRaw);
+    if (!parsedP) continue;
+    const { value: repP, places } = parsedP;
     const key = `chi2:${df}:${stat}:${op}:${repP}`;
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
@@ -435,7 +516,7 @@ export function runStatCheck(text: string): StatCheckFinding[] {
       pMax,
       repP,
       op,
-      (m[0].split(".").pop() ?? "").length,
+      places,
     );
     if (isError) {
       findings.push({
@@ -455,8 +536,10 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     }
   }
 
-  const zRegex =
-    /\bz\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
+  const zRegex = new RegExp(
+    String.raw`\bz\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    "gi",
+  );
   for (const m of normalized.matchAll(zRegex)) {
     const statRaw = m[1];
     const opRaw = m[2];
@@ -470,7 +553,9 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     }
     const stat = parseFloat(statRaw);
     const op = normalizeOp(opRaw);
-    const repP = parseFloat(repPRaw);
+    const parsedP = parseReportedP(repPRaw);
+    if (!parsedP) continue;
+    const { value: repP, places } = parsedP;
     const key = `z:${stat}:${op}:${repP}`;
     if (seen.has(key) || repP > 1) continue;
     seen.add(key);
@@ -485,7 +570,7 @@ export function runStatCheck(text: string): StatCheckFinding[] {
       pMax,
       repP,
       op,
-      (m[0].split(".").pop() ?? "").length,
+      places,
     );
     if (isError) {
       findings.push({
