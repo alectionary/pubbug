@@ -190,7 +190,7 @@ export default function Page() {
       </section>
 
       <section className="card">
-        <h2>Available MCP tools ({MCP_TOOLS.length} remote + 3 local)</h2>
+        <h2>Available MCP tools ({MCP_TOOLS.length} remote + 6 local)</h2>
         <ul className="method-list">
           {MCP_TOOLS.map((t) => (
             <li key={t.name}>
@@ -198,6 +198,30 @@ export default function Page() {
               <span>{t.description}</span>
             </li>
           ))}
+          <li>
+            <code>scan_local_folder</code>
+            <span>List papers, spreadsheets, figures, code, and BibTeX files in a local folder offline.</span>
+          </li>
+          <li>
+            <code>xray_local_file</code>
+            <span>Run local Excel/CSV formula X-ray and PRNG checks without uploading private files.</span>
+          </li>
+          <li>
+            <code>audit_local_code</code>
+            <span>Scan local .py and .ipynb files for ML train/test evaluation leakage.</span>
+          </li>
+          <li>
+            <code>check_local_bibtex</code>
+            <span>Parse local Zotero .bib and .ris files offline into unique DOIs, PMIDs, and arXiv IDs.</span>
+          </li>
+          <li>
+            <code>audit_local_dossier</code>
+            <span>Run PubBug&apos;s offline verification battery across an entire local manuscript folder and return a Verification Receipt.</span>
+          </li>
+          <li>
+            <code>run_bunsen_detector</code>
+            <span>Invoke allowlisted local bunsen-forensics Python detectors offline when installed on disk.</span>
+          </li>
         </ul>
       </section>
 
@@ -223,7 +247,10 @@ export default function Page() {
         <h2>HTTP API &amp; CLI quick start</h2>
         <p>
           Every MCP tool also works over plain HTTP or the local CLI (
-          <code>node bin/pubbug.mjs</code>). No submitted code executes.
+          <code>node bin/pubbug.mjs verify ./manuscript --ci</code> for offline
+          pre-submission checks, or{" "}
+          <code>npx -y https://pubbug.org/companion.tgz --open</code> for instant
+          zero-click pairing with Studio). No submitted code executes.
         </p>
         <pre>{curlExamples}</pre>
         <div className="actions">

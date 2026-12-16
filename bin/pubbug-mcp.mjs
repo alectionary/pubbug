@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline";
+import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { homedir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 
 const base = (process.env.PUBBUG_API_URL || "https://pubbug.org").replace(/\/+$/, "");
 const here = dirname(fileURLToPath(import.meta.url));
@@ -63,10 +68,60 @@ const LOCAL_TOOLS = [
     },
     annotations: { readOnlyHint: true },
   },
+  {
+    name: "check_local_bibtex",
+    description:
+      "Parse a local Zotero BibTeX (.bib) or RIS (.ris) bibliography file offline and extract unique DOIs, PMIDs, and arXiv IDs without uploading private files.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        filePath: { type: "string" },
+      },
+      required: ["filePath"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "audit_local_dossier",
+    description:
+      "Run PubBug's complete offline verification battery across a local manuscript file or folder (.tex, .md, .txt, .xlsx, .csv, .tsv, .py, .ipynb, .bib, .ris) and return a structured Verification Receipt without uploading anything.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        targetPath: { type: "string" },
+        maxFiles: { type: "number" },
+      },
+      required: ["targetPath"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "run_bunsen_detector",
+    description:
+      "Run an allowlisted local bunsen-forensics Python detector (scan_supp_xlsx, scan_github_ml, scan_carlisle_rct, figure_screen) against a local file or folder when bunsen-forensics is installed on disk.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        detector: {
+          type: "string",
+          enum: ["scan_supp_xlsx", "scan_github_ml", "scan_carlisle_rct", "figure_screen"],
+        },
+        targetPath: { type: "string" },
+      },
+      required: ["detector", "targetPath"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
 ];
 
 const SUPPORTED_EXTS = new Set([
   ".pdf",
+  ".tex",
+  ".md",
+  ".txt",
   ".xlsx",
   ".csv",
   ".tsv",
@@ -76,7 +131,30 @@ const SUPPORTED_EXTS = new Set([
   ".webp",
   ".py",
   ".ipynb",
+  ".bib",
+  ".ris",
 ]);
+
+const BUNSEN_DETECTORS = {
+  scan_supp_xlsx: "scripts/scan_supp_xlsx.py",
+  scan_github_ml: "scripts/scan_github_ml.py",
+  scan_carlisle_rct: "scripts/scan_carlisle_rct.py",
+  figure_screen: "scripts/figure_screen.py",
+};
+
+function findBunsenDir() {
+  const candidates = [
+    process.env.BUNSEN_FORENSICS_DIR,
+    join(homedir(), "Code", "bunsen-forensics"),
+    join(homedir(), "Documents", "GitHub", "bunsen-forensics"),
+  ].filter(Boolean);
+  for (const dir of candidates) {
+    if (existsSync(join(dir, "pyproject.toml")) && existsSync(join(dir, "scripts"))) {
+      return dir;
+    }
+  }
+  return null;
+}
 
 async function walkFolder(rootDir, maxFiles = 200) {
   const results = [];
@@ -188,6 +266,156 @@ async function runLocalTool(name, args) {
     const content = await readFile(filePath, "utf8");
     const { auditMlCodeFiles } = await loadForensicModule("code-audit");
     return ok(auditMlCodeFiles([{ name: filePath, content }], filePath));
+  }
+
+  if (name === "check_local_bibtex") {
+    const filePath = resolve(String(args.filePath || "").trim());
+    const content = await readFile(filePath, "utf8");
+    const { parseReferenceFile } = await loadForensicModule("bibtex");
+    return ok({ filePath, ...parseReferenceFile(content) });
+  }
+
+  if (name === "audit_local_dossier") {
+    const targetPath = resolve(String(args.targetPath || "").trim());
+    const st = await stat(targetPath).catch(() => null);
+    if (!st) return fail(`Path not found: ${targetPath}`);
+    const files = st.isDirectory()
+      ? await walkFolder(targetPath, Math.min(200, Number(args.maxFiles || 80)))
+      : [{ path: targetPath, name: targetPath, ext: extname(targetPath).slice(1).toLowerCase(), bytes: st.size }];
+
+    const [xray, sup, codeMod, bibMod, statMod, grimMod] = await Promise.all([
+      loadForensicModule("xray-sheet"),
+      loadForensicModule("supplement"),
+      loadForensicModule("code-audit"),
+      loadForensicModule("bibtex"),
+      loadForensicModule("statcheck"),
+      loadForensicModule("grim"),
+    ]);
+
+    let consistentCount = 0;
+    let flaggedCount = 0;
+    const spreadsheetReports = [];
+    const codeFindings = [];
+    const textFindings = [];
+    const bibFiles = [];
+
+    for (const f of files) {
+      try {
+        if (f.ext === "xlsx") {
+          const buf = await readFile(f.path);
+          const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+          const parsed = await xray.analyzeXlsxBuffer(ab, f.path);
+          const supParsed = await sup.parseXlsxBuffer(ab);
+          const prng = sup.analyzeColumns(supParsed.columns, { fileName: f.path, sheetCount: supParsed.sheetCount });
+          flaggedCount += parsed.anomalies.length + prng.prngHits.length;
+          spreadsheetReports.push({
+            file: f.path,
+            summary: parsed.summary,
+            anomalies: parsed.anomalies,
+            prngHits: prng.prngHits,
+          });
+        } else if (f.ext === "csv" || f.ext === "tsv") {
+          const text = await readFile(f.path, "utf8");
+          const parsed = xray.analyzeCsvText(text, f.path);
+          const prng = sup.analyzeColumns(sup.parseDelimitedText(text, f.path), { fileName: f.path, sheetCount: 1 });
+          flaggedCount += parsed.anomalies.length + prng.prngHits.length;
+          spreadsheetReports.push({
+            file: f.path,
+            summary: parsed.summary,
+            anomalies: parsed.anomalies,
+            prngHits: prng.prngHits,
+          });
+        } else if (f.ext === "py" || f.ext === "ipynb") {
+          const content = await readFile(f.path, "utf8");
+          const rep = codeMod.auditMlCodeFiles([{ name: f.path, content }], f.path);
+          flaggedCount += rep.findings.length;
+          codeFindings.push(...rep.findings);
+        } else if (f.ext === "bib" || f.ext === "ris") {
+          const content = await readFile(f.path, "utf8");
+          const parsed = bibMod.parseReferenceFile(content);
+          bibFiles.push({ file: f.path, format: parsed.format, totalEntries: parsed.totalEntries, identifierCount: parsed.identifiers.length, identifiers: parsed.identifiers.slice(0, 100) });
+        } else if (f.ext === "tex" || f.ext === "md" || f.ext === "txt") {
+          const content = (await readFile(f.path, "utf8")).slice(0, 200000);
+          const statSummary = statMod.runStatCheckSummary(content);
+          const grimSummary = grimMod.runGrimSummary(content);
+          consistentCount += statSummary.consistent + grimSummary.consistent;
+          for (const s of statSummary.findings) {
+            flaggedCount += 1;
+            textFindings.push({ file: f.path, kind: "statcheck", rawMatch: s.rawMatch, explanation: s.explanation });
+          }
+          for (const g of grimSummary.findings) {
+            flaggedCount += 1;
+            textFindings.push({ file: f.path, kind: "grim", rawMatch: g.rawMatch, explanation: g.explanation });
+          }
+        }
+      } catch (err) {
+        textFindings.push({ file: f.path, kind: "read_error", explanation: err?.message || "Failed to read file" });
+      }
+    }
+
+    return ok({
+      targetPath,
+      filesScanned: files.length,
+      receipt: {
+        consistent: consistentCount,
+        flagged: flaggedCount,
+        status: flaggedCount === 0 ? "clean" : "needs_review",
+      },
+      textFindings,
+      spreadsheetReports,
+      codeFindings,
+      bibFiles,
+    });
+  }
+
+  if (name === "run_bunsen_detector") {
+    const detector = String(args.detector || "").trim();
+    const relScript = Object.hasOwn(BUNSEN_DETECTORS, detector)
+      ? BUNSEN_DETECTORS[detector]
+      : null;
+    if (!relScript) return fail(`Unsupported detector: ${detector}`);
+    const targetPath = resolve(String(args.targetPath || "").trim());
+    if (!existsSync(targetPath)) return fail(`Target path not found: ${targetPath}`);
+    const bunsenDir = findBunsenDir();
+    if (!bunsenDir) {
+      return ok({
+        available: false,
+        detector,
+        message:
+          "Local bunsen-forensics engine not found. Clone bunsen-forensics or set BUNSEN_FORENSICS_DIR to enable offline Python detectors.",
+      });
+    }
+    const scriptPath = join(bunsenDir, relScript);
+    if (!existsSync(scriptPath)) {
+      return fail(`Detector script missing at ${scriptPath}`);
+    }
+    const venvPy = join(bunsenDir, ".venv", "bin", "python");
+    const cmd = existsSync(venvPy) ? venvPy : "python3";
+    try {
+      const { stdout, stderr } = await execFileAsync(cmd, [scriptPath, targetPath], {
+        cwd: bunsenDir,
+        timeout: 60000,
+        maxBuffer: 4 * 1024 * 1024,
+      });
+      return ok({
+        available: true,
+        detector,
+        bunsenDir,
+        targetPath,
+        stdout: stdout.slice(0, 32000),
+        stderr: stderr.slice(0, 4000),
+      });
+    } catch (e) {
+      return ok({
+        available: true,
+        detector,
+        bunsenDir,
+        targetPath,
+        exitCode: typeof e?.code === "number" ? e.code : 1,
+        stdout: String(e?.stdout || "").slice(0, 16000),
+        stderr: String(e?.stderr || e?.message || "").slice(0, 4000),
+      });
+    }
   }
 
   return fail(`Unknown local tool: ${name}`);

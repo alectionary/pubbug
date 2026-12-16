@@ -88,13 +88,16 @@ final class Companion: NSObject, NSApplicationDelegate {
             }
             let text = String(decoding: data, as: UTF8.self)
             DispatchQueue.main.async {
-                if let range = text.range(of: "Pairing code: ") {
-                    let tail = text[range.upperBound...]
-                    let code = String(tail.prefix(6)).filter { $0.isNumber }
-                    if code.count == 6 {
-                        self.pairingCode = code
-                        self.pairingItem.title = "Copy pairing code: \(code)"
-                        self.pairingItem.isEnabled = true
+                for marker in ["Pairing code rotated: ", "Pairing code: "] {
+                    if let range = text.range(of: marker, options: .backwards) {
+                        let tail = text[range.upperBound...]
+                        let code = String(tail.prefix(6)).filter { $0.isNumber }
+                        if code.count == 6 {
+                            self.pairingCode = code
+                            self.pairingItem.title = "Copy pairing code: \(code)"
+                            self.pairingItem.isEnabled = true
+                            break
+                        }
                     }
                 }
                 if !self.ready { self.started() }
@@ -177,7 +180,13 @@ final class Companion: NSObject, NSApplicationDelegate {
     }
 
     @objc func openStudio() {
-        if ready { NSWorkspace.shared.open(studio) }
+        guard ready else { return }
+        if pairingCode.count == 6,
+           let autoUrl = URL(string: "https://pubbug.org/studio#pair=\(pairingCode)") {
+            NSWorkspace.shared.open(autoUrl)
+            return
+        }
+        NSWorkspace.shared.open(studio)
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         openStudio()

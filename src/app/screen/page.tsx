@@ -10,8 +10,8 @@ export const metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ source?: string }>;
+  searchParams: Promise<{ source?: string; ids?: string }>;
 }) {
-  const { source } = await searchParams;
-  return <Screener initialSource={source || ""} />;
+  const { source, ids } = await searchParams;
+  return <Screener initialSource={source || ""} initialIds={ids || ""} />;
 }

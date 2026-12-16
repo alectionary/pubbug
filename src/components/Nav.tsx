@@ -58,11 +58,10 @@ export function Nav() {
         <Bug size={18} strokeWidth={2.2} aria-hidden="true" />
         <span>PubBug</span>
       </a>
-      {navLink("/#findings", "Findings")}
       {navLink("/checks", "Open checks")}
       {navLink("/lab", "Forensic Lab")}
       {navLink("/tools", "Tools")}
-      {navLink("/community", "Community")}
+      {navLink("/agents", "Agents & MCP")}
       <details className="nav-more" ref={menuRef}>
         <summary>
           <span>Menu</span>
@@ -70,28 +69,31 @@ export function Nav() {
         </summary>
         <div className="nav-menu-panel">
           <div className="nav-section">
-            <strong>Check evidence</strong>
+            <strong>Scientist workflows</strong>
+            {navLink("/studio?mode=presubmit", "Pre-submission self-check", "")}
+            {navLink("/studio?mode=peer-review", "Peer review co-pilot", "")}
+            {navLink("/notebook", "Private manuscript notebook", "")}
             {navLink("/lab", "Forensic Lab", "mobile-only")}
             {navLink("/tools", "All tools", "mobile-only")}
             {navLink("/audit", "Quick paper scan", "")}
-            {navLink("/screen", "Reference screener", "")}
-            {navLink("/notebook", "Check my manuscript privately", "")}
+            {navLink("/screen", "Reference & BibTeX screener", "")}
             {navLink("/tools/source-data-checker", "Source data checker", "")}
             {navLink("/tools#calculators", "Statistical calculators", "")}
           </div>
           <div className="nav-section">
-            <strong>Participate</strong>
-            {navLink("/#findings", "Findings", "mobile-only")}
+            <strong>Public record</strong>
+            {navLink("/#findings", "Verified findings", "")}
             {navLink("/checks", "Open checks", "mobile-only")}
-            {navLink("/community", "Community", "mobile-only")}
+            {navLink("/community", "Community", "")}
             {navLink("/contribute", "Report a finding", "")}
             {navLink("/review", "Review submissions", "")}
             {navLink("/journal-club", "Journal club", "")}
             {navLink("/me", "My work", "")}
           </div>
           <div className="nav-section nav-project">
-            <strong>Agents &amp; project</strong>
-            {navLink("/agents", "Connect AI agents (MCP)", "")}
+            <strong>Desktop, MCP &amp; project</strong>
+            {navLink("/agents", "Connect AI agents (MCP)", "mobile-only")}
+            {navLink("/companion", "Desktop companion app", "")}
             {navLink("/extension", "Browser extension", "")}
             <a href={repo} target="_blank" rel="noreferrer" onClick={closeMenu}>
               GitHub ↗

@@ -34,7 +34,11 @@ export function checkGrimSingle(
   };
 }
 
-export function runGrimScan(text: string): GrimFinding[] {
+export function runGrimSummary(text: string): {
+  checked: number;
+  consistent: number;
+  findings: GrimFinding[];
+} {
   const findings: GrimFinding[] = [];
   const seen = new Set<string>();
   const patterns = [
@@ -72,5 +76,13 @@ export function runGrimScan(text: string): GrimFinding[] {
     }
   }
 
-  return findings;
+  return {
+    checked: seen.size,
+    consistent: Math.max(0, seen.size - findings.length),
+    findings,
+  };
+}
+
+export function runGrimScan(text: string): GrimFinding[] {
+  return runGrimSummary(text).findings;
 }

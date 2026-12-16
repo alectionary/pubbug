@@ -95,11 +95,17 @@ function escCsv(v: unknown) {
   return '"' + String(v ?? "").replaceAll('"', '""') + '"';
 }
 
-export function Screener({ initialSource = "" }: { initialSource?: string | undefined }) {
+export function Screener({
+  initialSource = "",
+  initialIds = "",
+}: {
+  initialSource?: string | undefined;
+  initialIds?: string | undefined;
+}) {
   const [mode, setMode] = useState<"list" | "references">(
     initialSource ? "references" : "list",
   );
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialIds);
   const [sourceDoi, setSourceDoi] = useState(initialSource);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

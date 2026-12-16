@@ -23,6 +23,7 @@ import {
   PROVIDER_NAMES,
   PROVIDER_SHORT,
   SAMPLE_PAPERS,
+  WORKFLOW_MODES,
   ensureThreads,
   exportDossierMarkdown,
   extract,
@@ -45,6 +46,7 @@ import {
   type Provider,
   type Review,
   type Session,
+  type WorkflowMode,
 } from "@/lib/studio";
 import {
   loadByokConfigs,
@@ -96,9 +98,11 @@ const initialModels: Record<Provider, string> = {
 export function Studio({
   assignment,
   initialAgent,
+  initialWorkflow,
 }: {
   assignment?: Assignment | undefined;
   initialAgent?: Provider | undefined;
+  initialWorkflow?: WorkflowMode | undefined;
 }) {
   const heading = useRef<HTMLDivElement>(null);
   const companion = useRef<Window | null>(null);
@@ -117,12 +121,19 @@ export function Studio({
   const [companionOnline, setCompanionOnline] = useState<boolean | null>(null);
   const [companionVersion, setCompanionVersion] = useState<number | null>(null);
   const [connectTab, setConnectTab] = useState<ConnectTab>("companion");
+  const [workflowMode, setWorkflowMode] = useState<WorkflowMode>(
+    initialWorkflow || "audit",
+  );
   const [canParallelCli, setCanParallelCli] = useState(false);
   const [provider, pick] = useState<Provider>(initialAgent || "codex");
   const [modelByProvider, setModelByProvider] = useState<
     Record<Provider, string>
   >(initialModels);
-  const [playbook, setPlaybook] = useState<PlaybookId>("full");
+  const [playbook, setPlaybook] = useState<PlaybookId>(
+    () =>
+      WORKFLOW_MODES.find((w) => w.id === (initialWorkflow || "audit"))
+        ?.defaultPlaybook || "full",
+  );
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | undefined>();
   const [activeThreadId, setActiveThreadId] = useState<string>("main");
@@ -264,7 +275,10 @@ export function Studio({
     setActiveThreadId(thread.id);
     pick(chosen);
     setModelByProvider(prev => ({ ...prev, [chosen]: saved?.model ?? thread.model ?? "" }));
-    setPlaybook(saved?.playbook ?? "full");
+    const paperDefaultPlaybook =
+      WORKFLOW_MODES.find((w) => w.id === (paper.workflow || workflowMode))
+        ?.defaultPlaybook || "full";
+    setPlaybook(saved?.playbook ?? paperDefaultPlaybook);
     ask(saved?.question ?? (paper.assignment && !paper.reviews.length && ensureThreads(paper)[0]?.id === thread.id ? assignmentPrompt(paper.assignment) : ""));
     setAttachedSelection(saved?.selection ?? "");
   }
@@ -348,6 +362,7 @@ export function Studio({
     show: (next?: Session) => void;
     persistSession: (next: Session) => void;
     saveRequest: (request: AuditRequest, dismiss?: boolean) => void;
+    pairWithCode: (code: string) => Promise<string | null>;
   } | null>(null);
 
   useEffect(() => {
@@ -361,6 +376,7 @@ export function Studio({
       show,
       persistSession,
       saveRequest,
+      pairWithCode,
     };
   });
 
@@ -398,6 +414,19 @@ export function Studio({
       if (action === "#api-key") {
         setConnectTab("api");
         setShowSetup(true);
+      }
+      const pairMatch = action.match(/^#pair=(\d{6})$/);
+      if (pairMatch?.[1]) {
+        const autoCode = pairMatch[1];
+        history.replaceState(history.state, "", location.pathname + location.search);
+        void (async () => {
+          const err = await bridgeApi.pairWithCode(autoCode);
+          if (err) {
+            setConnectTab("companion");
+            setShowSetup(true);
+            warn(err);
+          }
+        })();
       }
       if (!bridgeApi.assignment && action.startsWith("#import=")) {
         const imported = decodeStudioImport(action);
@@ -903,6 +932,7 @@ export function Studio({
     const next: Session = {
       ...paper,
       ...(matchedAssignment ? { assignment: matchedAssignment } : {}),
+      workflow: workflowMode,
       id: Date.now() + "-" + crypto.randomUUID(),
       reviews: [],
       threads: [firstThread],
@@ -1395,6 +1425,20 @@ export function Studio({
     persistSession({ ...session, notes });
   }
 
+  function handleUpdateDossierSummary(dossierSummary: string) {
+    if (!session || session.dossierSummary === dossierSummary) return;
+    persistSession({ ...session, dossierSummary });
+  }
+
+  function handleSelectWorkflow(mode: WorkflowMode) {
+    setWorkflowMode(mode);
+    const meta = WORKFLOW_MODES.find((w) => w.id === mode);
+    if (meta) setPlaybook(meta.defaultPlaybook);
+    if (session && session.workflow !== mode) {
+      persistSession({ ...session, workflow: mode });
+    }
+  }
+
   const filteredSessions = useMemo(() => {
     const q = sessionFilter.trim().toLowerCase();
     if (!q) return sessions;
@@ -1447,7 +1491,7 @@ export function Studio({
               },
             ]
           : []),
-        ...PLAYBOOKS.slice(0, 7).map((pb) => ({
+        ...PLAYBOOKS.slice(0, 9).map((pb) => ({
           id: "pb-" + pb.id,
           group: "Playbook",
           label: `${pb.slash} · ${pb.label}`,
@@ -1457,6 +1501,7 @@ export function Studio({
           [
             ["forensics", "Forensics screen"],
             ["paper", "Paper reader"],
+            ["lenses", "Source Data, Figures, Spectra & Code lenses"],
             ["findings", "Findings ledger"],
             ["calculator", "Proof calculator"],
           ] as const
@@ -1517,6 +1562,7 @@ export function Studio({
       if (
         tabName === "forensics" ||
         tabName === "paper" ||
+        tabName === "lenses" ||
         tabName === "findings" ||
         tabName === "calculator"
       ) {
@@ -1832,11 +1878,35 @@ export function Studio({
                 <div className="studio-paper-meta-row">
                   {session.isRetracted && <span className="pill pill-retracted">Retracted</span>}
                   {session.existing.length > 0 && <span className="pill pill-challenge">{session.existing.length} existing reports</span>}
+                  <div className="workflow-pill-group" role="group" aria-label="Workspace mode">
+                    {WORKFLOW_MODES.map((wf) => (
+                      <button
+                        key={wf.id}
+                        type="button"
+                        className={(session.workflow || workflowMode) === wf.id ? "chip-btn active" : "chip-btn"}
+                        aria-pressed={(session.workflow || workflowMode) === wf.id}
+                        onClick={() => handleSelectWorkflow(wf.id)}
+                      >
+                        {wf.shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="chip-btn"
+                    onClick={() => {
+                      setShowInspector(true);
+                      setInspectorTab("lenses");
+                      setMobilePane("inspector");
+                    }}
+                  >
+                    Attach data / figures
+                  </button>
                   <a
                     className="studio-lab-bridge"
                     href={session.doi ? "/lab?q=" + encodeURIComponent(session.doi) : "/lab"}
                   >
-                    Open in Forensic Lab →
+                    Full Forensic Lab →
                   </a>
                 </div>
               </div>
@@ -1888,7 +1958,26 @@ export function Studio({
           {!session ? (
             <section className="studio-launchpad">
               <h2>Start a paper audit</h2>
-              <p>Load a paper by ID, upload a PDF, or paste a table to check locally.</p>
+              <p>
+                {WORKFLOW_MODES.find((w) => w.id === workflowMode)?.description ||
+                  "Load a paper by ID, upload a PDF, or paste a table to check locally."}
+              </p>
+              <div className="workflow-mode-bar" role="group" aria-label="Choose workflow">
+                {WORKFLOW_MODES.map((wf) => (
+                  <button
+                    key={wf.id}
+                    type="button"
+                    className={workflowMode === wf.id ? "chip-btn active" : "chip-btn"}
+                    aria-pressed={workflowMode === wf.id}
+                    onClick={() => handleSelectWorkflow(wf.id)}
+                  >
+                    {wf.label}
+                  </button>
+                ))}
+              </div>
+              <small className="workflow-privacy-note">
+                {WORKFLOW_MODES.find((w) => w.id === workflowMode)?.privacyNote}
+              </small>
               <div className="source-switch" role="group" aria-label="Paper source">
                 <button type="button" aria-pressed={!showPaste} onClick={() => setShowPaste(false)}>
                   <Search size={14} /> Find a paper
@@ -2150,6 +2239,7 @@ export function Studio({
                     onAskAbout={handleAskAbout}
                     onPinDraft={handlePinDraft}
                     onUpdateNotes={handleUpdateNotes}
+                    onUpdateDossierSummary={handleUpdateDossierSummary}
                   />
                 </div>
               )}

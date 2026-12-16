@@ -781,6 +781,8 @@ createServer(async (req, res) => {
     failedPairAttempts = 0;
     const sessionToken = randomBytes(32).toString("hex");
     activeSessions.add(sessionToken);
+    pairCode = String(randomInt(100000, 1000000));
+    console.log("Pairing code rotated: " + pairCode);
     const status = await collectStatus();
     res.writeHead(200, { "Content-Type": "application/json" });
     return res.end(JSON.stringify({ ...status, sessionToken, transport: "http" }));
@@ -855,7 +857,24 @@ createServer(async (req, res) => {
     res.end();
   }
 }).listen(3976, "127.0.0.1", () => {
+  const autoUrl = site + "/studio#pair=" + pairCode;
   console.log(
     "Open " + site + "/studio and connect this machine. Pairing code: " + pairCode + " (Ctrl+C disconnects).",
   );
+  if (process.argv.includes("--open")) {
+    const opener =
+      process.platform === "darwin"
+        ? ["open", [autoUrl]]
+        : process.platform === "win32"
+          ? ["cmd", ["/c", "start", "", autoUrl]]
+          : ["xdg-open", [autoUrl]];
+    try {
+      const child = spawn(opener[0], opener[1], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true,
+      });
+      child.unref();
+    } catch {}
+  }
 });

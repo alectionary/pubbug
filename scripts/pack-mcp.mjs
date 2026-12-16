@@ -4,7 +4,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ts from "typescript";
 
-const MODULES = ["partial-series", "xray-sheet", "supplement", "code-audit"];
+const MODULES = [
+  "partial-series",
+  "xray-sheet",
+  "supplement",
+  "code-audit",
+  "bibtex",
+  "statcheck",
+  "grim",
+];
 
 const dir = await mkdtemp(join(tmpdir(), "pubbug-mcp-pack-"));
 try {

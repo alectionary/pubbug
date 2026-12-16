@@ -830,6 +830,18 @@ export function ForensicLab({
             >
               <FileCheck2 size={15} /> Package proof
             </button>
+            <a
+              className="run"
+              href={
+                currentCheck?.doi
+                  ? "/studio?q=" + encodeURIComponent(currentCheck.doi) + "#load"
+                  : auditReport?.paper?.doi
+                    ? "/studio?q=" + encodeURIComponent(auditReport.paper.doi) + "#load"
+                    : "/studio"
+              }
+            >
+              Audit with agents →
+            </a>
           </div>
 
           {proofBundle && (

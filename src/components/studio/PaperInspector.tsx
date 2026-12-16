@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FileSearch,
   FileText,
+  Layers,
   MessageSquare,
   Pin,
   Search,
@@ -29,16 +30,20 @@ import {
 } from "@/lib/proof";
 import {
   exportDossierMarkdown,
+  exportWorkflowReport,
   extractSections,
   findQuoteSpan,
   findings,
+  summarizeVerification,
   type Decision,
+  type ExportFormat,
   type ForensicHit,
   type Session,
 } from "@/lib/studio";
 import { Copy, Submit } from "../Submit";
+import { EvidencePane } from "./EvidencePane";
 
-export type InspectorTab = "forensics" | "paper" | "calculator" | "findings";
+export type InspectorTab = "forensics" | "paper" | "lenses" | "findings" | "calculator";
 
 const EQUALITY_ONLY = new Set([
   "grim",
@@ -60,6 +65,7 @@ export function PaperInspector({
   onDecide,
   onPinDraft,
   onUpdateNotes,
+  onUpdateDossierSummary,
 }: {
   session: Session;
   forensics: ForensicHit[];
@@ -72,6 +78,7 @@ export function PaperInspector({
   onDecide: (key: string, decision: Decision) => void;
   onPinDraft: (draft: Draft) => void;
   onUpdateNotes: (notes: string) => void;
+  onUpdateDossierSummary?: ((summary: string) => void) | undefined;
 }) {
   const [forensicFilter, setForensicFilter] = useState<string>("all");
   const [paperSearch, setPaperSearch] = useState("");
@@ -231,7 +238,19 @@ export function PaperInspector({
     return counts;
   }, [forensics]);
 
+  const receipt = useMemo(
+    () => summarizeVerification(session, forensics),
+    [session, forensics],
+  );
+  const [exportFormat, setExportFormat] = useState<ExportFormat>(() =>
+    session.workflow === "presubmit"
+      ? "presubmit"
+      : session.workflow === "peer-review"
+        ? "peer-review"
+        : "dossier",
+  );
   const dossierMarkdown = () => exportDossierMarkdown(session);
+  const formattedExport = () => exportWorkflowReport(session, exportFormat, forensics);
 
   return (
     <aside id="studio-inspector-pane" className="studio-inspector" aria-label="Paper inspector">
@@ -262,6 +281,17 @@ export function PaperInspector({
         <button
           type="button"
           role="tab"
+          aria-selected={tab === "lenses"}
+          className={tab === "lenses" ? "active" : ""}
+          onClick={() => onTabChange("lenses")}
+        >
+          <Layers size={14} />
+          <span>Lenses</span>
+          {session.dossierSummary ? <b className="tab-badge">1</b> : null}
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={tab === "findings"}
           className={tab === "findings" ? "active" : ""}
           onClick={() => onTabChange("findings")}
@@ -287,6 +317,21 @@ export function PaperInspector({
       <div className="studio-inspector-body">
         {tab === "forensics" && (
           <div className="inspector-pane">
+            <div className="verification-receipt" aria-label="Verification receipt">
+              <span className="receipt-pill receipt-ok">
+                <CheckCircle2 size={12} />
+                {receipt.consistent} consistent
+              </span>
+              <span className={receipt.flagged > 0 ? "receipt-pill receipt-warn" : "receipt-pill"}>
+                {receipt.flagged} to check
+              </span>
+              {receipt.explained > 0 && (
+                <span className="receipt-pill">{receipt.explained} explained</span>
+              )}
+              {receipt.retained > 0 && (
+                <span className="receipt-pill receipt-danger">{receipt.retained} retained</span>
+              )}
+            </div>
             <div className="inspector-lead-bar">
               <small>
                 {forensics.length ? "Browser checks flagged these passages. Use Locate to read the context. Pin a calculation to Findings to keep or explain it." : "Browser checks cover the text shown in Paper."}
@@ -640,6 +685,14 @@ export function PaperInspector({
           </div>
         )}
 
+        {tab === "lenses" && (
+          <EvidencePane
+            session={session}
+            onSummaryChange={(summary) => onUpdateDossierSummary?.(summary)}
+            onAskAbout={onAskAbout}
+          />
+        )}
+
         {tab === "findings" && (
           <div className="inspector-pane">
             <div className="inspector-lead-bar">
@@ -651,18 +704,31 @@ export function PaperInspector({
               <div className="forensic-actions">
                 {retained > 0 && <Copy label="Copy retained evidence" value={() => exportDossierMarkdown(session, true)} />}
                 <Copy label="Copy full dossier" value={dossierMarkdown} />
+                <select
+                  aria-label="Export template"
+                  className="export-template-select"
+                  value={exportFormat}
+                  onChange={(e) => setExportFormat(e.target.value as ExportFormat)}
+                >
+                  <option value="presubmit">Pre-submission receipt</option>
+                  <option value="peer-review">Peer review notes</option>
+                  <option value="author-query">Author query email</option>
+                  <option value="pubpeer">PubPeer neutral draft</option>
+                  <option value="dossier">Full audit dossier</option>
+                </select>
+                <Copy label="Copy template" value={formattedExport} />
                 <button
                   type="button"
                   className="chip-btn"
                   onClick={() => {
                     const a = document.createElement("a");
                     a.href = URL.createObjectURL(
-                      new Blob([dossierMarkdown()], { type: "text/markdown" }),
+                      new Blob([formattedExport()], { type: "text/markdown" }),
                     );
                     a.download =
                       (session.doi || session.title)
                         .replace(/[^a-z0-9]+/gi, "-")
-                        .slice(0, 48) + "-audit.md";
+                        .slice(0, 48) + `-${exportFormat}.md`;
                     a.click();
                     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
                   }}

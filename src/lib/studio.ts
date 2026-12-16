@@ -8,9 +8,9 @@ import {
   type Proof,
 } from "./proof";
 import { getErrorMessage, isRecord } from "./guards";
-import { scanNumbers } from "./forensics/numbers";
-import { runStatCheck } from "./forensics/statcheck";
-import { runGrimScan } from "./forensics/grim";
+import { checkNumbers, scanNumbers } from "./forensics/numbers";
+import { runStatCheck, runStatCheckSummary } from "./forensics/statcheck";
+import { runGrimScan, runGrimSummary } from "./forensics/grim";
 import { runPhraseScan } from "./forensics/phrases";
 import type { CrossrefUpdate, RetractedReference } from "./forensics/paper-fetch";
 import type { Assignment } from "./assignment";
@@ -70,8 +70,55 @@ export const PROVIDER_SHORT: Record<Provider, string> = {
   custom: "Local LLM",
 };
 
+export type WorkflowMode = "presubmit" | "peer-review" | "audit";
+
+export type WorkflowMeta = {
+  id: WorkflowMode;
+  label: string;
+  shortLabel: string;
+  privacyNote: string;
+  defaultPlaybook: PlaybookId;
+  description: string;
+};
+
+export const WORKFLOW_MODES: readonly WorkflowMeta[] = [
+  {
+    id: "presubmit",
+    label: "Pre-submission check",
+    shortLabel: "Pre-submit",
+    privacyNote: "Private & local — draft stays on your machine",
+    defaultPlaybook: "presubmit",
+    description:
+      "Check your own manuscript, Excel source data, figures, and code before submitting to a journal or preprint server.",
+  },
+  {
+    id: "peer-review",
+    label: "Peer review co-pilot",
+    shortLabel: "Peer review",
+    privacyNote: "Private & local — unpublished manuscript stays on your machine",
+    defaultPlaybook: "referee",
+    description:
+      "Verify numbers, denominators, source spreadsheets, and code while refereeing, then export constructive review notes.",
+  },
+  {
+    id: "audit",
+    label: "Public paper audit",
+    shortLabel: "Public audit",
+    privacyNote: "Verify published papers & test benign explanations before sharing",
+    defaultPlaybook: "full",
+    description:
+      "Inspect a published DOI, PDF, or dataset, test competing explanations, and draft neutral author or PubPeer notes.",
+  },
+];
+
+export function isWorkflowMode(value: unknown): value is WorkflowMode {
+  return value === "presubmit" || value === "peer-review" || value === "audit";
+}
+
 export type PlaybookId =
   | "full"
+  | "presubmit"
+  | "referee"
   | "tables"
   | "stats"
   | "ml"
@@ -100,6 +147,26 @@ export const PLAYBOOKS: Playbook[] = [
     description: "Audit all printed statistics, counts, percentages, rounding, CIs, and sample sizes.",
     instruction:
       "Independently audit the evidence. Check printed statistics, counts, percentages, rounding, sample definitions, confidence intervals, ML bounds, uncertainty and alternative interpretations. Return every independently reproducible discrepancy supported by the text (up to 8 in drafts, with the strongest also in draft). Never invent missing context.",
+  },
+  {
+    id: "presubmit",
+    slash: "/presubmit",
+    label: "Pre-submission self-check",
+    shortLabel: "Pre-submit",
+    mode: "Audit",
+    description: "Check your own draft manuscript for arithmetic slips, N drift, rounding errors, and table-text mismatches before submission.",
+    instruction:
+      "Act as a careful co-author running a pre-submission check on an unpublished manuscript. Verify every printed statistic, count-percentage pair, table sum, sample size across Abstract/Methods/Tables/df, confidence interval, and attached source-data/code summary. Distinguish genuine mistakes the author should fix before submission from harmless rounding conventions. Return every reproducible discrepancy in drafts.",
+  },
+  {
+    id: "referee",
+    slash: "/referee",
+    label: "Peer review co-pilot",
+    shortLabel: "Referee",
+    mode: "Audit",
+    description: "Check quantitative claims, test benign explanations first, and frame clear, constructive referee questions.",
+    instruction:
+      "Act as a rigorous, constructive peer reviewer. Independently recalculate test statistics, counts, percentages, denominators, confidence intervals, and ML/diagnostic metrics. Test benign explanations first (weighting, exclusions, adjusted models, one-sided vs two-sided tests, rounding). Separate clearly reproducible quantitative discrepancies from items that only need author clarification. Keep language strictly neutral and constructive. Return all reproducible mismatches in drafts.",
   },
   {
     id: "tables",
@@ -301,12 +368,28 @@ export type AuditRequest = {
 export type Session = Paper & {
   requests?: AuditRequest[] | undefined;
   assignment?: Assignment | undefined;
+  workflow?: WorkflowMode | undefined;
+  dossierSummary?: string | undefined;
   id: string;
   reviews: Review[];
   threads?: AuditThread[] | undefined;
   pinnedDrafts?: Draft[] | undefined;
   notes?: string | undefined;
   decisions?: Record<string, Decision> | undefined;
+};
+
+export type VerificationReceipt = {
+  totalChecked: number;
+  consistent: number;
+  flagged: number;
+  retained: number;
+  explained: number;
+  pending: number;
+  breakdown: {
+    arithmetic: { checked: number; consistent: number; flagged: number };
+    statcheck: { checked: number; consistent: number; flagged: number };
+    grim: { checked: number; consistent: number; flagged: number };
+  };
 };
 
 export type ForensicHit = {
@@ -380,7 +463,7 @@ export function reviewsForThread(session: Session, threadId: string): Review[] {
 }
 
 export function prompt(
-  paper: Paper,
+  paper: Paper & { workflow?: WorkflowMode | undefined; dossierSummary?: string | undefined },
   mode: Review["mode"],
   question: string,
   previous: Review[],
@@ -422,6 +505,12 @@ export function prompt(
   };
   if (options?.selection?.trim()) {
     payload.focusExcerpt = options.selection.trim().slice(0, 2000);
+  }
+  if (paper.workflow) {
+    payload.workflow = paper.workflow;
+  }
+  if (paper.dossierSummary?.trim()) {
+    payload.attachedEvidenceSummary = paper.dossierSummary.trim().slice(0, 12000);
   }
 
   return [
@@ -971,6 +1060,8 @@ const savedSession = z.object({
   updates: z.array(z.object({type:z.string(), label:z.string(), doi:z.string(), date:z.string().optional()})).optional(),
   retractedReferences: z.array(z.object({openAlexId:z.string(), title:z.string(), doi:z.string().optional(), year:z.number().optional()})).optional(),
   notes: z.string().optional(),
+  workflow: z.enum(["presubmit", "peer-review", "audit"]).optional(),
+  dossierSummary: z.string().max(15000).optional(),
   threads: z.array(z.object({
     id: z.string(), title: z.string(), createdAt: z.number(), provider: providerSchema, model: z.string().optional(),
   })).optional(),
@@ -1010,6 +1101,227 @@ export function restoreSession(value: unknown): Session {
     pinnedDrafts: data.pinnedDrafts.map(replay),
     reviews,
   };
+}
+
+export function summarizeVerification(
+  session: Session,
+  forensics?: ForensicHit[],
+): VerificationReceipt {
+  const numChecks = checkNumbers(session.text);
+  const arithFlagged = numChecks.filter((c) => c.mismatch).length;
+  const arithConsistent = numChecks.length - arithFlagged;
+
+  const statSummary = runStatCheckSummary(session.text);
+  const statFlagged = statSummary.findings.length;
+  const statConsistent = statSummary.consistent;
+
+  const grimSummary = runGrimSummary(session.text);
+  const grimFlagged = grimSummary.findings.length;
+  const grimConsistent = grimSummary.consistent;
+
+  const hits = forensics ?? runAllForensics(session);
+  const ledger = findings(session);
+  const retained = ledger.filter((e) => e.decision === "retain").length;
+  const explained = ledger.filter((e) => e.decision === "explained").length;
+  const pending = ledger.filter((e) => e.decision === "pending").length;
+
+  const totalChecked = numChecks.length + statSummary.checked + grimSummary.checked;
+  const consistent = arithConsistent + statConsistent + grimConsistent;
+  const flagged = hits.length;
+
+  return {
+    totalChecked,
+    consistent,
+    flagged,
+    retained,
+    explained,
+    pending,
+    breakdown: {
+      arithmetic: {
+        checked: numChecks.length,
+        consistent: arithConsistent,
+        flagged: arithFlagged,
+      },
+      statcheck: {
+        checked: statSummary.checked,
+        consistent: statConsistent,
+        flagged: statFlagged,
+      },
+      grim: {
+        checked: grimSummary.checked,
+        consistent: grimConsistent,
+        flagged: grimFlagged,
+      },
+    },
+  };
+}
+
+export type ExportFormat =
+  | "dossier"
+  | "presubmit"
+  | "peer-review"
+  | "author-query"
+  | "pubpeer";
+
+export function exportWorkflowReport(
+  session: Session,
+  format: ExportFormat,
+  forensics?: ForensicHit[],
+): string {
+  if (format === "dossier") return exportDossierMarkdown(session, false);
+  const hits = forensics ?? runAllForensics(session);
+  const receipt = summarizeVerification(session, hits);
+  const ledger = findings(session);
+  const retained = ledger.filter((e) => e.located && e.decision === "retain");
+  const activeItems = retained.length > 0 ? retained : ledger.filter((e) => e.decision !== "explained");
+  const explainedItems = ledger.filter((e) => e.decision === "explained");
+  const idLabel = session.doi || session.title;
+  const dateIso = new Date().toISOString().slice(0, 10);
+
+  const formatItem = (entry: (typeof ledger)[number], idx: number) => {
+    let calcLine = "";
+    try {
+      const run = calculate(entry.draft.proof);
+      calcLine = `${run.formula} -> ${run.result} (printed ${entry.draft.proof.operator} ${entry.draft.proof.reported})`;
+    } catch {}
+    return [
+      `${idx + 1}. **${entry.draft.location}**`,
+      `   - Printed text: "${entry.draft.excerpt}"`,
+      ...(calcLine ? [`   - Independent recalculation: \`${calcLine}\``] : []),
+      `   - Assumptions checked: ${entry.draft.assumption}`,
+    ].join("\n");
+  };
+
+  if (format === "presubmit") {
+    const lines = [
+      `# Pre-Submission Verification Receipt`,
+      "",
+      `- **Manuscript**: ${session.title}`,
+      ...(session.doi ? [`- **Identifier**: ${session.doi}`] : []),
+      `- **Checked on**: ${dateIso} (local deterministic checks + optional agent review)`,
+      `- **Coverage**: ${session.coverage}`,
+      `- **Verification summary**: ${receipt.consistent} consistent calculations reproduced · ${receipt.flagged} automated leads flagged · ${receipt.explained} explained/cleared · ${activeItems.length} open item${activeItems.length === 1 ? "" : "s"}`,
+      "",
+    ];
+    if (activeItems.length === 0 && hits.length === 0) {
+      lines.push(
+        "## Status: No unresolved arithmetic or statistical flags in checked text",
+        "",
+        "All automatically parsed percentages, test statistics, and integer means were internally consistent at printed precision. Manual inspection of figures, tables omitted from text extraction, and raw data files is still recommended.",
+        "",
+      );
+    } else {
+      lines.push("## Items to check before submission", "");
+      if (activeItems.length > 0) {
+        activeItems.forEach((entry, i) => lines.push(formatItem(entry, i), ""));
+      } else {
+        for (const h of hits) {
+          lines.push(`- **[${h.label}]** "${h.excerpt}" — ${h.detail}`);
+        }
+        lines.push("");
+      }
+    }
+    if (explainedItems.length > 0) {
+      lines.push(`## Cleared / explained during self-check (${explainedItems.length})`, "");
+      for (const e of explainedItems) {
+        lines.push(`- ${e.draft.location}: "${e.draft.excerpt}" (${e.draft.assumption})`);
+      }
+      lines.push("");
+    }
+    if (session.dossierSummary?.trim()) {
+      lines.push("## Attached source data, figures & code checks", "", session.dossierSummary.trim(), "");
+    }
+    if (session.notes?.trim()) {
+      lines.push("## Author notes", "", session.notes.trim(), "");
+    }
+    return lines.join("\n");
+  }
+
+  if (format === "peer-review") {
+    const lines = [
+      `# Peer Review Quantitative Verification Notes`,
+      "",
+      `Manuscript: ${session.title}${session.doi ? ` (${session.doi})` : ""}`,
+      `Date: ${dateIso}`,
+      "",
+      "## Summary of quantitative checks",
+      `Independent recalculation checked ${receipt.totalChecked} parsed numbers/statistics (${receipt.consistent} consistent at printed precision, ${activeItems.length} item${activeItems.length === 1 ? "" : "s"} requiring author clarification${explainedItems.length ? `, ${explainedItems.length} resolved during review` : ""}).`,
+      "",
+    ];
+    if (activeItems.length > 0) {
+      lines.push("## Specific quantitative points for the authors", "");
+      activeItems.forEach((entry, i) => {
+        lines.push(
+          formatItem(entry, i),
+          "   - Question for authors: Could the authors confirm the exact denominator, rounding convention, or statistical model applied here, and update the table/text if this reflects a transcription slip?",
+          "",
+        );
+      });
+    } else if (hits.length > 0) {
+      lines.push("## Automated leads for manual verification", "");
+      for (const h of hits) {
+        lines.push(`- **${h.label}**: "${h.excerpt}" — ${h.detail}`);
+      }
+      lines.push("");
+    } else {
+      lines.push("No reproducible arithmetic or test-statistic inconsistencies were identified in the extracted text.", "");
+    }
+    if (session.dossierSummary?.trim()) {
+      lines.push("## Supplementary data / code checks", "", session.dossierSummary.trim(), "");
+    }
+    if (session.notes?.trim()) {
+      lines.push("## Additional referee notes", "", session.notes.trim(), "");
+    }
+    lines.push(
+      "---",
+      "_Scope note: Automated checks cover extracted text and attached files only and do not substitute for domain or methodological evaluation._",
+    );
+    return lines.join("\n");
+  }
+
+  if (format === "author-query") {
+    const lines = [
+      `Subject: Question regarding numerical reporting in ${session.title}`,
+      "",
+      "Dear Authors,",
+      "",
+      `While reading ${session.title}${session.doi ? ` (DOI: ${session.doi})` : ""}, I attempted to reproduce the following reported value(s) from the published text and noticed a discrepancy that may reflect a rounding, denominator, or transcription detail:`,
+      "",
+    ];
+    if (activeItems.length > 0) {
+      activeItems.forEach((entry, i) => lines.push(formatItem(entry, i), ""));
+    } else if (hits.length > 0) {
+      for (const h of hits.slice(0, 5)) {
+        lines.push(`- ${h.label}: "${h.excerpt}" (${h.detail})`);
+      }
+      lines.push("");
+    }
+    lines.push(
+      "Could you please clarify the underlying denominator, exclusions, or model specification used for these values? If I have misread a table footnote or supplementary file, I would appreciate being pointed to the right passage.",
+      "",
+      "Best regards,",
+    );
+    return lines.join("\n");
+  }
+
+  const lines = [
+    `Independent recalculation notes for ${idLabel}`,
+    "",
+    `Scope: ${session.coverage}. These observations report verifiable numerical comparisons from the published text and do not infer intent or cause.`,
+    "",
+  ];
+  if (activeItems.length > 0) {
+    activeItems.forEach((entry, i) => lines.push(formatItem(entry, i), ""));
+  } else if (hits.length > 0) {
+    for (const h of hits.slice(0, 6)) {
+      lines.push(`- **${h.label}**: "${h.excerpt}" — ${h.detail}`);
+    }
+    lines.push("");
+  }
+  lines.push(
+    "Alternative explanations such as weighting, subgroup exclusions, rounding precision, or adjusted models should be checked against the primary source and any published errata. Author clarification would be welcome.",
+  );
+  return lines.join("\n");
 }
 
 export function exportDossierMarkdown(session: Session, retainedOnly = false) {

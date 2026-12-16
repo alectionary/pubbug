@@ -294,7 +294,11 @@ function parseReportedP(raw: string): { value: number; places: number } | null {
   return { value, places: mantissaDecimals - exp };
 }
 
-export function runStatCheck(text: string): StatCheckFinding[] {
+export function runStatCheckSummary(text: string): {
+  checked: number;
+  consistent: number;
+  findings: StatCheckFinding[];
+} {
   const findings: StatCheckFinding[] = [];
   const seen = new Set<string>();
   const normalized = text
@@ -590,5 +594,13 @@ export function runStatCheck(text: string): StatCheckFinding[] {
     }
   }
 
-  return findings;
+  return {
+    checked: seen.size,
+    consistent: Math.max(0, seen.size - findings.length),
+    findings,
+  };
+}
+
+export function runStatCheck(text: string): StatCheckFinding[] {
+  return runStatCheckSummary(text).findings;
 }

@@ -48,9 +48,9 @@ export function StartAudit() {
   return <section className="intro audit-entry">
     <div className="opening">
       <div>
-        <h1>Audit a scientific paper</h1>
-        <p>Check statistics, counts, and references in your browser, or review alongside Codex, Claude, or Antigravity.</p>
-        <p className="author-link">Submitting a paper? <a href="/notebook">Check your manuscript privately →</a> or <a href="/lab?lens=sheet">scan a Source Data spreadsheet (.xlsx/.csv) →</a> No upload or account needed.</p>
+        <h1>Verify scientific papers locally</h1>
+        <p>Pre-check your manuscript, assist a peer review, or audit published statistics, source spreadsheets, and code — in your browser or with Codex, Claude Code, Gemini, or Antigravity.</p>
+        <p className="author-link">Submitting a paper? <a href="/notebook">Check your manuscript privately →</a> No upload or account needed.</p>
         <div className="entry-controls">
           <div className="source-switch" role="group" aria-label="Choose a source">
             {["Paper ID", "PDF", "Paste text"].map(label =>
@@ -127,8 +127,11 @@ export function StartAudit() {
           )}
         </p>
         <div className="entry-doors">
-          <a href="/lab">Forensic Lab (figures, spectra, spreadsheets) →</a>
-          <a href="/agents">Connect AI agents via MCP →</a>
+          <a href="/studio?mode=presubmit">Pre-submission check (private) →</a>
+          <a href="/studio?mode=peer-review">Peer review co-pilot (private) →</a>
+          <a href="/lab?lens=sheet">Source Data X-Ray (.xlsx/.csv) →</a>
+          <a href="/lab">Forensic Lab (figures, spectra, sheets) →</a>
+          <a href="/agents">Desktop app &amp; MCP →</a>
         </div>
       </div>
       <AuditLibrary studio={studio}/>
