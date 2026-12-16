@@ -1,12 +1,14 @@
 #!/bin/bash
 set -eu
 export PUBBUG_WORKER_KEY=only-test PUBBUG_AUTO=1 PUBBUG_API_URL=http://127.0.0.1:3973 PUBBUG_STORE_URL=http://127.0.0.1:3978 PUBBUG_STORE_KEY=isolated-test PUBBUG_DB="$(mktemp)"
-node scripts/verify-registry.mjs
-node scripts/moderation.mjs
-node_modules/.bin/next build
-mkdir -p .browsertest
-npm install --prefix .browsertest playwright@1.56.1 --no-audit --no-fund
-.browsertest/node_modules/.bin/playwright install chromium --only-shell
+if [ "${1:-}" != --prepared ]; then
+  node scripts/verify-registry.mjs
+  node scripts/moderation.mjs
+  node_modules/.bin/next build
+  mkdir -p .browsertest
+  npm install --prefix .browsertest playwright@1.56.1 --no-audit --no-fund
+  .browsertest/node_modules/.bin/playwright install chromium --only-shell
+fi
 node store/store.mjs &
 store=$!
 node_modules/.bin/next start -H 127.0.0.1 -p 3973 &

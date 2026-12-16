@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "verify:registry": "node scripts/verify-registry.mjs",
     "lint": "oxlint --deny-warnings src scripts bin store extension next.config.ts",
-    "test": "node --test scripts/*.test.mjs && node scripts/verify-registry.mjs",
+    "test": "python3 scripts/netcheck.py NET.md && python3 scripts/package-extension.py --check && node --test scripts/*.test.mjs && node scripts/verify-registry.mjs && node scripts/moderation.mjs",
     "validate": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {

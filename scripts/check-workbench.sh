@@ -1,10 +1,12 @@
 #!/bin/bash
 set -eu
 export PUBBUG_API_URL=http://127.0.0.1:3974
-node scripts/verify-registry.mjs
-node_modules/.bin/next build
-npm install --prefix .browsertest playwright@1.56.1 --no-audit --no-fund
-.browsertest/node_modules/.bin/playwright install chromium --only-shell
+if [ "${1:-}" != --prepared ]; then
+  node scripts/verify-registry.mjs
+  node_modules/.bin/next build
+  npm install --prefix .browsertest playwright@1.56.1 --no-audit --no-fund
+  .browsertest/node_modules/.bin/playwright install chromium --only-shell
+fi
 node_modules/.bin/next start -H 127.0.0.1 -p 3974 &
 server=$!
 trap 'kill "$server"' EXIT
