@@ -49,7 +49,7 @@ export function inspect(pages: string[], pdf: boolean) {
       return { label, quote, reason, advice, where };
     }
     for (const n of checkNumbers(text)) {
-      (n.mismatch ? flags : matches).push(item(methods[n.proof.method as keyof typeof methods][0], n.excerpt, n.result, n.assumption));
+      (n.mismatch ? flags : matches).push(item(methods[n.proof.method as keyof typeof methods][0] ?? "Arithmetic", n.excerpt, n.result, n.assumption));
     }
     for (const t of runStatCheck(text)) {
       flags.push(item("Reported p-value", t.rawMatch, t.explanation, "Compare with the original output. Check the test direction, degrees of freedom and any adjustment for multiple tests."));
@@ -65,6 +65,6 @@ export function inspect(pages: string[], pdf: boolean) {
     }
   }
   const context = scanContextGuardrails(pages.join("\n"));
-  const coverage = pdf ? `${pages.length - empty.length} of ${pages.length} pages contained text.${empty.length ? " No text on pages " + empty.join(", ") + "." : ""}` : `${pages[0].length.toLocaleString()} characters scanned.`;
+  const coverage = pdf ? `${pages.length - empty.length} of ${pages.length} pages contained text.${empty.length ? " No text on pages " + empty.join(", ") + "." : ""}` : `${(pages[0] ?? "").length.toLocaleString()} characters scanned.`;
   return { flags, matches, context, coverage };
 }

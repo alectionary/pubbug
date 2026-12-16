@@ -9,8 +9,8 @@ const limits = "Only recognised text patterns are checked. Figures, raw data and
 type Result = ReturnType<typeof inspect>;
 
 function Findings({ items }: { items: Result["flags"] }) {
-  return items.map(({ label, quote, reason, advice, where }, i) => (
-    <article className="card" key={i}>
+  return items.map(({ label, quote, reason, advice, where }) => (
+    <article className="card" key={JSON.stringify([where, label, quote, reason])}>
       <strong>{where} · {label}</strong>
       <blockquote>{quote}</blockquote>
       <p>{reason}</p>
