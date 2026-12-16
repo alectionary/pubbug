@@ -730,7 +730,7 @@ function foldChar(ch: string): string {
   ) {
     return "-";
   }
-  if (Object.hasOwn(QUOTE_LIGATURES, ch)) return QUOTE_LIGATURES[ch];
+  if (Object.hasOwn(QUOTE_LIGATURES, ch)) return QUOTE_LIGATURES[ch] ?? ch;
   if (FOLD_SPACE_RE.test(ch)) return " ";
   return ch;
 }
@@ -739,7 +739,9 @@ function foldWithMap(input: string): { folded: string; map: number[] } {
   const parts: string[] = [];
   const map: number[] = [];
   for (let i = 0; i < input.length; i++) {
-    const out = foldChar(input[i]);
+    const ch = input[i];
+    if (ch === undefined) continue;
+    const out = foldChar(ch);
     parts.push(out);
     for (let k = 0; k < out.length; k++) map.push(i);
   }
@@ -759,10 +761,18 @@ function cachedFold(text: string): { folded: string; map: number[] } {
 
 function precededByNegation(folded: string, index: number): boolean {
   let end = index;
-  while (end > 0 && /\s/.test(folded[end - 1])) end--;
+  while (end > 0) {
+    const prev = folded[end - 1];
+    if (prev === undefined || !/\s/.test(prev)) break;
+    end--;
+  }
   if (end === index || end === 0) return false;
   let start = end;
-  while (start > 0 && WORD_CHAR_RE.test(folded[start - 1])) start--;
+  while (start > 0) {
+    const prev = folded[start - 1];
+    if (prev === undefined || !WORD_CHAR_RE.test(prev)) break;
+    start--;
+  }
   const word = folded.slice(start, end).replace(/^'+/, "");
   return NEGATION_WORD_RE.test(word);
 }
@@ -807,7 +817,11 @@ export function findQuoteSpan(
         !precededByNegation(folded, fStart) &&
         (!startsWithDigit || !precededBySignOrComparison(folded, fStart))
       ) {
-        return { start: map[fStart], end: map[fEnd - 1] + 1 };
+        const start = map[fStart];
+        const endIdx = map[fEnd - 1];
+        if (start !== undefined && endIdx !== undefined) {
+          return { start, end: endIdx + 1 };
+        }
       }
       re.lastIndex = fStart + 1;
       match = re.exec(folded);

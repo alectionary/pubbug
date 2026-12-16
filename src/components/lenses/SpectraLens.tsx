@@ -118,9 +118,10 @@ export function SpectraLens({
         onAddCurves(parsed);
         setIdA(first.id);
         if (parsed[1]) setIdB(parsed[1].id);
-        void sha256Hex(text).then((digest) => {
+        void (async () => {
+          const digest = await sha256Hex(text);
           setLocalHashes((prev) => ({ ...prev, [file.name]: digest }));
-        });
+        })();
       }
     });
     reader.readAsText(file);

@@ -48,7 +48,7 @@ Connect to \`https://pubbug.org/api/mcp\` (Streamable HTTP JSON-RPC 2.0):
    - Follow https://github.com/dnncha/pubbug/blob/main/docs/audit-checks.md. Scan the whole workbook for duplicates and count the base rate, compare the flagged panel with its sibling panels, check printed exhibits and accounting identities against the printed page, trace each anomaly to the claim that cites it, and word the outcome with the evidence ladder.
    - Rerun \`preflight_anti_fp\` if the finding or its wording changed.
 5. **Package for human review:**
-   - Call \`package_draft\` (including \`sourceHash\` and \`decisiveArtifact\` when applicable) to generate neutral PubPeer + Journal Editor drafts and return the exact PubBug URL, verdict (\`Verify\`, \`Challenge\`, or \`Unsure\`), source quote, calculation, and limitations.
+   - Call \`package_draft\` (including \`sourceSha256\` and \`decisiveArtifact\` when applicable) to generate neutral PubPeer + Journal Editor drafts and return the exact PubBug URL, verdict (\`Verify\`, \`Challenge\`, or \`Unsure\`), source quote, calculation, and limitations.
 
 ## Reference Instructions
 

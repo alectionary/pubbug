@@ -35,10 +35,10 @@ export type SpreadsheetReport = {
   fileName: string;
   sheetCount: number;
   columnsScanned: number;
-  signalPairsChecked?: number;
-  cleanSignalPairs?: number;
-  jouleTripletsChecked?: number;
-  cleanJouleTriplets?: number;
+  signalPairsChecked?: number | undefined;
+  cleanSignalPairs?: number | undefined;
+  jouleTripletsChecked?: number | undefined;
+  cleanJouleTriplets?: number | undefined;
   findings: SpreadsheetFinding[];
   notes: string[];
 };
@@ -204,25 +204,29 @@ function parseWorksheetXml(
     row[c] = val;
   }
 
-  // Propagate merged group-header cells (rows 0–5, spanning <= 6 columns) into empty cells
-  // inside each merge span so sample/condition labels attach to every column under them
-  // without smearing full-sheet banner titles across all columns.
   const mergeRe = /<mergeCell\b[^>]*\bref="([A-Z]+\d+):([A-Z]+\d+)"/g;
   let mm: RegExpExecArray | null;
   while ((mm = mergeRe.exec(xml))) {
-    const r1 = rowIndexFromRef(mm[1]);
-    const c1 = colIndexFromRef(mm[1]);
-    const r2 = Math.min(rowIndexFromRef(mm[2]), 5);
-    const c2 = Math.min(colIndexFromRef(mm[2]), 199);
+    const refStart = mm[1];
+    const refEnd = mm[2];
+    if (!refStart || !refEnd) continue;
+    const r1 = rowIndexFromRef(refStart);
+    const c1 = colIndexFromRef(refStart);
+    const r2 = Math.min(rowIndexFromRef(refEnd), 5);
+    const c2 = Math.min(colIndexFromRef(refEnd), 199);
     if (r1 >= 6 || c1 >= 200 || c2 - c1 > 6) continue;
     const anchor = rows[r1]?.[c1];
     if (typeof anchor !== "string" || !anchor.trim()) continue;
     for (let rr = r1; rr <= r2; rr++) {
       while (rows.length <= rr) rows.push([]);
-      const row = rows[rr];
-      while (row.length <= c2) row.push(null);
+      let mergeRow = rows[rr];
+      if (!mergeRow) {
+        mergeRow = [];
+        rows[rr] = mergeRow;
+      }
+      while (mergeRow.length <= c2) mergeRow.push(null);
       for (let cc = c1; cc <= c2; cc++) {
-        if (row[cc] === null) row[cc] = anchor;
+        if (mergeRow[cc] === null) mergeRow[cc] = anchor;
       }
     }
   }
@@ -341,13 +345,16 @@ function isUniformStepRamp(vals: number[]): boolean {
   if (vals.length < 6) return false;
   const steps: number[] = [];
   for (let i = 1; i < vals.length; i++) {
-    const d = Math.abs(vals[i] - vals[i - 1]);
+    const cur = vals[i];
+    const prev = vals[i - 1];
+    if (cur === undefined || prev === undefined) continue;
+    const d = Math.abs(cur - prev);
     if (d > 0) steps.push(d);
   }
   if (steps.length < vals.length * 0.7) return false;
   steps.sort((a, b) => a - b);
   const med = steps[Math.floor(steps.length / 2)];
-  if (med <= 1e-12) return false;
+  if (med === undefined || med <= 1e-12) return false;
   let uniform = 0;
   for (const s of steps) {
     if (Math.abs(s - med) <= 0.02 * med) uniform++;
@@ -441,9 +448,6 @@ function extractColumns(sheet: SheetGrid): ColumnSeries[] {
     200,
     sheet.rows.reduce((m, r) => Math.max(m, r.length), 0),
   );
-  // Pre-scan per-column presence and sparse horizontal group-header rows (rows 0–5)
-  // so unmerged group labels (e.g. "With light" over cols B:C or "SAN-CeHP-PBI" over G:I)
-  // attach to sibling sub-columns without crossing blank separator columns.
   const colHasContent: boolean[] = Array(maxCols).fill(false);
   const colFirstNumRow: number[] = Array(maxCols).fill(-1);
   for (let c = 0; c < maxCols; c++) {
@@ -451,7 +455,7 @@ function extractColumns(sheet: SheetGrid): ColumnSeries[] {
       const v = sheet.rows[r]?.[c];
       if (typeof v === "number" && Number.isFinite(v)) {
         colHasContent[c] = true;
-        if (colFirstNumRow[c] < 0) colFirstNumRow[c] = r;
+        if ((colFirstNumRow[c] ?? -1) < 0) colFirstNumRow[c] = r;
       } else if (typeof v === "string" && v.trim() && r < 6) {
         colHasContent[c] = true;
       }
@@ -461,16 +465,17 @@ function extractColumns(sheet: SheetGrid): ColumnSeries[] {
     Array<string | null>(maxCols).fill(null),
   );
   for (let r = 0; r < Math.min(6, sheet.rows.length); r++) {
-    const row = sheet.rows[r] || [];
+    const row = sheet.rows[r] ?? [];
+    const groupRow = propagatedGroup[r];
+    if (!groupRow) continue;
     const nonEmptyLabels: number[] = [];
     for (let c = 0; c < maxCols; c++) {
       const v = row[c];
-      if (typeof v === "string" && v.trim() && (colFirstNumRow[c] < 0 || r < colFirstNumRow[c])) {
+      const firstNum = colFirstNumRow[c] ?? -1;
+      if (typeof v === "string" && v.trim() && (firstNum < 0 || r < firstNum)) {
         nonEmptyLabels.push(c);
       }
     }
-    // Only propagate sparse multi-group rows (at least 2 distinct labels and at least 1 gap),
-    // skipping title-banner rows such as [A1: "Figure 1g", B1: "Long description..."].
     if (nonEmptyLabels.length < 2 || nonEmptyLabels.length >= maxCols) continue;
     if (
       r === 0 &&
@@ -489,20 +494,22 @@ function extractColumns(sheet: SheetGrid): ColumnSeries[] {
         continue;
       }
       const v = row[c];
-      if (typeof v === "string" && v.trim() && (colFirstNumRow[c] < 0 || r < colFirstNumRow[c])) {
+      const firstNum = colFirstNumRow[c] ?? -1;
+      if (typeof v === "string" && v.trim() && (firstNum < 0 || r < firstNum)) {
         activeLabel = v.trim();
-        propagatedGroup[r][c] = activeLabel;
-      } else if (activeLabel && (colFirstNumRow[c] < 0 || r < colFirstNumRow[c])) {
-        // Attach the group label only if this column has its own sub-header or numeric data.
-        const hasOwnHeader = Array.from({ length: 6 }, (_, rr) => rr).some(
-          (rr) =>
-            rr !== r &&
-            (colFirstNumRow[c] < 0 || rr < colFirstNumRow[c]) &&
-            typeof sheet.rows[rr]?.[c] === "string" &&
-            Boolean((sheet.rows[rr][c] as string).trim()),
-        );
-        if (hasOwnHeader || colFirstNumRow[c] >= 0) {
-          propagatedGroup[r][c] = activeLabel;
+        groupRow[c] = activeLabel;
+      } else if (activeLabel && (firstNum < 0 || r < firstNum)) {
+        let hasOwnHeader = false;
+        for (let rr = 0; rr < 6; rr++) {
+          if (rr === r || (firstNum >= 0 && rr >= firstNum)) continue;
+          const cell = sheet.rows[rr]?.[c];
+          if (typeof cell === "string" && cell.trim()) {
+            hasOwnHeader = true;
+            break;
+          }
+        }
+        if (hasOwnHeader || firstNum >= 0) {
+          groupRow[c] = activeLabel;
         }
       }
     }
@@ -526,7 +533,7 @@ function extractColumns(sheet: SheetGrid): ColumnSeries[] {
       } else if (startRow < 0 && r < 6) {
         const own = typeof v === "string" && v.trim() ? v.trim() : null;
         if (own && !ownHeaders.includes(own)) ownHeaders.push(own);
-        const label = own ?? propagatedGroup[r][c];
+        const label = own ?? propagatedGroup[r]?.[c] ?? null;
         if (label && !headers.includes(label)) headers.push(label);
       }
     }
@@ -558,7 +565,7 @@ function unitPrefix(header: string, unit: string): number | undefined {
 }
 
 function areaUnit(label: string): string | undefined {
-  return /\b(mm|cm|m)\s*(?:\^?[-−]?2|²|⁻²)/i.exec(label)?.[1]?.toLowerCase();
+  return /\b(mm|cm|m)\s*(?:(?:\^?[-−]?2(?![0-9a-zA-Z]))|²|⁻²)/i.exec(label)?.[1]?.toLowerCase();
 }
 
 export function analyzeSheets(
@@ -586,7 +593,7 @@ export function analyzeSheets(
         c.values.length >= 15 &&
         c.uniqueCount >= 10 &&
         !c.monotonic &&
-        !(VOLTAGE_OR_POTENTIAL_HEADER.test(c.ownHeader) && c.uniformStepRamp) &&
+        !(VOLTAGE_OR_POTENTIAL_HEADER.test(c.header) && c.uniformStepRamp) &&
         c.sd > 1e-12 &&
         !SKIP_HEADER.test(c.ownHeader),
     );
@@ -738,18 +745,14 @@ export function analyzeSheets(
     }
 
     const isJCol = (c: ColumnSeries) =>
-      /current\s*density|\bj\b|\(a\s*\/?\s*cm|\(ma\s*\/?\s*cm|\([µμu]a\s*\/?\s*cm/i.test(c.header);
+      /current\s*density|\bj\b|\(a\s*\/?\s*cm|\(ma\s*\/?\s*cm|\([µμu]a\s*\/?\s*cm/i.test(c.ownHeader);
     const isVCol = (c: ColumnSeries) =>
-      /voltage|\bpotential\b|\bv\s*\(v\)|\bcell\s*v/i.test(c.header);
+      /voltage|\bpotential\b|\bv\s*\(v\)|\bcell\s*v/i.test(c.ownHeader);
     const isPCol = (c: ColumnSeries) =>
-      /power\s*density|\bp\s*\(|mw\s*\/?\s*cm|w\s*\/?\s*cm|[µμu]w\s*\/?\s*cm/i.test(c.header);
-    const prefix = (header: string, unit: string) => {
-      const match = new RegExp("(?:^|[^a-zA-Z])([mµμu]?)" + unit + "(?![a-zA-Z])").exec(header);
-      if (!match) return undefined;
-      return match[1] === "m" ? -3 : match[1] ? -6 : 0;
-    };
-    const area = (label: string) =>
-      /\b(mm|cm|m)\s*(?:(?:\^?[-−]?2)|²|⁻²)\b/i.exec(label)?.[1]?.toLowerCase();
+      /power\s*density|\bp\s*\(|mw\s*\/?\s*cm|w\s*\/?\s*cm|[µμu]w\s*\/?\s*cm/i.test(c.ownHeader);
+    const prefixFor = (c: ColumnSeries, unit: string) =>
+      unitPrefix(c.ownHeader, unit) ?? unitPrefix(c.header, unit);
+    const areaFor = (c: ColumnSeries) => areaUnit(c.ownHeader) ?? areaUnit(c.header);
 
     const jCols = cols.filter(isJCol);
     const vCols = cols.filter((c) => isVCol(c) && !isJCol(c));
@@ -757,10 +760,11 @@ export function analyzeSheets(
     const usedV = new Set<ColumnSeries>();
     const usedP = new Set<ColumnSeries>();
 
-    // Scan every (J, V, P) triplet on the sheet instead of stopping at the first match.
     for (let idx = 0; idx < jCols.length; idx++) {
       const jCol = jCols[idx];
-      const nextJColIdx = idx + 1 < jCols.length ? jCols[idx + 1].colIdx : Infinity;
+      if (!jCol) continue;
+      const nextJCol = jCols[idx + 1];
+      const nextJColIdx = nextJCol ? nextJCol.colIdx : Infinity;
       const vCol =
         vCols.find((c) => !usedV.has(c) && c.colIdx > jCol.colIdx && c.colIdx < nextJColIdx) ??
         vCols.find((c) => !usedV.has(c) && Math.abs(c.colIdx - jCol.colIdx) <= 2);
@@ -775,13 +779,13 @@ export function analyzeSheets(
         (r) => vCol.map.has(r) && pCol.map.has(r),
       );
       if (shared.length < 5) continue;
-      if (area(jCol.header) !== area(pCol.header)) {
+      if (areaFor(jCol) !== areaFor(pCol)) {
         notes.push(`${sheet.name} (${jCol.letter}/${pCol.letter}) — power comparison skipped because area units differ.`);
         continue;
       }
-      const j = prefix(jCol.header, "A");
-      const v = prefix(vCol.header, "V");
-      const p = prefix(pCol.header, "W");
+      const j = prefixFor(jCol, "A");
+      const v = prefixFor(vCol, "V");
+      const p = prefixFor(pCol, "W");
       if (j === undefined || v === undefined || p === undefined) {
         notes.push(`${sheet.name} (${jCol.letter}/${vCol.letter}/${pCol.letter}) — power comparison skipped because the units were unclear.`);
         continue;
@@ -832,16 +836,18 @@ export function analyzeSheets(
       }
     }
 
-    // Area-invariant resistive load-sweep Joule check: on sheets with a load resistance column
-    // and paired (current density, power density) sweeps without a voltage column, P = I²R
-    // requires P₂/P₁ = (I₂/I₁)² at every nonzero load resistance regardless of active area.
-    const rCol = cols.find((c) => /\bload\s*resistance|\bresistance\b|\b[kmgµμ]?ω\b|\bohm/i.test(c.header));
+    const rCols = cols.filter((c) =>
+      /\bload\s*resistance|\bresistance\b|(?:^|[^a-zA-Z])[kmgµμ]?[ωΩΩ](?![a-zA-Z])|\bohm/i.test(c.ownHeader),
+    );
+    const rCol = rCols.length === 1 ? rCols[0] : undefined;
     if (rCol && vCols.length === 0 && jCols.length >= 2 && pCols.length >= 2) {
       const jpPairs: Array<{ j: ColumnSeries; p: ColumnSeries }> = [];
       const pairedP = new Set<ColumnSeries>();
       for (let idx = 0; idx < jCols.length; idx++) {
         const jCol = jCols[idx];
-        const nextJColIdx = idx + 1 < jCols.length ? jCols[idx + 1].colIdx : Infinity;
+        if (!jCol) continue;
+        const nextJCol = jCols[idx + 1];
+        const nextJColIdx = nextJCol ? nextJCol.colIdx : Infinity;
         const pCol = pCols.find(
           (c) => !pairedP.has(c) && c.colIdx > jCol.colIdx && c.colIdx < nextJColIdx,
         );
@@ -851,14 +857,16 @@ export function analyzeSheets(
         }
       }
       for (let i = 0; i < jpPairs.length; i++) {
+        const p1 = jpPairs[i];
+        if (!p1) continue;
         for (let k = i + 1; k < jpPairs.length; k++) {
-          const p1 = jpPairs[i];
           const p2 = jpPairs[k];
+          if (!p2) continue;
           if (
-            prefix(p1.j.header, "A") !== prefix(p2.j.header, "A") ||
-            prefix(p1.p.header, "W") !== prefix(p2.p.header, "W") ||
-            area(p1.j.header) !== area(p2.j.header) ||
-            area(p1.p.header) !== area(p2.p.header)
+            prefixFor(p1.j, "A") !== prefixFor(p2.j, "A") ||
+            prefixFor(p1.p, "W") !== prefixFor(p2.p, "W") ||
+            areaFor(p1.j) !== areaFor(p2.j) ||
+            areaFor(p1.p) !== areaFor(p2.p)
           ) {
             continue;
           }
@@ -877,10 +885,11 @@ export function analyzeSheets(
           let badCount = 0;
           let maxRel = 0;
           for (const r of shared) {
-            const j1 = p1.j.map.get(r)!;
-            const j2 = p2.j.map.get(r)!;
-            const pw1 = p1.p.map.get(r)!;
-            const pw2 = p2.p.map.get(r)!;
+            const j1 = p1.j.map.get(r);
+            const j2 = p2.j.map.get(r);
+            const pw1 = p1.p.map.get(r);
+            const pw2 = p2.p.map.get(r);
+            if (j1 === undefined || j2 === undefined || pw1 === undefined || pw2 === undefined) continue;
             if (Math.abs(j1) <= 1e-9 || Math.abs(j2) <= 1e-9 || pw1 <= 1e-9 || pw2 <= 1e-9) continue;
             const ir = j2 / j1;
             const pr = pw2 / pw1;
@@ -898,8 +907,8 @@ export function analyzeSheets(
               jouleTripletsFlagged++;
               const startRow = Math.min(...used);
               const endRow = Math.max(...used);
-              const medI = [...iRatios].sort((a, b) => a - b)[Math.floor(iRatios.length / 2)];
-              const medP = [...pRatios].sort((a, b) => a - b)[Math.floor(pRatios.length / 2)];
+              const medI = iRatios.toSorted((a, b) => a - b)[Math.floor(iRatios.length / 2)] ?? 0;
+              const medP = pRatios.toSorted((a, b) => a - b)[Math.floor(pRatios.length / 2)] ?? 0;
               const expectedP = medI * medI;
               const excelFormula = `=(${p2.p.letter}${startRow}/${p1.p.letter}${startRow})/((${p2.j.letter}${startRow}/${p1.j.letter}${startRow})^2)`;
               findings.push({
@@ -917,7 +926,7 @@ export function analyzeSheets(
                 maxResidual: maxRel,
                 summary: `${badCount} of ${used.length} load-sweep rows contradict P = I²R: median I ratio ${medI.toFixed(4)} implies P ratio ${expectedP.toFixed(4)}, vs reported ${medP.toFixed(4)} (up to ${(maxRel * 100).toFixed(1)}% mismatch).`,
                 excelFormula,
-                draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, ${badCount} of ${used.length} nonzero load-resistance rows contradict P = I²R between (${p1.j.letter}, ${p1.p.letter}) and (${p2.j.letter}, ${p2.p.letter}): median current ratio ${medI.toFixed(4)} requires a power ratio of ${expectedP.toFixed(4)}, whereas reported power density ratio is ${medP.toFixed(4)} (up to ${(maxRel * 100).toFixed(1)}% discrepancy). Could the authors clarify how power density was computed from the load-sweep measurements?`,
+                draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, ${badCount} of ${used.length} nonzero load-resistance rows contradict P = I²R between (${p1.j.letter}, ${p1.p.letter}) and (${p2.j.letter}, ${p2.p.letter})${areaFor(p1.j) ? " assuming equal active area" : ""}: median current ratio ${medI.toFixed(4)} requires a power ratio of ${expectedP.toFixed(4)}, whereas reported power density ratio is ${medP.toFixed(4)} (up to ${(maxRel * 100).toFixed(1)}% discrepancy). Could the authors clarify how power density and active area were computed from the load-sweep measurements?`,
               });
             }
           }

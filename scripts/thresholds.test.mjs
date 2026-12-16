@@ -32,7 +32,6 @@ test("scanner normalizes PDF and XML minus signs without altering words or range
   assert.equal(zNeg[0].isDecisionError, true);
   assert.equal(runStatCheck("z = \u20113.00, p = .003").length, 0);
 
-  // Existing minus sign (U+2212) and en dash (U+2013) keep current behavior.
   for (const ch of ["\u2212", "\u2013"]) {
     const existing = runStatCheck(`t(28) = ${ch}2.10, p = .45`);
     assert.equal(existing.length, 1, ch);
@@ -40,7 +39,6 @@ test("scanner normalizes PDF and XML minus signs without altering words or range
     assert.equal(existing[0].severity, "CRITICAL", ch);
   }
 
-  // Near misses: hyphenated words, ranges, and em dash keep current behavior.
   assert.equal(runStatCheck("chi\u2010square(1) = 0.50, p = .001").length, 0);
   assert.equal(runStatCheck("chi\u2011square(1) = 0.50, p = .001").length, 0);
   assert.equal(runStatCheck("chi-square(1) = 0.50, p = .001").length, 1);
@@ -169,6 +167,16 @@ test("leading-zero scientific notation never reads bare mantissa and ignores nea
   ]) {
     assert.equal(runStatCheck(nearMiss).length, 0, nearMiss);
   }
+});
+
+test("PDF minus variants combine cleanly with scientific notation p-values", () => {
+  assert.equal(runStatCheck("t(28) = \u20124.95, p = 0.32 × 10−4").length, 0);
+  const bad = runStatCheck("t(28) = \u20101.20, p = 3.2 × 10⁻⁵");
+  assert.equal(bad.length, 1);
+  assert.equal(bad[0].statistic, -1.2);
+  assert.equal(bad[0].reportedP, 3.2e-5);
+  assert.equal(bad[0].isDecisionError, true);
+  assert.equal(bad[0].severity, "CRITICAL");
 });
 
 test("every workbook command is bound to the corresponding paper", () => {

@@ -94,7 +94,6 @@ test("non-monotonic voltage signals are scanned while uniform triangular potenti
   assert.equal(vRep.cleanSignalPairs,2);
   assert.equal(vRep.signalPairsChecked,3);
 
-  // Programmed triangular CV potential sweeps (uniform step up then down) must not false-flag.
   const tri=[...Array.from({length:20},(_,i)=>Number((i*0.05).toFixed(3))),...Array.from({length:20},(_,i)=>Number(((19-i)*0.05).toFixed(3)))];
   const cvRows=[
     ["Run 1 Potential (V)","Run 2 Potential (V)"],
@@ -119,7 +118,6 @@ test("sparse group headers unlock paired columns and load-sweep P = I^2 R consis
   assert.ok(law);
   assert.match(law.summary,/P = I²R/);
   assert.match(law.excelFormula,/\^2\)/);
-  // Consistent P = I^2 R ratio (0.7288^2 = 0.53115) must not fire joule_violation.
   const okRows=rows.map((row,idx)=>idx<2?row:[row[0],row[1],row[2],row[3],Number((row[2]*0.7288*0.7288).toFixed(5))]);
   assert.equal(scan(okRows).findings.filter(x=>x.kind==="joule_violation").length,0);
 });
@@ -141,4 +139,65 @@ test("propagated condition headers containing % do not mask measured signal colu
   assert.equal(hit.colB,"C");
   assert.match(hit.headerA,/water fractions: 95%/);
   assert.match(hit.headerB,/water fractions: 95%/);
+});
+test("group labels with single letters do not shadow leaf units and superscript area units match",()=>{
+  const rows=[
+    ["Clean A",null,null,"Sample J",null,null],
+    [
+      "Current density (mA/cm²)","Voltage (V)","Power density (mW/cm²)",
+      "Current density (mA/cm²)","Voltage (V)","Power density (mW/cm²)",
+    ],
+    ...Array.from({length:12},(_,i)=>{
+      const j=(i+1)*10;
+      const v=0.9-i*0.04;
+      const p=j*v;
+      return [j,v,p, j,v,p*1.06];
+    }),
+  ];
+  const rep=scan(rows);
+  const joules=rep.findings.filter(x=>x.kind==="joule_violation");
+  assert.equal(joules.length,1);
+  assert.equal(joules[0].colA,"D");
+  assert.equal(rep.jouleTripletsChecked,2);
+  assert.equal(rep.cleanJouleTriplets,1);
+
+  const mismatchedArea=[
+    ["Current density (mA/cm²)","Voltage (V)","Power density (mW/m²)"],
+    ...Array.from({length:10},(_,i)=>[10*(i+1),0.8,10*(i+1)*0.8*1.1]),
+  ];
+  assert.equal(scan(mismatchedArea).findings.filter(x=>x.kind==="joule_violation").length,0);
+});
+test("omega-only resistance header works and multi-resistance sheets do not cross-compare",()=>{
+  const rows=[
+    [null,"Cond 1",null,"Cond 2",null],
+    ["R (kΩ)","Current density (μA cm-2)","Power density (μW cm-2)","Current density (μA cm-2)","Power density (μW cm-2)"],
+    ...Array.from({length:20},(_,i)=>{
+      const r=(i+1)*5;
+      const i1=12*Math.exp(-i*0.05);
+      const p1=0.8+i*0.04;
+      return [r,Number(i1.toFixed(5)),Number(p1.toFixed(5)),Number((i1*0.7).toFixed(5)),Number((p1*0.65).toFixed(5))];
+    }),
+  ];
+  assert.equal(scan(rows).findings.filter(x=>x.kind==="joule_violation").length,1);
+
+  const separateR=[
+    ["R1 (kΩ)","Current density (μA cm-2)","Power density (μW cm-2)","R2 (kΩ)","Current density (μA cm-2)","Power density (μW cm-2)"],
+    ...Array.from({length:20},(_,i)=>{
+      const r1=(i+1)*5;
+      const r2=(i+1)*10;
+      const i1=12*Math.exp(-i*0.05);
+      const i2=8*Math.exp(-i*0.05);
+      return [r1,i1,i1*i1*r1*0.001,r2,i2,i2*i2*r2*0.001];
+    }),
+  ];
+  assert.equal(scan(separateR).findings.filter(x=>x.kind==="joule_violation").length,0);
+});
+test("two-row potential unit header still skips uniform triangular CV ramps",()=>{
+  const tri=[...Array.from({length:20},(_,i)=>Number((i*0.05).toFixed(3))),...Array.from({length:20},(_,i)=>Number(((19-i)*0.05).toFixed(3)))];
+  const rows=[
+    ["Run 1 Potential","Run 2 Potential"],
+    ["V","V"],
+    ...tri.map(v=>[v,v]),
+  ];
+  assert.equal(scan(rows).findings.length,0);
 });
