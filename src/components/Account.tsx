@@ -547,7 +547,7 @@ function Responses({
         handle: e.handle,
         created: e.created,
         url: paperLink(e.comment.doi) + "#comment-" + e.number,
-        label: comments.has(e.comment.replyTo!) ? "replied to your comment" : "commented on your record",
+        label: comments.has(e.comment.replyTo ?? 0) ? "replied to your comment" : "commented on your record",
       })),
     ...activity.reviews
       .filter((e) => reports.has(e.finding))
