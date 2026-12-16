@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS reviewer_terms(handle TEXT PRIMARY KEY, accepted INTE
 CREATE TABLE IF NOT EXISTS decision_notes(entry INTEGER, reviewer TEXT, basis TEXT, PRIMARY KEY(entry,reviewer));
 CREATE TABLE IF NOT EXISTS submitted(entry INTEGER PRIMARY KEY,network TEXT);
 CREATE TABLE IF NOT EXISTS votes(entry INTEGER,reviewer TEXT,network TEXT,decision INTEGER,reason TEXT,created INTEGER, PRIMARY KEY(entry,reviewer),UNIQUE(entry,network));
+CREATE TABLE IF NOT EXISTS anonymous_entries(entry INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS reader_votes(entry INTEGER NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1,1)), PRIMARY KEY(entry,voter));
 CREATE INDEX IF NOT EXISTS reader_by_voter ON reader_votes(voter);
 CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY, count INTEGER, expires INTEGER);
@@ -32,13 +33,14 @@ CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created 
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
-    "SELECT number,handle,created,status,body,CASE WHEN status='published' THEN coalesce((SELECT posted FROM assessments WHERE entry=entries.number),(SELECT max(created) FROM votes WHERE entry=entries.number)) END AS publishedAt FROM entries WHERE " +
+    "SELECT number,handle,created,status,body,EXISTS(SELECT 1 FROM anonymous_entries WHERE entry=entries.number) AS anonymous,CASE WHEN status='published' THEN coalesce((SELECT posted FROM assessments WHERE entry=entries.number),(SELECT max(created) FROM votes WHERE entry=entries.number)) END AS publishedAt FROM entries WHERE " +
       where +
       " ORDER BY number DESC",
   )
     .all(...args)
     .map((entry) => {
-      const { body, ...row } = entry;
+      const { body, anonymous, ...row } = entry;
+      if (anonymous) row.anonymous = true;
       const assessment=sql("SELECT state,report FROM assessments WHERE entry=?").get(row.number);
       const moderation=assessment ? {...JSON.parse(assessment.report),state:assessment.state} : undefined;
       const reviewLabel=row.status!=="published" ? undefined : moderation?.state==="auto" ? "AI reviewed" :
@@ -199,9 +201,8 @@ async function run({
   }
   if (op === "public")
     return {
-      profiles: sql("SELECT handle,orcid FROM profiles WHERE EXISTS(SELECT 1 FROM entries WHERE handle=profiles.handle AND status='published' AND json_extract(body,'$.anonymous') IS NOT 1)").all(),
-      entries: rows("status='published'").map(entry => ({
-        ...entry,
+      profiles: sql("SELECT handle,orcid FROM profiles WHERE EXISTS(SELECT 1 FROM entries WHERE handle=profiles.handle AND status='published' AND NOT EXISTS(SELECT 1 FROM anonymous_entries WHERE entry=entries.number))").all(),
+      entries: rows("status='published'").map(entry => Object.assign(entry, {
         handle: entry.anonymous ? "" : entry.handle,
         score: readerScore(entry.number),
       })),
@@ -299,7 +300,7 @@ async function run({
       work: available
         .slice(start, start + 12)
         .map((entry) => {
-          const { handle: _entryHandle, created: _created, status: _status, publishedAt: _publishedAt, reviewLabel: _reviewLabel, moderation: _moderation, ...work } = entry;
+          const { handle: _entryHandle, anonymous: _anonymous, created: _created, status: _status, publishedAt: _publishedAt, reviewLabel: _reviewLabel, moderation: _moderation, ...work } = entry;
           return work.finding?.startsWith("C-")
             ? Object.assign({}, work, {
                 parent: rows(
@@ -347,6 +348,7 @@ async function run({
       ).get(number, as);
       if (!target)
         fail("Only your own pending submissions can be withdrawn.", 404);
+      sql("DELETE FROM anonymous_entries WHERE entry=?").run(number);
       sql("DELETE FROM assessments WHERE entry=?").run(number);
       sql("DELETE FROM reproductions WHERE entry=?").run(number);
       sql("DELETE FROM decision_notes WHERE entry=?").run(number);
@@ -383,7 +385,6 @@ async function run({
     return decide(as, ip, number, reason, reproduced, basis);
   }
   if (op === "submit" || op === "submitAnonymous") {
-    if (op === "submitAnonymous") body = {...body, anonymous:true};
     if (consent !== true)
       fail("Reload to read the community review terms before submitting.");
 
@@ -425,6 +426,7 @@ async function run({
         "INSERT OR IGNORE INTO entries(handle,created,body,fingerprint) VALUES(?,?,?,?)",
       ).run(member.handle, Date.now(), JSON.stringify(body), fingerprint);
       if (!result.changes) fail("That contribution is already on file.", 409);
+      if (op === "submitAnonymous") sql("INSERT INTO anonymous_entries VALUES(?)").run(result.lastInsertRowid);
       if(aiReview===true){
         limit("ai:"+ip,6);
         limit("ai-user:"+as,4);

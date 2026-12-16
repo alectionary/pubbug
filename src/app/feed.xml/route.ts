@@ -1,10 +1,9 @@
-import { byline } from "@/lib/community";
 import { leads } from "@/lib/checks";
 import type { NextRequest } from "next/server";
 import { items } from "@/lib/registry";
 import { community } from "@/lib/store";
 import { methods, normalizeIdentifier } from "@/lib/proof";
-import { commentKinds, paperLink } from "@/lib/community";
+import { byline, commentKinds, paperLink } from "@/lib/community";
 
 const xml = (s: string) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");

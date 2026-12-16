@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
+import { ReaderVote } from "./ReaderVote";
 import { Replay } from "./Replay";
 import { StartAudit } from "./StartAudit";
 import { calculators } from "@/lib/tools";
@@ -458,14 +459,14 @@ export function Explorer({ questionCount }: { questionCount: number }) {
             );
           })}
 
-          {matchingReports.map(({ number, draft, handle }) => {
+          {matchingReports.map(({ number, draft, handle, score }) => {
             const id = "C-" + number;
             return (
               <article key={number} className="card finding-card">
                 <div className="meta">
                   <span className="pill">Community</span>
                   <span>{id}</span>
-                  <a href={"/people/" + handle}>@{handle}</a>
+                  {handle ? <a href={"/people/" + handle}>@{handle}</a> : "Anonymous"}
                   {draft.meta?.journal && (
                     <span>
                       {draft.meta.journal}
@@ -491,6 +492,8 @@ export function Explorer({ questionCount }: { questionCount: number }) {
                   {draft.location} · {draft.excerpt}
                 </p>
                 <div className="actions">
+                  <ReaderVote number={number} score={score}/>
+                  <a href={"/records/"+number+"#discussion"}>Comments</a>
                   <Replay proof={draft.proof} />
                   <a href={"/pcve/" + id}>Verify or challenge →</a>
                   <a href={paperLink(draft.doi)}>Paper dossier</a>
@@ -499,7 +502,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
             );
           })}
 
-          {matchingComments.map(({ number, comment, handle, created }) => {
+          {matchingComments.map(({ number, comment, handle, created, score }) => {
             const isAuthor =
               comment.kind === "author-response" || comment.authorDeclared;
             return (
@@ -516,7 +519,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
                     {commentKinds[comment.kind] || "Comment"}
                   </span>
                   <span>D-{number}</span>
-                  <a href={"/people/" + handle}>@{handle}</a>
+                  {handle ? <a href={"/people/" + handle}>@{handle}</a> : "Anonymous"}
                   <span>{new Date(created).toLocaleDateString()}</span>
                 </div>
                 <h3>
@@ -529,6 +532,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
                   {comment.body.length > 220 ? "…" : ""}
                 </p>
                 <div className="actions">
+                  <ReaderVote number={number} score={score}/>
                   <a href={paperLink(comment.doi) + "#comment-" + number}>
                     Read discussion →
                   </a>

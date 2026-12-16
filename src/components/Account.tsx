@@ -122,6 +122,9 @@ export function Account({
   });
   const refresh = useCallback(async () => {
     const result = await api();
+    try {
+      setAnonymous(sessionStorage.getItem("pubbug_anonymous_"+result.handle)==="yes");
+    } catch {}
     set(result);
     if (result.handle) joinedRef.current?.(result.handle);
     else if (hasBodyRef.current) count("signup");
@@ -210,7 +213,7 @@ export function Account({
           <p>
             {login
               ? "Use your PubBug name and password."
-              : "A pseudonym is fine. No email or external account needed. Save your password in a password manager. There’s no email reset."}
+              : "You can publish anonymously or use a pseudonym. No email or external account needed. Save your password in a password manager. There’s no email reset."}
           </p>
           <div className="credentials">
             <div className="field-group">
@@ -291,7 +294,10 @@ export function Account({
           {body ? (
             <>
               <label className="attest">
-                <input type="checkbox" checked={anonymous} disabled={busy} onChange={e=>setAnonymous(e.target.checked)} />
+                <input type="checkbox" checked={anonymous} disabled={busy} onChange={e=>{
+                  setAnonymous(e.target.checked);
+                  try { sessionStorage.setItem("pubbug_anonymous_"+handle,e.target.checked?"yes":"no"); } catch {}
+                }} />
                 Publish anonymously
               </label>
               <p>
@@ -335,7 +341,7 @@ export function Account({
               </a>
               <details>
                 <summary>Public ORCID iD{user.orcid ? " · " + user.orcid : " (optional)"}</summary>
-                <p>Linking an ORCID iD can reveal your identity. It will appear as self-reported on your profile after publication. Clear the field and save to remove it.</p>
+                <p>Linking an ORCID iD can reveal your identity. It will appear as self-reported on your profile after a named publication. Clear the field and save to remove it.</p>
                 <form onSubmit={e => {
                   e.preventDefault();
                   perform({op:"profile",as:handle,orcid:String(new FormData(e.currentTarget).get("orcid")).trim().toUpperCase()});
@@ -526,6 +532,7 @@ function Responses({
   activity: CommunityFeed;
   user: AccountState;
 }) {
+  const mine = new Set(user.entries.map(e=>e.number));
   const comments = new Set(
     user.entries.filter((e) => e.comment).map((e) => e.number),
   );
@@ -534,13 +541,13 @@ function Responses({
   );
   const responses = [
     ...activity.comments
-      .filter((e) => e.comment.replyTo && comments.has(e.comment.replyTo))
+      .filter((e) => e.comment.replyTo && mine.has(e.comment.replyTo))
       .map((e) => ({
         number: e.number,
         handle: e.handle,
         created: e.created,
         url: paperLink(e.comment.doi) + "#comment-" + e.number,
-        label: "replied to your comment",
+        label: comments.has(e.comment.replyTo!) ? "replied to your comment" : "commented on your record",
       })),
     ...activity.reviews
       .filter((e) => reports.has(e.finding))
@@ -552,7 +559,7 @@ function Responses({
         label: "reviewed your finding",
       })),
   ]
-    .filter((e) => e.handle !== user.handle)
+    .filter((e) => !mine.has(e.number))
     .toSorted((a, b) => b.created - a.created);
   if (!responses.length) return null;
   return (

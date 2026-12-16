@@ -34,8 +34,8 @@ export function Inbox() {
           (e) =>
             e.finding.startsWith("C-") && mine.has(Number(e.finding.slice(2))),
         ),
-      ].filter((e) => e.handle !== me.handle);
-      const watched = (data.updates || []).filter(r => r.handle !== me.handle && me.watchlist?.some(w =>
+      ].filter((e) => !mine.has(e.number));
+      const watched = (data.updates || []).filter(r => !mine.has(r.number) && me.watchlist?.some(w =>
         w.doi.toLowerCase() === r.doi.toLowerCase() && r.date > w.created));
       const dates = [...new Map([...events,...watched.map(r => ({number:r.number, publishedAt:r.date, created:r.date}))].map(e => [e.number, e.publishedAt || e.created])).values()];
       if (location.pathname === "/me") {

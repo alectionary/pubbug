@@ -16,7 +16,7 @@ export function ReaderVote({number, score = 0}: {number:number; score?:number | 
   const [error, warn] = useState("");
   useEffect(()=>{
     let active = true;
-    ballot().then(b=>{ if(active) select(b.choices[number] ?? 0); }).catch(()=>{});
+    ballot().then(b=>{ return active && select(b.choices[number] ?? 0); }).catch(()=>{});
     return ()=>{ active = false; };
   },[number]);
 

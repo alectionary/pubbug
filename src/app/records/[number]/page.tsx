@@ -1,5 +1,4 @@
 import { PaperThread } from "@/components/PaperThread";
-import { byline } from "@/lib/community";
 import { ReaderVote } from "@/components/ReaderVote";
 import { Assessment } from "@/components/Assessment";
 import { cache } from "react";
@@ -9,7 +8,7 @@ import { records } from "@/lib/challenge";
 import { Invite } from "@/components/Invite";
 import { ShareNote } from "@/components/ShareNote";
 import { Copy } from "@/components/Submit";
-import { source } from "@/lib/community";
+import { byline, source } from "@/lib/community";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ number: string }> };
