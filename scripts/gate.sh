@@ -9,6 +9,6 @@ corepack pnpm test
 node_modules/.bin/next build
 npm install --prefix .browsertest playwright@1.56.1 --no-audit --no-fund
 .browsertest/node_modules/.bin/playwright install chromium --only-shell
+bash scripts/check-contributions.sh --prepared
 bash scripts/check-workbench.sh --prepared
 bash scripts/check-studio.sh --prepared
-bash scripts/check-contributions.sh --prepared
