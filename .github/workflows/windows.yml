@@ -15,12 +15,12 @@ jobs:
     outputs:
       setup: ${{ steps.setup.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
       - run: ./companion/windows/build.ps1
       - run: ./companion/windows/test.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         id: setup
         with:
           name: windows-setup
@@ -33,13 +33,13 @@ jobs:
           STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
           STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME }}
           STORE_PRODUCT_NAME: ${{ vars.STORE_PRODUCT_NAME }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: windows-msix
           path: companion/windows/out/*.msix
           compression-level: 0
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: store-listing
           path: companion/windows/out/Companion.png
@@ -67,7 +67,7 @@ jobs:
           $signature = Get-AuthenticodeSignature signed/PubBug-Setup.exe
           if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'SignPath Foundation' -or !$signature.TimeStamperCertificate) { throw 'Expected a trusted, timestamped SignPath Foundation signature' }
           Get-FileHash signed/PubBug-Setup.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: windows-signed
           path: signed/PubBug-Setup.exe
