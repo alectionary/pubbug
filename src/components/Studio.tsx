@@ -57,6 +57,13 @@ import {
   type ByokProvider,
 } from "@/lib/byok";
 import { decodeStudioImport } from "@/lib/handoff";
+import {
+  buildDossierSummary,
+  countDossierAttachments,
+  emptyDossierAssets,
+  ingestDossierFiles,
+  type DossierAssets,
+} from "@/lib/dossier";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { CompareReports } from "./studio/CompareReports";
 import { CommunityCheck } from "./studio/CommunityCheck";
@@ -67,6 +74,7 @@ import {
 } from "./studio/ConnectPanel";
 import { assignmentPrompt, type Assignment } from "@/lib/assignment";
 import { PaperInspector, type InspectorTab } from "./studio/PaperInspector";
+import type { SubLens } from "./studio/EvidencePane";
 import { ThreadView, type ActiveRun } from "./studio/ThreadView";
 import {
   CommandPalette,
@@ -124,6 +132,9 @@ export function Studio({
   const [workflowMode, setWorkflowMode] = useState<WorkflowMode>(
     initialWorkflow || "audit",
   );
+  const [dossierBySession, setDossierBySession] = useState<Record<string, DossierAssets>>({});
+  const [preferredSubLens, setPreferredSubLens] = useState<SubLens>("sheet");
+  const [workspaceDragging, setWorkspaceDragging] = useState(false);
   const [canParallelCli, setCanParallelCli] = useState(false);
   const [provider, pick] = useState<Provider>(initialAgent || "codex");
   const [modelByProvider, setModelByProvider] = useState<
@@ -916,7 +927,12 @@ export function Studio({
     })();
   }
 
-  function createSessionFromPaper(paper: Paper) {
+  function createSessionFromPaper(
+    paper: Paper,
+    initialAssets?: DossierAssets,
+    openLenses = false,
+    subLens?: SubLens,
+  ) {
     const firstModel = modelByProvider[provider];
     const firstThread: AuditThread = {
       id: "main",
@@ -929,20 +945,103 @@ export function Studio({
       assignment && paper.doi.toLowerCase() === assignment.doi.toLowerCase()
         ? assignment
         : undefined;
+    const summary = initialAssets ? buildDossierSummary(initialAssets) : "";
+    const id = Date.now() + "-" + crypto.randomUUID();
     const next: Session = {
       ...paper,
       ...(matchedAssignment ? { assignment: matchedAssignment } : {}),
+      ...(summary ? { dossierSummary: summary } : {}),
       workflow: workflowMode,
-      id: Date.now() + "-" + crypto.randomUUID(),
+      id,
       reviews: [],
       threads: [firstThread],
       pinnedDrafts: [],
       notes: "",
     };
+    if (initialAssets && countDossierAttachments(initialAssets) > 0) {
+      setDossierBySession((prev) => ({ ...prev, [id]: initialAssets }));
+    }
+    if (subLens) setPreferredSubLens(subLens);
     persistSession(next);
     show(next);
+    if (openLenses) {
+      setShowInspector(true);
+      setInspectorTab("lenses");
+      setMobilePane("inspector");
+    }
     if (assignment && !next.assignment) {
       warn("Opened as a separate audit. The source DOI is missing or does not match the community check. To return, choose New audit and load the matching DOI.");
+    }
+  }
+
+  async function loadDossier(files: FileList | File[]) {
+    const list = Array.from(files);
+    if (!list.length || busy) return;
+    if (list.length === 1 && list[0]?.name.toLowerCase().endsWith(".pdf")) {
+      await load(list[0]);
+      return;
+    }
+    warn("");
+    wait(true);
+    try {
+      const result = await ingestDossierFiles(list);
+      let paper: Paper;
+      const hasSupplements = countDossierAttachments(result.assets) > 0;
+      if (result.pdfFile) {
+        paper = await extract(result.pdfFile);
+      } else if (result.textContent && result.textTitle) {
+        const doiMatch = result.textContent.match(/\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/);
+        paper = {
+          title: result.textTitle,
+          doi: (doiMatch?.[1] ?? "").replace(/[.,;)]+$/, ""),
+          text: result.textContent,
+          coverage: result.textCoverage || "Local manuscript text",
+          existing: [],
+        };
+      } else if (hasSupplements) {
+        const summary = buildDossierSummary(result.assets);
+        paper = {
+          title: result.assets.attachedNames[0] || "Local dossier",
+          doi: "",
+          text: summary || `Local dossier: ${result.assets.attachedNames.join(", ")}`,
+          coverage: `Local dossier · ${result.assets.attachedNames.length} attached file(s)`,
+          existing: [],
+        };
+      } else {
+        throw Error(
+          result.errors[0] ||
+            "Drop a PDF, .tex/.md manuscript, .xlsx/.csv source data, figures, .py/.ipynb code, or .bib/.ris file.",
+        );
+      }
+      if (result.errors.length > 0) warn(result.errors.join(" "));
+      createSessionFromPaper(
+        paper,
+        hasSupplements ? result.assets : undefined,
+        hasSupplements && !result.pdfFile && !result.textContent,
+        result.defaultLens,
+      );
+    } catch (e) {
+      warn(e instanceof Error ? e.message : "Could not read dropped files.");
+    } finally {
+      wait(false);
+    }
+  }
+
+  async function attachFilesToOpenSession(files: FileList | File[]) {
+    if (!session) return;
+    const currentAssets = dossierBySession[session.id] ?? emptyDossierAssets();
+    const result = await ingestDossierFiles(files, currentAssets);
+    if (result.errors.length > 0) warn(result.errors.join(" "));
+    if (countDossierAttachments(result.assets) > 0) {
+      setDossierBySession((prev) => ({ ...prev, [session.id]: result.assets }));
+      setPreferredSubLens(result.defaultLens);
+      const summary = buildDossierSummary(result.assets);
+      if (summary !== (session.dossierSummary || "")) {
+        persistSession({ ...session, dossierSummary: summary });
+      }
+      setShowInspector(true);
+      setInspectorTab("lenses");
+      setMobilePane("inspector");
     }
   }
 
@@ -1425,9 +1524,12 @@ export function Studio({
     persistSession({ ...session, notes });
   }
 
-  function handleUpdateDossierSummary(dossierSummary: string) {
-    if (!session || session.dossierSummary === dossierSummary) return;
-    persistSession({ ...session, dossierSummary });
+  function handleUpdateDossierAssets(nextAssets: DossierAssets, dossierSummary: string) {
+    if (!session) return;
+    setDossierBySession((prev) => ({ ...prev, [session.id]: nextAssets }));
+    if (session.dossierSummary !== dossierSummary) {
+      persistSession({ ...session, dossierSummary });
+    }
   }
 
   function handleSelectWorkflow(mode: WorkflowMode) {
@@ -2062,8 +2164,7 @@ export function Studio({
                 onDrop={(e) => {
                   e.preventDefault();
                   setDragging(false);
-                  const f = e.dataTransfer.files[0];
-                  if (f) void load(f);
+                  if (e.dataTransfer.files.length) void loadDossier(e.dataTransfer.files);
                 }}
               >
                 <label
@@ -2071,16 +2172,16 @@ export function Studio({
                 >
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
                     <FileText size={18} />
-                    <span>Drop a PDF here (up to 30 MB)</span>
+                    <span>Drop a PDF, manuscript (.tex/.md), Source Data (.xlsx/.csv), code, or .bib dossier</span>
                   </span>
-                  <span className="run">Choose PDF file</span>
+                  <span className="run">Choose file(s)</span>
                   <input
                     disabled={busy}
                     type="file"
-                    accept=".pdf,application/pdf"
+                    multiple
+                    accept=".pdf,application/pdf,.tex,.md,.txt,.xlsx,.csv,.tsv,.png,.jpg,.jpeg,.webp,.py,.ipynb,.bib,.ris"
                     onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void load(f);
+                      if (e.target.files?.length) void loadDossier(e.target.files);
                       e.target.value = "";
                     }}
                   />
@@ -2118,7 +2219,26 @@ export function Studio({
 
             </section>
           ) : (
-            <div className="studio-workspace">
+            <div
+              className={workspaceDragging ? "studio-workspace drop-active" : "studio-workspace"}
+              onDragOver={(e) => {
+                if (e.dataTransfer.types.includes("Files")) {
+                  e.preventDefault();
+                  setWorkspaceDragging(true);
+                }
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setWorkspaceDragging(false);
+                }
+              }}
+              onDrop={(e) => {
+                if (!e.dataTransfer.files.length) return;
+                e.preventDefault();
+                setWorkspaceDragging(false);
+                void attachFilesToOpenSession(e.dataTransfer.files);
+              }}
+            >
               <div className="studio-mobile-switch" role="tablist">
                 <button
                   type="button"
@@ -2239,7 +2359,9 @@ export function Studio({
                     onAskAbout={handleAskAbout}
                     onPinDraft={handlePinDraft}
                     onUpdateNotes={handleUpdateNotes}
-                    onUpdateDossierSummary={handleUpdateDossierSummary}
+                    dossierAssets={dossierBySession[session.id]}
+                    preferredSubLens={preferredSubLens}
+                    onUpdateDossierAssets={handleUpdateDossierAssets}
                   />
                 </div>
               )}

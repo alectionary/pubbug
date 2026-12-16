@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { require } from "./load-engine.mjs";
 
 const { parseReferenceFile } = require("../src/lib/forensics/bibtex.ts");
+const dossier = require("../src/lib/dossier.ts");
 const studio = require("../src/lib/studio.ts");
 
 test("parseReferenceFile extracts identifiers from BibTeX and RIS exports", () => {
@@ -186,4 +187,30 @@ test("public/mcp.tgz standalone runs check_local_bibtex, audit_local_dossier, an
   } finally {
     await rm(work, { recursive: true, force: true });
   }
+});
+
+function makeMockFile(name, content) {
+  return {
+    name,
+    text: async () => content,
+    arrayBuffer: async () => new TextEncoder().encode(content).buffer,
+  };
+}
+
+test("ingestDossierFiles combines manuscript, source data, code, and BibTeX into one dossier", async () => {
+  const result = await dossier.ingestDossierFiles([
+    makeMockFile("draft.tex", "Results: 3 of 8 (75.0%) in Table 1."),
+    makeMockFile("source.csv", "x,a,b\n1,10,10\n2,20,20\n3,30,30\n4,40,40\n5,50,50\n6,60,60\n"),
+    makeMockFile("train.py", "X_s = StandardScaler().fit_transform(X)\nX_tr, X_te = train_test_split(X_s)\n"),
+    makeMockFile("refs.bib", "@article{a, title={Paper}, doi={10.1055/a-2870-7457}}"),
+  ]);
+
+  assert.equal(result.errors.length, 0);
+  assert.equal(result.textTitle, "draft.tex");
+  assert.match(result.textContent, /75\.0%/);
+  assert.ok(dossier.countDossierAttachments(result.assets) >= 3);
+  const summary = dossier.buildDossierSummary(result.assets);
+  assert.match(summary, /Spreadsheet \(source\.csv\)/);
+  assert.match(summary, /Code audit/);
+  assert.match(summary, /Reference export \(bibtex\)/);
 });

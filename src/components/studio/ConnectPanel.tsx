@@ -274,16 +274,15 @@ export function ConnectPanel({
           <details open={pending || companionOnline === false}>
             <summary>Terminal setup and connection help</summary>
             <p>
-              With Node 22.13+ and any signed-in CLI (Codex, Claude Code, Gemini CLI, OpenCode, or Antigravity), run this one command:
+              With Node 22.13+ and any signed-in CLI (Codex, Claude Code, Gemini CLI, OpenCode, or Antigravity), run this one command to open Studio already paired:
             </p>
-            <pre>npx -y https://pubbug.org/companion.tgz</pre>
+            <pre>npx -y https://pubbug.org/companion.tgz --open</pre>
             <Copy
               label="Copy command"
-              value="npx -y https://pubbug.org/companion.tgz"
+              value="npx -y https://pubbug.org/companion.tgz --open"
             />
             <p>
-              Enter the 6-digit pairing code printed in your terminal above, or click{" "}
-              <b>Connect agents</b>. Runs stream directly from your computer — no lingering popup window is needed.
+              <code>--open</code> launches Studio with a single-use local fragment that pairs automatically (never sent to any server). You can also enter the 6-digit code above or click <b>Connect agents</b>.
             </p>
             <a href={repo + "/tree/main/companion"}>
               Source and installation guide

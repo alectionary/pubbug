@@ -504,7 +504,7 @@ export function ThreadView({
         )}
 
         {connected && <div className="composer-playbooks">
-          {PLAYBOOKS.slice(0, 5).map((pb) => (
+          {PLAYBOOKS.slice(0, 7).map((pb) => (
             <button
               key={pb.id}
               type="button"
@@ -518,6 +518,35 @@ export function ThreadView({
             </button>
           ))}
         </div>}
+
+        {threadReviews.length === 0 && !question.trim() && (
+          <div className="composer-starters" aria-label="Suggested checks">
+            {(session.workflow === "presubmit"
+              ? [
+                  "Check all percentages, counts, and sample N across Abstract, Methods, and Tables before submission.",
+                  "Verify every reported test statistic and confidence interval and flag typos to fix.",
+                ]
+              : session.workflow === "peer-review"
+                ? [
+                    "Check key quantitative claims, test benign explanations first, and list constructive referee questions.",
+                    "Verify denominators, subgroup totals, and rounding across all reported tables.",
+                  ]
+                : [
+                    "Check reported statistics and percentages, and test benign explanations first.",
+                    "Verify sample sizes and degrees of freedom across Abstract, Methods, and Results.",
+                  ]
+            ).map((starterPrompt) => (
+              <button
+                key={starterPrompt}
+                type="button"
+                className="chip-btn"
+                onClick={() => onEditQuestion(starterPrompt)}
+              >
+                {starterPrompt.slice(0, 68)}…
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="composer-input-wrap">
           {slashMatches.length > 0 && (
@@ -548,7 +577,11 @@ export function ThreadView({
             placeholder={
               threadReviews.length
                 ? "Ask a follow-up, paste a table row to check, or type / for playbooks… (⌘↵ to run)"
-                : "Optional audit focus (e.g. 'Check denominators in Table 2') or type / for playbooks…"
+                : session.workflow === "presubmit"
+                  ? "Optional pre-submission focus (e.g. 'Check Table 1 N and p-values before journal upload')…"
+                  : session.workflow === "peer-review"
+                    ? "Optional referee focus (e.g. 'Check primary endpoint stats and test benign explanations')…"
+                    : "Optional audit focus (e.g. 'Check denominators in Table 2') or type / for playbooks…"
             }
           />
         </div>

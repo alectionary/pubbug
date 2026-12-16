@@ -40,8 +40,13 @@ import {
   type ForensicHit,
   type Session,
 } from "@/lib/studio";
+import {
+  countDossierAttachments,
+  emptyDossierAssets,
+  type DossierAssets,
+} from "@/lib/dossier";
 import { Copy, Submit } from "../Submit";
-import { EvidencePane } from "./EvidencePane";
+import { EvidencePane, type SubLens } from "./EvidencePane";
 
 export type InspectorTab = "forensics" | "paper" | "lenses" | "findings" | "calculator";
 
@@ -65,7 +70,9 @@ export function PaperInspector({
   onDecide,
   onPinDraft,
   onUpdateNotes,
-  onUpdateDossierSummary,
+  dossierAssets,
+  preferredSubLens,
+  onUpdateDossierAssets,
 }: {
   session: Session;
   forensics: ForensicHit[];
@@ -78,7 +85,9 @@ export function PaperInspector({
   onDecide: (key: string, decision: Decision) => void;
   onPinDraft: (draft: Draft) => void;
   onUpdateNotes: (notes: string) => void;
-  onUpdateDossierSummary?: ((summary: string) => void) | undefined;
+  dossierAssets?: DossierAssets | undefined;
+  preferredSubLens?: SubLens | undefined;
+  onUpdateDossierAssets?: ((next: DossierAssets, summary: string) => void) | undefined;
 }) {
   const [forensicFilter, setForensicFilter] = useState<string>("all");
   const [paperSearch, setPaperSearch] = useState("");
@@ -287,7 +296,10 @@ export function PaperInspector({
         >
           <Layers size={14} />
           <span>Lenses</span>
-          {session.dossierSummary ? <b className="tab-badge">1</b> : null}
+          {(() => {
+            const count = countDossierAttachments(dossierAssets);
+            return count > 0 ? <b className="tab-badge">{count}</b> : null;
+          })()}
         </button>
         <button
           type="button"
@@ -688,7 +700,9 @@ export function PaperInspector({
         {tab === "lenses" && (
           <EvidencePane
             session={session}
-            onSummaryChange={(summary) => onUpdateDossierSummary?.(summary)}
+            assets={dossierAssets ?? emptyDossierAssets()}
+            initialSubLens={preferredSubLens}
+            onAssetsChange={(next, summary) => onUpdateDossierAssets?.(next, summary)}
             onAskAbout={onAskAbout}
           />
         )}

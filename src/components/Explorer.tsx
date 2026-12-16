@@ -282,6 +282,37 @@ export function Explorer({ questionCount }: { questionCount: number }) {
   return (
     <>
       <StartAudit />
+      <section className="workflow-band" aria-label="How scientists use PubBug">
+        <div className="workflow-band-grid">
+          <article className="card workflow-card">
+            <span className="pill pill-verified">Private · Local</span>
+            <h3>Pre-submission check</h3>
+            <p>
+              Drop your draft PDF or LaTeX, Excel Source Data, figures, code, and Zotero <code>.bib</code> together. Catch typos and export a verification receipt before submission.
+            </p>
+            <a href="/studio?mode=presubmit">Open pre-submission mode →</a>
+          </article>
+          <article className="card workflow-card">
+            <span className="pill">Private · Local</span>
+            <h3>Peer review co-pilot</h3>
+            <p>
+              Recalculate printed statistics, inspect supplementary spreadsheets and ML repos, test benign explanations first, and export neutral referee notes.
+            </p>
+            <a href="/studio?mode=peer-review">Open peer review mode →</a>
+          </article>
+          <article className="card workflow-card">
+            <span className="pill">Mac · Win · CLI · MCP</span>
+            <h3>Desktop app &amp; agents</h3>
+            <p>
+              Run with your own Codex, Claude Code, Gemini CLI, OpenCode, Antigravity, or API key — or connect PubBug directly to T3 Code and CI via MCP and CLI.
+            </p>
+            <div className="workflow-card-links">
+              <a href="/companion">Desktop app →</a>
+              <a href="/agents">MCP &amp; CLI →</a>
+            </div>
+          </article>
+        </div>
+      </section>
       <section id="findings" className="public-search">
         <h2>Public findings and discussions</h2>
         <p>See what other readers have reported. Check their evidence or offer another explanation.</p>
