@@ -35,7 +35,7 @@ Sources: `review/paper/SKILL.md` ("Printed-exhibit consistency") and `review/ref
 Source: `audit-review/references/audit-cases.md`, section 2d ("anomaly propagation").
 
 - For every anomaly, name the figure, table or sentence that relies on the affected cells, and say what conclusion depends on them. If no claim cites the cells, say so.
-- Scope the impact. A duplicated panel that feeds only one supplementary figure is a narrower problem than one that feeds a headline estimate. Write down any claims you have not yet traced.
+- Scope the impact in both directions. Name the claims and summary tables that rely on affected cells, and explicitly note when headline Abstract or Results claims come from clean curves or analyses and remain unaffected. A duplicated panel that feeds only one supplementary figure is a narrower problem than one that feeds a headline estimate. Write down any claims you have not yet traced.
 
 ## 5. Word the outcome with the evidence ladder
 
@@ -57,6 +57,7 @@ Sources: `isitcredible/research_skills` (`review/references/anomaly-tests.md`, "
 
 - **Report the full tested denominator and internal negative controls.** List all panels, figures, or columns tested in the same family, including clean negative controls alongside flagged items, so readers can confirm the finding was not cherry-picked.
 - **Test competing hypotheses in both directions (starting with your own reading).** When signs or labels disagree with prose (for example, negative coefficients paired with opposite-direction prose), keep competing operational explanations open (such as undisclosed reverse-coding of an item versus inverted prose) rather than asserting one unverified cause. When the same anomaly recurs across multiple figures or instruments, avoid attributing it to a single accidental paste; report the cross-figure observations factually and name the single raw artifact (for example, raw instrument exports with timestamps or de-identified analysis logs) that would resolve them.
+- **Check PubPeer and post-publication discussions actively.** Alongside Crossref errata/retractions, actively search PubPeer (for example via `pubpeerSearchUrl` or the paper's DOI/title) and note whether any prior thread, author reply, or raw-data clarification already exists before finalizing a report.
 - **Pin exact artifact scope.** Record the 64-character SHA-256 digest of every primary file inspected and never clear or indict formats, tables, or supplements you did not inspect.
 
 ## Attribution
