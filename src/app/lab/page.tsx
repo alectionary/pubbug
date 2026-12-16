@@ -25,8 +25,8 @@ export const metadata: Metadata = {
 export default async function LabPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; lens?: string }>;
 }) {
-  const { q } = await searchParams;
-  return <ForensicLab initialQuery={q || ""} />;
+  const { q, lens } = await searchParams;
+  return <ForensicLab initialQuery={q || ""} initialLens={lens} />;
 }

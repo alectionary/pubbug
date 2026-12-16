@@ -71,7 +71,20 @@ function isDriveLink(raw: string): boolean {
   return /drive\.google\.com|docs\.google\.com\/spreadsheets/i.test(raw.trim());
 }
 
-export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | undefined }) {
+const LENS_TABS: readonly LensTab[] = ["overview", "images", "spectra", "sheet", "math"];
+
+function parseInitialLens(raw?: string): LensTab {
+  if (raw && (LENS_TABS as readonly string[]).includes(raw)) return raw as LensTab;
+  return "overview";
+}
+
+export function ForensicLab({
+  initialQuery = "",
+  initialLens,
+}: {
+  initialQuery?: string | undefined;
+  initialLens?: string | undefined;
+}) {
   const [queueSource, setQueueSource] = useState<"staged" | "drive">("staged");
   const [track, setTrack] = useState<"All" | "Figures" | "Data" | "Statistics" | "Methods">("All");
   const [queueSearch, setQueueSearch] = useState("");
@@ -87,7 +100,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<LensTab>("overview");
+  const [activeTab, setActiveTab] = useState<LensTab>(() => parseInitialLens(initialLens));
   const [auditReport, setAuditReport] = useState<PaperAuditReport | null>(null);
   const [pdfPages, setPdfPages] = useState<ExtractedPdfPage[]>([]);
   const [images, setImages] = useState<LabImageAsset[]>([]);

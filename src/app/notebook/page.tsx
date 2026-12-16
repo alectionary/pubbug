@@ -93,7 +93,7 @@ export default function Page() {
       {busy && <p role="status">{busy}</p>}
       {error && <p role="alert">{error}</p>}
       {text.length > limit && <p role="alert">Paste up to 500,000 characters at a time.</p>}
-      <small>Checks counts, percentages, confidence intervals, p-values, means, model metrics and unusual wording.</small>
+      <small>Checks counts, percentages, confidence intervals, p-values, means, model metrics and unusual wording. Checking Excel/CSV Source Data or figures too? <a href="/lab?lens=sheet">Scan spreadsheets locally in Forensic Lab →</a></small>
     </article>
     {result && <section aria-label="Private results">
       <h2 role="status">{result.flags.length ? `${result.flags.length} ${result.flags.length === 1 ? "flag" : "flags"} to review` : result.matches.length ? "No flags in the checks run" : "No flags or matching calculations found"}</h2>
