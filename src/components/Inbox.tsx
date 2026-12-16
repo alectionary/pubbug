@@ -6,6 +6,7 @@ import type { CommunityFeed, Entry, WatchItem } from "@/lib/community";
 export function Inbox() {
   const [count, set] = useState(0);
   useEffect(() => {
+    if (location.pathname === "/notebook") return;
     track("visit");
     if (location.pathname.startsWith("/weekly/")) track("weekly");
     if (location.pathname === "/journal-club") track("club");

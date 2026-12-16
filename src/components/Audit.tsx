@@ -80,6 +80,7 @@ export function Audit({ query }: { query: string }) {
     <div className="narrow">
       <h1>Check a paper</h1>
       <p className="page-lead">Enter a DOI, PubMed ID or arXiv ID, or paste public results to check the arithmetic.</p>
+      <p>This scan sends text to PubBug. For unpublished work, <a href="/notebook">check your manuscript privately</a>.</p>
       <form
         className="card"
         onSubmit={(e) => {

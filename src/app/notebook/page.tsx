@@ -1,34 +1,116 @@
 "use client";
 import { useState } from "react";
-import { checkNumbers } from "@/lib/forensics/numbers";
-import { runStatCheck } from "@/lib/forensics/statcheck";
-import { count } from "@/lib/participation";
-const fields = ["Claim and source location","Methods, controls and exclusions","Alternative explanations and uncertainty","Questions for the authors"];
+import { LockKeyhole, FileText } from "lucide-react";
+import { inspect, limit, readPages } from "./check";
+
+const fields = ["Claim and source location", "Methods, controls and exclusions", "Alternative explanations and uncertainty", "Questions for the authors"];
+const sample = "Results\n3 of 8 (75.0%) participants responded. In the control group, 2 of 8 (25.0%) responded.\nThe test gave t(28) = 1.20, p = .004.";
+const limits = "Only recognised text patterns are checked. Figures, raw data and references need separate review. Verify each flag against your methods and source data.";
+type Result = ReturnType<typeof inspect>;
+
+function Findings({ items }: { items: Result["flags"] }) {
+  return items.map(({ label, quote, reason, advice, where }, i) => (
+    <article className="card" key={i}>
+      <strong>{where} · {label}</strong>
+      <blockquote>{quote}</blockquote>
+      <p>{reason}</p>
+      <small>{advice}</small>
+    </article>
+  ));
+}
+
 export default function Page() {
   const [text, edit] = useState("");
-  const [notes, write] = useState(fields.map(()=>""));
-  const [result, set] = useState<Array<{ id: string; text: string }>>();
-  const report = ["# Private paper review", ...fields.map((f,i)=>"## "+f+"\n"+notes[i]), "## Arithmetic checks",...(result ? result.map((r) => r.text) : ["Not run"])].join("\n\n");
-  return <div className="narrow">
-    <h1>Review a manuscript</h1>
-    <p className="page-lead">Check percentages, arithmetic and reported test statistics before submission or during peer review. Text and notes stay in memory in this tab. Download your review before leaving.</p>
+  const [notes, write] = useState(fields.map(() => ""));
+  const [result, set] = useState<Result>();
+  const [busy, progress] = useState("");
+  const [error, warn] = useState("");
+
+  function change(value: string) {
+    edit(value);
+    set(undefined);
+    warn("");
+  }
+
+  async function open(file: File) {
+    if (text && !confirm("Replace the current text and results with this PDF? Review notes will stay.")) return;
+    progress("Opening PDF…");
+    warn("");
+    try {
+      const pages = await readPages(file, progress);
+      const review = inspect(pages, true);
+      edit("");
+      set(review);
+    } catch (e) {
+      warn(e instanceof Error && /^(Choose a PDF|This PDF has|No readable text)/.test(e.message) ? e.message : "Could not read this PDF. Try an unlocked copy or paste the text.");
+    } finally {
+      progress("");
+    }
+  }
+
+  function download() {
+    const lines = ["Private manuscript review", limits];
+    if (result) {
+      lines.push(result.coverage, ...result.context.map(c => c.advice));
+      for (const [title, items] of [["Flags to review", result.flags], ["Matching calculations", result.matches]] as const) {
+        lines.push(title + " (" + items.length + ")");
+        for (const item of items) lines.push([item.where, item.label, item.quote, item.reason, item.advice].join("\n"));
+      }
+    } else lines.push("Checks not run");
+    fields.forEach((f, i) => lines.push(f + "\n" + notes[i]));
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([lines.join("\n\n")], { type: "text/plain;charset=utf-8" }));
+    link.download = "private-review.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  return <div className="narrow manuscript">
+    <span className="pill"><LockKeyhole size={14}/> Private · Browser only</span>
+    <h1>Check your manuscript</h1>
+    <p className="page-lead">See what PubBug might flag before you submit. Your paper and notes stay in this tab. PubBug doesn’t upload them, save them to your account or send them to AI tools.</p>
     <article className="card">
-      <label>Results excerpt<textarea spellCheck={false} autoComplete="off" maxLength={40000} value={text} placeholder="For example, 3 of 8 (75.0%)" onChange={e=>{edit(e.target.value); set(undefined);}} /></label>
-      <button disabled={!text.trim()} onClick={()=>{
-        count("start");
-        const numbers = checkNumbers(text).map((n, idx) => ({ id: "num-" + idx + "-" + n.excerpt, text: n.excerpt+" → "+n.result+" · "+n.assumption }));
-        const tests = runStatCheck(text).map((t) => ({ id: t.id, text: t.rawMatch+" · "+t.explanation }));
-        set([...numbers,...tests]);
-        count("finish");
-      }}>Check locally</button>
-      {result && <div role="status"><p>{result.length} calculations or statistical leads. Check the original methods before drawing conclusions. Unrecognised expressions are skipped.</p>{result.map((v)=><p key={v.id}>{v.text}</p>)}</div>}
+      <label className="studio-drop">
+        <FileText size={20}/> Choose a PDF to check · up to 30 MB
+        <input type="file" accept=".pdf,application/pdf" disabled={!!busy} onChange={e => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void open(file);
+        }}/>
+      </label>
+      <label>Or paste your manuscript or results
+        <textarea rows={5} aria-label="Results excerpt or manuscript" disabled={!!busy} spellCheck={false} autoComplete="off" value={text} placeholder="For example, 3 of 8 (75.0%)" onChange={e => change(e.target.value)}/>
+      </label>
+      <div className="actions">
+        <button disabled={!!busy || !text.trim() || text.length > limit} onClick={() => set(inspect([text], false))}>Check locally</button>
+        {!text && !result && <button className="run" disabled={!!busy} onClick={() => { edit(sample); set(inspect([sample], false)); }}>Try an example</button>}
+        <button className="run" disabled={!!busy || !(text || result || notes.some(Boolean))} onClick={() => {
+          if (confirm("Clear this manuscript, results and all notes?")) { change(""); write(fields.map(() => "")); }
+        }}>Clear all</button>
+      </div>
+      {busy && <p role="status">{busy}</p>}
+      {error && <p role="alert">{error}</p>}
+      {text.length > limit && <p role="alert">Paste up to 500,000 characters at a time.</p>}
+      <small>Checks counts, percentages, confidence intervals, p-values, means, model metrics and unusual wording.</small>
     </article>
-    <h2>Review notes</h2>
-    {fields.map((f,i)=><label key={f}>{f}<textarea spellCheck={false} value={notes[i]} onChange={e=>write(notes.map((v,j)=>j===i?e.target.value:v))}/></label>)}
+    {result && <section aria-label="Private results">
+      <h2 role="status">{result.flags.length ? `${result.flags.length} ${result.flags.length === 1 ? "flag" : "flags"} to review` : result.matches.length ? "No flags in the checks run" : "No flags or matching calculations found"}</h2>
+      <p>{result.coverage} {limits}</p>
+      {result.context.map(c => <p className="notice" key={c.id}>{c.advice}</p>)}
+      <Findings items={result.flags}/>
+      {!!result.matches.length && <details>
+        <summary>Matching calculations ({result.matches.length})</summary>
+        <Findings items={result.matches}/>
+      </details>}
+    </section>}
+    <details>
+      <summary>Review notes and manual checks</summary>
+      <p>Compare sample sizes across the abstract, tables and participant flow. Check figure labels against the source files and confirm that exclusions and primary outcomes match the protocol.</p>
+      {fields.map((f, i) => <label key={f}>{f}<textarea spellCheck={false} autoComplete="off" value={notes[i]} onChange={e => write(notes.map((v, j) => j === i ? e.target.value : v))}/></label>)}
+    </details>
     <div className="actions">
-      <a className="cta" download="private-review.md" href={"data:text/markdown;charset=utf-8,"+encodeURIComponent(report)}>Download review</a>
-      <button className="run" onClick={()=>{if(confirm("Clear this manuscript and all notes?")){edit(""); write(fields.map(()=>""));set(undefined);}}}>Clear all</button>
+      <button disabled={!!busy || !(result || notes.some(Boolean))} onClick={download}>Download review</button>
+      <small>Includes excerpts and notes. Keep the file private.</small>
     </div>
-    <p>For public papers you can also <a href="/screen">screen references online</a>, <a href="/studio">work with a PDF or agent</a> or <a href="/contribute">draft a public finding</a>. Keep confidential material out of public reports.</p>
   </div>;
 }

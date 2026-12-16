@@ -48,6 +48,7 @@ const slug = "williams-2019-cephalopod-pigment-ph-duplication";
       await page.getByLabel("Results excerpt").fill("PRIVATE-TEST 3 of 8 (75.0%)");
       await page.getByText("Check locally").click();
       await page.getByText(/37\.5/).waitFor();
+      await page.getByText("Review notes and manual checks").click();
       await page.getByLabel("Methods, controls and exclusions").fill("PRIVATE-TEST");
       const download = page.waitForEvent("download");
       await page.getByText("Download review").click();

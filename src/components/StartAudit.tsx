@@ -50,6 +50,7 @@ export function StartAudit() {
       <div>
         <h1>Audit a scientific paper</h1>
         <p>Check statistics, counts, and references in your browser, or review alongside Codex, Claude, or Antigravity.</p>
+        <p className="author-link"><a href="/notebook">Check my manuscript privately →</a> No upload or account needed.</p>
         <div className="entry-controls">
           <div className="source-switch" role="group" aria-label="Choose a source">
             {["Paper ID", "PDF", "Paste text"].map(label =>

@@ -1,0 +1,69 @@
+import { methods } from "@/lib/proof";
+import { checkNumbers } from "@/lib/forensics/numbers";
+import { runStatCheck } from "@/lib/forensics/statcheck";
+import { runGrimScan } from "@/lib/forensics/grim";
+import { runPhraseScan } from "@/lib/forensics/phrases";
+import { scanMlMetrics, scanAnovaEta, scanRegressionCi, scanContextGuardrails } from "@/lib/forensics/advanced";
+import { loadPdfReader } from "@/lib/pdf-reader";
+
+export const limit = 500000;
+
+export async function readPages(file: File, progress: (message: string) => void) {
+  if (file.size > 30 * 1024 * 1024) throw Error("Choose a PDF under 30 MB or paste the relevant passages.");
+  const pdf = await loadPdfReader();
+  const task = pdf.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false });
+  try {
+    const doc = await task.promise;
+    const pages = [];
+    let length = 0;
+    for (let i = 1; i <= doc.numPages; i++) {
+      progress(`Reading page ${i} of ${doc.numPages}…`);
+      const page = await doc.getPage(i);
+      const content = await page.getTextContent();
+      const text = content.items.map(item => "str" in item ? item.str : "").join(" ").replace(/\s+/g, " ").trim();
+      length += text.length;
+      if (length > limit) throw Error("This PDF has too much text. Paste one section at a time.");
+      pages.push(text);
+      page.cleanup();
+    }
+    if (!length) throw Error("No readable text. Paste the text from an OCR copy or your original document.");
+    return pages;
+  } finally {
+    await task.destroy();
+  }
+}
+
+export function inspect(pages: string[], pdf: boolean) {
+  const flags = [];
+  const matches = [];
+  const empty = [];
+  for (const [index, text] of pages.entries()) {
+    if (!text.trim()) {
+      empty.push(index + 1);
+      continue;
+    }
+    function item(label: string, quote: string, reason: string, advice: string) {
+      const offset = text.indexOf(quote);
+      const where = pdf ? `Page ${index + 1}` : offset < 0 ? "Text" : `Line ${text.slice(0, offset).split("\n").length}`;
+      return { label, quote, reason, advice, where };
+    }
+    for (const n of checkNumbers(text)) {
+      (n.mismatch ? flags : matches).push(item(methods[n.proof.method][0], n.excerpt, n.result, n.assumption));
+    }
+    for (const t of runStatCheck(text)) {
+      flags.push(item("Reported p-value", t.rawMatch, t.explanation, "Compare with the original output. Check the test direction, degrees of freedom and any adjustment for multiple tests."));
+    }
+    for (const g of runGrimScan(text)) {
+      flags.push(item("Mean and sample size", g.rawMatch, g.explanation, "Only applies to unweighted integer scores. Verify the number of observations and whether scores were averaged across items."));
+    }
+    for (const scan of [scanMlMetrics, scanAnovaEta, scanRegressionCi]) {
+      for (const f of scan(text)) flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
+    }
+    for (const f of runPhraseScan(text)) {
+      flags.push(item("Wording", f.snippet, f.kind === "LLM_ARTIFACT" ? `Check whether “${f.phrase}” belongs in the final draft.` : `Did you mean “${f.canonicalTerm}”?`, "Check the surrounding passage for intentional quotations or technical usage."));
+    }
+  }
+  const context = scanContextGuardrails(pages.join("\n"));
+  const coverage = pdf ? `${pages.length - empty.length} of ${pages.length} pages contained text.${empty.length ? " No text on pages " + empty.join(", ") + "." : ""}` : `${pages[0].length.toLocaleString()} characters scanned.`;
+  return { flags, matches, context, coverage };
+}

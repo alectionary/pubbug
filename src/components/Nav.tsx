@@ -75,7 +75,7 @@ export function Nav() {
             {navLink("/tools", "All tools", "mobile-only")}
             {navLink("/audit", "Quick paper scan", "")}
             {navLink("/screen", "Reference screener", "")}
-            {navLink("/notebook", "Private manuscript review", "")}
+            {navLink("/notebook", "Check my manuscript privately", "")}
             {navLink("/tools/source-data-checker", "Source data checker", "")}
             {navLink("/tools#calculators", "Statistical calculators", "")}
           </div>
