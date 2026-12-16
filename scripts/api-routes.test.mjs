@@ -126,7 +126,7 @@ test("/api/mcp handles JSON-RPC lifecycle, tools, notifications, and malformed i
   const opt = await mcpRoute.OPTIONS();
   assert.equal(opt.status, 204);
 
-  const info = await mcpRoute.GET();
+  const info = await mcpRoute.GET(new NextRequest("https://pubbug.org/api/mcp"));
   assert.equal(info.status, 200);
   assert.ok((await info.json()).tools.length >= 10);
 

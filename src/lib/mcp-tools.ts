@@ -271,6 +271,45 @@ export const MCP_TOOLS = [
     annotations: { readOnlyHint: true },
   },
   {
+    name: "handoff_review",
+    description:
+      "Generate 1-click PubBug review links (Audit Studio import link and pre-filled Contribute submission link) from an agent audit after calling preflight_anti_fp. Independently replays any supplied typed proofs and returns clickable URLs for the human to inspect, verify, and optionally submit. Does not publish.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        doi: { type: "string" },
+        title: { type: "string" },
+        text: {
+          type: "string",
+          description: "Optional quoted source excerpt or table rows for Studio inspection.",
+        },
+        summary: { type: "string" },
+        evidence: { type: "string" },
+        limitations: { type: "string" },
+        agent: {
+          type: "string",
+          description: "Name of the agent or model that produced the review (e.g. claude-code, cursor, codex).",
+        },
+        verdict: {
+          type: "string",
+          enum: ["discrepancy", "clean", "needs_review"],
+        },
+        draft: {
+          type: "object",
+          description: "Optional primary PubBug typed draft object ({doi, location, excerpt, assumption, agent, proof}).",
+        },
+        drafts: {
+          type: "array",
+          items: { type: "object" },
+          description: "Optional array of up to 8 PubBug typed draft objects.",
+        },
+      },
+      required: ["summary"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
     name: "instructions",
     description:
       "Get PubBug's full verification rubric, anti-false-positive workflow, and supported statistical proof methods.",
@@ -283,3 +322,68 @@ export const MCP_TOOLS = [
     annotations: { readOnlyHint: true },
   },
 ];
+
+export const MCP_PROMPTS = [
+  {
+    name: "audit_paper",
+    description:
+      "Run a full anti-false-positive PubBug forensic audit on a DOI, PMID, arXiv ID, or pasted excerpt and produce a 1-click handoff link for human review.",
+    arguments: [
+      {
+        name: "input",
+        description: "DOI, PMID, arXiv ID, or results excerpt to audit.",
+        required: true,
+      },
+    ],
+  },
+  {
+    name: "next_open_check",
+    description:
+      "Pull one unanswered PubBug community check, inspect the primary source and competing explanations, run preflight_anti_fp, and return a cited review link.",
+    arguments: [
+      {
+        name: "topic",
+        description: "Optional topic filter (e.g. statistics, figures, data, nature).",
+        required: false,
+      },
+    ],
+  },
+  {
+    name: "verify_finding",
+    description:
+      "Adversarially verify or challenge an existing PubBug finding or candidate claim against primary sources and competing benign explanations.",
+    arguments: [
+      {
+        name: "doi",
+        description: "Paper DOI or PubBug record ID (e.g. 10.1055/a-2870-7457 or PB-003).",
+        required: true,
+      },
+      {
+        name: "claim",
+        description: "Optional claim or table location to verify.",
+        required: false,
+      },
+    ],
+  },
+] as const;
+
+export const MCP_RESOURCES = [
+  {
+    uri: "pubbug://skill",
+    name: "PubBug Forensic Agent Skill",
+    description: "Complete anti-false-positive forensic workflow and tool reference.",
+    mimeType: "text/markdown",
+  },
+  {
+    uri: "pubbug://methods",
+    name: "PubBug Typed Proof Methods",
+    description: "Supported deterministic statistical and arithmetic proof methods with ordered input labels.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "pubbug://checks",
+    name: "PubBug Open Checks Queue",
+    description: "Unanswered scientific paper checks waiting for independent verification.",
+    mimeType: "application/json",
+  },
+] as const;

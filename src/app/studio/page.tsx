@@ -13,7 +13,16 @@ export default async function Page({ searchParams }: {
   const { check, agent } = await searchParams;
   if (!check) {
     const initialAgent =
-      agent === "claude" || agent === "codex" || agent === "agy"
+      agent === "claude" ||
+      agent === "codex" ||
+      agent === "agy" ||
+      agent === "gemini" ||
+      agent === "opencode" ||
+      agent === "openai" ||
+      agent === "anthropic" ||
+      agent === "gemini-api" ||
+      agent === "openrouter" ||
+      agent === "custom"
         ? agent
         : undefined;
     return initialAgent ? <Studio initialAgent={initialAgent} /> : <Studio />;

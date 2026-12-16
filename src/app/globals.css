@@ -4758,3 +4758,103 @@ nav .studio-link[aria-current="page"] {
 .reader-vote button:last-of-type[aria-pressed=true] { background: #354baa; }
 .reader-vote button[aria-pressed=true] svg { fill: currentColor; }
 .reader-vote output { min-width: 2ch; text-align: center; font-weight: 700; }
+
+.lane-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 18px 0 22px;
+}
+.lane-grid .card {
+  margin: 0;
+}
+.lane-grid h2 {
+  font-size: 16px;
+  margin: 8px 0 6px;
+}
+.pair-code-row {
+  margin: 14px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.pair-code-row label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cli-diag-list {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.cli-diag-list > small {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.cli-diag-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.cli-diag-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.byok-provider-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+.byok-form {
+  display: grid;
+  gap: 10px;
+  max-width: 520px;
+}
+.byok-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.byok-form input[type="password"],
+.byok-form input[type="url"],
+.byok-form input:not([type="checkbox"]) {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.byok-remember {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400 !important;
+  font-size: 13px !important;
+  color: var(--dim);
+}
+.byok-remember input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+}
+.byok-ok-note {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-line);
+  color: var(--ok);
+  font-size: 13.5px;
+  margin-top: 8px;
+}

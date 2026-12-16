@@ -14,6 +14,7 @@ import {
   type Draft,
 } from "@/lib/proof";
 import { sanitizeNeutralTone, type PreflightResult } from "@/lib/forensics/anti-fp";
+import { decodeDraftHandoff } from "@/lib/handoff";
 
 import { paperLink } from "@/lib/community";
 
@@ -89,6 +90,15 @@ export function Submit({
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
+        if (initial === blank && typeof location !== "undefined" && location.hash.startsWith("#draft=")) {
+          const fromHash = decodeDraftHandoff(location.hash);
+          history.replaceState(history.state, "", location.pathname + location.search);
+          if (fromHash) {
+            set(fromHash);
+            markRestored(true);
+            return;
+          }
+        }
         const resubmit = initial === blank && sessionStorage.getItem(RESUBMIT_KEY);
         if (resubmit) {
           sessionStorage.removeItem(RESUBMIT_KEY);

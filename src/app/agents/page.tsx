@@ -1,24 +1,31 @@
 import { starter } from "@/lib/challenge";
 import { Copy } from "@/components/Submit";
 import { McpConnect } from "@/components/McpConnect";
-import { blank, methods, repo } from "@/lib/proof";
+import { blank, methods } from "@/lib/proof";
 import { task } from "@/lib/task";
-import { MCP_TOOLS } from "@/lib/mcp-tools";
+import { MCP_PROMPTS, MCP_TOOLS } from "@/lib/mcp-tools";
 
 const localMcpConfig = JSON.stringify(
   {
     mcpServers: {
       pubbug: {
-        command: "node",
-        args: ["/absolute/path/to/pubbug/bin/pubbug-mcp.mjs"],
+        command: "npx",
+        args: ["-y", "https://pubbug.org/mcp.tgz"],
       },
     },
   },
   null,
   2,
 );
-const skillInstall = `mkdir -p ~/.claude/skills/pubbug ~/.codex/skills/pubbug ~/.gemini/skills/pubbug ~/.gemini/config/skills/pubbug-verify
+
+const skillInstallPosix = `mkdir -p ~/.claude/skills/pubbug ~/.codex/skills/pubbug ~/.gemini/skills/pubbug ~/.gemini/config/skills/pubbug-verify
 curl -fsSL https://pubbug.org/skill.md | tee ~/.claude/skills/pubbug/SKILL.md ~/.codex/skills/pubbug/SKILL.md ~/.gemini/skills/pubbug/SKILL.md ~/.gemini/config/skills/pubbug-verify/SKILL.md >/dev/null`;
+
+const skillInstallWindows = `$s = (Invoke-WebRequest -UseBasicParsing https://pubbug.org/skill.md).Content
+foreach ($d in @("$HOME\\.claude\\skills\\pubbug", "$HOME\\.codex\\skills\\pubbug", "$HOME\\.gemini\\skills\\pubbug")) {
+  New-Item -ItemType Directory -Force -Path $d | Out-Null
+  Set-Content -Path "$d\\SKILL.md" -Value $s -Encoding UTF8
+}`;
 
 const curlExamples = `curl https://pubbug.org/api/next?topic=statistics
 curl -X POST https://pubbug.org/api/audit -H 'Content-Type: application/json' -d '{"input":"10.1055/a-2870-7457"}'
@@ -33,53 +40,80 @@ export default function Page() {
       <div className="page-head">
         <h1>Connect AI agents</h1>
         <div className="actions">
-          <a className="cta" href="/studio">
-            Open Audit Studio →
+          <a className="cta" href="/studio#api-key">
+            Connect API key in Studio →
           </a>
-          <a className="run" href="/lab">
-            Forensic Lab →
+          <a className="run" href="/studio#setup">
+            Local Companion →
           </a>
         </div>
       </div>
       <p className="page-lead">
-        Connect Claude Code, Codex, T3 Code, Google Antigravity, Gemini CLI, or OpenCode to
-        PubBug’s remote MCP server. No API key or local install required. Every
-        agent gets read-only forensic tools and an anti-false-flag preflight
-        gate.
+        Three ways to audit papers with your own AI — pick whichever matches what you already use.
       </p>
+
+      <div className="lane-grid">
+        <div className="card">
+          <span className="pill pill-verified">Zero install</span>
+          <h2>1. Bring your agent via MCP</h2>
+          <p>
+            Connect Claude Code, Codex, Cursor, Claude Desktop, VS Code, T3 Code,
+            Gemini CLI, OpenCode, Windsurf, or Antigravity to{" "}
+            <code>https://pubbug.org/api/mcp</code>. Your agent runs PubBug’s tools
+            and hands you a 1-click link back to Studio or Contribute.
+          </p>
+        </div>
+        <div className="card">
+          <span className="pill pill-verified">Works on any OS</span>
+          <h2>2. Browser API key in Studio</h2>
+          <p>
+            Paste an OpenAI, Anthropic, Google Gemini, OpenRouter, or local Ollama
+            endpoint directly in <a href="/studio#api-key">Audit Studio</a>. Requests go
+            straight from your browser to your provider — keys and PDFs never touch PubBug.
+          </p>
+        </div>
+        <div className="card">
+          <span className="pill">Desktop &amp; CLI</span>
+          <h2>3. Local Companion for CLIs</h2>
+          <p>
+            Drive your signed-in Codex, Claude Code, Gemini CLI, OpenCode, or
+            Antigravity CLI from <a href="/studio#setup">Audit Studio</a> with the Mac/Windows
+            Companion app or <code>npx -y https://pubbug.org/companion.tgz</code> — now
+            with 6-digit pairing and no lingering popup window.
+          </p>
+        </div>
+      </div>
 
       <section className="card">
         <h2>1. Remote MCP server</h2>
         <p>
           Endpoint: <code>https://pubbug.org/api/mcp</code> (Streamable HTTP
-          JSON-RPC 2.0, {MCP_TOOLS.length} read-only tools).
+          JSON-RPC 2.0, {MCP_TOOLS.length} tools, {MCP_PROMPTS.length} built-in
+          prompts, no API key required).
         </p>
         <McpConnect />
       </section>
 
       <section className="card">
-        <h2>2. Install the agent skill</h2>
+        <h2>2. One-click handoff back to PubBug</h2>
         <p>
-          Install <a href="/skill.md">pubbug.org/skill.md</a> so your agent
-          pulls open checks, tests competing benign explanations, and runs{" "}
-          <code>preflight_anti_fp</code> before drafting a finding.
+          After your agent verifies a finding and runs{" "}
+          <code>preflight_anti_fp</code>, it calls <code>handoff_review</code>{" "}
+          (or <code>package_draft</code> / <code>check_proof</code>). PubBug
+          independently replays every calculation and returns clickable{" "}
+          <code>studioUrl</code> and <code>contributeUrl</code> links so you can
+          inspect the quote, review assumptions, and submit in one click. Nothing
+          ever publishes automatically.
         </p>
-        <pre>{skillInstall}</pre>
-        <div className="actions">
-          <Copy label="Copy skill install command" value={skillInstall} />
-          <a className="run" href="/skill.md">
-            Read skill.md
-          </a>
-        </div>
       </section>
 
       <section className="card">
-        <h2>3. Local stdio MCP for private folders</h2>
+        <h2>3. Local stdio MCP for private folders (no repo clone)</h2>
         <p>
-          To scan local PDFs, <code>.xlsx</code> source data, and repositories
-          without uploading files, run the stdio server from a{" "}
-          <a href={repo}>PubBug checkout</a> (Node 22+). It exposes all{" "}
-          {MCP_TOOLS.length} remote tools plus 3 local disk tools:{" "}
+          To scan local PDFs, <code>.xlsx</code> source data, and Python/notebook
+          repositories on disk without uploading private files, point any stdio MCP
+          client at PubBug’s standalone bundle (Node 22+). It exposes all{" "}
+          {MCP_TOOLS.length} remote tools plus 3 local-only disk tools:{" "}
           <code>scan_local_folder</code>, <code>xray_local_file</code>, and{" "}
           <code>audit_local_code</code>.
         </p>
@@ -87,6 +121,32 @@ export default function Page() {
         <div className="actions">
           <Copy label="Copy local stdio MCP config" value={localMcpConfig} />
         </div>
+      </section>
+
+      <section className="card">
+        <h2>4. Optional: install the agent skill</h2>
+        <p>
+          Connected MCP clients already get PubBug’s built-in prompts (
+          {MCP_PROMPTS.map((p) => p.name).join(", ")}). To also install{" "}
+          <a href="/skill.md">pubbug.org/skill.md</a> as a local skill:
+        </p>
+        <details open>
+          <summary>macOS / Linux</summary>
+          <pre>{skillInstallPosix}</pre>
+          <div className="actions">
+            <Copy label="Copy macOS/Linux install" value={skillInstallPosix} />
+            <a className="run" href="/skill.md">
+              Read skill.md
+            </a>
+          </div>
+        </details>
+        <details>
+          <summary>Windows (PowerShell)</summary>
+          <pre>{skillInstallWindows}</pre>
+          <div className="actions">
+            <Copy label="Copy PowerShell install" value={skillInstallWindows} />
+          </div>
+        </details>
       </section>
 
       <section className="card">

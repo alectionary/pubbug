@@ -62,7 +62,13 @@ export function StartAudit() {
               <option value="local">Browser only</option>
               <option value="codex">Codex</option>
               <option value="claude">Claude Code</option>
+              <option value="gemini">Gemini CLI</option>
+              <option value="opencode">OpenCode</option>
               <option value="agy">Antigravity</option>
+              <option value="openai">OpenAI API key</option>
+              <option value="anthropic">Anthropic API key</option>
+              <option value="gemini-api">Gemini API key</option>
+              <option value="openrouter">OpenRouter API key</option>
             </select>
           </label>
         </div>
@@ -105,7 +111,21 @@ export function StartAudit() {
           </section>}
         </div>}
         {error && <p role="alert">{error} <a href="/studio">Open Studio</a></p>}
-        <p className="entry-note">{agent === "local" ? "Runs instant statistical and retraction checks locally. Nothing is published automatically." : <>Uses your {PROVIDER_NAMES[agent as Provider]} account via <a href={studio + "#setup"}>PubBug Companion</a>. Nothing runs or publishes automatically.</>}</p>
+        <p className="entry-note">
+          {agent === "local" ? (
+            "Runs instant statistical and retraction checks locally. Nothing is published automatically."
+          ) : ["openai", "anthropic", "gemini-api", "openrouter", "custom"].includes(agent) ? (
+            <>
+              Uses your {PROVIDER_NAMES[agent as Provider]} key directly from your browser via{" "}
+              <a href={studio + "#api-key"}>Audit Studio</a>. Nothing runs or publishes automatically.
+            </>
+          ) : (
+            <>
+              Uses your {PROVIDER_NAMES[agent as Provider]} account via{" "}
+              <a href={studio + "#setup"}>PubBug Companion</a>. Nothing runs or publishes automatically.
+            </>
+          )}
+        </p>
         <div className="entry-doors">
           <a href="/lab">Forensic Lab (figures, spectra, spreadsheets) →</a>
           <a href="/agents">Connect AI agents via MCP →</a>

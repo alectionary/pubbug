@@ -15,20 +15,59 @@ import { runPhraseScan } from "./forensics/phrases";
 import type { CrossrefUpdate, RetractedReference } from "./forensics/paper-fetch";
 import type { Assignment } from "./assignment";
 
-export type Provider = "codex" | "claude" | "agy";
+export type CliProvider = "codex" | "claude" | "agy" | "gemini" | "opencode";
+export type ApiProvider = "openai" | "anthropic" | "gemini-api" | "openrouter" | "custom";
+export type Provider = CliProvider | ApiProvider;
 
-export const PROVIDERS: readonly Provider[] = ["codex", "claude", "agy"];
+export const CLI_PROVIDERS: readonly CliProvider[] = [
+  "codex",
+  "claude",
+  "agy",
+  "gemini",
+  "opencode",
+];
+
+export const API_PROVIDERS: readonly ApiProvider[] = [
+  "openai",
+  "anthropic",
+  "gemini-api",
+  "openrouter",
+  "custom",
+];
+
+export const PROVIDERS: readonly Provider[] = [
+  ...CLI_PROVIDERS,
+  ...API_PROVIDERS,
+];
+
+export function isApiProvider(p: Provider): p is ApiProvider {
+  return (API_PROVIDERS as readonly string[]).includes(p);
+}
 
 export const PROVIDER_NAMES: Record<Provider, string> = {
   codex: "Codex",
   claude: "Claude Code",
   agy: "Antigravity",
+  gemini: "Gemini CLI",
+  opencode: "OpenCode",
+  openai: "OpenAI API",
+  anthropic: "Anthropic API",
+  "gemini-api": "Gemini API",
+  openrouter: "OpenRouter",
+  custom: "Ollama / Custom",
 };
 
 export const PROVIDER_SHORT: Record<Provider, string> = {
   codex: "Codex",
   claude: "Claude",
   agy: "Antigravity",
+  gemini: "Gemini",
+  opencode: "OpenCode",
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  "gemini-api": "Gemini API",
+  openrouter: "OpenRouter",
+  custom: "Local LLM",
 };
 
 export type PlaybookId =
@@ -153,6 +192,42 @@ export const MODEL_OPTIONS: Record<Provider, { value: string; label: string }[]>
     { value: "gemini-4-hydrogen-medium", label: "Gemini 4 Hydrogen (Medium)" },
     { value: "gemini-4-carbon-high", label: "Gemini 4 Carbon (High · paid)" },
     { value: "gemini-4-neon-high", label: "Gemini 4 Neon (High · paid)" },
+  ],
+  gemini: [
+    { value: "", label: "CLI default" },
+    { value: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
+    { value: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
+  ],
+  opencode: [
+    { value: "", label: "CLI default" },
+    { value: "anthropic/claude-sonnet-4-6", label: "Claude Sonnet 4.6" },
+    { value: "openai/gpt-5.4", label: "GPT-5.4" },
+  ],
+  openai: [
+    { value: "gpt-5.4", label: "gpt-5.4" },
+    { value: "gpt-4.1", label: "gpt-4.1" },
+    { value: "o3", label: "o3" },
+    { value: "gpt-4o", label: "gpt-4o" },
+  ],
+  anthropic: [
+    { value: "claude-sonnet-4-6", label: "Claude Sonnet 4.6" },
+    { value: "claude-opus-4-6", label: "Claude Opus 4.6" },
+    { value: "claude-haiku-4-5-20251001", label: "Claude Haiku 4.5" },
+  ],
+  "gemini-api": [
+    { value: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
+    { value: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
+  ],
+  openrouter: [
+    { value: "anthropic/claude-sonnet-4.6", label: "Claude Sonnet 4.6" },
+    { value: "openai/gpt-5.4", label: "GPT-5.4" },
+    { value: "google/gemini-2.5-pro", label: "Gemini 2.5 Pro" },
+    { value: "deepseek/deepseek-r1", label: "DeepSeek R1" },
+  ],
+  custom: [
+    { value: "qwen2.5:14b", label: "qwen2.5:14b" },
+    { value: "llama3.3", label: "llama3.3" },
+    { value: "deepseek-r1:14b", label: "deepseek-r1:14b" },
   ],
 };
 
@@ -875,7 +950,18 @@ const savedDraft = candidateSchema.extend({
   }).optional(),
 });
 
-const providerSchema = z.enum(["codex", "claude", "agy"]);
+const providerSchema = z.enum([
+  "codex",
+  "claude",
+  "agy",
+  "gemini",
+  "opencode",
+  "openai",
+  "anthropic",
+  "gemini-api",
+  "openrouter",
+  "custom",
+]);
 const savedSession = z.object({
   title: z.string().min(1), doi: z.string(), text: z.string().min(1).max(150000),
   coverage: z.string(), existing: z.array(z.string()).default([]),

@@ -14,8 +14,10 @@ sealed class Companion : Form {
     readonly string folder = AppDomain.CurrentDomain.BaseDirectory;
     readonly NotifyIcon tray = new NotifyIcon();
     readonly Label status = new Label();
+    readonly Label codeLabel = new Label();
     readonly Button signIn = new Button();
     readonly Button studio = new Button();
+    string pairingCode = "";
     Process service;
     Process login;
     bool quitting;
@@ -69,8 +71,11 @@ sealed class Companion : Form {
         studio.SetBounds(244,154,204,44);
         studio.Click += delegate { OpenStudio(); };
         studio.Enabled = signIn.Enabled = false;
-        var hint = new Label {Text="Closing this window keeps PubBug in the system tray. Choose Quit from its menu to disconnect.",Location=new Point(26,218),Size=new Size(425,58),ForeColor=Color.FromArgb(87,86,79)};
-        Controls.AddRange(new Control[]{title,status,signIn,studio,hint});
+        var hint = new Label {Text="Closing this window keeps PubBug in the system tray. Choose Quit from its menu to disconnect.",Location=new Point(26,214),Size=new Size(425,40),ForeColor=Color.FromArgb(87,86,79)};
+        codeLabel.SetBounds(26,256,425,24);
+        codeLabel.Font = new Font("Consolas", 10, FontStyle.Bold);
+        codeLabel.Text = "";
+        Controls.AddRange(new Control[]{title,status,signIn,studio,hint,codeLabel});
         var menu = new ContextMenuStrip();
         menu.Items.Add("Show PubBug",null,delegate { Reveal(); });
         menu.Items.Add("Open Agent Studio",null,delegate { if(studio.Enabled) OpenStudio(); });
@@ -96,8 +101,17 @@ sealed class Companion : Form {
         info.UseShellExecute=false;
         info.CreateNoWindow=true;
         info.RedirectStandardInput=true;
-        info.EnvironmentVariables["PATH"]=folder+";"+Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".local","bin")+";"+Environment.GetEnvironmentVariable("PATH");
-        foreach(string key in new[]{"OPENAI_API_KEY","ANTHROPIC_API_KEY","NODE_OPTIONS","NODE_PATH"}) info.EnvironmentVariables.Remove(key);
+        var userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        info.EnvironmentVariables["PATH"] = string.Join(";", new[] {
+            folder,
+            Path.Combine(userHome, ".local", "bin"),
+            Path.Combine(userHome, ".opencode", "bin"),
+            Path.Combine(userHome, ".bun", "bin"),
+            Path.Combine(appData, "npm"),
+            Environment.GetEnvironmentVariable("PATH") ?? ""
+        });
+        foreach(string key in new[]{"NODE_OPTIONS","NODE_PATH"}) info.EnvironmentVariables.Remove(key);
         return new Process { StartInfo=info, EnableRaisingEvents=true };
     }
     void StartService() {
@@ -108,7 +122,17 @@ sealed class Companion : Form {
         service = Tool("node","studio.mjs --desktop");
         service.StartInfo.RedirectStandardOutput=true;
         service.OutputDataReceived += delegate(object sender,DataReceivedEventArgs e) {
-            if(e.Data!=null && e.Data.StartsWith("Open https://pubbug.org/studio") && !quitting)
+            if(e.Data==null || quitting) return;
+            var marker = e.Data.IndexOf("Pairing code: ", StringComparison.Ordinal);
+            if(marker >= 0) {
+                var raw = e.Data.Substring(marker + 14);
+                var code = raw.Length >= 6 ? raw.Substring(0, 6) : raw.Trim();
+                BeginInvoke(new Action(delegate {
+                    pairingCode = code;
+                    codeLabel.Text = "Pairing code: " + pairingCode;
+                }));
+            }
+            if(e.Data.StartsWith("Open https://pubbug.org/studio"))
                 BeginInvoke(new Action(CheckAccount));
         };
         service.Exited += delegate {

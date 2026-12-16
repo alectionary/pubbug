@@ -24,11 +24,14 @@ import { buildPubPeerDraft, buildEditorEmailDraft } from "@/lib/forensics/proof-
 import {
   calculate,
   DraftSchema,
+  methods,
   normalizeIdentifier,
   ProofSchema,
   validate,
+  type Draft,
 } from "@/lib/proof";
-import { MCP_TOOLS } from "@/lib/mcp-tools";
+import { encodeDraftHandoff, encodeStudioImport } from "@/lib/handoff";
+import { MCP_PROMPTS, MCP_RESOURCES, MCP_TOOLS } from "@/lib/mcp-tools";
 import { byDoi, items as curatedItems } from "@/lib/registry";
 import { community } from "@/lib/store";
 import { board } from "@/lib/checks";
@@ -68,7 +71,9 @@ function isPreflightLens(value: string): value is PreflightLens {
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Mcp-Session-Id, MCP-Protocol-Version",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Accept, Authorization, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id",
 };
 
 function mcpOk(data: unknown): {
@@ -295,7 +300,13 @@ async function runTool(
         return fail(parsed.error.issues[0]?.message ?? "Invalid draft.");
       }
       try {
-        return ok(validate(parsed.data));
+        const checked = validate(parsed.data);
+        return ok({
+          ...checked,
+          ...(checked.mismatch && !checked.inconclusive
+            ? { reviewUrl: encodeDraftHandoff(parsed.data) }
+            : {}),
+        });
       } catch (e: unknown) {
         return fail(getErrorMessage(e, "Invalid draft."));
       }
@@ -356,9 +367,118 @@ async function runTool(
       decisiveArtifact:
         typeof args.decisiveArtifact === "string" ? args.decisiveArtifact : undefined,
     };
+    const normalizedDoi = bundleInput.doi || "";
+    const studioUrl = encodeStudioImport({
+      doi: normalizedDoi,
+      ...(bundleInput.paperTitle ? { title: bundleInput.paperTitle } : {}),
+      summary: bundleInput.summary || `${bundleInput.lens} observation at ${bundleInput.location}`,
+      evidence: [
+        bundleInput.location ? `Location: ${bundleInput.location}` : "",
+        ...bundleInput.observations,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      limitations: bundleInput.caveats.join("\n"),
+      verdict: "needs_review",
+      agent: "mcp-agent",
+    });
+    const contributeUrl = normalizedDoi
+      ? `https://pubbug.org/contribute?doi=${encodeURIComponent(normalizedDoi)}`
+      : "https://pubbug.org/contribute";
     return ok({
       pubpeerDraft: buildPubPeerDraft(bundleInput),
       editorEmailDraft: buildEditorEmailDraft(bundleInput),
+      studioUrl,
+      contributeUrl,
+    });
+  }
+
+  if (name === "handoff_review") {
+    const summary = String(args.summary || "").trim();
+    if (!summary) return fail("summary is required.");
+    const doi =
+      typeof args.doi === "string" && args.doi.trim()
+        ? normalizeIdentifier(args.doi.trim())
+        : "";
+    const rawCandidates: unknown[] = [];
+    if (Array.isArray(args.drafts)) rawCandidates.push(...args.drafts.slice(0, 8));
+    if (isRecord(args.draft)) rawCandidates.unshift(args.draft);
+
+    const verifiedDrafts: Draft[] = [];
+    const rejectedDrafts: Array<{ location: string; reason: string }> = [];
+    for (const item of rawCandidates) {
+      if (!isRecord(item)) continue;
+      const candidate = DraftSchema.safeParse({
+        ...item,
+        doi: typeof item.doi === "string" && item.doi.trim() ? normalizeIdentifier(item.doi.trim()) : doi,
+        agent:
+          typeof item.agent === "string" && item.agent.trim()
+            ? item.agent.trim()
+            : typeof args.agent === "string" && args.agent.trim()
+              ? args.agent.trim()
+              : "mcp-agent",
+      });
+      if (!candidate.success) {
+        rejectedDrafts.push({
+          location: typeof item.location === "string" ? item.location : "Unspecified",
+          reason: candidate.error.issues[0]?.message ?? "Invalid draft schema",
+        });
+        continue;
+      }
+      try {
+        const calc = calculate(candidate.data.proof);
+        if (calc.mismatch && !calc.inconclusive) {
+          verifiedDrafts.push(candidate.data);
+        } else {
+          rejectedDrafts.push({
+            location: candidate.data.location,
+            reason: calc.inconclusive
+              ? `Inconclusive at printed precision (${calc.formula}).`
+              : `Consistent at printed precision (${calc.formula} -> ${calc.result}).`,
+          });
+        }
+      } catch (e: unknown) {
+        rejectedDrafts.push({
+          location: candidate.data.location,
+          reason: getErrorMessage(e, "Proof calculation failed."),
+        });
+      }
+    }
+
+    const rawVerdict = args.verdict;
+    const verdict =
+      verifiedDrafts.length > 0
+        ? ("discrepancy" as const)
+        : rawVerdict === "discrepancy" || rawVerdict === "clean" || rawVerdict === "needs_review"
+          ? rawVerdict
+          : ("needs_review" as const);
+
+    const studioUrl = encodeStudioImport({
+      doi,
+      ...(typeof args.title === "string" && args.title.trim() ? { title: args.title.trim() } : {}),
+      ...(typeof args.text === "string" && args.text.trim() ? { text: args.text.trim().slice(0, 10000) } : {}),
+      summary: summary.slice(0, 4000),
+      evidence: typeof args.evidence === "string" ? args.evidence.slice(0, 8000) : "",
+      limitations: typeof args.limitations === "string" ? args.limitations.slice(0, 3000) : "",
+      verdict,
+      ...(typeof args.agent === "string" && args.agent.trim() ? { agent: args.agent.trim().slice(0, 80) } : { agent: "mcp-agent" }),
+      ...(verifiedDrafts[0] ? { draft: verifiedDrafts[0] } : {}),
+      ...(verifiedDrafts.length > 0 ? { drafts: verifiedDrafts } : {}),
+    });
+
+    const primaryDraft = verifiedDrafts[0];
+    const contributeUrl = primaryDraft
+      ? encodeDraftHandoff(primaryDraft)
+      : doi
+        ? `https://pubbug.org/contribute?doi=${encodeURIComponent(doi)}`
+        : "https://pubbug.org/contribute";
+
+    return ok({
+      studioUrl,
+      contributeUrl,
+      verifiedDraftCount: verifiedDrafts.length,
+      rejectedDrafts,
+      note: "Share studioUrl or contributeUrl with the human reviewer. Nothing is published until the human reviews and submits.",
     });
   }
 
@@ -372,6 +492,273 @@ async function runTool(
   return fail(`Unknown tool: ${name}`);
 }
 
+function getPromptMessages(name: string, args: Record<string, unknown>) {
+  if (name === "audit_paper") {
+    const input = String(args.input || "").trim();
+    return {
+      description: "Full anti-false-positive PubBug paper audit",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Audit this scientific paper or excerpt using PubBug MCP tools: ${input || "(ask the user for a DOI, PMID, arXiv ID, or excerpt)"}.`,
+              "1. Call lookup_paper and audit_paper first. Check coverage.scope and never treat an abstract-only scan as a full-paper clearance.",
+              "2. Test competing benign explanations (rounding bounds, weighting, adjusted models, exclusions, one-sided tests, errata, PubPeer replies) before flagging anything.",
+              "3. Run preflight_anti_fp on every candidate finding and resolve all blockers/warnings.",
+              "4. Call handoff_review (and package_draft if appropriate) to give the user clickable studioUrl and contributeUrl links for human review. Never publish automatically.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "next_open_check") {
+    const topic = String(args.topic || "").trim();
+    return {
+      description: "Pick and verify one unanswered PubBug open check",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Call next_paper${topic ? ` with topic "${topic}"` : ""} to pull one unanswered PubBug check.`,
+              "Inspect the primary source and source data, test competing benign explanations, call preflight_anti_fp before finalizing, and return clickable studioUrl and contributeUrl links via handoff_review.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "verify_finding") {
+    const doi = String(args.doi || "").trim();
+    const claim = String(args.claim || "").trim();
+    return {
+      description: "Adversarially verify or challenge a PubBug finding",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Independently verify or challenge the claim on ${doi || "(paper DOI)"}${claim ? ` (${claim})` : ""}.`,
+              "Call lookup_paper and audit_paper, recompute every reported value from scratch via check_proof, search for benign explanations (rounding, weighting, denominators, errata), run preflight_anti_fp, and return a cited review link via handoff_review.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  return null;
+}
+
+async function readResource(uri: string) {
+  if (uri === "pubbug://skill") {
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "text/markdown",
+          text: `${task}\n\nRemote MCP: https://pubbug.org/api/mcp\nSkill: https://pubbug.org/skill.md\nAlways call preflight_anti_fp before presenting a finding, and call handoff_review to return clickable review links.`,
+        },
+      ],
+    };
+  }
+  if (uri === "pubbug://methods") {
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(methods, null, 2),
+        },
+      ],
+    };
+  }
+  if (uri === "pubbug://checks") {
+    const comm = await community().catch(() => null);
+    const items = board(comm).slice(0, 50);
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify({ count: items.length, checks: items }, null, 2),
+        },
+      ],
+    };
+  }
+  return null;
+}
+
+async function handleJsonRpcItem(
+  rawItem: unknown,
+): Promise<
+  | { kind: "notification" }
+  | { kind: "response"; status: number; payload: Record<string, unknown> }
+> {
+  const parsedReq = JsonRpcRequestSchema.safeParse(rawItem);
+  if (!parsedReq.success) {
+    return {
+      kind: "response",
+      status: 400,
+      payload: {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32600, message: "Invalid JSON-RPC request" },
+      },
+    };
+  }
+  const body = parsedReq.data;
+  if (body.id === undefined && body.method?.startsWith("notifications/")) {
+    return { kind: "notification" };
+  }
+  const id = body.id ?? null;
+  const method = body.method || "";
+  const params = body.params || {};
+
+  if (method === "initialize") {
+    const requested = String(params.protocolVersion || "");
+    return {
+      kind: "response",
+      status: 200,
+      payload: {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          protocolVersion: PROTOCOL_VERSIONS.has(requested)
+            ? requested
+            : "2025-06-18",
+          capabilities: { tools: {}, prompts: {}, resources: {} },
+          serverInfo: { name: "pubbug", version: "2.1.0" },
+        },
+      },
+    };
+  }
+
+  if (method === "ping" || method === "logging/setLevel") {
+    return {
+      kind: "response",
+      status: 200,
+      payload: { jsonrpc: "2.0", id, result: {} },
+    };
+  }
+
+  if (method === "tools/list") {
+    return {
+      kind: "response",
+      status: 200,
+      payload: {
+        jsonrpc: "2.0",
+        id,
+        result: { tools: MCP_TOOLS },
+      },
+    };
+  }
+
+  if (method === "tools/call") {
+    const toolName = String(params.name || "");
+    const toolArgs = isRecord(params.arguments) ? params.arguments : {};
+    const result = await runTool(toolName, toolArgs);
+    return {
+      kind: "response",
+      status: 200,
+      payload: { jsonrpc: "2.0", id, result },
+    };
+  }
+
+  if (method === "prompts/list") {
+    return {
+      kind: "response",
+      status: 200,
+      payload: {
+        jsonrpc: "2.0",
+        id,
+        result: { prompts: MCP_PROMPTS },
+      },
+    };
+  }
+
+  if (method === "prompts/get") {
+    const promptName = String(params.name || "");
+    const promptArgs = isRecord(params.arguments) ? params.arguments : {};
+    const promptResult = getPromptMessages(promptName, promptArgs);
+    if (!promptResult) {
+      return {
+        kind: "response",
+        status: 400,
+        payload: {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32602, message: `Unknown prompt: ${promptName}` },
+        },
+      };
+    }
+    return {
+      kind: "response",
+      status: 200,
+      payload: { jsonrpc: "2.0", id, result: promptResult },
+    };
+  }
+
+  if (method === "resources/list") {
+    return {
+      kind: "response",
+      status: 200,
+      payload: {
+        jsonrpc: "2.0",
+        id,
+        result: { resources: MCP_RESOURCES },
+      },
+    };
+  }
+
+  if (method === "resources/templates/list") {
+    return {
+      kind: "response",
+      status: 200,
+      payload: {
+        jsonrpc: "2.0",
+        id,
+        result: { resourceTemplates: [] },
+      },
+    };
+  }
+
+  if (method === "resources/read") {
+    const uri = String(params.uri || "");
+    const content = await readResource(uri);
+    if (!content) {
+      return {
+        kind: "response",
+        status: 400,
+        payload: {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32602, message: `Unknown resource: ${uri}` },
+        },
+      };
+    }
+    return {
+      kind: "response",
+      status: 200,
+      payload: { jsonrpc: "2.0", id, result: content },
+    };
+  }
+
+  return {
+    kind: "response",
+    status: 400,
+    payload: {
+      jsonrpc: "2.0",
+      id,
+      error: { code: -32601, message: `Unsupported method: ${method}` },
+    },
+  };
+}
+
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 }
@@ -380,113 +767,87 @@ export async function DELETE() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const accept = (
+    request && typeof request.headers?.get === "function"
+      ? request.headers.get("accept") || ""
+      : ""
+  ).toLowerCase();
+  if (
+    accept.includes("text/event-stream") &&
+    !accept.includes("application/json") &&
+    !accept.includes("text/html")
+  ) {
+    return new NextResponse(null, {
+      status: 405,
+      headers: { ...CORS_HEADERS, Allow: "POST, OPTIONS, DELETE" },
+    });
+  }
   return NextResponse.json(
     {
       name: "pubbug-mcp",
-      version: "2.0.0",
+      version: "2.1.0",
       transport: "streamable-http",
       endpoint: "https://pubbug.org/api/mcp",
       tools: MCP_TOOLS.map((t) => ({ name: t.name, description: t.description })),
+      prompts: MCP_PROMPTS.map((p) => ({ name: p.name, description: p.description })),
+      resources: MCP_RESOURCES.map((r) => ({ uri: r.uri, name: r.name })),
     },
     { headers: CORS_HEADERS },
   );
 }
 
 export async function POST(request: NextRequest) {
-  let id: string | number | null = null;
   try {
     const parsedBody = await parseJsonBody(request);
     if (!parsedBody.ok) {
       return NextResponse.json(
         {
           jsonrpc: "2.0",
-          id,
+          id: null,
           error: { code: -32700, message: parsedBody.error },
         },
         { status: 400, headers: CORS_HEADERS },
       );
     }
-    const parsedReq = JsonRpcRequestSchema.safeParse(parsedBody.data);
-    if (!parsedReq.success) {
-      return NextResponse.json(
-        {
-          jsonrpc: "2.0",
-          id,
-          error: { code: -32600, message: "Invalid JSON-RPC request" },
-        },
-        { status: 400, headers: CORS_HEADERS },
-      );
-    }
-    const body = parsedReq.data;
 
-    if (body.id === undefined && body.method?.startsWith("notifications/")) {
+    if (Array.isArray(parsedBody.data)) {
+      if (parsedBody.data.length === 0 || parsedBody.data.length > 20) {
+        return NextResponse.json(
+          {
+            jsonrpc: "2.0",
+            id: null,
+            error: { code: -32600, message: "Invalid JSON-RPC batch" },
+          },
+          { status: 400, headers: CORS_HEADERS },
+        );
+      }
+      const results = await Promise.all(parsedBody.data.map(handleJsonRpcItem));
+      const payloads = results
+        .filter(
+          (r): r is { kind: "response"; status: number; payload: Record<string, unknown> } =>
+            r.kind === "response",
+        )
+        .map((r) => r.payload);
+      if (payloads.length === 0) {
+        return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
+      }
+      return NextResponse.json(payloads, { headers: CORS_HEADERS });
+    }
+
+    const single = await handleJsonRpcItem(parsedBody.data);
+    if (single.kind === "notification") {
       return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
     }
-    id = body.id ?? null;
-
-    const method = body.method || "";
-    const params = body.params || {};
-
-    if (method === "initialize") {
-      const requested = String(params.protocolVersion || "");
-      return NextResponse.json(
-        {
-          jsonrpc: "2.0",
-          id,
-          result: {
-            protocolVersion: PROTOCOL_VERSIONS.has(requested)
-              ? requested
-              : "2025-06-18",
-            capabilities: { tools: {} },
-            serverInfo: { name: "pubbug", version: "2.0.0" },
-          },
-        },
-        { headers: CORS_HEADERS },
-      );
-    }
-
-    if (method === "ping") {
-      return NextResponse.json(
-        { jsonrpc: "2.0", id, result: {} },
-        { headers: CORS_HEADERS },
-      );
-    }
-
-    if (method === "tools/list") {
-      return NextResponse.json(
-        {
-          jsonrpc: "2.0",
-          id,
-          result: { tools: MCP_TOOLS },
-        },
-        { headers: CORS_HEADERS },
-      );
-    }
-
-    if (method === "tools/call") {
-      const toolName = String(params.name || "");
-      const toolArgs = isRecord(params.arguments) ? params.arguments : {};
-      const result = await runTool(toolName, toolArgs);
-      return NextResponse.json(
-        { jsonrpc: "2.0", id, result },
-        { headers: CORS_HEADERS },
-      );
-    }
-
-    return NextResponse.json(
-      {
-        jsonrpc: "2.0",
-        id,
-        error: { code: -32601, message: `Unsupported method: ${method}` },
-      },
-      { status: 400, headers: CORS_HEADERS },
-    );
+    return NextResponse.json(single.payload, {
+      status: single.status,
+      headers: CORS_HEADERS,
+    });
   } catch (err: unknown) {
     return NextResponse.json(
       {
         jsonrpc: "2.0",
-        id,
+        id: null,
         error: {
           code: -32700,
           message: getErrorMessage(err, "Invalid JSON-RPC request"),

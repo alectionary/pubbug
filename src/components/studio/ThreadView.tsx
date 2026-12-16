@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { calculate, type Draft } from "@/lib/proof";
 import {
+  CLI_PROVIDERS,
   MODEL_OPTIONS,
   PLAYBOOKS,
   PROVIDERS,
@@ -25,6 +26,7 @@ import {
   findQuoteSpan,
   findingKey,
   getReviewDrafts,
+  isApiProvider,
   prompt as buildPrompt,
   type AuditRequest,
   type AuditThread,
@@ -559,10 +561,16 @@ export function ThreadView({
               disabled={!connected}
               onChange={(e) => onPickProvider(e.target.value as Provider)}
             >
-              {PROVIDERS.map((key) => (
+              {PROVIDERS.filter(
+                (key) => agents[key] || !isApiProvider(key) || key === provider,
+              ).map((key) => (
                 <option key={key} value={key} disabled={!agents[key]}>
                   {PROVIDER_NAMES[key]}
-                  {agents[key] ? "" : " · disconnected"}
+                  {agents[key]
+                    ? ""
+                    : (CLI_PROVIDERS as readonly string[]).includes(key)
+                      ? " · disconnected"
+                      : " · not configured"}
                 </option>
               ))}
             </select>

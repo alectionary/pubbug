@@ -17,8 +17,8 @@ Connect to \`https://pubbug.org/api/mcp\` (Streamable HTTP JSON-RPC 2.0):
 - Claude Code: \`claude mcp add --transport http pubbug https://pubbug.org/api/mcp\`
 - Codex CLI: \`codex mcp add pubbug --url https://pubbug.org/api/mcp\`
 - Gemini CLI: \`gemini mcp add --transport http pubbug https://pubbug.org/api/mcp\`
-- T3 Code / OpenCode: remote HTTP MCP URL \`https://pubbug.org/api/mcp\`
-- Private local Google Drive folders: run \`corepack pnpm install\` then \`node bin/pubbug-mcp.mjs\` for \`scan_local_folder\`, \`xray_local_file\`, and \`audit_local_code\`.
+- T3 Code / OpenCode / Cursor / Claude Desktop / VS Code: remote HTTP MCP URL \`https://pubbug.org/api/mcp\`
+- Private local folders (no repo clone needed): run \`npx -y https://pubbug.org/mcp.tgz\` as a stdio MCP server for \`scan_local_folder\`, \`xray_local_file\`, and \`audit_local_code\`.
 
 ## Non-Negotiable Anti-False-Flag Rules
 
@@ -47,8 +47,8 @@ Connect to \`https://pubbug.org/api/mcp\` (Streamable HTTP JSON-RPC 2.0):
 4. **Strengthen the finding:**
    - Follow https://github.com/dnncha/pubbug/blob/main/docs/audit-checks.md. Scan the whole workbook for duplicates and count the base rate, compare the flagged panel with its sibling panels, check printed exhibits and accounting identities against the printed page, trace each anomaly to the claim that cites it, and word the outcome with the evidence ladder.
    - Rerun \`preflight_anti_fp\` if the finding or its wording changed.
-5. **Package for human review:**
-   - Call \`package_draft\` (including \`sourceSha256\` and \`decisiveArtifact\` when applicable) to generate neutral PubPeer + Journal Editor drafts and return the exact PubBug URL, verdict (\`Verify\`, \`Challenge\`, or \`Unsure\`), source quote, calculation, and limitations.
+5. **Package and hand off for 1-click human review:**
+   - Call \`handoff_review\` (and \`package_draft\` for PubPeer / Journal Editor text) to get clickable \`studioUrl\` and \`contributeUrl\` links so the human can inspect, verify, and submit in one click. Always include the verdict (\`Verify\`, \`Challenge\`, or \`Unsure\`), source quote, calculation, and limitations.
 
 ## Reference Instructions
 

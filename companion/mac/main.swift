@@ -10,8 +10,33 @@ func tool(_ name: String, _ arguments: [String]) -> Process {
     proc.executableURL = root.appendingPathComponent(name)
     proc.arguments = arguments
     proc.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
-    var env = ProcessInfo.processInfo.environment.filter { ["HOME", "USER", "TMPDIR", "LANG"].contains($0.key) }
-    env["PATH"] = [root.path, home + "/.local/bin", home + "/.npm-global/bin", home + "/.volta/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"].joined(separator: ":")
+    var env = ProcessInfo.processInfo.environment
+    env.removeValue(forKey: "NODE_OPTIONS")
+    env.removeValue(forKey: "NODE_PATH")
+    let extraPaths = [
+        root.path,
+        home + "/.local/bin",
+        home + "/.npm-global/bin",
+        home + "/.opencode/bin",
+        home + "/.claude/local",
+        home + "/.volta/bin",
+        home + "/.bun/bin",
+        home + "/.asdf/shims",
+        home + "/.mise/shims",
+        home + "/.local/share/mise/shims",
+        home + "/.fnm/current/bin",
+        home + "/Library/pnpm",
+        "/opt/homebrew/bin",
+        "/usr/local/bin",
+        "/usr/bin",
+        "/bin",
+    ]
+    let existing = (env["PATH"] ?? "").split(separator: ":").map(String.init)
+    var merged: [String] = []
+    for p in extraPaths + existing {
+        if !p.isEmpty && !merged.contains(p) { merged.append(p) }
+    }
+    env["PATH"] = merged.joined(separator: ":")
     proc.environment = env
     proc.standardInput = FileHandle.nullDevice
     proc.standardOutput = FileHandle.nullDevice
@@ -22,11 +47,14 @@ func tool(_ name: String, _ arguments: [String]) -> Process {
 final class Companion: NSObject, NSApplicationDelegate {
     var item: NSStatusItem!
     var server: Process?
+    var serverStdin: Pipe?
     var login: Process?
     var ready = false
     var quitting = false
     let status = NSMenuItem(title: "Starting…", action: nil, keyEquivalent: "")
+    let pairingItem = NSMenuItem(title: "Pairing code: —", action: #selector(copyPairingCode), keyEquivalent: "c")
     let signIn = NSMenuItem(title: "Sign in to Codex…", action: #selector(startLogin), keyEquivalent: "")
+    var pairingCode = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -34,6 +62,9 @@ final class Companion: NSObject, NSApplicationDelegate {
         item.button?.toolTip = "PubBug Companion"
         let menu = NSMenu()
         menu.addItem(status)
+        pairingItem.target = self
+        pairingItem.isEnabled = false
+        menu.addItem(pairingItem)
         menu.addItem(.separator())
         let open = menu.addItem(withTitle: "Open Agent Studio", action: #selector(openStudio), keyEquivalent: "o")
         open.target = self
@@ -42,14 +73,32 @@ final class Companion: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit PubBug Companion", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
-        let child = tool("node", ["--jitless", resources.appendingPathComponent("studio.mjs").path])
+        let child = tool("node", ["--jitless", resources.appendingPathComponent("studio.mjs").path, "--desktop"])
+        let stdinPipe = Pipe()
+        serverStdin = stdinPipe
+        child.standardInput = stdinPipe
         server = child
         let pipe = Pipe()
         child.standardOutput = pipe
         pipe.fileHandleForReading.readabilityHandler = { handle in
             let data = handle.availableData
-            handle.readabilityHandler = nil
-            if !data.isEmpty { DispatchQueue.main.async { self.started() } }
+            if data.isEmpty {
+                handle.readabilityHandler = nil
+                return
+            }
+            let text = String(decoding: data, as: UTF8.self)
+            DispatchQueue.main.async {
+                if let range = text.range(of: "Pairing code: ") {
+                    let tail = text[range.upperBound...]
+                    let code = String(tail.prefix(6)).filter { $0.isNumber }
+                    if code.count == 6 {
+                        self.pairingCode = code
+                        self.pairingItem.title = "Copy pairing code: \(code)"
+                        self.pairingItem.isEnabled = true
+                    }
+                }
+                if !self.ready { self.started() }
+            }
         }
         child.terminationHandler = { _ in
             DispatchQueue.main.async {
@@ -119,6 +168,12 @@ final class Companion: NSObject, NSApplicationDelegate {
             }
         }
         do { try proc.run() } catch { login = nil; failure("Unable to start Codex sign-in.") }
+    }
+
+    @objc func copyPairingCode() {
+        guard !pairingCode.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(pairingCode, forType: .string)
     }
 
     @objc func openStudio() {

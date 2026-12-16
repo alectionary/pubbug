@@ -1,9 +1,23 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline";
+import { existsSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
-import { extname, join, resolve } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const base = (process.env.PUBBUG_API_URL || "https://pubbug.org").replace(/\/+$/, "");
+const here = dirname(fileURLToPath(import.meta.url));
+const localRequire = createRequire(import.meta.url);
+
+async function loadForensicModule(modName) {
+  const bundled = join(here, "lib", `${modName}.cjs`);
+  if (existsSync(bundled)) {
+    return localRequire(bundled);
+  }
+  const { require } = await import("../scripts/load-engine.mjs");
+  return require(`../src/lib/forensics/${modName}.ts`);
+}
 
 const LOCAL_TOOLS = [
   {
@@ -134,9 +148,8 @@ async function runLocalTool(name, args) {
 
   if (name === "xray_local_file") {
     const filePath = resolve(String(args.filePath || "").trim());
-    const { require } = await import("../scripts/load-engine.mjs");
-    const xray = require("../src/lib/forensics/xray-sheet.ts");
-    const sup = require("../src/lib/forensics/supplement.ts");
+    const xray = await loadForensicModule("xray-sheet");
+    const sup = await loadForensicModule("supplement");
     const ext = extname(filePath).toLowerCase();
     if (ext === ".xlsx") {
       const buf = await readFile(filePath);
@@ -173,8 +186,7 @@ async function runLocalTool(name, args) {
   if (name === "audit_local_code") {
     const filePath = resolve(String(args.filePath || "").trim());
     const content = await readFile(filePath, "utf8");
-    const { require } = await import("../scripts/load-engine.mjs");
-    const { auditMlCodeFiles } = require("../src/lib/forensics/code-audit.ts");
+    const { auditMlCodeFiles } = await loadForensicModule("code-audit");
     return ok(auditMlCodeFiles([{ name: filePath, content }], filePath));
   }
 
@@ -206,11 +218,11 @@ async function handle({ method, params } = {}) {
       ].includes(params?.protocolVersion)
         ? params.protocolVersion
         : "2025-06-18",
-      capabilities: { tools: {} },
-      serverInfo: { name: "pubbug", version: "2.0.0" },
+      capabilities: { tools: {}, prompts: {}, resources: {} },
+      serverInfo: { name: "pubbug", version: "2.1.0" },
     };
   }
-  if (method === "ping") return {};
+  if (method === "ping" || method === "logging/setLevel") return {};
   if (method === "tools/list") {
     let remoteTools = [];
     try {
@@ -226,6 +238,15 @@ async function handle({ method, params } = {}) {
       return runLocalTool(name, args);
     }
     return callRemoteMcp("tools/call", { name, arguments: args });
+  }
+  if (
+    method === "prompts/list" ||
+    method === "prompts/get" ||
+    method === "resources/list" ||
+    method === "resources/read" ||
+    method === "resources/templates/list"
+  ) {
+    return callRemoteMcp(method, params || {});
   }
   throw Error("Unsupported method");
 }

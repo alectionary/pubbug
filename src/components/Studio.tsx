@@ -14,8 +14,10 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { normalizeIdentifier, repo, type Draft } from "@/lib/proof";
+import { normalizeIdentifier, type Draft } from "@/lib/proof";
 import {
+  API_PROVIDERS,
+  CLI_PROVIDERS,
   PLAYBOOKS,
   PROVIDERS,
   PROVIDER_NAMES,
@@ -26,6 +28,7 @@ import {
   extract,
   findingKey,
   getReviewDrafts,
+  isApiProvider,
   restoreSession,
   loadLibrary,
   savePaper,
@@ -36,17 +39,31 @@ import {
   runAllForensics,
   type AuditRequest,
   type AuditThread,
+  type CliProvider,
   type Paper,
   type PlaybookId,
   type Provider,
   type Review,
   type Session,
 } from "@/lib/studio";
+import {
+  loadByokConfigs,
+  removeByokConfig,
+  runByokStream,
+  saveByokConfig,
+  type ByokConfig,
+  type ByokProvider,
+} from "@/lib/byok";
+import { decodeStudioImport } from "@/lib/handoff";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { CompareReports } from "./studio/CompareReports";
 import { CommunityCheck } from "./studio/CommunityCheck";
+import {
+  ConnectPanel,
+  type CliDiagnostic,
+  type ConnectTab,
+} from "./studio/ConnectPanel";
 import { assignmentPrompt, type Assignment } from "@/lib/assignment";
-import { Copy } from "./Submit";
 import { PaperInspector, type InspectorTab } from "./studio/PaperInspector";
 import { ThreadView, type ActiveRun } from "./studio/ThreadView";
 import {
@@ -56,10 +73,24 @@ import {
 } from "./studio/CommandPalette";
 
 const bridge = "http://127.0.0.1:3976";
-const offline: Record<Provider, boolean> = {
+const offlineCli: Record<CliProvider, boolean> = {
   codex: false,
   claude: false,
   agy: false,
+  gemini: false,
+  opencode: false,
+};
+const initialModels: Record<Provider, string> = {
+  codex: "",
+  claude: "",
+  agy: "",
+  gemini: "",
+  opencode: "",
+  openai: "gpt-5.4",
+  anthropic: "claude-sonnet-4-6",
+  "gemini-api": "gemini-2.5-pro",
+  openrouter: "anthropic/claude-sonnet-4.6",
+  custom: "qwen2.5:14b",
 };
 
 export function Studio({
@@ -71,18 +102,26 @@ export function Studio({
 }) {
   const heading = useRef<HTMLDivElement>(null);
   const companion = useRef<Window | null>(null);
+  const bridgeSessionRef = useRef<string | null>(null);
+  const bridgeTransportRef = useRef<"none" | "popup" | "http">("none");
+  const runAbortsRef = useRef<Map<string, AbortController>>(new Map());
   const runsRef = useRef<Map<string, ActiveRun>>(new Map());
   const sessionsRef = useRef<Session[]>([]);
   const [saves, setSaves] = useState<Record<string, "saving" | "saved" | "failed">>({});
   const [deleting, setDeleting] = useState(false);
 
   const [windows, setWindows] = useState(false);
-  const [agents, connect] = useState<Record<Provider, boolean>>(offline);
-  const [canParallel, setCanParallel] = useState(false);
+  const [cliAgents, setCliAgents] = useState<Record<CliProvider, boolean>>(offlineCli);
+  const [cliDiagnostics, setCliDiagnostics] = useState<Partial<Record<CliProvider, CliDiagnostic>>>({});
+  const [byokConfigs, setByokConfigs] = useState<Partial<Record<ByokProvider, ByokConfig>>>({});
+  const [companionOnline, setCompanionOnline] = useState<boolean | null>(null);
+  const [companionVersion, setCompanionVersion] = useState<number | null>(null);
+  const [connectTab, setConnectTab] = useState<ConnectTab>("companion");
+  const [canParallelCli, setCanParallelCli] = useState(false);
   const [provider, pick] = useState<Provider>(initialAgent || "codex");
   const [modelByProvider, setModelByProvider] = useState<
     Record<Provider, string>
-  >({ codex: "", claude: "", agy: "" });
+  >(initialModels);
   const [playbook, setPlaybook] = useState<PlaybookId>("full");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | undefined>();
@@ -149,6 +188,28 @@ export function Studio({
     () => (session ? runAllForensics(session) : []),
     [session],
   );
+
+  const agents = useMemo<Record<Provider, boolean>>(
+    () => ({
+      codex: cliAgents.codex,
+      claude: cliAgents.claude,
+      agy: cliAgents.agy,
+      gemini: cliAgents.gemini,
+      opencode: cliAgents.opencode,
+      openai: Boolean(byokConfigs.openai),
+      anthropic: Boolean(byokConfigs.anthropic),
+      "gemini-api": Boolean(byokConfigs["gemini-api"]),
+      openrouter: Boolean(byokConfigs.openrouter),
+      custom: Boolean(byokConfigs.custom),
+    }),
+    [cliAgents, byokConfigs],
+  );
+
+  const hasApiProvider = useMemo(
+    () => API_PROVIDERS.some((k) => Boolean(byokConfigs[k])),
+    [byokConfigs],
+  );
+  const canParallel = canParallelCli || hasApiProvider;
 
   const connectedProviders = useMemo(
     () => PROVIDERS.filter((k) => agents[k]),
@@ -305,6 +366,7 @@ export function Studio({
 
   useEffect(() => {
     let cancelled = false;
+    const aborts = runAbortsRef.current;
     const action = location.hash;
     const q = new URLSearchParams(location.search).get("q") || "";
     const initTimer = setTimeout(() => {
@@ -312,8 +374,90 @@ export function Studio({
       const bridgeApi = mountBridgeRef.current;
       if (!bridgeApi) return;
       setWindows(/Windows/i.test(navigator.userAgent));
+      const savedByok = loadByokConfigs();
+      if (Object.keys(savedByok).length > 0) {
+        setByokConfigs(savedByok);
+        setModelByProvider((prev) => {
+          const next = { ...prev };
+          for (const k of API_PROVIDERS) {
+            const cfg = savedByok[k];
+            if (cfg?.model) next[k] = cfg.model;
+          }
+          return next;
+        });
+        const firstByok = API_PROVIDERS.find((k) => Boolean(savedByok[k]));
+        if (firstByok && !bridgeApi.initialAgent) {
+          pick(firstByok);
+        }
+      }
       if (q && !bridgeApi.assignment) edit(q);
-      if (action === "#setup") setShowSetup(true);
+      if (action === "#setup") {
+        setConnectTab("companion");
+        setShowSetup(true);
+      }
+      if (action === "#api-key") {
+        setConnectTab("api");
+        setShowSetup(true);
+      }
+      if (!bridgeApi.assignment && action.startsWith("#import=")) {
+        const imported = decodeStudioImport(action);
+        history.replaceState(history.state, "", location.pathname);
+        if (imported) {
+          const paperText =
+            imported.text ||
+            [
+              imported.doi ? `DOI: ${imported.doi}` : "",
+              imported.summary,
+              imported.evidence,
+            ]
+              .filter(Boolean)
+              .join("\n\n");
+          const paper: Paper = {
+            title: imported.title || imported.doi || "Imported MCP Audit",
+            doi: imported.doi,
+            text: paperText.slice(0, 150000),
+            coverage:
+              imported.coverage ||
+              `Imported from ${imported.agent || "MCP agent"}`,
+            existing: [],
+          };
+          const reviewPayload = JSON.stringify({
+            summary: imported.summary,
+            evidence: imported.evidence,
+            limitations: imported.limitations,
+            ...(imported.verdict ? { verdict: imported.verdict } : {}),
+            ...(imported.draft ? { draft: imported.draft } : {}),
+            ...(imported.drafts ? { drafts: imported.drafts } : {}),
+          });
+          const review = parseReview(
+            reviewPayload,
+            "codex",
+            imported.mode || "Audit",
+            `Imported from ${imported.agent || "MCP agent"}`,
+            paper,
+            { threadId: "main" },
+          );
+          const nextSession: Session = {
+            ...paper,
+            id: Date.now() + "-" + crypto.randomUUID(),
+            threads: [
+              {
+                id: "main",
+                title: imported.agent ? `${imported.agent} import` : "MCP import",
+                createdAt: Date.now(),
+                provider: "codex",
+              },
+            ],
+            reviews: [{ ...review, imported: true }],
+            pinnedDrafts: [],
+            notes: "",
+          };
+          bridgeApi.persistSession(nextSession);
+          bridgeApi.show(nextSession);
+        } else {
+          warn("Could not read the handoff link. Ask your agent to generate it again.");
+        }
+      }
       if (!bridgeApi.assignment && ["#figure1g", "#demo", "#pdf", "#passage", "#load"].includes(action)) {
         history.replaceState(history.state, "", location.pathname);
         if (action === "#load" && q) void bridgeApi.load(undefined, q);
@@ -379,103 +523,151 @@ export function Studio({
       }
     })();
 
+    function finishRunSuccess(id: string, text: string) {
+      const active = runsRef.current.get(id);
+      if (!active) return;
+      runsRef.current.delete(id);
+      runAbortsRef.current.delete(id);
+      syncRunsState();
+      const latestSession = sessionsRef.current.find(
+        (s) => s.id === active.sessionId,
+      );
+      if (!latestSession) return;
+      const reviewItem = parseReview(
+        text,
+        active.provider,
+        active.mode,
+        active.question,
+        latestSession,
+        {
+          threadId: active.threadId,
+          playbook: active.playbook,
+          ...(active.model ? { model: active.model } : {}),
+          durationMs: Date.now() - active.startedAt,
+          ...(active.selection !== undefined ? { selection: active.selection } : {}),
+        },
+      );
+      const existingThreads = ensureThreads(latestSession);
+      const nextRequests = latestSession.requests?.filter(r => r.id !== active.id);
+      const nextSession: Session = {
+        ...latestSession,
+        threads: existingThreads,
+        ...(nextRequests !== undefined ? { requests: nextRequests } : {}),
+        reviews: [...latestSession.reviews, reviewItem],
+      };
+      mountBridgeRef.current?.persistSession(nextSession);
+      warn("");
+    }
+
+    function finishRunError(id: string, message: string) {
+      const active = runsRef.current.get(id);
+      if (!active) return;
+      runsRef.current.delete(id);
+      runAbortsRef.current.delete(id);
+      syncRunsState();
+      const request = sessionsRef.current
+        .find((s) => s.id === active.sessionId)
+        ?.requests?.find((r) => r.id === id);
+      if (request) mountBridgeRef.current?.saveRequest({ ...request, error: message });
+      warn(message);
+    }
+
+    function pushRunProgress(id: string, message: string) {
+      const active = runsRef.current.get(id);
+      if (!active) return;
+      const last = active.log.at(-1);
+      if (last !== message) {
+        active.log = [...active.log, message];
+        syncRunsState();
+      }
+    }
+
+    function pushRunDelta(id: string, chunk: string) {
+      const active = runsRef.current.get(id);
+      if (!active) return;
+      active.streamText += chunk;
+      syncRunsState();
+    }
+
     function receive(event: MessageEvent) {
       if (event.origin !== bridge || event.source !== companion.current) return;
       const data = event.data;
       if (data.kind === "connected") {
-        const nextProviders: Record<Provider, boolean> = {
+        const nextProviders: Record<CliProvider, boolean> = {
           codex: Boolean(data.providers?.codex),
           claude: Boolean(data.providers?.claude),
           agy: Boolean(data.providers?.agy),
+          gemini: Boolean(data.providers?.gemini),
+          opencode: Boolean(data.providers?.opencode),
         };
-        const firstConnected = PROVIDERS.find((k) => nextProviders[k]);
+        if (data.diagnostics && typeof data.diagnostics === "object") {
+          setCliDiagnostics(data.diagnostics as Partial<Record<CliProvider, CliDiagnostic>>);
+        }
+        if (data.transport === "http" && typeof data.sessionToken === "string" && data.sessionToken) {
+          bridgeSessionRef.current = data.sessionToken;
+          bridgeTransportRef.current = "http";
+        } else {
+          bridgeSessionRef.current = null;
+          bridgeTransportRef.current = "popup";
+        }
+        setCompanionOnline(true);
+        if (typeof data.version === "number") setCompanionVersion(data.version);
+        const firstConnected = CLI_PROVIDERS.find((k) => nextProviders[k]);
         const initAgent = mountBridgeRef.current?.initialAgent;
-        connect(nextProviders);
-        setCanParallel(Boolean(data.capabilities?.parallel));
+        setCliAgents(nextProviders);
+        setCanParallelCli(Boolean(data.capabilities?.parallel));
         pair(false);
-        setShowSetup(false);
-        if (firstConnected) setMobilePane("thread");
-        pick((previous) =>
-          nextProviders[previous] ? previous : firstConnected || "codex",
-        );
+        if (firstConnected) {
+          setShowSetup(false);
+          setMobilePane("thread");
+        } else {
+          setShowSetup(true);
+        }
+        pick((previous) => {
+          if (isApiProvider(previous)) return firstConnected || previous;
+          return nextProviders[previous] ? previous : firstConnected || "codex";
+        });
         warn(
           firstConnected
-            ? initAgent && !nextProviders[initAgent]
+            ? initAgent && !isApiProvider(initAgent) && !nextProviders[initAgent]
               ? PROVIDER_NAMES[initAgent] +
                 " is unavailable. Check the selected agent before running."
               : ""
-            : "Sign in to Codex, Claude Code, or Antigravity CLI (agy login), then reconnect.",
+            : "Companion connected, but no signed-in CLI was found. Check the diagnostics below or connect a Browser API Key.",
         );
         return;
       }
-      const active = runsRef.current.get(data.id);
-      if (!active) return;
 
       if (data.kind === "progress") {
-        const last = active.log.at(-1);
-        if (last !== data.message) {
-          active.log = [...active.log, data.message];
-          syncRunsState();
-        }
+        pushRunProgress(data.id, data.message);
         return;
       }
       if (data.kind === "delta" && typeof data.text === "string") {
-        active.streamText += data.text;
-        syncRunsState();
+        pushRunDelta(data.id, data.text);
         return;
       }
       if (data.kind === "error") {
-        runsRef.current.delete(data.id);
-        syncRunsState();
-        const request = sessionsRef.current.find(s => s.id === active.sessionId)?.requests?.find(r => r.id === data.id);
-        if (request) mountBridgeRef.current?.saveRequest({...request, error: data.message});
-        warn(data.message);
+        finishRunError(data.id, data.message);
         return;
       }
       if (data.kind === "result") {
-        runsRef.current.delete(data.id);
-        syncRunsState();
-        const latestSession = sessionsRef.current.find(
-          (s) => s.id === active.sessionId,
-        );
-        if (!latestSession) return;
-        const reviewItem = parseReview(
-          data.text,
-          active.provider,
-          active.mode,
-          active.question,
-          latestSession,
-          {
-            threadId: active.threadId,
-            playbook: active.playbook,
-            ...(active.model ? { model: active.model } : {}),
-            durationMs: Date.now() - active.startedAt,
-            ...(active.selection !== undefined ? { selection: active.selection } : {}),
-          },
-        );
-        const existingThreads = ensureThreads(latestSession);
-        const nextRequests = latestSession.requests?.filter(r => r.id !== active.id);
-        const nextSession: Session = {
-          ...latestSession,
-          threads: existingThreads,
-          ...(nextRequests !== undefined ? { requests: nextRequests } : {}),
-          reviews: [...latestSession.reviews, reviewItem],
-        };
-        mountBridgeRef.current?.persistSession(nextSession);
-        warn("");
+        finishRunSuccess(data.id, data.text);
       }
     }
 
     const timer = setInterval(() => {
       if (companion.current?.closed) {
         companion.current = null;
-        connect(offline);
-        setCanParallel(false);
         pair(false);
-        if (runsRef.current.size > 0) {
-          runsRef.current.clear();
-          syncRunsState();
-          warn("Companion disconnected. Reconnect to retry.");
+        if (bridgeTransportRef.current === "popup") {
+          bridgeTransportRef.current = "none";
+          setCliAgents(offlineCli);
+          setCanParallelCli(false);
+          if (runsRef.current.size > 0) {
+            runsRef.current.clear();
+            syncRunsState();
+            warn("Companion disconnected. Reconnect to retry.");
+          }
         }
       }
     }, 800);
@@ -485,25 +677,214 @@ export function Studio({
       clearTimeout(initTimer);
       clearInterval(timer);
       window.removeEventListener("message", receive);
+      for (const ctrl of aborts.values()) ctrl.abort();
       companion.current?.close();
     };
   }, [syncRunsState, mountBridgeRef, sessionsRef]);
 
+  function finishClientRunSuccess(id: string, text: string) {
+    const active = runsRef.current.get(id);
+    if (!active) return;
+    runsRef.current.delete(id);
+    runAbortsRef.current.delete(id);
+    syncRunsState();
+    const latestSession = sessionsRef.current.find((s) => s.id === active.sessionId);
+    if (!latestSession) return;
+    const reviewItem = parseReview(
+      text,
+      active.provider,
+      active.mode,
+      active.question,
+      latestSession,
+      {
+        threadId: active.threadId,
+        playbook: active.playbook,
+        ...(active.model ? { model: active.model } : {}),
+        durationMs: Date.now() - active.startedAt,
+        ...(active.selection !== undefined ? { selection: active.selection } : {}),
+      },
+    );
+    const existingThreads = ensureThreads(latestSession);
+    const nextRequests = latestSession.requests?.filter((r) => r.id !== active.id);
+    const nextSession: Session = {
+      ...latestSession,
+      threads: existingThreads,
+      ...(nextRequests !== undefined ? { requests: nextRequests } : {}),
+      reviews: [...latestSession.reviews, reviewItem],
+    };
+    persistSession(nextSession);
+    warn("");
+  }
+
+  function finishClientRunError(id: string, message: string) {
+    const active = runsRef.current.get(id);
+    if (!active) return;
+    runsRef.current.delete(id);
+    runAbortsRef.current.delete(id);
+    syncRunsState();
+    const request = sessionsRef.current
+      .find((s) => s.id === active.sessionId)
+      ?.requests?.find((r) => r.id === id);
+    if (request) saveRequest({ ...request, error: message });
+    warn(message);
+  }
+
+  function pushClientProgress(id: string, message: string) {
+    const active = runsRef.current.get(id);
+    if (!active) return;
+    if (active.log.at(-1) !== message) {
+      active.log = [...active.log, message];
+      syncRunsState();
+    }
+  }
+
+  function pushClientDelta(id: string, chunk: string) {
+    const active = runsRef.current.get(id);
+    if (!active) return;
+    active.streamText += chunk;
+    syncRunsState();
+  }
+
+  async function probeCompanion(): Promise<{ online: boolean; version: number | null }> {
+    try {
+      const res = await fetch(bridge + "/health", {
+        mode: "cors",
+        signal: AbortSignal.timeout(1200),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { version?: number };
+        const ver = typeof data.version === "number" ? data.version : 3;
+        setCompanionOnline(true);
+        setCompanionVersion(ver);
+        return { online: true, version: ver };
+      }
+    } catch {}
+    try {
+      await fetch(bridge + "/", {
+        mode: "no-cors",
+        signal: AbortSignal.timeout(800),
+      });
+      setCompanionOnline(true);
+      setCompanionVersion(2);
+      return { online: true, version: 2 };
+    } catch {
+      setCompanionOnline(false);
+      setCompanionVersion(null);
+      return { online: false, version: null };
+    }
+  }
+
+  async function pairWithCode(code: string): Promise<string | null> {
+    try {
+      const res = await fetch(bridge + "/pair", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        sessionToken?: string;
+        codex?: boolean;
+        claude?: boolean;
+        agy?: boolean;
+        gemini?: boolean;
+        opencode?: boolean;
+        diagnostics?: Partial<Record<CliProvider, CliDiagnostic>>;
+        version?: number;
+        capabilities?: { parallel?: boolean };
+      };
+      if (!res.ok || !data.sessionToken) {
+        return data.error || "Invalid pairing code. Check the 6-digit code in PubBug Companion or Terminal.";
+      }
+      const nextProviders: Record<CliProvider, boolean> = {
+        codex: Boolean(data.codex),
+        claude: Boolean(data.claude),
+        agy: Boolean(data.agy),
+        gemini: Boolean(data.gemini),
+        opencode: Boolean(data.opencode),
+      };
+      bridgeSessionRef.current = data.sessionToken;
+      bridgeTransportRef.current = "http";
+      setCompanionOnline(true);
+      if (typeof data.version === "number") setCompanionVersion(data.version);
+      if (data.diagnostics) setCliDiagnostics(data.diagnostics);
+      setCliAgents(nextProviders);
+      setCanParallelCli(Boolean(data.capabilities?.parallel));
+      pair(false);
+      const firstConnected = CLI_PROVIDERS.find((k) => nextProviders[k]);
+      if (firstConnected) {
+        pick((previous) =>
+          isApiProvider(previous)
+            ? firstConnected
+            : nextProviders[previous]
+              ? previous
+              : firstConnected,
+        );
+        setShowSetup(false);
+        setMobilePane("thread");
+        warn("");
+      } else {
+        warn("Companion paired, but no signed-in CLI was found. Check diagnostics below or use Browser API Key.");
+      }
+      return null;
+    } catch {
+      setCompanionOnline(false);
+      return "Local companion is not running on port 3976. Start PubBug Companion or run npx -y https://pubbug.org/companion.tgz first.";
+    }
+  }
+
+  function handleSaveByok(config: ByokConfig) {
+    const updated = saveByokConfig(config);
+    setByokConfigs(updated);
+    setModelByProvider((prev) => ({ ...prev, [config.provider]: config.model }));
+    pick(config.provider);
+    setMobilePane("thread");
+    warn("");
+  }
+
+  function handleRemoveByok(target: ByokProvider) {
+    const updated = removeByokConfig(target);
+    setByokConfigs(updated);
+    if (provider === target) {
+      const fallback = PROVIDERS.find(
+        (k) => k !== target && (isApiProvider(k) ? Boolean(updated[k]) : cliAgents[k]),
+      );
+      pick(fallback || "codex");
+    }
+  }
+
   function link() {
     warn("");
+    for (const ctrl of runAbortsRef.current.values()) ctrl.abort();
+    runAbortsRef.current.clear();
     runsRef.current.clear();
     syncRunsState();
     companion.current?.close();
-    connect(offline);
-    setCanParallel(false);
-    companion.current = window.open(
-      bridge,
-      "_blank",
-      "popup,width=495,height=420",
-    );
-    if (!companion.current)
-      warn("Allow the connection window for PubBug, then retry.");
-    pair(!!companion.current);
+    bridgeSessionRef.current = null;
+    bridgeTransportRef.current = "none";
+    setCliAgents(offlineCli);
+    setCanParallelCli(false);
+    void (async () => {
+      const status = await probeCompanion();
+      if (!status.online) {
+        pair(false);
+        setConnectTab("companion");
+        setShowSetup(true);
+        return;
+      }
+      companion.current = window.open(
+        bridge,
+        "_blank",
+        "popup,width=495,height=420",
+      );
+      if (!companion.current) {
+        setConnectTab("companion");
+        setShowSetup(true);
+        warn("Popup blocked — enter the 6-digit pairing code in the panel below (no popup needed), or allow popups for PubBug.");
+      }
+      pair(Boolean(companion.current));
+    })();
   }
 
   function createSessionFromPaper(paper: Paper) {
@@ -698,7 +1079,11 @@ export function Studio({
   ) {
     const targetSession = opts?.sessionOverride || session;
     const targetProvider = opts?.provider || provider;
-    if (!targetSession || !agents[targetProvider] || !companion.current) return;
+    if (!targetSession || !agents[targetProvider]) return;
+    const usingApi = isApiProvider(targetProvider);
+    const usingHttpBridge = !usingApi && bridgeTransportRef.current === "http" && Boolean(bridgeSessionRef.current);
+    const usingPopupBridge = !usingApi && bridgeTransportRef.current === "popup" && Boolean(companion.current);
+    if (!usingApi && !usingHttpBridge && !usingPopupBridge) return;
     if (!canParallel && runsRef.current.size > 0) return;
     if (canParallel && runsRef.current.size >= 4) {
       warn("Maximum 4 concurrent agent runs reached.");
@@ -763,7 +1148,110 @@ export function Studio({
     runsRef.current.set(id, runObj);
     syncRunsState();
     warn("");
-    companion.current.postMessage(
+
+    if (usingApi) {
+      const cfg = byokConfigs[targetProvider];
+      if (!cfg) {
+        finishClientRunError(id, `Configure ${PROVIDER_NAMES[targetProvider]} in Connect agents first.`);
+        return;
+      }
+      const ctrl = new AbortController();
+      runAbortsRef.current.set(id, ctrl);
+      void runByokStream(
+        { ...cfg, model: targetModel || cfg.model },
+        text,
+        {
+          onProgress: (msg) => pushClientProgress(id, msg),
+          onDelta: (chunk) => pushClientDelta(id, chunk),
+        },
+        ctrl.signal,
+      ).then(
+        (resultText) => finishClientRunSuccess(id, resultText),
+        (err: unknown) =>
+          finishClientRunError(
+            id,
+            ctrl.signal.aborted
+              ? "Stopped"
+              : err instanceof Error
+                ? err.message
+                : "API request failed.",
+          ),
+      );
+      return;
+    }
+
+    if (usingHttpBridge && bridgeSessionRef.current) {
+      const sessionToken = bridgeSessionRef.current;
+      const ctrl = new AbortController();
+      runAbortsRef.current.set(id, ctrl);
+      void (async () => {
+        try {
+          const response = await fetch(bridge + "/run", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-PubBug-Session": sessionToken,
+            },
+            body: JSON.stringify({
+              id,
+              provider: targetProvider,
+              model: targetModel || undefined,
+              prompt: text,
+            }),
+            signal: ctrl.signal,
+          });
+          if (!response.ok || !response.body) {
+            throw Error(
+              response.status === 403
+                ? "Local companion session expired. Reconnect or re-pair."
+                : `Local companion returned HTTP ${response.status}.`,
+            );
+          }
+          const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+          let buffer = "";
+          let settled = false;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += value;
+            const lines = buffer.split("\n");
+            buffer = lines.pop() ?? "";
+            for (const line of lines) {
+              if (!line.trim()) continue;
+              const ev = JSON.parse(line) as {
+                kind?: string;
+                message?: string;
+                text?: string;
+              };
+              if (ev.kind === "progress" && ev.message) pushClientProgress(id, ev.message);
+              else if (ev.kind === "delta" && typeof ev.text === "string") pushClientDelta(id, ev.text);
+              else if (ev.kind === "error") {
+                settled = true;
+                finishClientRunError(id, ev.message || "Agent run failed.");
+              } else if (ev.kind === "result" && typeof ev.text === "string") {
+                settled = true;
+                finishClientRunSuccess(id, ev.text);
+              }
+            }
+          }
+          if (!settled) {
+            finishClientRunError(id, "Companion stream ended before returning a report.");
+          }
+        } catch (err) {
+          finishClientRunError(
+            id,
+            ctrl.signal.aborted
+              ? "Stopped"
+              : err instanceof Error
+                ? err.message
+                : "Connection lost. Reconnect the local companion.",
+          );
+        }
+      })();
+      return;
+    }
+
+    companion.current?.postMessage(
       {
         kind: "run",
         id,
@@ -812,6 +1300,21 @@ export function Studio({
   }
 
   function stopRun(jobId?: string) {
+    if (jobId) {
+      runAbortsRef.current.get(jobId)?.abort();
+    } else {
+      for (const ctrl of runAbortsRef.current.values()) ctrl.abort();
+    }
+    if (bridgeTransportRef.current === "http" && bridgeSessionRef.current) {
+      void fetch(bridge + "/stop", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-PubBug-Session": bridgeSessionRef.current,
+        },
+        body: JSON.stringify(jobId ? { id: jobId } : {}),
+      }).catch(() => {});
+    }
     companion.current?.postMessage(
       jobId ? { kind: "stop", id: jobId } : { kind: "stop" },
       bridge,
@@ -1036,75 +1539,21 @@ export function Studio({
   }
 
   const companionSetupCard = (
-    <div className="studio-connect">
-      <strong>
-        {pending
-          ? "Choose “Connect this tab” and leave the window open."
-          : initialAgent ? "Connect " + PROVIDER_NAMES[initialAgent] : "Connect Codex, Claude Code, or Antigravity"}
-      </strong>
-      <p>
-        Quit any older copy, then install and open PubBug Companion 1.1.0.
-        Sign in to the included Codex with ChatGPT, or install and sign in to Claude Code or Antigravity CLI separately.
-        For Antigravity, run <code>agy login</code>. Then choose{" "}
-        <b>Connect agents</b>. Running an audit sends text to your provider and uses your account allowance.
-      </p>
-      <div className="companion-downloads">
-        {(windows ? ["Windows", "Mac"] : ["Mac", "Windows"]).map(
-          (platform, index) => (
-            <div key={platform}>
-              <a
-                className={index === 0 ? "cta" : "run"}
-                href={
-                  repo +
-                  "/releases/download/" +
-                  (platform === "Windows"
-                    ? "windows-v1.1.0/PubBug-Setup.exe"
-                    : "companion-v1.1.0/PubBug-Companion.dmg")
-                }
-              >
-                Download for {platform} ↓
-              </a>
-              <small>
-                {platform === "Windows"
-                  ? "Windows 10 or 11 · x64"
-                  : "macOS 14+ · Apple silicon and Intel"}
-              </small>
-            </div>
-          ),
-        )}
-      </div>
-      <small>
-        Windows may show “Unknown publisher” because the installer is unsigned.{" "}
-        <a href={repo + "/releases/tag/windows-v1.1.0"}>
-          Check the release and SHA-256
-        </a>
-        .
-      </small>
-      <details open={pending}>
-        <summary>Terminal setup and connection help</summary>
-        <p>
-          With Node 22.13+ and a signed-in Codex CLI, Claude Code, or
-          Antigravity CLI (<code>agy</code>) on your PATH, run this command and
-          leave Terminal open during the audit.
-        </p>
-        <pre>npx -y https://pubbug.org/companion.tgz</pre>
-        <Copy
-          label="Copy command"
-          value="npx -y https://pubbug.org/companion.tgz"
-        />
-        <p>
-          Claude Code and Antigravity CLI require separate installation and
-          sign-in. On Windows,
-          run PubBug-Setup.exe, then open PubBug Companion from Start or the
-          system tray. On Mac, drag the app into Applications and look for the
-          ladybug in the menu bar. Run only one companion at a time and allow
-          the connection pop-up. Close the pop-up to disconnect.
-        </p>
-        <a href={repo + "/tree/main/companion"}>
-          Source and installation guide
-        </a>
-      </details>
-    </div>
+    <ConnectPanel
+      key={connectTab}
+      initialTab={connectTab}
+      initialAgent={initialAgent}
+      windows={windows}
+      pending={pending}
+      companionOnline={companionOnline}
+      companionVersion={companionVersion}
+      cliDiagnostics={cliDiagnostics}
+      byokConfigs={byokConfigs}
+      onTryConnect={link}
+      onPairWithCode={pairWithCode}
+      onSaveByok={handleSaveByok}
+      onRemoveByok={handleRemoveByok}
+    />
   );
 
   return (
@@ -1115,19 +1564,43 @@ export function Studio({
         </div>
         <div className="studio-head-actions">
           {connected ? (
-            <span className="pill pill-verified">
-              <span className="status-dot" aria-hidden="true" />
-              Connected · {connectedLabels}
-              {canParallel ? " · parallel" : ""}
-            </span>
+            <>
+              <span className="pill pill-verified">
+                <span className="status-dot" aria-hidden="true" />
+                Connected · {connectedLabels}
+                {canParallel ? " · parallel" : ""}
+              </span>
+              <button
+                type="button"
+                className="chip-btn"
+                onClick={() => setShowSetup((v) => !v)}
+              >
+                {showSetup ? "Hide setup" : "Manage agents"}
+              </button>
+            </>
           ) : (
-            <button
-              type="button"
-              className="chip-btn"
-              onClick={() => setShowSetup((v) => !v)}
-            >
-              {showSetup ? "Hide setup" : "Companion setup"}
-            </button>
+            <>
+              <button
+                type="button"
+                className="chip-btn"
+                onClick={() => {
+                  setConnectTab("companion");
+                  setShowSetup((v) => (connectTab === "companion" ? !v : true));
+                }}
+              >
+                {showSetup && connectTab === "companion" ? "Hide setup" : "Companion setup"}
+              </button>
+              <button
+                type="button"
+                className="chip-btn"
+                onClick={() => {
+                  setConnectTab("api");
+                  setShowSetup((v) => (connectTab === "api" ? !v : true));
+                }}
+              >
+                API key
+              </button>
+            </>
           )}
           {totalRunning > 0 && (
             <span className="pill">
