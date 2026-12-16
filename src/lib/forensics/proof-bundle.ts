@@ -14,6 +14,9 @@ export interface ProofBundleInput {
   decisiveArtifact?: string;
   paperText?: string;
   secondDiffR?: number;
+  controlSecondDiffR?: number;
+  relResidual?: number;
+  controlRelResidual?: number;
   proof?: {
     method: string;
     inputs: number[];

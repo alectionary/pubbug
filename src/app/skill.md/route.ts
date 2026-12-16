@@ -38,17 +38,17 @@ Connect to \`https://pubbug.org/api/mcp\` (Streamable HTTP JSON-RPC 2.0):
 2. **Run deterministic forensic tools:**
    - Paper text / DOI / PMID / arXiv: \`audit_paper\` (runs Statcheck, GRIM, ML accuracy/F1 bounds, ANOVA partial eta-squared, OR/HR log-CI symmetry, Carlisle RCT baseline screen, retracted references, Crossref updates, and Auto-Context Guardrails)
    - Spreadsheets (\`.xlsx\`/\`.csv\`): \`xray_spreadsheet\` or local \`xray_local_file\` (hidden/veryHidden tabs, live \`RAND()\`/\`RANDBETWEEN()\`, tweaked \`AVERAGE()\`, exact/constant-shifted columns, seeded PRNG matches)
-   - Spectra / XY curves: \`compare_spectra\` (raw r, first-diff r1, second-diff noise correlation r2, affine residual — always test a third neighboring curve as control)
+   - Spectra / XY curves: \`compare_spectra\` (raw r, first-diff r1, second-diff noise correlation r2, scale-invariant affine residuals \`relMaxResidual\` / \`relRmse\`, automatic \`siblingBaseline\` when 3+ curves are provided, optional \`sweepAllPairs\` across up to 64 columns)
    - Linked ML repositories: \`audit_code\` or local \`audit_local_code\` (pre-split SMOTE/scaling/feature selection, train-set eval, test-set early stopping)
    - Typed calculations: \`check_proof\` (replays \`t\`, \`F\`, \`chi2\`, \`r\`, \`z\`, \`grim\`, \`frequency\`, \`f1Bound\`, \`accuracyRange\`, \`ciBound\`, \`fisher2x2\`, \`oddsRatio2x2\`, \`ppv\`, \`npv\`, \`eta\`)
 3. **Run the Anti-False-Flag Gate:**
-   - Call \`preflight_anti_fp\` with \`doi\`, \`lens\`, \`location\`, \`summary\`, \`excerpt\`, \`competingExplanationsTested\`, and optional \`proof\` / \`secondDiffR\`. \`proof\` is ONLY for arithmetic mismatches (a reported number that cannot follow from its inputs) and must include \`"claim": "arithmetic_mismatch"\` under the \`Math / Tables\` or \`ML Code\` lens. A consistent replay blocks the finding as a false positive, so never put duplication, cloned-data or constant-offset evidence in \`proof\`; for spectra use the \`Spectra / Vector\` lens with \`secondDiffR\`.
+   - Call \`preflight_anti_fp\` with \`doi\`, \`lens\`, \`location\`, \`summary\`, \`excerpt\`, \`competingExplanationsTested\`, and optional \`proof\` / \`secondDiffR\` / \`controlSecondDiffR\` / \`relResidual\` / \`controlRelResidual\` / \`sourceSha256\`. \`proof\` is ONLY for arithmetic mismatches (a reported number that cannot follow from its inputs) and must include \`"claim": "arithmetic_mismatch"\` under the \`Math / Tables\` or \`ML Code\` lens. A consistent replay blocks the finding as a false positive, so never put duplication, cloned-data or constant-offset evidence in \`proof\`; for spectra use the \`Spectra / Vector\` lens with \`secondDiffR\`, \`relResidual\` (\`relMaxResidual\`), and sibling control metrics (\`controlSecondDiffR\` and \`controlRelResidual\` from \`siblingBaseline\`).
    - Resolve every blocker and warning before continuing.
 4. **Strengthen the finding:**
    - Follow https://github.com/dnncha/pubbug/blob/main/docs/audit-checks.md. Scan the whole workbook for duplicates and count the base rate, compare the flagged panel with its sibling panels, check printed exhibits and accounting identities against the printed page, trace each anomaly to the claim that cites it, and word the outcome with the evidence ladder.
    - Rerun \`preflight_anti_fp\` if the finding or its wording changed.
 5. **Package for human review:**
-   - Call \`package_draft\` to generate neutral PubPeer + Journal Editor drafts and return the exact PubBug URL, verdict (\`Verify\`, \`Challenge\`, or \`Unsure\`), source quote, calculation, and limitations.
+   - Call \`package_draft\` (including \`sourceHash\` and \`decisiveArtifact\` when applicable) to generate neutral PubPeer + Journal Editor drafts and return the exact PubBug URL, verdict (\`Verify\`, \`Challenge\`, or \`Unsure\`), source quote, calculation, and limitations.
 
 ## Reference Instructions
 

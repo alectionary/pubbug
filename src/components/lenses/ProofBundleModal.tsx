@@ -61,6 +61,13 @@ export function ProofBundleModal({
           paperText: bundle.paperText ? bundle.paperText.slice(0, 58000) : undefined,
           competingExplanationsTested: bundle.caveats,
           secondDiffR: bundle.secondDiffR,
+          controlSecondDiffR: bundle.controlSecondDiffR,
+          relResidual: bundle.relResidual,
+          controlRelResidual: bundle.controlRelResidual,
+          sourceSha256:
+            bundle.sourceHash && /^[a-f0-9]{64}$/i.test(bundle.sourceHash)
+              ? bundle.sourceHash
+              : undefined,
           proof: bundle.proof
             ? { ...bundle.proof, claim: "arithmetic_mismatch" }
             : undefined,
