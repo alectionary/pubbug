@@ -194,7 +194,7 @@ export function PaperThread({
             {isAuthor && <b className="badge-author">Declared author</b>}
             {item.handle ? <a href={"/people/" + item.handle}>@{item.handle}</a> : "Anonymous"}
             {" · "}
-            {new Date(item.created).toLocaleDateString()}
+            {new Date(item.created).toISOString().slice(0, 10)}
             {" · "}
             <small className="inline-meta">D-{item.number}</small>
           </div>

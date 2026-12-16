@@ -14,7 +14,7 @@ async function main() {
         if (r.url().endsWith("/api/account") && r.status() >= 400)
           console.log("Account response", r.status(), (await r.json()).error);
       });
-      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("pageerror", (e) => { console.error(page.url(), e.message); errors.push(page.url() + " " + e.message); });
       const fit = async () =>
         assert.ok(
           await page.evaluate(

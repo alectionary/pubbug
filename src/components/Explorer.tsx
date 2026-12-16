@@ -520,7 +520,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
                   </span>
                   <span>D-{number}</span>
                   {handle ? <a href={"/people/" + handle}>@{handle}</a> : "Anonymous"}
-                  <span>{new Date(created).toLocaleDateString()}</span>
+                  <span>{new Date(created).toISOString().slice(0, 10)}</span>
                 </div>
                 <h3>
                   <a href={paperLink(comment.doi) + "#comment-" + number}>
