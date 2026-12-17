@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { CommitFirstPrinciplesInputSchema, MissionTransitionError } from "@/lib/domain";
-import { PreflightSchema } from "@/lib/forensics/preflight-schema";
+import { MissionReadingSchema } from "@/lib/mission-reading";
 import { getErrorMessage, parseJsonBody } from "@/lib/guards";
 import { hashClientIp, SESSION_COOKIE } from "@/lib/ideas-server";
 import {
@@ -22,25 +22,6 @@ const CORS = {
   "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization",
   "Cache-Control": "no-store",
 };
-
-const SubmitActionSchema = z.object({
-  action: z.literal("submit"),
-  lease_id: z.string().trim().min(3).max(80),
-  revise_to_clean: z.boolean().optional(),
-  benign_note: z.string().max(1500).optional(),
-  lens: PreflightSchema.shape.lens.optional(),
-  summary: z.string().max(2000).optional(),
-  competing_explanations_tested: z.array(z.string().max(400)).max(12).optional(),
-  proof: PreflightSchema.shape.proof,
-  secondDiffR: z.number().optional(),
-  controlSecondDiffR: z.number().optional(),
-  relResidual: z.number().optional(),
-  controlRelResidual: z.number().optional(),
-  pixelChallenge: PreflightSchema.shape.pixelChallenge,
-  spreadsheetEvidence: PreflightSchema.shape.spreadsheetEvidence,
-  sourceSha256: z.string().max(128).optional(),
-  draft: z.unknown().optional(),
-});
 
 const AbandonActionSchema = z.object({
   action: z.literal("abandon"),
@@ -110,20 +91,14 @@ export async function POST(
     }
 
     if (action === "submit") {
-      const parsed = SubmitActionSchema.safeParse(raw);
+      const parsed = MissionReadingSchema.safeParse({ ...raw, mission_id: id });
       if (!parsed.success) {
         return NextResponse.json(
           { error: parsed.error.issues[0]?.message || "Invalid submit fields." },
           { status: 400, headers: CORS },
         );
       }
-      const res = await submitMissionReadingServer(
-        {
-          ...parsed.data,
-          mission_id: id,
-        },
-        ip,
-      );
+      const res = await submitMissionReadingServer(parsed.data, ip);
       if (!res) {
         return NextResponse.json(
           { error: "Mission or lease not found." },

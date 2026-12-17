@@ -1,4 +1,5 @@
-import { paperMatcher, unifiedCases, type CommunitySnapshot, type CaseStatus } from "../ledger";
+import { matchPaperCases } from "../domain/paper-id";
+import { unifiedCases, type CommunitySnapshot, type CaseStatus } from "../ledger";
 import { scanNumbers } from "./numbers";
 import { task } from "../task";
 import { resolvePaperInput, type ResolvedPaper } from "./paper-fetch";
@@ -139,12 +140,9 @@ export async function runDeterministicAudit(
   const retractedCount =
     (paper.isRetracted ? 1 : 0) + paper.retractedReferences.length;
 
-  const identifiers = [paper.doi];
-  if (paper.pmid) identifiers.push("PMID:" + paper.pmid);
-  if (paper.pmcid) identifiers.push(paper.pmcid);
-  const matchers = identifiers.map(paperMatcher);
-  const existingFindings = paper.source === "raw" ? [] : unifiedCases(snapshot)
-    .filter((c) => matchers.some((match) => match(c)))
+  const existingFindings = paper.source === "raw" ? [] : matchPaperCases(
+    unifiedCases(snapshot), paper.doi, paper,
+  )
     .map((c) => ({
       id: c.pbId || c.caseId,
       title: c.title,

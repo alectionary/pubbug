@@ -1,3 +1,4 @@
+import { MissionReadingSchema } from "@/lib/mission-reading";
 import { PreflightSchema } from "@/lib/forensics/preflight-schema";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -961,54 +962,11 @@ async function runTool(
   }
 
   if (name === "submit_mission_reading") {
-    const missionId = String(args.mission_id || "").trim();
-    const leaseId = String(args.lease_id || "").trim();
-    if (!missionId || !leaseId) {
-      return fail("submit_mission_reading requires mission_id and lease_id.");
-    }
+    const parsed = MissionReadingSchema.safeParse(args);
+    if (!parsed.success) return fail(parsed.error.issues[0]?.message || "Invalid submit fields.");
     try {
       const ip = req ? hashClientIp(req) : "mcp-local";
-      const rawLens = typeof args.lens === "string" ? args.lens : undefined;
-      const lens: PreflightLens | undefined =
-        rawLens && isPreflightLens(rawLens) ? rawLens : undefined;
-      const parsedProof = args.proof
-        ? PreflightSchema.shape.proof.safeParse(args.proof)
-        : null;
-      if (parsedProof && !parsedProof.success) {
-        return fail(parsedProof.error.issues[0]?.message || "Invalid proof payload.");
-      }
-      const parsedPixel = args.pixelChallenge
-        ? PreflightSchema.shape.pixelChallenge.safeParse(args.pixelChallenge)
-        : null;
-      const parsedSheet = args.spreadsheetEvidence
-        ? PreflightSchema.shape.spreadsheetEvidence.safeParse(args.spreadsheetEvidence)
-        : null;
-
-      const res = await submitMissionReadingServer(
-        {
-          mission_id: missionId,
-          lease_id: leaseId,
-          revise_to_clean: args.revise_to_clean === true,
-          benign_note: typeof args.benign_note === "string" ? args.benign_note : undefined,
-          lens,
-          summary: typeof args.summary === "string" ? args.summary : undefined,
-          competing_explanations_tested: Array.isArray(args.competing_explanations_tested)
-            ? args.competing_explanations_tested.map(String)
-            : undefined,
-          proof: parsedProof?.success ? parsedProof.data : undefined,
-          secondDiffR: typeof args.secondDiffR === "number" ? args.secondDiffR : undefined,
-          controlSecondDiffR:
-            typeof args.controlSecondDiffR === "number" ? args.controlSecondDiffR : undefined,
-          relResidual: typeof args.relResidual === "number" ? args.relResidual : undefined,
-          controlRelResidual:
-            typeof args.controlRelResidual === "number" ? args.controlRelResidual : undefined,
-          pixelChallenge: parsedPixel?.success ? parsedPixel.data : undefined,
-          spreadsheetEvidence: parsedSheet?.success ? parsedSheet.data : undefined,
-          sourceSha256: typeof args.sourceSha256 === "string" ? args.sourceSha256 : undefined,
-          draft: args.draft,
-        },
-        ip,
-      );
+      const res = await submitMissionReadingServer(parsed.data, ip);
       if (!res) return fail("Mission or lease not found.");
       return ok(res);
     } catch (err: unknown) {

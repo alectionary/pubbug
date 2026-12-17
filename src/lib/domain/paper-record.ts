@@ -10,7 +10,7 @@ import {
   type SharedSourcePeer,
 } from "./identifiers";
 import {
-  matchesPaperSlugId,
+  matchPaperCases,
   paperAgentBriefPath,
   paperIdsForWork,
   paperRecordJsonPath,
@@ -278,25 +278,7 @@ export function buildPaperRecord(options: {
   const nowIso = new Date().toISOString();
   const today = nowIso.slice(0, 10);
 
-  const matchedCases = options.cases.filter((c) => {
-    if (matchesPaperSlugId(options.queryId, { doi: c.doi, pmid: c.pmid, pmcid: c.pmcid })) {
-      return true;
-    }
-    if (
-      c.works.some((w) =>
-        matchesPaperSlugId(options.queryId, {
-          doi: w.doi,
-          pmid: w.pmid,
-          pmcid: w.pmcid,
-        }),
-      )
-    ) {
-      return true;
-    }
-    const normQuery = normalizeIdentifier(options.queryId).toLowerCase();
-    return normalizeIdentifier(c.doi).toLowerCase() === normQuery;
-  });
-
+  const matchedCases = matchPaperCases(options.cases, options.queryId, options.liveDossier);
   const live = options.liveDossier || null;
   if (matchedCases.length === 0 && !live) {
     return null;

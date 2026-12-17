@@ -1,3 +1,5 @@
+import type { MissionReading } from "./mission-reading";
+
 export const MCP_TOOLS = [
   {
     name: "next_paper",
@@ -745,7 +747,7 @@ export const MCP_TOOLS = [
         spreadsheetEvidence: { type: "object" },
         sourceSha256: { type: "string" },
         draft: { type: "object" },
-      },
+      } satisfies Record<keyof MissionReading, unknown>,
       required: ["mission_id", "lease_id"],
       additionalProperties: false,
     },

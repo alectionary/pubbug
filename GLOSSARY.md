@@ -25,3 +25,9 @@ Evidence against a particular **case**, such as an alternative calculation or ex
 
 **Paper discussion**:
 Comments and replies about a **paper**. Only assessments tied to a specific **case** count toward its status.
+
+**Mission reading** is a leased reviewer’s submission after a blind commitment. An omitted lens defaults to Math / Tables for discrepancies. Invalid evidence must be rejected before the lease changes.
+
+**Paper matching** associates a paper with cases through identifiers of primary or companion works. Each case slug appears once.
+
+**Triage preset** is a named filter in the case directory. The cited preset requires at least 100 citations. An explicit triage count, including zero, takes precedence over the primary work’s count.

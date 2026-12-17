@@ -4,7 +4,7 @@ import {
   buildPaperRecord,
   type EpistemicStanding,
 } from "@/lib/domain/paper-record";
-import { partitionPaperFindings } from "@/lib/domain/finding-brief";
+import { caseCitations, partitionPaperFindings } from "@/lib/domain/finding-brief";
 import { casesByDoi } from "@/lib/ledger";
 import { normalizeIdentifier } from "@/lib/proof";
 import { truncateText } from "@/lib/seo";
@@ -52,7 +52,7 @@ export async function GET(req: Request) {
     (max, c) =>
       Math.max(
         max,
-        c.triage?.downstreamImpact.totalCitations ?? c.works[0]?.citations ?? 0,
+        caseCitations(c) ?? 0,
       ),
     0,
   );
