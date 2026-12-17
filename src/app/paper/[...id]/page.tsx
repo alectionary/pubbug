@@ -1,3 +1,4 @@
+import { CitationTrail } from "@/components/CitationTrail";
 import { caseReading } from "@/lib/domain/case-reading";
 import styles from "@/components/PaperRecord.module.css";
 import { paperIdentifier } from "@/lib/domain/paper-directory";
@@ -493,6 +494,7 @@ export default async function Page({ params }: Props) {
           </>}
           <section id="sources">
             <h2 className={styles.sectionTitle}>Sources and citation</h2>
+        {casesForPaper[0] && canonicalDoi.startsWith("10.") && <CitationTrail key={canonicalDoi} doi={canonicalDoi} location={casesForPaper[0].location}/>}
         <div className="paper-utility-bar">
           <span className="tracker-footer-label">Downloads and updates</span>
           {recordJsonHref && (

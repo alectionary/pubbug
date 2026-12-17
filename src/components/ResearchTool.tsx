@@ -6,7 +6,7 @@ import { researchCheck } from "@/lib/research-check";
 import { count } from "@/lib/participation";
 import { Copy } from "./Submit";
 
-const ImageLens = dynamic(()=>import("./lenses/ImageLens").then(m=>m.ImageLens));
+const ImageLens = dynamic(()=>import("./lenses/ImageLens").then(m=>m.ImageLens),{ssr:false,loading:()=> <p role="status">Loading image controls…</p>});
 
 export function ResearchTool({slug,example}:{slug:string;example:string}) {
   const [images,add]=useState<LabImageAsset[]>([]);

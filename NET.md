@@ -57,3 +57,5 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 16 December 2026 · Community hydration. The 1280px contribution run on 30eb04f caught React 418 without a page URL. Public thread and discovery dates now use UTC and scripts/browser.cjs reports the failing URL. Both widths passed on b342e9d. The original cause remains unconfirmed.
 
 17 December 2026 · Paper audits. The Liu source data check disappeared from a zero-flag scan. Removed the separate registry and queue lookup from audit reports. The validator, agent API and case pages now share ledger matching. The inner registry check exercises Liu and Watson with offline metadata fixtures. The browser gate follows the independent review link at both widths.
+
+17 December 2026 · Western blot sample. The live mobile first-click test timed out waiting for a canvas. Production HTML exposed the sample button before its lazy component had loaded. The dedicated tool now renders controls only on the client. The Studio browser gate rejects an inert server-rendered sample button and tests the first click at both widths.
