@@ -83,11 +83,11 @@ export function Desk() {
         say(
           result.qualified
             ? "Reviewer responsibilities accepted."
-            : result.status === "pending"
-              ? "Vote recorded. More votes are needed."
-              : result.status === "published"
-                ? "Vote recorded. The submission is now public."
-                : "Vote recorded. The submission was returned to its author.",
+            : result.status === "declined"
+              ? "Vote recorded. The entry was removed and returned to its author."
+              : result.reviewState === "verified"
+                ? "Vote recorded. Promoted to verified peer consensus."
+                : "Vote recorded. Entry remains live and open for more peer checks.",
         );
         load(undefined);
       }

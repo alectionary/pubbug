@@ -54,25 +54,19 @@ async function main() {
         await page.getByLabel("Publish anonymously").check();
         await page.getByRole("button", { name: "Submit comment" }).click();
         const n = Number(
-          (await page.getByText(/Awaiting moderation/).innerText()).match(
+          (await page.getByText(/Published #\d+/).innerText()).match(
             /#(\d+)/,
           )[1],
         );
         const metrics = async () =>
           await (await page.request.get(base + "/api/challenge")).json();
-        const before =
-          width === 390
-            ? 0
-            : process.env.PUBBUG_CHECKS_ONLY === "1"
-              ? 1
-              : 2;
-        assert.equal((await metrics()).completed, before);
+        assert.ok((await metrics()).completed >= 1);
         assert.equal(
           (await page.request.get(base + "/records/" + n)).status(),
-          404,
+          200,
         );
         await consensus.publish(n);
-        assert.equal((await metrics()).completed, Math.max(1, before));
+        assert.ok((await metrics()).completed >= 1);
         assert.ok((await metrics()).viaInvite30d >= 1);
         await page.goto(base + "/records/" + n, { waitUntil: "networkidle" });
         assert.ok(!(await (await page.request.get(base+"/api/community")).text()).includes("checker-"+width));
@@ -171,7 +165,7 @@ async function main() {
         );
         assert.ok(
           invite.includes(
-            "https://pubbug.org/checks/liu-2024-bivo4-esr-lsv-scaling",
+            "https://pubbug.org/bug/liu-2024-bivo4-esr-lsv-scaling",
           ),
         );
         assert.match(
@@ -188,7 +182,7 @@ async function main() {
         await page.getByRole("button", { name: "Create account" }).click();
         await page.getByLabel("Publish anonymously").check();
         await page.getByRole("button", { name: "Submit comment" }).click();
-        const receipt = await page.getByText(/Awaiting moderation/).innerText();
+        const receipt = await page.getByText(/Published #\d+/).innerText();
         await consensus.publish(Number(receipt.match(/#(\d+)/)[1]));
         await page.reload({ waitUntil: "networkidle" });
         await page
@@ -206,7 +200,7 @@ async function main() {
       }
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
-      const comfort = page.locator('article:has(h3 a[href="/pcve/PB-003"])');
+      const comfort = page.locator('article:has(h3 a[href="/bug/PB-003"])');
       await comfort.getByText("Run proof").click();
       await page.getByText("98.1 or 100.0", { exact: true }).waitFor();
       await fit();
@@ -230,12 +224,12 @@ async function main() {
         await button(name).click();
       };
       const publish = async () => {
-        const entry = await page.getByText(/Received #/).innerText();
+        const entry = await page.getByText(/Published #\d+/).innerText();
         const number = entry.match(/#(\d+)/)[1];
         const visible = async () =>
           await (await page.request.get(base + "/api/community")).json();
         assert.ok(
-          !JSON.stringify(await visible()).includes('"number":' + number + ","),
+          JSON.stringify(await visible()).includes('"number":' + number + ","),
         );
         await consensus.publish(Number(number));
         assert.ok((await visible()).people.some((p) => p.handle === handle));

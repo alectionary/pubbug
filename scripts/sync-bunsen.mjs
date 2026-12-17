@@ -3,17 +3,38 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
+const args = process.argv.slice(2);
+const writeMode = args.includes("--write");
+const positional = args.find((a) => !a.startsWith("--"));
 const BUNSEN_ROOT = path.resolve(
-  process.argv[2] || path.join(process.env.HOME || "", "Documents/GitHub/bunsen-site"),
+  positional || path.join(process.env.HOME || "", "Documents/GitHub/bunsen-site"),
 );
-const auditsDir = path.join(BUNSEN_ROOT, "audits");
+const ledgerSourcePath = path.join(BUNSEN_ROOT, "public/audits/ledger.json");
+const ledgerOutPath = path.join(ROOT, "data/ledger.json");
 const checksPath = path.join(ROOT, "data/checks.json");
 const casesPath = path.join(ROOT, "data/cases.json");
+
+if (!fs.existsSync(ledgerSourcePath)) {
+  throw Error(`Missing canonical ledger at ${ledgerSourcePath}`);
+}
+
+const rawLedger = JSON.parse(fs.readFileSync(ledgerSourcePath, "utf8"));
+if (rawLedger.schema !== "bunsen.case.ledger.v1") {
+  throw Error(`Unexpected ledger schema: ${String(rawLedger.schema)}`);
+}
+
+const paperCases = (rawLedger.cases || []).filter((c) => c.type === "paper");
+const compactLedger = {
+  schema: rawLedger.schema,
+  visibilityPolicy: rawLedger.visibilityPolicy,
+  summary: rawLedger.summary,
+  cases: paperCases,
+};
 
 const checks = JSON.parse(fs.readFileSync(checksPath, "utf8"));
 const cases = JSON.parse(fs.readFileSync(casesPath, "utf8"));
 
-const existing = new Set([
+const existingSlugs = new Set([
   ...checks.map((c) => c.slug),
   ...cases
     .map((c) => c.credit || "")
@@ -21,42 +42,62 @@ const existing = new Set([
     .map((u) => u.replace(/\/+$/, "").split("/").pop()),
 ]);
 
-const auditFiles = fs
-  .readdirSync(auditsDir)
-  .filter((f) => f.endsWith(".json") && !f.startsWith("_"))
-  .toSorted();
+function groupFor(entry) {
+  const kinds = new Set((entry.evidenceBlocks || []).map((b) => b.kind));
+  if (kinds.has("data_workbook")) return "Data";
+  if (kinds.has("figure_image")) return "Figures";
+  if (kinds.has("executable_math")) return "Statistics";
+  return "Methods";
+}
 
 const missing = [];
-for (const file of auditFiles) {
-  const d = JSON.parse(fs.readFileSync(path.join(auditsDir, file), "utf8"));
-  const slug = d.slug || file.replace(/\.json$/, "");
-  if (existing.has(slug)) continue;
-  const doc = d.auditedDocument || d.paper || {};
-  const f0 = (d.findings || [])[0] || {};
+for (const entry of paperCases) {
+  const slug = entry.slug;
+  if (existingSlugs.has(slug) || existingSlugs.has(entry.publicSlug)) continue;
+  const work = (entry.works || [])[0] || {};
+  const packet = entry.investigationPacket || {};
+  const location = String(packet.location || entry.headline || "Published result").slice(0, 120);
+  const rawQuestion = String(
+    packet.question || `Can you reproduce the reported finding at ${location}?`,
+  ).trim();
+  const question = rawQuestion.endsWith("?")
+    ? rawQuestion
+    : `Can you verify whether this holds: ${rawQuestion.replace(/[.!]+$/, "")}?`;
+  const steps = String(
+    [
+      entry.summary,
+      packet.whatStillStands,
+      "Check the primary source, supplementary files and any publisher corrections.",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
   missing.push({
     slug,
-    group: d.auditKind === "data-reanalysis" ? "Data" : "Figures",
-    question: `Can you reproduce the reported discrepancy in ${f0.location || "the published figure"}?`,
-    steps: `Inspect ${f0.location || "the primary source file"} and compare against the published values (${String(f0.published || "").slice(0, 120)}). Check for errata or alternative explanations.`,
-    location: String(f0.location || "Published figure").slice(0, 80),
-    doi: doc.doi || d.paper?.doi || "",
-    title: doc.title || d.paper?.title || "",
-    journal: doc.journal || d.paper?.journal || "",
-    year: Number(doc.year || d.paper?.year || 0),
+    group: groupFor(entry),
+    question,
+    steps,
+    location,
+    doi: entry.doi || work.doi || "",
+    title: work.title || entry.headline || slug,
+    journal: work.journal || "Published article",
+    year: Number(work.year || 0),
   });
 }
 
-if (!missing.length) {
-  console.log(`In sync: all ${auditFiles.length} Bunsen audits exist on PubBug.`);
-  process.exit(0);
-}
-
-if (process.argv.includes("--write")) {
-  const merged = [...checks, ...missing];
-  fs.writeFileSync(checksPath, JSON.stringify(merged, null, 2) + "\n");
-  console.log(`Appended ${missing.length} audit(s) to data/checks.json (total ${merged.length}).`);
+if (writeMode) {
+  fs.writeFileSync(ledgerOutPath, JSON.stringify(compactLedger, null, 2) + "\n");
+  if (missing.length > 0) {
+    const merged = [...checks, ...missing];
+    fs.writeFileSync(checksPath, JSON.stringify(merged, null, 2) + "\n");
+  }
+  console.log(
+    `Synced ${paperCases.length} paper cases to data/ledger.json and appended ${missing.length} new check(s) to data/checks.json (total checks: ${checks.length + missing.length}).`,
+  );
 } else {
-  console.log(`${missing.length} Bunsen audit(s) missing from PubBug:`);
+  console.log(
+    `Ledger has ${paperCases.length} paper cases; ${missing.length} missing from data/checks.json.`,
+  );
   for (const m of missing) console.log(`  - ${m.slug} (${m.doi})`);
-  console.log("Pass --write to append stub checks to data/checks.json.");
+  console.log("Pass --write to sync data/ledger.json and data/checks.json.");
 }

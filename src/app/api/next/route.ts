@@ -2,6 +2,7 @@ import { studioLink } from "@/lib/assignment";
 import { community } from "@/lib/store";
 import { board } from "@/lib/checks";
 import { feature, workbook, records } from "@/lib/challenge";
+import { findUnifiedCase, toInvestigationPacket } from "@/lib/ledger";
 
 export const dynamic = "force-dynamic";
 
@@ -35,11 +36,14 @@ export async function GET(req: Request) {
       message:
         "No unanswered match. Try another topic or browse https://pubbug.org/checks",
     });
-  const studio = studioLink("slug" in task ? task.slug : task.id);
+  const key = "slug" in task ? task.slug : task.id;
+  const studio = studioLink(key);
   if (launch) return Response.redirect(new URL(studio, url), 303);
+  const unified = findUnifiedCase(key, data);
   return Response.json(
     {
       task,
+      case: unified ? toInvestigationPacket(unified) : undefined,
       studio: "https://pubbug.org" + studio,
       workbook: task.url.endsWith("/" + feature) ? workbook : undefined,
       instructions:

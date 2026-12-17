@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS profiles(handle TEXT PRIMARY KEY,orcid TEXT);
 CREATE TABLE IF NOT EXISTS members(handle TEXT PRIMARY KEY,salt TEXT,password BLOB);
 CREATE TABLE IF NOT EXISTS registrations(handle TEXT PRIMARY KEY, created INTEGER, invited INTEGER);
 CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,handle TEXT,expires INTEGER);
-CREATE TABLE IF NOT EXISTS entries(number INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT,created INTEGER, status TEXT DEFAULT 'pending', body TEXT, fingerprint TEXT);
+CREATE TABLE IF NOT EXISTS entries(number INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT,created INTEGER, status TEXT DEFAULT 'published', body TEXT, fingerprint TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS unique_entry ON entries(fingerprint) WHERE status!='declined';
 CREATE TABLE IF NOT EXISTS reviewer_terms(handle TEXT PRIMARY KEY, accepted INTEGER);
 CREATE TABLE IF NOT EXISTS decision_notes(entry INTEGER, reviewer TEXT, basis TEXT, PRIMARY KEY(entry,reviewer));
@@ -29,11 +29,12 @@ CREATE TABLE IF NOT EXISTS anonymous_entries(entry INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS reader_votes(entry INTEGER NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1,1)), PRIMARY KEY(entry,voter));
 CREATE INDEX IF NOT EXISTS reader_by_voter ON reader_votes(voter);
 CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY, count INTEGER, expires INTEGER);
-CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created INTEGER, PRIMARY KEY(handle, doi));`);
+CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created INTEGER, PRIMARY KEY(handle, doi));
+UPDATE entries SET status='published' WHERE status='pending' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) > -2;`);
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
-    "SELECT number,handle,created,status,body,EXISTS(SELECT 1 FROM anonymous_entries WHERE entry=entries.number) AS anonymous,CASE WHEN status='published' THEN coalesce((SELECT posted FROM assessments WHERE entry=entries.number),(SELECT max(created) FROM votes WHERE entry=entries.number)) END AS publishedAt FROM entries WHERE " +
+    "SELECT number,handle,created,status,body,EXISTS(SELECT 1 FROM anonymous_entries WHERE entry=entries.number) AS anonymous,CASE WHEN status='published' THEN coalesce((SELECT posted FROM assessments WHERE entry=entries.number),(SELECT max(created) FROM votes WHERE entry=entries.number),created) END AS publishedAt FROM entries WHERE " +
       where +
       " ORDER BY number DESC",
   )
@@ -43,8 +44,13 @@ const rows = (where, ...args) =>
       if (anonymous) row.anonymous = true;
       const assessment=sql("SELECT state,report FROM assessments WHERE entry=?").get(row.number);
       const moderation=assessment ? {...JSON.parse(assessment.report),state:assessment.state} : undefined;
-      const reviewLabel=row.status!=="published" ? undefined : moderation?.state==="auto" ? "AI reviewed" :
-        sql("SELECT count(*) n FROM reproductions WHERE entry=?").get(row.number).n>=2 ? "Independently reproduced by humans" : "Human reviewed";
+      const voteSummary=sql("SELECT count(*) n,coalesce(sum(decision),0) score FROM votes WHERE entry=?").get(row.number);
+      const reproCount=sql("SELECT count(*) n FROM reproductions WHERE entry=?").get(row.number).n;
+      const reviewLabel=row.status!=="published" ? undefined :
+        reproCount>=2 ? "Independently reproduced by humans" :
+        voteSummary.score>=2 ? "Human reviewed" :
+        moderation?.state==="auto" ? "AI reviewed" :
+        "Open · Unverified";
       return Object.assign({}, row, JSON.parse(body), { moderation, reviewLabel });
     });
 let lastRun=0;
@@ -58,14 +64,14 @@ function worker({op,number,lease,report}){
     let result={};
     if(op==="claim"){
       lastRun=Date.now();
-      const job=sql("SELECT number,body FROM entries JOIN assessments ON entry=number WHERE status='pending' AND (state='queued' OR (state='running' AND expires<?)) ORDER BY number LIMIT 1").get(lastRun);
+      const job=sql("SELECT number,body FROM entries JOIN assessments ON entry=number WHERE status!='declined' AND (state='queued' OR (state='running' AND expires<?)) ORDER BY number LIMIT 1").get(lastRun);
       if(job){
         const id=randomBytes(24).toString("hex");
         sql("UPDATE assessments SET state='running',lease=?,expires=? WHERE entry=?").run(id,lastRun+180000,job.number);
         result={number:job.number,body:JSON.parse(job.body),lease:id};
       }
     } else if(op==="finish"){
-      const job=sql("SELECT body,automatic FROM entries JOIN assessments ON entry=number WHERE number=? AND status='pending' AND state='running' AND lease=? AND expires>?").get(number,lease,Date.now());
+      const job=sql("SELECT body,automatic FROM entries JOIN assessments ON entry=number WHERE number=? AND status!='declined' AND state='running' AND lease=? AND expires>?").get(number,lease,Date.now());
       if(!job) fail("Review expired",409);
       const hold=!job.automatic || !activity().enabled || !!sql("SELECT 1 FROM votes WHERE entry=?").get(number);
       const review=decision(JSON.parse(job.body),report,hold);
@@ -97,7 +103,7 @@ function qualified(handle) {
 }
 function eligible(handle, ip) {
   return rows(
-    `(status='pending' OR number IN (SELECT entry FROM assessments WHERE state='auto')) AND handle<>? AND number IN (SELECT entry FROM submitted WHERE network<>?)
+    `status!='declined' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2 AND handle<>? AND number IN (SELECT entry FROM submitted WHERE network<>?)
  AND NOT EXISTS(SELECT 1 FROM votes WHERE entry=entries.number AND (reviewer=? OR network=?))
  AND NOT EXISTS(SELECT 1 FROM entries parent LEFT JOIN submitted sub ON sub.entry=parent.number WHERE 'C-'||parent.number=json_extract(entries.body,'$.finding') AND (parent.handle=? OR sub.network=?))`,
     handle,
@@ -115,7 +121,7 @@ function progress(e) {
   return {
     ...e,
     votes: n,
-    split: e.status === "pending" && n > 0 && n > Math.abs(score),
+    split: e.status !== "declined" && score < 2 && score > -2 && n > 0 && n > Math.abs(score),
     reasons:
       e.status === "declined"
         ? sql("SELECT DISTINCT reason FROM votes WHERE entry=? AND decision=-1")
@@ -142,15 +148,15 @@ function decide(member, ip, number, reason, reproduced, basis) {
       "SELECT sum(decision) score FROM votes WHERE entry=?",
     ).get(number);
     if(reproduced===true && reason==="supported") sql("INSERT INTO reproductions VALUES(?,?)").run(number,member);
+    const status = score <= -2 ? "declined" : "published";
+    const reviewState = status === "declined" ? "declined" : score >= 2 ? "verified" : "open";
+    sql("UPDATE entries SET status=? WHERE number=?").run(status, number);
     const auto=sql("SELECT 1 FROM assessments WHERE entry=? AND state='auto'").get(number);
-    const status = auto && score===1 && reason==="supported" ? "published" :
-      score >= 2 ? "published" : score <= -2 ? "declined" : "pending";
-    if(!auto || score!==1){
-      sql("UPDATE entries SET status=? WHERE number=?").run(status,number);
-      if(auto || status!=="pending") sql("UPDATE assessments SET state='human',lease=NULL,posted=CASE WHEN ?='pending' THEN NULL ELSE posted END WHERE entry=?").run(status,number);
+    if(auto && (status==="declined" || score < 0 || score >= 2)){
+      sql("UPDATE assessments SET state='human',lease=NULL,posted=CASE WHEN ?='declined' THEN NULL ELSE posted END WHERE entry=?").run(status,number);
     }
     db.exec("COMMIT");
-    return { status };
+    return { status, reviewState };
   } catch (e) {
     db.exec("ROLLBACK");
     throw e;
@@ -194,9 +200,9 @@ async function run({
       totals: sql("SELECT source,stage,sum(n) n FROM participation WHERE day>=date('now','-29 days') GROUP BY source,stage").all(),
       registrations: sql("SELECT count(*) n FROM registrations WHERE created>=?").get(since).n,
       submissions: sql("SELECT count(*) n FROM entries WHERE created>=?").get(since).n,
-      pending: sql("SELECT count(*) n FROM entries WHERE status='pending'").get().n,
+      pending: sql("SELECT count(*) n FROM entries WHERE status!='declined' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2").get().n,
       reviewers: sql("SELECT count(*) n FROM reviewer_terms").get().n,
-      ...sql("SELECT coalesce(sum(n),0) published,count(*) people,coalesce(sum(n>1),0) repeat FROM (SELECT handle,count(*) n FROM entries WHERE status='published' AND (SELECT max(created) FROM votes WHERE entry=entries.number)>=? GROUP BY handle)").get(since),
+      ...sql("SELECT coalesce(sum(n),0) published,count(*) people,coalesce(sum(n>1),0) repeat FROM (SELECT handle,count(*) n FROM entries WHERE status='published' AND created>=? GROUP BY handle)").get(since),
     };
   }
   if (op === "public")
@@ -208,7 +214,7 @@ async function run({
       })),
       ...sql("SELECT count(*) registrations30d, coalesce(sum(invited),0) viaInvite30d FROM registrations WHERE created>=?").get(Date.now()-30*86400000),
       pendingCount: sql(
-        "SELECT count(*) n FROM entries JOIN submitted ON entry=number WHERE status='pending'",
+        "SELECT count(*) n FROM entries JOIN submitted ON entry=number WHERE status!='declined' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2",
       ).get().n,
     };
   const session = hash(token || "");
@@ -344,17 +350,18 @@ async function run({
     db.exec("BEGIN IMMEDIATE");
     try {
       const target = sql(
-        "SELECT number FROM entries WHERE number=? AND handle=? AND status='pending'",
+        "SELECT number FROM entries WHERE number=? AND handle=? AND status!='declined' AND NOT EXISTS(SELECT 1 FROM votes WHERE entry=entries.number)",
       ).get(number, as);
       if (!target)
-        fail("Only your own pending submissions can be withdrawn.", 404);
+        fail("Only your own unreviewed submissions can be withdrawn.", 404);
       sql("DELETE FROM anonymous_entries WHERE entry=?").run(number);
       sql("DELETE FROM assessments WHERE entry=?").run(number);
       sql("DELETE FROM reproductions WHERE entry=?").run(number);
       sql("DELETE FROM decision_notes WHERE entry=?").run(number);
       sql("DELETE FROM votes WHERE entry=?").run(number);
+      sql("DELETE FROM reader_votes WHERE entry=?").run(number);
       sql("DELETE FROM submitted WHERE entry=?").run(number);
-      sql("DELETE FROM entries WHERE number=? AND handle=? AND status='pending'").run(
+      sql("DELETE FROM entries WHERE number=? AND handle=?").run(
         number,
         as,
       );
@@ -423,7 +430,7 @@ async function run({
     db.exec("BEGIN IMMEDIATE");
     try {
       const result = sql(
-        "INSERT OR IGNORE INTO entries(handle,created,body,fingerprint) VALUES(?,?,?,?)",
+        "INSERT OR IGNORE INTO entries(handle,created,status,body,fingerprint) VALUES(?,?,'published',?,?)",
       ).run(member.handle, Date.now(), JSON.stringify(body), fingerprint);
       if (!result.changes) fail("That contribution is already on file.", 409);
       if (op === "submitAnonymous") sql("INSERT INTO anonymous_entries VALUES(?)").run(result.lastInsertRowid);

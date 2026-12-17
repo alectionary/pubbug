@@ -164,13 +164,14 @@ export function Account({
   if (receipt && receipt.sent === JSON.stringify(body))
     return (
       <div className="output" role="status">
-        <b>Received #{receipt.number} · Awaiting moderation</b>
+        <b>Published #{receipt.number} · Open for peer verification</b>
         {(assist || numeric) && <p><a href="/me">Follow your AI review and see feedback →</a></p>}
         <p>
-          Community moderators can now check your submission. If accepted, it will appear as {anonymous ? "Anonymous" : byline(user?.handle || "")}.
+          Your contribution is live now as {anonymous ? "Anonymous" : byline(user?.handle || "")} with an <b>Open · Unverified</b> label. Independent peers can reproduce, challenge, or flag unsupported claims.
         </p>
         <div className="actions">
-          <a className="run" href="/review">Help moderate another check →</a>
+          <a className="cta" href={"/records/" + receipt.number}>View live record →</a>
+          <a className="run" href="/review">Help verify another check →</a>
           <a href="/me">Track my contributions →</a>
           <a href="/checks">Pick another check →</a>
           {body && !("draft" in body) && (
@@ -178,7 +179,7 @@ export function Account({
               question="What do the original sources show?"
               url={
                 "https://pubbug.org" +
-                (window.location.pathname.startsWith("/checks/")
+                (window.location.pathname.startsWith("/checks/") || window.location.pathname.startsWith("/bug/")
                   ? window.location.pathname
                   : "comment" in body
                     ? paperLink(body.comment.doi)
@@ -302,8 +303,8 @@ export function Account({
               </label>
               <p>
                 Public byline · <b>{anonymous ? "Anonymous" : byline(handle)}</b>.{" "}
-                {anonymous && "Your profile won’t link to this post. PubBug keeps your account linked privately for moderation. "}
-                Moderators review your text. Remove identifying details from text and links, private data and claims about intent.
+                {anonymous && "Your profile won’t link to this post. PubBug keeps your account linked privately for peer review. "}
+                Publishes immediately as Open · Unverified. Peers can reproduce, challenge, or remove unsupported claims. Remove identifying details, private data and claims about intent.
               </p>
               {numeric ? <p>Submitting sends this check to OpenAI without your account name. If the workbook matches and all three Codex reviews agree, it may publish automatically as <a href="/moderation">AI reviewed</a>.</p> :
               <label className="attest"><input type="checkbox" checked={assist} onChange={e=>allow(e.target.checked)}/>Request optional AI feedback. OpenAI receives your submission without your account name. People decide publication.</label>}
@@ -417,13 +418,11 @@ export function Account({
                 <article key={e.number} className="card">
                   <div className="meta">
                     #{e.number} · {e.anonymous && "Anonymous · "}{new Date(e.created).toLocaleDateString()} ·{" "}
-                    {e.status === "pending"
-                      ? e.split
-                        ? "Split decision · awaiting more moderators"
-                        : (e.votes || 0) + " of 2 moderation votes"
-                      : e.status === "published"
-                        ? "Published"
-                        : "Declined"}
+                    {e.status === "declined"
+                      ? "Declined"
+                      : e.split
+                        ? "Live · Split peer review"
+                        : e.reviewLabel || "Published"}
                   </div>
                   <Assessment entry={e}/>
                   {e.reasons?.map((r) => (
@@ -487,7 +486,7 @@ export function Account({
                         }
                       />
                     )}
-                    {e.status === "pending" && (
+                    {e.status !== "declined" && (e.votes || 0) === 0 && (
                       <button
                         type="button"
                         className="run"

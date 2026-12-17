@@ -1,6 +1,7 @@
 import { byline } from "@/lib/community";
 import { records } from "@/lib/challenge";
 import { leads } from "@/lib/checks";
+import { findUnifiedCase, STATUS_LABELS } from "@/lib/ledger";
 import { ImageResponse } from "next/og";
 import { findCase } from "@/lib/registry";
 import { community } from "@/lib/store";
@@ -54,6 +55,16 @@ export async function GET(
       journal: lead.journal,
       year: lead.year,
     };
+  if (!record) {
+    const unified = findUnifiedCase(id);
+    if (unified)
+      record = {
+        id: unified.caseId + " · " + STATUS_LABELS[unified.status],
+        title: unified.title,
+        journal: unified.journal,
+        year: unified.year || 2026,
+      };
+  }
   if (!record && /^C-[1-9]\d{0,12}$/.test(id)) {
     const num = Number(id.slice(2));
     const entry = await community()
