@@ -1,4 +1,6 @@
 "use client";
+import { caseReading } from "@/lib/domain/case-reading";
+
 import { useState, useEffect, useMemo } from "react";
 import { ReaderVote } from "./ReaderVote";
 import {
@@ -259,6 +261,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
         c.slug,
         c.pbId || "",
         c.title,
+        caseReading(c).title,
         c.journal,
         c.doi,
         c.pmid ? "PMID:" + c.pmid : "",
@@ -566,7 +569,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                   />
                   <div className="tracker-main">
                     <h3>
-                      <a href={c.canonicalPath}>{c.title}</a>
+                      <a href={c.canonicalPath}>{caseReading(c).title}</a>
                     </h3>
                     {c.doi && <a className="case-source-link" href={paperLink(c.doi)}>{c.paperTitle || c.doi}</a>}
                     <div className="tracker-meta">

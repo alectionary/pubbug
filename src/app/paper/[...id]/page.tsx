@@ -1,3 +1,4 @@
+import { caseReading } from "@/lib/domain/case-reading";
 import styles from "@/components/PaperRecord.module.css";
 import { paperIdentifier } from "@/lib/domain/paper-directory";
 import { matchPaperCases } from "@/lib/domain/paper-id";
@@ -168,8 +169,7 @@ export async function generateMetadata({ params }: Props) {
 }
 
 function PaperCase({ c, live }: { c: UnifiedCase; live: boolean }) {
-  const subject = c.question || c.title;
-  const detail = c.excerpt || c.summary;
+  const { title: subject, lead: detail } = caseReading(c);
   return (
     <article id={c.caseId} className={styles.case}>
       <div className={styles.byline}>
@@ -473,12 +473,12 @@ export default async function Page({ params }: Props) {
 
           <section id="cases">
             <h2 className={styles.sectionTitle}>Cases on this paper</h2>
-            {casesForPaper.length === 0 && <p>{data ? "No public cases are listed. This does not tell us whether the results are correct." : "No saved cases are available."} <a href={"/validate?q=" + query}>Start a check</a></p>}
+            {casesForPaper.length === 0 && <p>{data ? "No one has posted a case here yet. The paper’s results may still need checking." : "No saved cases are available."} <a href={"/validate?q=" + query}>Start a check</a></p>}
             {casesForPaper.map(c => <PaperCase key={c.caseId} c={c} live={Boolean(data)} />)}
           </section>
           <section id="updates">
             <h2 className={styles.sectionTitle}>Journal updates</h2>
-            {!crossrefUpdates.length && !meta?.isRetracted && <p>{meta ? "No publisher notices were returned for this paper." : "Publisher notices could not be checked."}</p>}
+            {!crossrefUpdates.length && !meta?.isRetracted && <p>{meta ? "We found no publisher notices for this paper." : "Publisher notices could not be checked."}</p>}
             {crossrefUpdates.length > 0 && <a href="#notices">View publisher notices ({crossrefUpdates.length})</a>}
             {meta?.isRetracted && <p>Retraction recorded. <a href={sourceUrl}>Check the publisher’s record</a></p>}
             {correspondence.map(c => <div key={c.caseId}>
@@ -494,7 +494,7 @@ export default async function Page({ params }: Props) {
           <section id="sources">
             <h2 className={styles.sectionTitle}>Sources and citation</h2>
         <div className="paper-utility-bar">
-          <span className="tracker-footer-label">Machine &amp; feeds</span>
+          <span className="tracker-footer-label">Downloads and updates</span>
           {recordJsonHref && (
             <a href={recordJsonHref}>JSON record</a>
           )}
@@ -509,7 +509,7 @@ export default async function Page({ params }: Props) {
 
       {paperRecord && (
         <div className="notice">
-          <b>For citation ({paperRecord.as_of.slice(0, 10)})</b>
+          <b>Citation note ({paperRecord.as_of.slice(0, 10)})</b>
           <p>{paperRecord.for_citation}</p>
           <div className="actions">
             <Copy label="Copy citation note" value={paperRecord.for_citation} />

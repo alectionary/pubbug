@@ -1,3 +1,4 @@
+import { caseReading } from "@/lib/domain/case-reading";
 import { appliesTo } from "@/lib/review-scope";
 import { IMPACT_OUTCOME_LABELS } from "@/lib/impact";
 import { ArrowLeft, ExternalLink } from "lucide-react";
@@ -85,28 +86,29 @@ export async function generateMetadata({ params }: Props) {
   const data = await community().catch(() => null);
   const c = findUnifiedCase(decodeURIComponent(id), data);
   if (!c) return {};
+  const reading = caseReading(c);
   const citation = [c.journal, c.year > 0 ? String(c.year) : ""]
     .filter(Boolean)
     .join(", ");
   const seoTitle =
-    citation && !c.title.toLowerCase().includes(c.journal.toLowerCase())
-      ? `${truncateText(c.title, 54)} (${citation})`
-      : truncateText(c.title, 68);
-  const description = caseSeoDescription(c);
+    citation && !reading.title.toLowerCase().includes(c.journal.toLowerCase())
+      ? `${truncateText(reading.title, 54)} (${citation})`
+      : truncateText(reading.title, 68);
+  const description = reading.lead ? truncateText(reading.lead, 160) : caseSeoDescription(c);
   return buildMetadata({
     title: seoTitle,
     description,
     path: c.canonicalPath,
     canonical: c.canonicalUrl,
     ogType: "article",
-    ogTitle: c.title,
+    ogTitle: reading.title,
     ogDescription: description,
     ogImage: {
       url: "/api/og/" + c.slug,
       width: 1200,
       height: 630,
       type: "image/png",
-      alt: c.title,
+      alt: reading.title,
     },
   });
 }
@@ -120,6 +122,7 @@ export default async function Page({ params }: Props) {
   if (c.slug !== decoded) permanentRedirect(c.canonicalPath);
 
   const brief = buildFindingBrief(c);
+  const reading = caseReading(c);
   const priorityMeta = brief.study.priorityTier
     ? PRIORITY_META[brief.study.priorityTier]
     : null;
@@ -235,7 +238,7 @@ export default async function Page({ params }: Props) {
   const primarySchema = isProofCase
     ? findingReportJsonLd({
         id: c.caseId,
-        title: c.title,
+        title: reading.title,
         description: `${c.location}: ${c.excerpt || c.summary}. ${c.assumption || c.question}`,
         path: c.canonicalPath,
         paperTitle: c.paperTitle,
@@ -315,7 +318,8 @@ export default async function Page({ params }: Props) {
           </div>
         </div>
 
-        <h1>{c.title}</h1>
+        <h1>{reading.title}</h1>
+        {reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
 
         <div className="case-citation">
           <a className="case-paper-link" href={paperLink(c.doi)}>
@@ -348,48 +352,16 @@ export default async function Page({ params }: Props) {
           <section className="card publication-record" aria-label="Finding record">
             <div>Reported by <a href="/@bunsen">Bunsen</a> · <time>{c.publishedAt}</time> · {c.caseId}</div>
             <div>{data ? <><a href="#review">{c.reproductions} reproduction {c.reproductions === 1 ? "report" : "reports"} · {c.challenges} {c.challenges === 1 ? "challenge" : "challenges"}</a></> : "Community review unavailable"}</div>
-            <div>Bunsen’s impact assessment — {IMPACT_OUTCOME_LABELS[c.impact.impactOutcome]}</div>
             <div>Journal action — {c.status === "corrected" ? "Correction" : c.status === "retracted" ? "Retraction" : "None recorded"}</div>
-            <div><a href={c.publication.archive} download>Download proof and timestamp receipts</a> · <a href={"/api/v1/cases/" + c.caseId + "/packet"}>Case data</a></div>
             {!!c.correspondence?.eventCount && <div>Correspondence with {c.correspondence.office || "the journal"} · {c.correspondence.status.replaceAll("-", " ")} · {c.correspondence.lastEventDate}</div>}
             {c.publicUpdates?.map((link, index) => <a key={link} href={link}>Public update {index + 1}</a>)}
+            <details>
+              <summary>Publication history and downloads</summary>
+            <div>Bunsen’s impact assessment — {IMPACT_OUTCOME_LABELS[c.impact.impactOutcome]}</div>
+            <div><a href={c.publication.archive} download>Download proof and timestamp receipts</a> · <a href={"/api/v1/cases/" + c.caseId + "/packet"}>Case data</a></div>
             {c.history?.map(rev => <a key={rev} href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>Earlier revision {rev.slice(0,10)}</a>)}
+            </details>
           </section>
-        )}
-
-        {hasTriagePills && (
-          <div className="case-triage-strip">
-            {priorityMeta && (
-              <span
-                className={`pill brief-priority-${priorityMeta.tone}`}
-                title={priorityMeta.description}
-              >
-                {priorityMeta.shortLabel}
-              </span>
-            )}
-            {brief.study.severityShortLabel && (
-              <span
-                className={
-                  severityMeta?.isHeadline || brief.study.isHeadline
-                    ? "pill brief-severity-headline"
-                    : "pill brief-severity-standard"
-                }
-                title={severityMeta?.description}
-              >
-                {brief.study.severityShortLabel}
-              </span>
-            )}
-            {hasCitations && brief.study.citations !== null && (
-              <span className="pill brief-citation-pill">
-                {brief.study.citations.toLocaleString()} citations
-              </span>
-            )}
-            {brief.study.domainRiskLabel && (
-              <span className="pill brief-domain-pill">
-                {brief.study.domainRiskLabel}
-              </span>
-            )}
-          </div>
         )}
 
         {isCommunityProof && (
@@ -413,52 +385,6 @@ export default async function Page({ params }: Props) {
       <div className="case-workspace">
         <div className="case-canvas">
           <article className="card case-evidence-card">
-            {hasRichStudyContext && (
-              <section
-                className="brief-act brief-act-study"
-                aria-labelledby="act-study-heading"
-              >
-                <span className="brief-act-kicker" id="act-study-heading">
-                  Act 1 · The study
-                </span>
-                <div className="brief-study-facts">
-                  <span className="brief-study-fact">
-                    <strong>{brief.study.journal}</strong>
-                    {brief.study.year > 0 && <span>({brief.study.year})</span>}
-                  </span>
-                  {hasCitations && brief.study.citations !== null && (
-                    <span className="brief-study-fact">
-                      <strong>{brief.study.citations.toLocaleString()}</strong>
-                      <span>
-                        citations
-                        {brief.study.citationsPerYear !== null &&
-                        brief.study.citationsPerYear > 0
-                          ? ` (${brief.study.citationsPerYear}/yr)`
-                          : ""}
-                      </span>
-                    </span>
-                  )}
-                  {brief.study.domainRiskLabel && (
-                    <span className="brief-study-fact">
-                      <span>Domain:</span>
-                      <strong>{brief.study.domainRiskLabel}</strong>
-                    </span>
-                  )}
-                  {brief.study.severityLabel && (
-                    <span className="brief-study-fact">
-                      <span>Class:</span>
-                      <strong>{brief.study.severityLabel}</strong>
-                    </span>
-                  )}
-                </div>
-                {brief.study.rationale && (
-                  <p className="brief-study-rationale">
-                    {brief.study.rationale}
-                  </p>
-                )}
-              </section>
-            )}
-
             <section
               className="brief-act brief-act-finding"
               aria-labelledby="act-finding-heading"
@@ -466,9 +392,7 @@ export default async function Page({ params }: Props) {
               <div className="case-evidence-head">
                 <div>
                   <span className="brief-act-kicker" id="act-finding-heading">
-                    {hasRichStudyContext
-                      ? "Act 2 · What we found"
-                      : "What we found"}
+                    Where to look in the paper
                   </span>
                   <h2>{brief.finding.location || c.location}</h2>
                 </div>
@@ -510,15 +434,18 @@ export default async function Page({ params }: Props) {
               )}
               {c.revised && c.revisionNote && (
                 <p className="notice">
-                  <strong>Claim revision</strong> · {c.revisionNote}
+                  <strong>Updated finding</strong> · {c.revisionNote}
                 </p>
               )}
               {brief.finding.excerpt && (
                 <blockquote>{brief.finding.excerpt}</blockquote>
               )}
 
-              {brief.finding.summary && (
-                <p className="brief-summary">{brief.finding.summary}</p>
+              {brief.finding.summary && brief.finding.summary !== reading.lead && (
+                <details className="case-original">
+                  <summary>Read the original analysis summary</summary>
+                  <p className="brief-summary">{brief.finding.summary}</p>
+                </details>
               )}
 
               {c.proof && (
@@ -560,12 +487,10 @@ export default async function Page({ params }: Props) {
               aria-labelledby="act-scope-heading"
             >
               <span className="brief-act-kicker" id="act-scope-heading">
-                {hasRichStudyContext
-                  ? "Act 3 · Scope & limits"
-                  : "Scope & limits"}
+                Interpretation
               </span>
               <h2 className="brief-scope-heading">
-                How much does this actually matter?
+                What can we conclude?
               </h2>
 
               {(brief.scope.outcomeLabel ||
@@ -586,9 +511,35 @@ export default async function Page({ params }: Props) {
                 </div>
               )}
 
+              <div className="brief-scope-notes">
+                {brief.scope.alternativeExplanation && (
+                  <div className="brief-scope-note">
+                    <span className="brief-scope-note-title">
+                      What could explain the result
+                    </span>
+                    <p>{brief.scope.alternativeExplanation}</p>
+                  </div>
+                )}
+
+                {brief.scope.whatStillStands && (
+                  <div className="brief-scope-note">
+                    <span className="brief-scope-note-title">
+                      What remains unchanged
+                    </span>
+                    <p>{brief.scope.whatStillStands}</p>
+                  </div>
+                )}
+
+                <div className="brief-scope-note brief-scope-note-settle">
+                  <span className="brief-scope-note-title">
+                    What to check next
+                  </span>
+                  <p>{brief.scope.whatWouldSettle}</p>
+                </div>
+              </div>
               {brief.scope.evidenceMap.length > 0 && (
-                <>
-                  <h3 className="brief-subhead">Evidence map</h3>
+                <details className="case-original">
+                  <summary>Evidence for each claim</summary>
                   <ul className="brief-evidence-map">
                     {brief.scope.evidenceMap.map((entry) => (
                       <li
@@ -614,41 +565,15 @@ export default async function Page({ params }: Props) {
                       </li>
                     ))}
                   </ul>
-                </>
+                </details>
               )}
 
-              <div className="brief-scope-notes">
-                {brief.scope.alternativeExplanation && (
-                  <div className="brief-scope-note">
-                    <span className="brief-scope-note-title">
-                      Alternative explanation &amp; assumptions
-                    </span>
-                    <p>{brief.scope.alternativeExplanation}</p>
-                  </div>
-                )}
-
-                {brief.scope.whatStillStands && (
-                  <div className="brief-scope-note">
-                    <span className="brief-scope-note-title">
-                      What still stands
-                    </span>
-                    <p>{brief.scope.whatStillStands}</p>
-                  </div>
-                )}
-
-                <div className="brief-scope-note brief-scope-note-settle">
-                  <span className="brief-scope-note-title">
-                    What would settle this
-                  </span>
-                  <p>{brief.scope.whatWouldSettle}</p>
-                </div>
-              </div>
             </section>
 
             <details className="brief-technical">
               <summary className="brief-technical-summary">
                 <span>
-                  Technical &amp; reproducibility appendix
+                  Methods, sources and review criteria
                   {brief.technical.completenessScore !== null
                     ? ` · ${brief.technical.completenessScore}/${brief.technical.completenessTotal} checks`
                     : ""}
@@ -661,9 +586,90 @@ export default async function Page({ params }: Props) {
               </summary>
 
               <div className="brief-technical-body">
+        {hasTriagePills && (
+          <div className="case-triage-strip">
+            {priorityMeta && (
+              <span
+                className={`pill brief-priority-${priorityMeta.tone}`}
+                title={priorityMeta.description}
+              >
+                {priorityMeta.shortLabel}
+              </span>
+            )}
+            {brief.study.severityShortLabel && (
+              <span
+                className={
+                  severityMeta?.isHeadline || brief.study.isHeadline
+                    ? "pill brief-severity-headline"
+                    : "pill brief-severity-standard"
+                }
+                title={severityMeta?.description}
+              >
+                {brief.study.severityShortLabel}
+              </span>
+            )}
+            {hasCitations && brief.study.citations !== null && (
+              <span className="pill brief-citation-pill">
+                {brief.study.citations.toLocaleString()} citations
+              </span>
+            )}
+            {brief.study.domainRiskLabel && (
+              <span className="pill brief-domain-pill">
+                {brief.study.domainRiskLabel}
+              </span>
+            )}
+          </div>
+        )}
+
+            {hasRichStudyContext && (
+              <section
+                className="brief-act brief-act-study"
+                aria-labelledby="act-study-heading"
+              >
+                <span className="brief-act-kicker" id="act-study-heading">
+                  Study and review priority
+                </span>
+                <div className="brief-study-facts">
+                  <span className="brief-study-fact">
+                    <strong>{brief.study.journal}</strong>
+                    {brief.study.year > 0 && <span>({brief.study.year})</span>}
+                  </span>
+                  {hasCitations && brief.study.citations !== null && (
+                    <span className="brief-study-fact">
+                      <strong>{brief.study.citations.toLocaleString()}</strong>
+                      <span>
+                        citations
+                        {brief.study.citationsPerYear !== null &&
+                        brief.study.citationsPerYear > 0
+                          ? ` (${brief.study.citationsPerYear}/yr)`
+                          : ""}
+                      </span>
+                    </span>
+                  )}
+                  {brief.study.domainRiskLabel && (
+                    <span className="brief-study-fact">
+                      <span>Field</span>
+                      <strong>{brief.study.domainRiskLabel}</strong>
+                    </span>
+                  )}
+                  {brief.study.severityLabel && (
+                    <span className="brief-study-fact">
+                      <span>Type of finding</span>
+                      <strong>{brief.study.severityLabel}</strong>
+                    </span>
+                  )}
+                </div>
+                {brief.study.rationale && (
+                  <p className="brief-study-rationale">
+                    {brief.study.rationale}
+                  </p>
+                )}
+              </section>
+            )}
+
                 {hasCalibrationMeta && (
                   <div className="brief-tech-section">
-                    <h3>Calibration &amp; scope metadata</h3>
+                    <h3>How the check was tested</h3>
                     <dl className="brief-tech-grid">
                       {brief.technical.detectorId && (
                         <div className="brief-tech-metric">
@@ -774,7 +780,7 @@ export default async function Page({ params }: Props) {
                 )}
 
                 <details className="brief-tech-subdetails">
-                  <summary>Agent investigation packet &amp; prompt</summary>
+                  <summary>Instructions and evidence for an AI review</summary>
                   <div className="actions">
                     <Copy value={agentPrompt} label="Copy agent prompt" />
                     <Copy value={packetJson} label="Copy packet JSON" />
@@ -856,7 +862,7 @@ export default async function Page({ params }: Props) {
           </section>
           <section id="verify" className="card case-verify-card">
             <span className="case-section-label">Independent check</span>
-            <h2 id="review">Check this independently</h2>
+            <h2 id="review">Share your review</h2>
             <p className="question case-question">{c.question}</p>
             {reviewers.length > 0 && (
               <div className="actions">Reviewed by {reviewers.map((handle) => (

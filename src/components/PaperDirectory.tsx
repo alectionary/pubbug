@@ -16,7 +16,7 @@ export function PaperDirectory({ rows, initial, live }: { rows: PaperRow[]; init
     if (filter === "Several cases" && row.questions.length < 2) return false;
     if (filter === "Awaiting review" && !row.open) return false;
     if (filter === "Disputed" && !row.disputed) return false;
-    const text = [row.title,row.journal,row.year,...row.identifiers,...row.caseIds,...row.questions].join(" ").toLowerCase();
+    const text = [row.title,row.journal,row.year,...row.identifiers,...row.caseIds,...row.questions,...row.titles].join(" ").toLowerCase();
     return terms.every(t => text.includes(t));
   });
   const direct = results[0]?.id || id;
@@ -30,7 +30,7 @@ export function PaperDirectory({ rows, initial, live }: { rows: PaperRow[]; init
     <div className={styles.directory}>
       <section className={styles.finder}>
         <h1>Find a paper</h1>
-        <p>Read the evidence behind a reported result, check the numbers yourself or follow the discussion.</p>
+        <p>See what readers found, check the numbers and follow corrections.</p>
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (open && direct) window.location.assign(paperLink(direct));
@@ -62,7 +62,7 @@ export function PaperDirectory({ rows, initial, live }: { rows: PaperRow[]; init
             <span className={styles.journal}>{row.journal || "Paper record"}{row.year > 0 && <small>{row.year}</small>}</span>
             <span>
               <strong>{row.title}</strong>
-              <span className={styles.question}>{row.questions[0] || "Paper discussion"}</span>
+              <span className={styles.question}>{row.titles[0] || "Paper discussion"}</span>
             </span>
             <span className={styles.count}>{row.questions.length} {row.questions.length === 1 ? "case" : "cases"}
               {row.comments > 0 && <small>{row.comments} {row.comments === 1 ? "comment" : "comments"}</small>}

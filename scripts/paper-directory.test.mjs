@@ -31,3 +31,15 @@ test("comments join known identifiers and can start a paper without a case", () 
   assert.equal(papers.length, 2);
   assert.deepEqual(papers.map(row => [row.title,row.comments,row.questions.length]), [["Paper A",1,1],["Paper B",1,0]]);
 });
+
+test("article openings follow the reviewed revision and leave community reports intact", () => {
+  const { caseReading } = require("../src/lib/domain/case-reading.ts");
+  const cases = unifiedCases(null);
+  for (const c of cases.filter(c => c.pbId || ["williams-2019-cephalopod-pigment-ph-duplication","feng-2024-lacu-xps-shift","xia-2021-bbibp-schedule-safety"].includes(c.slug))) {
+    const reading = caseReading(c);
+    assert.ok(reading.lead && reading.title, c.slug);
+    assert.notEqual(reading.lead, c.summary, c.slug);
+    assert.equal(caseReading({ ...c, claimRevisionHash: "changed", summary: "Revised" }).lead, "Revised");
+    assert.equal(caseReading({ ...c, origin: "community", summary: "Reader report" }).lead, "Reader report");
+  }
+});

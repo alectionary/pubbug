@@ -1,3 +1,4 @@
+import { caseReading } from "./case-reading";
 import { normalizeIdentifier } from "../proof";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 
@@ -16,6 +17,7 @@ export type PaperRow = {
   year: number;
   identifiers: string[];
   questions: string[];
+  titles: string[];
   caseIds: string[];
   comments: number;
   open: number;
@@ -27,7 +29,7 @@ export function paperDirectory(cases: UnifiedCase[], data: CommunitySnapshot | n
   const aliases = new Map<string, string>();
   function add(id: string, title: string, journal: string, year: number, pmid?: string | null, pmcid?: string | null) {
     const key = normalizeIdentifier(id).toLowerCase();
-    const row: PaperRow = rows.get(key) ?? { id, title, journal, year, identifiers: [], questions: [], caseIds: [], comments: 0, open: 0, disputed: 0 };
+    const row: PaperRow = rows.get(key) ?? { id, title, journal, year, identifiers: [], questions: [], titles: [], caseIds: [], comments: 0, open: 0, disputed: 0 };
     for (const token of [key, pmid && "pmid:" + pmid, pmcid?.toLowerCase()]) {
       if (!token || row.identifiers.includes(token)) continue;
       row.identifiers.push(token);
@@ -50,6 +52,7 @@ export function paperDirectory(cases: UnifiedCase[], data: CommunitySnapshot | n
       const row = rows.get(normalizeIdentifier(id).toLowerCase());
       if (!row || seen.has(row)) continue;
       seen.add(row);
+      row.titles.push(caseReading(c).title);
       row.questions.push(c.question || c.title);
       row.caseIds.push(c.caseId, c.slug, c.pbId || "");
       if (c.status === "open") row.open++;

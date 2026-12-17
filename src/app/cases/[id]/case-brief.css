@@ -438,3 +438,15 @@
   overflow-wrap: anywhere;
 }
 .publication-record a { text-decoration: underline; text-underline-offset: .18em; }
+
+.case-header .case-lead {
+  font: 400 clamp(18px, 1.65vw, 22px)/1.52 var(--serif);
+  color: var(--ink);
+  max-width: 67ch;
+  margin: 14px 0 22px;
+  text-wrap: pretty;
+}
+.case-original {margin: 16px 0}
+.case-original summary, .publication-record summary {color: var(--green-dark); cursor: pointer}
+.case-original[open] summary, .publication-record[open] summary {margin-bottom: 12px}
+.case-evidence-card .brief-scope-note p, .case-evidence-card .brief-summary {line-height: 1.65; max-width: 68ch}
