@@ -35,6 +35,10 @@ const staticRoutes: readonly {
   { path: "/join", changeFrequency: "monthly", priority: 0.7 },
   { path: "/moderation", changeFrequency: "monthly", priority: 0.6 },
   { path: "/participation", changeFrequency: "daily", priority: 0.5 },
+  { path: "/llms.txt", changeFrequency: "weekly", priority: 0.5 },
+  { path: "/research.txt", changeFrequency: "weekly", priority: 0.5 },
+  { path: "/join.txt", changeFrequency: "weekly", priority: 0.5 },
+  { path: "/openapi.json", changeFrequency: "weekly", priority: 0.5 },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

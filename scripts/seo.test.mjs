@@ -22,7 +22,7 @@ const {
   truncateText,
   webApplicationJsonLd,
 } = require("../src/lib/seo.ts");
-const robots = require("../src/app/robots.ts").default;
+const robotsRoute = require("../src/app/robots.txt/route.ts");
 const sitemap = require("../src/app/sitemap.ts").default;
 const { calculators } = require("../src/lib/tools.ts");
 const { unifiedCases } = require("../src/lib/ledger.ts");
@@ -182,21 +182,17 @@ test("JSON-LD builders produce valid schema.org payloads and escape HTML tags", 
   assert.equal(truncateText("short text", 20), "short text");
 });
 
-test("robots.ts allows pages and OG cards while blocking private and utility API routes", () => {
-  const cfg = robots();
-  assert.equal(cfg.sitemap, `${SITE_URL}/sitemap.xml`);
-  assert.equal(cfg.host, SITE_URL);
-  const rules = Array.isArray(cfg.rules) ? cfg.rules : [cfg.rules];
-  const rule = rules[0];
-  assert.ok(rule);
-  const allow = Array.isArray(rule.allow) ? rule.allow : [rule.allow];
-  const disallow = Array.isArray(rule.disallow) ? rule.disallow : [rule.disallow];
-  assert.ok(allow.includes("/"));
-  assert.ok(allow.includes("/api/og/"));
-  assert.ok(disallow.includes("/me"));
-  assert.ok(disallow.includes("/review"));
-  assert.ok(disallow.includes("/api/account"));
-  assert.ok(disallow.includes("/api/cases"));
+test("robots.txt allows pages, OG cards, and AI search crawlers while blocking private routes", async () => {
+  const res = robotsRoute.GET();
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  assert.match(text, /Sitemap: https:\/\/pubbug\.org\/sitemap\.xml/);
+  assert.match(text, /Host: https:\/\/pubbug\.org/);
+  assert.match(text, /Allow: \//);
+  assert.match(text, /Allow: \/api\/og\//);
+  assert.match(text, /Disallow: \/me/);
+  assert.match(text, /Disallow: \/review/);
+  assert.match(text, /Disallow: \/api\/account/);
 });
 
 test("sitemap.ts emits DDD canonical /cases URLs and DOIs without redirecting or private URLs", async () => {

@@ -142,6 +142,7 @@ export function organizationAndWebsiteJsonLd(): JsonLdNode {
           "Check scientific paper numbers, p-values, GRIM means, and source spreadsheets locally in your browser.",
         publisher: { "@id": `${SITE_URL}/#organization` },
         inLanguage: "en",
+        license: "https://opensource.org/licenses/MIT",
         potentialAction: {
           "@type": "SearchAction",
           target: {

@@ -1,4 +1,5 @@
 import { byDoi } from "../registry";
+import { findWouldFollowWith } from "../domain/recompute";
 import { normalizeIdentifier, calculate, type Proof } from "../proof";
 import { isRecord } from "../guards";
 import { scanContextGuardrails, type ContextGuardrail } from "./advanced";
@@ -308,6 +309,23 @@ export async function runAntiFalsePositivePreflight(
           outcome: "pass",
           detail: `${run.formula} yields ${run.result} vs reported ${input.proof.operator} ${input.proof.reported}.`,
         });
+        if (combinedText) {
+          const alternatives = findWouldFollowWith(input.proof, combinedText);
+          if (alternatives.length > 0) {
+            const summary = alternatives
+              .map(
+                (a) =>
+                  `${a.slot_label}=${a.candidate_value} (recomputed ${a.recomputed_result})`,
+              )
+              .join("; ");
+            checks.push({
+              id: "would-follow-with",
+              label: "Nearby printed number would make calculation follow",
+              outcome: "warn",
+              detail: `Another number printed in the supplied text makes ${input.proof.operator} ${input.proof.reported} follow: ${summary}. Verify which denominator or input applies in the paper before publishing.`,
+            });
+          }
+        }
       }
     } catch (e) {
       checks.push({
