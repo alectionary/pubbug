@@ -183,6 +183,7 @@ export default async function Page({ params }: Props) {
       r.finding === c.caseId,
   );
 
+  const reviewers = [...new Set(responses?.filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
   const replayMatch =
     (replays as Record<string, string>)[c.slug] === c.doi ||
     (replays as Record<string, string>)[c.publicSlug] === c.doi;
@@ -313,9 +314,8 @@ export default async function Page({ params }: Props) {
               {c.corrected ? "Read correction" : "Read paper"}{" "}
               <ExternalLink size={13} aria-hidden="true" />
             </a>
-            <a className="cta" href="#verify">Review this case</a>
-            <a className="run" href={studioLink(c.slug)}>
-              Audit in Studio
+            <a className="cta" href="#repeat">
+              Check this result
             </a>
           </div>
         </div>
@@ -827,10 +827,33 @@ export default async function Page({ params }: Props) {
         </div>
 
         <aside className="case-rail" aria-label="Verification and paper tools">
+          <section id="repeat" className="card case-rail-card">
+            <h2>Repeat the check</h2>
+            <p><a href={guidedSource} target="_blank" rel="noreferrer">Open the source</a> and find <strong>{c.location}</strong>.</p>
+            {c.steps && <details>
+              <summary>Show the original method</summary>
+              <p>{c.steps}</p>
+            </details>}
+            <p>Compare your result with the paper. Include any assumption that could change the answer.</p>
+            <a className="cta" href="#verify">Share what you found</a>
+            <details>
+              <summary>Work with an AI assistant</summary>
+              <p>Open the same question in Studio. Review the evidence yourself before sharing it.</p>
+              <div className="actions">
+                <a href={studioLink(c.slug) + "&agent=codex#load"}>Use Codex</a>
+                <a href={studioLink(c.slug) + "&agent=claude#load"}>Use Claude Code</a>
+              </div>
+            </details>
+          </section>
           <section id="verify" className="card case-verify-card">
             <span className="case-section-label">Independent check</span>
             <h2 id="review">Check this independently</h2>
             <p className="question case-question">{c.question}</p>
+            {reviewers.length > 0 && (
+              <div className="actions">Reviewed by {reviewers.map((handle) => (
+                <a key={handle} href={"/people/" + encodeURIComponent(handle)}>@{handle}</a>
+              ))}</div>
+            )}
             <small className="case-tally">
               {c.reproductions + c.challenges === 0
                 ? "No reviews recorded yet. Report whether you reproduced the result or found another explanation."
@@ -894,7 +917,12 @@ export default async function Page({ params }: Props) {
           <div className="card case-rail-card">
             <span className="case-section-label">Share &amp; records</span>
             <div className="case-tool-buttons">
-              <Invite question={c.question} url={c.canonicalUrl} />
+              <Invite question={c.question} url={c.canonicalUrl + "#repeat"} />
+              <Copy label="Copy journal club exercise" value={[
+                c.paperTitle, c.question, "Source: " + guidedSource, "Find: " + c.location,
+                "Work independently for ten minutes. Record the source values, your result and one explanation that might change it. Compare notes before reading the original method.",
+                "Discuss and respond: " + c.canonicalUrl + "#repeat",
+              ].join("\n")} />
               <ShareNote
                 doi={c.doi}
                 location={c.location}

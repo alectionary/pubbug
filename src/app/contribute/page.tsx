@@ -30,6 +30,7 @@ export default async function Page({
     : doi
       ? {
           ...blank,
+          proof: { method: "percent" as const, inputs: [NaN, NaN], reported: "", operator: "=" as const },
           doi: normalizeIdentifier(doi),
         }
       : undefined;
@@ -44,22 +45,13 @@ export default async function Page({
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
         <a href="/cases">Cases</a>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">Report a case</span>
+        <span className="breadcrumb-id">Report a calculation</span>
       </nav>
       <div className="page-head">
         <div>
-          <div className="eyebrow-row">
-            <span className="pill">Public submission · Open for review</span>
-          </div>
           <h1>Report a calculation</h1>
-          <p className="page-lead" style={{ marginBottom: 0 }}>
-            Quote the reported number and show how you calculated it. For a figure, file or other concern, <a href="/cases">find the paper by DOI</a> and add a comment to its paper record.
-          </p>
-        </div>
-        <div className="actions">
-          <a className="run" href="/studio">
-            Check in Studio first
-          </a>
+          <p className="page-lead">Give another reader enough information to repeat your calculation. Your report becomes public when you submit it. Other readers can then verify or challenge it.</p>
+          <p>Have a sentence from the paper? <a href="/validate?mode=text">Paste it to fill in the numbers</a>. For a figure or spreadsheet, <a href="/lab">inspect the source file</a>.</p>
         </div>
       </div>
       {initial ? <Submit persist={false} initial={initial} /> : <Submit persist={true} />}

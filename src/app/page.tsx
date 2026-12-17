@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: {
         <p>Each case follows one question about a paper. Read the source, repeat the check and share what you found.</p>
         <div className="actions">
           <a className="cta" href="/cases">Browse cases</a>
-          <a className="run" href="/start">Try a guided check</a>
+          <span className="author-link"><a href="/notebook">Check a private draft</a></span>
           <a href="/contribute">Report a calculation</a>
         </div>
       </section>

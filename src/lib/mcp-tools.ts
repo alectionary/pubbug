@@ -944,7 +944,7 @@ export const MCP_PROMPTS = [
   {
     name: "super_validate",
     description:
-      "Run PubBug's full 2-pass Super Paper Validator (Pass 1 forensic, statistical, code, spreadsheet, citation & logic sweep + Pass 2 hostile Overturn Challenge) on any paper, collaborator, or unpublished draft.",
+      "Review a paper or draft, then test each potential finding against alternative explanations.",
     arguments: [
       {
         name: "target",

@@ -1161,7 +1161,7 @@ export function ManuscriptChecker({
                 memory and discarded immediately. PubBug records only your credit
                 debit receipt, never your manuscript, filename, or findings.
                 Failed runs auto-refund immediately. Shares the same balance as
-                Super Paper Validator.
+                Paper check.
               </span>
             </p>
 

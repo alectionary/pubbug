@@ -186,7 +186,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
       { href: "/missions", label: "Review missions", hint: "Compare independent AI reviews" },
       { href: "/weekly", label: "Weekly review", hint: "Featured reproducible check" },
       { href: "/participation", label: "Open metrics", hint: "Ledger & participation stats" },
-      { href: "/methodology", label: "Methodology & calibrations", hint: "Detector FPRs, severity rubric & intent policy" },
+      { href: "/methodology", label: "Methodology & calibrations", hint: "How we check results and handle uncertainty" },
     ],
   },
   {
@@ -194,11 +194,11 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     pillar: "workbench",
     items: [
       { href: "/studio", label: "Audit Studio", hint: "Investigate a paper in depth" },
-      { href: "/studio?mode=presubmit", label: "Pre-submission Studio", hint: "Private local PDF & table audit" },
-      { href: "/preflight", label: "Pre-Publication Gate", hint: "Zero-retention Excel & XML gate" },
+      { href: "/studio?mode=presubmit", label: "Review a draft", hint: "Private local PDF & table audit" },
+      { href: "/preflight", label: "Check submission files", hint: "Review tables and manuscript data" },
       { href: "/notebook", label: "Private AI manuscript check", hint: "Your own AI key or zero-retention credits" },
       { href: "/lab", label: "Forensic Lab", hint: "Figures, spectra & code" },
-      { href: "/tools", label: "All tools", hint: "GRIM, p-value, F1, CI, source data", mobileOnly: true },
+      { href: "/tools", label: "All tools", hint: "Check a calculation or a spreadsheet", mobileOnly: true },
       { href: "/screen", label: "Reference screener", hint: "Screen up to 100 BibTeX / DOIs" },
       { href: "/supplements", label: "Spreadsheet & PRNG check", hint: "Seed replay & cloned columns" },
       { href: "/workbench", label: "Assumption workbench", hint: "Test competing denominators" },

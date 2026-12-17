@@ -12,6 +12,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       const fit = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), page.url());
       const home = async () => {
         await page.goto(base,{waitUntil:"networkidle"});
+        await page.getByText("Use an AI assistant", {exact:true}).click();
         await page.getByRole("combobox",{name:"Review with"}).selectOption(agent);
         await fit();
       };

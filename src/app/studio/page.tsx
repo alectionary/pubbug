@@ -1,4 +1,4 @@
-import { board } from "@/lib/checks";
+import { findUnifiedCase } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { feature, workbook } from "@/lib/challenge";
 import { isWorkflowMode } from "@/lib/studio";
@@ -47,8 +47,7 @@ export default async function Page({ searchParams }: {
       { name: "Audit Studio", path: "/studio" },
     ]),
   ];
-  if (!check) {
-    const initialAgent =
+  const initialAgent =
       agent === "claude" ||
       agent === "codex" ||
       agent === "agy" ||
@@ -61,6 +60,7 @@ export default async function Page({ searchParams }: {
       agent === "custom"
         ? agent
         : undefined;
+  if (!check) {
     return (
       <>
         <JsonLd data={schema} />
@@ -73,14 +73,14 @@ export default async function Page({ searchParams }: {
   }
   const data = typeof check === "string" && check.startsWith("C-")
     ? await community().catch(() => null) : null;
-  const row = board(data).find(c => ("slug" in c ? c.slug : c.id) === check);
+  const row = typeof check === "string" ? findUnifiedCase(check, data) : undefined;
   if (!row) return <p role="alert">This check is unavailable. <a href="/checks">Choose another question</a></p>;
   return (
     <>
       <JsonLd data={schema} />
-      <Studio assignment={{
+      <Studio initialAgent={initialAgent} assignment={{
         key: check,
-        kind: "slug" in row ? "checks" : "pcve",
+        kind: row.pbId || row.origin === "community" ? "pcve" : "checks",
         doi: row.doi,
         location: row.location,
         question: row.question,
