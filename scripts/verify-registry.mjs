@@ -109,6 +109,21 @@ try {
   assert.equal(report.existingFindings[0].id, "PB-003");
   assert.match(report.paper.fullTextSource, /BioC/);
   assert.equal(report.numberChecks.length, 1);
+  globalThis.fetch = async () => Response.json({});
+  for (const [doi, slug] of [
+    ["10.1038/s41467-024-52161-4", "liu-2024-bivo4-esr-lsv-scaling"],
+    ["10.1038/s41586-020-03045-2", "watson-2021-treg-lactic-acid-seahorse-duplication"],
+  ]) {
+    const audit = await runDeterministicAudit("https://doi.org/" + doi.toUpperCase());
+    assert.equal(audit.totalFlags, 0);
+    const matches = audit.existingFindings.filter((c) => c.doi.toLowerCase() === doi);
+    assert.ok(matches.length, "Missing existing case for " + doi);
+    const { findUnifiedCase } = require("../src/lib/ledger.ts");
+    const expected = findUnifiedCase(slug);
+    assert.ok(expected);
+    assert.equal(matches.filter((c) => c.canonicalPath === expected.canonicalPath).length, 1);
+    assert.equal(matches[0].status, expected.status);
+  }
 } finally {
   globalThis.fetch = realFetch;
 }
