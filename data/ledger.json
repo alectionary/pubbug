@@ -114,30 +114,30 @@
     }
   ],
   "summary": {
-    "totalCases": 207,
-    "paperCases": 140,
+    "totalCases": 209,
+    "paperCases": 142,
     "softwareCases": 67,
     "byEpistemicClass": {
       "mathematical-contradiction": 22,
-      "artifact-anomaly": 117,
+      "artifact-anomaly": 119,
       "software-defect": 67,
       "documented-record": 1
     },
     "byPriorityTier": {
       "P0": 91,
-      "P1": 93,
+      "P1": 95,
       "P2": 15,
       "P3": 8
     },
-    "stamped": 140,
-    "revisionNotarized": 140,
-    "ogApproved": 136,
+    "stamped": 142,
+    "revisionNotarized": 142,
+    "ogApproved": 138,
     "waybackArchived": 69,
     "pubbugSynced": 115,
-    "editorialPassed": 136,
-    "magazineGrade": 55,
+    "editorialPassed": 138,
+    "magazineGrade": 49,
     "proofStandardComplete": 10,
-    "xEligibleCount": 125,
+    "xEligibleCount": 127,
     "calibrationsCount": 7,
     "unstampedSlugs": [],
     "driftedStampSlugs": [],
@@ -165,6 +165,7 @@
       "shu-2012-insurance-mileage",
       "smith-2021-galectin9-bcell-source-data",
       "tan-2018-hat1-drought-source-data",
+      "van-doremalen-2021-intranasal-chadox1-swab-source-data",
       "virani-2021-aha-years-of-life-lost",
       "xu-2022-hip-fracture-delirium-rct",
       "yang-2024-crop-rotation-soil-carbon-source-data",
@@ -172,6 +173,7 @@
       "yang-2024-mir802-adipose-source-data",
       "zeng-2025-ferroelectric-capacitor-fatigue-source-data",
       "zhang-2019-rapamycin-trpml1-source-data",
+      "zhang-2026-covid-chemokine-plasma-mixing-source-data",
       "zhou-2025-micelle-sirna-source-data"
     ],
     "editorialBlockerSlugs": [
@@ -272,6 +274,7 @@
       "su-2025-taf1-kctd9-image-duplication",
       "tan-2018-hat1-drought-source-data",
       "tayyebi-2024-perovskite-ammonia-day3-scaling",
+      "van-doremalen-2021-intranasal-chadox1-swab-source-data",
       "van-gelder-2024-apixaban-kidney",
       "varma-2021-covid-age-distress",
       "virani-2021-aha-years-of-life-lost",
@@ -306,6 +309,7 @@
       "zhang-2022-pancreatic-migration",
       "zhang-2023-catalyst-curves",
       "zhang-2023-ni-carbon-nitride-raman",
+      "zhang-2026-covid-chemokine-plasma-mixing-source-data",
       "zhou-2023-boruta-diabetes-ml",
       "zhou-2023-hydrogel-ftir-paam-vh5-shift",
       "zhou-2025-micelle-sirna-source-data",
@@ -742,9 +746,9 @@
       "status": "reproduced",
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
-      "headline": "Literal 0.112345 and 0.0987643 runs, 15-decimal numpad patterns, and cloned blocks span Figures 3D, 4F, 5B, 6A-B, and S3-S10",
-      "summary": "Ali et al. (2016, PLOS Biology, 136 citations) reported that NMNAT2 pairs with HSP90 to clear toxic tau proteins in Alzheimer's models. While six Western blot sheets and the external Rush/Broad human cohort stay clean, 10 published charts across five assays plot keyboard sequences, 15-decimal numpad patterns, and cloned blocks.",
-      "claimRevisionHash": "680281860f559f4bb5b66f7d37195ca1d7f30f5917efe15d8dc930b109292fc1",
+      "headline": "Keyboard runs, 15-decimal keypad patterns, and cloned rows span 10 charts",
+      "summary": "A 136-citation PLOS Biology study reported that the enzyme NMNAT2 teams up with HSP90 to clear toxic tau proteins in Alzheimer's models. In the published Excel data, 10 charts across five assays plot keyboard runs like 0.112345, 15-decimal keypad patterns, and cloned rows, while six blot sheets and the human cohort stay clean.",
+      "claimRevisionHash": "591b5180cccb73ed9d286b42290caa9a18714f44dcef87abbd86f99aa585b641",
       "revised": false,
       "revisionNote": null,
       "grandfathered": false,
@@ -838,8 +842,8 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The human ROS/MAP brain correlation in Figures 1A through 1D and S1-S2 Tables was generated independently by Rush University and Broad Institute collaborators outside S1 Data and is unaffected. Inside S1 Data itself, all six ImageJ Western blot densitometry sheets (Figs. 1E/S1B, 3F, 4D, 5D, 7B, 7D) and the August 2012 luciferase sheet (S2 Fig) display authentic instrument precision and normal digit distributions. However, every core mechanistic pillar unique to the paper (in vivo tau IHC in Fig. 3D, neuron dual-function viability in Figs. 6A-B and S10, C-terminal ATPase activation in Figs. 4F and S8-S9, mutant NAD validation in S4B, Ataxin1 aggregate sizes in Fig. 5B, and citrate synthase kinetics in S3) rests on compromised data and requires original instrument exports to be re-established.",
-          "whatStillStands": "The human ROS/MAP brain correlation in Figures 1A through 1D and S1-S2 Tables was generated independently by Rush University and Broad Institute collaborators outside S1 Data and is unaffected. Inside S1 Data itself, all six ImageJ Western blot densitometry sheets (Figs. 1E/S1B, 3F, 4D, 5D, 7B, 7D) and the August 2012 luciferase sheet (S2 Fig) display authentic instrument precision and normal digit distributions. However, every core mechanistic pillar unique to the paper (in vivo tau IHC in Fig. 3D, neuron dual-function viability in Figs. 6A-B and S10, C-terminal ATPase activation in Figs. 4F and S8-S9, mutant NAD validation in S4B, Ataxin1 aggregate sizes in Fig. 5B, and citrate synthase kinetics in S3) rests on compromised data and requires original instrument exports to be re-established.",
+          "counterfactualSummary": "The human brain correlation in Figure 1A to 1D came independently from Rush University and Broad Institute collaborators outside S1 Data and stays unaffected. Inside the workbook, all six Western blot sheets and the August 2012 control show normal instrument precision. Every core mechanistic pillar unique to the paper (tau clearance, neuron survival, ATPase activation, mutant validation, Ataxin1 aggregates, and kinetics), however, rests on the affected sheets and requires raw instrument exports.",
+          "whatStillStands": "The human brain correlation in Figure 1A to 1D came independently from Rush University and Broad Institute collaborators outside S1 Data and stays unaffected. Inside the workbook, all six Western blot sheets and the August 2012 control show normal instrument precision. Every core mechanistic pillar unique to the paper (tau clearance, neuron survival, ATPase activation, mutant validation, Ataxin1 aggregates, and kinetics), however, rests on the affected sheets and requires raw instrument exports.",
           "scriptTested": false
         },
         "clusterCheck": {
@@ -861,9 +865,9 @@
         }
       },
       "investigationPacket": {
-        "question": "Literal 0.112345 and 0.0987643 runs, 15-decimal numpad patterns, and cloned blocks span Figures 3D, 4F, 5B, 6A-B, and S3-S10",
+        "question": "Keyboard runs, 15-decimal keypad patterns, and cloned rows span 10 charts",
         "location": "pbio.1002472.s001.xlsx: Figure 3 (rows 28-51) and Figure S4 (rows 4-10); published g003.png and s005.tif; pbio.1002472.s001.xlsx: Figure 6, Figure S11 (S10 Fig), Figure 4 (rows 84-89), Figure S8, and Figure S9; pbio.1002472.s001.xlsx: Figure 5 (rows 3-24) and Figure S3 (23 curves x 103 timepoints); published g005.png and s004.tif",
-        "whatStillStands": "The human ROS/MAP brain correlation in Figures 1A through 1D and S1-S2 Tables was generated independently by Rush University and Broad Institute collaborators outside S1 Data and is unaffected. Inside S1 Data itself, all six ImageJ Western blot densitometry sheets (Figs. 1E/S1B, 3F, 4D, 5D, 7B, 7D) and the August 2012 luciferase sheet (S2 Fig) display authentic instrument precision and normal digit distributions. However, every core mechanistic pillar unique to the paper (in vivo tau IHC in Fig. 3D, neuron dual-function viability in Figs. 6A-B and S10, C-terminal ATPase activation in Figs. 4F and S8-S9, mutant NAD validation in S4B, Ataxin1 aggregate sizes in Fig. 5B, and citrate synthase kinetics in S3) rests on compromised data and requires original instrument exports to be re-established.",
+        "whatStillStands": "The human brain correlation in Figure 1A to 1D came independently from Rush University and Broad Institute collaborators outside S1 Data and stays unaffected. Inside the workbook, all six Western blot sheets and the August 2012 control show normal instrument precision. Every core mechanistic pillar unique to the paper (tau clearance, neuron survival, ATPase activation, mutant validation, Ataxin1 aggregates, and kinetics), however, rests on the affected sheets and requires raw instrument exports.",
         "sourceArtifacts": [
           {
             "name": "10.1371_journal.pbio.1002472.s001.xlsx",
@@ -905,7 +909,7 @@
       },
       "editorial": {
         "grade": "magazine",
-        "editorialHash": "a4d8edd7c38bcd272c11a3c4f5ad173203042c6d6962aedeb18b3523c7d51013",
+        "editorialHash": "a6ef5ab9f1efe143309e60180d411eb8db63a7e526db0a4ac4d07ef3310727a1",
         "blockers": 0,
         "warnings": 0,
         "beatsPassed": 8,
@@ -1748,7 +1752,7 @@
         "grade": "acceptable",
         "editorialHash": "b1ec1ecbb16a278fb563734405c088c4a9b77afdb096ed6394a8b171a6a41418",
         "blockers": 0,
-        "warnings": 4,
+        "warnings": 6,
         "beatsPassed": 6,
         "beatsTotal": 8,
         "beats": {
@@ -1924,24 +1928,24 @@
         "pubbugSynced": false,
         "reviewReceipted": false,
         "editorialPassed": true,
-        "magazineGrade": true,
+        "magazineGrade": false,
         "editorialReceipted": true,
         "proofStandardComplete": false,
         "xEligible": false
       },
       "editorial": {
-        "grade": "magazine",
+        "grade": "acceptable",
         "editorialHash": "bd9c9b863dbf9a4a51108447ddd20a6964fcdb167ee795bbc4140b55b5b4630b",
         "blockers": 0,
-        "warnings": 0,
-        "beatsPassed": 8,
+        "warnings": 1,
+        "beatsPassed": 7,
         "beatsTotal": 8,
         "beats": {
           "physicalOpener": true,
           "stakesContext": true,
           "noRelayEcho": true,
           "plainMetrics": true,
-          "segregatedProse": true,
+          "segregatedProse": false,
           "breathableParagraphs": true,
           "whatStillStands": true,
           "datedPublicRecord": true
@@ -3464,24 +3468,24 @@
         "pubbugSynced": false,
         "reviewReceipted": false,
         "editorialPassed": true,
-        "magazineGrade": true,
+        "magazineGrade": false,
         "editorialReceipted": true,
         "proofStandardComplete": false,
         "xEligible": false
       },
       "editorial": {
-        "grade": "magazine",
+        "grade": "acceptable",
         "editorialHash": "f8258115fcb13d51e836b3c2dcfcbd403f8a870e74246dd0ea3e57df290d9a2f",
         "blockers": 0,
-        "warnings": 0,
-        "beatsPassed": 8,
+        "warnings": 3,
+        "beatsPassed": 7,
         "beatsTotal": 8,
         "beats": {
           "physicalOpener": true,
           "stakesContext": true,
           "noRelayEcho": true,
           "plainMetrics": true,
-          "segregatedProse": true,
+          "segregatedProse": false,
           "breathableParagraphs": true,
           "whatStillStands": true,
           "datedPublicRecord": true
@@ -5276,24 +5280,24 @@
         "pubbugSynced": false,
         "reviewReceipted": false,
         "editorialPassed": true,
-        "magazineGrade": true,
+        "magazineGrade": false,
         "editorialReceipted": true,
         "proofStandardComplete": false,
         "xEligible": false
       },
       "editorial": {
-        "grade": "magazine",
+        "grade": "acceptable",
         "editorialHash": "cc464f1f3b9016189ea8f296820d20b3ba90707796d368f6fed03c892ca0a709",
         "blockers": 0,
-        "warnings": 0,
-        "beatsPassed": 8,
+        "warnings": 9,
+        "beatsPassed": 6,
         "beatsTotal": 8,
         "beats": {
           "physicalOpener": true,
           "stakesContext": true,
           "noRelayEcho": true,
-          "plainMetrics": true,
-          "segregatedProse": true,
+          "plainMetrics": false,
+          "segregatedProse": false,
           "breathableParagraphs": true,
           "whatStillStands": true,
           "datedPublicRecord": true
@@ -11149,24 +11153,24 @@
         "pubbugSynced": false,
         "reviewReceipted": false,
         "editorialPassed": true,
-        "magazineGrade": true,
+        "magazineGrade": false,
         "editorialReceipted": true,
         "proofStandardComplete": false,
         "xEligible": false
       },
       "editorial": {
-        "grade": "magazine",
+        "grade": "acceptable",
         "editorialHash": "fa2e5e8225c989c205ce9747c0f4874961c523f8409d06e0c929210346b07a0d",
         "blockers": 0,
-        "warnings": 0,
-        "beatsPassed": 8,
+        "warnings": 6,
+        "beatsPassed": 6,
         "beatsTotal": 8,
         "beats": {
           "physicalOpener": true,
           "stakesContext": true,
           "noRelayEcho": true,
-          "plainMetrics": true,
-          "segregatedProse": true,
+          "plainMetrics": false,
+          "segregatedProse": false,
           "breathableParagraphs": true,
           "whatStillStands": true,
           "datedPublicRecord": true
@@ -19397,24 +19401,24 @@
         "pubbugSynced": false,
         "reviewReceipted": false,
         "editorialPassed": true,
-        "magazineGrade": true,
+        "magazineGrade": false,
         "editorialReceipted": true,
         "proofStandardComplete": false,
         "xEligible": false
       },
       "editorial": {
-        "grade": "magazine",
+        "grade": "acceptable",
         "editorialHash": "a57877f1357fe65bcb9aba59a6253bd9348e8d331a21f3f0a91f94cbb1ab26be",
         "blockers": 0,
-        "warnings": 0,
-        "beatsPassed": 8,
+        "warnings": 5,
+        "beatsPassed": 7,
         "beatsTotal": 8,
         "beats": {
           "physicalOpener": true,
           "stakesContext": true,
           "noRelayEcho": true,
           "plainMetrics": true,
-          "segregatedProse": true,
+          "segregatedProse": false,
           "breathableParagraphs": true,
           "whatStillStands": true,
           "datedPublicRecord": true
@@ -19617,6 +19621,229 @@
       },
       "postCorrections": [],
       "drift": []
+    },
+    {
+      "caseId": "BSN-P-BD0593E9",
+      "type": "paper",
+      "slug": "van-doremalen-2021-intranasal-chadox1-swab-source-data",
+      "publicSlug": "van-doremalen-2021-intranasal-chadox1-swab-source-data",
+      "canonicalUrl": "https://bunsen.science/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/",
+      "aliases": [
+        "/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/"
+      ],
+      "doi": "10.1126/scitranslmed.abh0755",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1126/scitranslmed.abh0755",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "van Doremalen et al. (2021)",
+          "title": "Intranasal ChAdOx1 nCoV-19/AZD1222 vaccination reduces viral shedding after SARS-CoV-2 D614G challenge in preclinical models",
+          "journal": "Science Translational Medicine",
+          "year": 2021,
+          "citations": 272,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "An accidental x214.29 formula drag overwrote 3 of 7 days in Figure 1D and Figure 1E",
+      "summary": "A 272-citation Oxford and NIH study tested an intranasal AstraZeneca COVID-19 vaccine in hamsters and monkeys. In Figure 1D, an accidental spreadsheet multiplier inflated Day 1 by 45,918x onto Day 3, plotting 37.2 trillion copies in one throat swab. Live virus titers, the transmission study, and all monkey data stay clean.",
+      "claimRevisionHash": "19bf0d2f29ec74176c8310b081cfb1da13702ff9a19548a196cb8dd36603efc5",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf p. 2 Fig. 1D",
+            "Data file S1: sheet 1E (rows 3-8, cols A-C); published PMC9267380.1.pdf p. 2 Fig. 1E & Results text",
+            "Data file S1: sheets 1A-1C, 1D-1E bottom (TCID50), 1F, 3B-3G, 5A-5I, 6A-6F, 8B, 8D, 8E, S1"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Exact Qiagen QIAamp swab-to-RT-qPCR dilution factor dragged recursively across Days 1-3",
+            "Cumulative Day 3 inflation across all 18 hamsters (IN, IM, Control)",
+            "Figure 1E 7-day RNA AUC equivalence to Day 1 alone"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 272,
+          "citationsPerYear": 45.3
+        },
+        "priorityTier": "P1",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (272 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "scitranslmed.abh0755_Data_file_S1.xlsx",
+              "artifactSha256": "f9bc24f73cbb9899cd6a7a8802ed98c6a6695eb595bd8d4e8f1bfbcaef881822",
+              "artifactType": "jats-xml",
+              "location": "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf p. 2 Fig. 1D",
+              "sheet": null,
+              "cellRange": "S1",
+              "tableRef": null,
+              "figurePanel": "Fig. 1D"
+            },
+            {
+              "artifactName": "scitranslmed.abh0755_Data_file_S1.xlsx",
+              "artifactSha256": "f9bc24f73cbb9899cd6a7a8802ed98c6a6695eb595bd8d4e8f1bfbcaef881822",
+              "artifactType": "jats-xml",
+              "location": "Data file S1: sheet 1E (rows 3-8, cols A-C); published PMC9267380.1.pdf p. 2 Fig. 1E & Results text",
+              "sheet": null,
+              "cellRange": "S1",
+              "tableRef": null,
+              "figurePanel": "Fig. 1E"
+            },
+            {
+              "artifactName": "scitranslmed.abh0755_Data_file_S1.xlsx",
+              "artifactSha256": "f9bc24f73cbb9899cd6a7a8802ed98c6a6695eb595bd8d4e8f1bfbcaef881822",
+              "artifactType": "jats-xml",
+              "location": "Data file S1: sheets 1A-1C, 1D-1E bottom (TCID50), 1F, 3B-3G, 5A-5I, 6A-6F, 8B, 8D, 8E, S1",
+              "sheet": null,
+              "cellRange": "S1",
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "This is clearly an accidental spreadsheet conversion-factor formula bug, not deliberate misconduct, and it does not overturn the study's core vaccine efficacy conclusion. Live infectious virus shedding in Study 1 (Fig. 1D-E bottom, P = 0.0020), Day 5 lung viral loads and pathology (Figs. 1F and 2), the independent 30-hamster transmission study (Figs. 3-4, swab RNA max 5.0 x 10^8, P < 0.0001), and all 18 rhesus macaque sheets (Figs. 5-8) are clean and intact. Only Study 1's throat-swab viral RNA in Figures 1D and 1E requires an erratum restoring Days 2, 3, and 4/5.",
+          "whatStillStands": "This is clearly an accidental spreadsheet conversion-factor formula bug, not deliberate misconduct, and it does not overturn the study's core vaccine efficacy conclusion. Live infectious virus shedding in Study 1 (Fig. 1D-E bottom, P = 0.0020), Day 5 lung viral loads and pathology (Figs. 1F and 2), the independent 30-hamster transmission study (Figs. 3-4, swab RNA max 5.0 x 10^8, P < 0.0001), and all 18 rhesus macaque sheets (Figs. 5-8) are clean and intact. Only Study 1's throat-swab viral RNA in Figures 1D and 1E requires an erratum restoring Days 2, 3, and 4/5.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "An accidental x214.29 formula drag overwrote 3 of 7 days in Figure 1D and Figure 1E",
+        "location": "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf p. 2 Fig. 1D; Data file S1: sheet 1E (rows 3-8, cols A-C); published PMC9267380.1.pdf p. 2 Fig. 1E & Results text; Data file S1: sheets 1A-1C, 1D-1E bottom (TCID50), 1F, 3B-3G, 5A-5I, 6A-6F, 8B, 8D, 8E, S1",
+        "whatStillStands": "This is clearly an accidental spreadsheet conversion-factor formula bug, not deliberate misconduct, and it does not overturn the study's core vaccine efficacy conclusion. Live infectious virus shedding in Study 1 (Fig. 1D-E bottom, P = 0.0020), Day 5 lung viral loads and pathology (Figs. 1F and 2), the independent 30-hamster transmission study (Figs. 3-4, swab RNA max 5.0 x 10^8, P < 0.0001), and all 18 rhesus macaque sheets (Figs. 5-8) are clean and intact. Only Study 1's throat-swab viral RNA in Figures 1D and 1E requires an erratum restoring Days 2, 3, and 4/5.",
+        "sourceArtifacts": [
+          {
+            "name": "scitranslmed.abh0755_Data_file_S1.xlsx",
+            "url": null,
+            "sha256": "f9bc24f73cbb9899cd6a7a8802ed98c6a6695eb595bd8d4e8f1bfbcaef881822"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "426f9a709623b795776daab27e214ae52ac5eca48039e9bad74a4c436dc5ca42"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "34bb54bd6d8d313a68e9a5308e2466891ec37cedf36970b24c9e5bfce44ca9f2"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "59e02b9cdb4b4046fd1e668cc09aa79ee6c4c85b35d8a72f2db6616ba21543d9"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": false,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "acceptable",
+        "editorialHash": "9ede3ac4f816f216f1014a803754b592fb01a7796bccf31fd4e8688a8bcd7156",
+        "blockers": 0,
+        "warnings": 1,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ]
     },
     {
       "caseId": "BSN-P-0CC860AC",
@@ -24071,23 +24298,23 @@
         "pubbugSynced": false,
         "reviewReceipted": false,
         "editorialPassed": true,
-        "magazineGrade": true,
+        "magazineGrade": false,
         "editorialReceipted": true,
         "proofStandardComplete": false,
         "xEligible": false
       },
       "editorial": {
-        "grade": "magazine",
+        "grade": "acceptable",
         "editorialHash": "9ab5f44085a30129cb2d71984d1f6f20b1ce3ed665b5add47717d880ef15704b",
         "blockers": 0,
-        "warnings": 0,
-        "beatsPassed": 8,
+        "warnings": 2,
+        "beatsPassed": 7,
         "beatsTotal": 8,
         "beats": {
           "physicalOpener": true,
           "stakesContext": true,
           "noRelayEcho": true,
-          "plainMetrics": true,
+          "plainMetrics": false,
           "segregatedProse": true,
           "breathableParagraphs": true,
           "whatStillStands": true,
@@ -26867,25 +27094,25 @@
         "pubbugSynced": false,
         "reviewReceipted": false,
         "editorialPassed": true,
-        "magazineGrade": true,
+        "magazineGrade": false,
         "editorialReceipted": true,
         "proofStandardComplete": false,
         "xEligible": false
       },
       "editorial": {
-        "grade": "magazine",
+        "grade": "acceptable",
         "editorialHash": "4db6617cf492235d8428550a68b78f90b578a5de4f9d4134d60fbc74e87e5262",
         "blockers": 0,
-        "warnings": 0,
-        "beatsPassed": 8,
+        "warnings": 7,
+        "beatsPassed": 5,
         "beatsTotal": 8,
         "beats": {
           "physicalOpener": true,
           "stakesContext": true,
           "noRelayEcho": true,
-          "plainMetrics": true,
-          "segregatedProse": true,
-          "breathableParagraphs": true,
+          "plainMetrics": false,
+          "segregatedProse": false,
+          "breathableParagraphs": false,
           "whatStillStands": true,
           "datedPublicRecord": true
         }
@@ -27563,6 +27790,229 @@
         "https://x.com/dnncha/status/2132583311730225534"
       ],
       "drift": []
+    },
+    {
+      "caseId": "BSN-P-46FD69C1",
+      "type": "paper",
+      "slug": "zhang-2026-covid-chemokine-plasma-mixing-source-data",
+      "publicSlug": "zhang-2026-covid-chemokine-plasma-mixing-source-data",
+      "canonicalUrl": "https://bunsen.science/audits/zhang-2026-covid-chemokine-plasma-mixing-source-data/",
+      "aliases": [
+        "/audits/zhang-2026-covid-chemokine-plasma-mixing-source-data/"
+      ],
+      "doi": "10.1371/journal.ppat.1014814",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1371/journal.ppat.1014814",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Zhang et al. (2026)",
+          "title": "Broadly diminished proinflammatory chemokine receptor expression on blood mononuclear cells in severe COVID-19",
+          "journal": "PLOS Pathogens",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Ten plasma controls are 3-donor linear mixtures, collapsing Figure 5 from 8/33 to 0/33 hits",
+      "summary": "A December 2026 NIH study in PLOS Pathogens compared blood cytokines in 16 severe COVID-19 patients against 13 healthy donors. Ten of those 13 healthy controls are exact linear mixtures of just three pure donors. Counting only the three independent donors drops Figure 5's Bonferroni hits from 8 of 33 to zero, while Figures 1 to 4 stay clean.",
+      "claimRevisionHash": "2abce51a0bb77fd226fbfc0ef71e5104305fac53597a5935f2c786a4a9f194b6",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "10.1371/journal.ppat.1014814.s001.xlsx: S19 Fig & S9 Table (rows 34-46) and Fig.5 (rows 4-16)",
+            "10.1371/journal.ppat.1014814.s001.xlsx: sheet Fig.5 (rows 4-33, 33 published analytes)",
+            "10.1371/journal.ppat.1014814.s001.xlsx: sheet S10 Table (rows 46-66 & 308-327) vs clean Figs. 1-4"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Uncentered SVD rank-3 collapse of the 13 x 37 above-LLOQ healthy-donor plasma matrix",
+            "Exact linear mixing edge walk (HD-12 -> HD-7 -> HD-8 -> HD-9 -> HD-10 -> HD-11)",
+            "Main Figure 5 two-tailed Mann-Whitney collapse under independent controls (n = 13 -> n = 3)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P1",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (0 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/zhang-2026-covid-chemokine-plasma-mixing-source-data/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "10.1371_journal.ppat.1014814.s001.xlsx",
+              "artifactSha256": "dba4b59b07c976babf4764ff419132f303a9b2fb9ab5dd647adae89afdca57be",
+              "artifactType": "jats-xml",
+              "location": "10.1371/journal.ppat.1014814.s001.xlsx: S19 Fig & S9 Table (rows 34-46) and Fig.5 (rows 4-16)",
+              "sheet": null,
+              "cellRange": "S19",
+              "tableRef": null,
+              "figurePanel": "Fig.5"
+            },
+            {
+              "artifactName": "10.1371_journal.ppat.1014814.s001.xlsx",
+              "artifactSha256": "dba4b59b07c976babf4764ff419132f303a9b2fb9ab5dd647adae89afdca57be",
+              "artifactType": "jats-xml",
+              "location": "10.1371/journal.ppat.1014814.s001.xlsx: sheet Fig.5 (rows 4-33, 33 published analytes)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig.5"
+            },
+            {
+              "artifactName": "10.1371_journal.ppat.1014814.s001.xlsx",
+              "artifactSha256": "dba4b59b07c976babf4764ff419132f303a9b2fb9ab5dd647adae89afdca57be",
+              "artifactType": "jats-xml",
+              "location": "10.1371/journal.ppat.1014814.s001.xlsx: sheet S10 Table (rows 46-66 & 308-327) vs clean Figs. 1-4",
+              "sheet": null,
+              "cellRange": "S10",
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The paper's core flow-cytometry phenotype in Figures 1 to 4 (17 severe COVID-19 patients vs 17 healthy donors) is verified clean across all 50 remaining worksheets, with full-rank donor variation and zero duplication. The 16 COVID-19 patients on the exact same two Olink plates also pass every independence check. However, Main Figure 5 and S9 Table require primary Olink NPX files and sample provenance records to resolve why 10 of 13 healthy controls behave as graded mixtures of HD-11, HD-12, and HD-13, and S10 Table requires correcting the two live retention-multiplier formulas.",
+          "whatStillStands": "The paper's core flow-cytometry phenotype in Figures 1 to 4 (17 severe COVID-19 patients vs 17 healthy donors) is verified clean across all 50 remaining worksheets, with full-rank donor variation and zero duplication. The 16 COVID-19 patients on the exact same two Olink plates also pass every independence check. However, Main Figure 5 and S9 Table require primary Olink NPX files and sample provenance records to resolve why 10 of 13 healthy controls behave as graded mixtures of HD-11, HD-12, and HD-13, and S10 Table requires correcting the two live retention-multiplier formulas.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Ten plasma controls are 3-donor linear mixtures, collapsing Figure 5 from 8/33 to 0/33 hits",
+        "location": "10.1371/journal.ppat.1014814.s001.xlsx: S19 Fig & S9 Table (rows 34-46) and Fig.5 (rows 4-16); 10.1371/journal.ppat.1014814.s001.xlsx: sheet Fig.5 (rows 4-33, 33 published analytes); 10.1371/journal.ppat.1014814.s001.xlsx: sheet S10 Table (rows 46-66 & 308-327) vs clean Figs. 1-4",
+        "whatStillStands": "The paper's core flow-cytometry phenotype in Figures 1 to 4 (17 severe COVID-19 patients vs 17 healthy donors) is verified clean across all 50 remaining worksheets, with full-rank donor variation and zero duplication. The 16 COVID-19 patients on the exact same two Olink plates also pass every independence check. However, Main Figure 5 and S9 Table require primary Olink NPX files and sample provenance records to resolve why 10 of 13 healthy controls behave as graded mixtures of HD-11, HD-12, and HD-13, and S10 Table requires correcting the two live retention-multiplier formulas.",
+        "sourceArtifacts": [
+          {
+            "name": "10.1371_journal.ppat.1014814.s001.xlsx",
+            "url": null,
+            "sha256": "dba4b59b07c976babf4764ff419132f303a9b2fb9ab5dd647adae89afdca57be"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "61b143a5cf2062eeed0f4b36657fa77a63c1aee41945a8db65fe3548415993eb"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "d2d29fa129ec7b04ee34f73dc24c8e507224f68edfa94687c0fbcaca0c9d92e8"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "3711d34e3ff33563a7065795c3c85f3a2fc1bc234553774bc1628c4f15019b64"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/zhang-2026-covid-chemokine-plasma-mixing-source-data/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/zhang-2026-covid-chemokine-plasma-mixing-source-data/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "e4fb88359953fb21551fdbe5cfe93e91d21a901835c3a601e6c11faadad9d124",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ]
     },
     {
       "caseId": "BSN-P-CB35ABAB",

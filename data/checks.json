@@ -1319,5 +1319,27 @@
     "title": "Rapamycin directly activates lysosomal mucolipin TRP channels independent of mTOR",
     "journal": "PLOS Biology",
     "year": 2019
+  },
+  {
+    "slug": "van-doremalen-2021-intranasal-chadox1-swab-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: An accidental x214.29 formula drag overwrote 3 of 7 days in Figure 1D and Figure 1E?",
+    "steps": "A 272-citation Oxford and NIH study tested an intranasal AstraZeneca COVID-19 vaccine in hamsters and monkeys. In Figure 1D, an accidental spreadsheet multiplier inflated Day 1 by 45,918x onto Day 3, plotting 37.2 trillion copies in one throat swab. Live virus titers, the transmission study, and all monkey data stay clean. This is clearly an accidental spreadsheet conversion-factor formula bug, not deliberate misconduct, and it does not overturn the study's core vaccine efficacy conclusion. Live infectious virus shedding in Study 1 (Fig. 1D-E bottom, P = 0.0020), Day 5 lung viral loads and pathology (Figs. 1F and 2), the independent 30-hamster transmission study (Figs. 3-4, swab RNA max 5.0 x 10^8, P < 0.0001), and all 18 rhesus macaque sheets (Figs. 5-8) are clean and intact. Only Study 1's throat-swab viral RNA in Figures 1D and 1E requires an erratum restoring Days 2, 3, and 4/5. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf p. 2 Fi",
+    "doi": "10.1126/scitranslmed.abh0755",
+    "title": "Intranasal ChAdOx1 nCoV-19/AZD1222 vaccination reduces viral shedding after SARS-CoV-2 D614G challenge in preclinical models",
+    "journal": "Science Translational Medicine",
+    "year": 2021
+  },
+  {
+    "slug": "zhang-2026-covid-chemokine-plasma-mixing-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: Ten plasma controls are 3-donor linear mixtures, collapsing Figure 5 from 8/33 to 0/33 hits?",
+    "steps": "A December 2026 NIH study in PLOS Pathogens compared blood cytokines in 16 severe COVID-19 patients against 13 healthy donors. Ten of those 13 healthy controls are exact linear mixtures of just three pure donors. Counting only the three independent donors drops Figure 5's Bonferroni hits from 8 of 33 to zero, while Figures 1 to 4 stay clean. The paper's core flow-cytometry phenotype in Figures 1 to 4 (17 severe COVID-19 patients vs 17 healthy donors) is verified clean across all 50 remaining worksheets, with full-rank donor variation and zero duplication. The 16 COVID-19 patients on the exact same two Olink plates also pass every independence check. However, Main Figure 5 and S9 Table require primary Olink NPX files and sample provenance records to resolve why 10 of 13 healthy controls behave as graded mixtures of HD-11, HD-12, and HD-13, and S10 Table requires correcting the two live retention-multiplier formulas. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "10.1371/journal.ppat.1014814.s001.xlsx: S19 Fig & S9 Table (rows 34-46) and Fig.5 (rows 4-16); 10.1371/journal.ppat.1014",
+    "doi": "10.1371/journal.ppat.1014814",
+    "title": "Broadly diminished proinflammatory chemokine receptor expression on blood mononuclear cells in severe COVID-19",
+    "journal": "PLOS Pathogens",
+    "year": 2026
   }
 ]
