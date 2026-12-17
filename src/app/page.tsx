@@ -3,10 +3,10 @@ import { Explorer } from "@/components/Explorer";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "PubBug · Catch Bugs in Research Papers",
+  title: "PubBug · Super Paper Validator for Science",
   absoluteTitle: true,
   description:
-    "Open bug tracker for published science and private browser checker for manuscripts. Check math, p-values, spreadsheets, figures, and code locally.",
+    "Validate any research paper, collaborator, or unpublished draft for math, statistical, spreadsheet, code, and logical errors. Pay per shot or connect your own AI agent.",
   path: "/",
 });
 

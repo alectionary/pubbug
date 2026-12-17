@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getErrorMessage, isRecord, parseJsonBody } from "@/lib/guards";
 import { runDeterministicAudit } from "@/lib/forensics/audit";
+import { screenCollaborator } from "@/lib/forensics/collaborator";
 import {
   runAntiFalsePositivePreflight,
   validatePreflightProof,
@@ -680,6 +681,20 @@ async function runTool(
     });
   }
 
+  if (name === "screen_collaborator") {
+    const query = typeof args.query === "string" ? args.query.trim() : "";
+    if (query.length < 2) {
+      return fail("screen_collaborator requires a researcher name, ORCID, or OpenAlex ID.");
+    }
+    try {
+      const comm = await community().catch(() => null);
+      const report = await screenCollaborator(query, comm);
+      return ok(report);
+    } catch (err: unknown) {
+      return fail(getErrorMessage(err, "Collaborator screening failed."));
+    }
+  }
+
   if (name === "instructions") {
     return ok(
       task +
@@ -1155,6 +1170,30 @@ function getPromptMessages(name: string, args: Record<string, unknown>) {
       ],
     };
   }
+  if (name === "super_validate") {
+    const target = String(args.target || "").trim() || "(provide DOI, collaborator name/ORCID, or draft)";
+    const mode = String(args.mode || "paper").trim().toLowerCase();
+    return {
+      description: "Run PubBug's 2-pass Super Paper Validator + Overturn Challenge",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Run PubBug's 2-pass Super Paper Validator (${mode} mode) on: ${target}`,
+              mode === "collaborator"
+                ? "1. Call screen_collaborator on the target to inspect retractions, PubBug cases, co-author overlap, and abstract math leads. Then run audit_paper on any top flagged DOIs."
+                : "1. Call audit_paper (and audit_code / xray_spreadsheet / screen_citations if code, source data, or references are present). Check coverage.scope and logicChecks.",
+              "2. Pass 1 — Hunt for arithmetic/stat impossibilities, sample-size N drift, impossible bounds, duplicate rows, ML/data leakage, protocol/endpoint switching, and unsupported causal leaps.",
+              "3. Pass 2 — Hostile Overturn Challenge: try to disprove every candidate finding using benign explanations (rounding, weighting, exclusions, adjusted models, one-sided tests, errata). Call preflight_anti_fp on every surviving claim.",
+              "4. Present only findings that survive scrutiny with exact quotes, recomputations, neutral wording, and honest coverage limits.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
   return null;
 }
 
@@ -1409,6 +1448,30 @@ async function readResource(uri: string) {
             null,
             2,
           ),
+        },
+      ],
+    };
+  }
+  if (name === "super_validate") {
+    const target = String(args.target || "").trim() || "(provide DOI, collaborator name/ORCID, or draft)";
+    const mode = String(args.mode || "paper").trim().toLowerCase();
+    return {
+      description: "Run PubBug's 2-pass Super Paper Validator + Overturn Challenge",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Run PubBug's 2-pass Super Paper Validator (${mode} mode) on: ${target}`,
+              mode === "collaborator"
+                ? "1. Call screen_collaborator on the target to inspect retractions, PubBug cases, co-author overlap, and abstract math leads. Then run audit_paper on any top flagged DOIs."
+                : "1. Call audit_paper (and audit_code / xray_spreadsheet / screen_citations if code, source data, or references are present). Check coverage.scope and logicChecks.",
+              "2. Pass 1 — Hunt for arithmetic/stat impossibilities, sample-size N drift, impossible bounds, duplicate rows, ML/data leakage, protocol/endpoint switching, and unsupported causal leaps.",
+              "3. Pass 2 — Hostile Overturn Challenge: try to disprove every candidate finding using benign explanations (rounding, weighting, exclusions, adjusted models, one-sided tests, errata). Call preflight_anti_fp on every surviving claim.",
+              "4. Present only findings that survive scrutiny with exact quotes, recomputations, neutral wording, and honest coverage limits.",
+            ].join("\n"),
+          },
         },
       ],
     };

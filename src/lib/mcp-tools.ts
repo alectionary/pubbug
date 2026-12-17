@@ -767,6 +767,23 @@ export const MCP_TOOLS = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   },
+  {
+    name: "screen_collaborator",
+    description:
+      "Screen a researcher or prospective collaborator by full name, ORCID iD, or OpenAlex author ID across indexed retractions, PubBug public cases, co-author overlap on flagged papers, and automated math/stat/logic checks on available abstracts.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Researcher full name, 16-digit ORCID, or OpenAlex author ID (e.g. A5023888391).",
+        },
+      },
+      required: ["query"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
 ];
 
 export const MCP_PROMPTS = [
@@ -849,6 +866,23 @@ export const MCP_PROMPTS = [
       {
         name: "target",
         description: "Optional DOI, mission ID, or topic filter.",
+        required: false,
+      },
+    ],
+  },
+  {
+    name: "super_validate",
+    description:
+      "Run PubBug's full 2-pass Super Paper Validator (Pass 1 forensic, statistical, code, spreadsheet, citation & logic sweep + Pass 2 hostile Overturn Challenge) on any paper, collaborator, or unpublished draft.",
+    arguments: [
+      {
+        name: "target",
+        description: "DOI, PMID, arXiv ID, collaborator name/ORCID, or pasted draft text.",
+        required: true,
+      },
+      {
+        name: "mode",
+        description: "Target type: paper, collaborator, or draft.",
         required: false,
       },
     ],

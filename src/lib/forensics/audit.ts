@@ -15,6 +15,7 @@ import {
   type ContextGuardrail,
 } from "./advanced";
 import { scanClinicalAndMatrixTables } from "./clinical-tables";
+import { runLogicChecks, type LogicFinding } from "./logic-checks";
 import { methods, normalizeIdentifier } from "../proof";
 import type { publicData } from "../community";
 
@@ -41,6 +42,7 @@ export interface PaperAuditReport {
   grimChecks: GrimFinding[];
   phraseChecks: PhraseFinding[];
   advancedChecks: AdvancedFinding[];
+  logicChecks: LogicFinding[];
   contextGuardrails: ContextGuardrail[];
   coverage: AuditCoverage;
   totalFlags: number;
@@ -105,6 +107,11 @@ export async function runDeterministicAudit(
     ...carlisleChecks,
     ...clinicalResult.findings,
   ];
+  const logicChecks = runIsolated(
+    "logic_checks",
+    () => runLogicChecks(scanBody),
+    [],
+  );
   const contextGuardrails = runIsolated(
     "context_guardrails",
     () => scanContextGuardrails(scanBody),
@@ -165,6 +172,7 @@ export async function runDeterministicAudit(
     grimChecks,
     phraseChecks,
     advancedChecks,
+    logicChecks,
     contextGuardrails,
     coverage,
     totalFlags:
@@ -173,6 +181,7 @@ export async function runDeterministicAudit(
       grimChecks.length +
       phraseChecks.length +
       advancedChecks.length +
+      logicChecks.length +
       retractedCount,
     adversarialPrompt: buildAdversarialPrompt(paper),
     scannedCharCount: scanBody.length,

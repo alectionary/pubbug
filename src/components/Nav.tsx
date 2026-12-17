@@ -81,6 +81,9 @@ export function Nav() {
         <div className="nav-menu-panel">
           <div className="nav-section">
             <strong>Check a paper</strong>
+            {navLink("/validate", "Super Paper Validator", "")}
+            {navLink("/validate?mode=collaborator", "Check a collaborator", "")}
+            {navLink("/validate?mode=draft", "Check your own draft (private)", "")}
             {navLink("/studio?mode=presubmit", "Pre-submission self-check", "")}
             {navLink("/studio?mode=peer-review", "Peer review co-pilot", "")}
             {navLink("/notebook", "Private manuscript check", "")}

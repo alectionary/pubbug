@@ -5,6 +5,7 @@ import { runGrimScan } from "@/lib/forensics/grim";
 import { runPhraseScan } from "@/lib/forensics/phrases";
 import { scanMlMetrics, scanAnovaEta, scanRegressionCi, scanContextGuardrails } from "@/lib/forensics/advanced";
 import { scanClinicalAndMatrixTables } from "@/lib/forensics/clinical-tables";
+import { runLogicChecks } from "@/lib/forensics/logic-checks";
 import { loadPdfReader } from "@/lib/pdf-reader";
 
 export const limit = 500000;
@@ -62,6 +63,9 @@ export function inspect(pages: string[], pdf: boolean) {
       for (const f of scan(text)) flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
     }
     for (const f of scanClinicalAndMatrixTables(text).findings) {
+      flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
+    }
+    for (const f of runLogicChecks(text)) {
       flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
     }
     for (const f of runPhraseScan(text)) {

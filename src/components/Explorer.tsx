@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { ReaderVote } from "./ReaderVote";
 import { Replay } from "./Replay";
-import { StartAudit } from "./StartAudit";
+import { SuperValidator } from "./SuperValidator";
 import { calculators } from "@/lib/tools";
 import {
   EPISTEMIC_LABELS,
@@ -293,44 +293,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
 
   return (
     <>
-      <StartAudit />
-      <section className="workflow-band" aria-label="How researchers use PubBug">
-        <div className="workflow-band-grid">
-          <article className="card workflow-card">
-            <span className="pill">Authors &amp; reviewers · Private</span>
-            <h3>Catch errors before submission</h3>
-            <p>
-              Drop a manuscript PDF, Excel source file, figure, or Zotero <code>.bib</code>. Flag broken percentages, impossible p-values, copied columns, and code leakage privately on your device.
-            </p>
-            <div className="workflow-card-links">
-              <a href="/notebook">Private manuscript check →</a>
-              <a href="/studio?mode=presubmit">Audit Studio →</a>
-            </div>
-          </article>
-          <article className="card workflow-card">
-            <span className="pill pill-verified">Readers &amp; experts · Open</span>
-            <h3>Verify or overturn a reported bug</h3>
-            <p>
-              Inspect {allCases.length} flagged papers across Nature, Science, and other journals. Re-run the exact calculation, or post the benign explanation that clears it.
-            </p>
-            <div className="workflow-card-links">
-              <a href="/checks">Browse open bugs →</a>
-              <a href="/start">2-minute guided check →</a>
-            </div>
-          </article>
-          <article className="card workflow-card">
-            <span className="pill">AI workflows · MCP &amp; CLI</span>
-            <h3>Verify papers before your AI cites them</h3>
-            <p>
-              Connect Claude Code, Codex, Cursor, Gemini, or Antigravity to PubBug via MCP so agents look up DOIs, check source files, and filter out false positives.
-            </p>
-            <div className="workflow-card-links">
-              <a href="/agents">Connect via MCP →</a>
-              <a href="/api/cases">Open data JSON →</a>
-            </div>
-          </article>
-        </div>
-      </section>
+      <SuperValidator />
       <section id="findings" className="public-search">
         <h2>Open bugs in published papers</h2>
         <p>

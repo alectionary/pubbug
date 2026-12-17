@@ -47,7 +47,11 @@ CREATE TABLE IF NOT EXISTS compute_nodes(id TEXT PRIMARY KEY, token_hash TEXT NO
 CREATE TABLE IF NOT EXISTS compute_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT, shard_id INTEGER NOT NULL, node_id TEXT NOT NULL, lease_epoch INTEGER NOT NULL, outcome TEXT NOT NULL, result_digest TEXT NOT NULL, papers_scanned INTEGER NOT NULL DEFAULT 0, figures_examined INTEGER NOT NULL DEFAULT 0, duration_ms INTEGER NOT NULL DEFAULT 0, compute_units_est REAL NOT NULL DEFAULT 0, leads_count INTEGER NOT NULL DEFAULT 0, detector_version TEXT NOT NULL DEFAULT 'pubbug-colab-1.0', error_message TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, UNIQUE(shard_id, node_id));
 CREATE INDEX IF NOT EXISTS compute_attempts_shard ON compute_attempts(shard_id);
 CREATE TABLE IF NOT EXISTS compute_leads(id INTEGER PRIMARY KEY AUTOINCREMENT, campaign_id INTEGER NOT NULL, shard_id INTEGER NOT NULL, node_id TEXT NOT NULL, doi TEXT NOT NULL, pmcid TEXT NOT NULL DEFAULT '', detector TEXT NOT NULL, confidence REAL NOT NULL DEFAULT 0, location TEXT NOT NULL, summary TEXT NOT NULL, fingerprint TEXT NOT NULL, epistemic_status TEXT NOT NULL DEFAULT 'unverified_lead', quorum_status TEXT NOT NULL DEFAULT 'single_worker', created_at INTEGER NOT NULL, UNIQUE(shard_id, node_id, fingerprint));
-CREATE INDEX IF NOT EXISTS compute_leads_campaign ON compute_leads(campaign_id, quorum_status);`);
+CREATE INDEX IF NOT EXISTS compute_leads_campaign ON compute_leads(campaign_id, quorum_status);
+CREATE TABLE IF NOT EXISTS validator_credits(handle TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS validator_credit_txns(id TEXT PRIMARY KEY, handle TEXT NOT NULL, delta INTEGER NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS validator_credit_txns_handle ON validator_credit_txns(handle, created_at DESC);
+CREATE TABLE IF NOT EXISTS validator_shot_tokens(token_hash TEXT PRIMARY KEY, token_preview TEXT NOT NULL, credits_remaining INTEGER NOT NULL DEFAULT 0, stripe_session_id TEXT UNIQUE, email TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);`);
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
@@ -633,6 +637,12 @@ async function run({
   detectorVersion,
   errorMessage,
   leads,
+  amount,
+  kind,
+  ref,
+  shotToken,
+  stripeSessionId,
+  email,
   slug,
   description,
   detectorSuite,
@@ -1283,6 +1293,162 @@ async function run({
       const created = formatComputeCampaign(sql("SELECT * FROM compute_campaigns WHERE id=?").get(campaignId));
       db.exec("COMMIT");
       return { campaign: created };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "credits_balance") {
+    const out = {
+      handle: member ? member.handle : null,
+      balance: 0,
+      transactions: [],
+      tokenBalance: 0,
+      tokenValid: false,
+    };
+    if (member) {
+      const row = sql("SELECT balance FROM validator_credits WHERE handle=?").get(member.handle);
+      out.balance = row ? Number(row.balance) : 0;
+      out.transactions = sql(
+        "SELECT id, delta, kind, ref, created_at AS createdAt FROM validator_credit_txns WHERE handle=? ORDER BY created_at DESC LIMIT 20",
+      ).all(member.handle);
+    }
+    if (typeof shotToken === "string" && shotToken.trim()) {
+      const th = hash(shotToken.trim());
+      const tRow = sql(
+        "SELECT token_preview AS preview, credits_remaining AS creditsRemaining FROM validator_shot_tokens WHERE token_hash=?",
+      ).get(th);
+      if (tRow) {
+        out.tokenValid = true;
+        out.tokenBalance = Number(tRow.creditsRemaining);
+      }
+    }
+    return out;
+  }
+  if (op === "credits_grant") {
+    const targetHandle = String(handle || (member ? member.handle : "")).trim().toLowerCase();
+    const delta = Number(amount);
+    if (!targetHandle) fail("Missing target handle for credit grant.");
+    if (!Number.isInteger(delta) || delta < 1 || delta > 500) fail("Invalid credit amount.");
+    const cleanKind = String(kind || "purchase").trim().slice(0, 40);
+    const cleanRef = String(ref || "").trim().slice(0, 140);
+    const txnId = cleanRef ? hash("grant:" + targetHandle + ":" + cleanRef) : randomBytes(12).toString("hex");
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const existing = sql("SELECT id FROM validator_credit_txns WHERE id=?").get(txnId);
+      if (existing) {
+        const cur = sql("SELECT balance FROM validator_credits WHERE handle=?").get(targetHandle);
+        db.exec("COMMIT");
+        return { balance: cur ? Number(cur.balance) : 0, duplicate: true };
+      }
+      sql(
+        "INSERT INTO validator_credits(handle,balance,updated_at) VALUES(?,?,?) ON CONFLICT(handle) DO UPDATE SET balance=balance+excluded.balance, updated_at=excluded.updated_at",
+      ).run(targetHandle, delta, now);
+      sql(
+        "INSERT INTO validator_credit_txns(id,handle,delta,kind,ref,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(txnId, targetHandle, delta, cleanKind, cleanRef, now);
+      const cur = sql("SELECT balance FROM validator_credits WHERE handle=?").get(targetHandle);
+      db.exec("COMMIT");
+      return { balance: cur ? Number(cur.balance) : delta, duplicate: false };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "shot_token_create") {
+    const delta = Number(amount);
+    if (!Number.isInteger(delta) || delta < 1 || delta > 500) fail("Invalid shot credit amount.");
+    const cleanSession = String(stripeSessionId || "").trim().slice(0, 160);
+    const cleanEmail = String(email || "").trim().slice(0, 160);
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (cleanSession) {
+        const existing = sql(
+          "SELECT token_preview AS preview, credits_remaining AS creditsRemaining FROM validator_shot_tokens WHERE stripe_session_id=?",
+        ).get(cleanSession);
+        if (existing) {
+          db.exec("COMMIT");
+          return { duplicate: true, preview: existing.preview, creditsRemaining: Number(existing.creditsRemaining) };
+        }
+      }
+      const rawToken = "pb_shot_" + randomBytes(18).toString("hex");
+      const preview = rawToken.slice(0, 14) + "…";
+      sql(
+        "INSERT INTO validator_shot_tokens(token_hash,token_preview,credits_remaining,stripe_session_id,email,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+      ).run(hash(rawToken), preview, delta, cleanSession || null, cleanEmail, now, now);
+      db.exec("COMMIT");
+      return { duplicate: false, shotToken: rawToken, preview, creditsRemaining: delta };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "credits_consume") {
+    const cost = Number(amount || 1);
+    if (!Number.isInteger(cost) || cost < 1 || cost > 25) fail("Invalid credit cost.");
+    const cleanRef = String(ref || "deep-audit").trim().slice(0, 140);
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (typeof shotToken === "string" && shotToken.trim()) {
+        const th = hash(shotToken.trim());
+        const tRow = sql(
+          "SELECT credits_remaining AS creditsRemaining FROM validator_shot_tokens WHERE token_hash=?",
+        ).get(th);
+        if (!tRow || Number(tRow.creditsRemaining) < cost) {
+          fail("Insufficient shot token credits.", 402);
+        }
+        sql(
+          "UPDATE validator_shot_tokens SET credits_remaining=credits_remaining-?, updated_at=? WHERE token_hash=?",
+        ).run(cost, now, th);
+        const remaining = Number(tRow.creditsRemaining) - cost;
+        db.exec("COMMIT");
+        return { source: "token", remaining };
+      }
+      if (!member) fail("Sign in or provide a paid shot token to run a hosted deep audit.", 401);
+      const row = sql("SELECT balance FROM validator_credits WHERE handle=?").get(member.handle);
+      const current = row ? Number(row.balance) : 0;
+      if (current < cost) fail("Insufficient credits. Purchase a shot or credit pack, or connect your own agent for free.", 402);
+      sql("UPDATE validator_credits SET balance=balance-?, updated_at=? WHERE handle=?").run(cost, now, member.handle);
+      sql(
+        "INSERT INTO validator_credit_txns(id,handle,delta,kind,ref,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(randomBytes(12).toString("hex"), member.handle, -cost, "audit", cleanRef, now);
+      db.exec("COMMIT");
+      return { source: "account", handle: member.handle, remaining: current - cost };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "credits_refund") {
+    const cost = Number(amount || 1);
+    if (!Number.isInteger(cost) || cost < 1 || cost > 25) fail("Invalid refund amount.");
+    const cleanRef = String(ref || "refund").trim().slice(0, 140);
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (typeof shotToken === "string" && shotToken.trim()) {
+        const th = hash(shotToken.trim());
+        sql(
+          "UPDATE validator_shot_tokens SET credits_remaining=credits_remaining+?, updated_at=? WHERE token_hash=?",
+        ).run(cost, now, th);
+        const tRow = sql("SELECT credits_remaining AS creditsRemaining FROM validator_shot_tokens WHERE token_hash=?").get(th);
+        db.exec("COMMIT");
+        return { source: "token", remaining: tRow ? Number(tRow.creditsRemaining) : cost };
+      }
+      const targetHandle = String(handle || (member ? member.handle : "")).trim().toLowerCase();
+      if (!targetHandle) fail("Missing handle for refund.");
+      sql(
+        "INSERT INTO validator_credits(handle,balance,updated_at) VALUES(?,?,?) ON CONFLICT(handle) DO UPDATE SET balance=balance+excluded.balance, updated_at=excluded.updated_at",
+      ).run(targetHandle, cost, now);
+      sql(
+        "INSERT INTO validator_credit_txns(id,handle,delta,kind,ref,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(randomBytes(12).toString("hex"), targetHandle, cost, "refund", cleanRef, now);
+      const row = sql("SELECT balance FROM validator_credits WHERE handle=?").get(targetHandle);
+      db.exec("COMMIT");
+      return { source: "account", remaining: row ? Number(row.balance) : cost };
     } catch (e) {
       db.exec("ROLLBACK");
       throw e;

@@ -13,6 +13,7 @@ const staticRoutes: readonly {
   priority: number;
 }[] = [
   { path: "/", changeFrequency: "daily", priority: 1.0 },
+  { path: "/validate", changeFrequency: "daily", priority: 0.95 },
   { path: "/audit", changeFrequency: "weekly", priority: 0.9 },
   { path: "/tools", changeFrequency: "weekly", priority: 0.9 },
   { path: "/tools/source-data-checker", changeFrequency: "weekly", priority: 0.85 },
