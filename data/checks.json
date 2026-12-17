@@ -1242,5 +1242,82 @@
     "title": "Ionizable polymeric micelles (IPMs) for efficient siRNA delivery",
     "journal": "Nature Communications",
     "year": 2025
+  },
+  {
+    "slug": "ali-2016-nmnat2-hsp90-tau-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: Literal 0.112345 and 0.0987643 runs, 15-decimal numpad patterns, and cloned blocks span Figures 3D, 4F, 5B, 6A-B, and S3-S10?",
+    "steps": "Ali et al. (2016, PLOS Biology, 136 citations) reported that NMNAT2 pairs with HSP90 to clear toxic tau proteins in Alzheimer's models. While six Western blot sheets and the external Rush/Broad human cohort stay clean, 10 published charts across five assays plot keyboard sequences, 15-decimal numpad patterns, and cloned blocks. The human ROS/MAP brain correlation in Figures 1A through 1D and S1-S2 Tables was generated independently by Rush University and Broad Institute collaborators outside S1 Data and is unaffected. Inside S1 Data itself, all six ImageJ Western blot densitometry sheets (Figs. 1E/S1B, 3F, 4D, 5D, 7B, 7D) and the August 2012 luciferase sheet (S2 Fig) display authentic instrument precision and normal digit distributions. However, every core mechanistic pillar unique to the paper (in vivo tau IHC in Fig. 3D, neuron dual-function viability in Figs. 6A-B and S10, C-terminal ATPase activation in Figs. 4F and S8-S9, mutant NAD validation in S4B, Ataxin1 aggregate sizes in Fig. 5B, and citrate synthase kinetics in S3) rests on compromised data and requires original instrument exports to be re-established. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "pbio.1002472.s001.xlsx: Figure 3 (rows 28-51) and Figure S4 (rows 4-10); published g003.png and s005.tif; pbio.1002472.s",
+    "doi": "10.1371/journal.pbio.1002472",
+    "title": "NMNAT2:HSP90 Complex Mediates Proteostasis in Proteinopathies",
+    "journal": "PLOS Biology",
+    "year": 2016
+  },
+  {
+    "slug": "cherif-2020-senolytic-disc-sasp-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: IL-6/IL-8 read 654.321789654321 and 102 keyboard-typed cells fill missing donors in Figs. 3 and 5?",
+    "steps": "Cherif et al. (2020, eLife) reported that two anti-aging drugs sharply lower inflammatory signals in human spinal discs. In the Excel files, headline IL-6 and IL-8 entries read 654.321789654321 and 98764.6654328765, while 102 shorter keyboard-typed cells fill missing donors in Figs. 3 and 5. Removing those cells collapses headline significance. Seven of the ten workbooks show clean instrument-precision data matching the 18.0% random-digit baseline, including Figures 1B to 1D, S1, 2A to 2G, S2, S3-D, 4B/4E/4F, 5C/5D, and S4D (as well as the 17 non-IL-6/IL-8 cytokines on Figure 3B). Because SASP suppression in Figures 3 and 5 is one of the two central pillars of the paper and rests on keyboard-sequence Luminex values and 102 undisclosed backfilled array cells, unedited Luminex instrument exports and raw RayBio array spot-intensity files are required to verify the anti-inflammatory claims. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "elife-54693-fig3-data1-v1.xlsx: Figure 3B!F3:G19 (IL-6, IL-8) and Figure 3C!B3:K14; elife-54693-fig3-figsupp1-data1-v1.x",
+    "doi": "10.7554/eLife.54693",
+    "title": "Senotherapeutic drugs for human intervertebral disc degeneration and low back pain",
+    "journal": "eLife",
+    "year": 2020
+  },
+  {
+    "slug": "dave-2021-tcmscs-growth-curve-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: 42 live =S4*1.35 formulas fill Days 5 and 6 while Cas9 control is labeled TcMscS KD?",
+    "steps": "Dave et al. (2021, eLife) reported that deleting the channel TcMscS sharply slows growth of the Chagas parasite Trypanosoma cruzi. In the published Excel file for Figure 5C, 42 live =S4*1.35 formulas generate Days 5 and 6, three strains swap labels on the same sheet, and Day 7 plots at Day 10. The patch-clamp electrophysiology of recombinant TcMscS in Figure 2 (recorded at the University of Maryland) and the qualitative PCR, Western, and immunofluorescence evidence confirming loss of TcMscS in the knockout allele (Figures 5B, 5E, and 5-figure supplement 2A) are not refuted here. Clean internal control workbooks include Figures 2, 6-figure supplement 2, and 7. Raw Coulter Counter exports and unedited RT-qPCR Ct tables from all independent experiments are required to reassess the growth-curve and knockdown claims. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "elife-67449-fig5-data1-v2.xlsx: Fig 5 C!V4:AA18 and elife-67449-fig5-figsupp3-data1-v2.xlsx: Fig 5 Suppl 3 B!B3:H3; elif",
+    "doi": "10.7554/eLife.67449",
+    "title": "A novel mechanosensitive channel controls osmoregulation, differentiation, and infectivity in Trypanosoma cruzi",
+    "journal": "eLife",
+    "year": 2021
+  },
+  {
+    "slug": "feng-2025-plos-genetics-asna1-heart-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: All 18 Fig. 6B controls double by ×0.98, UBL4A copies BAG6 verbatim, and Figs. 6D/6F hit exact synthetic constraints?",
+    "steps": "Feng et al. (2025, PLOS Genetics, UC San Diego) studied how deleting ASNA1 causes heart failure in mice. Embryonic omics and adult heart ultrasounds are clean, yet all three quantitative panels of Figure 6 fail basic arithmetic: Fig. 6B multiplies controls by 0.98, Fig. 6D locks control SDs to 0.06000, and Fig. 6F sums hit exact tenths. Embryonic lethality, ventricular thinning at E16.5 (p <= 0.0011 after removing two duplicated E14.5 embryos), embryonic Western blots (Figs. 1C, 2D, 2F), RNA-seq (Fig. 3D, S3), and adult heart-failure echocardiography (Figs. 5D-G) remain clean and consistent. However, all 234 cells across Figures 6B, 6D, and 6F represent the entire adult mechanistic quantification and require original uncropped Western blot densitometry exports and raw replicate tables to be re-established. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6B (B2:O7) and published Fig 6B; 10.1371/journal.pgen.1011964.s007.xlsx: Fig",
+    "doi": "10.1371/journal.pgen.1011964",
+    "title": "ASNA1 is essential for cardiac development and function by regulating tail-anchored protein stability and vesicular transport in cardiomyocytes",
+    "journal": "PLOS Genetics",
+    "year": 2025
+  },
+  {
+    "slug": "li-2026-plos-biology-lysosome-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: 58 of 60 Fig. 2E control sizes cycle 1.23456 and 1.98765, and row-102 runs flip Fig. 7C?",
+    "steps": "Li et al. (2026, PLOS Biology) studied how bacteria weaken cellular waste sacs in roundworms. Across five published figures, nearly 900 spreadsheet entries depart from lab output: 58 of 60 control sizes cycle 1.23456 and 1.98765, row-102 keyboard runs flip the rescue test, and 186 third qPCR replicates drop machine float format. Mass spectrometry (S1 Table), RNA-seq (S2 Table), enrichment (S3 Table), Fig. 1D qPCR, Fig. 2E PA14, and most other supplementary sheets show genuine instrument precision, and the surviving unpadded subsets in Fig. 3C (n = 50) and Fig. 7C (n = 99) still trend in the same biological direction. However, because nearly 900 anomalous cells span five figures across all three pillars of the paper's mechanism and directly enter the published plots and statistics, raw microscope images and unedited qPCR instrument exports are needed to re-establish the quantitative claims. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "10.1371/journal.pbio.3004016.s027.xlsx: Fig 2E (B3:B62 vs C3:C62) and published Fig 2E; 10.1371/journal.pbio.3004016.s02",
+    "doi": "10.1371/journal.pbio.3004016",
+    "title": "Pathogen subversion of neuro-epidermal signaling impairs lysosomal function to disrupt collagen homeostasis in Caenorhabditis elegans",
+    "journal": "PLOS Biology",
+    "year": 2026
+  },
+  {
+    "slug": "tan-2018-hat1-drought-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: Live Excel formulas synthesize qPCR replicates and ELISA ODs backwards while Fig. 3B clones leaf water loss across transgenic lines?",
+    "steps": "Tan et al. (2018, PLOS Genetics, 138 citations) reported how HAT1 controls drought response in Arabidopsis. Eight other sheets are clean, yet live Excel formulas still inside S1 Data compute qPCR readings and raw ELISA values backwards from final answers, while Figure 3B clones leaf-drying curves and back-calculates all 98 fresh weights. Eight other worksheets in S1 and S2 Data (Figs. 1D-F, 2B/2D, 3E, 5B, 8B-F, S3D-F, S4, S9, and the 2,102-cell Blinded stomatal dataset) are verified clean, and qualitative biochemical assays (Y2H, Co-IP, EMSA, GST pull-down, and kinase blots) sit outside the numerical workbooks. Even in Fig. 3B, qualitative ordering persists while HAT1OX#13 loses significance at 4 of 7 time points after removing two cloned replicates. Original instrument exports are required to re-establish Figs. 1A-B, 3B, 4, 7D-E, 8G-J, S3A-B, and S8. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "pgen.1007336.s010.xlsx: Fig3B, 3D and 3E (rows 5-21) and published Fig. 3B (g003.png); pgen.1007336.s010.xlsx (Fig 1A/1B",
+    "doi": "10.1371/journal.pgen.1007336",
+    "title": "Transcription factor HAT1 is a substrate of SnRK2.3 kinase and negatively regulates ABA synthesis and signaling in Arabidopsis responding to drought",
+    "journal": "PLOS Genetics",
+    "year": 2018
+  },
+  {
+    "slug": "zhang-2019-rapamycin-trpml1-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: 868 of 880 bottom-half cells across Fig. 4B-G and S4E clone the top 20 cells via one fixed multiplier template, including 15-digit ImageJ edits?",
+    "steps": "Zhang et al. (2019, PLOS Biology, University of Michigan, 108 citations) reported that rapamycin directly activates the lysosomal channel TRPML1. While patch-clamp, binding, and fibroblast sheets are clean, all six Figure 4 and S4E bar charts doubled 20 cells into 40 using one fixed 20-number multiplier list. All 28 other worksheets in S1 Data are clean, including whole-endolysosome patch-clamp recordings (Figs. 1-2), in vitro BLI binding (Fig. 3F), endogenous TFEB and lysosomal assays across 4,061 human fibroblast cells (Figs. 5 and S5), and LC3-II autophagy blots (Fig. 6). Within Figure 4 itself, the main four-to-fivefold agonist responses still survive on the uncloned top half (n = 18-20), and later cryo-EM work (PNAS 2022) independently supported direct rapamycin binding to TRPML1. This audit does not overturn the biophysical mechanism; it documents that all quantitative bar charts in Figure 4 and S4E rely on 868 systematically cloned and edited cell measurements. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "pbio.3000252.s008.xlsx: Fig. 4B, Fig. 4D, Fig. 4E, Fig. 4F, Fig. 4G, and S4E Fig; pbio.3000252.s008.xlsx: Fig. 4G column",
+    "doi": "10.1371/journal.pbio.3000252",
+    "title": "Rapamycin directly activates lysosomal mucolipin TRP channels independent of mTOR",
+    "journal": "PLOS Biology",
+    "year": 2019
   }
 ]

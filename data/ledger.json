@@ -114,30 +114,30 @@
     }
   ],
   "summary": {
-    "totalCases": 200,
-    "paperCases": 133,
+    "totalCases": 207,
+    "paperCases": 140,
     "softwareCases": 67,
     "byEpistemicClass": {
       "mathematical-contradiction": 22,
-      "artifact-anomaly": 110,
+      "artifact-anomaly": 117,
       "software-defect": 67,
       "documented-record": 1
     },
     "byPriorityTier": {
-      "P0": 90,
-      "P1": 89,
-      "P2": 13,
+      "P0": 91,
+      "P1": 93,
+      "P2": 15,
       "P3": 8
     },
-    "stamped": 133,
-    "revisionNotarized": 133,
-    "ogApproved": 129,
+    "stamped": 140,
+    "revisionNotarized": 140,
+    "ogApproved": 136,
     "waybackArchived": 69,
     "pubbugSynced": 115,
-    "editorialPassed": 129,
-    "magazineGrade": 49,
+    "editorialPassed": 136,
+    "magazineGrade": 55,
     "proofStandardComplete": 10,
-    "xEligibleCount": 120,
+    "xEligibleCount": 125,
     "calibrationsCount": 7,
     "unstampedSlugs": [],
     "driftedStampSlugs": [],
@@ -148,10 +148,15 @@
       "zhang-2023-catalyst-curves"
     ],
     "unsyncedPubbugSlugs": [
+      "ali-2016-nmnat2-hsp90-tau-source-data",
       "ayoub-2026-clinical-llm-source-data",
       "bahn-2023-cdk4-e2f3-muscle-source-data",
+      "cherif-2020-senolytic-disc-sasp-source-data",
+      "dave-2021-tcmscs-growth-curve-source-data",
+      "feng-2025-plos-genetics-asna1-heart-source-data",
       "imai-2008-lung-image-overlap",
       "li-2025-transgenerational-hormesis-source-data",
+      "li-2026-plos-biology-lysosome-source-data",
       "luo-2025-pil13-rice-drought-source-data",
       "maurya-2023-ppef-topoisomerase-source-data",
       "mukherjee-2024-trf2-il1r1-source-data",
@@ -159,12 +164,14 @@
       "reinhart-rogoff-2010-debt-growth",
       "shu-2012-insurance-mileage",
       "smith-2021-galectin9-bcell-source-data",
+      "tan-2018-hat1-drought-source-data",
       "virani-2021-aha-years-of-life-lost",
       "xu-2022-hip-fracture-delirium-rct",
       "yang-2024-crop-rotation-soil-carbon-source-data",
       "yang-2024-mecp2-quiescence-source-data",
       "yang-2024-mir802-adipose-source-data",
       "zeng-2025-ferroelectric-capacitor-fatigue-source-data",
+      "zhang-2019-rapamycin-trpml1-source-data",
       "zhou-2025-micelle-sirna-source-data"
     ],
     "editorialBlockerSlugs": [
@@ -176,6 +183,7 @@
     "proofIncompleteSlugs": [
       "aggarwal-2021-dl-medical-imaging",
       "al-omari-2025-colon-image-duplication",
+      "ali-2016-nmnat2-hsp90-tau-source-data",
       "anilkumar-2020-tio2-fe2o3-cv-scaling",
       "armstead-2009-hippocampus-image-duplication",
       "atanasov-2021-fuel-cell-hfr-mirror-formula",
@@ -186,13 +194,16 @@
       "besarab-1998-dialysis-targets",
       "boyd-2026-troponin-t-crrt",
       "chen-2019-nasicon-air-stable-xrd-clone",
+      "cherif-2020-senolytic-disc-sasp-source-data",
       "choi-2022-solar-hydrogen-three-figure-scaling",
       "cui-2025-nature-synthesis-chiral-photocatalyst-scaling",
+      "dave-2021-tcmscs-growth-curve-source-data",
       "dixon-2026-decentralised-hiv-care",
       "falsey-2021-azd1222-icu",
       "fan-2023-co-hsac-rrde-potential-shift",
       "fan-2024-seawater-splitting-raman-duplication",
       "feng-2024-lacu-xps-shift",
+      "feng-2025-plos-genetics-asna1-heart-source-data",
       "gao-2025-nature-energy-sargent-raman-scaling",
       "giamarellos-bourboulis-2020-bcg-interim",
       "gold-2024-smartdelay",
@@ -218,6 +229,7 @@
       "li-2022-lipid-histograms",
       "li-2024-upconversion-nanoparticle-scaling",
       "li-2025-transgenerational-hormesis-source-data",
+      "li-2026-plos-biology-lysosome-source-data",
       "liu-2022-metal-transfer-raman-cu-pt-clone",
       "liu-2024-bivo4-esr-lsv-scaling",
       "long-2023-nanocrystal-uvvis-aliquot-scaling",
@@ -258,6 +270,7 @@
       "singh-2020-crt-registry",
       "smith-2021-galectin9-bcell-source-data",
       "su-2025-taf1-kctd9-image-duplication",
+      "tan-2018-hat1-drought-source-data",
       "tayyebi-2024-perovskite-ammonia-day3-scaling",
       "van-gelder-2024-apixaban-kidney",
       "varma-2021-covid-age-distress",
@@ -289,6 +302,7 @@
       "zeng-2024-mn-nitride-fuel-cell-joule-law",
       "zeng-2025-ferroelectric-capacitor-fatigue-source-data",
       "zhang-2019-raman-tags-scaled-replicates",
+      "zhang-2019-rapamycin-trpml1-source-data",
       "zhang-2022-pancreatic-migration",
       "zhang-2023-catalyst-curves",
       "zhang-2023-ni-carbon-nitride-raman",
@@ -696,6 +710,229 @@
       },
       "postCorrections": [],
       "drift": []
+    },
+    {
+      "caseId": "BSN-P-0982D40B",
+      "type": "paper",
+      "slug": "ali-2016-nmnat2-hsp90-tau-source-data",
+      "publicSlug": "ali-2016-nmnat2-hsp90-tau-source-data",
+      "canonicalUrl": "https://bunsen.science/audits/ali-2016-nmnat2-hsp90-tau-source-data/",
+      "aliases": [
+        "/audits/ali-2016-nmnat2-hsp90-tau-source-data/"
+      ],
+      "doi": "10.1371/journal.pbio.1002472",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1371/journal.pbio.1002472",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Ali et al. (2016)",
+          "title": "NMNAT2:HSP90 Complex Mediates Proteostasis in Proteinopathies",
+          "journal": "PLOS Biology",
+          "year": 2016,
+          "citations": 136,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Literal 0.112345 and 0.0987643 runs, 15-decimal numpad patterns, and cloned blocks span Figures 3D, 4F, 5B, 6A-B, and S3-S10",
+      "summary": "Ali et al. (2016, PLOS Biology, 136 citations) reported that NMNAT2 pairs with HSP90 to clear toxic tau proteins in Alzheimer's models. While six Western blot sheets and the external Rush/Broad human cohort stay clean, 10 published charts across five assays plot keyboard sequences, 15-decimal numpad patterns, and cloned blocks.",
+      "claimRevisionHash": "680281860f559f4bb5b66f7d37195ca1d7f30f5917efe15d8dc930b109292fc1",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "pbio.1002472.s001.xlsx: Figure 3 (rows 28-51) and Figure S4 (rows 4-10); published g003.png and s005.tif",
+            "pbio.1002472.s001.xlsx: Figure 6, Figure S11 (S10 Fig), Figure 4 (rows 84-89), Figure S8, and Figure S9",
+            "pbio.1002472.s001.xlsx: Figure 5 (rows 3-24) and Figure S3 (23 curves x 103 timepoints); published g005.png and s004.tif"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Figure 3D exact Poisson-binomial probability of 8/21 strict >=4-digit runs",
+            "Figure 6A-B two-handed QWERTY alternation and zero-digit deficit (1,169 tail digits)",
+            "S10 Fig (Figure S11) numpad adjacency and S3 Fig manual leading-digit insertion"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 136,
+          "citationsPerYear": 12.4
+        },
+        "priorityTier": "P1",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (136 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/ali-2016-nmnat2-hsp90-tau-source-data/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "10.1371_journal.pbio.1002472.s001.xlsx",
+              "artifactSha256": "3d0177d61a062f4bfdcf2f5f5b957a6c81d84b8dd3e3b5a9556b076f67f38569",
+              "artifactType": "jats-xml",
+              "location": "pbio.1002472.s001.xlsx: Figure 3 (rows 28-51) and Figure S4 (rows 4-10); published g003.png and s005.tif",
+              "sheet": null,
+              "cellRange": "S4",
+              "tableRef": null,
+              "figurePanel": "Figure 3"
+            },
+            {
+              "artifactName": "10.1371_journal.pbio.1002472.s001.xlsx",
+              "artifactSha256": "3d0177d61a062f4bfdcf2f5f5b957a6c81d84b8dd3e3b5a9556b076f67f38569",
+              "artifactType": "jats-xml",
+              "location": "pbio.1002472.s001.xlsx: Figure 6, Figure S11 (S10 Fig), Figure 4 (rows 84-89), Figure S8, and Figure S9",
+              "sheet": null,
+              "cellRange": "S11",
+              "tableRef": null,
+              "figurePanel": "Figure 6"
+            },
+            {
+              "artifactName": "10.1371_journal.pbio.1002472.s001.xlsx",
+              "artifactSha256": "3d0177d61a062f4bfdcf2f5f5b957a6c81d84b8dd3e3b5a9556b076f67f38569",
+              "artifactType": "jats-xml",
+              "location": "pbio.1002472.s001.xlsx: Figure 5 (rows 3-24) and Figure S3 (23 curves x 103 timepoints); published g005.png and s004.tif",
+              "sheet": null,
+              "cellRange": "S3",
+              "tableRef": null,
+              "figurePanel": "Figure 5"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The human ROS/MAP brain correlation in Figures 1A through 1D and S1-S2 Tables was generated independently by Rush University and Broad Institute collaborators outside S1 Data and is unaffected. Inside S1 Data itself, all six ImageJ Western blot densitometry sheets (Figs. 1E/S1B, 3F, 4D, 5D, 7B, 7D) and the August 2012 luciferase sheet (S2 Fig) display authentic instrument precision and normal digit distributions. However, every core mechanistic pillar unique to the paper (in vivo tau IHC in Fig. 3D, neuron dual-function viability in Figs. 6A-B and S10, C-terminal ATPase activation in Figs. 4F and S8-S9, mutant NAD validation in S4B, Ataxin1 aggregate sizes in Fig. 5B, and citrate synthase kinetics in S3) rests on compromised data and requires original instrument exports to be re-established.",
+          "whatStillStands": "The human ROS/MAP brain correlation in Figures 1A through 1D and S1-S2 Tables was generated independently by Rush University and Broad Institute collaborators outside S1 Data and is unaffected. Inside S1 Data itself, all six ImageJ Western blot densitometry sheets (Figs. 1E/S1B, 3F, 4D, 5D, 7B, 7D) and the August 2012 luciferase sheet (S2 Fig) display authentic instrument precision and normal digit distributions. However, every core mechanistic pillar unique to the paper (in vivo tau IHC in Fig. 3D, neuron dual-function viability in Figs. 6A-B and S10, C-terminal ATPase activation in Figs. 4F and S8-S9, mutant NAD validation in S4B, Ataxin1 aggregate sizes in Fig. 5B, and citrate synthase kinetics in S3) rests on compromised data and requires original instrument exports to be re-established.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Literal 0.112345 and 0.0987643 runs, 15-decimal numpad patterns, and cloned blocks span Figures 3D, 4F, 5B, 6A-B, and S3-S10",
+        "location": "pbio.1002472.s001.xlsx: Figure 3 (rows 28-51) and Figure S4 (rows 4-10); published g003.png and s005.tif; pbio.1002472.s001.xlsx: Figure 6, Figure S11 (S10 Fig), Figure 4 (rows 84-89), Figure S8, and Figure S9; pbio.1002472.s001.xlsx: Figure 5 (rows 3-24) and Figure S3 (23 curves x 103 timepoints); published g005.png and s004.tif",
+        "whatStillStands": "The human ROS/MAP brain correlation in Figures 1A through 1D and S1-S2 Tables was generated independently by Rush University and Broad Institute collaborators outside S1 Data and is unaffected. Inside S1 Data itself, all six ImageJ Western blot densitometry sheets (Figs. 1E/S1B, 3F, 4D, 5D, 7B, 7D) and the August 2012 luciferase sheet (S2 Fig) display authentic instrument precision and normal digit distributions. However, every core mechanistic pillar unique to the paper (in vivo tau IHC in Fig. 3D, neuron dual-function viability in Figs. 6A-B and S10, C-terminal ATPase activation in Figs. 4F and S8-S9, mutant NAD validation in S4B, Ataxin1 aggregate sizes in Fig. 5B, and citrate synthase kinetics in S3) rests on compromised data and requires original instrument exports to be re-established.",
+        "sourceArtifacts": [
+          {
+            "name": "10.1371_journal.pbio.1002472.s001.xlsx",
+            "url": null,
+            "sha256": "3d0177d61a062f4bfdcf2f5f5b957a6c81d84b8dd3e3b5a9556b076f67f38569"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "a21ba04d787f173e25af772b1e29b54d7ae139584da13464d15fe4820e6224ff"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "059adab8f477472de72b24c94080f001e93dd366684baca337e8b397886cf032"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "df181057b2ca8bea03281b549754e3afa0a5a1c3afdea9fb971b491b83b5e6e6"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/ali-2016-nmnat2-hsp90-tau-source-data/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/ali-2016-nmnat2-hsp90-tau-source-data/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "a4d8edd7c38bcd272c11a3c4f5ad173203042c6d6962aedeb18b3523c7d51013",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ]
     },
     {
       "caseId": "BSN-P-BADA4DB4",
@@ -1302,7 +1539,7 @@
       "auditKind": "data-reanalysis",
       "headline": "Three sex totals for one cohort and constant offsets across five metrics",
       "summary": "A 28-citation Communications Medicine paper benchmarked medical AI on 50 hospital cases. You cannot score 89% accuracy on 3 patients (2/3 is 67%, 3/3 is 100%). Three published records of the same 50 patients report conflicting sex ratios (25/25, 19/31, 27/23), and five NLP metrics move in exact flat steps across 26 specialties.",
-      "claimRevisionHash": "04bb23ef2edb5f587da3750f7f0f61ba57f608985946efd9a43e2ebe757a2800",
+      "claimRevisionHash": "67bb08f5fef53ba11c417d09000b61f4e4357af18a280dc37f09dd8233a6b032",
       "revised": false,
       "revisionNote": null,
       "grandfathered": false,
@@ -1477,17 +1714,17 @@
           {
             "name": "comparison.jpg",
             "url": null,
-            "sha256": "a116ab0c451acdeed1401c8d278ef87557d5a24161519439cd458a384e45be1c"
+            "sha256": "1f280d9f01533b5eabec239a47b99dd49a8454353d4afbb7bf630a919b993ee2"
           },
           {
             "name": "comparison.mp4",
             "url": null,
-            "sha256": "1260e7ef74c5d7309b05bc60868d91daa8b351e29edca1cf977c2f0bb5deeb31"
+            "sha256": "caa8b68cb76f1deb9bf7b661917f1ea49f2fcf8c03b8255e5cd0f5f241dae358"
           },
           {
             "name": "reproduce.py",
             "url": null,
-            "sha256": "b68234d72a77632e7a9e9589cb9f391fcbac2d258fc4e93c2b219ab455b744b8"
+            "sha256": "d2002543e3114a44868359a4400bae0600cd1eedb08c31edbfaef038dd1979a5"
           }
         ],
         "reproducerUrl": "https://bunsen.science/audits/ayoub-2026-clinical-llm-source-data/reproduce.py",
@@ -1502,25 +1739,25 @@
         "pubbugSynced": false,
         "reviewReceipted": false,
         "editorialPassed": true,
-        "magazineGrade": true,
+        "magazineGrade": false,
         "editorialReceipted": true,
         "proofStandardComplete": false,
         "xEligible": false
       },
       "editorial": {
-        "grade": "magazine",
-        "editorialHash": "fb50ae5e4a75fad05dc415f77cd54036645a6bfcd18d442c2c5b89091ac77ae3",
+        "grade": "acceptable",
+        "editorialHash": "b1ec1ecbb16a278fb563734405c088c4a9b77afdb096ed6394a8b171a6a41418",
         "blockers": 0,
-        "warnings": 0,
-        "beatsPassed": 8,
+        "warnings": 4,
+        "beatsPassed": 6,
         "beatsTotal": 8,
         "beats": {
           "physicalOpener": true,
           "stakesContext": true,
           "noRelayEcho": true,
           "plainMetrics": true,
-          "segregatedProse": true,
-          "breathableParagraphs": true,
+          "segregatedProse": false,
+          "breathableParagraphs": false,
           "whatStillStands": true,
           "datedPublicRecord": true
         }
@@ -3026,6 +3263,244 @@
       "drift": []
     },
     {
+      "caseId": "BSN-P-EB3EE888",
+      "type": "paper",
+      "slug": "cherif-2020-senolytic-disc-sasp-source-data",
+      "publicSlug": "cherif-2020-senolytic-disc-sasp-source-data",
+      "canonicalUrl": "https://bunsen.science/audits/cherif-2020-senolytic-disc-sasp-source-data/",
+      "aliases": [
+        "/audits/cherif-2020-senolytic-disc-sasp-source-data/"
+      ],
+      "doi": "10.7554/eLife.54693",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.7554/eLife.54693",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Cherif et al. (2020)",
+          "title": "Senotherapeutic drugs for human intervertebral disc degeneration and low back pain",
+          "journal": "eLife",
+          "year": 2020,
+          "citations": 128,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "IL-6/IL-8 read 654.321789654321 and 102 keyboard-typed cells fill missing donors in Figs. 3 and 5",
+      "summary": "Cherif et al. (2020, eLife) reported that two anti-aging drugs sharply lower inflammatory signals in human spinal discs. In the Excel files, headline IL-6 and IL-8 entries read 654.321789654321 and 98764.6654328765, while 102 shorter keyboard-typed cells fill missing donors in Figs. 3 and 5. Removing those cells collapses headline significance.",
+      "claimRevisionHash": "87dbc156145d4fcba1d39c5f202fda86b0933448e4d2878ac697b42e74206fc1",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "elife-54693-fig3-data1-v1.xlsx: Figure 3B!F3:G19 (IL-6, IL-8) and Figure 3C!B3:K14",
+            "elife-54693-fig3-figsupp1-data1-v1.xlsx: Figure S3-B & S3-C (B3:F82) and Figure 3A-a..e",
+            "elife-54693-fig5-figsupp1-data1-v1.xlsx: Figure S4A, S4B, S4C (B3:E82) and Figure 5A/5B"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Uniform random-digit adjacent-pair null (|d_{i+1} - d_i| = 1)",
+            "Figure 3C back-solve recovering pre-edit integer ceilings in Figure 3B",
+            "Exclusivity probability of 19 ex vivo short cells inside 15 plotted cytokines of 80"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 128,
+          "citationsPerYear": 18.3
+        },
+        "priorityTier": "P0",
+        "xEligible": true,
+        "rationale": "headline-reversing in drug-or-diagnostics (128 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/cherif-2020-senolytic-disc-sasp-source-data/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "elife-54693-fig3-data1-v1.xlsx",
+              "artifactSha256": "19962ceb21843d4c152248f6b915bdfcda7026288ebd1ac98047a50be5686657",
+              "artifactType": "jats-xml",
+              "location": "elife-54693-fig3-data1-v1.xlsx: Figure 3B!F3:G19 (IL-6, IL-8) and Figure 3C!B3:K14",
+              "sheet": null,
+              "cellRange": "F3:G19",
+              "tableRef": null,
+              "figurePanel": "fig3-data1-v1"
+            },
+            {
+              "artifactName": "elife-54693-fig3-data1-v1.xlsx",
+              "artifactSha256": "19962ceb21843d4c152248f6b915bdfcda7026288ebd1ac98047a50be5686657",
+              "artifactType": "jats-xml",
+              "location": "elife-54693-fig3-figsupp1-data1-v1.xlsx: Figure S3-B & S3-C (B3:F82) and Figure 3A-a..e",
+              "sheet": null,
+              "cellRange": "S3",
+              "tableRef": null,
+              "figurePanel": "fig3-figsupp1-data1-v1"
+            },
+            {
+              "artifactName": "elife-54693-fig3-data1-v1.xlsx",
+              "artifactSha256": "19962ceb21843d4c152248f6b915bdfcda7026288ebd1ac98047a50be5686657",
+              "artifactType": "jats-xml",
+              "location": "elife-54693-fig5-figsupp1-data1-v1.xlsx: Figure S4A, S4B, S4C (B3:E82) and Figure 5A/5B",
+              "sheet": null,
+              "cellRange": "B3:E82",
+              "tableRef": null,
+              "figurePanel": "fig5-figsupp1-data1-v1"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Seven of the ten workbooks show clean instrument-precision data matching the 18.0% random-digit baseline, including Figures 1B to 1D, S1, 2A to 2G, S2, S3-D, 4B/4E/4F, 5C/5D, and S4D (as well as the 17 non-IL-6/IL-8 cytokines on Figure 3B). Because SASP suppression in Figures 3 and 5 is one of the two central pillars of the paper and rests on keyboard-sequence Luminex values and 102 undisclosed backfilled array cells, unedited Luminex instrument exports and raw RayBio array spot-intensity files are required to verify the anti-inflammatory claims.",
+          "whatStillStands": "Seven of the ten workbooks show clean instrument-precision data matching the 18.0% random-digit baseline, including Figures 1B to 1D, S1, 2A to 2G, S2, S3-D, 4B/4E/4F, 5C/5D, and S4D (as well as the 17 non-IL-6/IL-8 cytokines on Figure 3B). Because SASP suppression in Figures 3 and 5 is one of the two central pillars of the paper and rests on keyboard-sequence Luminex values and 102 undisclosed backfilled array cells, unedited Luminex instrument exports and raw RayBio array spot-intensity files are required to verify the anti-inflammatory claims.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "IL-6/IL-8 read 654.321789654321 and 102 keyboard-typed cells fill missing donors in Figs. 3 and 5",
+        "location": "elife-54693-fig3-data1-v1.xlsx: Figure 3B!F3:G19 (IL-6, IL-8) and Figure 3C!B3:K14; elife-54693-fig3-figsupp1-data1-v1.xlsx: Figure S3-B & S3-C (B3:F82) and Figure 3A-a..e; elife-54693-fig5-figsupp1-data1-v1.xlsx: Figure S4A, S4B, S4C (B3:E82) and Figure 5A/5B",
+        "whatStillStands": "Seven of the ten workbooks show clean instrument-precision data matching the 18.0% random-digit baseline, including Figures 1B to 1D, S1, 2A to 2G, S2, S3-D, 4B/4E/4F, 5C/5D, and S4D (as well as the 17 non-IL-6/IL-8 cytokines on Figure 3B). Because SASP suppression in Figures 3 and 5 is one of the two central pillars of the paper and rests on keyboard-sequence Luminex values and 102 undisclosed backfilled array cells, unedited Luminex instrument exports and raw RayBio array spot-intensity files are required to verify the anti-inflammatory claims.",
+        "sourceArtifacts": [
+          {
+            "name": "elife-54693-fig3-data1-v1.xlsx",
+            "url": null,
+            "sha256": "19962ceb21843d4c152248f6b915bdfcda7026288ebd1ac98047a50be5686657"
+          },
+          {
+            "name": "elife-54693-fig3-figsupp1-data1-v1.xlsx",
+            "url": null,
+            "sha256": "326d7e5136a1a03c38dd85f80c0fca2d222fb9b2883ea5569e69fe24fbcfae2d"
+          },
+          {
+            "name": "elife-54693-fig5-data1-v1.xlsx",
+            "url": null,
+            "sha256": "320d105e09dda059f138dc036eb433729a2b4df9fe43a4f2b922e107e1b6ad36"
+          },
+          {
+            "name": "elife-54693-fig5-figsupp1-data1-v1.xlsx",
+            "url": null,
+            "sha256": "31da4fe3ba96dbc8a35815fd58da0bf57d40794da77b17597bbf899ba58a472d"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "2db01f38c5471f134db0b1117b41b6889e860fba8230e92946f4a57d350f1f49"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "6a3bedbcc5aa0f0cd6ba06bf19a5086aef0f6a363572ea4cc5ed913722566ab1"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "edf120ec9bebd463b7dc39a888739af0ad317cb0604e6904c264f017003bcd47"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/cherif-2020-senolytic-disc-sasp-source-data/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/cherif-2020-senolytic-disc-sasp-source-data/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "f8258115fcb13d51e836b3c2dcfcbd403f8a870e74246dd0ea3e57df290d9a2f",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ]
+    },
+    {
       "caseId": "BSN-P-50300A40",
       "type": "paper",
       "slug": "choi-2022-solar-hydrogen-three-figure-scaling",
@@ -3398,6 +3873,255 @@
       },
       "postCorrections": [],
       "drift": []
+    },
+    {
+      "caseId": "BSN-P-A3D8ECA8",
+      "type": "paper",
+      "slug": "dave-2021-tcmscs-growth-curve-source-data",
+      "publicSlug": "dave-2021-tcmscs-growth-curve-source-data",
+      "canonicalUrl": "https://bunsen.science/audits/dave-2021-tcmscs-growth-curve-source-data/",
+      "aliases": [
+        "/audits/dave-2021-tcmscs-growth-curve-source-data/"
+      ],
+      "doi": "10.7554/eLife.67449",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.7554/eLife.67449",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Dave et al. (2021)",
+          "title": "A novel mechanosensitive channel controls osmoregulation, differentiation, and infectivity in Trypanosoma cruzi",
+          "journal": "eLife",
+          "year": 2021,
+          "citations": 31,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "42 live =S4*1.35 formulas fill Days 5 and 6 while Cas9 control is labeled TcMscS KD",
+      "summary": "Dave et al. (2021, eLife) reported that deleting the channel TcMscS sharply slows growth of the Chagas parasite Trypanosoma cruzi. In the published Excel file for Figure 5C, 42 live =S4*1.35 formulas generate Days 5 and 6, three strains swap labels on the same sheet, and Day 7 plots at Day 10.",
+      "claimRevisionHash": "8c85ee4b3c83f12d13937b88670053d947146cd8c27da2094e5bf71a38b2c032",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "elife-67449-fig5-data1-v2.xlsx: Fig 5 C!V4:AA18 and elife-67449-fig5-figsupp3-data1-v2.xlsx: Fig 5 Suppl 3 B!B3:H3",
+            "elife-67449-fig5-data1-v2.xlsx: Fig 5 C!A4:AN10 vs A15:AN18 and xl/charts/chart1.xml",
+            "Published Figure 5C image, xl/charts/chart1.xml, and Fig 5C stats tab",
+            "elife-67449-fig3-data1-v2.xlsx (All data), elife-67449-fig5-data1-v2.xlsx (Fig 5D), and fig5-figsupp2-data1-v2.xlsx"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Live Day 5 and Day 6 formulas in Fig 5 C (all 7 raw rows)",
+            "Exact algebraic SD shrinkage caused by =S*1.35 and =AVERAGE(R:S)*1.35",
+            "Original Day 10 growth ratio vs published Day 10 visual ratio"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 31,
+          "citationsPerYear": 5.2
+        },
+        "priorityTier": "P2",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (31 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/dave-2021-tcmscs-growth-curve-source-data/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "elife-67449-fig3-data1-v2.xlsx",
+              "artifactSha256": "c17a144a3ad0992fb88a2e63d9df71506f120293c29c9a678cc0dba8a6202136",
+              "artifactType": "jats-xml",
+              "location": "elife-67449-fig5-data1-v2.xlsx: Fig 5 C!V4:AA18 and elife-67449-fig5-figsupp3-data1-v2.xlsx: Fig 5 Suppl 3 B!B3:H3",
+              "sheet": null,
+              "cellRange": "V4:AA18",
+              "tableRef": null,
+              "figurePanel": "fig5-data1-v2"
+            },
+            {
+              "artifactName": "elife-67449-fig3-data1-v2.xlsx",
+              "artifactSha256": "c17a144a3ad0992fb88a2e63d9df71506f120293c29c9a678cc0dba8a6202136",
+              "artifactType": "jats-xml",
+              "location": "elife-67449-fig5-data1-v2.xlsx: Fig 5 C!A4:AN10 vs A15:AN18 and xl/charts/chart1.xml",
+              "sheet": null,
+              "cellRange": "A4:AN10",
+              "tableRef": null,
+              "figurePanel": "fig5-data1-v2"
+            },
+            {
+              "artifactName": "elife-67449-fig3-data1-v2.xlsx",
+              "artifactSha256": "c17a144a3ad0992fb88a2e63d9df71506f120293c29c9a678cc0dba8a6202136",
+              "artifactType": "jats-xml",
+              "location": "Published Figure 5C image, xl/charts/chart1.xml, and Fig 5C stats tab",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 5C"
+            },
+            {
+              "artifactName": "elife-67449-fig3-data1-v2.xlsx",
+              "artifactSha256": "c17a144a3ad0992fb88a2e63d9df71506f120293c29c9a678cc0dba8a6202136",
+              "artifactType": "jats-xml",
+              "location": "elife-67449-fig3-data1-v2.xlsx (All data), elife-67449-fig5-data1-v2.xlsx (Fig 5D), and fig5-figsupp2-data1-v2.xlsx",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "fig3-data1-v2"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The patch-clamp electrophysiology of recombinant TcMscS in Figure 2 (recorded at the University of Maryland) and the qualitative PCR, Western, and immunofluorescence evidence confirming loss of TcMscS in the knockout allele (Figures 5B, 5E, and 5-figure supplement 2A) are not refuted here. Clean internal control workbooks include Figures 2, 6-figure supplement 2, and 7. Raw Coulter Counter exports and unedited RT-qPCR Ct tables from all independent experiments are required to reassess the growth-curve and knockdown claims.",
+          "whatStillStands": "The patch-clamp electrophysiology of recombinant TcMscS in Figure 2 (recorded at the University of Maryland) and the qualitative PCR, Western, and immunofluorescence evidence confirming loss of TcMscS in the knockout allele (Figures 5B, 5E, and 5-figure supplement 2A) are not refuted here. Clean internal control workbooks include Figures 2, 6-figure supplement 2, and 7. Raw Coulter Counter exports and unedited RT-qPCR Ct tables from all independent experiments are required to reassess the growth-curve and knockdown claims.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "42 live =S4*1.35 formulas fill Days 5 and 6 while Cas9 control is labeled TcMscS KD",
+        "location": "elife-67449-fig5-data1-v2.xlsx: Fig 5 C!V4:AA18 and elife-67449-fig5-figsupp3-data1-v2.xlsx: Fig 5 Suppl 3 B!B3:H3; elife-67449-fig5-data1-v2.xlsx: Fig 5 C!A4:AN10 vs A15:AN18 and xl/charts/chart1.xml; Published Figure 5C image, xl/charts/chart1.xml, and Fig 5C stats tab; elife-67449-fig3-data1-v2.xlsx (All data), elife-67449-fig5-data1-v2.xlsx (Fig 5D), and fig5-figsupp2-data1-v2.xlsx",
+        "whatStillStands": "The patch-clamp electrophysiology of recombinant TcMscS in Figure 2 (recorded at the University of Maryland) and the qualitative PCR, Western, and immunofluorescence evidence confirming loss of TcMscS in the knockout allele (Figures 5B, 5E, and 5-figure supplement 2A) are not refuted here. Clean internal control workbooks include Figures 2, 6-figure supplement 2, and 7. Raw Coulter Counter exports and unedited RT-qPCR Ct tables from all independent experiments are required to reassess the growth-curve and knockdown claims.",
+        "sourceArtifacts": [
+          {
+            "name": "elife-67449-fig3-data1-v2.xlsx",
+            "url": null,
+            "sha256": "c17a144a3ad0992fb88a2e63d9df71506f120293c29c9a678cc0dba8a6202136"
+          },
+          {
+            "name": "elife-67449-fig5-data1-v2.xlsx",
+            "url": null,
+            "sha256": "a07cfe61be370868e059c718aafb696c8c37fc93038ecca2461136610a178299"
+          },
+          {
+            "name": "elife-67449-fig5-figsupp2-data1-v2.xlsx",
+            "url": null,
+            "sha256": "333ad66b245b6186a37600718c72c12ab2010bd78a60008e73925f798f368a70"
+          },
+          {
+            "name": "elife-67449-fig5-figsupp3-data1-v2.xlsx",
+            "url": null,
+            "sha256": "868639d998a1cd5ad41c4c70ffc85599a0af764522f866155600aa0e4a01e43d"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "ec7f4c795fd1cd60a3aa1cdba92ddf7400737bed760fe2bc6dfb56394857f159"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "c09ca5088172f2ad8d855b5dd8f9e7e383a7d57460b8387542bd230f816d3ad2"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "27bf508372f40b6f934881079117d37792d665848d57d1b0983c48b783d95030"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/dave-2021-tcmscs-growth-curve-source-data/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/dave-2021-tcmscs-growth-curve-source-data/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "16dd14d5fec6f137a69ab38b43455b6a1c52642568cca95be53e6a7d918ab6ed",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ]
     },
     {
       "caseId": "BSN-P-6D506554",
@@ -4364,6 +5088,229 @@
         "https://x.com/dnncha/status/2132549755850936805"
       ],
       "drift": []
+    },
+    {
+      "caseId": "BSN-P-70CD6910",
+      "type": "paper",
+      "slug": "feng-2025-plos-genetics-asna1-heart-source-data",
+      "publicSlug": "feng-2025-plos-genetics-asna1-heart-source-data",
+      "canonicalUrl": "https://bunsen.science/audits/feng-2025-plos-genetics-asna1-heart-source-data/",
+      "aliases": [
+        "/audits/feng-2025-plos-genetics-asna1-heart-source-data/"
+      ],
+      "doi": "10.1371/journal.pgen.1011964",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1371/journal.pgen.1011964",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Feng et al. (2025)",
+          "title": "ASNA1 is essential for cardiac development and function by regulating tail-anchored protein stability and vesicular transport in cardiomyocytes",
+          "journal": "PLOS Genetics",
+          "year": 2025,
+          "citations": 3,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "All 18 Fig. 6B controls double by ×0.98, UBL4A copies BAG6 verbatim, and Figs. 6D/6F hit exact synthetic constraints",
+      "summary": "Feng et al. (2025, PLOS Genetics, UC San Diego) studied how deleting ASNA1 causes heart failure in mice. Embryonic omics and adult heart ultrasounds are clean, yet all three quantitative panels of Figure 6 fail basic arithmetic: Fig. 6B multiplies controls by 0.98, Fig. 6D locks control SDs to 0.06000, and Fig. 6F sums hit exact tenths.",
+      "claimRevisionHash": "ec8420c0ddf39c1b38254a2cbb60a72982719f01aea30761fd623a7a33aba832",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6B (B2:O7) and published Fig 6B",
+            "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6D (B2:P5) and published Fig 6D",
+            "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6F, Fig 1H, Fig 1I, Fig 5C, and Fig 5H"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Figure 6B control replicate doubling across all six proteins (18 of 18 cells)",
+            "Figure 6D synthetic population-SD constraint across all four control proteins",
+            "Figure 6F exact 0.1000-multiple knockout sums across all six proteins (n = 8)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 3,
+          "citationsPerYear": 1.5
+        },
+        "priorityTier": "P1",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (3 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/feng-2025-plos-genetics-asna1-heart-source-data/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "10.1371_journal.pgen.1011964.s007.xlsx",
+              "artifactSha256": "d16499afd0cf9368bab5fe5df6d68af58cd94bf816c833e949e122ee9ef36f4a",
+              "artifactType": "jats-xml",
+              "location": "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6B (B2:O7) and published Fig 6B",
+              "sheet": null,
+              "cellRange": "B2:O7",
+              "tableRef": null,
+              "figurePanel": "Fig 6B"
+            },
+            {
+              "artifactName": "10.1371_journal.pgen.1011964.s007.xlsx",
+              "artifactSha256": "d16499afd0cf9368bab5fe5df6d68af58cd94bf816c833e949e122ee9ef36f4a",
+              "artifactType": "jats-xml",
+              "location": "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6D (B2:P5) and published Fig 6D",
+              "sheet": null,
+              "cellRange": "B2:P5",
+              "tableRef": null,
+              "figurePanel": "Fig 6D"
+            },
+            {
+              "artifactName": "10.1371_journal.pgen.1011964.s007.xlsx",
+              "artifactSha256": "d16499afd0cf9368bab5fe5df6d68af58cd94bf816c833e949e122ee9ef36f4a",
+              "artifactType": "jats-xml",
+              "location": "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6F, Fig 1H, Fig 1I, Fig 5C, and Fig 5H",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig 6F"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Embryonic lethality, ventricular thinning at E16.5 (p <= 0.0011 after removing two duplicated E14.5 embryos), embryonic Western blots (Figs. 1C, 2D, 2F), RNA-seq (Fig. 3D, S3), and adult heart-failure echocardiography (Figs. 5D-G) remain clean and consistent. However, all 234 cells across Figures 6B, 6D, and 6F represent the entire adult mechanistic quantification and require original uncropped Western blot densitometry exports and raw replicate tables to be re-established.",
+          "whatStillStands": "Embryonic lethality, ventricular thinning at E16.5 (p <= 0.0011 after removing two duplicated E14.5 embryos), embryonic Western blots (Figs. 1C, 2D, 2F), RNA-seq (Fig. 3D, S3), and adult heart-failure echocardiography (Figs. 5D-G) remain clean and consistent. However, all 234 cells across Figures 6B, 6D, and 6F represent the entire adult mechanistic quantification and require original uncropped Western blot densitometry exports and raw replicate tables to be re-established.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "All 18 Fig. 6B controls double by ×0.98, UBL4A copies BAG6 verbatim, and Figs. 6D/6F hit exact synthetic constraints",
+        "location": "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6B (B2:O7) and published Fig 6B; 10.1371/journal.pgen.1011964.s007.xlsx: Fig 6D (B2:P5) and published Fig 6D; 10.1371/journal.pgen.1011964.s007.xlsx: Fig 6F, Fig 1H, Fig 1I, Fig 5C, and Fig 5H",
+        "whatStillStands": "Embryonic lethality, ventricular thinning at E16.5 (p <= 0.0011 after removing two duplicated E14.5 embryos), embryonic Western blots (Figs. 1C, 2D, 2F), RNA-seq (Fig. 3D, S3), and adult heart-failure echocardiography (Figs. 5D-G) remain clean and consistent. However, all 234 cells across Figures 6B, 6D, and 6F represent the entire adult mechanistic quantification and require original uncropped Western blot densitometry exports and raw replicate tables to be re-established.",
+        "sourceArtifacts": [
+          {
+            "name": "10.1371_journal.pgen.1011964.s007.xlsx",
+            "url": null,
+            "sha256": "d16499afd0cf9368bab5fe5df6d68af58cd94bf816c833e949e122ee9ef36f4a"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "27ad324bd21f9538294c99bc12daa2932649c5b637dd5619885d9c832ac4bd55"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "ee0ce665995bd885070c065ccbffa3447bb14a2af4362000bdf93143fef472a6"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "6a1c6b5684b619f97508b6ee77e7ae57ce32615b29d23a3d71654527f0535e7f"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/feng-2025-plos-genetics-asna1-heart-source-data/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/feng-2025-plos-genetics-asna1-heart-source-data/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "cc464f1f3b9016189ea8f296820d20b3ba90707796d368f6fed03c892ca0a709",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ]
     },
     {
       "caseId": "BSN-P-E8A13889",
@@ -9982,6 +10929,234 @@
       "editorial": {
         "grade": "magazine",
         "editorialHash": "26a97f6a34cdc000bfded60ed85db09c36b3767d2b76e3abcac808aff57e1c3a",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ]
+    },
+    {
+      "caseId": "BSN-P-86780896",
+      "type": "paper",
+      "slug": "li-2026-plos-biology-lysosome-source-data",
+      "publicSlug": "li-2026-plos-biology-lysosome-source-data",
+      "canonicalUrl": "https://bunsen.science/audits/li-2026-plos-biology-lysosome-source-data/",
+      "aliases": [
+        "/audits/li-2026-plos-biology-lysosome-source-data/"
+      ],
+      "doi": "10.1371/journal.pbio.3004016",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1371/journal.pbio.3004016",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Li et al. (2026)",
+          "title": "Pathogen subversion of neuro-epidermal signaling impairs lysosomal function to disrupt collagen homeostasis in Caenorhabditis elegans",
+          "journal": "PLOS Biology",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "58 of 60 Fig. 2E control sizes cycle 1.23456 and 1.98765, and row-102 runs flip Fig. 7C",
+      "summary": "Li et al. (2026, PLOS Biology) studied how bacteria weaken cellular waste sacs in roundworms. Across five published figures, nearly 900 spreadsheet entries depart from lab output: 58 of 60 control sizes cycle 1.23456 and 1.98765, row-102 keyboard runs flip the rescue test, and 186 third qPCR replicates drop machine float format.",
+      "claimRevisionHash": "1c9fb1b73ebfcd355debe5536ee13e3d73c68248ed2b924610d3b284ab98a8e3",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "10.1371/journal.pbio.3004016.s027.xlsx: Fig 2E (B3:B62 vs C3:C62) and published Fig 2E",
+            "10.1371/journal.pbio.3004016.s027.xlsx: Fig 7C (B3:E152, H3:K152, N2:N6) and published Fig 7C",
+            "10.1371/journal.pbio.3004016.s028.xlsx (S15C Fig, S22E Fig) and s027.xlsx (Fig 3C)"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Figure 2E four-decimal prefix repetition bound (46 follow-on cells hitting 12 stems)",
+            "Figure 7C rescue comparison reversal (nsif-1;elt-3 vs WT, one-way ANOVA Tukey HSD)",
+            "S15C qPCR IEEE-754 binary32 machine-export test (Tech 1&2 vs Tech 3 across 31 genes)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/li-2026-plos-biology-lysosome-source-data/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "10.1371_journal.pbio.3004016.s027.xlsx",
+              "artifactSha256": "72d70cb7749d9424988dcb5fe98c7a6573d8e64c0a630bdae41aa0c0f0d573c0",
+              "artifactType": "jats-xml",
+              "location": "10.1371/journal.pbio.3004016.s027.xlsx: Fig 2E (B3:B62 vs C3:C62) and published Fig 2E",
+              "sheet": null,
+              "cellRange": "B3:B62",
+              "tableRef": null,
+              "figurePanel": "Fig 2E"
+            },
+            {
+              "artifactName": "10.1371_journal.pbio.3004016.s027.xlsx",
+              "artifactSha256": "72d70cb7749d9424988dcb5fe98c7a6573d8e64c0a630bdae41aa0c0f0d573c0",
+              "artifactType": "jats-xml",
+              "location": "10.1371/journal.pbio.3004016.s027.xlsx: Fig 7C (B3:E152, H3:K152, N2:N6) and published Fig 7C",
+              "sheet": null,
+              "cellRange": "B3:E152",
+              "tableRef": null,
+              "figurePanel": "Fig 7C"
+            },
+            {
+              "artifactName": "10.1371_journal.pbio.3004016.s027.xlsx",
+              "artifactSha256": "72d70cb7749d9424988dcb5fe98c7a6573d8e64c0a630bdae41aa0c0f0d573c0",
+              "artifactType": "jats-xml",
+              "location": "10.1371/journal.pbio.3004016.s028.xlsx (S15C Fig, S22E Fig) and s027.xlsx (Fig 3C)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig 3C"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Mass spectrometry (S1 Table), RNA-seq (S2 Table), enrichment (S3 Table), Fig. 1D qPCR, Fig. 2E PA14, and most other supplementary sheets show genuine instrument precision, and the surviving unpadded subsets in Fig. 3C (n = 50) and Fig. 7C (n = 99) still trend in the same biological direction. However, because nearly 900 anomalous cells span five figures across all three pillars of the paper's mechanism and directly enter the published plots and statistics, raw microscope images and unedited qPCR instrument exports are needed to re-establish the quantitative claims.",
+          "whatStillStands": "Mass spectrometry (S1 Table), RNA-seq (S2 Table), enrichment (S3 Table), Fig. 1D qPCR, Fig. 2E PA14, and most other supplementary sheets show genuine instrument precision, and the surviving unpadded subsets in Fig. 3C (n = 50) and Fig. 7C (n = 99) still trend in the same biological direction. However, because nearly 900 anomalous cells span five figures across all three pillars of the paper's mechanism and directly enter the published plots and statistics, raw microscope images and unedited qPCR instrument exports are needed to re-establish the quantitative claims.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "58 of 60 Fig. 2E control sizes cycle 1.23456 and 1.98765, and row-102 runs flip Fig. 7C",
+        "location": "10.1371/journal.pbio.3004016.s027.xlsx: Fig 2E (B3:B62 vs C3:C62) and published Fig 2E; 10.1371/journal.pbio.3004016.s027.xlsx: Fig 7C (B3:E152, H3:K152, N2:N6) and published Fig 7C; 10.1371/journal.pbio.3004016.s028.xlsx (S15C Fig, S22E Fig) and s027.xlsx (Fig 3C)",
+        "whatStillStands": "Mass spectrometry (S1 Table), RNA-seq (S2 Table), enrichment (S3 Table), Fig. 1D qPCR, Fig. 2E PA14, and most other supplementary sheets show genuine instrument precision, and the surviving unpadded subsets in Fig. 3C (n = 50) and Fig. 7C (n = 99) still trend in the same biological direction. However, because nearly 900 anomalous cells span five figures across all three pillars of the paper's mechanism and directly enter the published plots and statistics, raw microscope images and unedited qPCR instrument exports are needed to re-establish the quantitative claims.",
+        "sourceArtifacts": [
+          {
+            "name": "10.1371_journal.pbio.3004016.s027.xlsx",
+            "url": null,
+            "sha256": "72d70cb7749d9424988dcb5fe98c7a6573d8e64c0a630bdae41aa0c0f0d573c0"
+          },
+          {
+            "name": "10.1371_journal.pbio.3004016.s028.xlsx",
+            "url": null,
+            "sha256": "929f01bf9c5d078f43c443c67f22d86ed8d765a028a00fc46e99c9d18ae31257"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "4dbaaa02cbd866664609b6d60a477ad482d8088cd7e3e9a88c4cf013b25b6e45"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "3ab75d8cd6e9ba753310427a222bbc13e98a47494e055666c1125a735d9e19bc"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "433bb12332dfb2c0b0ff6a14cc3b6786355ab6dbb43b43376da35419e5fcca42"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/li-2026-plos-biology-lysosome-source-data/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/li-2026-plos-biology-lysosome-source-data/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "fa2e5e8225c989c205ce9747c0f4874961c523f8409d06e0c929210346b07a0d",
         "blockers": 0,
         "warnings": 0,
         "beatsPassed": 8,
@@ -18031,6 +19206,234 @@
       "drift": []
     },
     {
+      "caseId": "BSN-P-379E253E",
+      "type": "paper",
+      "slug": "tan-2018-hat1-drought-source-data",
+      "publicSlug": "tan-2018-hat1-drought-source-data",
+      "canonicalUrl": "https://bunsen.science/audits/tan-2018-hat1-drought-source-data/",
+      "aliases": [
+        "/audits/tan-2018-hat1-drought-source-data/"
+      ],
+      "doi": "10.1371/journal.pgen.1007336",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1371/journal.pgen.1007336",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Tan et al. (2018)",
+          "title": "Transcription factor HAT1 is a substrate of SnRK2.3 kinase and negatively regulates ABA synthesis and signaling in Arabidopsis responding to drought",
+          "journal": "PLOS Genetics",
+          "year": 2018,
+          "citations": 138,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Live Excel formulas synthesize qPCR replicates and ELISA ODs backwards while Fig. 3B clones leaf water loss across transgenic lines",
+      "summary": "Tan et al. (2018, PLOS Genetics, 138 citations) reported how HAT1 controls drought response in Arabidopsis. Eight other sheets are clean, yet live Excel formulas still inside S1 Data compute qPCR readings and raw ELISA values backwards from final answers, while Figure 3B clones leaf-drying curves and back-calculates all 98 fresh weights.",
+      "claimRevisionHash": "25f33d3a14d555aedb346009fb41cf9989126433e9f82568159ad50c3b37d3eb",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "pgen.1007336.s010.xlsx: Fig3B, 3D and 3E (rows 5-21) and published Fig. 3B (g003.png)",
+            "pgen.1007336.s010.xlsx (Fig 1A/1B/S3A/S3B, Fig 4A-H, Fig 7D/7E, Fig8G-8J) and s011.xlsx (Fig S8)",
+            "pgen.1007336.s010.xlsx (Fig 4A-H rows 78-97) and s011.xlsx (Fig S5B and 5C rows 23-29)"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Live qPCR third-replicate back-calculation formula found 76 times in S1 Data",
+            "Fig. 3B cross-line integer shift and reverse-calculated fresh weights",
+            "Fig. 4E live reverse-calculated ELISA optical-density formula (B81:F83)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "other",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 138,
+          "citationsPerYear": 15.3
+        },
+        "priorityTier": "P1",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in other (138 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/tan-2018-hat1-drought-source-data/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "10.1371_journal.pgen.1007336.s010.xlsx",
+              "artifactSha256": "ac5ba8132a22ab6a61f887b254b0bc69966128793df607fd1c84603d836d9795",
+              "artifactType": "jats-xml",
+              "location": "pgen.1007336.s010.xlsx: Fig3B, 3D and 3E (rows 5-21) and published Fig. 3B (g003.png)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig3B"
+            },
+            {
+              "artifactName": "10.1371_journal.pgen.1007336.s010.xlsx",
+              "artifactSha256": "ac5ba8132a22ab6a61f887b254b0bc69966128793df607fd1c84603d836d9795",
+              "artifactType": "jats-xml",
+              "location": "pgen.1007336.s010.xlsx (Fig 1A/1B/S3A/S3B, Fig 4A-H, Fig 7D/7E, Fig8G-8J) and s011.xlsx (Fig S8)",
+              "sheet": null,
+              "cellRange": "S8",
+              "tableRef": null,
+              "figurePanel": "Fig 1A"
+            },
+            {
+              "artifactName": "10.1371_journal.pgen.1007336.s010.xlsx",
+              "artifactSha256": "ac5ba8132a22ab6a61f887b254b0bc69966128793df607fd1c84603d836d9795",
+              "artifactType": "jats-xml",
+              "location": "pgen.1007336.s010.xlsx (Fig 4A-H rows 78-97) and s011.xlsx (Fig S5B and 5C rows 23-29)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig 4A-H"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Eight other worksheets in S1 and S2 Data (Figs. 1D-F, 2B/2D, 3E, 5B, 8B-F, S3D-F, S4, S9, and the 2,102-cell Blinded stomatal dataset) are verified clean, and qualitative biochemical assays (Y2H, Co-IP, EMSA, GST pull-down, and kinase blots) sit outside the numerical workbooks. Even in Fig. 3B, qualitative ordering persists while HAT1OX#13 loses significance at 4 of 7 time points after removing two cloned replicates. Original instrument exports are required to re-establish Figs. 1A-B, 3B, 4, 7D-E, 8G-J, S3A-B, and S8.",
+          "whatStillStands": "Eight other worksheets in S1 and S2 Data (Figs. 1D-F, 2B/2D, 3E, 5B, 8B-F, S3D-F, S4, S9, and the 2,102-cell Blinded stomatal dataset) are verified clean, and qualitative biochemical assays (Y2H, Co-IP, EMSA, GST pull-down, and kinase blots) sit outside the numerical workbooks. Even in Fig. 3B, qualitative ordering persists while HAT1OX#13 loses significance at 4 of 7 time points after removing two cloned replicates. Original instrument exports are required to re-establish Figs. 1A-B, 3B, 4, 7D-E, 8G-J, S3A-B, and S8.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Live Excel formulas synthesize qPCR replicates and ELISA ODs backwards while Fig. 3B clones leaf water loss across transgenic lines",
+        "location": "pgen.1007336.s010.xlsx: Fig3B, 3D and 3E (rows 5-21) and published Fig. 3B (g003.png); pgen.1007336.s010.xlsx (Fig 1A/1B/S3A/S3B, Fig 4A-H, Fig 7D/7E, Fig8G-8J) and s011.xlsx (Fig S8); pgen.1007336.s010.xlsx (Fig 4A-H rows 78-97) and s011.xlsx (Fig S5B and 5C rows 23-29)",
+        "whatStillStands": "Eight other worksheets in S1 and S2 Data (Figs. 1D-F, 2B/2D, 3E, 5B, 8B-F, S3D-F, S4, S9, and the 2,102-cell Blinded stomatal dataset) are verified clean, and qualitative biochemical assays (Y2H, Co-IP, EMSA, GST pull-down, and kinase blots) sit outside the numerical workbooks. Even in Fig. 3B, qualitative ordering persists while HAT1OX#13 loses significance at 4 of 7 time points after removing two cloned replicates. Original instrument exports are required to re-establish Figs. 1A-B, 3B, 4, 7D-E, 8G-J, S3A-B, and S8.",
+        "sourceArtifacts": [
+          {
+            "name": "10.1371_journal.pgen.1007336.s010.xlsx",
+            "url": null,
+            "sha256": "ac5ba8132a22ab6a61f887b254b0bc69966128793df607fd1c84603d836d9795"
+          },
+          {
+            "name": "10.1371_journal.pgen.1007336.s011.xlsx",
+            "url": null,
+            "sha256": "b03eff77e22abf31dfa6b7d73d76149ecfa4e45cd6e751baad46fcffcfea70ab"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "c4f798c28e447d156a8be6651f13a73c04f0de94801580cbf8a345767cea8bec"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "193ec25839eed8a6ca563a1d3dbe96fdfd42b15654156edeaab122a9c6b3c70a"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "9494979bc69dd5e692cbc24866f38e488891758a64a4dd8601e5175d76dd6cc4"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/tan-2018-hat1-drought-source-data/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/tan-2018-hat1-drought-source-data/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "a57877f1357fe65bcb9aba59a6253bd9348e8d331a21f3f0a91f94cbb1ab26be",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ]
+    },
+    {
       "caseId": "BSN-P-7038A279",
       "type": "paper",
       "slug": "tayyebi-2024-perovskite-ammonia-day3-scaling",
@@ -25276,6 +26679,229 @@
       },
       "postCorrections": [],
       "drift": []
+    },
+    {
+      "caseId": "BSN-P-03038A33",
+      "type": "paper",
+      "slug": "zhang-2019-rapamycin-trpml1-source-data",
+      "publicSlug": "zhang-2019-rapamycin-trpml1-source-data",
+      "canonicalUrl": "https://bunsen.science/audits/zhang-2019-rapamycin-trpml1-source-data/",
+      "aliases": [
+        "/audits/zhang-2019-rapamycin-trpml1-source-data/"
+      ],
+      "doi": "10.1371/journal.pbio.3000252",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1371/journal.pbio.3000252",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Zhang et al. (2019)",
+          "title": "Rapamycin directly activates lysosomal mucolipin TRP channels independent of mTOR",
+          "journal": "PLOS Biology",
+          "year": 2019,
+          "citations": 108,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "868 of 880 bottom-half cells across Fig. 4B-G and S4E clone the top 20 cells via one fixed multiplier template, including 15-digit ImageJ edits",
+      "summary": "Zhang et al. (2019, PLOS Biology, University of Michigan, 108 citations) reported that rapamycin directly activates the lysosomal channel TRPML1. While patch-clamp, binding, and fibroblast sheets are clean, all six Figure 4 and S4E bar charts doubled 20 cells into 40 using one fixed 20-number multiplier list.",
+      "claimRevisionHash": "f92d866344ccc383d4280a9bd57792f5797bf484a79adee8ce82563766d54998",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "pbio.3000252.s008.xlsx: Fig. 4B, Fig. 4D, Fig. 4E, Fig. 4F, Fig. 4G, and S4E Fig",
+            "pbio.3000252.s008.xlsx: Fig. 4G column I (I3:I42, ML-SA1 ml3 oe)",
+            "Published Fig. 4 PNG (g004.png), S4 Fig PDF, and embedded summary rows in pbio.3000252.s008.xlsx"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Shared 20-element multiplier template across all 6 TFEB-GFP panels",
+            "Fig. 4G Column I 15-significant-digit ImageJ trailing-digit proof",
+            "Published Fig. 4B PNG pixel calibration (g004.png, 216.0 px per unit)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 108,
+          "citationsPerYear": 13.5
+        },
+        "priorityTier": "P1",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (108 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/zhang-2019-rapamycin-trpml1-source-data/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "10.1371_journal.pbio.3000252.s008.xlsx",
+              "artifactSha256": "31f92ddd483e48ea2aef55f1413789f9e9e2ff216b5ad76a1c5ad0121fb32516",
+              "artifactType": "jats-xml",
+              "location": "pbio.3000252.s008.xlsx: Fig. 4B, Fig. 4D, Fig. 4E, Fig. 4F, Fig. 4G, and S4E Fig",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig. 4B"
+            },
+            {
+              "artifactName": "10.1371_journal.pbio.3000252.s008.xlsx",
+              "artifactSha256": "31f92ddd483e48ea2aef55f1413789f9e9e2ff216b5ad76a1c5ad0121fb32516",
+              "artifactType": "jats-xml",
+              "location": "pbio.3000252.s008.xlsx: Fig. 4G column I (I3:I42, ML-SA1 ml3 oe)",
+              "sheet": null,
+              "cellRange": "I3:I42",
+              "tableRef": null,
+              "figurePanel": "Fig. 4G"
+            },
+            {
+              "artifactName": "10.1371_journal.pbio.3000252.s008.xlsx",
+              "artifactSha256": "31f92ddd483e48ea2aef55f1413789f9e9e2ff216b5ad76a1c5ad0121fb32516",
+              "artifactType": "jats-xml",
+              "location": "Published Fig. 4 PNG (g004.png), S4 Fig PDF, and embedded summary rows in pbio.3000252.s008.xlsx",
+              "sheet": null,
+              "cellRange": "S4",
+              "tableRef": null,
+              "figurePanel": "Fig. 4"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "All 28 other worksheets in S1 Data are clean, including whole-endolysosome patch-clamp recordings (Figs. 1-2), in vitro BLI binding (Fig. 3F), endogenous TFEB and lysosomal assays across 4,061 human fibroblast cells (Figs. 5 and S5), and LC3-II autophagy blots (Fig. 6). Within Figure 4 itself, the main four-to-fivefold agonist responses still survive on the uncloned top half (n = 18-20), and later cryo-EM work (PNAS 2022) independently supported direct rapamycin binding to TRPML1. This audit does not overturn the biophysical mechanism; it documents that all quantitative bar charts in Figure 4 and S4E rely on 868 systematically cloned and edited cell measurements.",
+          "whatStillStands": "All 28 other worksheets in S1 Data are clean, including whole-endolysosome patch-clamp recordings (Figs. 1-2), in vitro BLI binding (Fig. 3F), endogenous TFEB and lysosomal assays across 4,061 human fibroblast cells (Figs. 5 and S5), and LC3-II autophagy blots (Fig. 6). Within Figure 4 itself, the main four-to-fivefold agonist responses still survive on the uncloned top half (n = 18-20), and later cryo-EM work (PNAS 2022) independently supported direct rapamycin binding to TRPML1. This audit does not overturn the biophysical mechanism; it documents that all quantitative bar charts in Figure 4 and S4E rely on 868 systematically cloned and edited cell measurements.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "868 of 880 bottom-half cells across Fig. 4B-G and S4E clone the top 20 cells via one fixed multiplier template, including 15-digit ImageJ edits",
+        "location": "pbio.3000252.s008.xlsx: Fig. 4B, Fig. 4D, Fig. 4E, Fig. 4F, Fig. 4G, and S4E Fig; pbio.3000252.s008.xlsx: Fig. 4G column I (I3:I42, ML-SA1 ml3 oe); Published Fig. 4 PNG (g004.png), S4 Fig PDF, and embedded summary rows in pbio.3000252.s008.xlsx",
+        "whatStillStands": "All 28 other worksheets in S1 Data are clean, including whole-endolysosome patch-clamp recordings (Figs. 1-2), in vitro BLI binding (Fig. 3F), endogenous TFEB and lysosomal assays across 4,061 human fibroblast cells (Figs. 5 and S5), and LC3-II autophagy blots (Fig. 6). Within Figure 4 itself, the main four-to-fivefold agonist responses still survive on the uncloned top half (n = 18-20), and later cryo-EM work (PNAS 2022) independently supported direct rapamycin binding to TRPML1. This audit does not overturn the biophysical mechanism; it documents that all quantitative bar charts in Figure 4 and S4E rely on 868 systematically cloned and edited cell measurements.",
+        "sourceArtifacts": [
+          {
+            "name": "10.1371_journal.pbio.3000252.s008.xlsx",
+            "url": null,
+            "sha256": "31f92ddd483e48ea2aef55f1413789f9e9e2ff216b5ad76a1c5ad0121fb32516"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "95f7f31e97c6b64a35b3db697fa1db5c297b99198b1b31eb7b236cbcb284439c"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "05c11ed5b878bd5d150856dc47ec342c163641b00b51edb2ad635185d8b99f98"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "ff8cc676d22537841550e7a7f17e62891120ed7825b98fd552f143ca438ffd26"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/zhang-2019-rapamycin-trpml1-source-data/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/zhang-2019-rapamycin-trpml1-source-data/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "4db6617cf492235d8428550a68b78f90b578a5de4f9d4134d60fbc74e87e5262",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ]
     },
     {
       "caseId": "BSN-P-519F57CC",
