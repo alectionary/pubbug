@@ -186,6 +186,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
       { href: "/missions", label: "Verification mesh", hint: "Blind cross-model quorum queue" },
       { href: "/weekly", label: "Weekly review", hint: "Featured reproducible check" },
       { href: "/participation", label: "Open metrics", hint: "Ledger & participation stats" },
+      { href: "/methodology", label: "Methodology & calibrations", hint: "Detector FPRs, severity rubric & intent policy" },
     ],
   },
   {

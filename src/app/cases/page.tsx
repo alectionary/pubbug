@@ -43,6 +43,13 @@ export default async function Page() {
     status: c.status,
     epistemicClass: c.epistemicClass,
     hasProof: Boolean(c.proof),
+    priorityTier: c.triage?.priorityTier,
+    structuralSeverity: c.triage?.structuralSeverity,
+    totalCitations:
+      c.triage?.downstreamImpact.totalCitations ?? c.works[0]?.citations ?? 0,
+    evidenceKinds: c.evidenceBlocks.map((b) => b.kind),
+    reproductions: c.reproductions,
+    challenges: c.challenges,
   }));
 
   return (

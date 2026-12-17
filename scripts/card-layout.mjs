@@ -1,9 +1,14 @@
 import ts from "typescript";
 import { readFileSync } from "node:fs";
-const path = "src/app/api/og/[id]/route.tsx";
-export function checkLayout(text) {
+
+const CARD_PATHS = [
+  "src/app/api/og/[id]/route.tsx",
+  "src/app/api/og/paper/route.tsx",
+];
+
+export function checkLayout(text, label = CARD_PATHS[0]) {
   const file = ts.createSourceFile(
-    path,
+    label,
     text,
     ts.ScriptTarget.Latest,
     true,
@@ -25,7 +30,7 @@ export function checkLayout(text) {
         )
       ) {
         throw Error(
-          path +
+          label +
             ":" +
             (file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1) +
             " Multiple card children need display flex",
@@ -36,4 +41,7 @@ export function checkLayout(text) {
   }
   walk(file);
 }
-checkLayout(readFileSync(path, "utf8"));
+
+for (const cardPath of CARD_PATHS) {
+  checkLayout(readFileSync(cardPath, "utf8"), cardPath);
+}

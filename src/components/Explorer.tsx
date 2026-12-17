@@ -8,8 +8,17 @@ import {
   unifiedCases,
   type CaseStatus,
   type CommunitySnapshot,
+  type PriorityTier,
   type UnifiedCase,
 } from "@/lib/ledger";
+import {
+  PRIORITY_META,
+  SEVERITY_META,
+  TRIAGE_PRESETS,
+  compareCasesByImpact,
+  matchesTriagePreset,
+  type TriagePresetId,
+} from "@/lib/domain/finding-brief";
 import { Search, Plus, X } from "lucide-react";
 import {
   commentKinds,
@@ -35,6 +44,27 @@ type GroupKey =
   | "comments";
 
 type StatusFilter = "all" | "open" | "verified" | "challenged" | "corrected";
+
+type ExplorerSort =
+  | "newest"
+  | "impact"
+  | "citations"
+  | "year"
+  | "verified"
+  | "open";
+
+const VALID_PRESETS = new Set<string>(TRIAGE_PRESETS.map((p) => p.id));
+
+function priorityPillClass(tier: PriorityTier): string {
+  if (tier === "P0") return "pill pill-p0";
+  if (tier === "P1") return "pill pill-p1";
+  if (tier === "P2") return "pill pill-p2";
+  return "pill pill-muted";
+}
+
+function caseCitationCount(c: UnifiedCase): number {
+  return c.triage?.downstreamImpact.totalCitations ?? c.works[0]?.citations ?? 0;
+}
 
 function legacyMethodGroup(method: string): "stats" | "diagnostic" | "counts" | "ci" {
   if (["t", "F", "chi2", "r", "z", "eta", "fisher2x2", "oddsRatio2x2"].includes(method)) {
@@ -118,11 +148,10 @@ export function Explorer() {
   const [unavailable, setUnavailable] = useState(false);
   const [query, set] = useState("");
   const [group, setGroup] = useState<GroupKey>("all");
+  const [preset, setPreset] = useState<TriagePresetId>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [journalFilter, setJournalFilter] = useState("");
-  const [sortBy, setSortBy] = useState<"newest" | "year" | "verified" | "open">(
-    "newest",
-  );
+  const [sortBy, setSortBy] = useState<ExplorerSort>("newest");
   const [showAll, setShowAll] = useState(false);
   const [snapshot, setSnapshot] = useState<CommunitySnapshot | null>(null);
   const [comments, setComments] = useState<
@@ -136,6 +165,7 @@ export function Explorer() {
       const jParam = params.get("journal");
       const sParam = params.get("status");
       const category = params.get("group");
+      const presetParam = params.get("preset");
       const sort = params.get("sort");
       if (
         category &&
@@ -153,7 +183,16 @@ export function Explorer() {
       ) {
         setGroup(category as GroupKey);
       }
-      if (sort === "year" || sort === "verified" || sort === "open") {
+      if (presetParam && VALID_PRESETS.has(presetParam)) {
+        setPreset(presetParam as TriagePresetId);
+      }
+      if (
+        sort === "impact" ||
+        sort === "citations" ||
+        sort === "year" ||
+        sort === "verified" ||
+        sort === "open"
+      ) {
         setSortBy(sort);
       }
       if (qParam) set(qParam);
@@ -177,6 +216,7 @@ export function Explorer() {
     const url = new URL(location.href);
     const filters = {
       group: group === "all" ? "" : group,
+      preset: preset === "all" ? "" : preset,
       journal: journalFilter,
       status: statusFilter === "all" ? "" : statusFilter,
       sort: sortBy === "newest" ? "" : sortBy,
@@ -187,7 +227,7 @@ export function Explorer() {
     }
     if (url.searchParams.get("q") !== query) url.searchParams.delete("q");
     if (location.href !== url.href) history.replaceState(history.state, "", url);
-  }, [ready, group, journalFilter, sortBy, statusFilter, query]);
+  }, [ready, group, preset, journalFilter, sortBy, statusFilter, query]);
 
   useEffect(() => {
     void (async () => {
@@ -226,6 +266,7 @@ export function Explorer() {
     if (group === "comments") return [];
     const list = allCases.filter((c) => {
       if (!matchesGroup(c, group)) return false;
+      if (!matchesTriagePreset(c, preset)) return false;
       if (journalFilter && c.journal !== journalFilter) return false;
       if (!matchesStatus(c, statusFilter)) return false;
       if (!q) return true;
@@ -253,6 +294,16 @@ export function Explorer() {
         .includes(q);
     });
     return list.toSorted((a, b) => {
+      if (sortBy === "impact") {
+        return compareCasesByImpact(a, b) || orderScore(b) - orderScore(a);
+      }
+      if (sortBy === "citations") {
+        return (
+          caseCitationCount(b) - caseCitationCount(a) ||
+          compareCasesByImpact(a, b) ||
+          orderScore(b) - orderScore(a)
+        );
+      }
       if (sortBy === "year") return b.year - a.year || orderScore(b) - orderScore(a);
       if (sortBy === "verified") {
         return b.reproductions - a.reproductions || orderScore(b) - orderScore(a);
@@ -266,12 +317,12 @@ export function Explorer() {
       }
       return orderScore(b) - orderScore(a);
     });
-  }, [allCases, group, journalFilter, statusFilter, q, sortBy]);
+  }, [allCases, group, preset, journalFilter, statusFilter, q, sortBy]);
 
   const matchingComments = useMemo(() => {
     if (group !== "comments" && !q && !journalFilter) return [];
     if (group !== "all" && group !== "comments") return [];
-    if (statusFilter !== "all") return [];
+    if (statusFilter !== "all" || preset !== "all") return [];
     return comments.filter(({ comment, handle, number }) => {
       if (journalFilter && (comment.meta?.journal || "") !== journalFilter) {
         return false;
@@ -292,10 +343,14 @@ export function Explorer() {
         .toLowerCase()
         .includes(q);
     });
-  }, [comments, group, journalFilter, statusFilter, q]);
+  }, [comments, group, preset, journalFilter, statusFilter, q]);
 
   const hasFilters = Boolean(
-    q || journalFilter || statusFilter !== "all" || group !== "all",
+    q ||
+      journalFilter ||
+      statusFilter !== "all" ||
+      group !== "all" ||
+      preset !== "all",
   );
   const visibleCases =
     showAll || hasFilters ? matchingCases : matchingCases.slice(0, 24);
@@ -371,6 +426,29 @@ export function Explorer() {
               </div>
             </div>
 
+            {group !== "comments" && (
+              <div
+                className="preset-strip"
+                role="group"
+                aria-label="Triage presets"
+              >
+                {TRIAGE_PRESETS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    title={item.description}
+                    aria-pressed={preset === item.id}
+                    className={
+                      preset === item.id ? "preset-chip active" : "preset-chip"
+                    }
+                    onClick={() => setPreset(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="tracker-toolbar-bottom">
               <div className="tracker-summary" role="status">
                 <span>
@@ -386,6 +464,7 @@ export function Explorer() {
                       set("");
                       setSortBy("newest");
                       setGroup("all");
+                      setPreset("all");
                       setStatusFilter("all");
                       setJournalFilter("");
                     }}
@@ -425,13 +504,11 @@ export function Explorer() {
                   disabled={group === "comments"}
                   aria-label="Sort findings"
                   value={sortBy}
-                  onChange={(e) =>
-                    setSortBy(
-                      e.target.value as "newest" | "year" | "verified" | "open",
-                    )
-                  }
+                  onChange={(e) => setSortBy(e.target.value as ExplorerSort)}
                 >
                   <option value="newest">Featured first</option>
+                  <option value="impact">Severity &amp; impact</option>
+                  <option value="citations">Most cited</option>
                   <option value="open">Needs check first</option>
                   <option value="verified">Most reproduced</option>
                   <option value="year">Publication year</option>
@@ -466,6 +543,11 @@ export function Explorer() {
                   : c.status === "disputed" && c.challenges > 1
                     ? `${SHORT_STATUS[c.status]} · ${c.challenges}`
                     : SHORT_STATUS[c.status];
+              const priorityTier = c.triage?.priorityTier;
+              const severityMeta = c.triage
+                ? SEVERITY_META[c.triage.structuralSeverity]
+                : null;
+              const citations = caseCitationCount(c);
               return (
                 <article
                   key={c.caseId + "-" + c.slug}
@@ -481,10 +563,38 @@ export function Explorer() {
                       <a href={c.canonicalPath}>{c.title}</a>
                     </h3>
                     <div className="tracker-meta">
+                      {priorityTier && (
+                        <span
+                          className={priorityPillClass(priorityTier)}
+                          title={PRIORITY_META[priorityTier].label}
+                        >
+                          {PRIORITY_META[priorityTier].shortLabel}
+                        </span>
+                      )}
+                      {severityMeta && (
+                        <span
+                          className={
+                            severityMeta.isHeadline
+                              ? "pill pill-headline"
+                              : "pill pill-muted"
+                          }
+                          title={severityMeta.label}
+                        >
+                          {severityMeta.shortLabel}
+                        </span>
+                      )}
                       <span className="tracker-journal">
                         {c.journal}
                         {c.year > 0 ? ` · ${c.year}` : ""}
                       </span>
+                      {citations > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="tracker-citations">
+                            {citations.toLocaleString()} cit.
+                          </span>
+                        </>
+                      )}
                       <span aria-hidden="true">·</span>
                       <span>
                         {c.category ||

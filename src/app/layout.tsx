@@ -5,7 +5,15 @@ import { Nav } from "@/components/Nav";
 import { JsonLd } from "@/components/JsonLd";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { Newsreader } from "next/font/google";
 import { ArrowUpRight } from "lucide-react";
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-newsreader",
+  display: "swap",
+});
 import { BrandMark } from "@/components/BrandMark";
 import { repo } from "@/lib/proof";
 import {
@@ -78,7 +86,10 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={GeistSans.variable + " " + GeistMono.variable}>
+    <html
+      lang="en"
+      className={`${GeistSans.variable} ${GeistMono.variable} ${newsreader.variable}`}
+    >
       <head>
         <link
           rel="alternate"
@@ -151,6 +162,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <strong>Community</strong>
               <a href="/cases">Investigation cases</a>
               <a href="/checks">Open checks</a>
+              <a href="/methodology">Methodology</a>
               <a href="/community">Community review</a>
               <a href="/ideas">Ideas &amp; roadmap</a>
               <a href="/contribute">Report a finding</a>

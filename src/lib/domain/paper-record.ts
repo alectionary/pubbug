@@ -24,6 +24,7 @@ import {
   UNTRUSTED_DATA_WARNING,
 } from "./protocol";
 import { buildRecomputeRecordForCase, type RecomputeRecord } from "./recompute";
+import { classifyCorrectionScope, type CorrectionScope } from "./finding-brief";
 
 export type EpistemicStanding =
   | "retracted"
@@ -39,6 +40,7 @@ export type OfficialNotice = {
   label: string;
   doi: string;
   date: string | null;
+  scope?: CorrectionScope | undefined;
 };
 
 export type SourceCheckStamp = {
@@ -171,7 +173,11 @@ function deriveStanding(
   }
   if (
     cases.some((c) => c.corrected || c.status === "corrected") ||
-    notices.some((n) => /correct|errat|corrigend/i.test(n.type + " " + n.label))
+    notices.some(
+      (n) =>
+        n.scope !== "separate-issue" &&
+        /correct|errat|corrigend/i.test(n.type + " " + n.label),
+    )
   ) {
     return "corrected";
   }
@@ -314,6 +320,7 @@ export function buildPaperRecord(options: {
     label: u.label,
     doi: u.doi,
     date: u.date || null,
+    scope: classifyCorrectionScope(u, matchedCases),
   }));
 
   const isRetracted = Boolean(

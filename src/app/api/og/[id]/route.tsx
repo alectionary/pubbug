@@ -119,6 +119,12 @@ const staticCards: Record<string, CardSpec> = {
     journal: "PubBug · Interactive proof replay",
     year: 2026,
   },
+  "page-methodology": {
+    id: "Methodology & Calibration",
+    title: "Detector false-positive rates, severity rubric & review standards",
+    journal: "PubBug · Open scientific verification",
+    year: 2026,
+  },
 };
 
 export async function GET(
