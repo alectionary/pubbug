@@ -1,0 +1,142 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T08:24:54.760Z",
+  "canonicalUrl": "https://bunsen.science/audits/yang-2022-artificial-antioxidase-uvvis-scaling/",
+  "verdict": "Exact 0.98x Scaled UV-Vis Durability Spectrum Across 3,000 Wavelengths in Nature Communications (2022)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Bowen Yang, Heliang Yao, Jiacai Yang, Chang Chen, Jianlin Shi",
+    "shortCitation": "Yang et al. (2022)",
+    "title": "Construction of a two-dimensional artificial antioxidase for nanocatalytic rheumatoid arthritis treatment",
+    "journal": "Nature Communications",
+    "year": 2022,
+    "publishedDate": "2022-04-13",
+    "doi": "10.1038/s41467-022-29735-1",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 187,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "UV-Vis absorbance durability spectra of ZMTP nanosheets before (0 Cycle) and after 50 electrochemical dual-step potential cycles across 3,000 wavelengths (350.1 to 650.0 nm) in Supplementary Figure 17b",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2022_29735_MOESM4_ESM.xlsx, sheet 'Supplementary Figure 17b') and Supplementary Information PDF (MOESM1, p. 10)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T08:24:54.760Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 187,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 206,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4224034231"
+    }
+  },
+  "sourceHashes": {
+    "41467_2022_29735_MOESM4_ESM.xlsx": "38c5021c1abe3e7e7ca3896844192f380f2d759f14e4282d71555642bacdbc4a"
+  },
+  "tldr": {
+    "summary": "In this 206-cite Nature Communications nanomedicine paper (Shanghai Institute of Ceramics, CAS; 0 PubPeer), Supplementary Fig. 17b demonstrates 50-cycle catalyst durability with the printed label 'Minor Degradation'. Across all 3,000 wavelengths (350.1 to 650.0 nm), the 50 Cycles spectrum equals exact 0.980000 x 0 Cycle within 0.000005 (pure 5-decimal rounding).",
+    "metrics": [
+      {
+        "value": "0.980000x",
+        "label": "Exact constant multiplier generating the 50 Cycles UV-Vis trace from 0 Cycle across 3,000 wavelengths"
+      },
+      {
+        "value": "0.000005",
+        "label": "Maximum residual across all 3,000 wavelengths (exact half-ULP 5-decimal rounding limit)"
+      },
+      {
+        "value": "206 cites",
+        "label": "OpenAlex citations (187 Crossref) with 0 PubPeer comments and 0 publisher corrections"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim UV-Vis absorbance values for 0 Cycle and 50 Cycles (Supp. Fig. 17b)",
+    "note": "Exact published numbers from 41467_2022_29735_MOESM4_ESM.xlsx (SHA-256 38c5021c1abe3e7e7ca3896844192f380f2d759f14e4282d71555642bacdbc4a, sheet 'Supplementary Figure 17b'). All 3,000 rows satisfy 50 Cycles = round(0.98 * 0 Cycle, 5).",
+    "columns": [
+      "Wavelength (nm)",
+      "0 Cycle (col C)",
+      "50 Cycles (col D)",
+      "0.98 * 0 Cycle"
+    ],
+    "rows": [
+      [
+        "350.1",
+        "0.62833",
+        "0.61576",
+        "0.61576"
+      ],
+      [
+        "410.0",
+        "0.78617",
+        "0.77045",
+        "0.77045"
+      ],
+      [
+        "470.0",
+        "1.39159",
+        "1.36376",
+        "1.36376"
+      ],
+      [
+        "530.0",
+        "0.19768",
+        "0.19373",
+        "0.19373"
+      ],
+      [
+        "590.0",
+        "0.21531",
+        "0.21100",
+        "0.21100"
+      ],
+      [
+        "650.0",
+        "0.09956",
+        "0.09757",
+        "0.09757"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "yang2022-s17b-check",
+      "title": "Check 1: Exact 0.980000 scaling across all 3,000 wavelengths of Supplementary Fig. 17b",
+      "description": "Comparison of pointwise residuals against the 5-decimal rounding limit (0.000005).",
+      "columns": [
+        "Spectrum Comparison",
+        "Wavelengths",
+        "Fitted Slope",
+        "Max Residual"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "50 Cycles vs 0 Cycle (Supp. Fig. 17b)",
+            "3,000",
+            "0.980000 exact",
+            "0.00000508 (5-dec rounding)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact 2% Synthetic Degradation Formula (Supplementary Figure 17b)",
+      "expression": "Absorbance_50Cycles(lambda) = round(0.980000 * Absorbance_0Cycle(lambda), 5)   (max residual = 5.08e-6 across all 3,000/3,000 wavelengths)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (350.1, 0.62833, 0.61576),\n    (410.0, 0.78617, 0.77045),\n    (470.0, 1.39159, 1.36376),\n    (530.0, 0.19768, 0.19373),\n    (590.0, 0.21531, 0.21100),\n    (650.0, 0.09956, 0.09757),\n]\nfor wl, c0, c50 in rows:\n    pred = round(0.98 * c0, 5)\n    print(f'{wl:5.1f} nm | 0cyc={c0:.5f} | 50cyc={c50:.5f} | 0.98x={pred:.5f} | err={abs(c50 - pred):.6f}')",
+  "pythonVerificationStdout": "350.1 nm | 0cyc=0.62833 | 50cyc=0.61576 | 0.98x=0.61576 | err=0.000000\n410.0 nm | 0cyc=0.78617 | 50cyc=0.77045 | 0.98x=0.77045 | err=0.000000\n470.0 nm | 0cyc=1.39159 | 50cyc=1.36376 | 0.98x=1.36376 | err=0.000000\n530.0 nm | 0cyc=0.19768 | 50cyc=0.19373 | 0.98x=0.19373 | err=0.000000\n590.0 nm | 0cyc=0.21531 | 50cyc=0.21100 | 0.98x=0.21100 | err=0.000000\n650.0 nm | 0cyc=0.09956 | 50cyc=0.09757 | 0.98x=0.09757 | err=0.000000"
+}

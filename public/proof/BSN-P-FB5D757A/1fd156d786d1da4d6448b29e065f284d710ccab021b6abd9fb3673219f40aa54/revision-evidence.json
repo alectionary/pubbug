@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "rossi-2018-soccer-injury-ml",
+  "caseId": "BSN-P-FB5D757A",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "836c050e2f59fdf54b58b749c2a3c395ae18ea35e01a2430a1ab38a7121750eb",
+  "claimRevisionHash": "1fd156d786d1da4d6448b29e065f284d710ccab021b6abd9fb3673219f40aa54",
+  "recordedAtUtc": "2026-12-17T00:43:14.568Z",
+  "canonicalUrl": "https://bunsen.science/audits/rossi-2018-soccer-injury-ml/",
+  "verdict": "Source comparison",
+  "revision": "We previously generalized the discrepancy to the entire evaluation pipeline. The comparison depends on using the same samples and averaging weights.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1371/journal.pone.0201264",
+    "pmcid": "PMC6059460",
+    "pmid": null,
+    "shortCitation": "Rossi et al. (2018)"
+  },
+  "tldr": {
+    "summary": "The injury row reports precision of 0.41, recall of 0.87 and F1 of 0.65. The harmonic mean of those two inputs is about 0.557.",
+    "metrics": [
+      {
+        "value": "0.65",
+        "label": "Printed F1"
+      },
+      {
+        "value": "0.557",
+        "label": "From the printed components"
+      },
+      {
+        "value": "Below 0.563",
+        "label": "Upper bound allowing rounding"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The printed random forest F1 score exceeds the bound from precision and recall",
+      "location": "Table 2, injury prediction, random forest",
+      "published": "Printed F1",
+      "required": "0.65",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The injury row reports precision of 0.41, recall of 0.87 and F1 of 0.65. The harmonic mean of those two inputs is about 0.557. The harmonic mean of mean precision and recall bounds mean F1 from above under common weights. The result does not identify the cause of the discrepancy.",
+      "steps": [
+        "Read the random forest injury row in Table 2.",
+        "Divide twice 0.41 times 0.87 by the sum of 0.41 and 0.87.",
+        "Repeat with 0.415 and 0.875. Even this upper bound falls below the smallest F1 that rounds to 0.65."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "table2-jensen",
+      "title": "How to check the result",
+      "description": "Table 2, injury prediction, random forest",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Read the random forest injury row in Table 2.",
+            "0.65"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Divide twice 0.41 times 0.87 by the sum of 0.41 and 0.87.",
+            "0.557"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Repeat with 0.415 and 0.875. Even this upper bound falls below the smallest F1 that rounds to 0.65.",
+            "Below 0.563"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Printed F1",
+      "expression": "Read the random forest injury row in Table 2."
+    },
+    {
+      "name": "From the printed components",
+      "expression": "Divide twice 0.41 times 0.87 by the sum of 0.41 and 0.87."
+    },
+    {
+      "name": "Upper bound allowing rounding",
+      "expression": "Repeat with 0.415 and 0.875. Even this upper bound falls below the smallest F1 that rounds to 0.65."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "rows = [\n    (\"Table 2 · RF (I)\",    0.41, 0.87, 0.65),\n    (\"Table 2 · LR (I)\",    0.18, 0.60, 0.31),\n    (\"Table 2 · DT (I)\",    0.50, 0.80, 0.64),\n    (\"Table 2 · RF (NI)\",   0.94, 0.90, 0.93),\n    (\"Table S6 T · RF (I)\", 0.38, 0.72, 0.60),\n    (\"Table S6 T · DT (I)\", 0.42, 0.66, 0.58),\n    (\"Table S6 ADA·RF (I)\", 0.71, 0.63, 0.70),\n]\nprint(f\"{'Row':<22} {'Pub P':>6} {'Pub R':>6} {'Pub F1':>7} {'Ceiling':>8} {'MaxRnd':>8} {'Excess':>8}\")\nfor name, p, r, f1 in rows:\n    ceil = 2 * p * r / (p + r)\n    max_rnd = 2 * (p + 0.005) * (r + 0.005) / (p + r + 0.01)\n    print(f\"{name:<22} {p:6.2f} {r:6.2f} {f1:7.2f} {ceil:8.4f} {max_rnd:8.4f} {f1 - ceil:+8.4f}\")",
+  "pythonVerificationStdout": "Row                     Pub P  Pub R  Pub F1  Ceiling   MaxRnd   Excess\nTable 2 · RF (I)         0.41   0.87    0.65   0.5573   0.5630  +0.0927\nTable 2 · LR (I)         0.18   0.60    0.31   0.2769   0.2834  +0.0331\nTable 2 · DT (I)         0.50   0.80    0.64   0.6154   0.6206  +0.0246\nTable 2 · RF (NI)        0.94   0.90    0.93   0.9196   0.9246  +0.0104\nTable S6 T · RF (I)      0.38   0.72    0.60   0.4975   0.5029  +0.1025\nTable S6 T · DT (I)      0.42   0.66    0.58   0.5133   0.5186  +0.0667\nTable S6 ADA·RF (I)      0.71   0.63    0.70   0.6676   0.6726  +0.0324"
+}

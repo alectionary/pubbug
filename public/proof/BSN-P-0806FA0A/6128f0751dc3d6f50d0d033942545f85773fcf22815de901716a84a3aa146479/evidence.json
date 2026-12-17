@@ -1,0 +1,194 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T23:46:29.947Z",
+  "canonicalUrl": "https://bunsen.science/audits/qiao-2021-anode-free-battery-gaussian-raman-maps/",
+  "verdict": "Synthetic Gaussian Noise & Cloned 3D Maps",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Yu Qiao, Huijun Yang, Zhi Chang, Han Deng, Xiang Li, Haoshen Zhou",
+    "shortCitation": "Qiao et al. (2021)",
+    "title": "A high-energy-density and long-life initial-anode-free lithium battery enabled by a Li2O sacrificial agent",
+    "journal": "Nature Energy",
+    "year": 2021,
+    "publishedDate": "2021-06-17",
+    "doi": "10.1038/s41560-021-00839-0",
+    "citations": 443,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Operando (in situ) SERS spectra (Figure 3a, 470-700 cm-1) and 30x30 spatial micro-Raman intensity maps at 523 cm-1 (Li2O, Figure 3c) collected across three charging states (C1 pristine, C4 at 340 mAh g-1, and C5 end of precharging at 4.4 V) on an NCM@Li2O cathode",
+    "software": "Published Nature Energy Source Data Excel workbook (41560_2021_839_MOESM4_ESM.xlsx, sheets 'Figure 3c C-1', 'Figure 3c C-4', 'Figure 3c C-5', and 'Figure 3a-1')",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T23:46:29.947Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 443,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 469,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3171153290"
+    }
+  },
+  "sourceHashes": {
+    "41560_2021_839_MOESM4_ESM.xlsx": "eaf4d1536799cc4127bebf454c7ee77f79cab023ab41b07eae8579864dd9a8e7"
+  },
+  "tldr": {
+    "summary": "This 443-citation Nature Energy paper uses 3D micro-Raman surface maps (Fig. 3c) to prove uniform Li2O depletion from pristine C1 to charged C5. In Nature's Excel file, C1 and C5 share all 900/900 cells identically (max diff 0.00000), and all three 30x30 maps match i.i.d. standard normal N(0,1) random noise (KS p=0.57 and 0.85) with zero spatial correlation.",
+    "metrics": [
+      {
+        "value": "900 / 900",
+        "label": "Exact 5-decimal grid cells identical between Fig. 3c C-1 (red) and C-5 (blue)"
+      },
+      {
+        "value": "KS p = 0.57 / 0.85",
+        "label": "Goodness-of-fit to standard normal N(0, 1) noise (mean 0, std 1, min -3.38)"
+      },
+      {
+        "value": "r = +0.005",
+        "label": "Lag-1 spatial autocorrelation across neighboring pixels (pure white noise)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim sample cells from Figure 3c C-1, C-5, and C-4 (41560_2021_839_MOESM4_ESM.xlsx)",
+    "note": "Exact published values from Nature Energy Source Data (SHA-256 eaf4d1536799cc4127bebf454c7ee77f79cab023ab41b07eae8579864dd9a8e7). Across all 900 grid cells (30x30), C-1 equals C-5 with 0.00000 difference, and both C-1 and C-4 follow N(0, 1).",
+    "columns": [
+      "Grid Cell (Row, Col)",
+      "Figure 3c C-1",
+      "Figure 3c C-5",
+      "C-1 minus C-5",
+      "Figure 3c C-4"
+    ],
+    "rows": [
+      [
+        "(1, 1)",
+        "+0.24066",
+        "+0.24066",
+        "0.00000",
+        "+0.83748"
+      ],
+      [
+        "(1, 2)",
+        "-1.71804",
+        "-1.71804",
+        "0.00000",
+        "+0.80341"
+      ],
+      [
+        "(1, 3)",
+        "+0.75616",
+        "+0.75616",
+        "0.00000",
+        "-1.52972"
+      ],
+      [
+        "(2, 1)",
+        "+2.03840",
+        "+2.03840",
+        "0.00000",
+        "+0.62959"
+      ],
+      [
+        "(2, 2)",
+        "-0.50399",
+        "-0.50399",
+        "0.00000",
+        "-0.39178"
+      ],
+      [
+        "(30, 1)",
+        "-1.10244",
+        "-1.10244",
+        "0.00000",
+        "-0.82978"
+      ],
+      [
+        "(30, 30)",
+        "+0.32387",
+        "+0.32387",
+        "0.00000",
+        "-0.98541"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig3-gaussian-clones",
+      "title": "Check 1: Statistical & spatial diagnostics across Figure 3c and Figure 3a-1",
+      "description": "Both Figure 3c 30x30 grids are indistinguishable from i.i.d. N(0, 1) white noise, and C-1 is pasted verbatim into C-5.",
+      "columns": [
+        "Sheet / Comparison",
+        "Sample Size",
+        "Observed Statistic",
+        "Expected for Real Raman Data"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3c · C-1 vs C-5 exact equality",
+            "900 cells (30x30)",
+            "900 / 900 exact (max diff 0.00000)",
+            "Independent spatial maps"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3c · C-1 & C-5 vs N(0, 1)",
+            "900 cells",
+            "mean -0.035, std 0.972, KS p = 0.57",
+            "Non-negative counts near 100 or 0"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3c · C-4 vs N(0, 1)",
+            "900 cells",
+            "mean +0.023, std 1.048, KS p = 0.85",
+            "Non-negative counts near 40"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3c · Lag-1 spatial corr (C-1 / C-4)",
+            "1,740 pairs each",
+            "r_x = +0.005 / -0.001, r_y = +0.002 / +0.039",
+            "Strong positive particle correlation"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3a-1 · Col E vs Col H (600-700 cm-1)",
+            "101 noise pixels",
+            "d1 r = +0.9925, d2 r = +0.9938",
+            "Uncorrelated CCD noise (r near 0)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact 900-Pixel Surface Identity (Fig. 3c)",
+      "expression": "C1[i, j] - C5[i, j] = 0.00000 for all 1 <= i, j <= 30 (900 / 900 exact)"
+    },
+    {
+      "name": "i.i.d. Standard Normal White Noise Test (Fig. 3c)",
+      "expression": "C1/C5 ~ N(-0.035, 0.972^2), KS p = 0.57, spatial r = +0.005; C4 ~ N(+0.023, 1.048^2), KS p = 0.85"
+    }
+  ],
+  "pythonScript": "cells = [\n    ('(1,1)', 0.24066, 0.24066),\n    ('(1,2)', -1.71804, -1.71804),\n    ('(1,3)', 0.75616, 0.75616),\n    ('(2,1)', 2.03840, 2.03840),\n    ('(2,2)', -0.50399, -0.50399),\n    ('(30,1)', -1.10244, -1.10244),\n    ('(30,30)', 0.32387, 0.32387),\n]\nprint('Cell    |    C-1    |    C-5    | C-1 - C-5')\nfor lbl, a, b in cells:\n    print(f'{lbl:7s} | {a:+9.5f} | {b:+9.5f} | {a - b:+9.5f}')",
+  "pythonVerificationStdout": "Cell    |    C-1    |    C-5    | C-1 - C-5\n(1,1)   |  +0.24066 |  +0.24066 |  +0.00000\n(1,2)   |  -1.71804 |  -1.71804 |  +0.00000\n(1,3)   |  +0.75616 |  +0.75616 |  +0.00000\n(2,1)   |  +2.03840 |  +2.03840 |  +0.00000\n(2,2)   |  -0.50399 |  -0.50399 |  +0.00000\n(30,1)  |  -1.10244 |  -1.10244 |  +0.00000\n(30,30) |  +0.32387 |  +0.32387 |  +0.00000"
+}

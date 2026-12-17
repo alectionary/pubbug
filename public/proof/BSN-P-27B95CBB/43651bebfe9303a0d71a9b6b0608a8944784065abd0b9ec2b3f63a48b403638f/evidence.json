@@ -1,0 +1,180 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T11:02:13.876Z",
+  "canonicalUrl": "https://bunsen.science/audits/nam-2019-stoddart-mirkin-mof-xps-xrd-clone/",
+  "verdict": "Cloned PXRD and Cu 2p XPS Spectra Across Two Main Figures in Nature Communications (2019)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Kwan Woo Nam, Sarah S. Park, Roberto dos Reis, Vinayak P. Dravid, Heejin Kim, Chad A. Mirkin, J. Fraser Stoddart",
+    "shortCitation": "Nam, Mirkin & Stoddart (2019)",
+    "title": "Conductive 2D metal-organic framework for high-performance cathodes in aqueous rechargeable zinc batteries",
+    "journal": "Nature Communications",
+    "year": 2019,
+    "publishedDate": "2019-10-30",
+    "doi": "10.1038/s41467-019-12857-4",
+    "pmid": "31666510",
+    "pmcid": "PMC6813412",
+    "citations": 680,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Ex situ Cu 2p XPS across six cycling states (Main Fig. 4c, p. 5) and ex situ powder X-ray diffraction across four cycling states from 4 to 28 degrees 2-theta (Main Fig. 5a, p. 6)",
+    "software": "Published Nature Communications open-access vector PDF (s41467-019-12857-4.pdf, pp. 5 and 6)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6813412&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "13f5114278c1b513705bbf7c892eee2315b2a06592bbae0a110e8a067e4921de",
+    "sourceXmlBytes": 110427
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T11:02:13.876Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 680,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 725,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2982681138"
+    }
+  },
+  "sourceHashes": {
+    "s41467-019-12857-4.pdf": "e7c7dc95452dac01f6745ce2685bcfbb4475d720d35641d0c6db3944c7cb4887"
+  },
+  "tldr": {
+    "summary": "In this 680-cite Nature Communications zinc-battery paper from Northwestern University (Chad A. Mirkin and 2016 Nobel Laureate J. Fraser Stoddart; 725 OpenAlex cites, 0 PubPeer), two main figures duplicate prior curves. In Main Fig. 5a (PXRD), '1st fully charged' matches 'Pristine' across all 1,590 angles (d2 r = +0.999996); in Main Fig. 4c (Cu 2p XPS), '500th fully charged' matches '1st fully charged' across 387/388 points (d2 r = +0.9994).",
+    "metrics": [
+      {
+        "value": "1,590 / 1,590",
+        "label": "Vector diffraction points in Main Fig. 5a where '1st fully charged' matches 'Pristine' within 0.0016 pt (dx max = 0.0000 pt)"
+      },
+      {
+        "value": "387 / 388",
+        "label": "Vector binding-energy points in Main Fig. 4c where '500th fully charged' matches 'e: 1st fully charged' (d2 r = +0.9994)"
+      },
+      {
+        "value": "+0.999996",
+        "label": "Second-difference noise correlation on Main Fig. 5a PXRD vs +0.0568 for the real 500th-cycle trace on the same plot"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Extracted PDF vector vertices from Main Fig. 5a PXRD (Pristine vs 1st fully charged)",
+    "note": "Exact vector coordinates extracted from published Nature Communications PDF s41467-019-12857-4.pdf (SHA-256 e7c7dc95452dac01f6745ce2685bcfbb4475d720d35641d0c6db3944c7cb4887, page 6, Main Fig. 5a). All 1,590 vertices share identical X coordinates and a constant -25.4074 pt vertical translation.",
+    "columns": [
+      "2-theta (deg)",
+      "PDF X (pt)",
+      "Pristine Y (pt)",
+      "1st Charged Y (pt)",
+      "Delta Y (pt)"
+    ],
+    "rows": [
+      [
+        "4.00",
+        "70.270",
+        "163.374",
+        "137.967",
+        "-25.4070"
+      ],
+      [
+        "7.00",
+        "87.040",
+        "167.665",
+        "142.258",
+        "-25.4070"
+      ],
+      [
+        "11.54",
+        "112.428",
+        "170.136",
+        "144.728",
+        "-25.4080"
+      ],
+      [
+        "17.55",
+        "146.025",
+        "171.486",
+        "146.078",
+        "-25.4080"
+      ],
+      [
+        "22.04",
+        "171.123",
+        "173.367",
+        "147.960",
+        "-25.4070"
+      ],
+      [
+        "28.00",
+        "204.431",
+        "174.544",
+        "149.137",
+        "-25.4070"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "nam2019-dual-d2",
+      "title": "Check 1: Cloned vs real curve pairs in Main Fig. 5a (PXRD) and Main Fig. 4c (Cu 2p XPS)",
+      "description": "Second-difference noise correlation cleanly separates genuine ex situ measurements from vertically translated copies across both figures.",
+      "columns": [
+        "Figure and Pair",
+        "Vertices",
+        "Vertical Shift (SD)",
+        "Noise Lock (d2 r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 5a PXRD: Pristine vs 1st charged (CLONED)",
+            "1,590 / 1,590",
+            "-25.4074 pt (SD 0.0006 pt)",
+            "d2 r = +0.999996"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4c Cu 2p XPS: 1st vs 500th charged (CLONED)",
+            "387 / 388",
+            "-19.4308 pt (SD 0.0143 pt)",
+            "d2 r = +0.9994"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5a PXRD: Pristine vs 500th charged (REAL)",
+            "1,590 vs 1,595",
+            "Independent PXRD scan",
+            "d2 r = +0.0568"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 4c Cu 2p XPS: 14 other curve pairs (REAL)",
+            "383 to 391",
+            "Independent XPS scans",
+            "d2 r = -0.1495 to +0.0904"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Main Fig. 5a PXRD Vector Translation (p. 6)",
+      "expression": "Y_pdf(1st fully charged) = Y_pdf(Pristine) - 25.407375 pt   (SD = 0.000613 pt across all 1,590/1,590 diffraction angles)"
+    },
+    {
+      "name": "Main Fig. 4c Cu 2p XPS Vector Translation (p. 5)",
+      "expression": "Y_pdf(500th fully charged) = Y_pdf(1st fully charged) - 19.43076 pt   (SD = 0.01427 pt across 387/388 binding-energy points)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (4.0, 70.27, 163.374, 137.967),\n    (7.0, 87.04, 167.665, 142.258),\n    (11.54, 112.428, 170.136, 144.728),\n    (17.55, 146.025, 171.486, 146.078),\n    (22.04, 171.123, 173.367, 147.96),\n    (28.0, 204.431, 174.544, 149.137),\n]\nshifts = [y_1st - y_pr for _, _, y_pr, y_1st in rows]\nmean_shift = sum(shifts) / len(shifts)\nfor deg, x_pt, y_pr, y_1st in rows:\n    dy = y_1st - y_pr\n    print(f'{deg:5.2f} deg | x={x_pt:7.3f} | dy={dy:9.4f} pt | err={abs(dy - mean_shift):.4f} pt')",
+  "pythonVerificationStdout": "4.00 deg | x= 70.270 | dy= -25.4070 pt | err=0.0003 pt\n 7.00 deg | x= 87.040 | dy= -25.4070 pt | err=0.0003 pt\n11.54 deg | x=112.428 | dy= -25.4080 pt | err=0.0007 pt\n17.55 deg | x=146.025 | dy= -25.4080 pt | err=0.0007 pt\n22.04 deg | x=171.123 | dy= -25.4070 pt | err=0.0003 pt\n28.00 deg | x=204.431 | dy= -25.4070 pt | err=0.0003 pt"
+}

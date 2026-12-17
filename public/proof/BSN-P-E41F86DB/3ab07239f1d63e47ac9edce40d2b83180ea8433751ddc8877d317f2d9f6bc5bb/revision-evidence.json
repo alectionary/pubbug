@@ -1,0 +1,123 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "gold-2024-smartdelay",
+  "caseId": "BSN-P-E41F86DB",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "a7ed28e7760422ff4be62919f496b8a0dc95177eb09169a739f9cf29381d786f",
+  "claimRevisionHash": "3ab07239f1d63e47ac9edce40d2b83180ea8433751ddc8877d317f2d9f6bc5bb",
+  "recordedAtUtc": "2026-12-17T00:42:56.189Z",
+  "canonicalUrl": "https://bunsen.science/audits/gold-2024-smartdelay/",
+  "verdict": "Odds and probability",
+  "revision": "The upper bound rounds to 1.91135. We previously rounded it down to 1.911 while calling it an upper bound. The conclusion for a direct, unadjusted comparison is unchanged.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1016/j.hrthm.2024.03.1783",
+    "pmcid": null,
+    "pmid": "38604592",
+    "shortCitation": "Gold et al. (2024)"
+  },
+  "tldr": {
+    "summary": "The paper describes patients as more than twice as likely to respond to SmartDelay. The reported figure of 2.3 compares odds. Even allowing for rounding, the published counts put the probability ratio below 1.92 for a direct comparison. Response meant a change on a heart scan.",
+    "metrics": [
+      {
+        "value": "2.3",
+        "label": "reported odds ratio"
+      },
+      {
+        "value": "100",
+        "label": "minimum controls outside the range"
+      },
+      {
+        "value": "1.92",
+        "label": "upper limit rounded up for the probability ratio"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "location": "Figure 5 and Discussion",
+      "title": "Two ways to describe the same scan result",
+      "published": "Odds ratio 2.3 called 'more than twice as likely'",
+      "required": "Odds ratio != probability ratio when response is common",
+      "checkLabel": "Evidence check",
+      "explanation": "The June 2024 manufacturer newsletter also uses the odds ratio to describe how much more likely patients were to respond. The distinction matters when many patients respond."
+    },
+    {
+      "location": "Table 1 and Figure 1",
+      "title": "At least 17 of every 100 controls in the subgroup responded",
+      "published": "225 controls: 63.1% responded; >=100 outside 100 to 120 ms",
+      "required": "142 responders, 83 nonresponders (>=17% control rate)",
+      "checkLabel": "Evidence check",
+      "explanation": "Even assigning every nonresponder to those 100 controls leaves 17 responders. Including more controls can only raise this lower bound. The table combines 100 to 140 milliseconds, so we cannot read the exact subgroup size."
+    },
+    {
+      "location": "Figure 5",
+      "title": "Even the most generous conversion falls short of two",
+      "published": "Odds ratio 2.3 (upper rounded bound 2.35)",
+      "required": "Probability ratio below 1.91135",
+      "checkLabel": "Evidence check",
+      "explanation": "This bound assumes the ordinary unadjusted odds ratio for the groups described. An adjusted odds ratio would require model-specific predictions to estimate response probabilities. The bound is on the reported sample comparison. It is not a confidence limit."
+    },
+    {
+      "location": "Trial endpoint",
+      "title": "The overall imaging result still stands",
+      "published": "Pooled response 73.9% vs 63.1%",
+      "required": "+10.8 percentage points overall; subgroup is separate",
+      "checkLabel": "Evidence check",
+      "explanation": "The scan measured the volume remaining in the left ventricle after contraction. This analysis does not measure survival or establish which device setting an individual patient should receive."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "check",
+      "title": "How large could the probability ratio be?",
+      "description": "The bound uses the least favorable possible allocation of control responses. It is not an estimate of the actual subgroup response rate.",
+      "columns": [
+        "Quantity",
+        "Value",
+        "Meaning"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Probability ratio",
+            "Below 1.92",
+            "Conservative upper bound for the subgroup"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Odds ratio",
+            "2.3",
+            "Published subgroup estimate"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Control response",
+            "At least 17%",
+            "Lowest possible subgroup rate"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Probability ratio from odds ratio O and control response p",
+      "expression": "O / (1 + (O − 1) × p)"
+    },
+    {
+      "name": "Minimum control probability",
+      "expression": "1 − 83 / (56 + 44) = 0.17"
+    }
+  ],
+  "sourceHashes": {
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=38604592&retmode=xml": "d6e78f29dfb6ad62e12aedb53eabfffc98b06d832b2aaef39e40d1dc57b5b7d0"
+  },
+  "pythonScript": "from fractions import Fraction\nresponders,=[x for x in range(226) if round(100*x/225,1)==63.1]\nfailures=225-responders\np=1-Fraction(failures,56+44)\nupper=Fraction(235,100)\nratio=upper/(1+(upper-1)*p)\nprint('Reported odds ratio 2.3')\nprint('Control responders and nonresponders:',responders,failures)\nprint('Minimum subgroup control probability:',float(p))\nprint('Upper bound on crude probability ratio: %.8f' % float(ratio))\nassert ratio<2",
+  "pythonVerificationStdout": "Reported odds ratio 2.3\nControl responders and nonresponders: 142 83\nMinimum subgroup control probability: 0.17\nUpper bound on crude probability ratio: 1.91134608"
+}

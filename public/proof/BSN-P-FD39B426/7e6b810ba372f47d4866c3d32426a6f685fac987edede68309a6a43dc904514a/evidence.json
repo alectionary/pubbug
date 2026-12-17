@@ -1,0 +1,179 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T00:50:17.929Z",
+  "canonicalUrl": "https://bunsen.science/audits/li-2024-upconversion-nanoparticle-scaling/",
+  "verdict": "Scalar-Scaled Luminescence Spectra Contradicting Color Shift",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Feng Li, Langping Tu, Yuqi Zhang, Dingxin Huang, Xingxu Liu, Xiaorong Zhang, Jiarui Du, Rongwei Fan, Chunhui Yang, Karl W. Kramer, Jose Marques-Hueso, Guanying Chen",
+    "shortCitation": "Li et al. (2024)",
+    "title": "Size-dependent lanthanide energy transfer amplifies upconversion luminescence quantum yields",
+    "journal": "Nature Photonics",
+    "year": 2024,
+    "publishedDate": "2024-02-14",
+    "doi": "10.1038/s41566-024-01393-3",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 189,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Upconversion luminescence (UCL) spectra (500 to 700 nm, 201 wavelengths at 1 nm spacing) of NaYF4@NaYF4:20% Yb,2% Er(d)@NaYF4 core-shell-shell nanoparticles at four active-shell thicknesses (d = 1.2, 2.5, 4.5, and 9.5 nm) in Fig. 6b, paired with green/red emission intensity ratios (I550/I655) in Fig. 6d",
+    "software": "Published Nature Photonics Source Data Excel workbook (41566_2024_1393_MOESM2_ESM.xlsx, sheets 'Fig.6b-c' and 'Fig.6d') and published Figure 6",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T00:50:17.929Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 189,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 223,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4391814353"
+    }
+  },
+  "sourceHashes": {
+    "41566_2024_1393_MOESM2_ESM.xlsx": "3cbf9f26a09113c02f9b4857804ab1446c011811fb6c27b3ca71391201ade665"
+  },
+  "tldr": {
+    "summary": "This 189-citation Nature Photonics paper reports thickness-dependent upconversion spectra (Fig. 6b) and green/red color ratios (Fig. 6d) for 20% Yb, 2% Er nanoparticles. In Nature's published Excel file, all 201 wavelengths of the 4.5 nm and 9.5 nm spectra equal the 2.5 nm spectrum times 17.3 and 65.4 (d2 r = 0.99999999997), fixing their green/red ratios identically at 2.39359 while Fig. 6d claims a shift from 2.50 to 1.86 to 1.55.",
+    "metrics": [
+      {
+        "value": "x17.3, x65.4",
+        "label": "Exact constant multipliers turning 2.5 nm into 4.5 nm and 9.5 nm across all 201/201 wavelengths"
+      },
+      {
+        "value": "0.99999999997",
+        "label": "Second-difference noise correlation (d2 r) between 2.5 nm and 4.5 nm spectra in Fig. 6b"
+      },
+      {
+        "value": "2.39 = 2.39 = 2.39",
+        "label": "Actual Fig. 6b green/red ratio across 2.5, 4.5, and 9.5 nm vs. Fig. 6d claimed 2.50 -> 1.86 -> 1.55"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim intensities from Figure 6b (20% Yb, 2% Er, cols D-F)",
+    "note": "Exact published values from 41566_2024_1393_MOESM2_ESM.xlsx (SHA-256 3cbf9f26a09113c02f9b4857804ab1446c011811fb6c27b3ca71391201ade665). Both dark-baseline ends (500-501 nm, 700 nm) and both emission peaks (540 nm green, 655 nm red) obey 4.5 nm = 17.3 * 2.5 nm and 9.5 nm = 65.4 * 2.5 nm.",
+    "columns": [
+      "Wavelength",
+      "2.5 nm (col D)",
+      "4.5 nm (col E = x17.3)",
+      "9.5 nm (col F = x65.4)",
+      "E / D",
+      "F / D"
+    ],
+    "rows": [
+      [
+        "500 nm (baseline)",
+        "373.8121",
+        "6,466.94939",
+        "24,447.31157",
+        "17.300000",
+        "65.400001"
+      ],
+      [
+        "501 nm (baseline)",
+        "494.2136",
+        "8,549.89528",
+        "32,321.56944",
+        "17.300000",
+        "65.400000"
+      ],
+      [
+        "540 nm (green peak)",
+        "2,725,148.44",
+        "47,145,100",
+        "178,225,000",
+        "17.300012",
+        "65.400107"
+      ],
+      [
+        "655 nm (red peak)",
+        "908,444.845",
+        "15,716,100",
+        "59,412,300",
+        "17.300005",
+        "65.400008"
+      ],
+      [
+        "700 nm (baseline)",
+        "21,877.69775",
+        "378,484.17108",
+        "1,430,801.43285",
+        "17.300000",
+        "65.400000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig6b-vs-fig6d-ratios",
+      "title": "Check 1: Fig. 6b exact scaling and actual green/red ratios vs. Fig. 6d claimed color shift",
+      "description": "Every thickness in Fig. 6b from 2.5 to 9.5 nm has the identical green/red ratio (2.39359), directly contradicting Fig. 6d.",
+      "columns": [
+        "Active Shell d (20% Yb)",
+        "Multiplier vs 2.5 nm",
+        "Fig. 6b Actual G/R",
+        "Fig. 6d Claimed G/R"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "d = 1.2 nm (independent)",
+            "Distinct scan (d2 r = 0.951)",
+            "3.8189",
+            "3.9064"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "d = 2.5 nm (base)",
+            "1.000000x",
+            "2.393590",
+            "2.50141"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "d = 4.5 nm (scaled)",
+            "17.30000x (d2 r = 1.000000)",
+            "2.393590 (unchanged!)",
+            "1.86223 (claimed drop)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "d = 9.5 nm (scaled)",
+            "65.40000x (d2 r = 1.000000)",
+            "2.393589 (unchanged!)",
+            "1.54651 (claimed drop)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Fig. 6b Scalar Scaling (201/201 wavelengths, 500-700 nm)",
+      "expression": "I_4.5nm(lambda) = 17.3 * I_2.5nm(lambda);   I_9.5nm(lambda) = 65.4 * I_2.5nm(lambda)"
+    },
+    {
+      "name": "Band-Ratio Invariance",
+      "expression": "(k * I_green) / (k * I_red) == I_green / I_red identically for any constant k > 0"
+    }
+  ],
+  "pythonScript": "rows = [\n    (500, 373.8121, 6466.94939, 24447.31157),\n    (501, 494.2136, 8549.89528, 32321.56944),\n    (540, 2725148.44, 47145100.0, 178225000.0),\n    (655, 908444.845, 15716100.0, 59412300.0),\n    (700, 21877.69775, 378484.17108, 1430801.43285),\n]\nfor wl, y25, y45, y95 in rows:\n    print(f'{wl} nm | 4.5/2.5 = {y45/y25:.6f} | 9.5/2.5 = {y95/y25:.6f}')\nprint(f'Peak 540/655 ratio: 2.5nm={rows[2][1]/rows[3][1]:.5f}, 4.5nm={rows[2][2]/rows[3][2]:.5f}, 9.5nm={rows[2][3]/rows[3][3]:.5f}')",
+  "pythonVerificationStdout": "500 nm | 4.5/2.5 = 17.300000 | 9.5/2.5 = 65.400001\n501 nm | 4.5/2.5 = 17.300000 | 9.5/2.5 = 65.400000\n540 nm | 4.5/2.5 = 17.300012 | 9.5/2.5 = 65.400107\n655 nm | 4.5/2.5 = 17.300005 | 9.5/2.5 = 65.400008\n700 nm | 4.5/2.5 = 17.300000 | 9.5/2.5 = 65.400000\nPeak 540/655 ratio: 2.5nm=2.99980, 4.5nm=2.99980, 9.5nm=2.99980"
+}

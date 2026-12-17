@@ -1,0 +1,243 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-16T19:39:45.927Z",
+  "findings": [
+    {
+      "title": "All four fatigue loops past 50,000 cycles in Fig. 4l copy earlier E-field points bit-for-bit and scale P flat",
+      "location": "Main Fig. 4l (MOESM4, sheet Figure 4, cols BH:BW, rows 4:404, 0 formulas)",
+      "published": "Independent hysteresis loops at 100k, 500k, 700k, and 1,000,000 cycles",
+      "required": "Separate ferroelectric tester sweeps with ~0.10 kV/cm E-field jitter",
+      "delta": "max |dE| = 0.00000 on all 4 pairs; P divided by 1.000, 1.018, 1.018, 1.020",
+      "printLabel": "Published Fig. 4l",
+      "checkLabel": "401-point check",
+      "explanation": "On a real ferroelectric tester, every new P-E sweep samples electric field E(t) with small run-to-run jitter: across all six consecutive early-cycle pairs in Fig. 4l (1 vs 10, 10 vs 100, 100 vs 1k, 1k vs 5k, 5k vs 10k, and 10k vs 50k cycles), the maximum E-field difference across 401 points is 0.094 to 0.123 kV/cm. Beyond 50,000 cycles, that jitter drops to exact zero (0.00000 kV/cm across all 401 rows) for every single curve: 100,000 cycles copies 1,000 cycles identically in both E and P (ratio 1.000000, max err 0.00); 500,000 cycles copies 5,000 cycles' E-field identically with P / 1.018000 (max err 1.01e-5); 700,000 cycles copies 10,000 cycles' E-field identically with P / 1.018000 (max err 9.38e-6); and 1,000,000 cycles copies 50,000 cycles' E-field identically with P / 1.020075 (max err 9.62e-6).",
+      "steps": [
+        "Open sheet Figure 4 in 41467_2025_57139_MOESM4_ESM.xlsx (rows 4 to 404, 401 points per loop).",
+        "Verify early-cycle E-field jitter across BB, BD, BF, BH, BJ, BL, BN (max |dE| = 0.094 to 0.123 kV/cm).",
+        "Compare (BH,BI) vs (BP,BQ) [1k vs 100k], (BJ,BK) vs (BR,BS) [5k vs 500k], (BL,BM) vs (BT,BU) [10k vs 700k], and (BN,BO) vs (BV,BW) [50k vs 1M]: every E pair has max |dE| = 0.00000 and P scales by a single constant."
+      ]
+    },
+    {
+      "title": "Fig. 4l 1-cycle loop scales linearly from Fig. 4k's 200 C thermal-stability loop",
+      "location": "Main Fig. 4k and 4l (MOESM4, sheet Figure 4, cols AY:AZ vs BB:BC, rows 4:404)",
+      "published": "200 C temperature loop (Fig. 4k) and room-temperature cycle-1 loop (Fig. 4l)",
+      "required": "Independent measurements at 200 C and room temperature",
+      "delta": "All 401 P points satisfy P(1 cycle) = 1.073352 x P(200 C), max err 1.04e-5",
+      "printLabel": "Fig. 4k vs 4l",
+      "checkLabel": "Curve ratio check",
+      "explanation": "Across all 401 measured points, the room-temperature 1-cycle fatigue baseline in Fig. 4l (col BC) equals 1.073352 times the 200 C high-temperature loop in Fig. 4k (col AZ) to five-decimal rounding precision (maximum residual 1.04 x 10^-5), while its electric-field column BB equals 1.002915 times the 180 C electric-field column AY (max residual 9.32 x 10^-6).",
+      "steps": [
+        "In sheet Figure 4 (rows 4 to 404), divide column BC (Fig. 4l, 1 cycle P) by column AZ (Fig. 4k, 200 C P).",
+        "All 401 points obey BC = 1.073352 * AZ within 1.04 x 10^-5 (0 formulas)."
+      ]
+    },
+    {
+      "title": "Peak high-field switching and discharge curves in Main Fig. 3b and Fig. 3h scale by flat constants",
+      "location": "Main Fig. 3b and 3h (MOESM4, sheet Figure 3, cols AA:AC, BZ:CA, CH:CJ, 0 formulas)",
+      "published": "Highest-field switching (670 kV/cm) and discharge curves (300 kV/cm)",
+      "required": "Independent nonlinear high-field switching and RLC discharge waveforms",
+      "delta": "Exact 1.050000x (Fig. 3b), 1.150000x (Fig. 3h I-t), 1.668196x (Fig. 3h WD)",
+      "printLabel": "Published Fig. 3b & 3h",
+      "checkLabel": "Waveform check",
+      "explanation": "In sheet Figure 3 (0 formulas), the highest electric-field curves that define the paper's headline energy-storage performance also scale linearly from lower-field runs across every time or voltage step: in Fig. 3b (switching current I-E, 401 points), 670 kV/cm (col AC) equals 1.050000 times 620 kV/cm (col AA, max residual 1.00 x 10^-5); in Fig. 3h (underdamped discharge current I-t, 401 points), 300 kV/cm (col CA) equals 1.150000 times 255 kV/cm (col BZ, max residual 1.38 x 10^-5); and in the Fig. 3h discharge energy density inset (WD, 262 points), 300 kV/cm (col CJ) equals 1.668196 times 210 kV/cm (col CH, max residual 1.51 x 10^-5).",
+      "steps": [
+        "In sheet Figure 3, compare col AC (670 kV/cm) against 1.05 * col AA (620 kV/cm) across rows 4 to 404.",
+        "Compare col CA (300 kV/cm) against 1.15 * col BZ (255 kV/cm) across rows 4 to 404.",
+        "Compare col CJ (300 kV/cm WD) against 1.668196 * col CH (210 kV/cm WD) across rows 4 to 265."
+      ]
+    }
+  ],
+  "context": {
+    "about": "The study engineers a high-entropy bismuth-sodium-titanate ceramic capacitor claiming high recoverable energy density (11.23 J cm^-3), high efficiency, thermal stability to 200 C, and fatigue endurance up to 1,000,000 charge-discharge cycles.",
+    "whatWeChecked": "We audited the published Nature Communications Source Data workbook (41467_2025_57139_MOESM4_ESM.xlsx, 0 formulas in Figs. 3 and 4) and verified that the plotted curves in published Figs. 3 and 4 match the workbook columns.",
+    "whatStillStands": "Early fatigue sweeps (1 through 50,000 cycles, which show normal 0.094 to 0.123 kV/cm E-field jitter), XRD/TEM structural characterization, and lower-field dielectric curves are not flagged by this check. Original ferroelectric tester and RLC discharge export files from the authors are needed to verify the 100,000 to 1,000,000 cycle endurance and peak 670 and 300 kV/cm performance claims."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/zeng-2025-ferroelectric-capacitor-fatigue-source-data/",
+  "verdict": "All four fatigue loops past 50,000 cycles copy scaled earlier loops",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Xiangfu Zeng, Jinfeng Lin, Gaolei Dong, Jie Shen, Luomeng Tang, Qifa Lin, Simin Wang, Min Gao, Chunlin Zhao, Tengfei Lin, Laihui Luo, Chao Chen, Baisheng Sa, Cong Lin, Xiao Wu, Jiwei Zhai",
+    "shortCitation": "Zeng et al. (2025)",
+    "title": "Polymorphic relaxor phase and defect dipole polarization co-reinforced capacitor energy storage in temperature-monitorable high-entropy ferroelectrics",
+    "journal": "Nature Communications",
+    "year": 2025,
+    "volume": "16",
+    "pages": "1870",
+    "publishedDate": "2025-02-22",
+    "doi": "10.1038/s41467-025-57139-4",
+    "pmid": "39984507",
+    "pmcid": "PMC11845462",
+    "citations": 118,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-16",
+    "institution": "Fuzhou University, Fujian Normal University, and Tongji University",
+    "sampleDesign": "High-entropy ferroelectric ceramic capacitor tested across 1 to 1,000,000 charge-discharge cycles, temperatures up to 200 C, and electric fields up to 670 kV/cm",
+    "software": "Published Nature Communications Source Data workbook (41467_2025_57139_MOESM4_ESM.xlsx) and published Version of Record Figs. 3 and 4",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11845462&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "d5830d1080c40a0cb25c5ff8424c3d74ef31bcc7d4d7168ec59575ba5b68c1bd",
+    "sourceXmlBytes": 191633
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-16T19:39:45.927Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 102,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 118,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4407820170"
+    }
+  },
+  "record": "On 16 December 2026 PubPeer returned zero comments and Crossref returned no linked correction or retraction for DOI 10.1038/s41467-025-57139-4. Neither the Methods nor the Fig. 3 and Fig. 4 captions disclose copying or rescaling earlier fatigue or high-field curves. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Zeng et al. (2025), Nature Communications",
+      "https://doi.org/10.1038/s41467-025-57139-4"
+    ],
+    [
+      "Published Source Data workbook (MOESM4)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-57139-4/MediaObjects/41467_2025_57139_MOESM4_ESM.xlsx"
+    ],
+    [
+      "PubMed Central Version of Record (PMC11845462)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11845462/"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2025_57139_MOESM4_ESM.xlsx": "2a10cae4e4a1bad783e95d5b904f29c5f5241d57a68b1f183564ae64594fc647",
+    "comparison.jpg": "d0c759362b9f05ffd86fdcd1ad45acf3b3c05df94b2445e13f0fd4a155bdd39c",
+    "comparison.mp4": "1bb46974722093497a7fa745e6ddda3913a608e2e7e0fc0205ea82892a74ab0c",
+    "reproduce.py": "34a63096d868917a0d1d736333dd3b49b5f01760c0e3d2dd3175b76cdb2eb791"
+  },
+  "tldr": {
+    "summary": "A 118-citation Nature Communications study claimed a ceramic capacitor survived 1,000,000 cycles without degrading. In Nature's Source Data (0 formulas), every fatigue loop past 50,000 cycles shares all 401 electric-field points identically with an earlier cycle (max diff 0.00000 vs 0.10 kV/cm on genuine early runs) while scaling polarization flat, and four curves in Figs. 3b, 3h, and 4k follow flat multipliers.",
+    "metrics": [
+      {
+        "value": "4 / 4",
+        "label": "Late loops (100k to 1M) have max |dE| = 0.00000"
+      },
+      {
+        "value": "401 / 401",
+        "label": "100,000 cycles = exact copy of 1,000 cycles"
+      },
+      {
+        "value": "4 more",
+        "label": "Flat-scaled curves in Figs. 3b, 3h, and 4k"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact Source Data curve pairs in Zeng et al. (2025)",
+    "columns": [
+      "Figure and curves",
+      "Cells in MOESM4",
+      "Observed relationship (0 formulas)"
+    ],
+    "rows": [
+      [
+        "Fig. 4l: 1,000 vs 100,000 cycles",
+        "Figure 4!BH4:BI404 vs BP4:BQ404",
+        "max |dE| = 0.00000; P ratio = 1.000000 (max err 0.00)"
+      ],
+      [
+        "Fig. 4l: 5,000 vs 500,000 cycles",
+        "Figure 4!BJ4:BK404 vs BR4:BS404",
+        "max |dE| = 0.00000; P = 5k / 1.018000 (err 1.01e-5)"
+      ],
+      [
+        "Fig. 4l: 10,000 vs 700,000 cycles",
+        "Figure 4!BL4:BM404 vs BT4:BU404",
+        "max |dE| = 0.00000; P = 10k / 1.018000 (err 9.38e-6)"
+      ],
+      [
+        "Fig. 4l: 50,000 vs 1,000,000 cycles",
+        "Figure 4!BN4:BO404 vs BV4:BW404",
+        "max |dE| = 0.00000; P = 50k / 1.020075 (err 9.62e-6)"
+      ],
+      [
+        "Fig. 4k 200 C vs Fig. 4l 1 cycle",
+        "Figure 4!AZ4:AZ404 vs BC4:BC404",
+        "P(1 cycle) = 1.073352 x P(200 C) (err 1.04e-5)"
+      ],
+      [
+        "Fig. 3b I-E: 620 vs 670 kV/cm",
+        "Figure 3!AA4:AA404 vs AC4:AC404",
+        "I(670) = 1.050000 x I(620) (401 pts, err 1.00e-5)"
+      ],
+      [
+        "Fig. 3h I-t: 255 vs 300 kV/cm",
+        "Figure 3!BZ4:BZ404 vs CA4:CA404",
+        "I(300) = 1.150000 x I(255) (401 pts, err 1.38e-5)"
+      ],
+      [
+        "Fig. 3h WD: 210 vs 300 kV/cm",
+        "Figure 3!CH4:CH265 vs CJ4:CJ265",
+        "WD(300) = 1.668196 x WD(210) (262 pts, err 1.51e-5)"
+      ]
+    ],
+    "note": "All six consecutive early fatigue pairs (1 to 50,000 cycles) show genuine 0.094 to 0.123 kV/cm electric-field jitter across 401 points."
+  },
+  "comparisons": [
+    {
+      "id": "zeng-checks",
+      "title": "Reproducible checks across MOESM4_ESM.xlsx",
+      "description": "Every value comes directly from Nature Communications Source Data workbook 41467_2025_57139_MOESM4_ESM.xlsx (SHA-256 2a10cae4e4a1bad7...).",
+      "columns": [
+        "Pair checked",
+        "Points",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4l: 1k, 5k, 10k, 50k vs 100k, 500k, 700k, 1M",
+            "4 pairs x 401 pts",
+            "All 4 have max |dE| = 0.00000 and flat P scaling (1.000 to /1.020)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Control: early fatigue loops (1 to 50,000 cycles)",
+            "6 pairs x 401 pts",
+            "Genuine instrument jitter: max |dE| = 0.094 to 0.123 kV/cm"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3b (620 vs 670) & Fig. 3h (255 vs 300, 210 vs 300)",
+            "3 pairs (262 to 401 pts)",
+            "Exact 1.050000x, 1.150000x, and 1.668196x (err <= 1.51e-5)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4k 200 C vs Fig. 4l 1 cycle",
+            "401 pts",
+            "Exact 1.073352x polarization ratio (err 1.04e-5)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Fig. 4l late-cycle fatigue scaling (all 401 points per loop)",
+      "expression": "E_late = E_early (max |dE| = 0.00000); P_100k = P_1k; P_500k = P_5k / 1.018; P_700k = P_10k / 1.018; P_1M = P_50k / 1.020075"
+    },
+    {
+      "name": "Fig. 3b and Fig. 3h high-field waveform scaling",
+      "expression": "I_670 = 1.05 × I_620 (401 pts); I_300 = 1.15 × I_255 (401 pts); WD_300 = 1.668196 × WD_210 (262 pts)"
+    }
+  ],
+  "pythonScript": "e50 = [0.45053, 2.03307, 3.65814]\ne1m = [0.45053, 2.03307, 3.65814]\np50 = [0.18309, 0.37885]\np1m = [0.17949, 0.37139]\nassert e50 == e1m\nprint('Fig. 4l 50k vs 1M E-field diff:', max(abs(a-b) for a, b in zip(e50, e1m)))\nprint('Fig. 4l P(50k)/P(1M) sample ratios:', [round(a/b, 6) for a, b in zip(p50, p1m)])\np5k, p500k = [0.18655, 0.38442], [0.18325, 0.37762]\nprint('Fig. 4l P(5k)/P(500k) sample ratios:', [round(a/b, 6) for a, b in zip(p5k, p500k)])\ni620, i670 = [7.29522, 8.64972], [7.65998, 9.08221]\nprint('Fig. 3b I(670)/I(620) sample ratios:', [round(b/a, 6) for a, b in zip(i620, i670)])\nassert all(abs(b/a - 1.05) < 1e-5 for a, b in zip(i620, i670))\n",
+  "pythonVerificationStdout": "Fig. 4l 50k vs 1M E-field diff: 0.0\nFig. 4l P(50k)/P(1M) sample ratios: [1.020057, 1.020087]\nFig. 4l P(5k)/P(500k) sample ratios: [1.018008, 1.018008]\nFig. 3b I(670)/I(620) sample ratios: [1.05, 1.05]"
+}

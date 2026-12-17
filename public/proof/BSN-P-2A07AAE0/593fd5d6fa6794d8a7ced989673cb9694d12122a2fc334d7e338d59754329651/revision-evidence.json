@@ -1,0 +1,263 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "poise-2008-surgery-beta-blockers",
+  "caseId": "BSN-P-2A07AAE0",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "e197a4ffcc7b0d861fd64b91b0416880082d7e977c964f6c0084a8bdea493aea",
+  "claimRevisionHash": "593fd5d6fa6794d8a7ced989673cb9694d12122a2fc334d7e338d59754329651",
+  "recordedAtUtc": "2026-12-17T00:43:12.451Z",
+  "canonicalUrl": "https://bunsen.science/audits/poise-2008-surgery-beta-blockers/",
+  "verdict": "Medical reversal",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1016/s0140-6736(08)60601-7",
+    "pmcid": null,
+    "pmid": "18479744",
+    "shortCitation": "POISE Study Group (2008)"
+  },
+  "tldr": {
+    "summary": "Metoprolol looked protective on the trial's main cardiac measure. Count everyone who died or survived a stroke instead, and 45 more patients had that outcome on metoprolol. The distinction matters for people starting treatment just before surgery. People already taking beta blockers face a different decision.",
+    "metrics": [
+      {
+        "value": "46",
+        "label": "Fewer patients with the main cardiac outcome"
+      },
+      {
+        "value": "45",
+        "label": "More patients who died or had a nonfatal stroke"
+      },
+      {
+        "value": "30 days",
+        "label": "Follow-up period"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "location": "1996, New England Journal of Medicine",
+      "title": "Who survived long enough to enter the analysis?",
+      "published": "10% vs 21% mortality after discharge",
+      "required": "6 of 200 died before discharge",
+      "checkLabel": "Evidence check",
+      "explanation": "An influential atenolol study followed 192 of the 194 people who left hospital alive. Someone choosing treatment before surgery needs the odds starting then. Restricting the comparison to survivors can break the protection randomization provides."
+    },
+    {
+      "location": "2008, POISE, Tables 3 and 4",
+      "title": "A favorable headline number can hide a bad trade",
+      "published": "244 vs 290 cardiac outcomes",
+      "required": "156 vs 111 deaths or nonfatal strokes",
+      "checkLabel": "Evidence check",
+      "explanation": "The main outcome included heart-related deaths, nonfatal heart attacks and nonfatal cardiac arrests. It omitted strokes and deaths from other causes. The authors clearly reported the harms. Bunsen combined two separate safety rows to count affected people once."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "history",
+      "title": "What changed between trials",
+      "description": "The 1996 authors projected a possible 120,000 life-years saved annually. A difference in survival at two years cannot tell us how much longer each survivor lived. In 2009, a US guideline update reported the counts including hospital deaths. The smaller trial still numerically favored atenolol. The larger trial tested a different drug and regimen.",
+      "columns": [
+        "Study",
+        "Beta blocker",
+        "Placebo",
+        "Measure"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "1996, after discharge",
+            "10%",
+            "21%",
+            "Two-year mortality"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "1996, including hospital deaths",
+            "13/99",
+            "23/101",
+            "Known deaths by original group"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "2008, POISE",
+            "129/4,174",
+            "97/4,177",
+            "Deaths at 30 days"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "title": "How to count death or stroke without counting anyone twice",
+      "description": "Table 4 defines nonfatal events by survival at day 30. Add those stroke survivors to people who died from any cause. Adding all strokes instead would count people who had a stroke and died twice. These are exploratory counts. The two outcomes below overlap and have different consequences. Subtracting 45 from 46 would give a meaningless net score.",
+      "columns": [
+        "Outcome",
+        "Metoprolol",
+        "Placebo",
+        "Difference in counts"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Main cardiac outcome",
+            "244",
+            "290",
+            "46 fewer"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Deaths",
+            "129",
+            "97",
+            "32 more"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Stroke survivors",
+            "27",
+            "14",
+            "13 more"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Death or nonfatal stroke",
+            "156",
+            "111",
+            "45 more"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "lost",
+      "title": "Could incomplete follow-up erase the gap?",
+      "description": "The observed difference was 10.8 per 1,000. Give all 12 missing placebo patients an additional event and no missing metoprolol patient one. That extreme assumption still leaves 33 more affected people in the metoprolol group. This tests missing data only. It cannot remove sampling uncertainty or tell us how an individual would have fared.",
+      "columns": [
+        "Scenario",
+        "Metoprolol",
+        "Placebo",
+        "Excess per 1,000"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Reported counts",
+            "156/4,174",
+            "111/4,177",
+            "10.8"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Most favorable to metoprolol",
+            "156/4,174",
+            "123/4,177",
+            "7.9"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Least favorable to metoprolol",
+            "164/4,174",
+            "111/4,177",
+            "12.7"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "crosscheck",
+      "title": "Four patients the published rows cannot place",
+      "description": "Table 4 counts seven metoprolol patients and three placebo patients in both nonfatal cardiac categories. Subtract that overlap from the component totals in Table 3. If both tables use the same event definitions, the combined count exceeds its ceiling in each arm. One possible explanation is a patient who had an event and later died of another cause. The time-to-first-event analysis could include that person while the survivor rows exclude them. An event cross-tabulation would settle this. We have no basis to change the trial result.",
+      "columns": [
+        "Group",
+        "Component sum less overlap",
+        "Main outcome",
+        "Gap"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Metoprolol",
+            "75 + 152 + 21 − 7 = 241",
+            "244",
+            "3"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Placebo",
+            "58 + 215 + 19 − 3 = 289",
+            "290",
+            "1"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "guidance",
+      "title": "What changed in clinical practice",
+      "description": "POISE started extended-release metoprolol two to four hours before noncardiac surgery. US guidelines now warn against starting a beta blocker on the day of surgery without an immediate indication. The safety result applies to this setting. Patients should discuss their medicines with the surgical team before making changes.",
+      "columns": [
+        "2024 AHA/ACC guidance",
+        "Clinical distinction"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Already on a stable dose",
+            "Continue as appropriate to the clinical circumstances"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "New indication before elective surgery",
+            "Allow time to assess tolerance and adjust the dose, ideally more than seven days"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "No immediate need",
+            "Starting on surgery day carries a mortality warning"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Death or nonfatal stroke",
+      "expression": "(129 + 27) − (97 + 14) = 45"
+    },
+    {
+      "name": "Lower bound from follow-up alone",
+      "expression": "45 − 12 = 33"
+    }
+  ],
+  "sourceHashes": {
+    "https://www.surg.me/sites/default/files/POISE.pdf": "d1e763a9d52524df25ebcf5efb773661b89b3a98dd712fcd9f294b479cfc0176"
+  },
+  "pythonScript": "treated = 129 + 27\ncontrol = 97 + 14\ndef gap(a,b):\n    return round(1000*(a/4174 - b/4177), 1)\nprint(\"Cardiac outcome difference:\",244-290)\nprint(\"Death or nonfatal stroke:\",treated,control,treated-control)\nprint(\"Observed excess per 1000:\",gap(treated,control))\nbounds = [gap(treated+i,control+j) for i in range(9) for j in range(13)]\nprint(\"Missing outcome limits:\",min(bounds),max(bounds))\nprint(\"Unreconciled counts:\",244-(75+152+21-7),290-(58+215+19-3))\nassert min(bounds)>0",
+  "pythonVerificationStdout": "Cardiac outcome difference: -46\nDeath or nonfatal stroke: 156 111 45\nObserved excess per 1000: 10.8\nMissing outcome limits: 7.9 12.7\nUnreconciled counts: 3 1"
+}

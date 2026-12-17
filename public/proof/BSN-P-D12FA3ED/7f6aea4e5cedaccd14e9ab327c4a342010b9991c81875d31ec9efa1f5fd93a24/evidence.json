@@ -1,0 +1,172 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T23:55:27.830Z",
+  "canonicalUrl": "https://bunsen.science/audits/yu-2022-lithium-pouch-cell-replicate-duplication/",
+  "verdict": "Duplicated Replicate Cell",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Zhiao Yu, Paul E. Rudnicki, Zewen Zhang, Zhuojun Huang, Hasan Celik, Solomon T. Oyakhire, Yuelang Chen, Xian Kong, Sang Cheol Kim, Xin Xiao, Hansen Wang, Yu Zheng, Gaurav A. Kamat, Mun Sek Kim, Stacey F. Bent, Jian Qin, Yi Cui, Zhenan Bao",
+    "shortCitation": "Yu et al. (2022)",
+    "title": "Rational solvent molecule tuning for high-performance lithium metal battery electrolytes",
+    "journal": "Nature Energy",
+    "year": 2022,
+    "publishedDate": "2022-01-13",
+    "doi": "10.1038/s41560-021-00962-y",
+    "citations": 977,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Anode-free Cu||LFP (2.1 mAh cm-2) industrial pouch cells cycled at 0.5 C charge / 2 C discharge (E/C = 2.4 g Ah-1, Figure 5j) reporting 4 replicated pouch cells for 1.2 M LiFSI/F4DEE ('F4DEE *4') and 2 for F5DEE ('F5DEE *2')",
+    "software": "Published Nature Energy Source Data Excel workbook (41560_2021_962_MOESM4_ESM.xlsx, sheet 'Fig. 5j', columns A through H)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T23:55:27.830Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 977,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1059,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4205320316"
+    }
+  },
+  "sourceHashes": {
+    "41560_2021_962_MOESM4_ESM.xlsx": "4b2df05b2a17ef45758339d368f17b8aff002db63a982f87809cecf390b035d9"
+  },
+  "tldr": {
+    "summary": "This 977-citation Nature Energy battery paper reports four replicated anode-free pouch cells for 1.2 M LiFSI/F4DEE in Figure 5j ('1.2 M LiFSI/F4DEE *4'). In Nature's published Source Data workbook, cell F4DEE-1 (101 cycles) is 100.0000% bit-for-bit identical to the first 101 cycles of cell F4DEE-4 (136 cycles), leaving only three distinct light-blue curves visible in the published figure.",
+    "metrics": [
+      {
+        "value": "101 / 101",
+        "label": "Consecutive 5-decimal discharge capacities identical between F4DEE-1 and F4DEE-4"
+      },
+      {
+        "value": "0.00000 mAh",
+        "label": "Maximum difference across cycles 1-101 (vs 6-12 mAh spread between genuine cells)"
+      },
+      {
+        "value": "3 vs 4",
+        "label": "Distinct light-blue F4DEE pouch cells plotted in Fig. 5j vs 4 claimed in the legend"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim rows from 41560_2021_962_MOESM4_ESM.xlsx (Sheet 'Fig. 5j')",
+    "note": "Exact published total discharge capacities (mAh) from Nature Energy Source Data (SHA-256 4b2df05b2a17ef45758339d368f17b8aff002db63a982f87809cecf390b035d9). F4DEE-1 equals F4DEE-4 across all 101 cycles.",
+    "columns": [
+      "Cycle",
+      "F4DEE-1 (col B)",
+      "F4DEE-2 (col D)",
+      "F4DEE-3 (col F)",
+      "F4DEE-4 (col H)",
+      "Cell 1 minus Cell 4"
+    ],
+    "rows": [
+      [
+        "Cycle 1",
+        "156.53444",
+        "161.38216",
+        "164.44575",
+        "156.53444",
+        "0.00000"
+      ],
+      [
+        "Cycle 2",
+        "152.67021",
+        "158.00594",
+        "161.04133",
+        "152.67021",
+        "0.00000"
+      ],
+      [
+        "Cycle 3",
+        "150.93107",
+        "157.02609",
+        "160.61126",
+        "150.93107",
+        "0.00000"
+      ],
+      [
+        "Cycle 50",
+        "151.65218",
+        "150.83300",
+        "158.76553",
+        "151.65218",
+        "0.00000"
+      ],
+      [
+        "Cycle 100",
+        "128.37037",
+        "124.04731",
+        "129.06252",
+        "128.37037",
+        "0.00000"
+      ],
+      [
+        "Cycle 101",
+        "124.39658",
+        "121.50029",
+        "126.87018",
+        "124.39658",
+        "0.00000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig5j-pouch-clone",
+      "title": "Check 1: F4DEE-1 vs. F4DEE-4 compared with genuine pouch-cell replicates",
+      "description": "F4DEE-1 matches cycles 1-101 of F4DEE-4 identically, whereas F4DEE-2 and F4DEE-3 show normal cell-to-cell spread.",
+      "columns": [
+        "Pouch Cell Pair",
+        "Overlap Cycles",
+        "Exact Matches",
+        "Max |Diff| (mAh)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "F4DEE-1 (col B) vs F4DEE-4 (col H)",
+            "101",
+            "101 / 101 (100%)",
+            "0.00000 mAh"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "F4DEE-2 (col D) vs F4DEE-4 (col H)",
+            "136",
+            "0 / 136 (0%)",
+            "10.35 mAh"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "F4DEE-3 (col F) vs F4DEE-4 (col H)",
+            "122",
+            "0 / 122 (0%)",
+            "12.41 mAh"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact 101-Cycle Replicate Identity (Fig. 5j)",
+      "expression": "Cap(F4DEE-1)[k] - Cap(F4DEE-4)[k] = 0.00000 mAh for all cycles k = 1..101"
+    }
+  ],
+  "pythonScript": "rows = [\n    (1, 156.53444, 156.53444, 161.38216),\n    (2, 152.67021, 152.67021, 158.00594),\n    (3, 150.93107, 150.93107, 157.02609),\n    (50, 151.65218, 151.65218, 150.83300),\n    (100, 128.37037, 128.37037, 124.04731),\n    (101, 124.39658, 124.39658, 121.50029),\n]\nprint('Cycle | F4DEE-1   | F4DEE-4   | Diff 1-4  | Diff 2-4')\nfor cyc, c1, c4, c2 in rows:\n    print(f'{cyc:5d} | {c1:9.5f} | {c4:9.5f} | {c1 - c4:+9.5f} | {c2 - c4:+8.5f}')",
+  "pythonVerificationStdout": "Cycle | F4DEE-1   | F4DEE-4   | Diff 1-4  | Diff 2-4\n    1 | 156.53444 | 156.53444 |  +0.00000 | +4.84772\n    2 | 152.67021 | 152.67021 |  +0.00000 | +5.33573\n    3 | 150.93107 | 150.93107 |  +0.00000 | +6.09502\n   50 | 151.65218 | 151.65218 |  +0.00000 | -0.81918\n  100 | 128.37037 | 128.37037 |  +0.00000 | -4.32306\n  101 | 124.39658 | 124.39658 |  +0.00000 | -2.89629"
+}

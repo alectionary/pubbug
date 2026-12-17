@@ -1,0 +1,170 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhu-2019-copper-auger-cross-paper-duplication",
+  "caseId": "BSN-P-B1965392",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "5e0d202ea31903062a076e9848108e0d95519e621638c8e069733b4856c2c3e6",
+  "claimRevisionHash": "2fa1e586c94eb72279efee229486e685f61fc6a41949792997469ec2deb6c92b",
+  "recordedAtUtc": "2026-12-17T10:14:01.176Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhu-2019-copper-auger-cross-paper-duplication/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. On 15 December 2026 we corrected the intensity unit headers to match each workbook (Counts / s in Yang et al. and Intensity (a.u.) in Zhu et al.). Our editorial enquiry also gave the wrong units. We have corrected it. On 15 December 2026 we also checked the published graphs and added a verifier for both PDFs and both spreadsheets. The original timestamp covers the earlier workbook comparison only.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-019-11599-7",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Zhu et al. (2019)"
+  },
+  "tldr": {
+    "summary": "Two papers used scans to identify the copper in different materials. All 601 readings match. Even the tiny bumps line up when you read one graph backwards. That leaves a question about the best-performing sample in Zhu's study. Did the scan used to describe its surface come from that sample?",
+    "metrics": [
+      {
+        "value": "601 / 601",
+        "label": "Matching signal values"
+      },
+      {
+        "value": "462",
+        "label": "Points visible in both graphs"
+      },
+      {
+        "value": "1.17",
+        "label": "Ratio Zhu reports for sample 1"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "All 601 signal values match in order",
+      "location": "Supplementary Fig. 21 in Zhu and Figure 1 in Yang, rows 4 to 604",
+      "published": "Two different materials",
+      "required": "601 of 601 readings match",
+      "printLabel": "Sample labels",
+      "checkLabel": "Spreadsheet check",
+      "explanation": "The columns use different units. We compared the numbers exactly as printed. Shifting one column by a single row leaves zero matches. The difference between the energy scales alone tells us nothing about which sample was scanned.",
+      "steps": [
+        "Compare D in 41467_2019_11599_MOESM7_ESM.xlsx with AI in 41467_2019_8653_MOESM3_ESM.xlsx at each row.",
+        "Read D3 in Zhu, labelled Intensity (a.u.), and AI3 in Yang, labelled Counts / s. Both columns begin with 8071.61 at row 4.",
+        "Subtract C in Zhu from AH in Yang at each row and compare the differences with 346."
+      ]
+    },
+    {
+      "title": "What was on the best-performing electrode?",
+      "location": "Zhu et al., page 6 and Supplementary Table 5, entry 1",
+      "published": "Sample 1",
+      "required": "1.17",
+      "printLabel": "Best activity",
+      "checkLabel": "Reported Cu(I) to Cu(0) ratio",
+      "explanation": "Zhu and colleagues argued that two forms of copper working together helped turn CO₂ into chemicals. They reported the best activity for sample 1. After five hours, they put the ratio of copper in the oxide to metallic copper at 1.17 for that sample. Readers cannot confirm that the scan supporting this estimate came from that electrode. The team measured its performance separately.",
+      "steps": [
+        "Check sample 1 against the first entry in Supplementary Table 5. The ratio is a number the authors report. We did not recalculate it from the graph.",
+        "The authors also used X-ray absorption measurements. The original instrument files, sample IDs, acquisition times and figure files could resolve which scan belongs to which material."
+      ]
+    },
+    {
+      "title": "The match reaches the published graphs",
+      "location": "Yang Figure 1e and Zhu Supplementary Figure 21, sample 1",
+      "published": "462 shared points",
+      "required": "0 opposite steps",
+      "printLabel": "Overlap",
+      "checkLabel": "Direction check",
+      "steps": [
+        "On page 3 of Yang's paper, follow the black line in Figure 1e from right to left. On page 24 of Zhu's supplement, follow the open circles in the top graph from left to right. Exclude the coloured fitted curves.",
+        "Compare the changes between neighbouring points with every possible run of readings in each spreadsheet, in both directions. Yang's 502 points line up with rows 6 to 507. Zhu's 482 points line up with rows 46 to 527.",
+        "Compare rows 46 to 507. Of the 461 steps, 457 move the same way. Four are flat in at least one graph. None move in opposite directions. The video rescales each graph's height separately and shows reading order. The energy scales differ."
+      ],
+      "explanation": "The two graphs show different portions of the same sequence. A mix-up confined to the spreadsheet upload cannot explain that. Someone could have selected the wrong file while making a figure."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "zhu2019-cross-paper-auger",
+      "title": "How to check the result",
+      "description": "Supplementary Fig. 21 in Zhu and Figure 1 in Yang, rows 4 to 604",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare D in 41467_2019_11599_MOESM7_ESM.xlsx with AI in 41467_2019_8653_MOESM3_ESM.xlsx at each row.",
+            "601 / 601"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Read D3 in Zhu, labelled Intensity (a.u.), and AI3 in Yang, labelled Counts / s. Both columns begin with 8071.61 at row 4.",
+            "Different units"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Subtract C in Zhu from AH in Yang at each row and compare the differences with 346.",
+            "≈ 346 eV"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "graph-check",
+      "title": "Do the small bumps match as well?",
+      "description": "We compared changes from one point to the next. A correlation near 1 means the rises and falls track each other closely. These numbers describe the alignment only.",
+      "columns": [
+        "Comparison",
+        "Correlation of changes"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Yang and Zhu sample 1 across 462 points",
+            "0.99995"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Move Zhu's graph one point along",
+            "−0.347"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Best match among the five other Zhu scans, testing every 462-point window in both directions",
+            "Below 0.170"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Numeric matches",
+      "expression": "Compare D in 41467_2019_11599_MOESM7_ESM.xlsx\nwith AI in 41467_2019_8653_MOESM3_ESM.xlsx at each row."
+    },
+    {
+      "name": "Intensity headers",
+      "expression": "Read D3 in Zhu, labelled Intensity (a.u.), and AI3 in Yang,\nlabelled Counts / s. Both columns begin with 8071.61 at row 4."
+    },
+    {
+      "name": "Energy offset",
+      "expression": "Subtract C in Zhu from AH in Yang at each row and compare the differences with 346."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2019_11599_MOESM7_ESM.xlsx": "40755d61037ad46faf39b05eec1731780c1bf01cfd40f799149f5dd85f9bbfc9",
+    "41467_2019_8653_MOESM3_ESM.xlsx": "859793a2d0a61731fa25ab95de224ff7e08202add6c680554181008c2f398f1a",
+    "comparison.mp4": "ccbf1da1a40f6c3f30c0c823735ce3a45fa8e04a985cf8661effd4a6ceebfa5a",
+    "comparison.jpg": "3bf57e697f5e9434dcf20c336e4edd378ee932e049ec75466334d74a585f8313",
+    "reproduce.py": "513db83de96e40f2c23f2ed9954a3963b9ced2ada10f2edde9676f1326583a5b",
+    "yang.pdf": "039c31c66d831fff89cc35433c47e9ef816012e002bf0d938f38da155cd5898c",
+    "zhu-supplement.pdf": "68972f05c62efbe867e94426679fd4208e9673a6bae01fe0f00612ee8530ca50"
+  },
+  "pythonScript": "cu2se_feb = [(930.14, 8071.61), (930.09, 8126.09), (930.04, 8279.81)]\ncu2o_aug = [(584.14, 8071.61), (584.09, 8126.09), (584.04, 8279.81)]\nfor i, ((x1, y1), (x2, y2)) in enumerate(zip(cu2se_feb, cu2o_aug), 1):\n    print(f'ch {i} | dX={x1-x2:.2f} eV | dY={abs(y2-y1):.6f} cps')",
+  "pythonVerificationStdout": "ch 1 | dX=346.00 eV | dY=0.000000 cps\nch 2 | dX=346.00 eV | dY=0.000000 cps\nch 3 | dX=346.00 eV | dY=0.000000 cps"
+}

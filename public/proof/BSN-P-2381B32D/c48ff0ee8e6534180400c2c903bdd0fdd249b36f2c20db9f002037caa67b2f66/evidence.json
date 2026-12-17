@@ -1,0 +1,296 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T19:05:04.646Z",
+  "canonicalUrl": "https://bunsen.science/audits/lazarus-2021-vaccine-acceptance/",
+  "verdict": "Direction reversed",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Jeffrey V. Lazarus et al.",
+    "shortCitation": "Lazarus et al. (2021)",
+    "title": "A global survey of potential acceptance of a COVID-19 vaccine",
+    "journal": "Nature Medicine",
+    "year": 2021,
+    "publishedDate": "2020-10-20",
+    "doi": "10.1038/s41591-020-1124-9",
+    "pmcid": "PMC7573523",
+    "citations": 3220,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Online survey of 13,426 adults in 19 countries in June 2020. Published online in 2020 and corrected in 2021.",
+    "software": "R in the public analysis file. Independent Python counts and R logistic regression.",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7573523&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "d0148134e9f7427aaae08106f06cc3fb3b8eedda275d0768242e741d2904ce54",
+    "sourceXmlBytes": 57674
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T19:05:04.646Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 2168,
+      "updateTo": null,
+      "updatedBy": [
+        {
+          "DOI": "10.1038/s41591-020-01226-0",
+          "type": "correction",
+          "label": "Correction",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2021,
+                1,
+                11
+              ]
+            ],
+            "date-time": "2021-01-11T00:00:00Z",
+            "timestamp": 1610323200000
+          }
+        }
+      ]
+    },
+    "openalex": {
+      "citedByCount": 3220,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3093974194"
+    }
+  },
+  "record": "The authors corrected the employer question in 2021 and removed a sentence about a uniform trend. That correction lists changes to the business column. Our reversal concerns the general vaccine column that remains in Table 2. Searches by title, DOI and comparison found no earlier account of this specific reversal. PubPeer returned no comments. We cannot establish priority.",
+  "references": [
+    [
+      "Full output of the reanalysis",
+      "https://bunsen.science/audits/lazarus-2021-vaccine-acceptance/acceptance.txt"
+    ],
+    [
+      "Download the full Python reanalysis",
+      "https://bunsen.science/audits/lazarus-2021-vaccine-acceptance/acceptance.py"
+    ],
+    [
+      "Publisher article",
+      "https://doi.org/10.1038/s41591-020-1124-9"
+    ],
+    [
+      "Publisher PDF in the PMC archive",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7573523.1/PMC7573523.1.pdf"
+    ],
+    [
+      "PubMed record",
+      "https://pubmed.ncbi.nlm.nih.gov/33082575"
+    ],
+    [
+      "OpenAlex citation record",
+      "https://openalex.org/W3093974194"
+    ],
+    [
+      "Crossref record",
+      "https://api.crossref.org/works/10.1038/s41591-020-1124-9"
+    ],
+    [
+      "2021 author correction and every change to Table 2",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7799397/"
+    ],
+    [
+      "Authors’ OSF project",
+      "https://osf.io/kzq69/"
+    ],
+    [
+      "Download the survey CSV from OSF",
+      "https://osf.io/download/n25uh/"
+    ],
+    [
+      "Download the authors’ R Markdown file",
+      "https://osf.io/download/xtjma/"
+    ]
+  ],
+  "sourceHashes": {
+    "csv": "87833948d0234e5888a085e80ef7b4f95a12ecf7eb65692fa59af759c64c8f94",
+    "authorCode": "3af4c75b74ad5b576bf49030c4d467f8683bee34df97e7cab1875f637dd04812",
+    "pdf": "b172ced41ff6e790f744c260a46fdf3fdeb7b5798e732a1210b72668ae43cc64",
+    "script": "9a21a9dab79709a3b9345d6356665fafb46ad1f6274fd68b9fe10998658cd1df",
+    "output": "a0db359f2a1678a1c8d2435796c784d9430e6d5e50e983aab5430802d8de79a4"
+  },
+  "tldr": {
+    "summary": "In a 19-country survey, the highest mortality group had lower odds of accepting a vaccine than the lowest group. The corrected paper reports the opposite in Table 2. The overall acceptance rate and the pooled association with trust both reproduce.",
+    "metrics": [
+      {
+        "value": "1.43",
+        "label": "Published odds ratio"
+      },
+      {
+        "value": "0.864",
+        "label": "Odds ratio from survey rows"
+      },
+      {
+        "value": "13,426",
+        "label": "Paired responses checked"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the corrected paper reports",
+    "note": "Selected values from Table 2. The authors describe the exponentiated values as odds ratios in the Results. The two questions have separate columns.",
+    "columns": [
+      "Comparison",
+      "General vaccine",
+      "Employer recommendation"
+    ],
+    "rows": [
+      [
+        "Mortality, middle vs low",
+        "1.38 (1.25, 1.52)",
+        "0.61 (0.56, 0.67)"
+      ],
+      [
+        "Mortality, high vs low",
+        "1.43 (1.30, 1.56)",
+        "0.66 (0.61, 0.72)"
+      ],
+      [
+        "Trust, yes vs no",
+        "1.67 (1.54, 1.80)",
+        "4.35 (4.01, 4.72)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "bands",
+      "title": "Rebuild the two columns from the same people",
+      "description": "We used the archived mortalityperm field as supplied. The paper sets cutoffs of 200 and 400 deaths per million. No record sits on a boundary. Scores 4 and 5 count as agreement. Each model compares one band with the low band. The high group switches direction only for the general question.",
+      "columns": [
+        "Item and band",
+        "Agree",
+        "Other",
+        "Printed odds ratio",
+        "Rebuilt"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "General, low",
+            "4,946",
+            "1,971",
+            "Reference",
+            "Reference"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "General, middle",
+            "2,214",
+            "724",
+            "1.38",
+            "1.219"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "General, high",
+            "2,444",
+            "1,127",
+            "1.43",
+            "0.864"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Employer, low",
+            "3,703",
+            "3,214",
+            "Reference",
+            "Reference"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Employer, middle",
+            "1,215",
+            "1,723",
+            "0.61",
+            "0.612"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Employer, high",
+            "1,542",
+            "2,029",
+            "0.66",
+            "0.660"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "pairs",
+      "title": "How the answers overlap",
+      "description": "The survey has 13,426 distinct IDs. Pairing answers within each row preserves the overall 9,604 general and 6,460 employer agreements. These are different questions asked in the same survey, not a before and after experiment.",
+      "columns": [
+        "General item",
+        "Employer agrees",
+        "Employer other"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Agrees",
+            "5,316",
+            "4,288"
+          ]
+        },
+        {
+          "cells": [
+            "Other",
+            "1,144",
+            "2,678"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "title": "Why we followed the written methods",
+      "description": "The R file creates a band variable named mortality_fct. Its two fit8 formulas instead use the numeric mortalityperm field. A single continuous slope cannot supply two band comparisons. We applied the published bands directly. A separate R logistic fit matched the cross products. We cannot reconstruct the precise run that produced 1.43.",
+      "columns": [
+        "Check",
+        "Printed",
+        "Rebuilt"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Overall acceptance",
+            "71.5%",
+            "71.5%"
+          ]
+        },
+        {
+          "cells": [
+            "Trust odds ratio, general item",
+            "1.67",
+            "1.67"
+          ]
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Odds ratio for two groups",
+      "expression": "(2444 × 1971) / (1127 × 4946) = 0.86419"
+    },
+    {
+      "name": "Income probability ratio",
+      "expression": "(6315 / 8498) / (255 / 447) = 1.303"
+    }
+  ],
+  "pythonScript": "def odds(y,n,y0,n0):\n    return y*n0/(n*y0)\nfor label, y, n, y0, n0, printed in [\n    ('General middle',2214,724,4946,1971,1.38),\n    ('General high',2444,1127,4946,1971,1.43),\n    ('Employer middle',1215,1723,3703,3214,.61),\n    ('Employer high',1542,2029,3703,3214,.66),\n    ('General trust',6887,2304,2717,1518,1.67)]:\n    print(label, printed, round(odds(y,n,y0,n0),3))\nassert odds(2444,1127,4946,1971)<1\nassert 5316+4288 == 4946+2214+2444 == 9604\nassert 5316+1144 == 3703+1215+1542 == 6460\nassert 5316+4288+1144+2678 == 13426\nprint('Income odds ratio',odds(6315,2183,255,192))\nprint('Income probability ratio',(6315/8498)/(255/447))",
+  "pythonVerificationStdout": "General middle 1.38 1.219\nGeneral high 1.43 0.864\nEmployer middle 0.61 0.612\nEmployer high 0.66 0.66\nGeneral trust 1.67 1.67\nIncome odds ratio 2.1781143057314543\nIncome probability ratio 1.3026386831503607"
+}

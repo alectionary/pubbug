@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhou-2023-hydrogel-ftir-paam-vh5-shift",
+  "caseId": "BSN-P-902A6C28",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "1a00377c4fbd4afb1f89f42f45eb0123d91aad2c21ace21c4e29ceb15798363c",
+  "claimRevisionHash": "90448125a469c796b751c0495cf872b7a80903f13b56e1636674372e72755b84",
+  "recordedAtUtc": "2026-12-17T00:43:32.537Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhou-2023-hydrogel-ftir-paam-vh5-shift/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-023-35990-7",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Zhou et al. (2023)"
+  },
+  "tldr": {
+    "summary": "Subtract the PAAm trace from the VH5 trace. The difference stays near minus 14 through all 7,468 readings.",
+    "metrics": [
+      {
+        "value": "≈ 3e-15",
+        "label": "Largest absolute difference"
+      },
+      {
+        "value": "7,467 / 7,468",
+        "label": "Exact before rounding"
+      },
+      {
+        "value": "≈ 0.13316",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two infrared curves in Figure 1d differ by about 14 across 7,468 points",
+      "location": "Fig.1, columns I and J, rows 3 to 7,470",
+      "published": "Largest absolute difference",
+      "required": "≈ 3e-15",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Subtract the PAAm trace from the VH5 trace. The difference stays near minus 14 through all 7,468 readings. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare J with I minus 14 in rows 3 to 7,470. Take absolute differences using the stored decimals. Check row 6,457.",
+        "Count zero differences before rounding either side of the comparison.",
+        "As a control, pair I3 with J4 and continue down to I7469 with J7470. Repeat the calculation and take the largest absolute difference."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "zhou2023-fig1d-ftir",
+      "title": "How to check the result",
+      "description": "Fig.1, columns I and J, rows 3 to 7,470",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare J with I minus 14 in rows 3 to 7,470. Take absolute differences using the stored decimals. Check row 6,457.",
+            "≈ 3e-15"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Count zero differences before rounding either side of the comparison.",
+            "7,467 / 7,468"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "As a control, pair I3 with J4 and continue down to I7469 with J7470. Repeat the calculation and take the largest absolute difference.",
+            "≈ 0.13316"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Largest absolute difference",
+      "expression": "Compare J with I minus 14 in rows 3 to 7,470. Take absolute differences using the stored decimals. Check row 6,457."
+    },
+    {
+      "name": "Exact before rounding",
+      "expression": "Count zero differences before rounding either side of the comparison."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "As a control, pair I3 with J4 and continue down to I7469 with J7470. Repeat the calculation and take the largest absolute difference."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2023_35990_MOESM4_ESM.xlsx": "9069f89483f4d1946f3423551bd0705fc6d0a3c9d4c164eef8b329c1839df825"
+  },
+  "pythonScript": "rows = [\n    (400.1737, 57.34892, 43.34892),\n    (1120.0040, 56.50462, 42.50462),\n    (1839.8350, 62.32799, 48.32799),\n    (2560.1480, 62.44213, 48.44213),\n    (3279.9780, 51.70699, 37.70699),\n    (4000.2910, 58.27893, 44.27893),\n]\nfor wn, paam, vh5 in rows:\n    print(f'{wn:9.4f} cm-1 | PAAm={paam:8.5f} | VH5={vh5:8.5f} | diff={paam - vh5:.12f}')",
+  "pythonVerificationStdout": "400.1737 cm-1 | PAAm=57.34892 | VH5=43.34892 | diff=14.000000000000\n1120.0040 cm-1 | PAAm=56.50462 | VH5=42.50462 | diff=14.000000000000\n1839.8350 cm-1 | PAAm=62.32799 | VH5=48.32799 | diff=14.000000000000\n2560.1480 cm-1 | PAAm=62.44213 | VH5=48.44213 | diff=14.000000000000\n3279.9780 cm-1 | PAAm=51.70699 | VH5=37.70699 | diff=14.000000000000\n4000.2910 cm-1 | PAAm=58.27893 | VH5=44.27893 | diff=14.000000000000"
+}

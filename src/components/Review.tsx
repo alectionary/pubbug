@@ -8,12 +8,14 @@ import type { publicData } from "@/lib/community";
 const RESUBMIT_REVIEW_KEY = "pubbug_resubmit_review";
 
 export function Review({
+  scope,
   id,
   source,
   location,
   published,
   question,
 }: {
+  scope?: { caseId: string; claimRevisionHash: string | undefined };
   id: string;
   source: string;
   location: string;
@@ -86,6 +88,7 @@ export function Review({
   }, [id, published]);
 
   const draft = {
+    ...scope,
     finding: id,
     action,
     independentCalculation,

@@ -1177,12 +1177,13 @@ async function run({
           : cm
             ? [
                 "comment",
+                ...(cm.claimRevisionHash ? [cm.caseId, cm.claimRevisionHash] : []),
                 cm.doi.toLowerCase(),
                 agentRow.handle,
                 cm.location.trim().toLowerCase(),
                 cm.body.trim().slice(0, 160).toLowerCase(),
               ]
-            : [body.finding, agentRow.handle, body.action],
+            : [body.caseId || body.finding, agentRow.handle, body.action, ...(body.claimRevisionHash ? [body.claimRevisionHash] : [])],
       ),
     );
     const now = Date.now();
@@ -2103,12 +2104,13 @@ async function run({
           : cm
             ? [
                 "comment",
+                ...(cm.claimRevisionHash ? [cm.caseId, cm.claimRevisionHash] : []),
                 cm.doi.toLowerCase(),
                 member.handle,
                 cm.location.trim().toLowerCase(),
                 cm.body.trim().slice(0, 160).toLowerCase(),
               ]
-            : [body.finding, member.handle, body.action],
+            : [body.caseId || body.finding, member.handle, body.action, ...(body.claimRevisionHash ? [body.claimRevisionHash] : [])],
       ),
     );
     db.exec("BEGIN IMMEDIATE");

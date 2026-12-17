@@ -1,0 +1,212 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "pfeffer-2009-treat-coronary-count",
+  "caseId": "BSN-P-70A89289",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "ef9febda2a95386353ce1d7014f4c4c44eff01ca1a0fdaf7d90623a4a7b06d12",
+  "claimRevisionHash": "cce73ed2b4d247f806e54f2b661d319345f8213208c0ab468f2d67af6e63b3fc",
+  "recordedAtUtc": "2026-12-17T00:43:12.453Z",
+  "canonicalUrl": "https://bunsen.science/audits/pfeffer-2009-treat-coronary-count/",
+  "verdict": "Guideline count mismatch",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1056/nejmoa0907845",
+    "pmcid": null,
+    "pmid": "19880844",
+    "shortCitation": "Pfeffer et al. (2009)"
+  },
+  "tldr": {
+    "summary": "A table in the KDIGO anemia guideline makes a higher blood count target look much more protective against heart attacks than the trial counts suggest. We can reproduce its pooled hazard ratio. We cannot reproduce 100 of the comparison group's events.",
+    "metrics": [
+      {
+        "value": "249",
+        "label": "Lower-target cases in the guideline"
+      },
+      {
+        "value": "149",
+        "label": "Heart attack cases in the two trial tables"
+      },
+      {
+        "value": "0.95",
+        "label": "Pooled hazard ratio still checks out"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "location": "Supplementary Table S37, page 79",
+      "title": "The mismatch is on one side of the table",
+      "published": "249 of 2,743 people",
+      "required": "129 + 20 = 149",
+      "checkLabel": "Evidence check",
+      "explanation": "The TREAT trial recorded 129 patients with heart attacks in the comparison group. CHOIR recorded 20. Both group sizes add up exactly. So do the counts for people assigned the higher target. The lower-target count would require 100 more cases."
+    },
+    {
+      "location": "Same row, clinical interpretation",
+      "title": "Two ways to read the same row",
+      "published": "5.2% vs 9.1%",
+      "required": "5.2% vs 5.4% for heart attacks",
+      "checkLabel": "Evidence check",
+      "explanation": "The guideline calls the outcome acute coronary syndrome, which can include more than heart attacks. A broader definition could change the counts. The table gives no breakdown explaining 100 extra cases on one side. The trial hazard ratios for heart attacks reproduce its estimate and both confidence limits."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "trace",
+      "title": "Match the trial arms before adding events",
+      "description": "TREAT compared a higher hemoglobin target with placebo plus rescue treatment. CHOIR compared two targets. The guideline cites a secondary TREAT analysis as reference 122. The denominators here match the full original trials. We used those trial reports to check how many people had a heart attack.",
+      "columns": [
+        "Study",
+        "Higher target",
+        "Comparison arm",
+        "Heart attack hazard ratio"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "TREAT",
+            "124/2,012",
+            "129/2,026",
+            "0.96 (0.75 to 1.22)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "CHOIR",
+            "18/715",
+            "20/717",
+            "0.91 (0.48 to 1.73)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Sum",
+            "142/2,727",
+            "149/2,743",
+            ""
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "KDIGO S37, hazard ratio row",
+            "142/2,727",
+            "249/2,743",
+            "0.95 (0.76 to 1.20)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "controls",
+      "title": "Two other outcomes provide a check",
+      "description": "Using the same two reports and the same method gives the exact stroke and heart failure counts in S37. The extra 100 equals the difference between the TREAT comparison counts for heart failure and heart attack. Substituting 229 for 129 would produce 249. We cannot tell whether that happened without seeing the extraction sheet.",
+      "columns": [
+        "Outcome",
+        "Higher target",
+        "Comparison arm",
+        "KDIGO counts"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Stroke",
+            "101 + 12 = 113",
+            "53 + 12 = 65",
+            "113 and 65"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Heart failure",
+            "205 + 64 = 269",
+            "229 + 47 = 276",
+            "269 and 276"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Heart attack",
+            "124 + 18 = 142",
+            "129 + 20 = 149",
+            "142 and 249 for the broader label"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "effect",
+      "title": "What changes for a patient?",
+      "description": "Reading the printed counts alone suggests about 39 fewer cases per 1,000 with a higher target. The heart attack counts give about two fewer. Neither subtraction estimates a treatment effect across trials with different follow-up. The pooled hazard ratio compares event rates over time and its interval includes no difference. The guideline's own absolute effect column says four fewer per 1,000, so it does not claim a benefit of 39.",
+      "columns": [
+        "Question",
+        "Evidence"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Is a heart attack benefit established?",
+            "No. The pooled interval runs from 0.76 to 1.20."
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Is there evidence of harm?",
+            "TREAT recorded 101 strokes on darbepoetin and 53 on placebo, a hazard ratio of 1.92 (1.38 to 2.68)."
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Did this table cause those strokes?",
+            "No. The trial preceded this guideline by 17 years. We found no evidence connecting later injuries to this row."
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "correction",
+      "title": "What KDIGO should check",
+      "description": "Release the component counts and endpoint definitions. If this row pools myocardial infarctions, change 249 to 149 and 9.1% to 5.4%. Recalculate absolute effects using the intended baseline risk. If the endpoint is broader, identify the additional cases and show how the hazard ratios were derived.",
+      "columns": [
+        "Guidance",
+        "Implication"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Recommendation 3.3.1",
+            "The guideline already recommends a hemoglobin target below 11.5 g/dL in adults with chronic kidney disease receiving these medicines. This check gives no reason to reverse that recommendation."
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Comparison arm",
+      "expression": "2,026 + 717 = 2,743 and 129 + 20 = 149"
+    },
+    {
+      "name": "Independent fixed-effect check using printed limits",
+      "expression": "SE = ln(upper / lower) / 3.92, weight = 1 / SE²"
+    }
+  ],
+  "sourceHashes": {
+    "https://kdigo.org/wp-content/uploads/2016/10/KDIGO-2026-Anemia-in-CKD-Guideline_Data-Supplement.pdf#page=79": "f43ab3f887d48a801630ce6d8bef6e371d18771a5c8307fb06fb2b062ca14c60",
+    "https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf#page=54": "5e72c6f6f5f880e5d842fb8a461585770ba7dac3549da4625745b43f8bc131e1",
+    "https://www.cms.gov/Medicare/Coverage/DeterminationProcess/Downloads/0715PhillipsComment.pdf#page=25": "c9f59d8e4588d554f2b76eaa4004f0f6d3107aaf3a819695c5b70498d7850084"
+  },
+  "pythonScript": "from math import log,exp,sqrt\nassert 2012+715==2727 and 2026+717==2743\nassert 124+18==142\nprint(\"Difference from 249:\",249-(129+20))\nfor n in (249,149):\n    print(n,round(100*n/2743,1),\"%\",round(1000*(n/2743-142/2727),1),\"per 1000 gap\")\nassert (101+12,53+12)==(113,65)\nassert (205+64,229+47)==(269,276)\nvalues=[(.96,.75,1.22),(.91,.48,1.73)]\nweights=[(3.92/log(hi/lo))**2 for hr,lo,hi in values]\ntotal=sum(weights)\nmean=sum(w*log(v[0]) for w,v in zip(weights,values))/total\nprint(\"HR and limits:\",[format(exp(mean+z/sqrt(total)),\".2f\") for z in (0,-1.96,1.96)])",
+  "pythonVerificationStdout": "Difference from 249: 100\n249 9.1 % 38.7 per 1000 gap\n149 5.4 % 2.2 per 1000 gap\nHR and limits: ['0.95', '0.76', '1.20']"
+}

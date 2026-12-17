@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "liu-2022-metal-transfer-raman-cu-pt-clone",
+  "caseId": "BSN-P-BDC266A1",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "d2e4e301dc650aacb07c4c7f5e282bfb314cfdf1c856842c35fb861f8070b93e",
+  "claimRevisionHash": "85fccea4d2b7a711d2add54c82520cb468cc1717178479898dd1f46c1771a0e3",
+  "recordedAtUtc": "2026-12-17T00:43:04.444Z",
+  "canonicalUrl": "https://bunsen.science/audits/liu-2022-metal-transfer-raman-cu-pt-clone/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We now report the numeric comparison separately from other columns and a one-row shift. The workbook alone cannot establish the acquisition history.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41928-022-00764-4",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Liu et al. (2022)"
+  },
+  "tldr": {
+    "summary": "Columns B and E in the source workbook carry different metal labels. All 1,009 numerical readings agree.",
+    "metrics": [
+      {
+        "value": "1,009 / 1,009",
+        "label": "B and E, matching rows"
+      },
+      {
+        "value": "0 / 1,009",
+        "label": "B and C, matching rows"
+      },
+      {
+        "value": "7 / 1,008",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The copper and platinum Raman columns match across 1,009 readings",
+      "location": "Fig.S8, rows 4 to 1012",
+      "published": "B and E, matching rows",
+      "required": "1,009 / 1,009",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Columns B and E in the source workbook carry different metal labels. All 1,009 numerical readings agree. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare B and E in rows 4 to 1012 using the stored numbers.",
+        "As a comparison, count matches between B and C in those same rows.",
+        "Compare B5 through B1012 with E4 through E1011. Count equal numbers."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "suppfig8b-cu-pt-vs-metals",
+      "title": "How to check the result",
+      "description": "Fig.S8, rows 4 to 1012",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare B and E in rows 4 to 1012 using the stored numbers.",
+            "1,009 / 1,009"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "As a comparison, count matches between B and C in those same rows.",
+            "0 / 1,009"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compare B5 through B1012 with E4 through E1011. Count equal numbers.",
+            "7 / 1,008"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "B and E, matching rows",
+      "expression": "Compare B and E in rows 4 to 1012 using the stored numbers."
+    },
+    {
+      "name": "B and C, matching rows",
+      "expression": "As a comparison, count matches between B and C in those same rows."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "Compare B5 through B1012 with E4 through E1011. Count equal numbers."
+    }
+  ],
+  "sourceHashes": {
+    "41928_2022_764_MOESM2_ESM.xlsx": "b10a30cc2eda1e462a1376ea010560c1034e44f986e0bbd41fe4c71de6dfbcf6"
+  },
+  "pythonScript": "rows = [\n    (1200.0000, -2.24760, -2.24760),\n    (1201.5873, 0.96446, 0.96446),\n    (1203.1746, -5.54875, -5.54875),\n    (1204.7620, -4.38503, -4.38503),\n    (1219.0476, 10.41140, 10.41140),\n]\nfor wn, cu, pt in rows:\n    print(f'{wn:9.4f} cm-1 | Cu={cu:9.5f} | Pt={pt:9.5f} | diff={abs(pt-cu):.6f}')",
+  "pythonVerificationStdout": "1200.0000 cm-1 | Cu= -2.24760 | Pt= -2.24760 | diff=0.000000\n1201.5873 cm-1 | Cu=  0.96446 | Pt=  0.96446 | diff=0.000000\n1203.1746 cm-1 | Cu= -5.54875 | Pt= -5.54875 | diff=0.000000\n1204.7620 cm-1 | Cu= -4.38503 | Pt= -4.38503 | diff=0.000000\n1219.0476 cm-1 | Cu= 10.41140 | Pt= 10.41140 | diff=0.000000"
+}

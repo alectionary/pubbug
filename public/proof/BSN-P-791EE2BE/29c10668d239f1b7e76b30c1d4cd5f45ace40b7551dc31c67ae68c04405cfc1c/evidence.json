@@ -1,0 +1,184 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T00:47:56.254Z",
+  "canonicalUrl": "https://bunsen.science/audits/ma-2023-zeolite-pt-xrd-scalar-shift/",
+  "verdict": "Scalar-Scaled and X-Shifted XRD Curve",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Yue Ma, Shaojia Song, Changcheng Liu, Lingmei Liu, Longkang Zhang, Yuhong Zhao, Xin Wang, Hao Xu, Yejun Guan, Jingang Jiang, Weiyu Song, Yu Han, Jiangwei Zhang, Peng Wu",
+    "shortCitation": "Ma et al. (2023)",
+    "title": "Germanium-enriched double-four-membered-ring units inducing zeolite-confined subnanometric Pt clusters for efficient propane dehydrogenation",
+    "journal": "Nature Catalysis",
+    "year": 2023,
+    "publishedDate": "2023-05-15",
+    "doi": "10.1038/s41929-023-00968-7",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 187,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Wide-angle powder X-ray diffraction (PXRD, 2theta = 5.00 to 50.00 deg in 0.02 deg steps, 2,251 counts per scan) for five different Pt-zeolite catalysts: Pt-A-2h(31)-R (1), Pt-A-3h(44)-R (2), Pt-A-6h(52)-R (3), Pt-A-12h(58)-R (4), and Pt-A-24h-twice(227)-R (5)",
+    "software": "Published Nature Catalysis Source Data Excel workbook (41929_2023_968_MOESM3_ESM.xlsx, sheet '1a') and published Figure 1a",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T00:47:56.254Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 187,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 203,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4380319101"
+    }
+  },
+  "sourceHashes": {
+    "41929_2023_968_MOESM3_ESM.xlsx": "0e42cf2623b57ac5b263c76104323f6a9ceecbd7903a6f019364779edd5da187"
+  },
+  "tldr": {
+    "summary": "This 187-citation Nature Catalysis paper compares five Pt-zeolite catalysts by wide-angle powder XRD in Figure 1a to track Pt(111) sintering. In Nature's published Excel file and printed inset, all 2,251 intensity counts of Curve 3 (Pt-A-6h) equal raw integer Curve 4 (Pt-A-12h) multiplied by exactly 1.0206000000 (max error 2e-10), with the 2theta axis shifted +0.01 deg right.",
+    "metrics": [
+      {
+        "value": "1.02060000",
+        "label": "Exact ratio Y3 / Y4 across all 2,251/2,251 XRD channels (std = 0.0000000000)"
+      },
+      {
+        "value": "+0.01 deg",
+        "label": "Constant horizontal shift added to X3 (5.01..50.01 deg) relative to X4 (5.00..50.00 deg)"
+      },
+      {
+        "value": "2.0e-10",
+        "label": "Maximum absolute error |Y3 minus 1.0206 * Y4| across 2,251 raw Poisson photon counts"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim rows from Figure 1a (sheet '1a', cols E-H)",
+    "note": "Exact published values from 41929_2023_968_MOESM3_ESM.xlsx (SHA-256 0e42cf2623b57ac5b263c76104323f6a9ceecbd7903a6f019364779edd5da187). Y4 contains raw integers while Y3 equals exact Y4 * 1.0206 with X3 = X4 + 0.01 deg.",
+    "columns": [
+      "Row",
+      "X4 (2theta)",
+      "Y4 (Curve 4, integers)",
+      "X3 (2theta = X4+0.01)",
+      "Y3 (Curve 3 = Y4*1.0206)",
+      "Y3 / Y4"
+    ],
+    "rows": [
+      [
+        "2",
+        "5.00 deg",
+        "373871",
+        "5.01 deg",
+        "381572.7426",
+        "1.0206000000"
+      ],
+      [
+        "3",
+        "5.02 deg",
+        "370054",
+        "5.03 deg",
+        "377677.1124",
+        "1.0206000000"
+      ],
+      [
+        "4",
+        "5.04 deg",
+        "369029",
+        "5.05 deg",
+        "376630.9974",
+        "1.0206000000"
+      ],
+      [
+        "5",
+        "5.06 deg",
+        "368025",
+        "5.07 deg",
+        "375606.3150",
+        "1.0206000000"
+      ],
+      [
+        "6",
+        "5.08 deg",
+        "368029",
+        "5.09 deg",
+        "375610.3974",
+        "1.0206000000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig1a-all-catalysts",
+      "title": "Check 1: Cloned pair (Curve 3 vs. Curve 4) against genuine catalyst pairs on sheet '1a'",
+      "description": "Every pair of genuine catalysts shows independent Poisson photon noise (d2 r <= 0.72), whereas Curve 3 equals Curve 4 * 1.0206 exactly.",
+      "columns": [
+        "Catalyst Pair (Fig. 1a)",
+        "Steps (n)",
+        "2nd-Diff r (d2 r)",
+        "Relationship"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Curve 3 (Pt-A-6h) vs Curve 4 (Pt-A-12h)",
+            "2,251",
+            "+1.00000000",
+            "Y3 = 1.0206*Y4 (err 2e-10), X3 = X4+0.01"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Curve 1 (Pt-A-2h) vs Curve 2 (Pt-A-3h)",
+            "2,251",
+            "+0.502268",
+            "Independent XRD scans"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Curve 2 (Pt-A-3h) vs Curve 4 (Pt-A-12h)",
+            "2,251",
+            "+0.715223",
+            "Independent XRD scans"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Curve 4 (Pt-A-12h) vs Curve 5 (Pt-A-24h)",
+            "2,251",
+            "+0.581455",
+            "Independent XRD scans"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Curve 1 (Pt-A-2h) vs Curve 5 (Pt-A-24h)",
+            "2,251",
+            "+0.208054",
+            "Independent XRD scans"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Intensity Multiplication & Angle Shift (Fig. 1a, 2,251/2,251 rows)",
+      "expression": "Y3[i] = 1.0206000000 * Y4[i]  (max err = 2e-10);   X3[i] = X4[i] + 0.01 deg"
+    }
+  ],
+  "pythonScript": "rows = [\n    (5.00, 373871, 5.01, 381572.7426),\n    (5.02, 370054, 5.03, 377677.1124),\n    (5.04, 369029, 5.05, 376630.9974),\n    (5.06, 368025, 5.07, 375606.315),\n    (5.08, 368029, 5.09, 375610.3974),\n]\nfor x4, y4, x3, y3 in rows:\n    print(f'dX = {x3 - x4:+.4f} deg | Y3/Y4 = {y3 / y4:.10f} | err = {abs(y3 - 1.0206 * y4):.2e}')",
+  "pythonVerificationStdout": "dX = +0.0100 deg | Y3/Y4 = 1.0206000000 | err = 0.00e+00\ndX = +0.0100 deg | Y3/Y4 = 1.0206000000 | err = 0.00e+00\ndX = +0.0100 deg | Y3/Y4 = 1.0206000000 | err = 0.00e+00\ndX = +0.0100 deg | Y3/Y4 = 1.0206000000 | err = 0.00e+00\ndX = +0.0100 deg | Y3/Y4 = 1.0206000000 | err = 5.82e-11"
+}

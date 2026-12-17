@@ -1,0 +1,129 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "ortel-2020-d-dimer-baseline",
+  "caseId": "BSN-P-63E0139A",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "d68308140ae168eb5a262f4ed36da9a510c96a7ea56d300599448f6c044d9d81",
+  "claimRevisionHash": "8f4bb59f0e46063d6d7f78132874564af462e5b408ae5771e99c8f9153ebdf7e",
+  "recordedAtUtc": "2026-12-17T00:43:10.451Z",
+  "canonicalUrl": "https://bunsen.science/audits/ortel-2020-d-dimer-baseline/",
+  "verdict": "Baseline risk discrepancy",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1182/bloodadvances.2020001830",
+    "pmcid": "PMC7556153",
+    "pmid": "33007077",
+    "shortCitation": "Ortel et al. (2020)"
+  },
+  "tldr": {
+    "summary": "After an abnormal blood test, patients who resumed blood thinners had fewer recurrent clots. All nine numbers in the guideline's benefit and bleeding estimates can be reproduced by using the risk in patients who resumed treatment as the baseline.",
+    "metrics": [
+      {
+        "value": "115",
+        "label": "Fewer deep vein clots per 1,000 in the trial"
+      },
+      {
+        "value": "9",
+        "label": "Fewer per 1,000 in the guideline"
+      },
+      {
+        "value": "223",
+        "label": "Patients in the comparison"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "location": "Recommendations 15 to 17",
+      "title": "Which group supplies the starting risk?",
+      "published": "9 fewer deep vein clots per 1,000",
+      "required": "115 fewer per 1,000 (1/103 vs 15/120 in PROLONG)",
+      "checkLabel": "Evidence check",
+      "explanation": "A relative risk of 0.07 describes a large reduction. Applied to the untreated risk of 125 per 1,000, it gives about 116 fewer. Applied to the already low treated risk of 9.7 per 1,000, it gives 9 fewer. The trial compared restarting a vitamin K antagonist with staying off it after a first unprovoked clot and an abnormal D-dimer result."
+    },
+    {
+      "location": "Linked evidence profile",
+      "title": "The same calculation matches every confidence limit",
+      "published": "8 fewer PEs and 24 more major bleeds per 1,000",
+      "required": "All 9 estimates reproduce using treated risk (1/103) as baseline",
+      "checkLabel": "Evidence check",
+      "explanation": "Each of the three outcomes occurred in 1 of the 103 patients assigned to resume. Using that fraction as the baseline reproduces all three estimates and all six limits after rounding. This identifies a numerical match. The public documents do not establish the calculation history or rule out an independently chosen baseline."
+    },
+    {
+      "location": "PROLONG, Table 2",
+      "title": "How many patients had a clot or a major bleed?",
+      "published": "9 fewer DVTs vs 24 more major bleeds per 1,000",
+      "required": "Observed: 115 fewer DVTs, 10 more bleeds; 121 fewer combined",
+      "checkLabel": "Evidence check",
+      "explanation": "Four patients had both DVT and PE. Adding the two clot counts would count them twice. The combined outcome counts each patient once, but it does not measure how patients value different outcomes. Only one major bleed occurred. The bleeding risk remains highly uncertain."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "effects",
+      "title": "Published estimates and observed differences per 1,000",
+      "description": "Negative values mean fewer events with resumption. Parentheses show 95% intervals. The last column uses Newcombe intervals based on two independent Wilson scores. It describes crude trial risks over follow-up, which averaged 1.4 years overall.",
+      "columns": [
+        "Outcome",
+        "ASH",
+        "Using 1/103",
+        "Observed"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "DVT",
+            "−9 (−10 to −4)",
+            "−9 (−10 to −4)",
+            "−115.3 (−186.8 to −50.9)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PE",
+            "−8 (−10 to +3)",
+            "−8 (−10 to +3)",
+            "−48.6 (−106.4 to +3.9)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Major bleed",
+            "+24 (−8 to +813)",
+            "+24 (−8 to +813)",
+            "+9.7 (−22.3 to +53.0)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Clot or major bleed",
+            "No estimate here",
+            "—",
+            "−120.9 (−198.0 to −45.9)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Reconstruct ASH estimates and limits",
+      "expression": "1,000 × (relative risk − 1) × 1/103"
+    },
+    {
+      "name": "Observed risk difference per 1,000",
+      "expression": "1,000 × (events on resumption / 103 − events off treatment / 120)"
+    }
+  ],
+  "sourceHashes": {
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7556153/?report=classic": "34415127ae5e62015badafb3c441087485564cdf7f1432f9bf6eb67a37b4fcf8",
+    "https://guidelines.gradepro.org/api/questions/859646ED-448E-8518-8B15-2CC804FBA8F3": "b73168c904b25cd62feab1d5f06c96f01c5c94b58f61fd0f621f4329db118138"
+  },
+  "pythonScript": "from math import sqrt, hypot\ndef wilson(x,n):\n    p=x/n\n    z=1.959964\n    a=p+z*z/(2*n)\n    b=z*sqrt(p*(1-p)/n+z*z/(4*n*n))\n    return [(a+s*b)/(1+z*z/n) for s in (-1,1)]\ndef diff(x,y):\n    p,q=x/103,y/120\n    l,h=wilson(x,103)\n    a,b=wilson(y,120)\n    d=p-q\n    return [round(1000*v,1) for v in (d,d-hypot(p-l,b-q),d+hypot(h-p,q-a))]\nfor name,x,y,rr,ash in [\n    ('DVT',1,11+4,[.07,.01,.58],[-9,-10,-4]),\n    ('PE',1,3+4,[.16,.02,1.33],[-8,-10,3]),\n    ('Major bleed',1,0,[3.49,.14,84.76],[24,-8,813])]:\n    modeled=[round(1000*(r-1)/103) for r in rr]\n    assert modeled==ash\n    print(name,'published',modeled,'observed and 95% CI',diff(x,y))\nprint('Recurrent VTE or major bleed',diff(1+1+1,11+4+3))\n",
+  "pythonVerificationStdout": "DVT published [-9, -10, -4] observed and 95% CI [-115.3, -186.8, -50.9]\nPE published [-8, -10, 3] observed and 95% CI [-48.6, -106.4, 3.9]\nMajor bleed published [24, -8, 813] observed and 95% CI [9.7, -22.3, 53.0]\nRecurrent VTE or major bleed [-120.9, -198.0, -45.9]"
+}

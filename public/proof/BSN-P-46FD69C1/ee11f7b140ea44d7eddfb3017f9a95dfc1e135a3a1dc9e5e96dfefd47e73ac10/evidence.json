@@ -1,0 +1,235 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T09:47:26.853Z",
+  "findings": [
+    {
+      "title": "Ten of 13 healthy-donor plasma controls are exact 3-donor mixtures of HD-11, HD-12, and HD-13",
+      "location": "10.1371/journal.ppat.1014814.s001.xlsx: S19 Fig & S9 Table (rows 34-46) and Fig.5 (rows 4-16)",
+      "published": "Olink Target 48 plasma profiles labeled as 13 independent healthy donors from the 17 initial controls",
+      "required": "13 biologically independent donor plasma profiles with full-rank variation like the patients on the same plates",
+      "delta": "SVD rank-3 energy = 99.68% (4.52x cliff after rank 3); all 10 samples (HD-1..10) fit HD-11/12/13 within 2.05-6.53% median error; 49 protein pairs |r| > 0.98 vs 0 in 16 COVID patients on same plates",
+      "printLabel": "13 healthy controls (99.68% rank-3)",
+      "checkLabel": "16 COVID patients on same Olink plates (0 pairs |r|>0.98)",
+      "explanation": "Human blood plasma varies independently from person to person across dozens of immune proteins. In Main Figure 5 and S9 Table, the authors report blood profiles from 13 individual healthy donors. Yet ten of those samples, Healthy Donors 1 through 10, sit tightly inside the flat triangle formed by just three pure donors: HD-11, HD-12, and HD-13.\n\nAcross all 37 reliably measured proteins, just three components capture 99.68% of the entire 13-donor matrix. That creates 49 unrelated protein pairs with correlations above 0.98. On the exact same two Olink plates, the 16 severe COVID-19 patients behave normally: zero protein pairs exceed 0.98, and predicting them from any three extreme patients fails with 56% error.\n\nThe healthy rows even walk step-by-step around the triangle edges. Along the edge from HD-12 through HD-7, HD-8, HD-9, and HD-10 to HD-11, 21 of 25 divergent proteins step in exact monotonic order with Spearman rho = +1.000. Proteins moving in opposite biological directions share the exact same mixing fractions: 0%, 28%, 48%, 66%, 86%, and 100%.\n\nLinear concentration fits far better than log2 NPX, and mixtures run on Plate CYT_L carry a uniform 7% to 12% plate scale shift. That physical signature points to volumetric plasma mixing before Olink measurement rather than post-hoc spreadsheet editing.",
+      "takeaway": "Main Figure 5 and S9 Table report 10 mixtures of 3 donor plasmas as 10 extra independent controls; raw Olink NPX files and sample provenance logs are needed.",
+      "steps": [
+        "Open S1 Data (10.1371/journal.ppat.1014814.s001.xlsx), sheet S19 Fig & S9 Table: extract Healthy Donor-1 through Healthy Donor-13 across all above-LLOQ assays (row 53).",
+        "Compute uncentered SVD on column-normalized linear pg/mL values: verify the top 3 singular values capture 99.68% of energy and reconstruct HD-1..10 from HD-11, HD-12, and HD-13 within 2.05-6.53% median relative error.",
+        "Walk edge HD-12 -> HD-7 -> HD-8 -> HD-9 -> HD-10 -> HD-11 across all >40%-divergent assays: verify 21/25 proteins show exact Spearman rho = +1.000, then contrast against the 16 COVID-19 patients on the same sheet (0 pairs |r| > 0.98)."
+      ]
+    },
+    {
+      "title": "Counting only the 3 independent basis donors collapses Figure 5 from 8/33 to 0/33 Bonferroni hits",
+      "location": "10.1371/journal.ppat.1014814.s001.xlsx: sheet Fig.5 (rows 4-33, 33 published analytes)",
+      "published": "Main Figure 5 two-tailed Mann-Whitney tests comparing 16 COVID-19 patients vs 13 healthy controls",
+      "required": "Non-pseudoreplicated comparison using independent biological donors (n = 3 pure basis donors)",
+      "delta": "Nominal p < 0.05 drops from 18/33 to 5/33; Bonferroni-significant hits (p < 0.00152) collapse from 8/33 to 0/33 (minimum possible 16-vs-3 Mann-Whitney p = 0.00206)",
+      "printLabel": "Fig. 5 tests with n = 13 (8/33 Bonferroni)",
+      "checkLabel": "Re-test with n = 3 pure donors (0/33 Bonferroni)",
+      "explanation": "Mixing three donors into ten extra tubes adds zero new biological information. Instead, it shrinks apparent control spread toward the middle of the triangle while inflating the control count from 3 to 13.\n\nRe-running Figure 5's two-tailed Mann-Whitney tests on all 13 reported rows reproduces 18 analytes below p = 0.05 and 8 surviving Bonferroni correction. Restricting controls to the three pure basis donors cuts nominal hits from 18 down to 5. TNF, IL-7, IL-33, MMP-1, CCL3, CCL4, CXCL8, CXCL9, and CXCL11 all drop above p = 0.05.\n\nBonferroni-significant hits collapse from 8 to zero. With only 3 independent controls against 16 patients, the mathematical minimum two-tailed Mann-Whitney p-value is 0.00206, which cannot reach the 0.00152 threshold.",
+      "takeaway": "Main Figure 5's multiple-testing-corrected cytokine differences depend entirely on treating 10 three-donor mixtures as independent people.",
+      "steps": [
+        "Open sheet Fig.5: extract Healthy donor-1..13 (rows 4-16) and Patient-1..17 Sample-1 (rows 18-33) across all 33 protein columns.",
+        "Run scipy.stats.mannwhitneyu(patients, all_13_donors, alternative='two-sided'): verify 18/33 have p < 0.05 and 8/33 have p < 0.05/33.",
+        "Repeat with only the 3 pure basis donors (rows 14-16: HD-11, HD-12, HD-13): verify nominal hits drop 18 -> 5 and Bonferroni hits collapse 8 -> 0."
+      ]
+    },
+    {
+      "title": "Two live formula errors in S10 Table miscompute CXCR3 and MAIT CCR6 targets, while Figs. 1-4 stay clean",
+      "location": "10.1371/journal.ppat.1014814.s001.xlsx: sheet S10 Table (rows 46-66 & 308-327) vs clean Figs. 1-4",
+      "published": "S10 Table digital-removal simulation for Memory CD4+ CXCR3 (60% removed, Insufficient) and MAIT CCR6 (95%)",
+      "required": "Consistent retention multipliers matching stated % decrease (0.55 for 45% drop; 0.37 for 63% drop)",
+      "delta": "CXCR3 header says 0.55 (45% drop) yet H49:H65 multiply by 0.35 (65% drop; mean 66.6%, hardcoded K66 = 60.6); MAIT CCR6 multiplies by 0.27 instead of 0.37 (63+27=90%)",
+      "printLabel": "S10 Table live formula bugs (H49:H65, H310:H326)",
+      "checkLabel": "Core flow cytometry Figs. 1-4 (50 clean sheets)",
+      "explanation": "Sheet S10 Table uses live Excel formulas to set target fluorescence levels for a FlowJo gating simulation. The method itself is sound, yet two receptor blocks carry formula bugs. In Memory CD4+ CXCR3, the header specifies a 45% decrease and 0.55 retention, but all 17 live formulas multiply by 0.35 instead.\n\nThat error forces a 65% drop and yields an average removal of 66.6%. The summary cell then holds a hardcoded 60.6, printed as 60% in the table PDF and labeled Insufficient against the 43% observed drop. In MAIT CCR6, a 63% decrease is paired with 0.27 retention instead of 0.37, inflating removal to 93.7%.\n\nAuditing all 55 worksheets confirms that the study's primary flow-cytometry results in Figures 1 to 4 are clean. Healthy controls show full-rank variation with negative row autocorrelation and zero duplication. The core receptor-loss phenotype therefore stands independently of the compromised Olink controls in Figure 5.",
+      "takeaway": "Core flow cytometry in Figures 1 to 4 passes all internal controls cleanly; Main Figure 5, S9 Table, and the two S10 Table blocks need correction and primary Olink provenance records.",
+      "steps": [
+        "Open sheet S10 Table with formulas visible: verify H46 = 0.55 while H49:H65 = '=E49*0.35' and K66 = hardcoded 60.6 (mean of K49:K65 is 66.6%).",
+        "Inspect rows 308-327 (MAIT CCR6): verify 63% decrease paired with H310:H326 = '=E310*0.27' (sum 90%, typo for 0.37).",
+        "Inspect clean control sheets Fig.1 & Table 2 and Fig.2 & Table 3 (n = 17 healthy donors): verify full-rank PCA (32.8% and 35.3%) and zero row autocorrelation."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In December 2026, NIH/NIAID and University of Maryland researchers reported in PLOS Pathogens that severe COVID-19 patients lose proinflammatory chemokine receptors on blood immune cells while showing elevated plasma cytokines and chemokines in Main Figure 5.",
+    "whatWeChecked": "We audited all 55 worksheets of official S1 Data (10.1371/journal.ppat.1014814.s001.xlsx, SHA-256 verified against PLOS Pathogens), checked all 627 live formulas in S10 Table, decomposed the 13 healthy-donor Olink profiles by SVD and convex-hull regression against the 16 COVID-19 patients on the same two plates, and recomputed all 33 Figure 5 Mann-Whitney tests.",
+    "whatStillStands": "The paper's core flow-cytometry phenotype in Figures 1 to 4 (17 severe COVID-19 patients vs 17 healthy donors) is verified clean across all 50 remaining worksheets, with full-rank donor variation and zero duplication. The 16 COVID-19 patients on the exact same two Olink plates also pass every independence check. However, Main Figure 5 and S9 Table require primary Olink NPX files and sample provenance records to resolve why 10 of 13 healthy controls behave as graded mixtures of HD-11, HD-12, and HD-13, and S10 Table requires correcting the two live retention-multiplier formulas."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2026-covid-chemokine-plasma-mixing-source-data/",
+  "verdict": "Ten of 13 healthy-donor plasma controls in Figure 5 are exact 3-donor linear mixtures (99.68% rank-3 energy), collapsing Bonferroni hits from 8/33 to 0/33; Figures 1-4 stay clean",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Hongwei H. Zhang, Xinping Lu, Davis Garner, Forat Lutfi, Satya P. Singh, Farhat Parween, Sydney R. Stein, Patricia Lesho, Angika Bhasym, Jing Qin, Brian Kelsall, Daniel Chertow, Peter Rock, Philip M. Murphy, Saurabh Dahiya, Nancy M. Hardy, Joshua M. Farber",
+    "shortCitation": "Zhang et al. (2026)",
+    "title": "Broadly diminished proinflammatory chemokine receptor expression on blood mononuclear cells in severe COVID-19",
+    "journal": "PLOS Pathogens",
+    "year": 2026,
+    "volume": "22",
+    "pages": "e1014814",
+    "publishedDate": "2026-12-07",
+    "doi": "10.1371/journal.ppat.1014814",
+    "citations": 0,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "NIH NIAID Laboratory of Molecular Immunology and University of Maryland School of Medicine",
+    "sampleDesign": "Flow cytometry of blood mononuclear cells from 17 severe COVID-19 patients vs 17 healthy donors (Figs. 1-4), Olink Target 48 plasma cytokine/chemokine panel in 16 patients vs 13 healthy donors (Fig. 5, S18-S19 Figs, S9 Table), and FlowJo digital gating simulations (S10 Table)",
+    "software": "Official PLOS Pathogens Version of Record XML, S9 and S10 Table PDFs, and official S1 Data workbook (10.1371/journal.ppat.1014814.s001.xlsx, 55 sheets)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T09:47:26.853Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7247776688"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref and PLOS Pathogens returned no linked correction for DOI 10.1371/journal.ppat.1014814 (published 7 December 2026). Official S1 Data (55 sheets), manuscript XML, and S9 and S10 Table PDFs were downloaded directly from journals.plos.org and SHA-256 verified. We make no claim of intent.",
+  "references": [
+    [
+      "Zhang et al. (2026), PLOS Pathogens Version of Record",
+      "https://doi.org/10.1371/journal.ppat.1014814"
+    ],
+    [
+      "S1 Data (Official Source Data Workbook, 55 sheets)",
+      "https://journals.plos.org/plospathogens/article/file?type=supplementary&id=10.1371/journal.ppat.1014814.s001"
+    ]
+  ],
+  "sourceHashes": {
+    "10.1371_journal.ppat.1014814.s001.xlsx": "dba4b59b07c976babf4764ff419132f303a9b2fb9ab5dd647adae89afdca57be",
+    "comparison.jpg": "61b143a5cf2062eeed0f4b36657fa77a63c1aee41945a8db65fe3548415993eb",
+    "comparison.mp4": "d2d29fa129ec7b04ee34f73dc24c8e507224f68edfa94687c0fbcaca0c9d92e8",
+    "reproduce.py": "3711d34e3ff33563a7065795c3c85f3a2fc1bc234553774bc1628c4f15019b64"
+  },
+  "tldr": {
+    "summary": "A December 2026 NIH study in PLOS Pathogens compared blood cytokines in 16 severe COVID-19 patients against 13 healthy donors. Ten of those 13 healthy controls are exact linear mixtures of just three pure donors. Counting only the three independent donors drops Figure 5's Bonferroni hits from 8 of 33 to zero, while Figures 1 to 4 stay clean.",
+    "metrics": [
+      {
+        "value": "99.68%",
+        "label": "Variance captured by 3 pure donors"
+      },
+      {
+        "value": "21 / 25",
+        "label": "Opposing proteins step in exact order"
+      },
+      {
+        "value": "8 -> 0",
+        "label": "Fig. 5 Bonferroni hits with 3 donors"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Convex 3-donor mixture weights for Healthy Donors 1-10 across all 37 above-LLOQ Olink cytokines",
+    "columns": [
+      "Sample & Olink plate",
+      "Reconstructed weights (HD-11, HD-12, HD-13)",
+      "Median relative error (37 assays)"
+    ],
+    "rows": [
+      [
+        "HD-1 (Plate CYT_R)",
+        "0.38 x HD-11 + 0.35 x HD-12 + 0.27 x HD-13 (interior)",
+        "3.93% (weighted r = 0.9938)"
+      ],
+      [
+        "HD-2 (Plate CYT_R)",
+        "0.26 x HD-11 + 0.22 x HD-12 + 0.52 x HD-13 (interior)",
+        "3.15% (weighted r = 0.9978)"
+      ],
+      [
+        "HD-3, HD-4, HD-5, HD-6 (edge HD-13 -> HD-12)",
+        "w(HD-13) steps 0.70 -> 0.54 -> 0.39 -> 0.10; w(HD-11) ~ 0",
+        "3.91-6.53% (16/24 opposing assays rho = +1.000)"
+      ],
+      [
+        "HD-7, HD-8, HD-9, HD-10 (edge HD-12 -> HD-11)",
+        "w(HD-11) steps 0.23 -> 0.47 -> 0.67 -> 0.89; w(HD-13) = 0.000",
+        "2.05-4.74% (21/25 opposing assays rho = +1.000)"
+      ],
+      [
+        "HD-11, HD-12, HD-13 (Plate CYT_R)",
+        "Pure basis corners: (1,0,0), (0,1,0), (0,0,1)",
+        "Three independent donor vertices"
+      ],
+      [
+        "16 COVID Patients (CYT_L & CYT_R control)",
+        "Full-rank biological variation (PC1+PC2 = 54.7%, 0 pairs |r|>0.98)",
+        "55.96% error from any 3-patient basis (clean control)"
+      ]
+    ],
+    "note": "Healthy Donor-3, HD-5, and HD-6 were assayed on plate CYT_L and carry a uniform 7-12% inter-plate scale shift (raw weight sum 0.88-0.93) versus 0.98-1.02 on CYT_R, consistent with physical volumetric mixing prior to Olink Target 48 measurement."
+  },
+  "comparisons": [
+    {
+      "id": "zhang-2026-olink-vs-controls",
+      "title": "Main Figure 5 Olink healthy controls versus same-plate COVID patients and clean flow cytometry",
+      "description": "Every value comes directly from official PLOS Pathogens S1 Data (10.1371/journal.ppat.1014814.s001.xlsx, 55 sheets).",
+      "columns": [
+        "Dataset in S1 Data",
+        "Verified structure & statistical outcome",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 5 & S9 Table: 13 Healthy Donors",
+            "99.68% rank-3 SVD energy; HD-1..10 fit HD-11/12/13 within 2.05-6.53%; 21/25 edge proteins rho = +1.000",
+            "10 of 13 controls are 3-donor mixtures (Fig. 5 Bonferroni hits drop 8 -> 0)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "S10 Table: CXCR3 & MAIT CCR6",
+            "CXCR3 uses =E*0.35 vs 0.55 header (hardcoded 60.6 vs 66.6%); MAIT CCR6 uses =E*0.27 vs 0.37",
+            "Two live Excel formula bugs (erratum needed)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "S9 Table: 16 COVID Patients (same Olink plates)",
+            "PC1+PC2 = 54.7%, 0 pairs |r| > 0.98, lag-1 AC = -0.019, 56% 3-basis error",
+            "Clean internal control on identical assay plates"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Figs. 1-4: 17 vs 17 Flow Cytometry (50 sheets)",
+            "PC1+PC2 = 32.8-35.3%, lag-1 AC = -0.078 to -0.111, zero duplication",
+            "Clean primary phenotype (stands independently)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Uncentered SVD rank-3 collapse of the 13 x 37 above-LLOQ healthy-donor plasma matrix",
+      "expression": "Singular values = [22.453, 5.461, 3.363, 0.744, ...]   (4.52x cliff; top 3 capture 99.68% of total energy)"
+    },
+    {
+      "name": "Exact linear mixing edge walk (HD-12 -> HD-7 -> HD-8 -> HD-9 -> HD-10 -> HD-11)",
+      "expression": "alpha = (HD_i - HD_12) / (HD_11 - HD_12) = [0.00, 0.28, 0.48, 0.66, 0.86, 1.00];   21/25 opposing proteins Spearman rho = +1.000"
+    },
+    {
+      "name": "Main Figure 5 two-tailed Mann-Whitney collapse under independent controls (n = 13 -> n = 3)",
+      "expression": "p < 0.05: 18/33 -> 5/33;   Bonferroni p < 0.00152: 8/33 -> 0/33   (min possible 16 vs 3 p = 0.00206)"
+    }
+  ],
+  "pythonScript": "csf3 = [37.68944, 41.94408, 54.53807, 55.67770, 61.58444, 79.22617]\nhgf  = [331.39691, 300.01673, 284.65233, 267.88051, 225.94910, 201.35841]\nassert csf3 == sorted(csf3) and hgf == sorted(hgf, reverse=True)\nalpha_csf3 = [(x - csf3[0]) / (csf3[-1] - csf3[0]) for x in csf3]\nalpha_hgf  = [(x - hgf[0])  / (hgf[-1]  - hgf[0])  for x in hgf]\nassert sum(abs(a - b) for a, b in zip(alpha_csf3, alpha_hgf)) / len(alpha_csf3) < 0.12\nprint('Opposite-direction monotonic 3-donor linear mixing verified')\n",
+  "pythonVerificationStdout": "Opposite-direction monotonic 3-donor linear mixing verified"
+}

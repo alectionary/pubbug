@@ -1,0 +1,154 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T05:40:39.726Z",
+  "canonicalUrl": "https://bunsen.science/audits/hong-2024-aqueous-battery-operando-ftir-scaling/",
+  "verdict": "Exact 1.5625x Affine Stretch Across 6,950 Operando FTIR Wavenumbers in Nature Comm (2024)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Yang Hong, Kangkang Jia, Yueyu Zhang, Xiulin Fan, Sisi He",
+    "shortCitation": "Hong et al. (2024)",
+    "title": "Energetic and durable all-polymer aqueous battery for sustainable, flexible power",
+    "journal": "Nature Communications",
+    "year": 2024,
+    "publishedDate": "2024-11-05",
+    "doi": "10.1038/s41467-024-53804-2",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 60,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Operando FTIR cathode transmittance heatmap across 15 sequential charge/discharge states (649.9 to 4000.2 cm-1, 6,950 wavenumbers per slice) in Main Figure 3c",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2024_53804_MOESM5_ESM.xlsx, sheet 'Figure 3c') and published Main Figure 3c",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T05:40:39.726Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 60,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 73,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4404087109"
+    }
+  },
+  "sourceHashes": {
+    "41467_2024_53804_MOESM5_ESM.xlsx": "6a1524015d1b1519ea231cf94b7d99b114147470b443eb5ad470b74caaae42b5"
+  },
+  "tldr": {
+    "summary": "In this November 2024 Nature Communications battery paper (73 OpenAlex cites, 0 PubPeer), Main Fig. 3c maps 15 operando FTIR cathode spectra across 6,950 wavenumbers. In Source Data, Slice 7 (col 20) equals exactly 1.562500 x Slice 4 (col 17) minus 47.187500 across all 6,950 wavenumbers (err <= 0.000008, d2 r = 0.99999988), stretching transmittance above 102.5%.",
+    "metrics": [
+      {
+        "value": "6,950 / 6,950",
+        "label": "FTIR wavenumber channels (649.9 to 4000.2 cm-1) obeying exact 25/16 affine scaling"
+      },
+      {
+        "value": "0.000008",
+        "label": "Maximum five-decimal rounding residual across 6,950 points (d2 r = 0.99999988 vs +0.723 adjacent)"
+      },
+      {
+        "value": "102.5%+",
+        "label": "Transmittance overshoot created when the 1.5625x stretch maps 95.8% baseline past 100%"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim operando FTIR transmittance values for Slice 4 (col 17) and Slice 7 (col 20)",
+    "note": "Exact published values from 41467_2024_53804_MOESM5_ESM.xlsx (SHA-256 6a1524015d1b1519ea231cf94b7d99b114147470b443eb5ad470b74caaae42b5, sheet 'Figure 3c'). Every one of all 6,950 rows obeys col 20 = 1.5625 x col 17 minus 47.1875 (+-0.000008).",
+    "columns": [
+      "Wavenumber (cm-1)",
+      "Slice 4 (col 17, %)",
+      "Slice 7 (col 20, %)",
+      "Formula 1.5625 x col 17 minus 47.1875"
+    ],
+    "rows": [
+      [
+        "649.90 cm-1 (Row 1)",
+        "80.84765",
+        "79.13695",
+        "79.13695 (err 0.00000)"
+      ],
+      [
+        "1132.03 cm-1 (Row 1001)",
+        "78.52867",
+        "75.51355",
+        "75.51355 (err 0.00000)"
+      ],
+      [
+        "1855.22 cm-1 (Row 2501)",
+        "95.81977",
+        "102.53089",
+        "102.53089 (err 0.00000)"
+      ],
+      [
+        "2819.47 cm-1 (Row 4501)",
+        "95.27021",
+        "101.67221",
+        "101.67220 (err 0.00001)"
+      ],
+      [
+        "4000.19 cm-1 (Row 6950)",
+        "95.47476",
+        "101.99182",
+        "101.99181 (err 0.00001)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "hong2024-ftir-comparison",
+      "title": "Check 1: Affine-stretched Slice 7 vs real adjacent operando FTIR slices in Main Fig. 3c",
+      "description": "Second-difference correlation across all 6,950 wavenumbers separates exact affine cloning from real sequential operando measurements.",
+      "columns": [
+        "Operando FTIR Slice Pair",
+        "Wavenumbers",
+        "Exact Formula",
+        "Noise Lock (d2 r) / Max Err"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Slice 4 (col 17) vs Slice 7 (col 20) (CLONED)",
+            "6,950",
+            "1.562500 x col 17 minus 47.187500",
+            "d2 r = +0.99999988 | err 0.000008"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Slice 4 (col 17) vs Slice 5 (col 18) (REAL)",
+            "6,950",
+            "Independent operando scan",
+            "d2 r = +0.7231"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Slice 4 (col 17) vs Slice 6 (col 19) (REAL)",
+            "6,950",
+            "Independent operando scan",
+            "d2 r = +0.6755"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact 25/16 Affine Stretch Across 6,950 Wavenumbers (Main Figure 3c)",
+      "expression": "T_col20(wn) = 1.5625 * T_col17(wn) - 47.1875   (max residual = 0.000008 across all 6,950/6,950 wavenumbers)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (649.90, 80.84765, 79.13695),\n    (1132.03, 78.52867, 75.51355),\n    (1855.22, 95.81977, 102.53089),\n    (2819.47, 95.27021, 101.67221),\n    (4000.19, 95.47476, 101.99182),\n]\nfor wn, c17, c20 in rows:\n    pred = 1.5625 * c17 - 47.1875\n    print(f'wn={wn:7.2f} | col17={c17:8.5f} | col20={c20:9.5f} | pred={pred:9.5f} | err={c20 - pred:+.6f}')",
+  "pythonVerificationStdout": "wn= 649.90 | col17=80.84765 | col20= 79.13695 | pred= 79.13695 | err=-0.000003\nwn=1132.03 | col17=78.52867 | col20= 75.51355 | pred= 75.51355 | err=+0.000003\nwn=1855.22 | col17=95.81977 | col20=102.53089 | pred=102.53089 | err=-0.000001\nwn=2819.47 | col17=95.27021 | col20=101.67221 | pred=101.67220 | err=+0.000007\nwn=4000.19 | col17=95.47476 | col20=101.99182 | pred=101.99181 | err=+0.000007"
+}

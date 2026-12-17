@@ -1,3 +1,4 @@
+import { appliesTo } from "./review-scope";
 import rawLedger from "../../data/ledger.json";
 import { leads } from "./checks";
 import { source as doiSource, type publicData } from "./community";
@@ -193,7 +194,10 @@ export type InvestigationPacket = {
   evidenceUrl?: string | null | undefined;
 };
 
+type Publication = { discoveredAt: string | null; archive: string; sha256: string };
 type LedgerEntryRaw = {
+  publication?: Publication;
+  history?: string[];
   caseId: string;
   type: string;
   slug: string;
@@ -226,6 +230,9 @@ export type UnifiedCase = {
   aliases: string[];
   canonicalPath: string;
   canonicalUrl: string;
+  publication?: Publication | undefined;
+  history?: string[] | undefined;
+  publishedAt?: string | undefined;
   origin: "bunsen" | "curated" | "community";
   group: "Data" | "Statistics" | "Figures" | "Methods" | "Community";
   doi: string;
@@ -465,6 +472,9 @@ function buildStaticCases(): UnifiedCase[] {
       canonicalPath: "/cases/" + slug,
       canonicalUrl: "https://pubbug.org/cases/" + slug,
       origin: "bunsen",
+      publication: entry.publication,
+      history: entry.history,
+      publishedAt: entry.publishedAt,
       group: groupFromBlocks(rawBlocks, check?.group),
       doi,
       pmcid: entry.pmcid || pb?.pmcid || primaryWork?.pmcid || undefined,
@@ -665,7 +675,7 @@ function computeLiveStatus(
   ) {
     return baseStatus;
   }
-  if (challenges > 0) return "disputed";
+  if (baseStatus === "disputed" || challenges > 0) return "disputed";
   if (reproductions > 0) return "reproduced";
   return "open";
 }
@@ -675,42 +685,19 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
   const comments = data?.comments || [];
   const queue = data?.queue || [];
 
-  const reviewByFinding = new Map<string, { verify: number; challenge: number }>();
-  for (const r of reviews) {
-    const cur = reviewByFinding.get(r.finding) || { verify: 0, challenge: 0 };
-    if (r.action === "Verify") cur.verify += 1;
-    else cur.challenge += 1;
-    reviewByFinding.set(r.finding, cur);
-  }
-
-  const commentByDoi = new Map<
-    string,
-    { total: number; verify: number; challenge: number }
-  >();
-  for (const cm of comments) {
-    const key = normalizeIdentifier(cm.comment.doi).toLowerCase();
-    const cur = commentByDoi.get(key) || { total: 0, verify: 0, challenge: 0 };
-    cur.total += 1;
-    if (cm.comment.outcome === "Verify") cur.verify += 1;
-    if (cm.comment.outcome === "Challenge") cur.challenge += 1;
-    commentByDoi.set(key, cur);
-  }
-
   const enriched: UnifiedCase[] = [];
   for (const c of STATIC_CASES) {
-    const key = normalizeIdentifier(c.doi).toLowerCase();
-    const cmStats = commentByDoi.get(key) || { total: 0, verify: 0, challenge: 0 };
-    const revStats =
-      (c.pbId ? reviewByFinding.get(c.pbId) : undefined) ||
-      reviewByFinding.get(c.caseId) ||
-      reviewByFinding.get(c.slug) || { verify: 0, challenge: 0 };
-    const reproductions = revStats.verify + cmStats.verify;
-    const challenges = revStats.challenge + cmStats.challenge;
+    const current = reviews.filter(r => appliesTo(c, r));
+    const notes = comments.filter(r => appliesTo(c, r));
+    const count = (action: "Challenge" | "Verify") =>
+      current.filter(r => r.action === action).length + notes.filter(r => r.comment.outcome === action).length;
+    const reproductions = count("Verify");
+    const challenges = count("Challenge");
     enriched.push({
       ...c,
       reproductions,
       challenges,
-      commentCount: cmStats.total,
+      commentCount: notes.length,
       status: computeLiveStatus(c.baseStatus, reproductions, challenges),
     });
   }
@@ -718,9 +705,8 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
   const communityCases: UnifiedCase[] = queue.map((entry) => {
     const id = "C-" + entry.number;
     const cat = methods[entry.draft.proof.method][0];
-    const revStats = reviewByFinding.get(id) || { verify: 0, challenge: 0 };
-    const doiKey = normalizeIdentifier(entry.draft.doi).toLowerCase();
-    const cmStats = commentByDoi.get(doiKey) || { total: 0, verify: 0, challenge: 0 };
+    const current = reviews.filter(r => r.finding === id);
+    const revStats = { verify: current.filter(r => r.action === "Verify").length, challenge: current.filter(r => r.action === "Challenge").length };
     const question =
       "Does the source at " +
       entry.draft.location +
@@ -802,7 +788,7 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       },
       reproductions: revStats.verify,
       challenges: revStats.challenge,
-      commentCount: cmStats.total,
+      commentCount: comments.filter(r => r.comment.replyTo === entry.number).length,
     };
   });
 

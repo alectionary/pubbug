@@ -1,0 +1,117 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "ma-2023-zeolite-pt-xrd-scalar-shift",
+  "caseId": "BSN-P-791EE2BE",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "7f4475ad4e195f998ff1e4ce0ce2fd9f38d6054b2f45efa1bee5f7b5d3348dfc",
+  "claimRevisionHash": "29c10668d239f1b7e76b30c1d4cd5f45ace40b7551dc31c67ae68c04405cfc1c",
+  "recordedAtUtc": "2026-12-17T00:43:08.437Z",
+  "canonicalUrl": "https://bunsen.science/audits/ma-2023-zeolite-pt-xrd-scalar-shift/",
+  "verdict": "Source comparison",
+  "revision": "On sheet 1a, compare F with 1.0206 times H and E with G plus 0.01 degrees. Across 2,251 rows, the largest absolute differences in the stored decimal values are 2.0206 × 10⁻¹⁰ and 6 × 10⁻¹⁵ degrees. Our earlier description of exact equality was too strong. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41929-023-00968-7",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Ma et al. (2023)"
+  },
+  "tldr": {
+    "summary": "Multiplying one intensity series by 1.0206 and shifting the angles by 0.01 degrees nearly reproduces the other series.",
+    "metrics": [
+      {
+        "value": "≈ 2.0206e-10",
+        "label": "Largest absolute difference"
+      },
+      {
+        "value": "562 / 2,251",
+        "label": "Exact before rounding"
+      },
+      {
+        "value": "≈ 209440",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two diffraction curves align to four decimal places across 2,251 rows",
+      "location": "1a, columns H and F, rows 2 to 2,252",
+      "published": "Largest absolute difference",
+      "required": "≈ 2.0206e-10",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Multiplying one intensity series by 1.0206 and shifting the angles by 0.01 degrees nearly reproduces the other series. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare F with 1.0206 times H in rows 2 to 2,252. Take absolute differences using the stored decimals. Check row 51.",
+        "Count zero differences before rounding either side of the comparison.",
+        "As a control, pair H2 with F3 and continue down to H2251 with F2252. Repeat the calculation and take the largest absolute difference.",
+        "Subtract G from E in the same rows. The largest absolute departure from 0.01 is 6 × 10⁻¹⁵ degrees."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig1a-all-catalysts",
+      "title": "How to check the result",
+      "description": "1a, columns H and F, rows 2 to 2,252",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare F with 1.0206 times H in rows 2 to 2,252. Take absolute differences using the stored decimals. Check row 51.",
+            "≈ 2.0206e-10"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Count zero differences before rounding either side of the comparison.",
+            "562 / 2,251"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "As a control, pair H2 with F3 and continue down to H2251 with F2252. Repeat the calculation and take the largest absolute difference.",
+            "≈ 209440"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Subtract G from E in the same rows. The largest absolute departure from 0.01 is 6 × 10⁻¹⁵ degrees.",
+            "≈ 0.01°"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Largest absolute difference",
+      "expression": "Compare F with 1.0206 times H in rows 2 to 2,252. Take absolute differences using the stored decimals. Check row 51."
+    },
+    {
+      "name": "Exact before rounding",
+      "expression": "Count zero differences before rounding either side of the comparison."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "As a control, pair H2 with F3 and continue down to H2251 with F2252. Repeat the calculation and take the largest absolute difference."
+    },
+    {
+      "name": "Angle comparison",
+      "expression": "Subtract G from E in the same rows. The largest absolute departure from 0.01 is 6 × 10⁻¹⁵ degrees."
+    }
+  ],
+  "sourceHashes": {
+    "41929_2023_968_MOESM3_ESM.xlsx": "0e42cf2623b57ac5b263c76104323f6a9ceecbd7903a6f019364779edd5da187"
+  },
+  "pythonScript": "rows = [\n    (5.00, 373871, 5.01, 381572.7426),\n    (5.02, 370054, 5.03, 377677.1124),\n    (5.04, 369029, 5.05, 376630.9974),\n    (5.06, 368025, 5.07, 375606.315),\n    (5.08, 368029, 5.09, 375610.3974),\n]\nfor x4, y4, x3, y3 in rows:\n    print(f'dX = {x3 - x4:+.4f} deg | Y3/Y4 = {y3 / y4:.10f} | err = {abs(y3 - 1.0206 * y4):.2e}')",
+  "pythonVerificationStdout": "dX = +0.0100 deg | Y3/Y4 = 1.0206000000 | err = 0.00e+00\ndX = +0.0100 deg | Y3/Y4 = 1.0206000000 | err = 0.00e+00\ndX = +0.0100 deg | Y3/Y4 = 1.0206000000 | err = 0.00e+00\ndX = +0.0100 deg | Y3/Y4 = 1.0206000000 | err = 0.00e+00\ndX = +0.0100 deg | Y3/Y4 = 1.0206000000 | err = 5.82e-11"
+}

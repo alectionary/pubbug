@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "kim-2025-lis-battery-operando-xrd-scaling",
+  "caseId": "BSN-P-6057C225",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "4099c59ccad75685a1129726d85f4ed5ca898270fee399b198dcd047aedb9f79",
+  "claimRevisionHash": "87562c1aebd3388af5781d06069886b50db418d75d423ba8dfa2c5dc3d65f652",
+  "recordedAtUtc": "2026-12-17T00:43:02.471Z",
+  "canonicalUrl": "https://bunsen.science/audits/kim-2025-lis-battery-operando-xrd-scaling/",
+  "verdict": "Source comparison",
+  "revision": "The remaining 56 entries take three values. This pattern cannot identify who prepared the scans or establish manual editing. We gave the same row range for both worksheets. Figure 3e starts one row later.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-025-56606-2",
+    "pmcid": "PMC11828906",
+    "pmid": "39952971",
+    "shortCitation": "Kim et al. (2025)"
+  },
+  "tldr": {
+    "summary": "Scans 20 and 21 agree at 245 positions and differ at 56. Both sheets also contain six scaled versions of scan 20.",
+    "metrics": [
+      {
+        "value": "245 / 301",
+        "label": "Scan 20 and 21 matches"
+      },
+      {
+        "value": "8 / 8",
+        "label": "Matching columns across sheets"
+      },
+      {
+        "value": "6",
+        "label": "Scaled columns"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two diffraction scans share 245 readings and differ in 56 positions",
+      "location": "Figures 3b and 3e, source workbook",
+      "published": "Scan 20 and 21 matches",
+      "required": "245 / 301",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Scans 20 and 21 agree at 245 positions and differ at 56. Both sheets also contain six scaled versions of scan 20. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Compare Z and AA in Fig.3b rows 9 to 309. In Fig.3e use I and J in rows 10 to 310.",
+        "Compare Z through AG in Fig.3b with I through P in Fig.3e using that one-row offset.",
+        "Multiply Z by 1.01, 1.04, 1.07, 1.08, 1.09 and 1.12 respectively. Compare each result with AB through AG."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "xrd-co-ni-all-clones",
+      "title": "How to check the result",
+      "description": "Figures 3b and 3e, source workbook",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare Z and AA in Fig.3b rows 9 to 309. In Fig.3e use I and J in rows 10 to 310.",
+            "245 / 301"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Compare Z through AG in Fig.3b with I through P in Fig.3e using that one-row offset.",
+            "8 / 8"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Multiply Z by 1.01, 1.04, 1.07, 1.08, 1.09 and 1.12 respectively. Compare each result with AB through AG.",
+            "6"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Scan 20 and 21 matches",
+      "expression": "Compare Z and AA in Fig.3b rows 9 to 309. In Fig.3e use I and J in rows 10 to 310."
+    },
+    {
+      "name": "Matching columns across sheets",
+      "expression": "Compare Z through AG in Fig.3b with I through P in Fig.3e using that one-row offset."
+    },
+    {
+      "name": "Scaled columns",
+      "expression": "Multiply Z by 1.01, 1.04, 1.07, 1.08, 1.09 and 1.12 respectively. Compare each result with AB through AG."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2025_56606_MOESM7_ESM.xlsx": "cb27c86334955287978ab9aa395d66a357561caa30c066f3b253cd44c9ef3705"
+  },
+  "pythonScript": "rows = [\n    (22.50, 435800.0, 440158.0, 453232.0, 488096.0),\n    (22.52, 417975.0, 422154.75, 434694.0, 468132.0),\n    (22.54, 427300.0, 431573.0, 444392.0, 478576.0),\n    (26.66, 447600.0, 452076.0, 465504.0, 501312.0),\n]\nfor th, s20, s22, s23, s27 in rows:\n    e22 = abs(s22 - 1.01 * s20)\n    e23 = abs(s23 - 1.04 * s20)\n    e27 = abs(s27 - 1.12 * s20)\n    print(f'2th={th:5.2f} | err(x1.01)={e22:.6f} | err(x1.04)={e23:.6f} | err(x1.12)={e27:.6f}')",
+  "pythonVerificationStdout": "2th=22.50 | err(x1.01)=0.000000 | err(x1.04)=0.000000 | err(x1.12)=0.000000\n2th=22.52 | err(x1.01)=0.000000 | err(x1.04)=0.000000 | err(x1.12)=0.000000\n2th=22.54 | err(x1.01)=0.000000 | err(x1.04)=0.000000 | err(x1.12)=0.000000\n2th=26.66 | err(x1.01)=0.000000 | err(x1.04)=0.000000 | err(x1.12)=0.000000"
+}

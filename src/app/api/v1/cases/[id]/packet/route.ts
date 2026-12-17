@@ -1,6 +1,6 @@
 import { toClearinghouseRecord } from "@/lib/domain/clearinghouse";
 import { findUnifiedCase, toInvestigationPacket } from "@/lib/ledger";
-import { normalizeIdentifier } from "@/lib/proof";
+import { appliesTo } from "@/lib/review-scope";
 import { community } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -18,22 +18,13 @@ export async function GET(
       { status: 404, headers: { "Access-Control-Allow-Origin": "*" } },
     );
   }
-  const normDoi = normalizeIdentifier(found.doi).toLowerCase();
-  const reviews =
-    data?.reviews.filter(
-      (r) =>
-        r.finding === found.pbId ||
-        r.finding === found.caseId ||
-        r.finding === found.slug,
-    ) || [];
-  const comments =
-    data?.comments.filter(
-      (c) => normalizeIdentifier(c.comment.doi).toLowerCase() === normDoi,
-    ) || [];
+  const reviews = data?.reviews.filter(r => appliesTo(found, r)) || [];
+  const comments = data?.comments.filter(r => appliesTo(found, r) || (found.origin === "community" && "C-" + r.comment.replyTo === found.caseId)) || [];
 
   return Response.json(
     {
       ...toClearinghouseRecord(found),
+      communityAvailable: Boolean(data),
       packet: toInvestigationPacket(found),
       reviews,
       comments,

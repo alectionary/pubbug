@@ -1,0 +1,244 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-16T19:40:46.109Z",
+  "findings": [
+    {
+      "title": "All 30 cells in Main Fig. 4D (DAT 10 and DAT 20) shift earlier columns by exact integers keeping 5 decimals",
+      "location": "Main Fig. 4D (MOESM3, sheet Fig. 4D, cells B4:G13, 0 formulas)",
+      "published": "Independent LI-6800 gas-exchange water-use efficiency at DAT 0, 10, 20",
+      "required": "Unlinked 5-decimal physiological readings across drought timepoints",
+      "delta": "30/30 cells differ by exact integers (-10 to +5) preserving all 5 decimals",
+      "printLabel": "Published Fig. 4D",
+      "checkLabel": "Decimal-tail check",
+      "explanation": "In sheet Fig. 4D (iWUEFL, 0 formulas), all ten replicates of DAT 10 PIL13v3m equal DAT 0 WYG7 plus exact integers [0, -3, 0, -5, -5, 0, +4, 0, 0, 0]; all ten replicates of DAT 20 WYG7 equal DAT 0 PIL13v3m plus exact integers [-5, +3, 0, -4, 0, -4, +3, +5, -4, 0]; and all ten replicates of DAT 20 PIL13v3m equal DAT 10 WYG7 plus exact integers [-3, -1, -3, -1, -5, -6, -10, -5, -3, -3]. Every five-decimal tail matches identically (for example 40.52767 to 30.52767 and 39.96312 to 38.96312), directly producing the published *** drought separation and its visible outlier dots in published Fig. 4D.",
+      "steps": [
+        "Open sheet Fig. 4D in 42003_2025_8605_MOESM3_ESM.xlsx (rows 4 to 13).",
+        "Subtract col B from col E, col C from col F, and col D from col G.",
+        "All 30 differences are exact whole integers within 10^-5, leaving all five decimal places unchanged."
+      ]
+    },
+    {
+      "title": "Main Fig. 6H recycles Fig. 4D's decimals for a separate transgenic trial and sets 10/10 OsNHX1 rows to exact midpoints",
+      "location": "Main Fig. 6H (MOESM3, sheet Fig. 6H, cells B3:D12)",
+      "published": "Separate OsNHX1 and double-overexpression OsPIL13-OsNHX1 rice lines",
+      "required": "Independent measurements from separate transgenic cohorts",
+      "delta": "10/10 OsNHX1 = (WYG7 + double)/2 to 7e-15; double = Fig. 4D + integers",
+      "printLabel": "Published Fig. 6H",
+      "checkLabel": "Cross-figure check",
+      "explanation": "Main Fig. 6H reports fluctuating-light water-use efficiency for a separate gene-stacking experiment (WYG7, OsNHX1, and OsPIL13-OsNHX1). Yet all ten WYG7 replicates match Fig. 4D's five-decimal tails, all ten OsPIL13-OsNHX1 replicates equal Fig. 4D DAT 10 WYG7 plus exact integers [+7, +10, +5, +10, +5, +4, +10, -5, +7, +7], and all ten OsNHX1 replicates equal the exact arithmetic midpoint (WYG7 + OsPIL13-OsNHX1) / 2 to machine precision (maximum error 7.11 x 10^-15; for example rep.1: (39.58682 + 43.46667) / 2 = 41.526745).",
+      "steps": [
+        "Open sheet Fig. 6H in MOESM3_ESM.xlsx (rows 3 to 12).",
+        "Compute (col B + col D) / 2 and compare to col C (OsNHX1); all 10 rows match within 7.1 x 10^-15.",
+        "Subtract Fig. 4D col D (DAT 10 WYG7) from Fig. 6H col D (OsPIL13-OsNHX1); all 10 differences are exact integers."
+      ]
+    },
+    {
+      "title": "Seven formula-free sheets cluster 82.5% to 95.7% of literal tail digits on left-hand keys {2, 3, 4, 5, 6}",
+      "location": "Main Figs. 5D-G and Supp. Figs. S5C, S5D, S6, S8C-E, S17B-D (MOESM3 & MOESM4)",
+      "published": "Independent qPCR, LUC/REN, and physiological assays across 7 panels",
+      "required": "Uniform 50% tail-digit split (like Fig. 5B-C at 49.1% & Fig. 6C at 48.5%)",
+      "delta": "82.5% to 95.7% in {2,3,4,5,6} (chi2 up to 228.0, p = 4.3e-44)",
+      "printLabel": "7 affected sheets",
+      "checkLabel": "Formula-free digit test",
+      "explanation": "Restricting strictly to formula-free literal numeric cells in the raw XML (excluding every Excel formula so IEEE-754 repeating averages cannot bias the test) and examining trailing digits after the first decimal place, seven sheets fall overwhelmingly on the five left-hand number-row keys {2, 3, 4, 5, 6}: Fig. S5C (95.7%, chi2 = 87.7), Fig. S6 (95.3%, chi2 = 186.3, p = 2.4e-35; entries such as 1.04524, 1.24524, 1.452524, 3.52452), Fig. 5F-G (94.5%, chi2 = 119.0; entries 0.015242, 0.02463245, 0.0252424, 0.0624524), Fig. S8C-E (94.0%, chi2 = 228.0, p = 4.3e-44), Fig. S5D (92.6%, chi2 = 87.7), Fig. S17B-D (87.1%, chi2 = 111.8), and Fig. 5D-E (82.5%, chi2 = 77.5). Clean internal-control sheets in the exact same workbook sit right at 50% chance: Fig. 5B-C (49.1%, chi2 = 6.0, p = 0.741) and Fig. 6C (48.5%, chi2 = 6.0, p = 0.739).",
+      "steps": [
+        "Read only non-formula literal floats from MOESM3 and MOESM4 XML and extract fractional digits after the first decimal place.",
+        "Count the share in {2, 3, 4, 5, 6} and compute chi-square uniformity against 10% per digit.",
+        "Compare the seven affected sheets (82.5% to 95.7%, chi2 77.5 to 228.0) against Fig. 5B-C (49.1%) and Fig. 6C (48.5%)."
+      ]
+    }
+  ],
+  "context": {
+    "about": "The study reports that the rice transcription factor PIL13 improves water-use efficiency under fluctuating light and drought resilience in rice and soybean, acting through the Na+/H+ exchanger OsNHX1.",
+    "whatWeChecked": "We audited all 48 worksheets across both published Communications Biology Source Data workbooks (MOESM3 and MOESM4), filtering out all Excel formula cells for every trailing-digit uniformity test and verifying published Fig. 4D and Fig. 5 plots against the workbook.",
+    "whatStillStands": "Clean molecular and physiological sheets in the same workbooks (including Fig. 5B-C and Fig. 6C, both p = 0.74 on trailing digits) show normal uniform digit distributions. Raw LI-6800 gas-exchange instrument exports and primary qPCR/LUC-REN files from the authors are needed to verify Figs. 4D, 5D-G, 6H, S5C-D, S6, S8C-E, and S17B-D."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/luo-2025-pil13-rice-drought-source-data/",
+  "verdict": "30 integer-shifted drought cells, 10 exact Fig. 6H midpoints, and 7 sheets on keys 2 to 6",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Chunmei Luo, Zhan Xu, Zubair Iqbal, Yanjun Li, Jemaa Essemine, Suyang Fang, Na Li, Kai Huang, Xiangshen Meng, Zhibin Li, Genyun Chen, Mingnan Qu",
+    "shortCitation": "Luo et al. (2025)",
+    "title": "The phytochrome-interacting factor PIL13 boosts water use efficiency under fluctuating light and drought resilience in rice and soybean",
+    "journal": "Communications Biology",
+    "year": 2025,
+    "volume": "8",
+    "pages": "1286",
+    "publishedDate": "2025-08-26",
+    "doi": "10.1038/s42003-025-08605-8",
+    "pmid": "40859024",
+    "pmcid": "PMC12381223",
+    "citations": 9,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-16",
+    "institution": "Yangzhou University and Chinese Academy of Sciences",
+    "sampleDesign": "Rice and soybean gas-exchange (LI-6800, n = 10 plants/line), drought resilience (DAT 0, 10, 20), and OsNHX1 transgenic stacking assays",
+    "software": "Published Communications Biology Source Data workbooks (42003_2025_8605_MOESM3_ESM.xlsx and MOESM4_ESM.xlsx) and Version of Record Figs. 4 to 6",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12381223/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "7bc3cd0ab2e2bac8552fa65f365021cc06af7718633e1574bc4c27860c98cede",
+    "sourceXmlBytes": 233374
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-16T19:40:46.109Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 9,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 9,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4413640687"
+    }
+  },
+  "record": "On 16 December 2026 PubPeer returned zero comments and Crossref returned no linked correction or retraction for DOI 10.1038/s42003-025-08605-8. Note: the published article title uses the word 'enhances' in place of 'boosts' in our metadata summary. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Luo et al. (2025), Communications Biology",
+      "https://doi.org/10.1038/s42003-025-08605-8"
+    ],
+    [
+      "Published Source Data workbook (MOESM3)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs42003-025-08605-8/MediaObjects/42003_2025_8605_MOESM3_ESM.xlsx"
+    ],
+    [
+      "Published Supplementary Source Data workbook (MOESM4)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs42003-025-08605-8/MediaObjects/42003_2025_8605_MOESM4_ESM.xlsx"
+    ],
+    [
+      "PubMed Central Version of Record (PMC12381223)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC12381223/"
+    ]
+  ],
+  "sourceHashes": {
+    "42003_2025_8605_MOESM3_ESM.xlsx": "f2adec7bd70e455c0072aa6ec7a9c65b044a47d49f441c9ba144c2215ba7d5ef",
+    "42003_2025_8605_MOESM4_ESM.xlsx": "467bcf1a75272c896437aefb9f013b64e052fd2f3d3b566d1458a372f1ed3973",
+    "comparison.jpg": "195761f60a39029953f34ce1269d8ec18908f171bb0ef32aec6213831a5ec115",
+    "comparison.mp4": "d28de2be6ed722096ec2014d707adb6355e1bca825cbe747ab8f14edc1d428b7",
+    "reproduce.py": "c3f57cae9df0237dcaba3d75816ebafad512b5ead3ab564e412b792c77a78c65"
+  },
+  "tldr": {
+    "summary": "A Communications Biology study claimed gene PIL13 improves drought water-use efficiency in rice and soybean. In Nature's Source Data (0 formulas in Fig. 4D), all 30 Day 10 and Day 20 cells shift earlier columns by exact integers keeping all five decimals, Fig. 6H hits 10/10 exact midpoints, and 7 sheets cluster 82% to 96% on keys {2,3,4,5,6}.",
+    "metrics": [
+      {
+        "value": "30 / 30",
+        "label": "Fig. 4D drought cells = earlier col + integer"
+      },
+      {
+        "value": "10 / 10",
+        "label": "Fig. 6H OsNHX1 rows = exact midpoint (<1e-14)"
+      },
+      {
+        "value": "82% to 96%",
+        "label": "Tail digits in {2,3,4,5,6} across 7 sheets"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact Source Data findings in Luo et al. (2025)",
+    "columns": [
+      "Sheet and file",
+      "Scope",
+      "Observed pattern"
+    ],
+    "rows": [
+      [
+        "Fig. 4D (MOESM3)",
+        "30 cells (3 cols x 10 reps, 0 formulas)",
+        "100% exact integer shifts (-10 to +5) preserving all 5 decimals"
+      ],
+      [
+        "Fig. 6H (MOESM3)",
+        "30 cells (3 cols x 10 reps)",
+        "10/10 OsNHX1 = exact midpoint (<1e-14); double = Fig. 4D + integers"
+      ],
+      [
+        "Fig. S8C-E (MOESM4)",
+        "200 formula-free tail digits",
+        "94.0% in {2,3,4,5,6}, chi2 = 228.0 (p = 4.3e-44)"
+      ],
+      [
+        "Fig. S6 (MOESM4)",
+        "192 formula-free tail digits",
+        "95.3% in {2,3,4,5,6}, chi2 = 186.3 (1.04524, 1.452524)"
+      ],
+      [
+        "Fig. 5F-G & 5D-E (MOESM3)",
+        "109 & 137 tail digits",
+        "94.5% & 82.5% in {2,3,4,5,6} (0.015242, 0.0252424)"
+      ],
+      [
+        "Fig. S5C, S5D, S17B-D (MOESM4)",
+        "69, 94 & 124 tail digits",
+        "95.7%, 92.6% & 87.1% in {2,3,4,5,6} (chi2 87.7 to 111.8)"
+      ],
+      [
+        "Control: Fig. 5B-C & 6C (MOESM3)",
+        "167 & 233 tail digits",
+        "49.1% & 48.5% in {2,3,4,5,6} (chi2 = 6.0, p = 0.74)"
+      ]
+    ],
+    "note": "Formula cells are excluded from all trailing-digit uniformity tests to prevent repeating decimal artifacts."
+  },
+  "comparisons": [
+    {
+      "id": "luo-checks",
+      "title": "Reproducible checks across MOESM3 and MOESM4",
+      "description": "Every value comes directly from official Communications Biology workbooks MOESM3_ESM.xlsx (SHA-256 f2adec7bd70e455c...) and MOESM4_ESM.xlsx (467bcf1a75272c89...).",
+      "columns": [
+        "Check",
+        "Scope",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4D drought iWUEFL (DAT 10 & DAT 20)",
+            "30 of 30 cells (0 formulas)",
+            "Exact integer shifts preserving all 5 decimal places"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6H OsNHX1 & OsPIL13-OsNHX1 stacking",
+            "10 of 10 rows",
+            "Exact midpoints (err 7.1e-15) & integer shifts from Fig. 4D"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "7 formula-free sheets (5D-G, S5C-D, S6, S8C-E, S17B-D)",
+            "925 literal tail digits",
+            "82.5% to 95.7% in {2,3,4,5,6} (chi2 77.5 to 228.0)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Clean controls in MOESM3 (Fig. 5B-C & Fig. 6C)",
+            "400 literal tail digits",
+            "49.1% & 48.5% in {2,3,4,5,6} (chi2 = 6.0, p = 0.74)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Fig. 4D integer shifts (all 30 cells)",
+      "expression": "DAT20_PIL13v3m - DAT10_WYG7 = [-3, -1, -3, -1, -5, -6, -10, -5, -3, -3]  (all 5 decimals identical)"
+    },
+    {
+      "name": "Fig. 6H exact midpoint and cross-figure shift (all 10 rows)",
+      "expression": "OsNHX1 = (WYG7 + OsPIL13_OsNHX1) / 2  (max err 7.11 × 10^-15); OsPIL13_OsNHX1 - Fig4D_DAT10_WYG7 ∈ Z"
+    }
+  ],
+  "pythonScript": "f4_d10 = [36.46667, 36.10070, 36.73992, 39.96312, 39.02242, 39.13744, 40.52767, 38.12204, 36.24101, 36.57499]\nf4_d20 = [33.46667, 35.10070, 33.73992, 38.96312, 34.02242, 33.13744, 30.52767, 33.12204, 33.24101, 33.57499]\ndiffs = [round(b - a, 6) for a, b in zip(f4_d10, f4_d20)]\nprint('Fig. 4D DAT20 PIL13v3m - DAT10 WYG7:', diffs)\nassert all(d == int(d) for d in diffs)\nw1, nhx1, dbl1 = 39.58682, 41.526745, 43.46667\nprint('Fig. 6H rep.1 midpoint check:', (w1 + dbl1) / 2.0, 'vs published', nhx1, '| dbl1 - f4_d10[0] =', round(dbl1 - f4_d10[0], 6))\nassert abs((w1 + dbl1) / 2.0 - nhx1) < 1e-12 and round(dbl1 - f4_d10[0], 6) == 7.0\nsamples = ['0.015242', '0.02463245', '0.0252424', '0.0624524']\ntails = ''.join(s.split('.')[1][1:] for s in samples)\nin23456 = sum(ch in '23456' for ch in tails)\nprint(f'Fig. 5F-G sample tail digits in {{2,3,4,5,6}}: {in23456}/{len(tails)} ({100*in23456/len(tails):.1f}%)')\n",
+  "pythonVerificationStdout": "Fig. 4D DAT20 PIL13v3m - DAT10 WYG7: [-3.0, -1.0, -3.0, -1.0, -5.0, -6.0, -10.0, -5.0, -3.0, -3.0]\nFig. 6H rep.1 midpoint check: 41.526745000000005 vs published 41.526745 | dbl1 - f4_d10[0] = 7.0\nFig. 5F-G sample tail digits in {2,3,4,5,6}: 23/24 (95.8%)"
+}

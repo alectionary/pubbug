@@ -1,0 +1,107 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "singh-2020-crt-registry",
+  "caseId": "BSN-P-AB969723",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "372fc5a0c283e7d569c154a95a7ace8e4fff5503cd429590382c914f2c087431",
+  "claimRevisionHash": "1bf28d17b2ed4be913391ee8be2b22bacd82ca8051d6ff83878e23849429c500",
+  "recordedAtUtc": "2026-12-17T00:43:19.490Z",
+  "canonicalUrl": "https://bunsen.science/audits/singh-2020-crt-registry/",
+  "verdict": "Registry P value mismatch",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1016/j.jacep.2020.04.034",
+    "pmcid": null,
+    "pmid": "32972554",
+    "shortCitation": "Singh et al. (2020)"
+  },
+  "tldr": {
+    "summary": "The ENHANCE CRT registry reports P = 0.001 for improvement after a year. Its counts give P = 0.506. The journal includes one more patient and reports P = 0.506. The paper's conclusion of no clear difference stands.",
+    "metrics": [
+      {
+        "value": "190",
+        "label": "registry participants analyzed"
+      },
+      {
+        "value": "191",
+        "label": "journal participants analyzed"
+      },
+      {
+        "value": "0.506",
+        "label": "two-sided P in both versions"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "location": "ClinicalTrials.gov, primary outcome",
+      "title": "The registry names the test",
+      "published": "86/128 vs 45/62 improved, Fisher P = 0.001",
+      "required": "Two-sided Fisher P = 0.506 (one-sided 0.281, 0.821)",
+      "checkLabel": "Evidence check",
+      "explanation": "The registry compares timing-guided placement of a pacing lead with standard placement. It lists a one-sided confidence interval. Neither direction of a one-sided test explains the discrepancy."
+    },
+    {
+      "location": "Journal abstract",
+      "title": "The journal counts one more control patient",
+      "published": "Journal: 67.2% of 128 vs 73.0% of 63 (P = 0.506)",
+      "required": "Reconstructed 86/128 vs 46/63 gives Fisher P = 0.506",
+      "checkLabel": "Evidence check",
+      "explanation": "Both calculations round to the journal's 0.506. The extra control patient cannot explain the registry's 0.001. We do not know why the analysis sets differ."
+    },
+    {
+      "location": "Clinical interpretation",
+      "title": "The journal conclusion holds",
+      "published": "Registry shows P = 0.001 (< 0.05)",
+      "required": "Journal accurately reports P = 0.506 (no clear difference)",
+      "checkLabel": "Evidence check",
+      "explanation": "Anyone extracting this outcome should keep the two denominators separate and verify the P value from the counts. Neither comparison establishes that the strategies are equivalent."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "check",
+      "title": "The one-patient difference barely moves the test",
+      "description": "The journal counts are reconstructed from the rounded rates. The registry supplies integers.",
+      "columns": [
+        "Source",
+        "Improved",
+        "Reported P",
+        "Two-sided Fisher P"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Registry",
+            "86/128 vs 45/62",
+            "0.001",
+            "0.505984"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Journal",
+            "86/128 vs 46/63",
+            "0.506",
+            "0.505686"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Probability of k improvements in the guided group",
+      "expression": "C(128,k) × C(m,s−k) / C(128+m,s), where m is the control size and s the total improved."
+    }
+  ],
+  "sourceHashes": {
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=32972554&retmode=xml": "35f29d4b73f76f34786daee3d27a7cc2328c4f9a090b5624a8f268cfbe8b6e6b",
+    "https://clinicaltrials.gov/api/v2/studies/NCT01983293": "6fb9b8e53ee2060ce2a0946e6691fa62c0cbdbaec9795cd73c3d1d70fb0db9ae"
+  },
+  "pythonScript": "from math import comb\ndef test(a,n,b,m):\n    s=a+b\n    w={k:comb(n,k)*comb(m,s-k) for k in range(max(0,s-m),min(n,s)+1)}\n    total=sum(w.values())\n    assert total==comb(n+m,s)\n    left=sum(v for k,v in w.items() if k<=a)/total\n    right=sum(v for k,v in w.items() if k>=a)/total\n    both=sum(v for v in w.values() if v<=w[a])/total\n    print(f'{a}/{n} vs {b}/{m}: two-sided {both:.6f}, lower {left:.6f}, upper {right:.6f}')\ndef count(n,rate):\n    x,=[i for i in range(n+1) if round(100*i/n,1)==rate]\n    return x\nprint('Registry P = 0.001')\ntest(86,128,45,62)\nprint('Journal P = 0.506')\ntest(count(128,67.2),128,count(63,73.0),63)",
+  "pythonVerificationStdout": "Registry P = 0.001\n86/128 vs 45/62: two-sided 0.505984, lower 0.280700, upper 0.820994\nJournal P = 0.506\n86/128 vs 46/63: two-sided 0.505686, lower 0.258338, upper 0.837916"
+}

@@ -1,0 +1,205 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-16T18:56:21.893Z",
+  "findings": [
+    {
+      "title": "Verbatim number-row runs appear across 19 main sheets and 8 unrelated lab instruments",
+      "published": "Independent experimental values in Figs. 2B-C, 2L, 3F-I, 3L, 4C-G, 4I, 5A-B, 5G-H, 7A",
+      "required": "Cells hold literal 0.987654, 1.098712, 0.9123454, 0.54321, 14.789283, 3.23434",
+      "impact": "Affects the mouse mechanistic core linking CDK4-E2F3 to oxidative muscle fibers",
+      "explanation": "Open JCI's official Supporting Data workbook (44 sheets, zero formulas) and look at the decimal tails: Fig. 4F!C6 is 0.987654, Fig. 4D!C7 is 1.098712, Fig. 2L!K11 is 0.9123454, Fig. 3L!C15 is 0.54321, Fig. 4I!F5 is 14.789283, Fig. 5H!C6 is 3.23434, and Fig. 7A!C11 is 0.9987653277. The exact same multi-decimal tails repeat verbatim across distinct samples (for example 1.098723 three times in Fig. 4E) and span eight separate assay types: qPCR, ChIP-qPCR, luciferase, ATP, mtDNA, citrate synthase, fiber counts, and fat mass."
+    },
+    {
+      "title": "Two plain-English fingerprints separate keyboard mashing from real instrument output",
+      "published": "Unbiased decimal tails from physical measurements",
+      "required": "47.2% adjacent-key steps (p = 3.15e-297) and abrupt hand-position shift at Fig. 4",
+      "impact": "Rules out qPCR normalization, rounding, or instrument export artifacts",
+      "explanation": "In real decimal measurements, two neighboring digits are adjacent on a keyboard (like 9 next to 8, or 3 next to 4) only 18.0% of the time (18 of 100 pairs). Across these 19 sheets, 1,437 of 3,042 decimal pairs (47.2%) step directly to an adjacent key (p = 3.15e-297). Even more striking, the favorite keys flip cleanly between figures: Figs. 2B through 3L hammer left-side keys {1, 2, 4, 5, 6} (chi2 = 675.2, p = 1.5e-139), then Figs. 4C through 7A abruptly switch to {7, 8, 9, 2, 3} (chi2 = 927.5, p = 7.3e-194). No lab instrument changes which digits it favors between Figure 3 and Figure 4."
+    },
+    {
+      "title": "Human biopsy qPCR in Fig. 9C of the exact same workbook is completely uniform",
+      "published": "Same Excel workbook, same 2^(-ddCt) qPCR assay in Fig. 9C (human muscle biopsies)",
+      "required": "Fig. 9C: 609 tail digits, chi2 = 5.1, p = 0.825; Fig. 2A p = 0.486; Fig. 1O p = 0.223",
+      "impact": "Directly refutes any claim that qPCR normalization creates digit clustering",
+      "explanation": "If qPCR fold-change math or Excel formatting caused trailing-digit clustering, it would appear in every qPCR sheet. Instead, the NIDDK human vastus lateralis biopsy qPCR sheet (Fig. 9C) inside the exact same workbook has 609 trailing digits distributed almost perfectly evenly from 0 to 9 (counts 50 to 67 per digit, chi2 = 5.1, p = 0.825, adjacent-key rate 21.2%). Figs. 2A, 1O, and 1K pass cleanly too. Fig. 1C was excluded because its long tails are standard IEEE-754 floating-point subtraction noise (such as 2.1000000000000014)."
+    }
+  ],
+  "context": {
+    "about": "Skeletal muscle contains fatigue-resistant oxidative fibers that burn fat and protect against metabolic disease. Bahn et al. (2023) reported that CDK4-E2F3 signaling activates PGC-1alpha to build oxidative muscle fibers and protect mice from obesity and insulin resistance.",
+    "whatWeChecked": "We downloaded the official JCI Supporting Data Values workbook (JCI162479.sdval.xlsx, 44 sheets, 0 formulas), verified its SHA-256 hash, ran trailing-digit uniformity and adjacent-key step tests using shortest exact decimals across all 44 sheets, excluded IEEE-754 subtraction noise in Fig. 1C, and matched affected sheets to the published JCI PDF.",
+    "whatStillStands": "Metabolic phenotyping panels in Fig. 1 (including Fig. 1O RER, p = 0.223), Fig. 2A (p = 0.486), mouse body weights in Fig. 5K to 5M, RNA-seq datasets in Figs. 2F and 6C, and the NIDDK human vastus lateralis biopsy cohort in Fig. 9C (p = 0.825) show no digit-clustering anomalies. Raw qPCR Ct exports, luminometer files, and bench logs for the 19 mouse mechanistic sheets would resolve these entries. We make no claim of intent."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/bahn-2023-cdk4-e2f3-muscle-source-data/",
+  "verdict": "Number-row digit runs (0.987654, 1.098712) and two hand-position clusters across 19 JCI sheets vs clean internal controls",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Young Jae Bahn, Hariom Yadav, Paolo Piaggi, Brent S. Abel, Oksana Gavrilova, Danielle A. Springer, Ioannis Papazoglou, Patricia M. Zerfas, Monica C. Skarulis, Alexandra C. McPherron, Sushil G. Rane",
+    "shortCitation": "Bahn et al. (2023)",
+    "title": "CDK4-E2F3 signals enhance oxidative skeletal muscle fiber numbers and function to affect myogenesis and metabolism",
+    "journal": "Journal of Clinical Investigation",
+    "year": 2023,
+    "volume": "133",
+    "pages": "e162479",
+    "publishedDate": "2023-07-03",
+    "doi": "10.1172/JCI162479",
+    "pmid": "37395281",
+    "pmcid": "PMC10313363",
+    "citations": 23,
+    "citationSource": "OpenAlex (21 Crossref) as of 2026-12-16",
+    "url": "https://doi.org/10.1172/JCI162479",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10313363/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "1534dcfa8d13b522dfe86b663f05d24bd8521063cdf6e2dc0f0ab97fe40f2020",
+    "sourceXmlBytes": 188044
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-16T18:56:21.893Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 21,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 23,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4382893703"
+    }
+  },
+  "record": "0 PubPeer posts, 0 corrections or retractions on Crossref and OpenAlex at review.",
+  "references": [
+    [
+      "Bahn et al. (2023), Journal of Clinical Investigation Version of Record",
+      "https://doi.org/10.1172/JCI162479"
+    ],
+    [
+      "Official Supporting Data Values Workbook (JCI162479.sdval.xlsx, 44 sheets)",
+      "https://dm5migu4zj3pb.cloudfront.net/manuscripts/162000/162479/JCI162479.sdval.xlsx"
+    ]
+  ],
+  "sourceHashes": {
+    "comparison.jpg": "e35ac9ba6f60167fe048b0c42f81d03f23398f54b1222169a5a50c1b8dac33d5",
+    "comparison.mp4": "a6927593fc2dd2d823675b9d567603bc247d243bba5e8cf4838a7d04dc753b1a",
+    "reproduce.py": "d377450c2ae61bfbfbf11ed3aee69e238bcaa02f6e4d5736806ed0f96562c5ba"
+  },
+  "tldr": {
+    "summary": "In this JCI study (IF 15.9), 19 main Source Data sheets across 8 assays hold literal number-row runs like 0.987654 and 1.098712. Digits step to adjacent keys 47.2% of the time (expected 18.0%, p = 3.2e-297) and switch hot keys at Fig. 4, while human biopsy qPCR in Fig. 9C of the same file is uniform (p = 0.825).",
+    "metrics": [
+      {
+        "label": "Affected main sheets",
+        "value": "19 sheets",
+        "detail": "656 cells across 8 unrelated instruments; 0 Excel formulas"
+      },
+      {
+        "label": "Adjacent-key steps",
+        "value": "47.2% vs 18.0%",
+        "detail": "1,437 of 3,042 decimal pairs step by +/-1 (p = 3.15e-297)"
+      },
+      {
+        "label": "Digit uniformity chi2",
+        "value": "734.8",
+        "detail": "3,042 tail digits (p < 1e-150), flipping hot keys at Fig. 4"
+      },
+      {
+        "label": "Same-file clean control",
+        "value": "Fig. 9C p = 0.825",
+        "detail": "Human biopsy qPCR (609 tail digits, chi2 = 5.1) is flat"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Two keyboard-row clusters vs clean internal controls in JCI162479.sdval.xlsx",
+    "columns": [
+      "Workbook group",
+      "Cells / tail digits",
+      "Digit uniformity & adjacent-key rate"
+    ],
+    "rows": [
+      [
+        "Session A: Figs. 2B, 2C, 2L, 3F, 3G, 3H, 3I, 3L (8 sheets)",
+        "282 cells / 1,143 pairs",
+        "Hot keys {1,2,4,5,6}; chi2 = 675.2 (p = 1.5e-139); adj 46.2%"
+      ],
+      [
+        "Session B: Figs. 4C-G, 4I, 5B, 5G-H, 7A (10 sheets)",
+        "363 cells / 1,858 pairs",
+        "Hot keys {7,8,9,2,3}; chi2 = 927.5 (p = 7.3e-194); adj 47.8%"
+      ],
+      [
+        "Pooled 19 suspect sheets (incl. Fig. 5A fat mass)",
+        "656 cells / 3,042 digits",
+        "chi2 = 734.8 (p < 1e-150); adj 47.2% vs 18.0% (p = 3.15e-297)"
+      ],
+      [
+        "Clean internal control: Fig. 9C (human biopsy qPCR)",
+        "96 cells / 609 digits",
+        "Uniform 0 to 9 (50 to 67 each); chi2 = 5.1 (p = 0.825); adj 21.2%"
+      ],
+      [
+        "Clean internal controls: Fig. 2A & Fig. 1O (RER)",
+        "64 cells / 380 digits",
+        "Fig. 2A chi2 = 8.5 (p = 0.486); Fig. 1O chi2 = 11.8 (p = 0.223)"
+      ]
+    ],
+    "note": "Trailing-digit tests use exact shortest decimal repr(float) from JCI162479.sdval.xlsx to avoid IEEE-754 serialization artifacts. All affected sheets match the published JCI PDF bar heights and dot plots."
+  },
+  "comparisons": [
+    {
+      "id": "bahn-checks",
+      "title": "Verbatim keyboard-row entries across eight assay types",
+      "description": "Cells verified directly from JCI162479.sdval.xlsx (DOI 10.1172/jci162479ds2).",
+      "columns": [
+        "Sheet & cell",
+        "Assay type",
+        "Stored literal value (0 formulas in workbook)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4F ! C6 & C18",
+            "MEF qPCR",
+            "0.987654 and 0.34567823"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4D ! C7 & Fig. 4E ! F5, F6, F9",
+            "Pgc-1a & E2F3 qPCR",
+            "1.098712; exact repeat 1.098723 in three separate cells"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2L ! K11 & Fig. 3L ! C15",
+            "Regeneration & C2C12 qPCR",
+            "0.9123454 and 0.54321"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4I ! F5, Fig. 5H ! C6, Fig. 7A ! C11",
+            "ChIP-qPCR, ATP, ob/ob qPCR",
+            "14.789283, 3.23434, and 0.9987653277"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Expected adjacent-key step rate for uniform random decimal digits (0 to 9)",
+      "expression": "P(|d[i+1] - d[i]| = 1) = 18 / 100 = 18.0% (observed across 19 JCI sheets: 1,437 / 3,042 = 47.2%)"
+    },
+    {
+      "name": "Pearson chi-square for trailing decimal digits (df = 9)",
+      "expression": "chi2 = sum((O_d - N/10)^2 / (N/10)): 734.8 across 19 suspect sheets vs 5.1 in Fig. 9C control"
+    }
+  ],
+  "pythonScript": "samples = ['0.987654', '1.098712', '0.9123454', '0.54321', '14.789283', '3.23434', '0.9987653277']\nadj = pairs = 0\nfor s in samples:\n    frac = s.split('.')[1]\n    for a, b in zip(frac, frac[1:]):\n        pairs += 1\n        if abs(int(a) - int(b)) == 1:\n            adj += 1\nprint(f'Sample adjacent-key steps: {adj}/{pairs} ({100*adj/pairs:.1f}% vs 18.0% random)')\nfig9c = [66, 63, 65, 56, 65, 55, 65, 57, 50, 67]\nexp = sum(fig9c) / 10.0\nchi2 = sum((c - exp) ** 2 / exp for c in fig9c)\nprint(f'Clean Fig 9C human biopsy qPCR: n={sum(fig9c)}, chi2={chi2:.2f} (uniform)')\nassert adj / pairs > 0.70 and chi2 < 6.0\n",
+  "pythonVerificationStdout": "Sample adjacent-key steps: 28/38 (73.7% vs 18.0% random)\nClean Fig 9C human biopsy qPCR: n=609, chi2=5.11 (uniform)"
+}

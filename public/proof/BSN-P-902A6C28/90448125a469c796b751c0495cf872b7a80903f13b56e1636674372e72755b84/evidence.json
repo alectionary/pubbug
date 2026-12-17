@@ -1,0 +1,169 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T08:24:58.439Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhou-2023-hydrogel-ftir-paam-vh5-shift/",
+  "verdict": "Exact -14.0 Shifted Control FTIR Spectrum Across 7,468 Wavenumbers in Nature Communications (2023)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Yan Zhou, Xiaoteng Jia, Daxin Pang, Danming Chao, Gordon Wallace",
+    "shortCitation": "Zhou et al. (2023)",
+    "title": "An integrated Mg battery-powered iontophoresis patch for efficient and controllable transdermal drug delivery",
+    "journal": "Nature Communications",
+    "year": 2023,
+    "publishedDate": "2023-01-18",
+    "doi": "10.1038/s41467-023-35990-7",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 116,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "FTIR transmittance spectra of four hydrogels (blank PAAm control and viologen-doped VH5, VH10, VH20) across 7,468 wavenumbers (400.17 to 4,000.12 cm-1) in Main Figure 1d",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2023_35990_MOESM4_ESM.xlsx, sheet 'Fig.1') and published Main Figure 1d",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T08:24:58.439Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 116,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 127,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4317214894"
+    }
+  },
+  "sourceHashes": {
+    "41467_2023_35990_MOESM4_ESM.xlsx": "9069f89483f4d1946f3423551bd0705fc6d0a3c9d4c164eef8b329c1839df825"
+  },
+  "tldr": {
+    "summary": "In this 127-cite Nature Communications wearable patch paper (Jilin University and University of Wollongong; 0 PubPeer), Main Fig. 1d uses FTIR spectra to verify benzene-ring viologen incorporation across PAAm, VH5, VH10, and VH20 hydrogels. Across all 7,468 wavenumbers, the VH5 curve equals blank control PAAm minus exact 14.000000 (max error 2.13e-14, d2 r = 1.00000000).",
+    "metrics": [
+      {
+        "value": "7,468 / 7,468",
+        "label": "FTIR wavenumbers (400 to 4,000 cm-1) where VH5 equals blank PAAm minus exact 14.000000"
+      },
+      {
+        "value": "2.13e-14",
+        "label": "Maximum numerical residual (IEEE-754 double-precision floating-point machine zero)"
+      },
+      {
+        "value": "127 cites",
+        "label": "OpenAlex citations (116 Crossref) with 0 PubPeer comments and 0 publisher corrections"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim FTIR transmittance readings for PAAm and VH5 (Main Fig. 1d)",
+    "note": "Exact published numbers from 41467_2023_35990_MOESM4_ESM.xlsx (SHA-256 9069f89483f4d1946f3423551bd0705fc6d0a3c9d4c164eef8b329c1839df825, sheet 'Fig.1'). Every one of all 7,468 rows has PAAm minus VH5 = 14.000000.",
+    "columns": [
+      "Wavenumber (cm-1)",
+      "PAAm Control (col I)",
+      "VH5 Composite (col J)",
+      "Difference (PAAm minus VH5)"
+    ],
+    "rows": [
+      [
+        "400.1737",
+        "57.34892",
+        "43.34892",
+        "14.000000"
+      ],
+      [
+        "1120.0040",
+        "56.50462",
+        "42.50462",
+        "14.000000"
+      ],
+      [
+        "1839.8350",
+        "62.32799",
+        "48.32799",
+        "14.000000"
+      ],
+      [
+        "2560.1480",
+        "62.44213",
+        "48.44213",
+        "14.000000"
+      ],
+      [
+        "3279.9780",
+        "51.70699",
+        "37.70699",
+        "14.000000"
+      ],
+      [
+        "4000.2910",
+        "58.27893",
+        "44.27893",
+        "14.000000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "zhou2023-fig1d-ftir",
+      "title": "Check 1: Cloned PAAm vs VH5 compared against genuine hydrogel spectra in Main Fig. 1d",
+      "description": "Second-difference correlation across all 7,468 FTIR wavenumbers distinguishes genuine chemical changes from an exact constant offset.",
+      "columns": [
+        "Hydrogel Pair (Main Fig. 1d)",
+        "Wavenumbers",
+        "Relationship",
+        "Noise Lock (d2 r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "PAAm vs VH5 (CLONED)",
+            "7,468",
+            "VH5 = PAAm minus 14.000000 (err 2.1e-14)",
+            "d2 r = +1.00000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PAAm vs VH10 (REAL)",
+            "7,468",
+            "Distinct FTIR spectrum",
+            "d2 r = +0.9275"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "PAAm vs VH20 (REAL)",
+            "7,468",
+            "Distinct FTIR spectrum",
+            "d2 r = +0.5809"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "VH10 vs VH20 (REAL)",
+            "7,468",
+            "Distinct FTIR spectrum",
+            "d2 r = +0.6430"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Constant Offset Cloning (Main Figure 1d FTIR)",
+      "expression": "Transmittance_VH5(nu) = Transmittance_PAAm(nu) minus 14.000000   (max residual = 2.13e-14 across all 7,468/7,468 wavenumbers)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (400.1737, 57.34892, 43.34892),\n    (1120.0040, 56.50462, 42.50462),\n    (1839.8350, 62.32799, 48.32799),\n    (2560.1480, 62.44213, 48.44213),\n    (3279.9780, 51.70699, 37.70699),\n    (4000.2910, 58.27893, 44.27893),\n]\nfor wn, paam, vh5 in rows:\n    print(f'{wn:9.4f} cm-1 | PAAm={paam:8.5f} | VH5={vh5:8.5f} | diff={paam - vh5:.12f}')",
+  "pythonVerificationStdout": "400.1737 cm-1 | PAAm=57.34892 | VH5=43.34892 | diff=14.000000000000\n1120.0040 cm-1 | PAAm=56.50462 | VH5=42.50462 | diff=14.000000000000\n1839.8350 cm-1 | PAAm=62.32799 | VH5=48.32799 | diff=14.000000000000\n2560.1480 cm-1 | PAAm=62.44213 | VH5=48.44213 | diff=14.000000000000\n3279.9780 cm-1 | PAAm=51.70699 | VH5=37.70699 | diff=14.000000000000\n4000.2910 cm-1 | PAAm=58.27893 | VH5=44.27893 | diff=14.000000000000"
+}

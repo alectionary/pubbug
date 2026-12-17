@@ -1,0 +1,156 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:49:28.804Z",
+  "canonicalUrl": "https://bunsen.science/audits/gold-2024-smartdelay/",
+  "verdict": "Odds and probability",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Gold et al.",
+    "shortCitation": "Gold et al. (2024)",
+    "title": "Atrioventricular optimization improves cardiac resynchronization response in patients with long interventricular electrical delays: A pooled analysis of the SMART-AV and SMART-CRT trials",
+    "journal": "Heart Rhythm",
+    "year": 2024,
+    "publishedDate": "2024-04-09",
+    "doi": "10.1016/j.hrthm.2024.03.1783",
+    "pmid": "38604592",
+    "citations": 5,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Pooled analysis of 451 patients from two randomized cardiac resynchronization trials. The check concerns a subgroup defined by recommended pacing delay.",
+    "software": "Python 3",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:49:28.804Z",
+    "pubpeerPostsAtDiscovery": null,
+    "crossref": {
+      "citedByCount": 5,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 5,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4394621363"
+    }
+  },
+  "record": "The abstract correctly labels the estimate as odds. This audit concerns the interpretation in the discussion and newsletter. We have no patient-level data. We checked Crossref and OpenAlex on 13 December 2026. PubPeer coverage remains unverified. We make no priority claim.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1016/j.hrthm.2024.03.1783"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/38604592/"
+    ],
+    [
+      "Full article, Table 1 and Figure 5",
+      "https://www.heartrhythmjournal.com/article/S1547-5271%2824%2902277-X/fulltext"
+    ],
+    [
+      "Boston Scientific clinical newsletter, June 2024, page 4",
+      "https://www.bostonscientific.com/content/dam/bostonscientific/ep/portfolio-group/medical-specialty/clinical-evidence-newsletter/newsletter-2024/june/CRM-1871408-AA_clinical_evidence_newsletter_june_2024.pdf#page=4"
+    ]
+  ],
+  "sourceHashes": {
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=38604592&retmode=xml": "d6e78f29dfb6ad62e12aedb53eabfffc98b06d832b2aaef39e40d1dc57b5b7d0"
+  },
+  "tldr": {
+    "summary": "The paper describes patients as more than twice as likely to respond to SmartDelay. The reported figure of 2.3 compares odds. Even allowing for rounding, the published counts put the probability ratio below 1.92 for a direct comparison. Response meant a change on a heart scan.",
+    "metrics": [
+      {
+        "value": "2.3",
+        "label": "reported odds ratio"
+      },
+      {
+        "value": "100",
+        "label": "minimum controls outside the range"
+      },
+      {
+        "value": "1.92",
+        "label": "upper limit rounded up for the probability ratio"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Inputs from the pooled paper",
+    "note": "The recommended delay groups come from Table 1. The subgroup in Figure 5 excludes 100 through 120 milliseconds.",
+    "columns": [
+      "Fixed group",
+      "Reported value"
+    ],
+    "rows": [
+      [
+        "All patients",
+        "225"
+      ],
+      [
+        "Response rate",
+        "63.1%"
+      ],
+      [
+        "Below 100 ms",
+        "56"
+      ],
+      [
+        "Above 140 ms",
+        "44"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "check",
+      "title": "How large could the probability ratio be?",
+      "description": "The bound uses the least favorable possible allocation of control responses. It is not an estimate of the actual subgroup response rate.",
+      "columns": [
+        "Quantity",
+        "Value",
+        "Meaning"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Probability ratio",
+            "Below 1.92",
+            "Conservative upper bound for the subgroup"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Odds ratio",
+            "2.3",
+            "Published subgroup estimate"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Control response",
+            "At least 17%",
+            "Lowest possible subgroup rate"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Probability ratio from odds ratio O and control response p",
+      "expression": "O / (1 + (O − 1) × p)"
+    },
+    {
+      "name": "Minimum control probability",
+      "expression": "1 − 83 / (56 + 44) = 0.17"
+    }
+  ],
+  "pythonScript": "from fractions import Fraction\nresponders,=[x for x in range(226) if round(100*x/225,1)==63.1]\nfailures=225-responders\np=1-Fraction(failures,56+44)\nupper=Fraction(235,100)\nratio=upper/(1+(upper-1)*p)\nprint('Reported odds ratio 2.3')\nprint('Control responders and nonresponders:',responders,failures)\nprint('Minimum subgroup control probability:',float(p))\nprint('Upper bound on crude probability ratio: %.8f' % float(ratio))\nassert ratio<2",
+  "pythonVerificationStdout": "Reported odds ratio 2.3\nControl responders and nonresponders: 142 83\nMinimum subgroup control probability: 0.17\nUpper bound on crude probability ratio: 1.91134608"
+}

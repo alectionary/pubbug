@@ -1,3 +1,4 @@
+import { pinReview } from "@/lib/pin-review";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
@@ -96,6 +97,8 @@ const command = z.union([
       }),
       z.object({
         comment: z.object({
+        caseId: z.string().max(120).optional(),
+        claimRevisionHash: z.string().length(64).optional(),
           doi: text.min(6).max(180),
           outcome: z.enum(["Verify", "Challenge", "Unsure"]).optional(),
           kind: z.enum([
@@ -119,6 +122,9 @@ const command = z.union([
         }),
       }),
       z.object({
+
+        caseId: z.string().max(120).optional(),
+        claimRevisionHash: z.string().length(64).optional(),
         finding: text.regex(/^(PB-\d+|C-[1-9]\d{0,12}|BSN-[PS]-[A-Z0-9]{6,12})$/),
         action: z.enum(["Verify", "Challenge"]),
         independentCalculation: review,
@@ -264,6 +270,9 @@ async function request(req: NextRequest) {
             return fail("Enter a valid evidence URL or leave it blank.");
           }
         }
+        const scope = pinReview(cm);
+        if (!scope) return fail("The finding changed or is ambiguous. Reload the case before submitting.");
+        Object.assign(cm, scope);
         const meta = input.numeric && input.aiReview ? undefined : await lookupPaperMetadata(cm.doi).catch(() => undefined);
         forward = {
           ...input,
@@ -276,6 +285,11 @@ async function request(req: NextRequest) {
           !findUnifiedCase(input.body.finding))
       )
         return fail("Unknown finding.");
+      else {
+        const scope = pinReview(input.body);
+        if (!scope) return fail("Reload the current finding before submitting.");
+        forward = { ...input, body: { ...input.body, ...scope } };
+      }
     }
     if (input.op === "watch" || input.op === "unwatch") {
       forward = {

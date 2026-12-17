@@ -18,12 +18,14 @@ const RESUBMIT_COMMENT_KEY = "pubbug_resubmit_comment";
 const PREFILL_COMMENT_KEY = "pubbug_prefill_comment";
 
 export function PaperThread({
+  scope,
   doi,
   initialComments,
   recordNumber,
   startAt = "",
   category = "statistical",
 }: {
+  scope?: { caseId: string; claimRevisionHash: string | undefined };
   doi: string;
   recordNumber?: number;
   startAt?: string | undefined;
@@ -147,6 +149,7 @@ export function PaperThread({
   const ready = location.trim().length >= 2 && body.trim().length >= 12;
   const payload = {
     comment: {
+    ...scope,
       doi,
       kind: authorDeclared ? ("author-response" as const) : kind,
       location: location.trim(),

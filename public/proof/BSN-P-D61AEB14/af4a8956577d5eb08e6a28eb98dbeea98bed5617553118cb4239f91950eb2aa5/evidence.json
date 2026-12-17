@@ -1,0 +1,257 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:19:05.909Z",
+  "canonicalUrl": "https://bunsen.science/audits/aggarwal-2021-dl-medical-imaging/",
+  "verdict": "Impossible Probabilities (>100%)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Ravi Aggarwal, Viknesh Sounderajah, Guy Martin, Daniel S. W. Ting, Alan Karthikesalingam, Dominic King, Hutan Ashrafian, Ara Darzi",
+    "shortCitation": "Aggarwal et al. (2021)",
+    "title": "Diagnostic accuracy of deep learning in medical imaging: a systematic review and meta-analysis",
+    "journal": "npj Digital Medicine",
+    "year": 2021,
+    "publishedDate": "2021-04-07",
+    "doi": "10.1038/s41746-021-00438-z",
+    "pmcid": "PMC8027892",
+    "citations": 1267,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Systematic review and meta-analysis of 82 deep learning diagnostic studies across ophthalmology, respiratory imaging, and breast imaging (Table 1)",
+    "software": "Stata version 15 (DerSimonian and Laird random-effects pooling; paper states bivariate diagnostic meta-analysis)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8027892/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "3cd1b8f5dc2aefd45ad43ffb2b16c90830dcdb62074da4a60ef4dd3bedb568b2",
+    "sourceXmlBytes": 341557
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:19:05.909Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 951,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1267,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3150212014"
+    }
+  },
+  "tldr": {
+    "summary": "Aggarwal et al. (2021, 1,267 citations in npj Digital Medicine) is a flagship meta-analysis cited to justify clinical deployment of medical imaging AI. Although Methods claim bivariate diagnostic meta-analysis, Table 1 prints five symmetric Gaussian 95% confidence intervals above 100% (up to 113.3%) and pools accuracy 12.7 points below both sensitivity and specificity for macular degeneration.",
+    "metrics": [
+      {
+        "value": "5",
+        "label": "Pooled 95% confidence intervals exceeding 1.00 (up to 1.133)"
+      },
+      {
+        "value": "-12.7 pp",
+        "label": "RFP AMD pooled accuracy below min(Sens, Spec) (0.797 vs 0.924)"
+      },
+      {
+        "value": "+9.5 pp",
+        "label": "X-ray Pneumonia pooled F1 above harmonic mean of Sens and PPV"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Table 1 Rows with Impossible >100% Confidence Limits or Incoherent Summary Metrics",
+    "note": "Values reproduced verbatim from Table 1 of Aggarwal et al. (2021), live nature.com HTML and PMC8027892 XML.",
+    "columns": [
+      "Modality & Diagnosis",
+      "Metric(s)",
+      "Published Estimate (95% CI)",
+      "Issue"
+    ],
+    "rows": [
+      [
+        "X-ray · Abnormal",
+        "PPV",
+        "0.85 (0.567-1.133)",
+        "Upper CI = 113.3% (>100%); symmetric +/- 0.283"
+      ],
+      [
+        "RFP · ROP",
+        "Specificity",
+        "0.907 (0.749-1.066)",
+        "Upper CI = 106.6% (>100%); symmetric +/- 0.1585"
+      ],
+      [
+        "X-ray · Consolidation",
+        "Sensitivity",
+        "0.914 (0.816-1.013)",
+        "Upper CI = 101.3% (>100%); symmetric +/- 0.0985"
+      ],
+      [
+        "RFP · ROP",
+        "Sensitivity",
+        "0.96 (0.913-1.008)",
+        "Upper CI = 100.8% (>100%); symmetric +/- 0.0475"
+      ],
+      [
+        "X-ray · Pneumothorax",
+        "Sensitivity",
+        "0.718 (0.433-1.004)",
+        "Upper CI = 100.4% (>100%); symmetric +/- 0.2855"
+      ],
+      [
+        "RFP · AMD",
+        "Acc vs Sens/Spec",
+        "Acc 0.797 vs Sens 0.973, Spec 0.924",
+        "Acc 12.7 pp below min(Sens, Spec); disjoint CIs"
+      ],
+      [
+        "X-ray · Tuberculosis",
+        "Acc vs Sens/Spec",
+        "Acc 0.940 vs Sens 0.998, Spec 1.000",
+        "Acc 5.8 pp below min(Sens, Spec); disjoint CIs"
+      ],
+      [
+        "MMG · Breast cancer",
+        "Acc vs Sens/Spec",
+        "Acc 0.905 vs Sens 0.851, Spec 0.882",
+        "Acc 2.3 pp above max(Sens, Spec)"
+      ],
+      [
+        "X-ray · Pneumonia",
+        "F1 vs Sens/PPV",
+        "F1 0.889 vs Sens 0.951, PPV 0.681",
+        "F1 9.5 pp above harmonic mean 0.794"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "ci-above-one",
+      "title": "Check 1: Five pooled 95% CIs exceed 1.00 and prove symmetric untransformed pooling",
+      "description": "Every upper bound above 1.00 is equidistant from the point estimate as its lower bound, confirming raw linear Wald intervals rather than logit-scale bivariate pooling.",
+      "columns": [
+        "Modality & Diagnosis",
+        "Metric",
+        "Point Estimate",
+        "Published 95% CI",
+        "Half-Widths (Low / High)",
+        "Excess over 1.00"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "X-ray · Abnormal",
+            "PPV",
+            "0.850",
+            "0.567 to 1.133",
+            "0.283 / 0.283 (Symmetric)",
+            "+0.133 (+13.3 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "RFP · ROP",
+            "Specificity",
+            "0.907",
+            "0.749 to 1.066",
+            "0.158 / 0.159 (Symmetric)",
+            "+0.066 (+6.6 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "X-ray · Consolidation",
+            "Sensitivity",
+            "0.914",
+            "0.816 to 1.013",
+            "0.098 / 0.099 (Symmetric)",
+            "+0.013 (+1.3 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "RFP · ROP",
+            "Sensitivity",
+            "0.960",
+            "0.913 to 1.008",
+            "0.047 / 0.048 (Symmetric)",
+            "+0.008 (+0.8 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "X-ray · Pneumothorax",
+            "Sensitivity",
+            "0.718",
+            "0.433 to 1.004",
+            "0.285 / 0.286 (Symmetric)",
+            "+0.004 (+0.4 pp)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "subset-incoherence",
+      "title": "Check 2: Summary accuracy and F1 break internal diagnostic bounds across modalities",
+      "description": "Pooling metrics independently across different study subsets with 95%-100% heterogeneity yields summary rows that cannot correspond to any coherent underlying classifier.",
+      "columns": [
+        "Modality & Diagnosis",
+        "Published Summary Metric",
+        "Coherent Bound from Row",
+        "Discrepancy"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "RFP · AMD",
+            "Accuracy 0.797 (0.719-0.875)",
+            "[0.924, 0.973]",
+            "-12.7 pp below min (disjoint CIs)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "X-ray · Tuberculosis",
+            "Accuracy 0.940 (0.921-0.959)",
+            "[0.998, 1.000]",
+            "-5.8 pp below min (disjoint CIs)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "MMG · Breast cancer",
+            "Accuracy 0.905 (0.880-0.930)",
+            "[0.851, 0.882]",
+            "+2.3 pp above max"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "X-ray · Pneumonia",
+            "F1 0.889 (0.838-0.941)",
+            "<= 0.794 (2*0.951*0.681/(0.951+0.681))",
+            "+9.5 pp above harmonic mean"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Probability Domain Bound (violated by untransformed Wald intervals)",
+      "expression": "0 <= Sensitivity, Specificity, PPV, NPV, Accuracy <= 1\nLogit-scale bivariate CI: [inv_logit(mu - 1.96*se), inv_logit(mu + 1.96*se)] subset of (0, 1)"
+    },
+    {
+      "name": "Coherent Summary Bounds on Matched Cohorts",
+      "expression": "min(Sens, Spec) <= Accuracy <= max(Sens, Spec)\nE[F1] <= 2 * E[PPV] * E[Sens] / (E[PPV] + E[Sens])  (Jensen's inequality)"
+    }
+  ],
+  "pythonScript": "ci_rows = [\n    (\"X-ray Abnormal PPV\", 0.850, 0.567, 1.133),\n    (\"RFP ROP Specificity\", 0.907, 0.749, 1.066),\n    (\"X-ray Consolidation Sens\", 0.914, 0.816, 1.013),\n    (\"RFP ROP Sensitivity\", 0.960, 0.913, 1.008),\n    (\"X-ray Pneumothorax Sens\", 0.718, 0.433, 1.004),\n]\nprint(\"=== Five Table 1 CIs Exceeding 1.00 (100%) ===\")\nfor label, est, lo, hi in ci_rows:\n    print(f\"{label:<26} est={est:.3f} CI=[{lo:.3f}, {hi:.3f}] | half_widths=({est-lo:.3f}, {hi-est:.3f}) | excess=+{(hi-1.0)*100:.1f} pp\")\n\nacc_rows = [\n    (\"RFP AMD\", 0.797, 0.973, 0.924),\n    (\"X-ray Tuberculosis\", 0.940, 0.998, 1.000),\n    (\"MMG Breast cancer\", 0.905, 0.851, 0.882),\n]\nprint(\"\\n=== Summary Accuracy Outside [min(Sens, Spec), max(Sens, Spec)] ===\")\nfor label, acc, se, sp in acc_rows:\n    lo, hi = min(se, sp), max(se, sp)\n    gap = (acc - hi) if acc > hi else (acc - lo)\n    print(f\"{label:<22} Acc={acc:.3f} vs [{lo:.3f}, {hi:.3f}] | gap={gap*100:+.1f} pp\")\n\nsens_p, ppv_p, f1_p = 0.951, 0.681, 0.889\nhm = 2 * sens_p * ppv_p / (sens_p + ppv_p)\nprint(f\"\\nX-ray Pneumonia: published F1={f1_p:.3f} vs harmonic mean ceiling={hm:.3f} (excess=+{(f1_p-hm)*100:.1f} pp)\")",
+  "pythonVerificationStdout": "=== Five Table 1 CIs Exceeding 1.00 (100%) ===\nX-ray Abnormal PPV         est=0.850 CI=[0.567, 1.133] | half_widths=(0.283, 0.283) | excess=+13.3 pp\nRFP ROP Specificity        est=0.907 CI=[0.749, 1.066] | half_widths=(0.158, 0.159) | excess=+6.6 pp\nX-ray Consolidation Sens   est=0.914 CI=[0.816, 1.013] | half_widths=(0.098, 0.099) | excess=+1.3 pp\nRFP ROP Sensitivity        est=0.960 CI=[0.913, 1.008] | half_widths=(0.047, 0.048) | excess=+0.8 pp\nX-ray Pneumothorax Sens    est=0.718 CI=[0.433, 1.004] | half_widths=(0.285, 0.286) | excess=+0.4 pp\n\n=== Summary Accuracy Outside [min(Sens, Spec), max(Sens, Spec)] ===\nRFP AMD                Acc=0.797 vs [0.924, 0.973] | gap=-12.7 pp\nX-ray Tuberculosis     Acc=0.940 vs [0.998, 1.000] | gap=-5.8 pp\nMMG Breast cancer      Acc=0.905 vs [0.851, 0.882] | gap=+2.3 pp\n\nX-ray Pneumonia: published F1=0.889 vs harmonic mean ceiling=0.794 (excess=+9.5 pp)"
+}

@@ -1,0 +1,257 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T17:42:24.035Z",
+  "canonicalUrl": "https://bunsen.science/audits/rossi-2018-soccer-injury-ml/",
+  "verdict": "Mathematically Impossible",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Alessio Rossi, Luca Pappalardo, Paolo Cintia, F. Marcello Iaia, Javier Fernández, Daniel Medina",
+    "shortCitation": "Rossi et al. (2018)",
+    "title": "Effective injury forecasting in soccer with GPS training data and machine learning",
+    "journal": "PLOS ONE",
+    "year": 2018,
+    "publishedDate": "2018-07-25",
+    "doi": "10.1371/journal.pone.0201264",
+    "pmcid": "PMC6059460",
+    "citations": 516,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "10,000 cross-validation runs on 954 GPS training-session examples (23 injuries, 931 non-injuries) across 26 professional soccer players",
+    "software": "Python / scikit-learn (DT, RF, LR with ADASYN oversampling and RFECV)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6059460&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "4215215e4621dfdc84e3cee803f0ad5eed091f97165916c3a91dbf3496302634",
+    "sourceXmlBytes": 104224
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T17:42:24.035Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 320,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 516,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2617129083"
+    }
+  },
+  "tldr": {
+    "summary": "S8 Appendix of Rossi et al. (2018) explicitly defines F1 = 2 * prec * rec / (prec + rec) on each class. Because the harmonic mean f(p, r) = 2pr / (p + r) is strictly jointly concave on (0, infinity)^2, Jensen's inequality guarantees that the mean F1 across any number of cross-validation runs can NEVER exceed 2 * mean(p) * mean(r) / (mean(p) + mean(r)). In Table 2, four of six ML rows violate this theorem — most starkly Random Forest on the Injury class (Precision 0.41, Recall 0.87, Published F1 = 0.65 vs strict ceiling 0.557, even with maximal rounding 0.563) — while all 12 baseline rows obey the exact harmonic mean. The same impossibility repeats in Supplementary Table S6 (up to +10.2 pp above the ceiling), which also contradicts prose figures reported in S9 Appendix.",
+    "metrics": [
+      {
+        "value": "+9.3 pp",
+        "label": "Table 2 RF (Injury) F1 above Jensen ceiling (0.65 vs <= 0.557)"
+      },
+      {
+        "value": "+10.2 pp",
+        "label": "Table S6 RF (Injury) F1 above Jensen ceiling (0.60 vs <= 0.498)"
+      },
+      {
+        "value": "12 / 12",
+        "label": "Baseline rows obeying F1 = 2PR/(P+R) (vs 4/6 ML rows impossible)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Published Table 2 (Machine Learning Classifiers vs. Baselines, mean +/- SD over 10,000 runs)",
+    "note": "Values reproduced verbatim from Table 2 of Rossi et al. (2018), PMC6059460. S8 Appendix defines F1 = 2(prec * rec)/(prec + rec).",
+    "columns": [
+      "Model",
+      "Class",
+      "Precision",
+      "Recall",
+      "Published F1",
+      "Jensen Ceiling 2PR/(P+R)"
+    ],
+    "rows": [
+      [
+        "DT",
+        "NI (No-Injury)",
+        "0.96 ± 0.05",
+        "0.87 ± 0.09",
+        "0.91 ± 0.04",
+        "<= 0.913"
+      ],
+      [
+        "DT",
+        "I (Injury)",
+        "0.50 ± 0.11",
+        "0.80 ± 0.07",
+        "0.64 ± 0.10",
+        "<= 0.615"
+      ],
+      [
+        "RF",
+        "NI (No-Injury)",
+        "0.94 ± 0.06",
+        "0.90 ± 0.08",
+        "0.93 ± 0.07",
+        "<= 0.920"
+      ],
+      [
+        "RF",
+        "I (Injury)",
+        "0.41 ± 0.08",
+        "0.87 ± 0.05",
+        "0.65 ± 0.08",
+        "<= 0.557"
+      ],
+      [
+        "LR",
+        "NI (No-Injury)",
+        "0.69 ± 0.11",
+        "0.61 ± 0.15",
+        "0.65 ± 0.13",
+        "<= 0.648"
+      ],
+      [
+        "LR",
+        "I (Injury)",
+        "0.18 ± 0.03",
+        "0.60 ± 0.08",
+        "0.31 ± 0.06",
+        "<= 0.277"
+      ],
+      [
+        "B4 (Baseline)",
+        "I (Injury)",
+        "0.04",
+        "0.43",
+        "0.07",
+        "0.073 (exact)"
+      ],
+      [
+        "C (ACWR) DEC",
+        "I (Injury)",
+        "0.04",
+        "0.91",
+        "0.07",
+        "0.077 (exact)"
+      ],
+      [
+        "C (MSWR) HML",
+        "I (Injury)",
+        "0.04",
+        "0.33",
+        "0.07",
+        "0.071 (exact)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "table2-jensen",
+      "title": "Check 1: Table 2 ML Classifiers vs. Strict Concave Harmonic-Mean Upper Bound",
+      "description": "Because the Hessian of f(p, r) = 2pr/(p+r) is negative semidefinite everywhere on p, r > 0, no distribution of 10,000 CV folds with mean (p_bar, r_bar) can achieve mean F1 > 2*p_bar*r_bar/(p_bar+r_bar). Even allowing worst-case 2-decimal rounding (+0.005 on both p and r, -0.005 on F1), all four flagged ML rows remain strictly impossible.",
+      "columns": [
+        "Model & Class",
+        "Published P / R",
+        "Published F1",
+        "Exact Ceiling",
+        "Max w/ Rounding",
+        "Excess Above Ceiling"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "RF · Injury (I)",
+            "0.41 / 0.87",
+            "0.65",
+            "0.5573",
+            "0.5630",
+            "+0.0927 (+9.3 pp, Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "LR · Injury (I)",
+            "0.18 / 0.60",
+            "0.31",
+            "0.2769",
+            "0.2833",
+            "+0.0331 (+3.3 pp, Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "DT · Injury (I)",
+            "0.50 / 0.80",
+            "0.64",
+            "0.6154",
+            "0.6204",
+            "+0.0246 (+2.5 pp, Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "RF · No-Injury (NI)",
+            "0.94 / 0.90",
+            "0.93",
+            "0.9196",
+            "0.9246",
+            "+0.0104 (+1.0 pp, Impossible)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "tables6-jensen",
+      "title": "Check 2: Independent Repetition in Supplementary Table S6 (s015) & Contradiction with S9 Appendix",
+      "description": "Supplementary Table S6 repeats the exact same Jensen impossibility on the non-oversampled dataset T and oversampled T(ADA), with RF (Injury) exceeding its ceiling by +10.2 percentage points. Independently, S9 Appendix prose cites completely different Precision and Recall values for the same T models.",
+      "columns": [
+        "S6 Scenario & Model",
+        "Published P / R (S6)",
+        "Published F1 (S6)",
+        "Exact Ceiling",
+        "Discrepancy"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "T · RF (Injury)",
+            "0.38 / 0.72",
+            "0.60",
+            "0.4975",
+            "+10.2 pp over ceiling (S9 text states P=0.88, R=0.60)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T · DT (Injury)",
+            "0.42 / 0.66",
+            "0.58",
+            "0.5133",
+            "+6.7 pp over ceiling (S9 text states P=0.70, R=0.47)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T(ADA) · RF (Injury)",
+            "0.71 / 0.63",
+            "0.70",
+            "0.6676",
+            "+3.2 pp over ceiling"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Joint Concavity of Harmonic Mean & Jensen's Inequality (for any CV runs (p_k, r_k) > 0)",
+      "expression": "F1(p, r) = 2pr / (p + r)   is jointly concave on (0, inf)^2\n=>  (1/K) * sum_k F1(p_k, r_k) <= F1(mean(p), mean(r)) = 2 * p_bar * r_bar / (p_bar + r_bar)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (\"Table 2 · RF (I)\",    0.41, 0.87, 0.65),\n    (\"Table 2 · LR (I)\",    0.18, 0.60, 0.31),\n    (\"Table 2 · DT (I)\",    0.50, 0.80, 0.64),\n    (\"Table 2 · RF (NI)\",   0.94, 0.90, 0.93),\n    (\"Table S6 T · RF (I)\", 0.38, 0.72, 0.60),\n    (\"Table S6 T · DT (I)\", 0.42, 0.66, 0.58),\n    (\"Table S6 ADA·RF (I)\", 0.71, 0.63, 0.70),\n]\nprint(f\"{'Row':<22} {'Pub P':>6} {'Pub R':>6} {'Pub F1':>7} {'Ceiling':>8} {'MaxRnd':>8} {'Excess':>8}\")\nfor name, p, r, f1 in rows:\n    ceil = 2 * p * r / (p + r)\n    max_rnd = 2 * (p + 0.005) * (r + 0.005) / (p + r + 0.01)\n    print(f\"{name:<22} {p:6.2f} {r:6.2f} {f1:7.2f} {ceil:8.4f} {max_rnd:8.4f} {f1 - ceil:+8.4f}\")",
+  "pythonVerificationStdout": "Row                     Pub P  Pub R  Pub F1  Ceiling   MaxRnd   Excess\nTable 2 · RF (I)         0.41   0.87    0.65   0.5573   0.5630  +0.0927\nTable 2 · LR (I)         0.18   0.60    0.31   0.2769   0.2834  +0.0331\nTable 2 · DT (I)         0.50   0.80    0.64   0.6154   0.6206  +0.0246\nTable 2 · RF (NI)        0.94   0.90    0.93   0.9196   0.9246  +0.0104\nTable S6 T · RF (I)      0.38   0.72    0.60   0.4975   0.5029  +0.1025\nTable S6 T · DT (I)      0.42   0.66    0.58   0.5133   0.5186  +0.0667\nTable S6 ADA·RF (I)      0.71   0.63    0.70   0.6676   0.6726  +0.0324"
+}

@@ -1,0 +1,175 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T01:59:04.787Z",
+  "canonicalUrl": "https://bunsen.science/audits/tayyebi-2024-perovskite-ammonia-day3-scaling/",
+  "verdict": "Reused Raw Potentiostat File Re-Divided by New Area",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Ahmad Tayyebi, Rashmi Mehrotra, Muhibullah Al Mubarok, Jieun Kim, Mohammad Zafari, Meysam Tayebi, Dongrak Oh, Seong-hun Lee, Jesse E. Matthews, Sang-Won Lee, Tae Joo Shin, Geunsik Lee, Thomas F. Jaramillo, Sung-Yeon Jang, Ji-Wook Jang",
+    "shortCitation": "Tayyebi et al. (2024)",
+    "title": "Bias-free solar NH3 production by perovskite-based photocathode coupled to valorization of glycerol",
+    "journal": "Nature Catalysis",
+    "year": 2024,
+    "publishedDate": "2024-04-01",
+    "doi": "10.1038/s41929-024-01133-4",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 120,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Four-day chemical stability linear sweep voltammetry (LSV) test of a Ru@TiNS/Ni/perovskite photocathode immersed in 1.0 M KOH + 0.5 M KNO3 under simulated one-sun AM 1.5G illumination (341 potential steps from 1.6468 to -0.0532 V vs. RHE, Supplementary Fig. 30a)",
+    "software": "Published Nature Catalysis Supplementary Source Data Excel workbook (41929_2024_1133_MOESM2_ESM.xlsx, sheet 'Supplementary Fig. 30') and Supplementary Information PDF (MOESM1, pp. 34-35)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T01:59:04.787Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 120,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 137,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4393388189"
+    }
+  },
+  "sourceHashes": {
+    "41929_2024_1133_MOESM2_ESM.xlsx": "62eab1159e57dd0c264061ec12e8985634ec08c4a902efe3714a79b520792b3c"
+  },
+  "tldr": {
+    "summary": "This 120-citation Stanford and UNIST Nature Catalysis paper reports a four-day stability LSV test in Supplementary Figure 30a. In Nature's Excel workbook, Day 3 equals 79/82 times Day 1 across all 341 steps because both columns use the exact same 1 uA potentiostat file divided by 0.079 cm2 for Day 1 and 0.082 cm2 for Day 3.",
+    "metrics": [
+      {
+        "value": "341 / 341",
+        "label": "Underlying 1 uA potentiostat current readings identical between Day 1 (x0.079 cm2) and Day 3 (x0.082 cm2)"
+      },
+      {
+        "value": "0.000009",
+        "label": "Maximum mA cm-2 residual across all 341 steps (5-decimal rounding of the exact fraction 79/82)"
+      },
+      {
+        "value": "1.00000000",
+        "label": "Second-difference noise correlation between Day 1 and Day 3 vs. -0.095 and +0.162 on real Days 2 and 4"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim LSV current densities and recovered raw integer currents (Supp. Fig. 30a)",
+    "note": "Exact published values from 41929_2024_1133_MOESM2_ESM.xlsx (SHA-256 62eab1159e57dd0c264061ec12e8985634ec08c4a902efe3714a79b520792b3c). Across all 341 potential rows, round(Day 1 * 79) == round(Day 3 * 82) with 0.0 uA difference.",
+    "columns": [
+      "E (V vs. RHE)",
+      "Day 1 (mA cm-2)",
+      "Day 3 (mA cm-2)",
+      "Day 1 x 79 (uA)",
+      "Day 3 x 82 (uA)",
+      "Raw uA Diff"
+    ],
+    "rows": [
+      [
+        "1.6468",
+        "-0.16456",
+        "-0.15854",
+        "-13.0002",
+        "-13.0003",
+        "0"
+      ],
+      [
+        "1.6418",
+        "-0.45570",
+        "-0.43902",
+        "-36.0003",
+        "-35.9996",
+        "0"
+      ],
+      [
+        "1.6368",
+        "-0.69620",
+        "-0.67073",
+        "-54.9998",
+        "-54.9999",
+        "0"
+      ],
+      [
+        "0.9218",
+        "-20.34177",
+        "-19.59756",
+        "-1606.9998",
+        "-1606.9999",
+        "0"
+      ],
+      [
+        "-0.0532",
+        "-20.67089",
+        "-19.91463",
+        "-1633.0003",
+        "-1632.9997",
+        "0"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "suppfig30a-four-days",
+      "title": "Check 1: Day 1 vs. Day 3 (cloned raw file) against real Days 2 and 4",
+      "description": "Every pair involving real independent sweeps shows uncorrelated potentiostat noise; Day 1 vs. Day 3 shares all 341 integer uA counts verbatim.",
+      "columns": [
+        "LSV Curve Pair",
+        "Points (n)",
+        "Recovered Area Ratio",
+        "Max Error & d2 r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Day 1 (0.079 cm2) vs Day 3 (0.082 cm2)",
+            "341",
+            "79 / 82 = 0.96341463 exact",
+            "0.000009 | d2 r = +1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Day 1 (0.079 cm2) vs Day 2 (0.076 cm2) (REAL)",
+            "341",
+            "Independent potentiostat file",
+            "0.6776 | d2 r = -0.0951"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Day 1 (0.079 cm2) vs Day 4 (0.081 cm2) (REAL)",
+            "341",
+            "Independent potentiostat file",
+            "0.4075 | d2 r = +0.1620"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Day 2 (0.076 cm2) vs Day 4 (0.081 cm2) (REAL)",
+            "341",
+            "Independent potentiostat file",
+            "0.6074 | d2 r = -0.0658"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Integer Microamp Identity (Supp. Fig. 30a, 341/341 steps)",
+      "expression": "round(J_Day1(E) * 79) == round(J_Day3(E) * 82) == I_raw(E) in Z   (341/341 exact, max |J_Day3 - (79/82)*J_Day1| = 0.000009 mA cm-2)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (1.6468, -0.16456, -0.15854),\n    (1.6418, -0.45570, -0.43902),\n    (1.6368, -0.69620, -0.67073),\n    (0.9218, -20.34177, -19.59756),\n    (-0.0532, -20.67089, -19.91463),\n]\nfor v, d1, d3 in rows:\n    i1 = round(d1 * 79.0)\n    i3 = round(d3 * 82.0)\n    err = abs(d3 - d1 * (79.0 / 82.0))\n    print(f'E={v:7.4f} V | I_day1={i1:5d} uA | I_day3={i3:5d} uA | err(79/82)={err:.6f}')",
+  "pythonVerificationStdout": "E= 1.6468 V | I_day1=  -13 uA | I_day3=  -13 uA | err(79/82)=0.000000\nE= 1.6418 V | I_day1=  -36 uA | I_day3=  -36 uA | err(79/82)=0.000008\nE= 1.6368 V | I_day1=  -55 uA | I_day3=  -55 uA | err(79/82)=0.000001\nE= 0.9218 V | I_day1=-1607 uA | I_day3=-1607 uA | err(79/82)=0.000001\nE=-0.0532 V | I_day1=-1633 uA | I_day3=-1633 uA | err(79/82)=0.000008"
+}

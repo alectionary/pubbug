@@ -1,0 +1,170 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhang-2021-sgb-sah-brain-injury-rct",
+  "caseId": "BSN-P-495784A9",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "0be0de0e3243219a0df992d4048bf84962035d73716f61faafd03df34987def8",
+  "claimRevisionHash": "005a646a906f41b9539baa0145f7e910ee4084dcbb4ef0eda130a49ea2f52510",
+  "recordedAtUtc": "2026-12-17T10:13:59.322Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2021-sgb-sah-brain-injury-rct/",
+  "verdict": "All 7 Table 2 outcome p-values fail every standard test; Table 1 age is impossible",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1186/s12871-020-01215-3",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Zhang et al. (2021)"
+  },
+  "tldr": {
+    "summary": "A 46-citation BMC Anesthesiology trial claimed neck nerve blocks cut brain-bleed paralysis and improved 6-month recovery. Recomputing Table 2 shows all seven clinical p-values fail every standard statistical test, turning hemiplegia and GOS III non-significant. Table 1 baseline age is mathematically impossible, and the uploaded randomization sheet stops at 100 patients for a 110-patient trial.",
+    "metrics": [
+      {
+        "value": "0 of 7",
+        "label": "Table 2 p-values matching any standard test"
+      },
+      {
+        "value": "20 million x",
+        "label": "Error factor on baseline age p-value"
+      },
+      {
+        "value": "100 vs 110",
+        "label": "Randomization sheet size vs trial enrollment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "All seven Table 2 clinical outcome p-values fail every standard test and overturn the recovery claims",
+      "location": "Official PDF p. 8, Table 2 (6-month Glasgow Outcome Scale and neurological deficits; n = 50 vs 52)",
+      "published": "GOS III P = 0.027, Hemiplegia P = 0.023, GOS IV-V P = 0.001, plus four more endpoints",
+      "required": "0/7 match any of 9 tests: GOS III P = 0.143, Hemiplegia P = 0.098, omnibus P = 0.094",
+      "delta": "0/7 match any test; GOS III P=0.14, Hemiplegia P=0.10",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "explanation": "Table 1 proves the exact software method used in this trial. Four categorical baseline rows in Table 1 match standard two-sided SPSS Pearson chi-square to three decimal places: sex at 0.239, Hunt-Hess grade at 0.727, WFNS grade at 0.449, and Fisher grade at 0.554. Aneurysm site matches SPSS exact testing at 0.692.\n\nIn Table 2, which reports the trial's 6-month clinical outcomes, zero of the seven p-values match any of nine standard two-sided tests. Six of the seven are even smaller than any one-sided test. For moderate disability (GOS III, 16 of 50 vs 24 of 52), the paper prints P = 0.027, while true Pearson chi-square is P = 0.1433 and Fisher exact is 0.1605.\n\nFor paralysis (hemiplegia, 10 of 50 vs 18 of 52), the paper claims P = 0.023, while true chi-square is P = 0.0982 and Fisher exact is 0.1223. None of the four neurological deficit rows reaches significance. Even the 3-by-2 overall GOS table is non-significant at P = 0.0942, and favorable recovery (GOS IV-V) drops from a printed P = 0.001 to 0.0298, which fails multiplicity correction.",
+      "takeaway": "The paper's headline clinical claims that neck nerve blocks reduce hemiplegia and improve 6-month recovery do not hold under any standard statistical test.",
+      "steps": [
+        "Verify SPSS 22.0 calibration on Table 1 (p. 6): compute two-sided Pearson chi-square on Sex (26/50 vs 21/52 -> 0.2394), H-H (0.7273), WFNS (0.4493), and Fisher grade (0.5536).",
+        "Recompute Table 2 (p. 8) for SGB (n = 50) vs Non-SGB (n = 52): verify GOS 3x2 omnibus P = 0.0942, GOS III (16 vs 24) P = 0.1433 (Fisher 0.1605 vs printed 0.027), Hemiplegia (10 vs 18) P = 0.0982 (Fisher 0.1223 vs printed 0.023), and GOS IV-V (27 vs 17) P = 0.0298 (Fisher 0.0451 vs printed 0.001).",
+        "Confirm all four remaining rows (GOS I-II, Cognitive decline, Dysphasia, Others) fall strictly below the minimum of nine two-sided tests."
+      ]
+    },
+    {
+      "title": "Table 1 age fails exact weighted-mean and pooled-SD bounds and hides a P = 4.7e-8 imbalance",
+      "location": "Official PDF p. 6, Table 1 (Age, Anesthesia time, Operation time, and Admission-to-surgery time)",
+      "published": "Overall age 51.96 +/- 2.71 (N=102) from 51.43 +/- 2.22 vs 53.76 +/- 1.74, P = 0.979",
+      "required": "Pooled age must be 52.62 +/- 2.30 (SD) with t-test P = 4.71e-8 (20M-fold off)",
+      "delta": "Pooled age is 52.62 +/- 2.30; age P off 20-million-fold",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "explanation": "Combining 50 patients averaging 51.43 years with 52 patients averaging 53.76 years mathematically fixes the overall mean at 52.62 years. Even allowing maximum rounding on both arms, the combined mean cannot fall below 52.613. Yet Table 1 reports an overall mean of 51.96 years, missing by 0.66 years.\n\nThe reported overall spread of 2.71 is equally impossible. Under standard deviations, the pooled SD is strictly bounded between 2.293 and 2.307. Even if the table printed standard errors, the combined SEM must lie between 1.398 and 1.405. Computing the overall column on pre-exclusion cohorts of 108, 110, or 117 patients still forces a minimum SD above 2.752.\n\nThe baseline p-values fail across all four continuous rows. Under SD, the two-sample t-test on age yields t = -5.912 and P = 4.71e-8 rather than the printed P = 0.979, hiding a massive baseline imbalance. Anesthesia time (printed 0.402 vs true 0.00055) and operation time (printed 0.824 vs true 0.0107) likewise mask large imbalances, and none of the four rows matches under SEM either.",
+      "takeaway": "All four continuous baseline and operative rows in Table 1 are mathematically inconsistent under every dispersion convention.",
+      "steps": [
+        "Compute the weighted mean of 50 patients at 51.43 and 52 patients at 53.76: exact result is 52.6178 (strictly outside 51.96 +/- 0.005).",
+        "Compute exact pooled SD (2.3000) and pooled SEM (1.4018) and check pre-exclusion N = 108, 110, and 117 lower bounds (3.524, 3.236, 2.752): all strictly exclude 2.71.",
+        "Recompute two-sample t-tests for Age (P = 4.71e-8 vs 0.979), Anesthesia time (P = 0.00055 vs 0.402), and Operation time (P = 0.0107 vs 0.824)."
+      ]
+    },
+    {
+      "title": "The uploaded randomization sheet stops at 100 patients, and ethics approval finished after all surgeries",
+      "location": "Additional file 1 (12871_2020_1215_MOESM1_ESM.doc), Methods pp. 2-3, and Fig. 3 vs Results p. 7",
+      "published": "110 randomized (52 controls analyzed), ethics March 2020, submitted May 2020 (6-mo f/u)",
+      "required": "Source file stops at 100 (50/50); surgeries ended by Nov 2019; Fig. 3 stars mismatch text",
+      "delta": "Randomization stops at 100 for 110; ethics after surgery",
+      "printLabel": "Published claim",
+      "checkLabel": "Source file shows",
+      "explanation": "Additional file 1 publishes the trial's SPSS randomization table using fixed seed 123456. That table contains only 100 patients, split 50 to 50 between the two arms. It cannot assign the 110 randomized patients shown in Figure 1 or even the 52 control patients analyzed in Tables 1 and 2.\n\nThe trial timeline exposes a second structural conflict. Methods page 2 states that hospital ethics approval and Chinese Clinical Trial Registry registration were completed in March 2020. The manuscript was submitted on 8 May 2020 with full 6-month follow-up on all cases, meaning the last patient received ultrasound-guided neck injections by November 2019, four months before ethics approval finished.\n\nDirect contradictions also appear between the figures and text. Figure 3B marks IL-6 at days 3 and 7 with three asterisks (P < 0.001) while page 7 prints P = 0.0385 and 0.0219. Figure 3C marks TNF-alpha with two asterisks (P < 0.01) while page 7 prints P = 0.0448.",
+      "takeaway": "Because the randomization list cannot cover the enrolled cohort and clinical tables fail exact arithmetic, the trial requires raw patient-level data and editorial review.",
+      "steps": [
+        "Open Additional file 1 (12871_2020_1215_MOESM1_ESM.doc): count rows (100 patients: 50 SB, 50 Non-SB) and compare against Fig. 1 (110 randomized: 55 vs 55) and Tables 1-2 (52 Non-SGB).",
+        "Check Methods p. 2 ethics and ChiCTR2000030910 completion (March 2020) against submission date (8 May 2020) and 6-month post-surgery follow-up.",
+        "Compare Fig. 3B-C significance asterisks (*** and **) against Results p. 7 p-values (0.0385, 0.0219, and 0.0448)."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "zhang-2021-table1-table2-check",
+      "title": "Published trial statistics versus exact recomputation from official PDF tables",
+      "description": "Every count, mean, SD, and p-value comes verbatim from the official BMC Anesthesiology PDF (SHA-256 6d4cfebb...44af9).",
+      "columns": [
+        "Table & measure",
+        "Published in BMC Anesthesiology",
+        "Exact mathematical result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 2: GOS III & Hemiplegia",
+            "P = 0.027 and P = 0.023 (claimed significant)",
+            "P = 0.1433 (Fisher 0.1605) and P = 0.0982 (Fisher 0.1223), both non-significant"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2: GOS IV-V & 3x2 omnibus",
+            "GOS IV-V P = 0.001 (omnibus not reported)",
+            "GOS IV-V P = 0.0298 (30x inflated); omnibus 3x2 P = 0.0942 (NS)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1: Baseline Age (N = 102)",
+            "Overall 51.96 +/- 2.71; arms 51.43 +/- 2.22 vs 53.76 +/- 1.74; P = 0.979",
+            "Exact pooled 52.62 +/- 2.30 (impossible under SD/SEM/pre-exclusion); true P = 4.71e-8"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1: Anesthesia & Operation time",
+            "P = 0.402 and P = 0.824 (claimed balanced)",
+            "True P = 0.00055 and P = 0.0107 under SD (0.619 and 0.715 under SEM)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Additional file 1 & Ethics",
+            "110 patients randomized (52 controls analyzed); ethics March 2020",
+            "Randomization list stops at 100 (50/50); surgeries finished by Nov 2019"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Figs. 2-3 surrogate TCD & cytokines",
+            "Bar charts only (no raw tables published)",
+            "Cannot be directly recomputed without raw data; Fig. 3B-C stars contradict text p-values"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Table 2 GOS III (16/50 vs 24/52) and Hemiplegia (10/50 vs 18/52) exact 2x2 tests",
+      "expression": "GOS III: chi2 = 2.143, P = 0.1433 (Fisher 0.1605 vs rep 0.027)\nHemiplegia: chi2 = 2.735, P = 0.0982 (Fisher 0.1223 vs rep 0.023)"
+    },
+    {
+      "name": "Table 1 Age exact weighted mean and pooled SD bounds (n1 = 50, n2 = 52)",
+      "expression": "Mean = (50*51.43 + 52*53.76) / 102 = 52.62 != 51.96\nPooled SD = 2.30 != 2.71\nt(100) = -5.912, P = 4.71e-8 != 0.979"
+    },
+    {
+      "name": "Pre-exclusion cohort variance lower bound (N = 108, 110, 117)",
+      "expression": "Min overall SD to pull mean to 51.96:\n3.524 (N=108), 3.236 (N=110), 2.752 (N=117); all strictly > 2.715"
+    }
+  ],
+  "sourceHashes": {
+    "PMC7816408.1.pdf": "6d4cfebbdeeee8df4cd0bb1d3c95e4746d2f60c00419ed630f28202dccf44af9",
+    "comparison.jpg": "99ca0247deefb6ce1cec04a402b6a8098409c09f7fdb0556e50a57324f4b7810",
+    "comparison.mp4": "24755ef5c4d173bf72ca52293000a4ea934aa971909bc428c6a3c260fa719177",
+    "reproduce.py": "8c375397d6e95b864f44232b260798089c4166b0481510f386921ba38eaa0e26"
+  },
+  "pythonScript": "import math\nwm = (50 * 51.43 + 52 * 53.76) / 102\nassert abs(wm - 52.6178) < 0.001 and abs(wm - 51.96) > 0.65\nss = 49 * 2.22**2 + 51 * 1.74**2 + 50 * (51.43 - wm)**2 + 52 * (53.76 - wm)**2\npsd = math.sqrt(ss / 101)\nassert abs(psd - 2.30) < 0.005 and abs(psd - 2.71) > 0.40\nprint(f'Exact pooled age = {wm:.2f} +/- {psd:.2f} (published 51.96 +/- 2.71)')\n",
+  "pythonVerificationStdout": "Exact pooled age = 52.62 +/- 2.30 (published 51.96 +/- 2.71)"
+}

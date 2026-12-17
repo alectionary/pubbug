@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "chen-2019-nasicon-air-stable-xrd-clone",
+  "caseId": "BSN-P-C1627500",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "18ca1fecce7077b1f1406a4861272d99301df75e7c90c1b48cef338d077db9a6",
+  "claimRevisionHash": "b8943b2f6856f73005162b4e9575f3af48915a2c5df0d925ffa9f096da3e9b87",
+  "recordedAtUtc": "2026-12-17T00:42:52.115Z",
+  "canonicalUrl": "https://bunsen.science/audits/chen-2019-nasicon-air-stable-xrd-clone/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We linked the wrong PubMed and PMC records. The correct records are PMID 30931938 and PMC6443767. We also counted extra points in curved segments. The PDF checksum is unchanged.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-019-09170-5",
+    "pmcid": "PMC6443767",
+    "pmid": "30931938",
+    "shortCitation": "Chen, Chou & Dou (2019)"
+  },
+  "tldr": {
+    "summary": "The fresh and three-month curves have matching horizontal coordinates at 1,431 path points. Their vertical separation varies slightly.",
+    "metrics": [
+      {
+        "value": "1,431 / 1,431",
+        "label": "Matching horizontal positions"
+      },
+      {
+        "value": "33.6414 pt",
+        "label": "Mean vertical gap"
+      },
+      {
+        "value": "0.0131 pt",
+        "label": "Standard deviation"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The fresh and three month diffraction curves in Figure 3a align closely after a shift",
+      "location": "Figure 3a, page 6, paths 360 and 361",
+      "published": "Matching horizontal positions",
+      "required": "1,431 / 1,431",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The fresh and three-month curves have matching horizontal coordinates at 1,431 path points. Their vertical separation varies slightly. These coordinates describe the drawing. They do not establish the number or precision of the original measurements.",
+      "steps": [
+        "Count the starting point once and the endpoint of each of 1,417 lines and 13 cubic curves. Exclude control points.",
+        "Subtract the first path’s vertical coordinate from the second at each matching position, measured from the top of the page.",
+        "Compute the population standard deviation of the gaps."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "chen2019-fig3a-xrd-d2",
+      "title": "How to check the result",
+      "description": "Figure 3a, page 6, paths 360 and 361",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Count the starting point once and the endpoint of each of 1,417 lines and 13 cubic curves. Exclude control points.",
+            "1,431 / 1,431"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Subtract the first path’s vertical coordinate from the second at each matching position, measured from the top of the page.",
+            "33.6414 pt"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compute the population standard deviation of the gaps.",
+            "0.0131 pt"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Matching horizontal positions",
+      "expression": "Count the starting point once and the endpoint of each of 1,417 lines and 13 cubic curves. Exclude control points."
+    },
+    {
+      "name": "Mean vertical gap",
+      "expression": "Subtract the first path’s vertical coordinate from the second at each matching position, measured from the top of the page."
+    },
+    {
+      "name": "Standard deviation",
+      "expression": "Compute the population standard deviation of the gaps."
+    }
+  ],
+  "sourceHashes": {
+    "s41467-019-09170-5.pdf": "b8fb44e71624ccd1622d5e7eacf5835739f74dc118ee43494a8f1a92d5f6a575"
+  },
+  "pythonScript": "rows = [\n    (15.0, 78.98, 88.279, 121.914),\n    (20.28, 97.776, 96.315, 129.95),\n    (26.38, 119.49, 98.929, 132.564),\n    (32.74, 142.132, 100.416, 134.052),\n    (39.12, 164.841, 103.725, 137.392),\n    (45.0, 185.759, 106.535, 140.17),\n]\nshifts = [y_3m - y_fr for _, _, y_fr, y_3m in rows]\nmean_shift = sum(shifts) / len(shifts)\nfor deg, x_pt, y_fr, y_3m in rows:\n    dy = y_3m - y_fr\n    print(f'{deg:5.2f} deg | x={x_pt:7.3f} | dy={dy:9.4f} pt | err={abs(dy - mean_shift):.4f} pt')",
+  "pythonVerificationStdout": "15.00 deg | x= 78.980 | dy=  33.6350 pt | err=0.0055 pt\n20.28 deg | x= 97.776 | dy=  33.6350 pt | err=0.0055 pt\n26.38 deg | x=119.490 | dy=  33.6350 pt | err=0.0055 pt\n32.74 deg | x=142.132 | dy=  33.6360 pt | err=0.0045 pt\n39.12 deg | x=164.841 | dy=  33.6670 pt | err=0.0265 pt\n45.00 deg | x=185.759 | dy=  33.6350 pt | err=0.0055 pt"
+}

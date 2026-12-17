@@ -1,0 +1,202 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T16:58:24.680Z",
+  "imageComparison": {
+    "labels": [
+      "Figure 1 · PDF page 4",
+      "Figure 4 · PDF page 10"
+    ],
+    "size": [
+      1480,
+      1070
+    ],
+    "views": [
+      [
+        0,
+        0,
+        740,
+        1070
+      ],
+      [
+        740,
+        0,
+        740,
+        1070
+      ]
+    ],
+    "url": "https://link.springer.com/content/pdf/10.1007/s12672-025-03648-z.pdf#page=4",
+    "caption": "From pages 4 and 10 of the journal PDF, resized to the same dimensions for comparison.",
+    "resized": true
+  },
+  "findings": [
+    {
+      "title": "The photographs repeat, right down to the scale bars",
+      "location": "Figures 1 and 4, 3 and 6",
+      "printLabel": "First image",
+      "published": "Figure 1 · PDF page 4",
+      "required": "Figure 4 · PDF page 10",
+      "checkLabel": "Second image",
+      "delta": "Shared image",
+      "explanation": "Look at the six tissue photographs in Figure 1A. The same six appear in Figure 4A, along with the same magnification labels. The bar chart underneath repeats too. The caption for 4A describes a correlation between genes in The Cancer Genome Atlas.\n\nNow turn to pages 9 and 12. The caption for Figure 3 describes a test of how quickly cells move across a gap. Figure 6 describes an experiment that increases CDK1. Both figures start with the same bar chart, blot and line graph. The rest of the panels match as well.\n\nA file mix-up during assembly or journal production could explain both pairs. The intended figures and the accepted manuscript would help resolve which images belong with which captions."
+    }
+  ],
+  "context": {
+    "about": "The paper asks how two proteins, CDCA8 and CDK1, affect the growth and movement of oral cancer cells.",
+    "whatWeChecked": "We checked all 21 pairs of main figures in the journal PDF. We averaged the colour channels, softened small compression differences and sampled each figure on a 240 by 360 grid. We repeated the check on changes between neighbouring rows. The three highest whole-image scores appear below.",
+    "whatStillStands": "Readers cannot inspect the database comparison described for Figure 4A or the specific migration panels described for Figure 3A and B in those positions. The figures alone cannot tell us whether the underlying results would change."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/zhu-2025-oral-cancer-image-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Jiang Zhu, Chen Chu, Yu Xue, Wei Guan, Jianping Qiu, Aijun Guo, Weiming Chu",
+    "shortCitation": "Zhu et al. (2025)",
+    "title": "Suppressing CDCA8/CDK1 improves oral squamous cell carcinoma by modulating proliferation, apoptosis, cell cycle and migration",
+    "journal": "Discover Oncology",
+    "year": 2025,
+    "publishedDate": "2025-10-15",
+    "doi": "10.1007/s12672-025-03648-z",
+    "pmid": "41091302",
+    "pmcid": "PMC12528644",
+    "citations": 3,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Figures 1 and 4, 3 and 6",
+    "software": "PyMuPDF, NumPy and SciPy",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12528644/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "ac01c8ebf906792cccb8f9f25f8b42ad267394e8785d3417d3b99e2225f2b14c",
+    "sourceXmlBytes": 97403
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T16:58:24.680Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 3,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 3,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4415191296"
+    }
+  },
+  "record": "On 15 December 2026 a DOI search returned no PubPeer entries. Crossref listed no linked update and OpenAlex did not flag a retraction. These checks can miss earlier reports. The images do not establish intent.",
+  "references": [
+    [
+      "Journal PDF, page 4",
+      "https://link.springer.com/content/pdf/10.1007/s12672-025-03648-z.pdf#page=4"
+    ],
+    [
+      "Journal PDF, page 9",
+      "https://link.springer.com/content/pdf/10.1007/s12672-025-03648-z.pdf#page=9"
+    ],
+    [
+      "Journal PDF, page 10",
+      "https://link.springer.com/content/pdf/10.1007/s12672-025-03648-z.pdf#page=10"
+    ],
+    [
+      "Journal PDF, page 12",
+      "https://link.springer.com/content/pdf/10.1007/s12672-025-03648-z.pdf#page=12"
+    ],
+    [
+      "Article",
+      "https://doi.org/10.1007/s12672-025-03648-z"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/41091302/"
+    ]
+  ],
+  "sourceHashes": {
+    "s12672-025-03648-z.pdf": "94ef14c22585bd699ea7835087d073c189edfa879e7d688d1cf9e5a8f9e9834d",
+    "source.jpg": "481cc61fdeb286e41f7575e2b44a7aa684d78f6ca483546c206aca1a8c4df699",
+    "reproduce.py": "9573c631be9b18f873ad5bb6e9eb306a3d50ed0af6dea000d5cd503693cc81b1",
+    "comparison.mp4": "2f73fdc5072dd8ee37d9076f41244eb74d0e6c59762dfd19e15fee1fdb4c29cb",
+    "square.mp4": "d6d5f3db1d6f6b04b18d31cc928226a5c85c1fec312449c7d129b4f94c9645e4",
+    "comparison.jpg": "4d15bd030291281350bf033e0e73457445304999ca050b9dc7c45259419ad2f7"
+  },
+  "tldr": {
+    "summary": "Figure 4A promises a comparison of two genes in a cancer database. Open the figure and you see the same tissue photographs as in Figure 1A. A second pair repeats elsewhere in the paper.",
+    "metrics": [
+      {
+        "value": "21",
+        "label": "Pairs checked"
+      },
+      {
+        "value": "0.98778",
+        "label": "Highest correlation"
+      },
+      {
+        "value": "0.9777",
+        "label": "Second highest"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Where to check the journal PDF",
+    "columns": [
+      "Pair",
+      "PDF pages"
+    ],
+    "rows": [
+      [
+        "1 and 4",
+        "4 and 10"
+      ],
+      [
+        "3 and 6",
+        "9 and 12"
+      ]
+    ],
+    "note": "Use the PDF page counter. The video shows details from the published figures. The calculation uses the complete images."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How closely do the images match?",
+      "description": "A correlation of 1 means perfect agreement in the pattern of pixel values. These scores describe the published images. They are not probabilities.",
+      "columns": [
+        "Figures",
+        "Whole image",
+        "Vertical differences"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "1/4",
+            "0.98778",
+            "0.84778"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "3/6",
+            "0.9777",
+            "0.86909"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "5/7",
+            "0.14949",
+            "-0.02244"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'1/2': -0.03679, '1/3': -0.10019, '1/4': 0.98778, '1/5': -0.01111, '1/6': -0.09543, '1/7': -0.01532, '2/3': 0.08156, '2/4': -0.03817, '2/5': 0.08201, '2/6': 0.0799, '2/7': 0.02559, '3/4': -0.10014, '3/5': 0.06085, '3/6': 0.9777, '3/7': 0.12794, '4/5': -0.01435, '4/6': -0.09534, '4/7': -0.01552, '5/6': 0.05958, '5/7': 0.14949, '6/7': 0.12919}\nfor pair, score in sorted(scores.items(), key=lambda item: -item[1]):\n    print(pair, score)",
+  "pythonVerificationStdout": "1/4 0.98778\n3/6 0.9777\n5/7 0.14949\n6/7 0.12919\n3/7 0.12794\n2/5 0.08201\n2/3 0.08156\n2/6 0.0799\n3/5 0.06085\n5/6 0.05958\n2/7 0.02559\n1/5 -0.01111\n4/5 -0.01435\n1/7 -0.01532\n4/7 -0.01552\n1/2 -0.03679\n2/4 -0.03817\n4/6 -0.09534\n1/6 -0.09543\n3/4 -0.10014\n1/3 -0.10019"
+}

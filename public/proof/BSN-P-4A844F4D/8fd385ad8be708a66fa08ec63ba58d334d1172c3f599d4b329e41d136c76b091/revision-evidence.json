@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "varma-2021-covid-age-distress",
+  "caseId": "BSN-P-4A844F4D",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "e762fbae6b474a8dcfe34298e04928d32b3e81bb77a893349e01f8d4936ff222",
+  "claimRevisionHash": "8fd385ad8be708a66fa08ec63ba58d334d1172c3f599d4b329e41d136c76b091",
+  "recordedAtUtc": "2026-12-17T00:43:21.518Z",
+  "canonicalUrl": "https://bunsen.science/audits/varma-2021-covid-age-distress/",
+  "verdict": "Source comparison",
+  "revision": "We treated the age-group subtotal as the full sample and an assumed error degrees of freedom as known. We withdraw the exact effect sizes and the claim that every age effect was small.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1016/j.pnpbp.2020.110236",
+    "pmcid": "PMC7834119",
+    "pmid": null,
+    "shortCitation": "Varma et al. (2021)"
+  },
+  "tldr": {
+    "summary": "The study reports 1,653 participants overall. The three age groups in Table 2 total 1,427. The model output would help reconcile the effect sizes.",
+    "metrics": [
+      {
+        "value": "5.276 vs 52.76",
+        "label": "Resilience mean square"
+      },
+      {
+        "value": "1,427",
+        "label": "Age-group subtotal"
+      },
+      {
+        "value": "0.25 as printed",
+        "label": "Anxiety partial eta squared"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The resilience row in Table 2 gives two different answers for the mean square",
+      "location": "Results and Table 2, resilience and anxiety",
+      "published": "Resilience mean square",
+      "required": "5.276 vs 52.76",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The study reports 1,653 participants overall. The three age groups in Table 2 total 1,427. The model output would help reconcile the effect sizes. The printed figures disagree. They cannot establish which value needs correction. Missing responses or exclusions could affect the model sample.",
+      "steps": [
+        "Divide the printed sum of squares of 10.552 by the two degrees of freedom. Compare with the printed mean square of 52.76.",
+        "Add 492, 665 and 270. Compare the result with 1,653 in the Results section.",
+        "Multiply 18.16 by two and divide by that product plus the residual degrees of freedom. A value of 0.25 implies about 109 residual degrees of freedom. The age-group subtotal alone cannot supply that input."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "eta-monotonicity",
+      "title": "How to check the result",
+      "description": "Results and Table 2, resilience and anxiety",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Divide the printed sum of squares of 10.552 by the two degrees of freedom. Compare with the printed mean square of 52.76.",
+            "5.276 vs 52.76"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Add 492, 665 and 270. Compare the result with 1,653 in the Results section.",
+            "1,427"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Multiply 18.16 by two and divide by that product plus the residual degrees of freedom. A value of 0.25 implies about 109 residual degrees of freedom. The age-group subtotal alone cannot supply that input.",
+            "0.25 as printed"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Resilience mean square",
+      "expression": "Divide the printed sum of squares of 10.552 by the two degrees of freedom. Compare with the printed mean square of 52.76."
+    },
+    {
+      "name": "Age-group subtotal",
+      "expression": "Add 492, 665 and 270. Compare the result with 1,653 in the Results section."
+    },
+    {
+      "name": "Anxiety partial eta squared",
+      "expression": "Multiply 18.16 by two and divide by that product plus the residual degrees of freedom. A value of 0.25 implies about 109 residual degrees of freedom. The age-group subtotal alone cannot supply that input."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "df1, df2_approx = 2, 1415\nrows = [\n    (\"BRCS\",    10.552,  52.76,  6.87, 0.10),\n    (\"STAI\",  7077.09, 3538.54, 18.16, 0.25),\n    (\"PHQ\",    551.53,  275.76,  9.18, 0.01),\n    (\"PSS\",   2169.14, 1084.57, 27.29, 0.03),\n    (\"PSQI\",    93.76,   46.84,  3.84, 0.00),\n    (\"UCLA\",   138.57,   69.28, 20.42, 0.03),\n]\nprint(f\"{'Scale':<8} {'Pub MS':>8} {'SS/2':>8} {'F':>7} {'Pub eta2':>9} {'Req eta2':>9} {'Implied df2':>12}\")\nfor name, ss, ms, f_val, eta in rows:\n    req_eta = (df1 * f_val) / (df1 * f_val + df2_approx)\n    imp_df2 = df1 * f_val * (1 - eta) / eta if eta > 0 else float('inf')\n    print(f\"{name:<8} {ms:8.2f} {ss/df1:8.2f} {f_val:7.2f} {eta:9.3f} {req_eta:9.3f} {imp_df2:12.1f}\")",
+  "pythonVerificationStdout": "Scale      Pub MS     SS/2       F  Pub eta2  Req eta2  Implied df2\nBRCS        52.76     5.28    6.87     0.100     0.010        123.7\nSTAI      3538.54  3538.55   18.16     0.250     0.025        109.0\nPHQ        275.76   275.76    9.18     0.010     0.013       1817.6\nPSS       1084.57  1084.57   27.29     0.030     0.037       1764.8\nPSQI        46.84    46.88    3.84     0.000     0.005          inf\nUCLA        69.28    69.28   20.42     0.030     0.028       1320.5"
+}

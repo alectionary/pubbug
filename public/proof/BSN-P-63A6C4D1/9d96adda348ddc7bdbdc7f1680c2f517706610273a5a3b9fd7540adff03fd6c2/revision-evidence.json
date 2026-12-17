@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "fan-2023-co-hsac-rrde-potential-shift",
+  "caseId": "BSN-P-63A6C4D1",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "537fd96897b4a1bcc5c227c0fcad1990a806b4ceff780bbdaf94d257463502f3",
+  "claimRevisionHash": "9d96adda348ddc7bdbdc7f1680c2f517706610273a5a3b9fd7540adff03fd6c2",
+  "recordedAtUtc": "2026-12-17T00:42:54.111Z",
+  "canonicalUrl": "https://bunsen.science/audits/fan-2023-co-hsac-rrde-potential-shift/",
+  "verdict": "Source comparison",
+  "revision": "We withdraw the allegation of fabrication. The relationships alone cannot establish how the measurements arose. The currents match numerically. The potential offsets are approximate at the precision stored in the file.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-023-37066-y",
+    "pmcid": "PMC10014850",
+    "pmid": "36918545",
+    "shortCitation": "Fan et al. (2023)"
+  },
+  "tldr": {
+    "summary": "Columns H, P and T match throughout rows 5 to 897. So do I, Q and U. The voltage labels differ.",
+    "metrics": [
+      {
+        "value": "893 / 893",
+        "label": "Disk currents"
+      },
+      {
+        "value": "893 / 893",
+        "label": "Ring currents"
+      },
+      {
+        "value": "≈ ±15 mV",
+        "label": "Potential offsets"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Three catalysts share 893 pairs of current readings at different voltage labels",
+      "location": "Figure 2d, rows 5 to 897",
+      "published": "Disk currents",
+      "required": "893 / 893",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Columns H, P and T match throughout rows 5 to 897. So do I, Q and U. The voltage labels differ. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare H, P and T at every row.",
+        "Compare I, Q and U at every row.",
+        "Subtract G from O and S. The differences are within 10⁻¹⁵ V of +0.015 V and −0.015 V respectively."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig2d-three-catalysts-vs-controls",
+      "title": "How to check the result",
+      "description": "Figure 2d, rows 5 to 897",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare H, P and T at every row.",
+            "893 / 893"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Compare I, Q and U at every row.",
+            "893 / 893"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Subtract G from O and S. The differences are within 10⁻¹⁵ V of +0.015 V and −0.015 V respectively.",
+            "≈ ±15 mV"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Disk currents",
+      "expression": "Compare H, P and T at every row."
+    },
+    {
+      "name": "Ring currents",
+      "expression": "Compare I, Q and U at every row."
+    },
+    {
+      "name": "Potential offsets",
+      "expression": "Subtract G from O and S. The differences are within 10⁻¹⁵ V of +0.015 V and −0.015 V respectively."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2023_37066_MOESM2_ESM.xlsx": "f4815bcc1684f9689badb28ec55e05c26bcace8290c450e2b6aad7cc5ae73a3e"
+  },
+  "pythonScript": "rows = [\n    (0.900, 0.915, 0.885, 0.01023, 0.01023, 0.01023),\n    (0.750, 0.765, 0.735, -1.56485, -1.56485, -1.56485),\n    (0.700, 0.715, 0.685, -2.03394, -2.03394, -2.03394),\n    (0.550, 0.565, 0.535, -2.60000, -2.60000, -2.60000),\n]\nfor eh, ef, ec, dh, df, dc in rows:\n    print(f'dE_F={ef-eh:+.3f}V dE_CH3={ec-eh:+.3f}V | disk_diff={max(abs(df-dh), abs(dc-dh)):.6f}')",
+  "pythonVerificationStdout": "dE_F=+0.015V dE_CH3=-0.015V | disk_diff=0.000000\ndE_F=+0.015V dE_CH3=-0.015V | disk_diff=0.000000\ndE_F=+0.015V dE_CH3=-0.015V | disk_diff=0.000000\ndE_F=+0.015V dE_CH3=-0.015V | disk_diff=0.000000"
+}

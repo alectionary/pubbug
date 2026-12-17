@@ -1,0 +1,357 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T17:44:56.826Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhou-2023-boruta-diabetes-ml/",
+  "verdict": "Mathematically Impossible",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Hongfang Zhou, Yinbo Xin, Suli Li",
+    "shortCitation": "Zhou et al. (2023)",
+    "title": "A diabetes prediction model based on Boruta feature selection and ensemble learning",
+    "journal": "BMC Bioinformatics",
+    "year": 2023,
+    "publishedDate": "2023-06-01",
+    "doi": "10.1186/s12859-023-05300-5",
+    "pmcid": "PMC10236811",
+    "citations": 248,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Pima Indians Diabetes (768 patients reduced to 514 after label-checked K-Means++ filtering) and Early Diabetes Risk Prediction (520 patients); 70/30 split and 10-fold CV",
+    "software": "WEKA / Python (Boruta, K-Means++, Stacking ensemble)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10236811/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "5cde9809e7e64354ddd62122c9d10ca3e720406e4eebf0d010079443b3d288a8",
+    "sourceXmlBytes": 210201
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T17:44:56.826Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 210,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 248,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4379052745"
+    }
+  },
+  "tldr": {
+    "summary": "This 248-citation BMC Bioinformatics paper claims 98.1% accuracy on the 768-patient Pima Diabetes dataset. Equation 8 defines F1 = 2*P*R/(P+R), yet 23 rows across four tables break that formula, and all six Table 7 baselines copy Accuracy verbatim into F1. The 98.1% score itself comes from deleting all 254 patients misclassified by K-Means++ before splitting.",
+    "metrics": [
+      {
+        "value": "23 rows",
+        "label": "Rows breaking the paper's own F1 formula"
+      },
+      {
+        "value": "6 / 6",
+        "label": "Table 7 baselines copying Accuracy into F1"
+      },
+      {
+        "value": "254 / 768",
+        "label": "Hardest patients deleted using ground-truth labels"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Published Table 7 (10-Fold CV on Filtered Pima Dataset) and Table 10 (Single 70/30 Split on Original Pima)",
+    "note": "Values reproduced verbatim from Tables 7 and 10 of Zhou et al. (2023), PMC10236811. Equation 8 defines F1 = 2 * Recall * Precision / (Recall + Precision).",
+    "columns": [
+      "Table",
+      "Model",
+      "Accuracy",
+      "Recall",
+      "Precision",
+      "Published F1",
+      "Exact 2PR/(P+R)"
+    ],
+    "rows": [
+      [
+        "Table 7 (10CV)",
+        "LR",
+        "0.719",
+        "0.674",
+        "0.615",
+        "0.719",
+        "<= 0.643"
+      ],
+      [
+        "Table 7 (10CV)",
+        "KNN",
+        "0.655",
+        "0.573",
+        "0.546",
+        "0.655",
+        "<= 0.559"
+      ],
+      [
+        "Table 7 (10CV)",
+        "SVM",
+        "0.692",
+        "0.640",
+        "0.579",
+        "0.692",
+        "<= 0.608"
+      ],
+      [
+        "Table 7 (10CV)",
+        "NB",
+        "0.659",
+        "0.614",
+        "0.524",
+        "0.659",
+        "<= 0.565"
+      ],
+      [
+        "Table 7 (10CV)",
+        "DT",
+        "0.896",
+        "0.884",
+        "0.871",
+        "0.896",
+        "<= 0.877"
+      ],
+      [
+        "Table 7 (10CV)",
+        "RF",
+        "0.577",
+        "0.505",
+        "0.386",
+        "0.577",
+        "<= 0.438"
+      ],
+      [
+        "Table 10 (70/30)",
+        "My model",
+        "0.783",
+        "0.733",
+        "0.687",
+        "0.741",
+        "0.709 (exact)"
+      ],
+      [
+        "Table 10 (70/30)",
+        "RF",
+        "0.692",
+        "0.538",
+        "1.000",
+        "0.478",
+        "0.700 (exact)"
+      ],
+      [
+        "Table 10 (70/30)",
+        "LR",
+        "0.571",
+        "0.534",
+        "0.383",
+        "0.533",
+        "0.446 (exact)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "table7-acc-f1-copy",
+      "title": "Check 1: Table 7 baselines copy Accuracy verbatim into F1, breaking max(P, R) on 6 of 6 rows",
+      "description": "For all six baseline models in Table 7, Published F1 equals Published Accuracy to three decimal places and strictly exceeds both Precision and Recall, breaking Jensen's inequality for the concave harmonic mean F1(p, r) = 2pr/(p+r).",
+      "columns": [
+        "Table 7 Baseline",
+        "Published Acc",
+        "Published P / R",
+        "Published F1",
+        "Harmonic Ceiling",
+        "Excess"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "RF",
+            "0.577",
+            "0.386 / 0.505",
+            "0.577",
+            "<= 0.4376",
+            "+0.1394 (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "KNN",
+            "0.655",
+            "0.546 / 0.573",
+            "0.655",
+            "<= 0.5592",
+            "+0.0958 (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "NB",
+            "0.659",
+            "0.524 / 0.614",
+            "0.659",
+            "<= 0.5654",
+            "+0.0936 (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "SVM",
+            "0.692",
+            "0.579 / 0.640",
+            "0.692",
+            "<= 0.6080",
+            "+0.0840 (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "LR",
+            "0.719",
+            "0.615 / 0.674",
+            "0.719",
+            "<= 0.6431",
+            "+0.0759 (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "DT",
+            "0.896",
+            "0.871 / 0.884",
+            "0.896",
+            "<= 0.8775",
+            "+0.0185 (Impossible)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "table10-single-split",
+      "title": "Check 2: Table 10 (single 70/30 split) exact F1 violations and Table 11 duplicate contradiction",
+      "description": "Table 10 evaluates a single 70/30 split (no fold averaging), where F1 = 2PR/(P+R) must hold exactly. Even 'My model' reports F1 = 0.741 strictly above both Precision (0.687) and Recall (0.733), while RF misses exact 0.700 by 22.2 points. In Table 11, REL and RF share 5 identical 3-decimal metrics yet report different Accuracy (0.551 vs 0.553).",
+      "columns": [
+        "Table and Model",
+        "Published P / R",
+        "Published F1",
+        "Exact 2PR/(P+R)",
+        "Discrepancy"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 10 · RF",
+            "1.000 / 0.538",
+            "0.478",
+            "0.6996",
+            "-0.2216 (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 10 · LR",
+            "0.383 / 0.534",
+            "0.533",
+            "0.4461",
+            "+0.0869 (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 10 · DT",
+            "0.462 / 0.592",
+            "0.592",
+            "0.5190",
+            "+0.0730 (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 10 · My model",
+            "0.687 / 0.733",
+            "0.741",
+            "0.7093",
+            "+0.0317 (> both P and R)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 10 · KNN",
+            "0.552 / 0.645",
+            "0.647",
+            "0.5949",
+            "+0.0521 (> both P and R)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 11 · REL vs RF",
+            "0.381 / 0.530 (both)",
+            "0.520 (both)",
+            "<= 0.4433",
+            "5 identical metrics; Acc 0.551 vs 0.553"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "kmeans-target-leakage",
+      "title": "Check 3: Target-label leakage via K-Means++ filtering explains the 98.1% Pima headline",
+      "description": "Before train/test splitting, the authors ran K-Means++ (K = 2) on all 768 Pima patients, compared clusters to ground-truth diabetes labels, and discarded all 254 misclassified patients (33.1%). Evaluating on the 514 pre-separated survivors inflates 10-fold CV accuracy by 26.5 points relative to their unfiltered Pima benchmark (Table 11).",
+      "columns": [
+        "Pima Evaluation",
+        "Sample Size",
+        "My Model Acc (10CV)",
+        "KNN Baseline Acc (10CV)",
+        "Effect"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 7 (After label-checked K-Means++ deletion)",
+            "514 (254 deleted)",
+            "98.1%",
+            "65.5%",
+            "33.1% hardest cases deleted using ground-truth labels"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 11 (Original unfiltered Pima dataset)",
+            "768 (full cohort)",
+            "71.6%",
+            "71.8%",
+            "-26.5 pp collapse; loses to plain KNN"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Equation 8 of Zhou et al. (2023) and Concave Upper Bound",
+      "expression": "F1 = (2 * Precision * Recall) / (Precision + Recall) <= max(Precision, Recall)"
+    },
+    {
+      "name": "Label-Checked K-Means++ Cohort Deletion",
+      "expression": "Retained = 514 / 768 (66.9%)   |   Deleted = 254 / 768 (33.1% misclassified patients)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (\"Tab7  LR\",       0.719, 0.615, 0.674, 0.719),\n    (\"Tab7  KNN\",      0.655, 0.546, 0.573, 0.655),\n    (\"Tab7  SVM\",      0.692, 0.579, 0.640, 0.692),\n    (\"Tab7  NB\",       0.659, 0.524, 0.614, 0.659),\n    (\"Tab7  DT\",       0.896, 0.871, 0.884, 0.896),\n    (\"Tab7  RF\",       0.577, 0.386, 0.505, 0.577),\n    (\"Tab10 My model\", 0.783, 0.687, 0.733, 0.741),\n    (\"Tab10 RF\",       0.692, 1.000, 0.538, 0.478),\n    (\"Tab10 LR\",       0.571, 0.383, 0.534, 0.533),\n    (\"Tab10 DT\",       0.632, 0.462, 0.592, 0.592),\n    (\"Tab10 KNN\",      0.683, 0.552, 0.645, 0.647),\n    (\"Tab11 REL\",      0.551, 0.381, 0.530, 0.520),\n    (\"Tab11 RF\",       0.553, 0.381, 0.530, 0.520),\n]\nprint(f\"{'Row':<16} {'Acc':>6} {'Prec':>6} {'Rec':>6} {'Pub F1':>7} {'Req F1':>7} {'Delta':>8}\")\nfor name, acc, p, r, f1 in rows:\n    req = 2 * p * r / (p + r)\n    print(f\"{name:<16} {acc:6.3f} {p:6.3f} {r:6.3f} {f1:7.3f} {req:7.3f} {f1 - req:+8.3f}\")",
+  "pythonVerificationStdout": "Row                 Acc   Prec    Rec  Pub F1  Req F1    Delta\nTab7  LR          0.719  0.615  0.674   0.719   0.643   +0.076\nTab7  KNN         0.655  0.546  0.573   0.655   0.559   +0.096\nTab7  SVM         0.692  0.579  0.640   0.692   0.608   +0.084\nTab7  NB          0.659  0.524  0.614   0.659   0.565   +0.094\nTab7  DT          0.896  0.871  0.884   0.896   0.877   +0.019\nTab7  RF          0.577  0.386  0.505   0.577   0.438   +0.139\nTab10 My model    0.783  0.687  0.733   0.741   0.709   +0.032\nTab10 RF          0.692  1.000  0.538   0.478   0.700   -0.222\nTab10 LR          0.571  0.383  0.534   0.533   0.446   +0.087\nTab10 DT          0.632  0.462  0.592   0.592   0.519   +0.073\nTab10 KNN         0.683  0.552  0.645   0.647   0.595   +0.052\nTab11 REL         0.551  0.381  0.530   0.520   0.443   +0.077\nTab11 RF          0.553  0.381  0.530   0.520   0.443   +0.077"
+}

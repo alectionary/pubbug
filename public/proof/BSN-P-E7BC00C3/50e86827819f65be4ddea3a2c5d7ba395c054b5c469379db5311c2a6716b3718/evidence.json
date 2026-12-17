@@ -1,0 +1,161 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T15:24:27.191Z",
+  "canonicalUrl": "https://bunsen.science/audits/williams-2019-cephalopod-pigment-ph-duplication/",
+  "verdict": "Identical pH spectra",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Thomas L. Williams, Stephen L. Senft, Jingjie Yeo, Francisco J. Martín-Martínez, Alan M. Kuzirian, Camille A. Martin, Christopher W. DiBona, Chun-Teh Chen, Sean R. Dinneen, Hieu Thi Nguyen, Conor M. Gomes, Joshua J. C. Rosenthal, Matthew David MacManes, Feixia Chu, Markus J. Buehler, Roger T. Hanlon, Leila F. Deravi",
+    "shortCitation": "Williams et al. (2019)",
+    "title": "Dynamic pigmentary and structural coloration within cephalopod chromatophore organs",
+    "journal": "Nature Communications",
+    "year": 2019,
+    "publishedDate": "2019-03-01",
+    "doi": "10.1038/s41467-019-08891-x",
+    "pmcid": "PMC6397165",
+    "pmid": "30824708",
+    "citations": 205,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Figure 7A · 21 UV-Vis absorbance spectra (pH 1.90–10.27)",
+    "software": "41467_2019_8891_MOESM9_ESM.xlsx",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6397165/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "2382833f1f1f276157aaa6cfc3c56bf6e5407d365692ad2a6799619921c46a91",
+    "sourceXmlBytes": 165201
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T15:24:27.191Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 175,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 205,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2919716475"
+    }
+  },
+  "record": "On 15 December 2026 the PubPeer DOI lookup returned no comments, Crossref listed no correction, and OpenAlex did not mark the paper as retracted. This check does not establish worldwide discovery priority or intent.",
+  "references": [
+    [
+      "Publisher source data · 41467_2019_8891_MOESM9_ESM.xlsx",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-08891-x/MediaObjects/41467_2019_8891_MOESM9_ESM.xlsx"
+    ],
+    [
+      "Original article · Nature Communications",
+      "https://doi.org/10.1038/s41467-019-08891-x"
+    ],
+    [
+      "OpenAlex citation record",
+      "https://openalex.org/W2919716475"
+    ],
+    [
+      "Crossref metadata",
+      "https://api.crossref.org/works/10.1038/s41467-019-08891-x"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2019_8891_MOESM9_ESM.xlsx": "647e1dc8ff036b5d0e42473f53d95369ccec3ee27d8de1421037a3404f907bfd"
+  },
+  "tldr": {
+    "summary": "Figure 7A tracks how cephalopod xanthommatin pigment changes its UV-Vis absorbance across 21 pH values from 1.90 to 10.27. In the official Source Data workbook, column W (pH 10.1) and column X (pH 10.27) contain bit-for-bit identical absorbance values at all 51 wavelengths from 300 to 800 nm.",
+    "metrics": [
+      {
+        "value": "51 / 51",
+        "label": "Identical wavelengths"
+      },
+      {
+        "value": "50",
+        "label": "Distinct values"
+      },
+      {
+        "value": "0.000",
+        "label": "Max absolute difference"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Sample rows from Figure 7A Source Data",
+    "note": "41467_2019_8891_MOESM9_ESM.xlsx, sheet 'Figure 7A', rows 2–52",
+    "columns": [
+      "Wavelength (nm)",
+      "pH 9.88 (Col V)",
+      "pH 10.1 (Col W)",
+      "pH 10.27 (Col X)"
+    ],
+    "rows": [
+      [
+        "300",
+        "0.830",
+        "0.833",
+        "0.833"
+      ],
+      [
+        "350",
+        "0.722",
+        "0.709",
+        "0.709"
+      ],
+      [
+        "400",
+        "0.708",
+        "0.676",
+        "0.676"
+      ],
+      [
+        "500",
+        "0.485",
+        "0.467",
+        "0.467"
+      ],
+      [
+        "600",
+        "0.045",
+        "0.041",
+        "0.041"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "What the source file shows",
+      "description": "41467_2019_8891_MOESM9_ESM.xlsx · sheet 'Figure 7A'",
+      "columns": [
+        "Comparison",
+        "Check",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "pH 10.1 (Col W) vs pH 10.27 (Col X)",
+            "Row-by-row difference across 300–800 nm",
+            "51 of 51 rows identical (max diff 0.000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "pH 9.88 (Col V) vs pH 10.1 (Col W)",
+            "Control check on neighboring high-pH pair",
+            "36 of 51 rows differ (max diff 0.069)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Excel exact-mismatch check",
+      "expression": "=SUMPRODUCT(--(W2:W52<>X2:X52)) returns 0 across all 51 wavelengths."
+    }
+  ],
+  "pythonScript": "from hashlib import sha256\nfrom io import BytesIO\nfrom pathlib import Path\nfrom zipfile import ZipFile\nfrom xml.etree import ElementTree as ET\nimport sys\nfrom urllib.request import urlopen\nurl = \"https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-08891-x/MediaObjects/41467_2019_8891_MOESM9_ESM.xlsx\"\ndef cells(book, n):\n    sheet = ET.fromstring(book.read(f\"xl/worksheets/sheet{n}.xml\"))\n    return {c.get(\"r\"): float(c.findtext(\"{*}v\")) for c in sheet.iter(\"{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c\") if c.get(\"t\",\"n\") == \"n\" and c.findtext(\"{*}v\")}\nif len(sys.argv) == 1:\n    sample = [(300, 0.833, 0.833), (350, 0.709, 0.709), (400, 0.676, 0.676), (500, 0.467, 0.467)]\n    print(\"Matching sample wavelengths\", sum(a == b for _, a, b in sample), \"of\", len(sample))\n    print(\"Pass --download or the local file path for the full check:\", url)\n    sys.exit(0)\nraw = Path(sys.argv[1]).read_bytes() if sys.argv[1] != \"--download\" else urlopen(url, timeout=120).read()\nif sha256(raw).hexdigest() != \"647e1dc8ff036b5d0e42473f53d95369ccec3ee27d8de1421037a3404f907bfd\":\n    raise ValueError(\"Source file changed. Check the new version before comparing.\")\ndata = cells(ZipFile(BytesIO(raw)), 4)\npairs = [(data[f\"W{r}\"], data[f\"X{r}\"]) for r in range(2, 53)]\nctrl = [(data[f\"V{r}\"], data[f\"W{r}\"]) for r in range(2, 53)]\nprint(\"pH 10.1 == pH 10.27:\", sum(a == b for a, b in pairs), \"of\", len(pairs), \"max diff:\", max(abs(a - b) for a, b in pairs))\nprint(\"pH 9.88 != pH 10.1:\", sum(a != b for a, b in ctrl), \"of\", len(ctrl), \"max diff:\", round(max(abs(a - b) for a, b in ctrl), 4))\n",
+  "pythonVerificationStdout": "Matching sample wavelengths 4 of 4\nPass --download or the local file path for the full check: https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-08891-x/MediaObjects/41467_2019_8891_MOESM9_ESM.xlsx"
+}

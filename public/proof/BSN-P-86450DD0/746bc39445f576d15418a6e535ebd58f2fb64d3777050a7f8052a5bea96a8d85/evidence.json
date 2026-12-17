@@ -1,0 +1,231 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T19:15:12.164Z",
+  "canonicalUrl": "https://bunsen.science/audits/falsey-2021-azd1222-icu/",
+  "verdict": "ICU benefit unproven",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Ann R. Falsey et al.",
+    "shortCitation": "Falsey et al. (2021)",
+    "title": "Phase 3 Safety and Efficacy of AZD1222 (ChAdOx1 nCoV-19) Covid-19 Vaccine",
+    "journal": "New England Journal of Medicine",
+    "year": 2021,
+    "publishedDate": "2021-09-29",
+    "doi": "10.1056/nejmoa2105290",
+    "pmcid": "PMC8522798",
+    "citations": 721,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Randomised, placebo-controlled phase 3 trial in the US, Chile and Peru. The relevant analysis comprised 17,662 vaccine recipients and 8,550 controls.",
+    "software": "The authors specify an exact Poisson interval for ICU admissions. We checked the interval in Python and R.",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8522798/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "d07d7fc91ec5558585740af967b72f4ac22abdb330cbe93267cda5c25093b8e3",
+    "sourceXmlBytes": 105751
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T19:15:12.164Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 649,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 721,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3202234535"
+    }
+  },
+  "record": "We found no earlier public report of these discrepancies as of 13 December 2026. We searched by title, DOI and the ICU admission count and confidence limit. The PubPeer extension returned no comments for this DOI. PubMed and Crossref listed no correction. OpenAlex showed no retraction. These checks cannot establish priority. We compared the publisher PDF with the archived XML. Our screen covered 378 papers with more than 500 OpenAlex citations and a PMC identifier. We selected these examples for verification, so they cannot tell us how common errors are.",
+  "references": [
+    [
+      "Publisher article",
+      "https://doi.org/10.1056/nejmoa2105290"
+    ],
+    [
+      "Publisher PDF in the PMC archive",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC8522798.1/PMC8522798.1.pdf"
+    ],
+    [
+      "Figure 3 and its statistical notes",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8522798/#f3"
+    ],
+    [
+      "PubMed record",
+      "https://pubmed.ncbi.nlm.nih.gov/34587382"
+    ],
+    [
+      "OpenAlex citation record",
+      "https://openalex.org/W3202234535"
+    ],
+    [
+      "Crossref record",
+      "https://api.crossref.org/works/10.1056/nejmoa2105290"
+    ],
+    [
+      "Figure 3 at full resolution",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC8522798.1/NEJMoa2105290_f3.jpg"
+    ]
+  ],
+  "sourceHashes": {
+    "publisherPdfSha256": "e61d731f4dce11d2eb80b884dbd22977e7b01fdd9e4c9f0175c3e7945d83c32e",
+    "figure3Sha256": "2740da2686806e77ae6e3e89ea57eaecdcfdbf73e01ba0248b57dbf936b6d9b4"
+  },
+  "tldr": {
+    "summary": "The AZD1222 trial reports significantly fewer COVID-19 intensive care admissions. Only one person entered intensive care, in the placebo group. The study’s own interval leaves the ICU benefit unresolved. The primary result of 74% efficacy against symptomatic disease stands.",
+    "metrics": [
+      {
+        "value": "0 vs 1",
+        "label": "ICU admissions, vaccine versus placebo"
+      },
+      {
+        "value": "0.326",
+        "label": "One-sided count check, p value"
+      },
+      {
+        "value": "74%",
+        "label": "Primary symptomatic efficacy unchanged"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the trial actually observed",
+    "note": "Selected rows from Figure 3. Counts use 17,662 vaccine and 8,550 placebo recipients. NE means the authors could not estimate the other limit. They give a one-sided 97.5% bound for severe disease and ICU admissions and two-sided 95% intervals for the other rows.",
+    "columns": [
+      "COVID-19 outcome",
+      "AZD1222",
+      "Placebo",
+      "Efficacy % and limits"
+    ],
+    "rows": [
+      [
+        "Symptomatic, primary",
+        "73",
+        "130",
+        "74.0 (65.3 to 80.5)"
+      ],
+      [
+        "Severe or critical",
+        "0",
+        "8",
+        "100.0 (71.6 to NE)"
+      ],
+      [
+        "Emergency visits",
+        "1",
+        "9",
+        "94.8 (59.0 to 99.3)"
+      ],
+      [
+        "Hospitalisations",
+        "1",
+        "8",
+        "94.2 (53.3 to 99.3)"
+      ],
+      [
+        "ICU admissions",
+        "0",
+        "1",
+        "100.0 (−1781.6 to NE)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "bounds",
+      "title": "Which estimates rule out equal rates?",
+      "description": "For each published interval, look at its lower limit. The ICU outcome was exploratory. We use zero as the no-benefit boundary. The 30% line in the figure applies to the primary outcome.",
+      "columns": [
+        "Outcome",
+        "Lower limit",
+        "Excludes zero?"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Symptomatic",
+            "65.3%",
+            "Yes"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Severe or critical",
+            "71.6%",
+            "Yes"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Emergency visits",
+            "59.0%",
+            "Yes"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Hospitalisations",
+            "53.3%",
+            "Yes"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "ICU admissions",
+            "−1781.6%",
+            "No"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "exact",
+      "title": "Two checks give about one chance in three",
+      "description": "The count check ignores different observation times. For a separate check, assume the standard conditional exact Poisson construction. With one event and vaccine to placebo exposure ratio t, the probability of zero vaccine events is 1 / (1 + t × rate ratio). At the published upper rate ratio limit that probability is 0.025. Solving for t gives about 2.073. This is an implied exposure ratio, not observed person-time. Neither p value is an author-reported result.",
+      "columns": [
+        "Check",
+        "One-sided p",
+        "Input"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Exact count check",
+            "0.3262",
+            "Group sizes"
+          ]
+        },
+        {
+          "cells": [
+            "Conditional Poisson reconstruction",
+            "0.3254",
+            "Published bound"
+          ]
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Chance the single case falls in placebo under equal risks",
+      "expression": "8550 / (17662 + 8550) = 0.3262"
+    },
+    {
+      "name": "Upper rate ratio from lower efficacy limit",
+      "expression": "1 − (−1781.6 / 100) = 18.816"
+    },
+    {
+      "name": "Conditional Poisson model, one event",
+      "expression": "t = 39 / 18.816 and p = 1 / (1 + t)"
+    }
+  ],
+  "pythonScript": "vaccine, placebo = 17662, 8550\np_count = placebo/(vaccine+placebo)\nupper = 1-(-1781.6)/100\nexposure = (1/.025-1)/upper\np_rate = 1/(1+exposure)\nprint('One event, count check', p_count)\nprint('Upper rate ratio', upper, 'implied exposure ratio', exposure)\nprint('Conditional rate check', p_rate)\nfor limit in [-1781.65,-1781.55]:\n    ratio = 1-limit/100\n    assert ratio > 1 and 1/(1+39/ratio) > .32\nfor name,bound in [('Symptomatic',65.3),('Severe',71.6),('Emergency',59),('Hospital',53.3),('ICU',-1781.6)]:\n    print(name, 'excludes zero benefit:', bound>0)",
+  "pythonVerificationStdout": "One event, count check 0.3261864794750496\nUpper rate ratio 18.816 implied exposure ratio 2.072704081632653\nConditional rate check 0.3254462432544624\nSymptomatic excludes zero benefit: True\nSevere excludes zero benefit: True\nEmergency excludes zero benefit: True\nHospital excludes zero benefit: True\nICU excludes zero benefit: False"
+}

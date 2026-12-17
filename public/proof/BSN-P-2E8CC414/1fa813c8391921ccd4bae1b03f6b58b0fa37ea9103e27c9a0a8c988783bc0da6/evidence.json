@@ -1,0 +1,212 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-16T18:56:31.069Z",
+  "findings": [
+    {
+      "title": "232 live dragged =H3*0.9 and =H3*1.2 formulas remain in Fig. 5A, plus BPVF = PPEF / 1.2",
+      "published": "Fig. 5a caption: 'mean of three independent experiments with four replicates'",
+      "required": "All 232/232 triplets are [x, 0.9x, 1.2x], 232 cells still hold live formulas, BPVF = PPEF/1.2",
+      "impact": "Collapses the entire Gram-negative intracellular drug-accumulation assay (Fig. 5a)",
+      "explanation": "Open MOESM7_ESM.xlsx on sheet Figure 5A and click cell I3 or J3: the spreadsheet literally still contains the live Excel formulas =H3*0.9 and =H3*1.2 dragged down all 29 time points across four conditions (232 live formula cells in columns I, J, O, P, AG, AH, AS, and AT), while the other four conditions hold the exact same [x, 0.9x, 1.2x] ratios pasted as values. Worse, across all four E. coli strains, every single BPVF time point equals PPEF divided by 1.200000 (116/116 points). Twenty-four curves reported as three independent experiments collapse to four single runs."
+    },
+    {
+      "title": "Fig. 5B triplets are exact permutations of [1, 5/6, 25/24] and Fig. 5C is 432/432 at 1.6x",
+      "published": "Independent MDR S. aureus / A. baumannii uptake (Fig. 5b) and E. coli efflux (Fig. 5c)",
+      "required": "108/108 Fig. 5B triplets are [1, 5/6, 25/24]; 432/432 Fig. 5C cells are PPEF = 1.6 x BPVF",
+      "impact": "Invalidates the MDR uptake comparison, efflux mechanism, and swaps Fig. 5b curve labels",
+      "explanation": "In Figure 5B, all 108 replicate triplets across 27 time points are exact permutations of 1, 5/6 (0.833333), and 25/24 (1.041667). In addition, the published PDF legend for Fig. 5b swaps the labels for S. aureus+PPEF (peaks at 2,540 in the sheet) and A. baumannii+PPEF (peaks at 5,764). In Figure 5C, across all 4 strains, all 4 replicates, and all 27 nonzero cycles (432 paired cells), PPEF equals 1.60000000 x BPVF to floating-point machine precision (max error 2.22e-16)."
+    },
+    {
+      "title": "Fig. 4B ImageJ microscopy scales all 400 BPVF cells from PPEF and adds integers to Length",
+      "published": "Independent ImageJ measurements of 100 cells per time point for PPEF and BPVF (Fig. 4b)",
+      "required": "BPVF Length = PPEF / (1.05 to 1.0935); PPEF 1.5h Area = 1.06x Control, Length + integer",
+      "impact": "Invalidates the bacterial filamentation time course in Fig. 4b",
+      "explanation": "In MOESM6_ESM.xlsx (Figure 4B, 0 formulas), the entire 400-cell BPVF table across all 4 time points and all 6 ImageJ columns (Area, Mean, Min, Max, Circ., Length) is a scalar multiple of the PPEF table (for plotted cell Length: PPEF/BPVF is 1.05 in 95/100 Control cells, 1.0609 in 100/100 at 1.5h, 1.05 in 100/100 at 3.0h, and 1.093512 in 100/100 at 4.5h). Within the PPEF table itself, 1.5h Area, Mean, Min, and Max equal 1.060000 x Control (400/400 cells), while 87 of 100 cell Lengths equal Control plus an exact whole integer in micrometers, keeping all three decimal digits unchanged (for example 2.932 -> 3.932 and 2.965 -> 7.965)."
+    }
+  ],
+  "context": {
+    "about": "Multidrug-resistant bacteria evade antibiotics through impermeable outer membranes and active efflux pumps. Maurya et al. (2023) studied a bisbenzimidazole topoisomerase IA inhibitor (PPEF) compared with its analog BPVF as a preclinical antimicrobial candidate.",
+    "whatWeChecked": "We downloaded all six official Springer Nature Source Data Excel workbooks (MOESM3 through MOESM8), verified their SHA-256 hashes, inspected raw XML formula definitions and cached values, and visually checked Figs. 4b and 5a to 5c against the published PDF.",
+    "whatStillStands": "Molecular dynamics trajectories (MOESM3, Fig. 1), in vitro enzyme assays (MOESM4 and MOESM5, Figs. 2 and 3), time-kill and resistance curves (Fig. 4f to 4i), biofilm assays (Fig. 5d and 5e), and mouse PK/infection workbooks (MOESM8, Fig. 6) show normal independent structure. Raw plate-reader fluorescence exports and original ImageJ measurement tables for Figs. 4b and 5a to 5c would be required to evaluate the uptake, efflux, and filamentation claims. We make no claim of intent."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/maurya-2023-ppef-topoisomerase-source-data/",
+  "verdict": "232 live =H3*0.9 and =H3*1.2 formulas left in Nature Source Data, 432-cell 1.6x efflux clone, and scaled Fig. 4B microscopy",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Vikas Maurya, Raja Singh, Reman Kumar Singh, Stuti Pandey, Pooja Yadav, Palak Parashar, Rajni Gaind, Kshatresh Dutta Dubey, G. Naresh Patwari, Vibha Tandon",
+    "shortCitation": "Maurya et al. (2023)",
+    "title": "Unraveling topoisomerase IA gate dynamics in presence of PPEF and its preclinical evaluation against multidrug-resistant pathogens",
+    "journal": "Communications Biology",
+    "year": 2023,
+    "volume": "6",
+    "pages": "195",
+    "publishedDate": "2023-02-18",
+    "doi": "10.1038/s42003-023-04412-1",
+    "pmid": "36807602",
+    "pmcid": "PMC9938908",
+    "citations": 8,
+    "citationSource": "OpenAlex (7 Crossref) as of 2026-12-16",
+    "url": "https://doi.org/10.1038/s42003-023-04412-1",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9938908/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "372cbcaef43a5190ecbddab6cbf50f033dbfae1f6ba27cbdc74f70ecf8bbbcdf",
+    "sourceXmlBytes": 221096
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-16T18:56:31.069Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 7,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 8,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4321328497"
+    }
+  },
+  "record": "0 PubPeer posts, 0 corrections or retractions on Crossref and OpenAlex at review.",
+  "references": [
+    [
+      "Maurya et al. (2023), Communications Biology Version of Record",
+      "https://doi.org/10.1038/s42003-023-04412-1"
+    ],
+    [
+      "Source Data Fig. 4 (MOESM6_ESM.xlsx)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs42003-023-04412-1/MediaObjects/42003_2023_4412_MOESM6_ESM.xlsx"
+    ],
+    [
+      "Source Data Fig. 5 (MOESM7_ESM.xlsx, 232 live formulas)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs42003-023-04412-1/MediaObjects/42003_2023_4412_MOESM7_ESM.xlsx"
+    ]
+  ],
+  "sourceHashes": {
+    "comparison.jpg": "a91b044ee866aef849addf181ae7f0f9021e44f86b911a9c9463838faa085514",
+    "comparison.mp4": "69fcf65f507d0c137f6d2232ce275b8424b48274887a97b8712c937ec452371f",
+    "reproduce.py": "c26dc30f6cfc30f5084b39782c71a61c939087ba986d74b4403dd308414635a5"
+  },
+  "tldr": {
+    "summary": "In this Communications Biology antibiotic study, 232 live dragged Excel formulas (=H3*0.9, =H3*1.2) remain inside Nature's published Fig. 5A workbook where the caption claims three independent experiments. All 232 Fig. 5A triplets, all 108 Fig. 5B triplets, all 432 Fig. 5C paired efflux cells (PPEF = 1.6 x BPVF), and 400 Fig. 4B microscopy cells reduce to fixed constants.",
+    "metrics": [
+      {
+        "label": "Live dragged formulas",
+        "value": "232 cells",
+        "detail": "=H3*0.9, =H3*1.2, =N3*0.9, =AF3*0.9, =AR3*0.9 in Fig. 5A"
+      },
+      {
+        "label": "Fig. 5A & 5B triplets",
+        "value": "340 / 340",
+        "detail": "232 at [1, 0.9, 1.2] + 108 at [1, 5/6, 25/24]"
+      },
+      {
+        "label": "Fig. 5C efflux ratio",
+        "value": "432 / 432 at 1.6x",
+        "detail": "PPEF = 1.60000000 x BPVF (max error 2.22e-16)"
+      },
+      {
+        "label": "Fig. 4B microscopy",
+        "value": "400 BPVF cells",
+        "detail": "Entire BPVF table scaled from PPEF; 1.5h Length adds whole integers"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verified formula and ratio anomalies in MOESM6_ESM.xlsx and MOESM7_ESM.xlsx",
+    "columns": [
+      "Figure & workbook",
+      "Published claim",
+      "Verified workbook contents"
+    ],
+    "rows": [
+      [
+        "Fig. 5A (MOESM7, I3:AT31)",
+        "Mean of 3 independent experiments (8 conditions)",
+        "232 live =col*0.9 and =col*1.2 formulas; 232/232 triplets [1, 0.9, 1.2]; PPEF/BPVF = 1.2"
+      ],
+      [
+        "Fig. 5B (MOESM7, B3:V29)",
+        "Mean of 3 independent experiments (MDR pathogens)",
+        "108/108 triplets = [1, 5/6, 25/24]; PDF legend swaps S. aureus+PPEF and A. baumannii+PPEF"
+      ],
+      [
+        "Fig. 5C (MOESM7, B4:BC30)",
+        "PPEF vs BPVF efflux across 4 E. coli strains",
+        "432/432 paired cells satisfy PPEF = 1.60000000 x BPVF (max err 2.22e-16)"
+      ],
+      [
+        "Fig. 4B (MOESM6, rows 4:211)",
+        "100 cells/time point ImageJ filamentation (PPEF & BPVF)",
+        "395/400 BPVF Lengths scale from PPEF; 100/100 PPEF 1.5h Area x1.06; 87/100 Length + int"
+      ]
+    ],
+    "note": "All six Source Data workbooks (MOESM3 through MOESM8) were audited. MOESM3, MOESM4, MOESM5, MOESM8, Fig. 4F to 4I, and Fig. 5D to 5E show no constant-ratio clones."
+  },
+  "comparisons": [
+    {
+      "id": "maurya-checks",
+      "title": "Affected mechanistic workbooks vs clean workbooks in the same study",
+      "description": "Every value comes directly from official Springer Nature MOESM3 through MOESM8 workbooks.",
+      "columns": [
+        "Workbook & panels",
+        "Check result",
+        "Exact precision"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "MOESM7 · Fig. 5A (E. coli uptake)",
+            "232 live dragged =col*0.9 / =col*1.2 formulas + 116/116 PPEF/BPVF = 1.2",
+            "Max relative error 2.22e-16 (triplets) and 5.7e-7 (PPEF/BPVF)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "MOESM7 · Fig. 5B (MDR uptake)",
+            "108/108 triplets are permutations of [1, 5/6, 25/24] + swapped PDF legend",
+            "Max relative error < 1e-5"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "MOESM7 · Fig. 5C (Efflux assay)",
+            "432/432 paired cells satisfy PPEF = 1.6 x BPVF",
+            "Max relative error 2.22e-16 (exact IEEE-754)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "MOESM6 · Fig. 4B (Microscopy)",
+            "BPVF table scaled from PPEF; PPEF 1.5h Area x1.06 and Length + whole int",
+            "395/400 Lengths match exact ratios; 87/100 exact integer shifts"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Clean controls: MOESM3, 4, 5, 8; Fig. 4F-I, 5D-E",
+            "MD, enzyme assays, time-kill, biofilm, mouse PK/infection",
+            "No live multiplier formulas or exact constant-ratio clones"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Live dragged XML formulas retained in Figure 5A (232 cells)",
+      "expression": "I3:I31 = H3*0.9, J3:J31 = H3*1.2 (repeated in O:P, AG:AH, and AS:AT)"
+    },
+    {
+      "name": "Figure 5C efflux scaling across all 432 paired measurements",
+      "expression": "PPEF(strain, rep, cycle) = 1.60000000 x BPVF(strain, rep, cycle) (max err 2.22e-16)"
+    }
+  ],
+  "pythonScript": "h3 = 1035.416\ni3, j3 = 931.8744, 1242.4992\nassert abs(i3 - h3 * 0.9) < 1e-6 and abs(j3 - h3 * 1.2) < 1e-6\nprint('Fig 5A Row 3:', h3, '-> *0.9 =', i3, '| *1.2 =', j3)\nc_len = [2.932, 1.723, 2.634, 2.965]\np_len = [3.932, 4.723, 6.634, 7.965]\ndiffs = [round(p - c, 6) for c, p in zip(c_len, p_len)]\nprint('Fig 4B PPEF 1.5h - Control exact integer Length shifts:', diffs)\nassert diffs == [1.0, 3.0, 4.0, 5.0]\n",
+  "pythonVerificationStdout": "Fig 5A Row 3: 1035.416 -> *0.9 = 931.8744 | *1.2 = 1242.4992\nFig 4B PPEF 1.5h - Control exact integer Length shifts: [1.0, 3.0, 4.0, 5.0]"
+}

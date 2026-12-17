@@ -165,6 +165,10 @@ export type ClearinghouseRecord = {
   slug: string;
   canonicalUrl: string;
   bunsenUrl: string | null;
+  publication: UnifiedCase["publication"] | null;
+  publishedAt: string | null;
+  history: string[];
+  journalAction: "corrected" | "retracted" | null;
   packetUrl: string;
   origin: UnifiedCase["origin"];
   doi: string;
@@ -209,6 +213,10 @@ export function toClearinghouseRecord(c: UnifiedCase): ClearinghouseRecord {
     slug: c.slug,
     canonicalUrl: c.canonicalUrl,
     bunsenUrl: c.credit || null,
+    publication: c.publication || null,
+    publishedAt: c.publishedAt || null,
+    history: c.history || [],
+    journalAction: c.status === "corrected" || c.status === "retracted" ? c.status : null,
     packetUrl: `https://pubbug.org/api/v1/cases/${encodeURIComponent(c.caseId)}/packet`,
     origin: c.origin,
     doi: c.doi,

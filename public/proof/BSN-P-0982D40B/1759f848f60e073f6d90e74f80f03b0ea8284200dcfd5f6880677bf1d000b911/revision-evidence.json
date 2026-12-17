@@ -1,0 +1,170 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "ali-2016-nmnat2-hsp90-tau-source-data",
+  "caseId": "BSN-P-0982D40B",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "093135957a6e2182e7c204d51672d77f1837a02d1818a2189c2efa19174bb917",
+  "claimRevisionHash": "1759f848f60e073f6d90e74f80f03b0ea8284200dcfd5f6880677bf1d000b911",
+  "recordedAtUtc": "2026-12-17T10:00:42.862Z",
+  "canonicalUrl": "https://bunsen.science/audits/ali-2016-nmnat2-hsp90-tau-source-data/",
+  "verdict": "Keyboard runs, 15-decimal keypad patterns, and cloned rows across 10 charts",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1371/journal.pbio.1002472",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Ali et al. (2016)"
+  },
+  "tldr": {
+    "summary": "A 136-citation PLOS Biology study reported that the enzyme NMNAT2 teams up with HSP90 to clear toxic tau proteins in Alzheimer's models. In the published Excel data, 10 charts across five assays plot keyboard runs like 0.112345, 15-decimal keypad patterns, and cloned rows, while six blot sheets and the human cohort stay clean.",
+    "metrics": [
+      {
+        "value": "10 charts",
+        "label": "Published figures plot keyboard or cloned data"
+      },
+      {
+        "value": "8 of 21",
+        "label": "Mouse brain readings hold runs like 12345"
+      },
+      {
+        "value": "7 clean",
+        "label": "Blot sheets and 2012 control scatter digits normally"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Mouse brain measurements and mutant checks plot literal keyboard runs like 0.112345",
+      "location": "S1 Data: Figure 3 (rows 28-51) & Figure S4 (rows 4-10)",
+      "published": "In vivo mouse hippocampal tau clearance (Fig. 3D) and NMNAT2 mutant NAD validation (S4 Fig B)",
+      "required": "8 of 21 Fig. 3D rows hold keyboard runs like 0.112345; 0 of 279 S4B tail digits are zero",
+      "delta": "8 of 21 keyboard runs · 0/279 zeros",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Fluorescence microscopes record tissue staining with trailing digits that scatter evenly from zero to nine. In the published Excel table for Figure 3D, eight of the 21 mouse brain readings instead trace the top number row of a keyboard, including 0.112345 twice, 0.134567, and 0.0987643. Every row also lists the exact same tissue area of 350, and the sheet holds 21 mice while the published caption reports 25.\n\nThe same top-row signature recurs in Supplementary Figure 4B, which checks whether each NMNAT2 mutant still makes NAD. Hardcoded plate-reader entries stretch to 12 decimal places and embed six-digit runs such as 1.15464654321 and 0.2897987654. Across 279 trailing digits, zero never appears once, and 54% of consecutive steps land on neighboring keys.\n\nPixel measurements on the official PLOS Biology figures confirm those exact numbers generated the published bars. Every bar height and error bar in Figure 3D matches the spreadsheet within two pixels, and every bar in Supplementary Figure 4B matches within 0.009 micromolar.",
+      "takeaway": "Original microscope and plate-reader exports are needed to verify mouse tau clearance and every NMNAT2 mutant.",
+      "steps": [
+        "Open S1 Data (pbio.1002472.s001.xlsx), sheet Figure 3, rows 28-51: inspect B28:B51 for 0.12344, 0.0987643, 0.1238765, 0.231234, 0.112345 (twice), 0.134567, and 0.5567834 alongside C28:C51 = 350.",
+        "Open sheet Figure S4, rows 4-10: inspect H6 (1.15464654321), D7 (0.2897987654), I9 (0.813456543), and I5 (0.899585614321), and count zero digits across all 279 tail digits (0/279).",
+        "Compare the means and SDs in Figure 3 (H28:I31) against official g003.png (matches within 0.0055 units) and Figure S4 (K4:K10) against official s005.tif (matches within 0.009 uM)."
+      ]
+    },
+    {
+      "title": "Neuron survival and ATPase plates stretch to 15 decimals with two-hand and keypad patterns",
+      "location": "S1 Data: Figure 6, S10, Figure 4F, S8 & S9",
+      "published": "Neuron survival under stress (Figs. 6A-B, S10) and C-terminal ATPase activity (4F, S8-9)",
+      "required": "11-to-15-decimal cells show 70.9% L/R alternation, 72.3% keypad steps, and 0/303 ATPase zeros",
+      "delta": "70.9% L/R alternation · 72.3% keypad",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "A standard 96-well plate reader outputs three or four decimal places of absorbance. On the Figure 6 sheet, 256 hardcoded entries stretch to 11 decimal places, such as 0.78901872376, before dropping sharply to four decimals in later columns. Those rows provide the sole quantitative support for the paper's headline claim that NMNAT2 protects neurons through two separate mechanisms.\n\nAcross 1,169 trailing digits in Figure 6, zero appears only 11 times. Just five middle keys, 3, 4, 7, 8, and 9, account for 72.8% of all digits. Consecutive digits alternate between left-hand keys 1 to 5 and right-hand keys 6 to 0 in 70.9% of transitions.\n\nIn Supplementary Figure 10, 72 plate-reader entries stretch to 15 decimal places, such as 0.855265987469874. More than 72% of digit steps land on adjacent keys of a numeric keypad, the four-digit loop 4984 repeats 14 times, and two mouse genotypes share the exact nine-digit ending 146541651.\n\nThe same keypad signature spans all three ATPase assay sheets (Figure 4F, S8, and S9), where zero never appears in 303 trailing digits and strings like 0.42369 and 0.41257 repeat three times across unrelated conditions. By contrast, the workbook's August 2012 control sheet in S2 Fig shows normal 44.4% keypad steps and zero duplicates.",
+      "takeaway": "Published bars in Figures 6A, 4F, S9, and S10 match these 11-to-15-decimal sheets within 0.83%, leaving the headline dual-function claim unverified.",
+      "steps": [
+        "Open S1 Data (pbio.1002472.s001.xlsx), sheet Figure 6 (B5:Q22): count tail digits past the 2nd decimal place (1,169 digits, 11 zeros, 70.9% left/right alternation, chi-square = 368.5, p < 10^-73).",
+        "Open sheet Figure S11 (published S10 Fig A-B): check D8 (0.875146541651) and C10 (0.855146541651) for the shared 9-digit suffix and compute numpad adjacency across all 72 raw cells.",
+        "Open sheets Figure 4 (rows 84-89), Figure S8, and Figure S9: verify 0/303 zeros, 2.212654654, and repeated 5-digit numpad strings 0.42369 (x3) and 0.41257 (x3), then contrast against clean control sheet Figure S2."
+      ]
+    },
+    {
+      "title": "Protein-aggregate groups clone contiguous rows, and kinetic curves copy with inserted digits",
+      "location": "S1 Data: Figure 5 (rows 3-24) & Figure S3 (23 curves)",
+      "published": "Ataxin1 aggregate sizes across 8 groups (Fig. 5B) and 23 aggregation curves (S3 Fig)",
+      "required": "21 cloned or integer-shifted cells in Fig. 5B; 103/103 curve copies and 49 digit edits in S3",
+      "delta": "21 cloned cells · 49 digit edits",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Two further assays show direct row cloning and manual digit edits rather than keyboard runs. In Figure 5B, which tracks toxic Ataxin1 protein clumps across eight groups, half of the 20 empty-control readings match the catalytic-mutant column in exact row order. Nine copy verbatim in two blocks, and a tenth shifts by exactly +4.0000.\n\nTwo more five-row blocks repeat inside the same sheet, one copied from the N-terminal mutant into wild-type NMNAT2 and another repeated inside the C-terminal mutant with a +5.0000 shift. Extracting individual dots from published Figure 5B confirms those twin measurements appear directly in the printed plot.\n\nIn Supplementary Figure 3, 23 spectrophotometer curves track protein clumping across 103 timepoints. The 1 micromolar lysozyme curve is identical at every single timepoint to two zero-protein control curves. Across 49 timepoints in the NMNAT2 and NMNAT3 curves, extra leading digits turn four-decimal readings into five or six decimals, such as 0.0817 becoming 0.09817 and 0.0603 becoming 0.072603.\n\nSix Western blot sheets in the very same Excel file show clean three-decimal precision and normal digit spread. Separately, the Rush/Broad human brain correlation in Figure 1A to 1D sits outside this workbook and stays unaffected.",
+      "takeaway": "Six clean Western blot sheets inside the same workbook show what authentic instrument exports look like. Original instrument files are needed for the affected assays.",
+      "steps": [
+        "Open S1 Data (pbio.1002472.s001.xlsx), sheet Figure 5: compare empty (A8:A19) against cATP (G3:G23), NMNAT2 (C15:C19) against dNT (E3:E7), and dCT (H16:H20) against H3:H7.",
+        "Open sheet Figure S3: verify Row 5 (Lysozyme 1 uM) equals Row 21 (NMNAT1 0 uM) and Row 30 (NMNAT2 0 uM) across all 103 timepoints, then compare Row 30 against Row 32 (t = 310-950 s: 0.0817 to 0.09817) and Rows 12-13 against Rows 42-43.",
+        "Inspect the six clean ImageJ blot sheets (Figure 1, Figure 3 bottom, Figure 4 top, Figure 5 mid, Figure 7) to verify uniform 3-decimal precision and normal digit distributions."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "ali-2016-panel-matrix",
+      "title": "Affected experimental panels versus clean internal controls and unaffected human cohort",
+      "description": "Every value comes directly from official PLOS Biology S1 Data (pbio.1002472.s001.xlsx) and calibrated pixel checks on official published PNGs and TIFFs.",
+      "columns": [
+        "Assay & figures",
+        "Verified anomaly & published match",
+        "Impact on paper's claims"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3D in vivo Tau IHC",
+            "8/21 strict keyboard runs (p = 5.89e-15), AREA = 350, matches g003.png within 1-2 px",
+            "Undermines quantitative rTg4510 mouse tau-clearance claim (n = 21 vs 25 in caption)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6A-B & S10 MTT viability",
+            "Up to 15-dec plate-reader values, 70.9% L/R alternation (p = 2.6e-39), 72.3% numpad (p = 1.4e-41)",
+            "Sole quantitative basis for the headline dual-function neuroprotection claim"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4F, S8 & S9 ATPase",
+            "0/303 zeros, 75.9-86.4% numpad, repeated 0.42369 (x3), pixel-verified in Fig. 4F & S9",
+            "Sole biochemical proof of NMNAT2:HSP90 C-terminal ATPase activation"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "S4 Fig B mutant NAD/NADH",
+            "12-dec literal runs (1.15464654321, 0.2897987654), 0/279 zeros, matches s005.tif",
+            "Validates enzymatic activity of every NMNAT2 mutant across the paper"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5B & S3 Fig kinetics",
+            "21 cloned aggregate cells (dot-verified); 103/103 curve copies + 49 manual digit insertions",
+            "Undermines Ataxin1-82Q aggregate reduction and citrate synthase dose-response curves"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Clean internal controls & ROS/MAP",
+            "6 ImageJ blot sheets (14.6-22.9% top row), 2012 S2 luciferase (44.4% numpad), Fig. 1A-D ROS/MAP",
+            "Independent Rush/Broad human cohort and raw ImageJ blot sheets remain unaffected"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Figure 3D exact Poisson-binomial probability of 8/21 strict >=4-digit runs",
+      "expression": "P(X >= 8 | 21 values) = 5.89 × 10^-15\nTopRow adjacency = 51/80 (63.8% vs 18.0% null, p = 1.96 × 10^-19)"
+    },
+    {
+      "name": "Figure 6A-B two-handed QWERTY alternation and zero-digit deficit (1,169 tail digits)",
+      "expression": "L/R alternation = 647/913 (70.9% vs 49.5% conditional null, p = 2.55 × 10^-39)\nZero digits = 11/1169 (0.94%, p = 1.50 × 10^-38)"
+    },
+    {
+      "name": "S10 Fig (Figure S11) numpad adjacency and S3 Fig manual leading-digit insertion",
+      "expression": "Numpad transitions = 374/517 (72.3% vs 43.0% null, p = 1.43 × 10^-41)\nS3 Fig leading-digit insertion: 0.0817 -> 0.09817 across 49 timepoints"
+    }
+  ],
+  "sourceHashes": {
+    "10.1371_journal.pbio.1002472.s001.xlsx": "3d0177d61a062f4bfdcf2f5f5b957a6c81d84b8dd3e3b5a9556b076f67f38569",
+    "comparison.jpg": "a21ba04d787f173e25af772b1e29b54d7ae139584da13464d15fe4820e6224ff",
+    "comparison.mp4": "059adab8f477472de72b24c94080f001e93dd366684baca337e8b397886cf032",
+    "reproduce.py": "df181057b2ca8bea03281b549754e3afa0a5a1c3afdea9fb971b491b83b5e6e6"
+  },
+  "pythonScript": "fig3d = [0.12344, 0.0987643, 0.1238765, 0.231234, 0.112345, 0.134567, 0.112345, 0.5567834]\nassert fig3d[4] == fig3d[6] == 0.112345\nassert '654321' in repr(1.15464654321) and '987654' in repr(0.2897987654)\nassert repr(0.0817)[3:] == repr(0.09817)[4:]\nprint('Fig 3D runs, S4B 6-digit runs, and S3 leading-digit insertion verified')\n",
+  "pythonVerificationStdout": "Fig 3D runs, S4B 6-digit runs, and S3 leading-digit insertion verified"
+}

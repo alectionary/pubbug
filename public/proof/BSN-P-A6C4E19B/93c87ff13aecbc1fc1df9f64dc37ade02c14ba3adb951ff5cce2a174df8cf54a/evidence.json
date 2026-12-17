@@ -1,0 +1,151 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T04:56:58.013Z",
+  "canonicalUrl": "https://bunsen.science/audits/mangiarotti-2023-max-planck-vesicle-frap-duplication/",
+  "verdict": "Duplicated and Rescaled FRAP Recovery Trace in Max Planck Membrane Biophysics Paper",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Agustin Mangiarotti, Nannan Chen, Ziliang Zhao, Reinhard Lipowsky, Rumiana Dimova",
+    "shortCitation": "Mangiarotti et al. (2023)",
+    "title": "Wetting and complex remodeling of membranes by biomolecular condensates",
+    "journal": "Nature Communications",
+    "year": 2023,
+    "publishedDate": "2023-05-22",
+    "doi": "10.1038/s41467-023-37955-2",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 168,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Fluorescence recovery after photobleaching (FRAP) across five giant unilamellar vesicles (Vesicle 01 to Vesicle 05, wetted vs bare membrane regions, 160 time frames each) in Main Figure 7d",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2023_37955_MOESM10_ESM.xlsx, sheet 'Fig 7d') and published Main Figure 7d",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T04:56:58.013Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 168,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 176,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4377289575"
+    }
+  },
+  "sourceHashes": {
+    "41467_2023_37955_MOESM10_ESM.xlsx": "8bc2713276623a7004d3c04bee46fe120c4851e1d65e2ea4096d093e0832026a"
+  },
+  "tldr": {
+    "summary": "In this 176-citation Max Planck biophysics paper (Nature Communications 14, 2023; 0 PubPeer), Main Fig. 7d reports wetted-to-bare FRAP recovery slowdown as 2.1 +/- 0.6 across five vesicles. In Nature's Source Data workbook, Vesicle 04 Wetted equals 0.971366 x Vesicle 02 Wetted (1/max re-normalization) across all 160 frames (err <= 0.000009), yielding identical t0 = 2.08814 s inside the published mean.",
+    "metrics": [
+      {
+        "value": "0.971366x",
+        "label": "Exact constant multiplier (= 1 / 1.02948) mapping Vesicle 02 Wetted onto Vesicle 04 Wetted across 160 frames"
+      },
+      {
+        "value": "2.08814 s",
+        "label": "Identical five-decimal wetted recovery half-time t0 shared by both Vesicle 02 and Vesicle 04"
+      },
+      {
+        "value": "0.000009",
+        "label": "Maximum residual across all 160 FRAP frames (post-bleach d2 r = 0.99999997 vs +0.0752 for real Vesicle 01)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim FRAP intensity readings for Vesicle 02 Wetted and Vesicle 04 Wetted (Main Fig. 7d)",
+    "note": "Exact published values from 41467_2023_37955_MOESM10_ESM.xlsx (SHA-256 8bc2713276623a7004d3c04bee46fe120c4851e1d65e2ea4096d093e0832026a, sheet 'Fig 7d'). Every one of all 160 frames obeys V04 = 0.971366 x V02 (+-0.000009).",
+    "columns": [
+      "Frame Index",
+      "Vesicle 02 Wetted (col R)",
+      "Vesicle 04 Wetted (col AL)",
+      "Exact Ratio (V04 / V02)"
+    ],
+    "rows": [
+      [
+        "Frame 1 (t = -4.512 vs -2.668 s)",
+        "1.02445",
+        "0.99511",
+        "0.971360"
+      ],
+      [
+        "Frame 2 (t = -4.246 vs -2.402 s)",
+        "0.94958",
+        "0.92239",
+        "0.971366"
+      ],
+      [
+        "Frame 3 (peak normalization row)",
+        "1.02948",
+        "1.00000",
+        "0.971364"
+      ],
+      [
+        "Frame 31 (post-bleach recovery)",
+        "0.74787",
+        "0.72645",
+        "0.971359"
+      ],
+      [
+        "Frame 81 (mid recovery)",
+        "0.85044",
+        "0.82609",
+        "0.971368"
+      ],
+      [
+        "Frame 160 (final frame)",
+        "0.92769",
+        "0.90113",
+        "0.971370"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "mangiarotti2023-frap-comparison",
+      "title": "Check 1: Cloned Vesicle 04 Wetted vs independent Vesicle 01 control in Main Fig. 7d",
+      "description": "Post-bleach second-difference correlation (frames 31 to 160) isolates fluorescence shot noise from the shared photobleach step.",
+      "columns": [
+        "FRAP Vesicle Pair",
+        "Frames",
+        "Scale Factor / t0 Wetted",
+        "Post-Bleach Noise Lock (d2 r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Vesicle 02 Wetted vs Vesicle 04 Wetted (CLONED)",
+            "160",
+            "0.971366x | t0 = 2.08814 s (both)",
+            "d2 r = +0.99999997 | err 0.000009"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Vesicle 02 Wetted vs Vesicle 01 Wetted (REAL)",
+            "160",
+            "Independent | t0 = 5.47376 s",
+            "d2 r = +0.0752"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Peak-Normalization Duplication (Main Figure 7d)",
+      "expression": "I_V04_wetted(k) = (1 / 1.02948) * I_V02_wetted(k) = 0.971366 * I_V02_wetted(k)   (max residual = 0.000009 across all 160/160 frames)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (1, 1.02445, 0.99511),\n    (2, 0.94958, 0.92239),\n    (3, 1.02948, 1.00000),\n    (31, 0.74787, 0.72645),\n    (81, 0.85044, 0.82609),\n    (160, 0.92769, 0.90113),\n]\nfor idx, v2, v4 in rows:\n    print(f'Frame {idx:3d} | V02={v2:.5f} | V04={v4:.5f} | ratio={v4/v2:.6f} | err={v4 - 0.97136643*v2:+.6f}')",
+  "pythonVerificationStdout": "Frame   1 | V02=1.02445 | V04=0.99511 | ratio=0.971360 | err=-0.000006\nFrame   2 | V02=0.94958 | V04=0.92239 | ratio=0.971366 | err=-0.000000\nFrame   3 | V02=1.02948 | V04=1.00000 | ratio=0.971364 | err=-0.000002\nFrame  31 | V02=0.74787 | V04=0.72645 | ratio=0.971359 | err=-0.000006\nFrame  81 | V02=0.85044 | V04=0.82609 | ratio=0.971368 | err=+0.000001\nFrame 160 | V02=0.92769 | V04=0.90113 | ratio=0.971370 | err=+0.000003"
+}

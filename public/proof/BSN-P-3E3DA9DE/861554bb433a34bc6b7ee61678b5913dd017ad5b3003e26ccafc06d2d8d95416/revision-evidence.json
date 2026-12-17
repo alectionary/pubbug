@@ -1,0 +1,142 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "xue-2024-pt-fuel-cell-joule-inflation",
+  "caseId": "BSN-P-3E3DA9DE",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "a67a73340114e968ea8496345302f0a74ddb32eb859e47b8dabac6df175bb99f",
+  "claimRevisionHash": "861554bb433a34bc6b7ee61678b5913dd017ad5b3003e26ccafc06d2d8d95416",
+  "recordedAtUtc": "2026-12-17T10:13:55.252Z",
+  "canonicalUrl": "https://bunsen.science/audits/xue-2024-pt-fuel-cell-joule-inflation/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We called the first nonzero current row 1. It is worksheet row 12. We also withdraw the claim that a particular measurement was changed or the power was left unrecomputed.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-024-50332-x",
+    "pmcid": "PMC11252259",
+    "pmid": "39013873",
+    "shortCitation": "Xue et al. (2024)"
+  },
+  "tldr": {
+    "summary": "In seven of ten series, mean current density times voltage divided by power density ranges from about 1.05 to 1.122. Three other means are close to one.",
+    "metrics": [
+      {
+        "value": "1.100001",
+        "label": "Mean product divided by power, G to I"
+      },
+      {
+        "value": "180 / 180",
+        "label": "Current and power across panels"
+      },
+      {
+        "value": "≈ 1.02×",
+        "label": "Voltage comparison"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Seven fuel cell curves differ from current density times voltage by nearly fixed factors",
+      "location": "Figure 6, worksheet Fig.6, panels b, c and d",
+      "published": "Mean product divided by power, G to I",
+      "required": "1.100001",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "In seven of ten series, mean current density times voltage divided by power density ranges from about 1.05 to 1.122. Three other means are close to one. The calculation assumes compatible units and matched operating points. Calibration, normalization and export records would help explain the differences.",
+      "steps": [
+        "For each row with nonzero current and power, divide G times H by I. Average the 80 ratios in rows 12 to 91. In row 22 the product is 0.403172 and I is 0.36652.",
+        "Compare G with AD and I with AF in rows 2 to 91, including zero current. In row 12, G is 0.03 and I is 0.02742.",
+        "Compare AE with 1.02 times H in rows 12 to 91. The largest absolute difference is about 0.000004.",
+        "Use the same nonzero rule for A to C, D to F and G to I, with 93, 36 and 80 rows respectively.",
+        "Repeat for K to M, N to P and Q to S, using 48, 45 and 33 rows.",
+        "Repeat for U to W, X to Z, AA to AC and AD to AF, using 75, 73, 69 and 80 rows."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig6-all-curves-joule",
+      "title": "How to check the result",
+      "description": "Figure 6, worksheet Fig.6, panels b, c and d",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "For each row with nonzero current and power, divide G times H by I. Average the 80 ratios in rows 12 to 91. In row 22 the product is 0.403172 and I is 0.36652.",
+            "1.100001"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Compare G with AD and I with AF in rows 2 to 91, including zero current. In row 12, G is 0.03 and I is 0.02742.",
+            "180 / 180"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compare AE with 1.02 times H in rows 12 to 91. The largest absolute difference is about 0.000004.",
+            "≈ 1.02×"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Use the same nonzero rule for A to C, D to F and G to I, with 93, 36 and 80 rows respectively.",
+            "1.000004, 1.000002, 1.100001"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Repeat for K to M, N to P and Q to S, using 48, 45 and 33 rows.",
+            "1.000000, 1.050000, 1.099992"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Repeat for U to W, X to Z, AA to AC and AD to AF, using 75, 73, 69 and 80 rows.",
+            "1.099997, 1.079998, 1.069999, 1.122001"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Mean product divided by power, G to I",
+      "expression": "For each row with nonzero current and power, divide G times H by I.\nAverage the 80 ratios in rows 12 to 91.\nIn row 22 the product is 0.403172 and I is 0.36652."
+    },
+    {
+      "name": "Current and power across panels",
+      "expression": "Compare G with AD and I with AF in rows 2 to 91, including zero current.\nIn row 12, G is 0.03 and I is 0.02742."
+    },
+    {
+      "name": "Voltage comparison",
+      "expression": "Compare AE with 1.02 times H in rows 12 to 91.\nThe largest absolute difference is about 0.000004."
+    },
+    {
+      "name": "Mean ratios in panel b",
+      "expression": "Use the same nonzero rule for A to C, D to F and G to I,\nwith 93, 36 and 80 rows respectively."
+    },
+    {
+      "name": "Mean ratios in panel c",
+      "expression": "Repeat for K to M, N to P and Q to S, using 48, 45 and 33 rows."
+    },
+    {
+      "name": "Mean ratios in panel d",
+      "expression": "Repeat for U to W, X to Z, AA to AC and AD to AF,\nusing 75, 73, 69 and 80 rows."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2024_50332_MOESM5_ESM.xlsx": "30451900f50b1769db8c5977ab4da8ca528b91408e1f713ec1c4038bec6f0874",
+    "s41467-024-50332-x.pdf": "83a4f6f83403edf38aa87067ab20c43b75c43b3473d13edc12e8f85ca4b31e09"
+  },
+  "pythonScript": "rows = [\n    ('Pt/C ctrl', 1.09, 0.6490, 0.70741),\n    ('6b PtFe',   0.03, 1.0054, 0.02742),\n    ('6b PtFe',   0.49, 0.8228, 0.36652),\n    ('6b PtFe',   1.48, 0.6655, 0.89540),\n    ('6b PtFe',   2.98, 0.4554, 1.23370),\n    ('6c C2',     0.49, 0.7245, 0.33810),\n    ('6d 10k',    0.84, 0.77468, 0.60816),\n    ('6d 20k',    0.89, 0.76356, 0.62923),\n    ('6d 30k',    0.89, 0.7744, 0.62656),\n    ('6d BOT',    0.03, 1.02551, 0.02742),\n    ('6d BOT',    0.49, 0.83926, 0.36652),\n    ('6d BOT',    1.48, 0.67881, 0.89540),\n]\nprint(f\"{'Curve':10s} | {'J':>5s} | {'V':>7s} | {'P':>7s} | {'(J*V)/P':>9s}\")\nfor name, j, v, p in rows:\n    print(f\"{name:10s} | {j:5.2f} | {v:7.5f} | {p:7.5f} | {(j*v)/p:9.6f}\")",
+  "pythonVerificationStdout": "Curve      |     J |       V |       P |   (J*V)/P\nPt/C ctrl  |  1.09 | 0.64900 | 0.70741 |  1.000000\n6b PtFe    |  0.03 | 1.00540 | 0.02742 |  1.100000\n6b PtFe    |  0.49 | 0.82280 | 0.36652 |  1.100000\n6b PtFe    |  1.48 | 0.66550 | 0.89540 |  1.100000\n6b PtFe    |  2.98 | 0.45540 | 1.23370 |  1.100018\n6c C2      |  0.49 | 0.72450 | 0.33810 |  1.050000\n6d 10k     |  0.84 | 0.77468 | 0.60816 |  1.070000\n6d 20k     |  0.89 | 0.76356 | 0.62923 |  1.080000\n6d 30k     |  0.89 | 0.77440 | 0.62656 |  1.100000\n6d BOT     |  0.03 | 1.02551 | 0.02742 |  1.122002\n6d BOT     |  0.49 | 0.83926 | 0.36652 |  1.122005\n6d BOT     |  1.48 | 0.67881 | 0.89540 |  1.122000"
+}

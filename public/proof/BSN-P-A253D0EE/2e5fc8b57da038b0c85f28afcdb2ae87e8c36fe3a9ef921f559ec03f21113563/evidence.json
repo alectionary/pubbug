@@ -1,0 +1,269 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:47:22.634Z",
+  "canonicalUrl": "https://bunsen.science/audits/banerjee-2018-protox-ii/",
+  "verdict": "Impossible Performance Metrics",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Priyanka Banerjee, Andreas Philipp Eckert, Anna K. Schrey, Robert Preissner",
+    "shortCitation": "Banerjee et al. (2018)",
+    "title": "ProTox-II: a webserver for the prediction of toxicity of chemicals",
+    "journal": "Nucleic Acids Research",
+    "year": 2018,
+    "publishedDate": "2018-04-30",
+    "doi": "10.1093/nar/gky318",
+    "pmcid": "PMC6031011",
+    "citations": 3698,
+    "citationSource": "OpenAlex (5,901 combined with ProTox 3.0)",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "17 binary chemical toxicity classifiers (organ toxicity, toxicity endpoints, and Tox21 pathways) evaluated with 10-fold cross-validation (Table 1) and external holdout validation (Table 2)",
+    "software": "ProTox-II web server (Charite - Universitatsmedizin Berlin), random forest and similarity-based toxicity models",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6031011/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "e58b13f0184d701d7ea606520213c4e37b62fa819696e774f8dc36d4fff71386",
+    "sourceXmlBytes": 82702
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:47:22.634Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 3120,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 3698,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2801088198"
+    }
+  },
+  "tldr": {
+    "summary": "ProTox-II (3,698 citations in Nucleic Acids Research) violates Balanced Accuracy = (Sensitivity + Specificity) / 2 in 18 of 34 validation rows, inflating every single mismatch upward. External Carcinogenicity reports 83.30% balanced accuracy from 79.00% sensitivity and 78.00% specificity. Its impossible cross-validation Carcinogenicity row (81.24%, 0.85, 80%, 81%) reappears verbatim in ProTox 3.0 six years later as Ecotoxicity.",
+    "metrics": [
+      {
+        "value": "18 / 34",
+        "label": "Rows violating (Sens + Spec) / 2, all 18 inflated upward"
+      },
+      {
+        "value": "+5.50 pp",
+        "label": "Largest balanced-accuracy inflation (nr-ahr: 91.00% vs 85.50%)"
+      },
+      {
+        "value": "83.30%",
+        "label": "Reported Carcinogenicity BA above both 79.00% and 78.00%"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "ProTox-II Table 1 (Cross-Validation) and Table 2 (External Validation) Mismatched Rows",
+    "note": "Values reproduced verbatim from PMC6031011 (Nucleic Acids Research, 2018, 46:W257-W263). Column 2 is labeled Balanced accuracy (%).",
+    "columns": [
+      "Split & Model",
+      "Published BA (%)",
+      "Sensitivity (%)",
+      "Specificity (%)",
+      "Exact (Sens+Spec)/2",
+      "Error (pp)"
+    ],
+    "rows": [
+      [
+        "External: nr-ahr",
+        "91.00",
+        "74.00",
+        "97.00",
+        "85.50",
+        "+5.50"
+      ],
+      [
+        "CV: nr-aromatase",
+        "92.00",
+        "78.00",
+        "96.00",
+        "87.00",
+        "+5.00"
+      ],
+      [
+        "External: Carcinogenicity",
+        "83.30",
+        "79.00",
+        "78.00",
+        "78.50 (max 79.00)",
+        "+4.80 (IMPOSSIBLE)"
+      ],
+      [
+        "External: sr-are",
+        "87.00",
+        "73.00",
+        "97.00",
+        "85.00",
+        "+2.00"
+      ],
+      [
+        "CV: sr-mmp",
+        "91.00",
+        "82.50",
+        "96.50",
+        "89.50",
+        "+1.50"
+      ],
+      [
+        "External: nr-aromatase",
+        "89.00",
+        "79.00",
+        "97.00",
+        "88.00",
+        "+1.00"
+      ],
+      [
+        "CV: nr-ar-lbd",
+        "89.00",
+        "79.50",
+        "97.00",
+        "88.25",
+        "+0.75"
+      ],
+      [
+        "External: sr-p53",
+        "89.00",
+        "80.50",
+        "96.00",
+        "88.25",
+        "+0.75"
+      ],
+      [
+        "CV: Carcinogenicity",
+        "81.24",
+        "80.00",
+        "81.00",
+        "80.50 (max 81.00)",
+        "+0.74 (IMPOSSIBLE)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "protox2-external",
+      "title": "Check 1: Table 2 (External Validation) balanced accuracy audit",
+      "description": "Every single holdout model has exact balanced accuracy equal to (Sensitivity + Specificity) / 2. Eleven of 17 external rows exceed that exact value, and Carcinogenicity (83.30%) exceeds both sensitivity (79.00%) and specificity (78.00%).",
+      "columns": [
+        "External Model",
+        "Published BA (%)",
+        "Exact BA (%)",
+        "Delta (pp)",
+        "Above max(Sens, Spec)?"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "nr-ahr",
+            "91.00",
+            "85.50",
+            "+5.50",
+            "No (weighted toward 97% Spec)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Carcinogenicity",
+            "83.30",
+            "78.50",
+            "+4.80",
+            "YES (+4.30 pp above 79.00% ceiling)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "sr-are",
+            "87.00",
+            "85.00",
+            "+2.00",
+            "No (weighted toward 97% Spec)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "nr-aromatase",
+            "89.00",
+            "88.00",
+            "+1.00",
+            "No"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "sr-p53",
+            "89.00",
+            "88.25",
+            "+0.75",
+            "No"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "DILI / Immunotox / nr-er-lbd / nr-ppar-gamma / sr-mmp",
+            "5 rows",
+            "+0.50 pp each",
+            "+0.50 each",
+            "All 5 inflated upward"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "cross-paper-duplicate",
+      "title": "Check 2: Verbatim duplication across ProTox-II (2018) and ProTox 3.0 (2024)",
+      "description": "The mathematically impossible cross-validation Carcinogenicity row from ProTox-II (2018) appears digit-for-digit in ProTox 3.0 (2024) as an external validation result for Ecotoxicity.",
+      "columns": [
+        "Paper & Table",
+        "Endpoint & Split",
+        "Published Acc/BA (%)",
+        "AUC-ROC",
+        "Sensitivity (%)",
+        "Specificity (%)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "ProTox-II (2018), Table 1",
+            "Carcinogenicity (CV)",
+            "81.24",
+            "0.85",
+            "80.00",
+            "81.00"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "ProTox 3.0 (2024), Table 2",
+            "Ecotoxicity (External)",
+            "81.24",
+            "0.85",
+            "80.00",
+            "81.00"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Balanced Accuracy Identity",
+      "expression": "BA = (Sensitivity + Specificity) / 2\nAlways satisfies min(Sensitivity, Specificity) <= BA <= max(Sensitivity, Specificity)"
+    },
+    {
+      "name": "Ordinary Accuracy Bounds (Any Class Prevalence pi in [0, 1])",
+      "expression": "Accuracy = pi * Sensitivity + (1 - pi) * Specificity\nAlways satisfies min(Sensitivity, Specificity) <= Accuracy <= max(Sensitivity, Specificity)"
+    }
+  ],
+  "pythonScript": "table1_cv = [\n    (\"DILI\", 82.00, 75.00, 89.00),\n    (\"Mutagenicity\", 84.00, 83.00, 85.00),\n    (\"Carcinogenicity\", 81.24, 80.00, 81.00),\n    (\"Cytotoxicity\", 85.00, 92.00, 78.00),\n    (\"Immunotoxicity\", 75.00, 69.50, 79.50),\n    (\"nr-ahr\", 91.00, 87.00, 94.00),\n    (\"nr-ar\", 93.00, 89.00, 97.00),\n    (\"nr-ar-lbd\", 89.00, 79.50, 97.00),\n    (\"nr-aromatase\", 92.00, 78.00, 96.00),\n    (\"nr-er\", 90.00, 85.00, 95.00),\n    (\"nr-er-lbd\", 89.00, 83.00, 95.00),\n    (\"nr-ppar-gamma\", 92.00, 86.00, 97.00),\n    (\"sr-are\", 91.00, 85.00, 97.00),\n    (\"sr-hse\", 90.00, 89.00, 91.00),\n    (\"sr-mmp\", 91.00, 82.50, 96.50),\n    (\"sr-p53\", 89.00, 83.00, 95.00),\n    (\"sr-atad5\", 89.00, 81.50, 96.50),\n]\n\ntable2_ext = [\n    (\"DILI\", 86.00, 81.00, 90.00),\n    (\"Mutagenicity\", 85.00, 83.00, 87.00),\n    (\"Carcinogenicity\", 83.30, 79.00, 78.00),\n    (\"Cytotoxicity\", 83.60, 93.00, 74.00),\n    (\"Immunotoxicity\", 70.00, 65.00, 74.00),\n    (\"nr-ahr\", 91.00, 74.00, 97.00),\n    (\"nr-ar\", 86.00, 81.00, 91.00),\n    (\"nr-ar-lbd\", 83.00, 76.00, 90.00),\n    (\"nr-aromatase\", 89.00, 79.00, 97.00),\n    (\"nr-er\", 91.00, 85.50, 96.50),\n    (\"nr-er-lbd\", 89.00, 79.50, 97.50),\n    (\"nr-ppar-gamma\", 85.00, 73.00, 96.00),\n    (\"sr-are\", 87.00, 73.00, 97.00),\n    (\"sr-hse\", 86.00, 80.00, 92.00),\n    (\"sr-mmp\", 91.00, 86.00, 95.00),\n    (\"sr-p53\", 89.00, 80.50, 96.00),\n    (\"sr-atad5\", 84.00, 73.00, 95.00),\n]\n\nupward = 0\ndownward = 0\nfor label, rows in [(\"Table 1 (CV)\", table1_cv), (\"Table 2 (External)\", table2_ext)]:\n    print(f\"=== {label} ===\")\n    for name, pub_ba, sens, spec in rows:\n        exact_ba = (sens + spec) / 2.0\n        diff = pub_ba - exact_ba\n        if abs(diff) > 1e-9:\n            if diff > 0:\n                upward += 1\n            else:\n                downward += 1\n            ceiling_flag = \" [ABOVE MAX(SENS, SPEC)]\" if pub_ba > max(sens, spec) else \"\"\n            print(f\"  {name:16s} pub={pub_ba:6.2f}% exact={exact_ba:6.2f}% diff={diff:+6.2f} pp{ceiling_flag}\")\n\ntotal_mismatches = upward + downward\nprint(f\"\\nTotal mismatches: {total_mismatches}/34 | upward={upward}, downward={downward}\")\nprint(f\"One-sided binomial p (all upward): {0.5 ** total_mismatches:.3e} (1 in {2 ** total_mismatches:,})\")",
+  "pythonVerificationStdout": "=== Table 1 (CV) ===\n  Carcinogenicity  pub= 81.24% exact= 80.50% diff= +0.74 pp [ABOVE MAX(SENS, SPEC)]\n  Immunotoxicity   pub= 75.00% exact= 74.50% diff= +0.50 pp\n  nr-ahr           pub= 91.00% exact= 90.50% diff= +0.50 pp\n  nr-ar-lbd        pub= 89.00% exact= 88.25% diff= +0.75 pp\n  nr-aromatase     pub= 92.00% exact= 87.00% diff= +5.00 pp\n  nr-ppar-gamma    pub= 92.00% exact= 91.50% diff= +0.50 pp\n  sr-mmp           pub= 91.00% exact= 89.50% diff= +1.50 pp\n=== Table 2 (External) ===\n  DILI             pub= 86.00% exact= 85.50% diff= +0.50 pp\n  Carcinogenicity  pub= 83.30% exact= 78.50% diff= +4.80 pp [ABOVE MAX(SENS, SPEC)]\n  Cytotoxicity     pub= 83.60% exact= 83.50% diff= +0.10 pp\n  Immunotoxicity   pub= 70.00% exact= 69.50% diff= +0.50 pp\n  nr-ahr           pub= 91.00% exact= 85.50% diff= +5.50 pp\n  nr-aromatase     pub= 89.00% exact= 88.00% diff= +1.00 pp\n  nr-er-lbd        pub= 89.00% exact= 88.50% diff= +0.50 pp\n  nr-ppar-gamma    pub= 85.00% exact= 84.50% diff= +0.50 pp\n  sr-are           pub= 87.00% exact= 85.00% diff= +2.00 pp\n  sr-mmp           pub= 91.00% exact= 90.50% diff= +0.50 pp\n  sr-p53           pub= 89.00% exact= 88.25% diff= +0.75 pp\n\nTotal mismatches: 18/34 | upward=18, downward=0\nOne-sided binomial p (all upward): 3.815e-06 (1 in 262,144)"
+}

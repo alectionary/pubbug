@@ -1,0 +1,197 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T18:14:59.006Z",
+  "workbook": {
+    "width": 1080,
+    "height": 1350,
+    "seconds": 12,
+    "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-12773-7/MediaObjects/41467_2019_12773_MOESM3_ESM.xlsx",
+    "sheet": "Fig S7a"
+  },
+  "findings": [
+    {
+      "title": "The energy grid only explains half the match",
+      "location": "Supplementary Figure 7a, G3:H323 and M3:N323",
+      "printLabel": "First label",
+      "published": "PtCo@Pt/C",
+      "checkLabel": "Second label",
+      "required": "PtNi@Pt/C",
+      "delta": "321 exact matches",
+      "explanation": "Matching energy values alone would be easy to explain. Two instruments can be set to measure at the same energies. Here the intensities also match at every point, including 320 distinct values. The workbook supplies only one distinct spectrum for these two labels at the LII edge.\n\nStart in row 3 of Fig S7a. Both catalysts register 0.0076 at an energy of 13074.222 electron volts. At the peak in row 130, both register 1.62639. Every pair of readings matches through row 323.\n\nThe distinction matters because the authors use two absorption edges to calculate how many electron states are vacant in platinum. They report different values for these two catalysts. The second edge has no identical energy and intensity pairs, so the first match alone cannot tell us whether either result would change."
+    }
+  ],
+  "context": {
+    "about": "The team studied how platinum catalysts produce hydrogen. They measured how much X-ray light the catalysts absorbed at two different energy ranges, called absorption edges. The paper uses both edges to describe how electrons occupy states in platinum.",
+    "whatWeChecked": "We read the journal workbook twice, once with openpyxl and once directly from the spreadsheet XML. Both methods gave the same result. We checked for missing values, hidden rows and formulas in the compared ranges.",
+    "whatStillStands": "The second edge, LIII in Fig S7b, differs between the catalysts. A column could have been repeated during export. Only the original scans and the calculation files could show whether the duplication affected the reported electron vacancies."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/wang-2019-catalyst-spectra/",
+  "verdict": "Source data duplication",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Xuesi Wang, Chaochen Xu, Mietek Jaroniec, Yao Zheng, Shi-Zhang Qiao",
+    "shortCitation": "Wang et al. (2019)",
+    "title": "Anomalous hydrogen evolution behavior in high-pH environment induced by locally generated hydronium ions",
+    "journal": "Nature Communications",
+    "year": 2019,
+    "publishedDate": "2019-10-25",
+    "doi": "10.1038/s41467-019-12773-7",
+    "pmid": "31653845",
+    "pmcid": "PMC6814866",
+    "citations": 373,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Fig S7a",
+    "software": "Python, openpyxl and direct Excel XML extraction",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6814866&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "8f41da1123f3522249f2ecde8a0f47ff3e55aa6f686496e77ffff1e4829a8ba0",
+    "sourceXmlBytes": 84546
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T18:14:59.006Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 373,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 420,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2982168748"
+    }
+  },
+  "record": "On 15 December 2026, Crossref and PubMed showed no linked correction. A DOI search returned no PubPeer entries. These searches can miss earlier reports. The workbook cannot establish intent.",
+  "references": [
+    [
+      "Journal source data (Excel)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-12773-7/MediaObjects/41467_2019_12773_MOESM3_ESM.xlsx"
+    ],
+    [
+      "Supplementary figures (PDF)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-12773-7/MediaObjects/41467_2019_12773_MOESM1_ESM.pdf#page=8"
+    ],
+    [
+      "Full article",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6814866/"
+    ],
+    [
+      "Journal record",
+      "https://doi.org/10.1038/s41467-019-12773-7"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2019_12773_MOESM3_ESM.xlsx": "9e896af5d6d42ca798304054ebb0833822c8ed80fa3aa8f7f9f76174b2b5aade",
+    "supplement.pdf": "76dc0d1954692fac590c4332788c98e896e20d46d8272f9585c6ac7f6975708c",
+    "comparison.jpg": "cafb50318690e3e2a67eabdf154edf10ca667cbf472d7bdd453e2db38c89fb91",
+    "comparison.mp4": "43a8708a0f7928b22320ed9e879deb3ea377d14ae9987d9410b4815c75961802",
+    "reproduce.py": "6826447ccb9de8c51e49d4232f8e44c7dc7dc68521ad784f030596c72d27efb7"
+  },
+  "tldr": {
+    "summary": "One catalyst contains cobalt, the other nickel. At the first absorption edge, the workbook gives both catalysts the same 321 pairs of energy and intensity readings. At the second edge, their spectra differ.",
+    "metrics": [
+      {
+        "value": "321",
+        "label": "Cobalt vs nickel"
+      },
+      {
+        "value": "0",
+        "label": "Cobalt vs PtNi/C (J)"
+      },
+      {
+        "value": "1",
+        "label": "Nickel shifted one row"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "The first five readings",
+    "columns": [
+      "Row",
+      "PtCo@Pt/C (H)",
+      "PtNi/C (J)",
+      "PtNi@Pt/C (N)"
+    ],
+    "rows": [
+      [
+        "3",
+        "0.0076",
+        "0.00812",
+        "0.0076"
+      ],
+      [
+        "4",
+        "0.00775",
+        "0.00806",
+        "0.00775"
+      ],
+      [
+        "5",
+        "0.00736",
+        "0.008",
+        "0.00736"
+      ],
+      [
+        "6",
+        "0.00658",
+        "0.00672",
+        "0.00658"
+      ],
+      [
+        "7",
+        "0.00608",
+        "0.00633",
+        "0.00608"
+      ]
+    ],
+    "note": "The outer intensity columns match. The middle column shows a neighbouring series for comparison."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "What happens when one column moves?",
+      "description": "The table counts intensity matches at the first edge. PtNi/C in column J is a third catalyst. The last row compares H3 with N4 and continues through H322 and N323.",
+      "columns": [
+        "Intensity comparison",
+        "Exact matches",
+        "Rows checked"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Cobalt vs nickel",
+            "321",
+            "321"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cobalt vs PtNi/C (J)",
+            "0",
+            "321"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Nickel shifted one row",
+            "1",
+            "320"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact matches",
+      "expression": "Count rows where both stored values are equal before rounding."
+    }
+  ],
+  "pythonScript": "from decimal import Decimal\nrows = [['3', '0.0076', '0.00812', '0.0076'], ['4', '0.00775', '0.00806', '0.00775'], ['5', '0.00736', '0.008', '0.00736'], ['6', '0.00658', '0.00672', '0.00658'], ['7', '0.00608', '0.00633', '0.00608']]\nfor row, first, control, second in rows:\n    print(row, Decimal(first) == Decimal(second), Decimal(first) == Decimal(control))",
+  "pythonVerificationStdout": "3 True False\n4 True False\n5 True False\n6 True False\n7 True False"
+}

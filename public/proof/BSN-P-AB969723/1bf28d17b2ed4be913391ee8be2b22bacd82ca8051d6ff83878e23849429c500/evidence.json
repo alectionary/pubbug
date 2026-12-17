@@ -1,0 +1,143 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:48:44.988Z",
+  "canonicalUrl": "https://bunsen.science/audits/singh-2020-crt-registry/",
+  "verdict": "Registry P value mismatch",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Singh et al.",
+    "shortCitation": "Singh et al. (2020)",
+    "title": "Targeted Left Ventricular Lead Implantation Strategy for Non-Left Bundle Branch Block Patients: The ENHANCE CRT Study",
+    "journal": "JACC. Clinical electrophysiology",
+    "year": 2020,
+    "publishedDate": "2020-08-12",
+    "doi": "10.1016/j.jacep.2020.04.034",
+    "pmid": "32972554",
+    "citations": 51,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "ENHANCE CRT compared two ways to place a cardiac pacing lead. The discrepancy is in the public registry.",
+    "software": "Python 3",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:48:44.988Z",
+    "pubpeerPostsAtDiscovery": null,
+    "crossref": {
+      "citedByCount": 38,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 51,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3048556999"
+    }
+  },
+  "record": "The registry last updated on 13 March 2019. The 2020 journal paper already reports the reproducible rounded P value. We checked Crossref and OpenAlex on 13 December 2026. PubPeer coverage remains unverified. We make no priority claim.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1016/j.jacep.2020.04.034"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/32972554/"
+    ],
+    [
+      "Registry primary outcome",
+      "https://clinicaltrials.gov/study/NCT01983293?tab=results"
+    ],
+    [
+      "Registry machine-readable record",
+      "https://clinicaltrials.gov/api/v2/studies/NCT01983293"
+    ]
+  ],
+  "sourceHashes": {
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=32972554&retmode=xml": "35f29d4b73f76f34786daee3d27a7cc2328c4f9a090b5624a8f268cfbe8b6e6b",
+    "https://clinicaltrials.gov/api/v2/studies/NCT01983293": "6fb9b8e53ee2060ce2a0946e6691fa62c0cbdbaec9795cd73c3d1d70fb0db9ae"
+  },
+  "tldr": {
+    "summary": "The ENHANCE CRT registry reports P = 0.001 for improvement after a year. Its counts give P = 0.506. The journal includes one more patient and reports P = 0.506. The paper’s conclusion of no clear difference stands.",
+    "metrics": [
+      {
+        "value": "190",
+        "label": "registry participants analyzed"
+      },
+      {
+        "value": "191",
+        "label": "journal participants analyzed"
+      },
+      {
+        "value": "0.506",
+        "label": "two-sided P in both versions"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Clinical improvement at 12 months",
+    "note": "The registry lists 190 patients in its primary endpoint analysis. The paper analyzes 191.",
+    "columns": [
+      "Source",
+      "Guided",
+      "Standard"
+    ],
+    "rows": [
+      [
+        "Registry",
+        "86/128",
+        "45/62"
+      ],
+      [
+        "Journal",
+        "67.2% of 128",
+        "73.0% of 63"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "check",
+      "title": "The one-patient difference barely moves the test",
+      "description": "The journal counts are reconstructed from the rounded rates. The registry supplies integers.",
+      "columns": [
+        "Source",
+        "Improved",
+        "Reported P",
+        "Two-sided Fisher P"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Registry",
+            "86/128 vs 45/62",
+            "0.001",
+            "0.505984"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Journal",
+            "86/128 vs 46/63",
+            "0.506",
+            "0.505686"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Probability of k improvements in the guided group",
+      "expression": "C(128,k) × C(m,s−k) / C(128+m,s), where m is the control size and s the total improved."
+    }
+  ],
+  "pythonScript": "from math import comb\ndef test(a,n,b,m):\n    s=a+b\n    w={k:comb(n,k)*comb(m,s-k) for k in range(max(0,s-m),min(n,s)+1)}\n    total=sum(w.values())\n    assert total==comb(n+m,s)\n    left=sum(v for k,v in w.items() if k<=a)/total\n    right=sum(v for k,v in w.items() if k>=a)/total\n    both=sum(v for v in w.values() if v<=w[a])/total\n    print(f'{a}/{n} vs {b}/{m}: two-sided {both:.6f}, lower {left:.6f}, upper {right:.6f}')\ndef count(n,rate):\n    x,=[i for i in range(n+1) if round(100*i/n,1)==rate]\n    return x\nprint('Registry P = 0.001')\ntest(86,128,45,62)\nprint('Journal P = 0.506')\ntest(count(128,67.2),128,count(63,73.0),63)",
+  "pythonVerificationStdout": "Registry P = 0.001\n86/128 vs 45/62: two-sided 0.505984, lower 0.280700, upper 0.820994\nJournal P = 0.506\n86/128 vs 46/63: two-sided 0.505686, lower 0.258338, upper 0.837916"
+}

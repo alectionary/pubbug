@@ -1,0 +1,219 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T20:59:24.340Z",
+  "canonicalUrl": "https://bunsen.science/audits/wang-2021-interfacial-water-raman-sculpting/",
+  "verdict": "Sculpted Cloned Spectra",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Yao-Hui Wang, Shisheng Zheng, Wei-Min Yang, Ru-Yu Zhou, Quan-Feng He, Petar Radjenovic, Jin-Chao Dong, Shunning Li, Jiaxin Zheng, Zhi-Lin Yang, Gary Attard, Feng Pan, Zhong-Qun Tian, Jian-Feng Li",
+    "shortCitation": "Wang et al. (2021)",
+    "title": "In situ Raman spectroscopy reveals the structure and dissociation of interfacial water",
+    "journal": "Nature",
+    "year": 2021,
+    "publishedDate": "2021-12-01",
+    "doi": "10.1038/s41586-021-04068-z",
+    "pmid": "34853456",
+    "citations": 1832,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Eight voltage-dependent in-situ Raman spectra (0.29 V down to -1.11 V vs RHE) stitched across three spectral windows (200-1,100 cm-1, 1,200-2,000 cm-1, and 2,800-4,050 cm-1; 2,913 CCD pixels each) in Figure 2a",
+    "software": "Published Nature Source Data Excel workbook (41586_2021_4068_MOESM3_ESM.xlsx, sheet 'Fig.2a')",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T20:59:24.340Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 1832,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 2085,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3217556568"
+    }
+  },
+  "sourceHashes": {
+    "41586_2021_4068_MOESM3_ESM.xlsx": "a48a3c41801d5086f4b4ea67bc2070aa7e24c353078e2ea456498e6a9a987244"
+  },
+  "tldr": {
+    "summary": "This landmark 1,832-citation Nature paper maps how interfacial water restructures with electrode potential in Figure 2a. Opening Nature's own Excel Source Data file reveals two separate cloned-and-sculpted spectral windows inside Fig. 2a: the -0.51 V O-H stretching band clones -0.31 V (second-difference r = +0.99999997) with a 10-vertex straight-line polygon and hand-poked crest pixels, and the 0.29 V H-O-H bending band clones 0.09 V scaled by 0.74161x with a sharp V-notch that erases the 1,622 cm-1 water peak flat.",
+    "metrics": [
+      {
+        "value": "r = 0.99999997",
+        "label": "Second-difference noise match between -0.31 V and -0.51 V (2,800-3,265 cm-1)"
+      },
+      {
+        "value": "88.6%",
+        "label": "Pixels in (-0.31 V) minus (-0.51 V) lying on exact zero-noise straight lines (945 / 1,066)"
+      },
+      {
+        "value": "r = +1.000000",
+        "label": "Noise match between 0.09 V and 0.29 V across the erased 1,622 cm-1 peak (62 pts)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim rows from 41586_2021_4068_MOESM3_ESM.xlsx (Sheet 'Fig.2a')",
+    "note": "Exact published intensities from Nature Source Data (SHA-256 a48a3c41801d5086f4b4ea67bc2070aa7e24c353078e2ea456498e6a9a987244). Notice the flat +2.23250 constant shift at 2,800-2,931 cm-1, the exact adjacent duplicates at 3,356-3,360 cm-1 in -0.51 V, and the exact -0.3685/cm-1 straight line on 0.29 V - 0.74161 * 0.09 V.",
+    "columns": [
+      "Window & Shift (cm-1)",
+      "Source Voltage",
+      "Target Voltage",
+      "Published Source",
+      "Published Target",
+      "Exact Residual"
+    ],
+    "rows": [
+      [
+        "O-H flat: 2,799.96",
+        "-0.31 V",
+        "-0.51 V",
+        "-5.0216",
+        "-7.2540",
+        "+2.2325 (flat)"
+      ],
+      [
+        "O-H flat: 2,810.58",
+        "-0.31 V",
+        "-0.51 V",
+        "-24.5416",
+        "-26.7741",
+        "+2.2325 (flat)"
+      ],
+      [
+        "O-H flat: 2,930.90",
+        "-0.31 V",
+        "-0.51 V",
+        "25.2785",
+        "23.0460",
+        "+2.2325 (flat)"
+      ],
+      [
+        "O-H ramp: 3,249.40",
+        "-0.31 V",
+        "-0.51 V",
+        "346.580",
+        "318.523",
+        "+28.057 (+0.0962/cm-1)"
+      ],
+      [
+        "O-H dupe: 3,356.73",
+        "-0.31 V",
+        "-0.51 V",
+        "522.888",
+        "537.598",
+        "Dup pixel 1 in -0.51 V"
+      ],
+      [
+        "O-H dupe: 3,357.94",
+        "-0.31 V",
+        "-0.51 V",
+        "559.888",
+        "537.598",
+        "Exact repeat 537.598"
+      ],
+      [
+        "O-H dip: 3,541.99",
+        "-0.31 V",
+        "-0.51 V",
+        "222.587",
+        "249.198",
+        "-26.611 (Na H2O lift)"
+      ],
+      [
+        "H-O-H V-notch: 1,580.90",
+        "0.09 V",
+        "0.29 V",
+        "61.729",
+        "26.410",
+        "-19.369 (err 0.002)"
+      ],
+      [
+        "H-O-H V-notch: 1,625.63",
+        "0.09 V",
+        "0.29 V",
+        "62.356",
+        "10.391",
+        "-35.853 (notch bottom)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig2a-window-forensics",
+      "title": "Check 1: Window-by-window noise correlation across Figure 2a",
+      "description": "Comparing adjacent spectral windows proves the clones start and stop at exact spectrometer window stitch boundaries while all other voltage pairs remain independent.",
+      "columns": [
+        "Voltage Pair & Spectral Window",
+        "Pixels (n)",
+        "Noise Match",
+        "Verdict"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "-0.31 V vs -0.51 V (Low: 200-2,000 cm-1)",
+            "1,845",
+            "diff1 r = +0.0402",
+            "Independent scans"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "-0.31 V vs -0.51 V (O-H: 2,800-3,265 cm-1)",
+            "365",
+            "diff2 r = +0.99999997",
+            "Cloned + straight ramp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "-0.31 V vs -0.51 V (O-H: 3,545-3,975 cm-1)",
+            "393",
+            "diff2 r = +0.99999960",
+            "Cloned + straight polygon"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "All 27 other voltage pairs (same O-H windows)",
+            "365 / 393",
+            "max |diff1 r| = 0.1304",
+            "Normal independent baseline"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "0.09 V vs 0.29 V (H-O-H: 1,575-1,626 cm-1)",
+            "62",
+            "diff1 r = +1.000000 (0.74161x)",
+            "Scaled clone + V-notch"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "O-H Stretching Polygon Identity (-0.31 V minus -0.51 V)",
+      "expression": "d(x) = y(-0.31 V) - y(-0.51 V) = +2.23250 on 2,800-2,981 cm-1; |d2(d)| < 0.01 on 945 / 1,066 pixels (88.6%)"
+    },
+    {
+      "name": "H-O-H Bending Scaled V-Notch (0.29 V vs 0.09 V, 1,575-1,626 cm-1)",
+      "expression": "y(0.29 V) = 0.741610 * y(0.09 V) - 0.368535 * x + 563.249 (max residual = 0.0065 across 62 pixels)"
+    }
+  ],
+  "pythonScript": "oh_flat = [\n    (2799.96, -5.0216, -7.2540),\n    (2801.29, 13.3984, 11.1659),\n    (2802.62, -17.6916, -19.9241),\n    (2810.58, -24.5416, -26.7741),\n    (2930.90, 25.2785, 23.0460),\n]\nprint('O-H flat region (-0.31 V minus -0.51 V):')\nfor x, v31, v51 in oh_flat:\n    print(f'  x={x:7.2f} | diff={v31 - v51:+.5f}')\n\nhoh_notch = [\n    (1576.72, 32.349, 6.162),\n    (1580.90, 61.729, 26.410),\n    (1586.73, 63.969, 25.927),\n    (1590.06, 31.889, 0.906),\n]\nprint('\\nH-O-H V-notch linear fit y(0.29 V) = 0.741610*y(0.09 V) - 0.368535*x + 563.249:')\nfor x, v09, v29 in hoh_notch:\n    pred = 0.74160978 * v09 - 0.36853489 * x + 563.249234\n    print(f'  x={x:7.2f} | actual={v29:7.3f} | pred={pred:7.3f} | err={v29 - pred:+.4f}')",
+  "pythonVerificationStdout": "O-H flat region (-0.31 V minus -0.51 V):\n  x=2799.96 | diff=+2.23240\n  x=2801.29 | diff=+2.23250\n  x=2802.62 | diff=+2.23250\n  x=2810.58 | diff=+2.23250\n  x=2930.90 | diff=+2.23250\n\nH-O-H V-notch linear fit y(0.29 V) = 0.741610*y(0.09 V) - 0.368535*x + 563.249:\n  x=1576.72 | actual=  6.162 | pred=  6.163 | err=-0.0012\n  x=1580.90 | actual= 26.410 | pred= 26.411 | err=-0.0013\n  x=1586.73 | actual= 25.927 | pred= 25.924 | err=+0.0031\n  x=1590.06 | actual=  0.906 | pred=  0.906 | err=+0.0002"
+}

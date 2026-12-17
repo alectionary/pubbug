@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zeng-2024-mn-nitride-fuel-cell-joule-law",
+  "caseId": "BSN-P-3FEE9ADD",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "f2ce575bde7dd1d79dd7f6af1283d0ba9e9f34edb417a0ea252d881fa6c734be",
+  "claimRevisionHash": "1bafafb583046d1ce2fc4620a7a3ebd34ed0c53d83a478c2951599031e31bef0",
+  "recordedAtUtc": "2026-12-17T10:13:58.148Z",
+  "canonicalUrl": "https://bunsen.science/audits/zeng-2024-mn-nitride-fuel-cell-joule-law/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. Our question described 17 excesses. One of the 17 differences is a shortfall. We also omitted the threshold from the headline. We now state the unit assumption in the headline and show both calculations.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41563-024-01998-7",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Zeng et al. (2024)"
+  },
+  "tldr": {
+    "summary": "With the printed mA/cm² units, all 19 nonzero rows differ by over 2%. If the numbers represent A/cm², 16 are higher by over 2%, one is lower by 10% and two fall within 2%.",
+    "metrics": [
+      {
+        "value": "16 / 19",
+        "label": "Above the product by over 2% assuming A/cm²"
+      },
+      {
+        "value": "1 / 19",
+        "label": "Below by over 2% assuming A/cm²"
+      },
+      {
+        "value": "16.5%",
+        "label": "Largest relative excess assuming A/cm²"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Assuming A/cm², 17 of 19 power densities differ from current density × voltage by over 2%",
+      "location": "Figure 2f, Fig. 2f, columns A to C, rows 4 to 22",
+      "published": "Above the product by over 2%",
+      "required": "16 / 19",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "With the printed mA/cm² units, all 19 nonzero rows differ by over 2%. If the numbers represent A/cm², 16 are higher by over 2%, one is lower by 10% and two fall within 2%. The header gives mA/cm². We use A/cm² as a sensitivity check on the numerical scale. The authors would need to confirm units, area normalization and how the columns align.",
+      "steps": [
+        "With the printed units, compare C with A × B ÷ 1,000 in W/cm². For the alternative A/cm² calculation, compare C with A × B.",
+        "At row 4, 0.025 times 0.8 gives 0.020. The listed value is 0.018.",
+        "At row 21, divide 0.339 by the product of 1.0625 and 0.27388, then subtract one and convert to a percentage."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig2f-joule-comparison",
+      "title": "How to check the result",
+      "description": "Figure 2f, Fig. 2f, columns A to C, rows 4 to 22",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "With the printed units, compare C with A × B ÷ 1,000 in W/cm². For the alternative A/cm² calculation, compare C with A × B.",
+            "16 / 19"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "At row 4, 0.025 times 0.8 gives 0.020. The listed value is 0.018.",
+            "1 / 19"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "At row 21, divide 0.339 by the product of 1.0625 and 0.27388, then subtract one and convert to a percentage.",
+            "16.5%"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Above the product by over 2%",
+      "expression": "With the printed units, compare C with A × B ÷ 1,000 in W/cm².\nFor the alternative A/cm² calculation, compare C with A × B."
+    },
+    {
+      "name": "Below by over 2%",
+      "expression": "At row 4, 0.025 times 0.8 gives 0.020. The listed value is 0.018."
+    },
+    {
+      "name": "Largest relative excess",
+      "expression": "At row 21, divide 0.339 by the product of 1.0625 and 0.27388,\nthen subtract one and convert to a percentage."
+    }
+  ],
+  "sourceHashes": {
+    "41563_2024_1998_MOESM4_ESM.xlsx": "322576e1d12ac46a7394cc68be45a884bdd423a73292fe64b294f7f8c6385b19"
+  },
+  "pythonScript": "rows = [\n    ('Blue',   0.0250, 0.80000, 0.01800),\n    ('Blue',   0.0500, 0.76000, 0.04200),\n    ('Blue',   0.5625, 0.53511, 0.33700),\n    ('Blue',   0.7500, 0.47627, 0.40100),\n    ('Blue',   0.8125, 0.43963, 0.39900),\n    ('Blue',   1.0000, 0.31100, 0.35000),\n    ('Blue',   1.0625, 0.27388, 0.33900),\n    ('Blue',   1.1250, 0.24660, 0.27700),\n    ('Orange', 1.5000, 0.58700, 0.88000),\n]\nfor curve, j, v, p in rows:\n    jv = j * v\n    err = (p - jv) / jv * 100\n    print(f'{curve:6s} | J={j:6.4f} V={v:7.5f} | J*V={jv:7.5f} vs P={p:7.5f} ({err:+6.2f}%)')",
+  "pythonVerificationStdout": "Blue   | J=0.0250 V=0.80000 | J*V=0.02000 vs P=0.01800 (-10.00%)\nBlue   | J=0.0500 V=0.76000 | J*V=0.03800 vs P=0.04200 (+10.53%)\nBlue   | J=0.5625 V=0.53511 | J*V=0.30100 vs P=0.33700 (+11.96%)\nBlue   | J=0.7500 V=0.47627 | J*V=0.35720 vs P=0.40100 (+12.26%)\nBlue   | J=0.8125 V=0.43963 | J*V=0.35720 vs P=0.39900 (+11.70%)\nBlue   | J=1.0000 V=0.31100 | J*V=0.31100 vs P=0.35000 (+12.54%)\nBlue   | J=1.0625 V=0.27388 | J*V=0.29100 vs P=0.33900 (+16.50%)\nBlue   | J=1.1250 V=0.24660 | J*V=0.27743 vs P=0.27700 ( -0.15%)\nOrange | J=1.5000 V=0.58700 | J*V=0.88050 vs P=0.88000 ( -0.06%)"
+}

@@ -1,0 +1,153 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "nguyen-2021-iapp-amyloid-spectra-source-data",
+  "caseId": "BSN-P-855FE25D",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "f1beaea6dd600e96d495aea39541d350da4a091424a000421ea1ac1aa388b283",
+  "claimRevisionHash": "ea45596d7be0d44d6acb0756ae39365fe7278c84385732d87066ad516468c03b",
+  "recordedAtUtc": "2026-12-17T10:13:51.123Z",
+  "canonicalUrl": "https://bunsen.science/audits/nguyen-2021-iapp-amyloid-spectra-source-data/",
+  "verdict": "36 of 63 sheets copy spectra, survival, and membrane rupture by fixed ratios",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s42003-021-02466-7",
+    "pmcid": "PMC8342456",
+    "pmid": "34354242",
+    "shortCitation": "Nguyen et al. (2021)"
+  },
+  "tldr": {
+    "summary": "A Nature Communications diabetes study claimed an N21Q mutation traps pancreatic amyloid in a toxic fibril state. In the published Source Data, 36 of 63 sheets show exact mathematical cloning across spectroscopy, cell survival, and membrane rupture. Detector static repeats at 0.87654323x and 1.12345677x, and 21 cell-survival wells subtract exact multiples of 10 keeping all five decimals.",
+    "metrics": [
+      {
+        "value": "36 / 63",
+        "label": "Workbook sheets show exact cloning or shifts"
+      },
+      {
+        "value": "0.87654323x",
+        "label": "Keyboard-row multiplier cloning raw detector noise"
+      },
+      {
+        "value": "21 / 21",
+        "label": "Cell-survival wells subtract exact tens keeping decimals"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Jagged random detector static repeats verbatim at 0.87654323x and 1.12345677x",
+      "published": "Independent ThT (S7c) and ANS (S7d) scans of freeze-dried fibrils",
+      "required": "Scans scale Fig. 2f/2g static by 0.87654323 and 1.12345677 (101 & 201 pts)",
+      "delta": "Blank static scales by 0.87654323x and 1.12345677x",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "impact": "Invalidates the freeze-drying control required to link Fig. 3 solid-state NMR to active toxic fibrils",
+      "explanation": "A blank spectrometer scan is random background static, like hiss on a voice recording. Even two back-to-back runs on the same machine never match spike for spike.\n\nYet across all 101 ThT wavelengths in Figure S7c and all 201 ANS wavelengths in Figure S7d, every jagged spike repeats Figure 2f and Figure 2g. The ratios match literal keyboard-row runs 0.87654323 and 1.12345677 to nine significant digits. The freeze-dried cell-survival assay in Figure S7b also copies fresh Figure 1c by keyboard-row factors such as 0.98765435 and 0.76545679."
+    },
+    {
+      "title": "Core cell-survival, caspase-3, and membrane-rupture assays are copied by spreadsheet arithmetic",
+      "published": "Independent cell-death and membrane-leakage assays (Figs. 1d, 6a-b, S16a)",
+      "required": "21/21 survival wells = monomer - 20 to 60; Fig. 6b LDH scales 1.11-1.43x",
+      "delta": "21/21 survival wells subtract exact tens; 6b LDH scales",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "impact": "Undermines the central biological proof that N21Q fibrils rupture cell membranes and kill pancreatic cells like oligomers",
+      "explanation": "Cell-viability and membrane-rupture assays measure living cells across separate culture wells. Yet in Figure S16a, all 21 IAPP oligomer wells equal the monomer well minus an exact multiple of 10 between 20 and 60, keeping all five decimals untouched. For example, 100.87390 becomes 60.87390, and 95.65227 becomes 45.65227.\n\nRigid scaling spans the main toxicity figures too. In Main Figure 6b, later membrane-rupture timepoints scale the 3-hour reading by 1.110763, 1.329023, and 1.434182 across both normal and mutant protein. In Main Figure 6a, 17 of 20 vesicle-leakage rows fix replicates at 0.9x and 1.1x of replicate 1, and in Main Figure 1d six vehicle caspase-3 timepoints repeat earlier bars at 1.231730x and 1.012317x."
+    },
+    {
+      "title": "17 ThT spectra and 16 ANS spectra collapse onto two scans; WT equals mutant N21Q 1:1",
+      "published": "Time-resolved WT IAPP vs mutant N21Q spectra (Figs. 2e-g, 4e-g, S12c-d)",
+      "required": "17 ThT and 16 ANS curves scale from 2 scans; WT CD equals N21Q (err 0.00)",
+      "delta": "33 fluorescence curves collapse to 2 scans; WT = N21Q",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "impact": "Collapses the biophysical proof that WT IAPP and mutant N21Q follow distinct conformational pathways",
+      "explanation": "Thirty-three separate fluorescence scans across the aggregation time course collapse onto just two source spectra. In Figure 4f, wild-type scans at 0, 2, 12, and 120 hours scale Figure 2f and 96-hour curves by keyboard runs such as 0.765432, 0.865432, and 0.987654.\n\nAll nine N21Q timepoints in Figure 4f and the Figure S12c oligomers are exact scalar copies of that single Figure 2f N21Q scan. In Figure 4e, the 48-hour wild-type circular dichroism spectrum matches Figure 2e N21Q identically across 141 wavelengths, and both proteins share the exact 8-digit ratio 1.23224543 from 6 to 12 hours."
+    },
+    {
+      "title": "Protein-folding kinetics scale by 0.89^n; cross-seeding duplicates 2.5% = 2.0% and shares 1.11375238",
+      "published": "Solvent-exposure kinetics (5c) and cross-seeding assays (7a, S20a-b)",
+      "required": "5c scales by 0.89^n; 7a 2.5% = 2.0% (1:1); S20a/b share factor 1.11375238",
+      "delta": "0.89^n cascades; Fig. 7a 2.5% = 2.0%; shared 1.11375238",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "impact": "Collapses both the F23 solvent-exposure kinetics and the spectroscopic proof that N21Q transmits its shape to normal IAPP",
+      "explanation": "Protein-folding kinetics and cross-seeding experiments follow exact geometric ratios rather than independent measurements. In Figure 5c, the 20-hour curve equals 0.89 times the 12-hour curve across 99 points, the 24-hour curve equals 0.89 squared times 16 hours, and 48 hours equals 0.80 times 24 hours across 200 points.\n\nIn Main Figure 7a, the 2.5% seed spectrum matches the 2.0% seed spectrum identically across all 101 wavelengths, hiding one curve directly behind the other in print. In Figures S20a and S20b, two different fluorescent dyes scale the 0.5% seed curve by the exact same 8-digit constant 1.11375238."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "nguyen-checks",
+      "title": "Copied assays across 6 of 7 main figures vs unflagged controls in the same workbook",
+      "description": "Every value comes from 42003_2021_2466_MOESM4_ESM.xlsx (SHA-256 verified against static-content.springer.com).",
+      "columns": [
+        "Paper pillar & sheets",
+        "Assay type",
+        "Observed structure"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Cell death & survival (Figs. 1d, S7b, S11b, S16a)",
+            "Caspase-3 & cell viability",
+            "1.231730x / 1.012317x Vehicle wave; 0.98765435x viability; 21/21 exact −20..−60 subtractions"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Membrane rupture (Figs. 6a, 6b, S11c, S16b)",
+            "LUV leakage & LDH release",
+            "17/20 N21Q LUV rows = round(±10%); Fig. 6b 3.5h/4h/6h = 1.110763x / 1.329023x / 1.434182x of 3h"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Oligomer shape & pathway (Figs. 2e-g, 4e-g, S7c-d, S12c-d)",
+            "CD, ThT & ANS spectra",
+            "0.87654323 & 1.12345677 static clones; 17 ThT & 16 ANS curves collapse to 2 scans; WT = N21Q 1:1"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Folding & transmissibility (Figs. 5c, 7a, 7d, S17a, S20a/b/d)",
+            "FCN15/23 & seeding scans",
+            "0.89, 0.89^2, 0.80 cascades; Fig. 7a 2.5% = 2.0% 1:1; ThT & ANS share 1.11375238"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Unflagged controls: Fig. 2d, Fig. 2h, Fig. 4a/4b",
+            "ATR-FTIR, XRD, kinetics",
+            "Independent curves with no constant-ratio clones"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Freeze-drying control static scaling (101 ThT & 201 ANS wavelengths)",
+      "expression": "Fig S7c(lambda) = 0.87654323 × Fig 2f(lambda)  [Vehicle]\nFig S7c(lambda) = 1.12345677 × Fig 2f(lambda)  [IAPP]"
+    },
+    {
+      "name": "Fig. S16a cell survival integer subtraction (21/21 wells)",
+      "expression": "IAPP_oligomer = IAPP_monomer - k,  k in {20, 30, 40, 50, 60}\nAll 5 decimal digits remain identical across all 21 wells"
+    },
+    {
+      "name": "Main Fig. 6b LDH cell rupture rigid scaling (IAPP & N21Q)",
+      "expression": "3.5h = 1.110763 × 3.0h  (8/8)\n4.0h = 1.329023 × 3.0h  (7/8),  6.0h = 1.434182 × 3.0h  (7/8)"
+    }
+  ],
+  "sourceHashes": {
+    "comparison.jpg": "fa5b383b5c813dbfec6ab9bedbd3920e7da38b3eab11596fe9f640e5af9bfd78",
+    "comparison.mp4": "02a178982600b163873ceb22530215e278fa31171a1a0c422b7fc5b538e3df59",
+    "reproduce.py": "c4b65fc98afd73bd78e4f288a0ae74b172d6c0a693962390d1b4372dd470718a"
+  },
+  "pythonScript": "f2f_veh = [658.0217, 704.0248, 744.0276, 656.0215]\ns7c_veh = [576.7845, 617.1082, 652.1724, 575.0312]\nratios = [b / a for a, b in zip(f2f_veh, s7c_veh)]\nprint('Fig S7c/Fig 2f blank static ratios:', [round(r, 8) for r in ratios])\nassert max(abs(r - 0.87654323) for r in ratios) < 1e-6\ns16_mono = [104.7, 100.8739, 95.65227, 87.66673]\ns16_olig = [54.7, 60.8739, 45.65227, 47.66673]\nprint('Fig S16a monomer - oligomer:', [round(a - b, 6) for a, b in zip(s16_mono, s16_olig)])\nf6b_3h = [8.201684, 9.269132, 35.71147, 36.20755]\nf6b_35h = [9.110128, 10.29581, 39.66698, 40.21800]\nprint('Fig 6b LDH 3.5h/3.0h (IAPP & N21Q):', [round(b / a, 6) for a, b in zip(f6b_3h, f6b_35h)])\n",
+  "pythonVerificationStdout": "Fig S7c/Fig 2f blank static ratios: [0.87654328, 0.87654327, 0.87654329, 0.87654322]\nFig S16a monomer - oligomer: [50.0, 40.0, 50.0, 40.0]\nFig 6b LDH 3.5h/3.0h (IAPP & N21Q): [1.110763, 1.110763, 1.110763, 1.110763]"
+}

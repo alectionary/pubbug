@@ -1,0 +1,117 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "kim-2024-oect-giwaxs-linear-scaling",
+  "caseId": "BSN-P-C658A965",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "25972f28b9500158e9e09a333a699c1c013b9e641bfbcf63dbbfd47170afbe5e",
+  "claimRevisionHash": "adccbcc4c86d55915cb50bbd86d726bfa8f39a6b0796290afd65ea0eb45365da",
+  "recordedAtUtc": "2026-12-17T00:43:02.472Z",
+  "canonicalUrl": "https://bunsen.science/audits/kim-2024-oect-giwaxs-linear-scaling/",
+  "verdict": "Source comparison",
+  "revision": "In Figure 3a, compare columns F and G with 0.5E + 15 and 0.4E + 15. Across 500 rows the largest residuals are about 0.000005 and 0.000004. We withdraw the allegation that these relationships establish how the scans were made. Our table and enquiry still gave 0.000006 for the first maximum. We have corrected both. The third comparison in Figure 3a has a much larger residual.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41928-024-01127-x",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Kim et al. (2024)"
+  },
+  "tldr": {
+    "summary": "Half of the 300 dose trace plus 15 closely predicts the 500 dose trace. Using 40% plus 15 predicts the 1,000 dose trace.",
+    "metrics": [
+      {
+        "value": "≈ 0.000005",
+        "label": "Figure 3a, 500 dose"
+      },
+      {
+        "value": "≈ 0.000004",
+        "label": "Figure 3a, 1,000 dose"
+      },
+      {
+        "value": "≈ 0.08001",
+        "label": "Figure 3a, 100 dose"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two scattering curves in Figure 3a closely follow scaled versions of a third",
+      "location": "Figures 3a and 3b, rows 2 to 501",
+      "published": "Figure 3a, 500 dose",
+      "required": "≈ 0.000005",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Half of the 300 dose trace plus 15 closely predicts the 500 dose trace. Using 40% plus 15 predicts the 1,000 dose trace. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "On Fig. 3a subtract 0.5 times E plus 15 from F. Take the largest absolute difference. Check rows 77 and 91.",
+        "Compare G with 0.4 times E plus 15 on the same rows.",
+        "Compare D with 0.5 times C plus 17.5. The largest absolute difference occurs at row 270.",
+        "On Fig. 3b compare E with 0.4 times C plus 14 and G with 0.7 times F plus 5. Take the maximum absolute difference for each pair."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig3a-3b-all-formulas",
+      "title": "How to check the result",
+      "description": "Figures 3a and 3b, rows 2 to 501",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "On Fig. 3a subtract 0.5 times E plus 15 from F. Take the largest absolute difference. Check rows 77 and 91.",
+            "≈ 0.000005"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Compare G with 0.4 times E plus 15 on the same rows.",
+            "≈ 0.000004"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compare D with 0.5 times C plus 17.5. The largest absolute difference occurs at row 270.",
+            "≈ 0.08001"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "On Fig. 3b compare E with 0.4 times C plus 14 and G with 0.7 times F plus 5. Take the maximum absolute difference for each pair.",
+            "≈ 0.000004 and 0.000005"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Figure 3a, 500 dose",
+      "expression": "On Fig. 3a subtract 0.5 times E plus 15 from F. Take the largest absolute difference. Check rows 77 and 91."
+    },
+    {
+      "name": "Figure 3a, 1,000 dose",
+      "expression": "Compare G with 0.4 times E plus 15 on the same rows."
+    },
+    {
+      "name": "Figure 3a, 100 dose",
+      "expression": "Compare D with 0.5 times C plus 17.5. The largest absolute difference occurs at row 270."
+    },
+    {
+      "name": "Figure 3b, 300 and 1,000 doses",
+      "expression": "On Fig. 3b compare E with 0.4 times C plus 14 and G with 0.7 times F plus 5. Take the maximum absolute difference for each pair."
+    }
+  ],
+  "sourceHashes": {
+    "41928_2024_1127_MOESM5_ESM.xlsx": "e6eafc9753a98965aa83f41c7a98844271d05fdc6c3c036f063b03bfd5e9527e"
+  },
+  "pythonScript": "rows = [\n    (-0.30878, 25.23825, 27.61913, 25.09530),\n    (-0.30005, 25.17975, 27.58987, 25.07190),\n    (-0.29132, 25.15065, 27.57532, 25.06026),\n    (1.52870, 43.78865, 36.89433, 32.51546),\n]\nfor q, y300, y500, y1000 in rows:\n    e500 = abs(y500 - (0.5 * y300 + 15.0))\n    e1000 = abs(y1000 - (0.4 * y300 + 15.0))\n    print(f'q={q:8.5f} | err(0.5y+15)={e500:.6f} | err(0.4y+15)={e1000:.6f}')",
+  "pythonVerificationStdout": "q=-0.30878 | err(0.5y+15)=0.000005 | err(0.4y+15)=0.000000\nq=-0.30005 | err(0.5y+15)=0.000005 | err(0.4y+15)=0.000000\nq=-0.29132 | err(0.5y+15)=0.000005 | err(0.4y+15)=0.000000\nq= 1.52870 | err(0.5y+15)=0.000005 | err(0.4y+15)=0.000000"
+}

@@ -1,0 +1,247 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-16T18:25:00.336Z",
+  "findings": [
+    {
+      "title": "Live Excel formulas (=P47*0.973) left in Fig. 6 and replicate inflation across all 8 main figures",
+      "location": "elife-64557-data1-v1.xlsx: 14 of 16 sheets (all 8 main figures and 6 of 8 supplements)",
+      "published": "Up to 10 biological replicates per group with Mann-Whitney stars down to p < 0.0001",
+      "required": "Independent animals or ROIs supporting each reported sample size",
+      "delta": "Live =P47*0.973 formulas in Fig. 6!V47:V56; mean + fixed multipliers expand n=3 to n=10 across 14 sheets",
+      "printLabel": "14 / 16 sheets",
+      "checkLabel": "Live formula & multipliers",
+      "explanation": "When a study compares only 3 mice against 3 mice with a two-tailed Mann-Whitney U test, it is mathematically impossible to ever reach p < 0.05 because the smallest possible p-value is 2 / C(6,3) = 0.1000. Inside the published Figure 6 sheet, cells V47 through V56 still contain live Excel formulas (=P47*0.973 through =P56*0.973) showing how 3 replicates were expanded to 10. Across all 16 dose-response matrices in Figure 6 (6A to 6D) and Figure 6-fig supp 1 (1,232 cells), Columns 1 to 3 hold independent values, Column 4 equals round(AVERAGE(Cols 1 to 3), 1), and Columns 5 to 10 equal Column 4 multiplied by the exact same six constants (0.950, 1.020, 0.964, 0.996, 1.005, and 0.973; max residual <= 0.1 across 94 of 96 column blocks). The same AVERAGE-plus-multiplier construction runs across Figure 5B and Figure 5s1B (336 cells; Col 9 = AVERAGE(Cols 1 to 8) leaves unrounded .xxx25 fractions), Figure 1B (p-Tyr), Figure 1G (EC50, n=6 to 10), Figures 2G to 2I and 2s1A (64 of 64 columns, n=6 to 10), Figures 3A, 3C, 3E, 3F, 3H, and 3s1I/K, Figures 4D, 4s1B, and 4s1D (n=8 to 12), Figures 5E, 5F, 5H, 5J, 5N, 5s1E/H, and 5s2, dSTORM ROI blocks in Figures 6I to 6L and 6s1G to 6s1J (rows 13 to 24 equal 0.93 x rows 1 to 12 across 12 of 12 columns), Figures 7B to 7D, and Figures 8D to 8L (28 of 32 columns, n=6 to 8 with row 8 = 0.94 x row 7). Removing the generated replicates flips impossible n=3 tests back to p = 0.1000 (Figs. 1B, 5C, 7B) and renders Fig. 8F (16 to 18 wk) non-significant (p = 0.0542 vs published p = 0.0208).",
+      "steps": [
+        "Open elife-64557-data1-v1.xlsx in formula mode and inspect Figure 6 cells V47 through V56: all ten cells contain live formulas =P47*0.973 through =P56*0.973.",
+        "In Figure 6 (6A to 6D) and Figure 6s1 (6s1A to 6s1D), verify that Column 4 equals the 3-mouse mean of Columns 1 to 3 and Columns 5 to 10 equal Column 4 times [0.950, 1.020, 0.964, 0.996, 1.005, 0.973].",
+        "Check Figure 6I to 6L and 6s1G to 6s1J (rows 13 to 24 = 0.93 x rows 1 to 12) and Figure 8D to 8L (row 7 = mean of rows 1 to 6; row 8 = 0.94 x row 7)."
+      ]
+    },
+    {
+      "title": "Figure 1F creates the knockout activation threshold shift by copying WT rows down four doses",
+      "location": "elife-64557-data1-v1.xlsx: Figure 1!C14:V22 (Panel 1F % CD86+) and C28:D37 (Panel 1G EC50)",
+      "published": "Gal9KO B cells activate at 10x to 20x lower anti-IgM doses than WT (EC50 3.3 vs 54.9 ng/mL)",
+      "required": "Independent flow-cytometry dose curves for WT and Gal9KO B cells",
+      "delta": "50 of 50 cells across five Gal9KO rows match WT rows verbatim to 0.01% shifted down 2 to 4 doses",
+      "printLabel": "Fig. 1F Gal9KO",
+      "checkLabel": "Fig. 1F WT shifted",
+      "explanation": "The central claim in the paper's title is that deleting Galectin-9 lowers the stimulus dose needed to wake up B cells. In plain terms, Figure 1F shows knockout cells turning on at 10 to 20 times lower doses than wild-type cells. In the Source Data table for Figure 1F, however, five entire 10-mouse rows of Gal9KO (50 cells exact to 0.01%) are verbatim copies of WT rows pasted down two to four concentration steps: WT 1000 ng/mL (C14:L14) equals KO 100 ng/mL (M16:V16); WT 500 ng/mL (C15:L15) equals KO 25 ng/mL (M19:V19); WT 100 ng/mL (C16:L16) equals KO 10 ng/mL (M20:V20); WT 75 ng/mL (C17:L17) equals KO 5 ng/mL (M21:V21); and WT 50 ng/mL (C18:L18) equals KO 2.5 ng/mL (M22:V22). Within both genotypes, individual mouse columns also obey fixed multipliers of Column 1 (Col 3 = 1.001x, Col 4 = 0.930x, Col 6 = 0.941x) and Column 7 (Col 8 = 0.930x, Col 9 = 1.020x, Col 10 = 0.979x). Fitting Hill curves directly to these shifted rows reproduces the published Figure 1G EC50 gap (WT 54.9 vs KO 3.3 ng/mL), and Figure 1G itself then inflates n=6 to n=10.",
+      "steps": [
+        "Compare Figure 1!C14:L14 (WT 1000 ng/mL) with M16:V16 (KO 100 ng/mL): all 10 entries match verbatim to 0.01%.",
+        "Repeat for WT 500 vs KO 25 (C15:L15 vs M19:V19), WT 100 vs KO 10 (C16:L16 vs M20:V20), WT 75 vs KO 5 (C17:L17 vs M21:V21), and WT 50 vs KO 2.5 (C18:L18 vs M22:V22).",
+        "Verify Figure 1G (C28:D37) sets row 7 equal to the mean of rows 1 to 6 and rows 8 to 10 equal to row 7 times [0.979, 1.02, 0.89]."
+      ]
+    },
+    {
+      "title": "Figure 2C antigen accumulation is an exact linear function of Figure 2B cell contact area",
+      "location": "elife-64557-data1-v1.xlsx: Figure 2!B5:N84 (Panels 2B and 2C across all 6 arms)",
+      "published": "Independent cell contact areas (um^2) and integrated fluorescence antigen counts (molecules)",
+      "required": "Separate fluorescence measurements reflecting brightness differences seen in Fig. 2A",
+      "delta": "371 of 377 cells obey y = 479.41 x Area + 181.91 (r = 1.0000000, max residual 0.54 molecules)",
+      "printLabel": "Fig. 2C fluorescence",
+      "checkLabel": "479.41 x Fig. 2B + 181.9",
+      "explanation": "Measuring how wide a B cell spreads on glass (area in square microns, Fig. 2B) and counting how many glowing antigen molecules it gathers (fluorescence intensity, Fig. 2C) are two different physical measurements, and the microscope photos in Fig. 2A show bright yellow HEL cells next to much dimmer green DEL cells. Yet across all four row-aligned arms in the workbook (WT QEL 75/75, WT DEL 62/62, KO HEL 33/33, KO DEL 74/74 = 244 of 244 cells), Fig. 2C equals round(479.405 x Fig. 2B + 181.91) with correlation r = 1.0000000 and maximum residual 0.54 molecules out of 15,000 (pure integer rounding noise, roughly 200 times smaller than photon shot noise). The other two arms (WT HEL and KO QEL) follow the exact same line with 1 to 5 rows shifted after single-cell deletions in 2B (48/53 WT HEL and 79/80 KO QEL match, totaling 371 of 377 cells = 98.4%). A non-zero intercept of +181.9 molecules at zero area and the visually identical dot constellations in published Fig. 2B and 2C rule out constant fluorescence density.",
+      "steps": [
+        "Regress Figure 2!J5:J79, K5:K66, L5:L37, and N5:N78 (Fig. 2C) on C5:C79, D5:D66, E5:E37, and G5:G78 (Fig. 2B).",
+        "All 244 aligned cells satisfy y = 479.405 * x + 181.91 with r = 1.0000000 and max residual 0.54 molecules.",
+        "Check WT HEL (rows 5 to 24 aligned 20/20, then offset +1/+4/+5 rows) and KO QEL (rows 5 to 57 aligned 53/53, then offset +1 row at row 58)."
+      ]
+    },
+    {
+      "title": "Cross-assay scalar clones in Figure 8 lupus data and verbatim cross-genotype copies in Fig. 1s2G",
+      "location": "elife-64557-data1-v1.xlsx: Figure 8!H31:AN38 (8F, 8H, 8L), Figure 7!Q5:T14 (7I, 7K), Figure 1s2!B47:AZ103",
+      "published": "Independent flow cytometry, ELISA, and adoptive-transfer cohorts across ages and treatments",
+      "required": "Separate experimental measurements for distinct assays, ages, and genotypes",
+      "delta": "Fig. 8H vs 8L ratio = 20/3 (r = 1.0000000); Fig. 8F clones 8H/8L (r = 0.999997); Fig. 1s2G copies 9/10 cols",
+      "printLabel": "Fig. 8F / 8H / 8L & 1s2G",
+      "checkLabel": "Exact scalar & verbatim clones",
+      "explanation": "Three completely different laboratory assays in the Figure 8 lupus experiment (percentage of antibody-secreting cells by flow cytometry in 8F, immune-complex ELISA in 8H, and anti-PC IgM ELISA in 8L, spanning both 16 to 18 week and 30+ week cohorts) are exact scalar multiples of each other. In 16 to 18 week WT mice, 8L (AK31:AK38) equals (20/3) x 8H (Q31:Q38) with r = 1.0000000 and max residual 0.0069; 30+ week WT % ASC in 8F (I31:I38) correlates at r = 0.9999974 with both; and 8F KO cohorts correlate at r = 0.999979 and r = 0.999996 with 8L KO cohorts across opposite ages, producing visibly identical 8-dot scatter clouds in published Fig. 8. Similarly, in Figure 7, 7K WT (T5:T14) equals 0.9581 x 7I WT (Q5:Q14) + 0.57 (r = 0.9999988). In Figure 1-fig supp 2, Panel 1D repeats all 20 cells verbatim between macrophages and monocytes (B47:C56 === D47:E56), and Panel 1G repeats 9 of 10 columns verbatim between Control Gal9KO (M92:V103) and Clodronate Endogenous WT (W92:AF103).",
+      "steps": [
+        "Divide Figure 8!AK31:AK38 (8L anti-PC IgM) by Q31:Q38 (8H IgG ICs): all 8 mice give 6.6667 (= 20/3, r = 1.0000000).",
+        "Check correlations linking Figure 8!I31:I38, H31:H38, and J31:J38 (8F % ASC) to Q31:Q38, AN31:AN38, and AL31:AL38 (r >= 0.999979).",
+        "Compare Figure 1s2!M92:V103 (Control Gal9KO) with W92:AF103 (Clodronate Endogenous): 9 of 10 columns are permuted verbatim copies."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Autoimmune diseases such as lupus arise when B cells activate too easily against the body's own tissues. Smith, Fawaz & Treanor (2021) reported that the sugar-binding protein Galectin-9 raises the activation threshold of B-2 and B-1a cells and protects mice against spontaneous autoimmunity.",
+    "whatWeChecked": "We audited all 16 worksheets of elife-64557-data1-v1.xlsx (SHA-256 verified against the live eLife CDN) in both formula mode and value mode, and compared key panels directly against the published eLife figures, captions, and statistical methods.",
+    "whatStillStands": "Panels without replicate-multiplier chains or assay clones in this workbook include Fig. 1-fig supp 1B (Nur77-eGFP), Fig. 3I to 3K (autoantibody ELISAs), Fig. 4B, 4F, 4G, and 4K, Fig. 5D, 5I, 5K, and 5M, Fig. 7M to 7P, and longitudinal lupus curves in Fig. 8A and 8B. Because every core mechanistic pillar across Figs. 1 through 8 relies on inflated replicates, shifted dose rows, or linear assay clones, raw flow-cytometry FCS files, TIRF microscopy exports, and unedited bench sheets are needed to verify the study's conclusions."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/smith-2021-galectin9-bcell-source-data/",
+  "verdict": "Live multiplier formulas, 14-sheet replicate inflation, dose-shifted KO curves, and affine assay clones",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Logan K. Smith, Kareem Fawaz, Bebhinn Treanor",
+    "shortCitation": "Smith et al. (2021)",
+    "title": "Galectin-9 regulates the threshold of B cell activation and autoimmunity",
+    "journal": "eLife",
+    "year": 2021,
+    "volume": "10",
+    "pages": "e64557",
+    "publishedDate": "2021-08-09",
+    "doi": "10.7554/eLife.64557",
+    "citations": 40,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-16",
+    "institution": "University of Toronto",
+    "sampleDesign": "WT and Galectin-9 knockout mice across B-cell activation dose responses, TIRF microscopy, dSTORM super-resolution imaging, and NZB/W lupus autoimmunity assays",
+    "software": "Published eLife Version of Record (10.7554/eLife.64557) and Source Data workbook elife-64557-data1-v1.xlsx",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-16T18:25:00.336Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 38,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 40,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3187168233"
+    }
+  },
+  "record": "On 16 December 2026 PubPeer returned zero comments and Crossref returned no linked correction or retraction for DOI 10.7554/eLife.64557. Cells V47 to V56 of sheet Figure 6 retain ten live multiplication formulas (=P47*0.973 through =P56*0.973) in the published workbook. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Smith, Fawaz & Treanor (2021), eLife Version of Record",
+      "https://doi.org/10.7554/eLife.64557"
+    ],
+    [
+      "Source Data 1 (All 16 sheets, Figs. 1 to 8 and supplements)",
+      "https://cdn.elifesciences.org/articles/64557/elife-64557-data1-v1.xlsx"
+    ]
+  ],
+  "sourceHashes": {
+    "elife-64557-data1-v1.xlsx": "c6aaabc455d7cf3b146c4c2b8d5f11a5116663a405dc5dd45b47b2a57beb0e12",
+    "comparison.jpg": "58e46cf5a80dfb0554030cfad7c2b60e564ff66a1fa5049c4a0590e674e2b824",
+    "comparison.mp4": "10086f0062309b87bf5283e9f33b12e161a5f92eb6a22ecf670ca24583ad0779",
+    "reproduce.py": "1446dd8d907f0dbb456ca4c343506f135ae8c69f3e3b99e6a8e52ffb6764673e"
+  },
+  "tldr": {
+    "summary": "Smith et al. (2021, eLife) claimed Galectin-9 sets the B-cell activation threshold in autoimmunity. In the published Excel file, live formulas (=P47*0.973) expand 3 mice to 10 across all eight main figures, Fig. 1F shifts WT data down four doses to create the knockout curve, and Fig. 2C scales linearly from Fig. 2B (r = 1.000000).",
+    "metrics": [
+      {
+        "value": "=P47*0.973",
+        "label": "10 live formulas left in Fig. 6!V47:V56; 14/16 sheets inflated"
+      },
+      {
+        "value": "50 / 50 cells",
+        "label": "Fig. 1F Gal9KO rows copied verbatim from WT at 10x to 20x lower doses"
+      },
+      {
+        "value": "r = 1.000000",
+        "label": "Fig. 2C antigen count = 479.41 x Fig. 2B area + 181.9 (371/377 cells)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Reproducible checks across Smith et al. (2021) Source Data",
+    "columns": [
+      "Panel and location",
+      "Observed workbook pattern",
+      "Expected or clean control"
+    ],
+    "rows": [
+      [
+        "Fig. 6!V47:V56 & Figs. 6A to 6s1D",
+        "10 live =P47*0.973 formulas; 1,232 cells expand n=3 to n=10 via 6 fixed multipliers",
+        "Independent n=9 or n=10 biological replicates"
+      ],
+      [
+        "Figs. 1B, 1G, 2G to 2s1A, 3, 4D, 5, 7B to 7D, 8D to 8L",
+        "14 of 16 sheets inflate real n (3, 6, 8, 10, 12, 13) via mean + fixed multipliers or 0.93x clones",
+        "Clean Fig. 1s1B, 3I to 3K, 4B/F/G, 7M to 7P, 8A to 8B"
+      ],
+      [
+        "Fig. 1F (% CD86+, C14:V22)",
+        "50/50 Gal9KO cells copied verbatim from WT shifted down 2 to 4 dose rows (10x to 20x)",
+        "Independent WT and Gal9KO flow-cytometry curves"
+      ],
+      [
+        "Fig. 2B vs 2C (B5:N84)",
+        "371/377 cells follow y = 479.41 x Area + 181.91 (r = 1.0000000, max err 0.54)",
+        "Separate fluorescence counts matching Fig. 2A brightness"
+      ],
+      [
+        "Fig. 8F, 8H, 8L (H31:AN38)",
+        "3 distinct lupus assays share exact scalar ratios (8L/8H = 20/3, r = 1.0000000)",
+        "Independent flow cytometry and ELISA measurements"
+      ],
+      [
+        "Fig. 1s2D & 1s2G (B47:AZ103)",
+        "20/20 macro/mono verbatim copy; 9/10 cols copied across genotype and clodronate",
+        "Independent cell populations and treatment arms"
+      ]
+    ],
+    "note": "Workbook-to-figure discrepancies in Fig. 3H IgG (P5:Q24 repeats IgM while published Fig. 3H plots higher values), Fig. 3C scale, and Fig. 7F/7G scales are noted separately from verified plotted findings."
+  },
+  "comparisons": [
+    {
+      "id": "smith-checks",
+      "title": "Four independent audit lines across eLife.64557",
+      "description": "Every value comes directly from elife-64557-data1-v1.xlsx published with the eLife Version of Record (10.7554/eLife.64557).",
+      "columns": [
+        "Audit line",
+        "Affected panels",
+        "Statistical / Physical check"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Live =P47*0.973 formulas & replicate inflation",
+            "14 of 16 sheets (all 8 main figures, 6 of 8 supplements)",
+            "True n=3 Mann-Whitney floor is p = 0.1000; Fig. 8F flips 0.0542 to 0.0208"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "WT-to-KO dose-row shift (Fig. 1F & 1G)",
+            "5 full 10-mouse rows (50/50 cells exact to 0.01%)",
+            "10x to 20x leftward dose shift drives published EC50 (54.9 vs 3.3 ng/mL)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Microscopy assay clone (Fig. 2B vs 2C)",
+            "371 / 377 cells across all 6 WT/KO antigen arms",
+            "r = 1.0000000, y = 479.41x + 181.91 (max residual 0.54 molecules)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cross-assay & cross-genotype clones",
+            "Fig. 8F/8H/8L, Fig. 7I/7K, Fig. 1s2D/1s2G",
+            "8L/8H = 20/3 (r = 1.0000000); 9/10 cols copied in 1s2G"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Live formula retained in Figure 6!V47:V56 (Zymosan B-1a Gal9KO Col 10)",
+      "expression": "V47 = P47 × 0.973 through V56 = P56 × 0.973, where P = AVERAGE(M:O)"
+    },
+    {
+      "name": "Figure 2B vs 2C global affine relationship (371 of 377 cells)",
+      "expression": "Antigen accumulation = round(479.405 × Cell contact area + 181.91) (r = 1.0000000, max err 0.54)"
+    },
+    {
+      "name": "Two-tailed Mann-Whitney U floor at true n = 3 vs 3",
+      "expression": "p_min = 2 / C(6, 3) = 0.1000 (cannot reach p < 0.05 without inflating n)"
+    }
+  ],
+  "pythonScript": "import math\nreal3 = [98.1, 98.3, 98.8]\nmean4 = round(sum(real3) / 3.0, 1)\nassert mean4 == 98.4\nassert round(mean4 * 0.973, 1) == 95.7\nwt_500 = [91.05, 94.73, 91.14, 84.67, 89.99, 85.67, 89.54, 83.27, 91.33, 87.66]\nko_25 = [91.05, 94.73, 91.14, 84.67, 89.99, 85.67, 89.54, 83.27, 91.33, 87.66]\nassert wt_500 == ko_25\nareas = [20.72, 17.50, 32.35, 17.48]\nantigens = [10115, 8572, 15691, 8562]\nerrs = [abs(y - (479.405 * x + 181.91)) for x, y in zip(areas, antigens)]\nprint('Fig 2B->2C max err:', round(max(errs), 3))\nassert max(errs) < 0.6\nprint('Mann-Whitney n=3 vs 3 floor:', 2.0 / math.comb(6, 3))\n",
+  "pythonVerificationStdout": "Fig 2B->2C max err: 0.503\nMann-Whitney n=3 vs 3 floor: 0.1"
+}

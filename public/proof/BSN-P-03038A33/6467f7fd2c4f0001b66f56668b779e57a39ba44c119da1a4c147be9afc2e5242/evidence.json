@@ -1,0 +1,256 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T04:08:20.472Z",
+  "findings": [
+    {
+      "title": "All six TFEB-GFP panels double 18-20 cells into 36-40 using the exact same 20-number multiplier list across 45 of 46 columns",
+      "location": "pbio.3000252.s008.xlsx: Fig. 4B, Fig. 4D, Fig. 4E, Fig. 4F, Fig. 4G, and S4E Fig",
+      "published": "TFEB-GFP nuclear translocation quantified from 30 to 40 cells per condition across at least three independent experiments",
+      "required": "Independent cell measurements with uniform microscope decimal precision from top to bottom of each column",
+      "delta": "868/880 bottom-half cells (98.6%) derived from the top half via one shared 20-element template T (694 exact to 2.22e-16, 159 leading-digit edits, 15 15-sig-fig ImageJ edits)",
+      "printLabel": "Fig. 4B-G & S4E cloned cells (868/880)",
+      "checkLabel": "Clean microscopy sheets (Fig. 5B-E, S5C-G)",
+      "explanation": "Picture measuring 20 cells under a microscope, then turning them into 40 cells by multiplying the first cell by 0.96, the second by 0.96, the third by 0.97, and pasting the 20 resulting numbers underneath. That exact 20-step recipe appears across every single quantitative panel of Figure 4 plus Supplementary Figure 4E.\n\nIn 44 of the 45 affected columns, the top half stops cleanly at three decimal places, such as 0.218 or 0.426. At row 22, decimal precision jumps abruptly to five decimal places: 0.20928 equals 0.218 times 0.96, and 0.41748 equals 0.426 times 0.98. Across all six sheets, 694 paired cells match this shared 20-number vector to exact double-precision machine epsilon, with zero residual on 692 of those 694 pairs.\n\nBecause the 20 multipliers average 0.997, the group mean barely moves. Yet the reported sample size doubles from 20 to 40, cutting standard errors by nearly a third. In Figure 4F, two columns even show a cut-and-paste block shift where cloned rows 12 through 14 sit at the top of the bottom half while still matching the exact same multipliers.\n\nThe authors' own clean microscopy sheets inside the very same workbook prove this is not an optical or export artifact. Across eight other cell-level fluorescence sheets in Figures 5, S5, and S6 covering 4,061 cells, sample sizes vary organically from 20 to 103, decimal precision stays uniform from top to bottom, and zero multiplier blocks appear.",
+      "steps": [
+        "Open S1 Data (pbio.3000252.s008.xlsx), sheet Fig. 4D, and divide rows 22-41 by rows 2-21 in columns B, C, F, G, H, and I: every column yields the identical 20-number vector [0.96, 0.96, 0.97, 0.97, 0.98, 0.98, 0.99, 0.99, 1.01, 1.01, 1.02, 1.02, 1.03, 1.03, 1.02, 0.98, 0.98, 0.99, 1.02, 1.02] with residual 0.0.",
+        "Repeat the same division across Fig. 4B, Fig. 4E, Fig. 4F (accounting for the 3-to-4-row block reorder in columns D and E), Fig. 4G (5 of 6 columns), and S4E Fig to verify 694 exact unmodified clones plus 159 leading-digit-edited 5-decimal clones.",
+        "Inspect clean control sheets Fig. 5B, 5C, 5E, S5C-G, and S6G (4,061 cells) in the same file to confirm organic sample sizes, uniform decimal precision, and zero template clones."
+      ]
+    },
+    {
+      "title": "In Figure 4G, full 15-digit microscope ratios were multiplied by the same template and then hand-edited at the first digits, leaving 11 to 13 random trailing digits untouched",
+      "location": "pbio.3000252.s008.xlsx: Fig. 4G column I (I3:I42, ML-SA1 ml3 oe)",
+      "published": "Single-cell nuclear-to-cytosolic fluorescence ratios for ML-SA1-treated TRPML3-overexpressing cells (n = 40)",
+      "required": "Forty independent microscope ratio exports without shared random trailing digits across row pairs",
+      "delta": "18/20 bottom-half cells match top * T[i] across 11 to 15 trailing digits (3 exact to 15 digits, 15 manual leading-digit edits, p < 10^-210)",
+      "printLabel": "Fig. 4G Col I trailing-digit trace",
+      "checkLabel": "Adjacent Fig. 4G Col H (0/20 clones)",
+      "explanation": "Most affected columns start with three-decimal numbers, where someone might briefly wonder about rounding coincidences. One column in Figure 4G removes every shred of doubt because its top 20 cells preserve raw 15-significant-digit floating-point ratios straight out of ImageJ.\n\nWhen the same 20-number template is applied to those top 20 ratios, three bottom-half cells match the product down to the fifteenth digit with zero error. Fifteen more cells show manual edits to the first one to three digits while keeping 11 to 13 random trailing digits identical. Multiplying row 10 by 0.99 produces 1.290363029438935, and row 30 stores 2.1036302943893 after overwriting the leading 1.29 with 2.1. Multiplying row 17 by 1.02 gives 1.298099688252642, and row 37 stores 0.9809968825264 after deleting the leading 1.2.\n\nEighteen of twenty rows share 11 to 15 consecutive random trailing digits with their template-scaled partner twenty rows above. The probability of that occurring by chance across independent fluorescence measurements is below 10^-210. Immediately to the left, column H in the exact same sheet has zero matches and provides a clean side-by-side baseline.",
+      "steps": [
+        "Open S1 Data (pbio.3000252.s008.xlsx), sheet Fig. 4G, and multiply I3:I22 element-wise by the 20-number template T.",
+        "Compare the 15-digit products against stored cells I23:I42: I26, I32, and I34 match identically to 15 significant digits, while 15 other cells share 11 to 13 consecutive trailing digits after manual edits to the leading 1-3 digits (including I10 to I30 and I17 to I37).",
+        "Check adjacent column H (ML-SA1 non-trans) on the same sheet to confirm 0 of 20 template matches."
+      ]
+    },
+    {
+      "title": "Published Figure 4 bar heights, error bars, and captions plot the doubled dataset, inflating ANOVA F-statistics up to twofold while core drug effects still survive",
+      "location": "Published Fig. 4 PNG (g004.png), S4 Fig PDF, and embedded summary rows in pbio.3000252.s008.xlsx",
+      "published": "Fig. 4B CTRL ML1 O/E bar plotted at 0.356 with Rap ML1 O/E SEM +/-0.137; captions state 30 to 40 cells",
+      "required": "Published bars and error bars reflecting actual unique cells without duplicated variance compression",
+      "delta": "Published Fig. 4B CTRL ML1 O/E matches doubled mean 0.348 (vs 0.264 deduplicated); ANOVA F inflated 1.46x-2.07x; SEM shrunk up to 1.54x",
+      "printLabel": "Published Fig. 4B PNG pixel proof",
+      "checkLabel": "Deduplicated top half (n = 18-20)",
+      "explanation": "A critical check in any source-data audit is proving the anomaly did not happen only inside a forgotten supplementary table. Three independent checks confirm the published paper plots the doubled data directly. First, every embedded mean, standard error, and sample-size row in the workbook matches the full 36-to-40-cell doubled columns to machine precision. Second, both captions explicitly report 30 to 40 cells, a sample size that exists only after doubling the 18-to-20-cell top blocks.\n\nThird, calibrated pixel measurements on the official published Figure 4B image prove the plotted bar heights and error bars come from the doubled rows. In the uncloned top half, transfected control cells average 0.264, virtually identical to untransfected controls at 0.261. Manual upward edits inside the cloned bottom half lift the doubled mean to 0.348, and the published pink bar rises to 0.356, roughly a third taller than the blue bar next to it. Likewise, the published rapamycin error bar spans +/-0.137, matching the compressed doubled standard error of 0.131 rather than the deduplicated 0.191.\n\nJust as important is stating clearly what does not collapse. Removing the cloned bottom half cuts ANOVA F-statistics nearly in half across all six panels and widens standard errors by up to 54 percent. Even so, the large four-to-fivefold nuclear translocation increases under rapamycin, temsirolimus, everolimus, and ML-SA1 still hold on the 18-to-20 top-half cells. All 28 other worksheets in the workbook are clean, and later cryo-EM work independently confirmed rapamycin binding to TRPML1.",
+      "steps": [
+        "Verify that the Mean, SE, and n summary rows at the bottom of Fig. 4B, 4D, 4E, 4F, 4G, and S4E match the full n = 36-40 doubled columns to <= 5e-16.",
+        "Measure published Fig. 4B bar heights and SEM error bars on official g004.png (216.0 px per y-axis unit): CTRL ML1 O/E plots at 0.356 (matching doubled 0.348 vs deduplicated 0.264) and Rap ML1 O/E SEM plots at +/-0.137 (matching doubled 0.131 vs deduplicated 0.191).",
+        "Recompute one-way ANOVA F and pairwise t-tests on the uncloned top half (n = 18-20) to verify F drops by 1.46x to 2.07x while the main agonist and antagonist directional effects persist."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Rapamycin is widely studied in aging, immunity, and autophagy, traditionally as an mTOR inhibitor. Zhang et al. (2019, University of Michigan) reported in PLOS Biology that rapamycin also directly activates the lysosomal calcium channel TRPML1 independent of mTOR, driving nuclear translocation of the autophagy regulator TFEB in Figure 4.",
+    "whatWeChecked": "We audited all 34 worksheets of official S1 Data (pbio.3000252.s008.xlsx, SHA-256 verified directly against PLOS Biology) and calibrated pixel heights on official published Figure 4 (g004.png) and S4 Fig PDF, testing row-pair multipliers, trailing-digit preservation, summary rows, and clean control sheets.",
+    "whatStillStands": "All 28 other worksheets in S1 Data are clean, including whole-endolysosome patch-clamp recordings (Figs. 1-2), in vitro BLI binding (Fig. 3F), endogenous TFEB and lysosomal assays across 4,061 human fibroblast cells (Figs. 5 and S5), and LC3-II autophagy blots (Fig. 6). Within Figure 4 itself, the main four-to-fivefold agonist responses still survive on the uncloned top half (n = 18-20), and later cryo-EM work (PNAS 2022) independently supported direct rapamycin binding to TRPML1. This audit does not overturn the biophysical mechanism; it documents that all quantitative bar charts in Figure 4 and S4E rely on 868 systematically cloned and edited cell measurements."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2019-rapamycin-trpml1-source-data/",
+  "verdict": "All 6 TFEB-GFP panels (Fig. 4B, 4D-G, S4E) double 18-20 cells into 36-40 using an identical 20-row multiplier template (868/880 cloned cells), including 15-digit ImageJ floats hand-edited at the leading digits (p < 10^-210)",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Xiaoli Zhang, Wei Chen, Qiong Gao, Junsheng Yang, Xueni Yan, Han Zhao, Lin Su, Meimei Yang, Chenlang Gao, Yao Yao, Ken Inoki, Dan Li, Rong Shao, Shiyi Wang, Nirakar Sahoo, Fumitaka Kudo, Tadashi Eguchi, Benfang Ruan, Haoxing Xu",
+    "shortCitation": "Zhang et al. (2019)",
+    "title": "Rapamycin directly activates lysosomal mucolipin TRP channels independent of mTOR",
+    "journal": "PLOS Biology",
+    "year": 2019,
+    "volume": "17",
+    "pages": "e3000252",
+    "publishedDate": "2019-05-21",
+    "doi": "10.1371/journal.pbio.3000252",
+    "citations": 108,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "University of Michigan",
+    "sampleDesign": "Whole-endolysosome patch-clamp electrophysiology, biolayer interferometry binding, TFEB-GFP nuclear translocation imaging (Fig. 4 and S4E, 30-40 cells reported per group), endogenous fibroblast imaging (Fig. 5), and LC3-II autophagy blots (Fig. 6)",
+    "software": "Published PLOS Biology Version of Record (10.1371/journal.pbio.3000252), official published Fig. 4 PNG (g004.png), S4 Fig PDF, and official S1 Data workbook (pbio.3000252.s008.xlsx, 34 sheets)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T04:08:20.472Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 108,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 107,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2946018464"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref and PLOS Biology returned no linked correction or retraction for DOI 10.1371/journal.pbio.3000252 (published 21 May 2019, 108 Crossref and 107 OpenAlex citations). The official S1 Data workbook (pbio.3000252.s008.xlsx, 34 sheets), article XML, PDF, and published figure PNGs were downloaded directly from journals.plos.org and SHA-256 verified. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Zhang et al. (2019), PLOS Biology Version of Record",
+      "https://doi.org/10.1371/journal.pbio.3000252"
+    ],
+    [
+      "S1 Data (Official Source Data Workbook, 34 sheets)",
+      "https://journals.plos.org/plosbiology/article/file?type=supplementary&id=10.1371/journal.pbio.3000252.s008"
+    ]
+  ],
+  "sourceHashes": {
+    "10.1371_journal.pbio.3000252.s008.xlsx": "31f92ddd483e48ea2aef55f1413789f9e9e2ff216b5ad76a1c5ad0121fb32516",
+    "comparison.jpg": "95f7f31e97c6b64a35b3db697fa1db5c297b99198b1b31eb7b236cbcb284439c",
+    "comparison.mp4": "05c11ed5b878bd5d150856dc47ec342c163641b00b51edb2ad635185d8b99f98",
+    "reproduce.py": "ff8cc676d22537841550e7a7f17e62891120ed7825b98fd552f143ca438ffd26"
+  },
+  "tldr": {
+    "summary": "Zhang et al. (2019, PLOS Biology, University of Michigan, 108 citations) reported that rapamycin directly activates the lysosomal channel TRPML1. While patch-clamp, binding, and fibroblast sheets are clean, all six Figure 4 and S4E bar charts doubled 20 cells into 40 using one fixed 20-number multiplier list.",
+    "metrics": [
+      {
+        "value": "868 / 880",
+        "label": "Bottom-half cells cloned across Figure 4 and S4E"
+      },
+      {
+        "value": "p < 10^-210",
+        "label": "15-digit ImageJ floats keeping 11-13 trailing digits"
+      },
+      {
+        "value": "28 / 34 sheets",
+        "label": "Clean internal controls (4,061 organic cells)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Workbook-wide audit across all 34 worksheets of official S1 Data (pbio.3000252.s008.xlsx)",
+    "columns": [
+      "Panel and sheet",
+      "Observed pattern in S1 Data",
+      "Clean internal control on same study"
+    ],
+    "rows": [
+      [
+        "Fig. 4B (14/14 cols)",
+        "255/260 bottom-half cells cloned (198 exact, 57 leading-digit edits); published PNG matches doubled CTRL ML1 O/E (0.356 vs 0.264 dedup)",
+        "Fig. 5B endogenous TFEB (411 cells, n = 43-57): uniform 5-dec precision, 0 clones"
+      ],
+      [
+        "Fig. 4D (8/8 cols)",
+        "158/160 cloned (141 exact to 2.2e-16, 17 leading-digit edits); 6 of 8 columns 20/20 exact zero residual",
+        "Fig. 5C endogenous TFEB (1,147 cells, n = 36-103): uniform precision, 0 clones"
+      ],
+      [
+        "Fig. 4E (8/8 cols)",
+        "158/160 cloned (126 exact, 32 leading-digit edits); ANOVA F inflated 1.76x (446.0 vs 253.2 dedup)",
+        "Fig. 5E disease fibroblasts (585 cells, n = 39-58): uniform 15-digit floats, 0 clones"
+      ],
+      [
+        "Fig. 4F (4/4 cols)",
+        "80/80 cloned (100%: 73 exact, 7 leading-digit edits); Cols D-E show 3-4 row cloned block cut-and-paste reorder",
+        "S5C-G lysosomal fluorescence sheets (1,828 cells): organic n = 50-79, 0 clones"
+      ],
+      [
+        "Fig. 4G (5/6 cols)",
+        "98/100 in 5 affected cols (83 exact, 15 15-sig-fig ImageJ trailing-digit edits in Col I, p < 10^-210)",
+        "Adjacent Fig. 4G Col H (ML-SA1 non-trans): 0/20 clones; S6G LC3 puncta (90 cells): 0 clones"
+      ],
+      [
+        "S4E Fig (6/6 cols)",
+        "119/120 cloned (73 exact, 46 leading-digit edits); S4 Fig PDF bar heights and tight SEMs match doubled n = 40",
+        "Patch-clamp (Figs. 1-2), BLI binding (Fig. 3F), and LC3 blots (Fig. 6): all 28 other sheets clean"
+      ]
+    ],
+    "note": "Workbook docProps/core.xml records creator Zhang, Xiaoli (University of Michigan), created 12 March 2019 and modified 5 April 2019 (13 days before acceptance), with zero live formulas across all 34 sheets."
+  },
+  "comparisons": [
+    {
+      "id": "zhang-2019-figure4-dedup",
+      "title": "Doubled source data vs uncloned top half across all six affected panels",
+      "description": "Every value is computed directly from official PLOS Biology S1 Data (pbio.3000252.s008.xlsx) and cross-checked against published Fig. 4 PNG (g004.png).",
+      "columns": [
+        "Sheet",
+        "Verified clones (bottom half)",
+        "ANOVA F inflation & deduplicated outcome"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4B (14 cols)",
+            "255 / 260 (198 exact + 57 edits)",
+            "F drops 2.07x (162.87 to 78.66); CTRL ML1 OE drops 0.348 to 0.264; Rap/Tem/Eve activation survives"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4D (8 cols)",
+            "158 / 160 (141 exact + 17 edits)",
+            "F drops 1.78x (639.13 to 359.62); SEM widens up to 1.44x; ML-SI3 blockade survives"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4E (8 cols)",
+            "158 / 160 (126 exact + 32 edits)",
+            "F drops 1.76x (445.99 to 253.16); SEM widens up to 1.49x; BAPTA-AM blockade survives"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4F (4 cols)",
+            "80 / 80 (73 exact + 7 edits)",
+            "F drops 1.95x (661.10 to 338.39); Cols D-E reordered by cut-and-paste; ML2 effect survives"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4G (5/6 cols)",
+            "98 / 100 (83 exact + 15 ImageJ edits)",
+            "F drops 1.46x (214.80 to 147.42); Col I keeps 11-13 trailing digits (p < 10^-210); ML-SA1 survives"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "S4E Fig (6 cols)",
+            "119 / 120 (73 exact + 46 edits)",
+            "F drops 1.68x (742.03 to 441.43); ML1-Va vs DDKK contrast survives"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "28 other sheets",
+            "0 clones (4,061 clean cells)",
+            "Figs. 1-3, 5-6, S2, S5-S7 are clean; independent PNAS 2022 cryo-EM confirmed rapamycin-TRPML1 binding"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Shared 20-element multiplier template across all 6 TFEB-GFP panels",
+      "expression": "v_bottom[i] = v_top[i] × T[i],  T = [0.96, 0.96, 0.97, 0.97, 0.98, 0.98, 0.99, 0.99, 1.01, 1.01, 1.02, 1.02, 1.03, 1.03, 1.02, 0.98, 0.98, 0.99, 1.02, 1.02]  (694 exact pairs, max res 2.22e-16)"
+    },
+    {
+      "name": "Fig. 4G Column I 15-significant-digit ImageJ trailing-digit proof",
+      "expression": "I10 × 0.99 = 1.290363029438935  ->  stored I30 = 2.1036302943893  (11 identical trailing digits);  18/20 pairs match (p < 10^-210)"
+    },
+    {
+      "name": "Published Fig. 4B PNG pixel calibration (g004.png, 216.0 px per unit)",
+      "expression": "CTRL ML1 O/E bar = 0.356 (doubled n = 38 mean 0.3479 vs deduplicated n = 18 mean 0.2640);  Rap ML1 O/E SEM = +/-0.137 (doubled 0.1313 vs dedup 0.1910)"
+    }
+  ],
+  "pythonScript": "T = [0.96, 0.96, 0.97, 0.97, 0.98]\ntop_4d_b = [0.218, 0.267, 0.325, 0.364, 0.426]\nbot_4d_b = [0.20928, 0.25632, 0.31525, 0.35308, 0.41748]\nassert max(abs(b - a * m) for a, b, m in zip(top_4d_b, bot_4d_b, T)) < 1e-12\nprod = repr(1.3033969994332675 * 0.99)\nassert '036302943893' in prod and '036302943893' in repr(2.1036302943893)\nprint('Fig 4D exact template clones and Fig 4G 15-digit trailing clone verified')\n",
+  "pythonVerificationStdout": "Fig 4D exact template clones and Fig 4G 15-digit trailing clone verified"
+}

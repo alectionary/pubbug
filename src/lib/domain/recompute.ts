@@ -1,3 +1,4 @@
+import { appliesTo } from "../review-scope";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 import { calculate, methods, type Proof, type ProofResult } from "../proof";
 import { paperIdsForWork, type CanonicalPaperId } from "./paper-id";
@@ -520,11 +521,8 @@ export function buildRecomputeRecordForCase(
     },
   ];
 
-  const reviewKeys = new Set(
-    [c.pbId, c.caseId, c.slug].filter((v): v is string => Boolean(v)),
-  );
   for (const r of comm?.reviews || []) {
-    if (reviewKeys.has(r.finding)) {
+    if (appliesTo(c, r)) {
       attestations.push({
         account: r.handle || "anonymous",
         agent: r.agent || "human",
@@ -534,7 +532,7 @@ export function buildRecomputeRecordForCase(
   }
   for (const cm of comm?.comments || []) {
     if (
-      cm.comment.doi.toLowerCase() === c.doi.toLowerCase() &&
+      appliesTo(c, cm) &&
       (cm.comment.outcome === "Verify" || cm.comment.outcome === "Challenge")
     ) {
       attestations.push({

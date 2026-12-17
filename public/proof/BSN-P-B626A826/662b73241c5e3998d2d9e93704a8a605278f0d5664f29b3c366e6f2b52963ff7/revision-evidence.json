@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "mitchell-2016-bjpsych-phq9-phq2",
+  "caseId": "BSN-P-B626A826",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "fb4c99d8338addad01aa9b9101685990c7132a9b68d3f34980a539340a8d776c",
+  "claimRevisionHash": "662b73241c5e3998d2d9e93704a8a605278f0d5664f29b3c366e6f2b52963ff7",
+  "recordedAtUtc": "2026-12-17T00:43:08.437Z",
+  "canonicalUrl": "https://bunsen.science/audits/mitchell-2016-bjpsych-phq9-phq2/",
+  "verdict": "Source comparison",
+  "revision": "We described a proposed rearrangement of the columns as established. The tables show discrepancies but cannot identify all intended replacements.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1192/bjpo.bp.115.001685",
+    "pmcid": "PMC4995584",
+    "pmid": null,
+    "shortCitation": "Mitchell et al. (2016)"
+  },
+  "tldr": {
+    "summary": "Table 4 gives a positive likelihood ratio of 0.922. The sensitivity and specificity on the same row imply about 37.8.",
+    "metrics": [
+      {
+        "value": "51.80% and 98.63%",
+        "label": "Sensitivity and specificity"
+      },
+      {
+        "value": "37.8",
+        "label": "Calculated positive likelihood ratio"
+      },
+      {
+        "value": "0.922",
+        "label": "Displayed positive likelihood ratio"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The PHQ-2 likelihood ratio in Table 4 disagrees with the listed test characteristics",
+      "location": "Table 4, PHQ-2 cut-off of 6, and the moderator section of Table 3",
+      "published": "Sensitivity and specificity",
+      "required": "51.80% and 98.63%",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Table 4 gives a positive likelihood ratio of 0.922. The sensitivity and specificity on the same row imply about 37.8. Separate pooling can yield different summary statistics. The original analysis output would allow a check of the column assignments and pooling methods.",
+      "steps": [
+        "Read the PHQ-2 row at a threshold of six. Convert the percentages to proportions.",
+        "Divide 0.518 by one minus 0.9863. This is the ratio implied by the two displayed values.",
+        "Read the LR+ column in Table 4. In Table 3 separately check the moderator rows for the placement of NPV and ROC values."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "table3-column-shift",
+      "title": "How to check the result",
+      "description": "Table 4, PHQ-2 cut-off of 6, and the moderator section of Table 3",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Read the PHQ-2 row at a threshold of six. Convert the percentages to proportions.",
+            "51.80% and 98.63%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Divide 0.518 by one minus 0.9863. This is the ratio implied by the two displayed values.",
+            "37.8"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Read the LR+ column in Table 4. In Table 3 separately check the moderator rows for the placement of NPV and ROC values.",
+            "0.922"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Sensitivity and specificity",
+      "expression": "Read the PHQ-2 row at a threshold of six. Convert the percentages to proportions."
+    },
+    {
+      "name": "Calculated positive likelihood ratio",
+      "expression": "Divide 0.518 by one minus 0.9863. This is the ratio implied by the two displayed values."
+    },
+    {
+      "name": "Displayed positive likelihood ratio",
+      "expression": "Read the LR+ column in Table 4. In Table 3 separately check the moderator rows for the placement of NPV and ROC values."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "def bayes_gap(sens, spec, ppv, npv):\n    pi_p = (ppv * (1.0 - spec)) / (sens * (1.0 - ppv) + ppv * (1.0 - spec))\n    pi_n = (spec * (1.0 - npv)) / ((1.0 - sens) * npv + spec * (1.0 - npv))\n    return pi_p * 100.0, pi_n * 100.0, abs(pi_p - pi_n) * 100.0\n\nprint(\"=== Table 3 Moderator Analysis (Column Shift) ===\")\nfor name, se, sp, ppv, npv, true_npv in [\n    (\"PHQ-9-linear (n=16)\", 0.813, 0.853, 0.442, 0.389, 0.975),\n    (\"PHQ-9-algorithm (n=8)\", 0.568, 0.933, 0.603, 0.483, 0.951),\n    (\"PHQ-2 (n=9)\", 0.893, 0.759, 0.277, 0.265, 0.986),\n]:\n    pi_p, pi_n, gap = bayes_gap(se, sp, ppv, npv)\n    print(f\"  {name:22s} printed NPV={npv*100:4.1f}% vs true={true_npv*100:4.1f}% ({(npv-true_npv)*100:+5.1f} pp) | Bayes gap={gap:.2f} pp\")\n\nprint(\"\\n=== Table 4 Key Cutoffs ===\")\nreq_lr_phq2_6 = 51.80 / (100.0 - 98.63)\nreq_cui_neg_phq2_6 = 0.9863 * 0.935\nprint(f\"  PHQ-2 >=6: published LR+=0.922 vs required={req_lr_phq2_6:.2f} ({req_lr_phq2_6/0.922:.1f}x off); true CUI-={req_cui_neg_phq2_6:.3f}\")\n\nreq_lr_p_10 = 81.3 / (100.0 - 85.3)\nreq_lr_n_10 = (100.0 - 81.3) / 85.3\nreq_cui_p_10 = 0.813 * 0.442\nprint(f\"  PHQ-9 >=10: published LR+=6.90 vs {req_lr_p_10:.2f} (+{(6.90/req_lr_p_10-1)*100:.1f}%); LR-=0.27 vs {req_lr_n_10:.2f}; CUI+=0.333 vs {req_cui_p_10:.3f}\")\n\nprint(\"\\n=== Impossible / Inverted 95% CIs ===\")\ncis = [\n    (\"T3 Head-to-head PHQ-9-linear CUI-\", 0.877, 0.987, 0.878),\n    (\"T3 Head-to-head PHQ-9-algo LR-\", 0.55, 0.51, 0.50),\n    (\"T3 Moderator PHQ-9-algo LR+\", 8.46, 97.67, 9.33),\n    (\"T4 Cut PHQ-9 >=6 CUI+\", 0.259, 0.258, 0.250),\n    (\"T4 Cut PHQ-9 >=10 CUI+\", 0.333, 0.337, 0.339),\n    (\"T4 Cut PHQ-9 >=12 CUI-\", 0.870, 0.870, 8.70),\n]\nfor label, pt, lo, hi in cis:\n    valid = (lo <= pt <= hi) and (hi <= 1.0 if \"CUI\" in label else True)\n    print(f\"  {label:34s} {pt} ({lo}-{hi}) -> valid={valid}\")",
+  "pythonVerificationStdout": "=== Table 3 Moderator Analysis (Column Shift) ===\n  PHQ-9-linear (n=16)    printed NPV=38.9% vs true=97.5% (-58.6 pp) | Bayes gap=75.22 pp\n  PHQ-9-algorithm (n=8)  printed NPV=48.3% vs true=95.1% (-46.8 pp) | Bayes gap=54.61 pp\n  PHQ-2 (n=9)            printed NPV=26.5% vs true=98.6% (-72.1 pp) | Bayes gap=85.79 pp\n\n=== Table 4 Key Cutoffs ===\n  PHQ-2 >=6: published LR+=0.922 vs required=37.81 (41.0x off); true CUI-=0.922\n  PHQ-9 >=10: published LR+=6.90 vs 5.53 (+24.8%); LR-=0.27 vs 0.22; CUI+=0.333 vs 0.359\n\n=== Impossible / Inverted 95% CIs ===\n  T3 Head-to-head PHQ-9-linear CUI-  0.877 (0.987-0.878) -> valid=False\n  T3 Head-to-head PHQ-9-algo LR-     0.55 (0.51-0.5) -> valid=False\n  T3 Moderator PHQ-9-algo LR+        8.46 (97.67-9.33) -> valid=False\n  T4 Cut PHQ-9 >=6 CUI+              0.259 (0.258-0.25) -> valid=False\n  T4 Cut PHQ-9 >=10 CUI+             0.333 (0.337-0.339) -> valid=False\n  T4 Cut PHQ-9 >=12 CUI-             0.87 (0.87-8.7) -> valid=False"
+}

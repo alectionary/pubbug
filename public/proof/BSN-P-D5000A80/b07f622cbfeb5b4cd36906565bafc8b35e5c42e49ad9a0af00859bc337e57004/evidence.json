@@ -1,0 +1,290 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T17:53:32.202Z",
+  "canonicalUrl": "https://bunsen.science/audits/besarab-1998-dialysis-targets/",
+  "verdict": "Unsupported benefit",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Besarab et al.",
+    "shortCitation": "Besarab et al. (1998)",
+    "title": "The Effects of Normal as Compared with Low Hematocrit Values in Patients with Cardiac Disease Who Are Receiving Hemodialysis and Epoetin",
+    "journal": "New England Journal of Medicine",
+    "year": 1998,
+    "publishedDate": "1998-08-27",
+    "doi": "10.1056/nejm199808273390903",
+    "pmid": "9718377",
+    "citations": 2152,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Normal Hematocrit Trial, 1,233 patients in the original report",
+    "software": "Python 3 arithmetic check",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T17:53:32.202Z",
+    "pubpeerPostsAtDiscovery": null,
+    "crossref": {
+      "citedByCount": 1694,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 2152,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2331665138"
+    }
+  },
+  "record": "Coyne reported the missing randomized comparison in 2012. Bunsen traced the claim into the April 2026 guideline file and checked Tables S34 and S36. Searches for KDIGO, Coyne, Besarab, physical functioning, S36 and corrections found no earlier account of this specific combination. We checked Crossref and OpenAlex on 13 December 2026. PubPeer coverage is unverified. The timestamp records our analysis only.",
+  "references": [
+    [
+      "Original paper",
+      "https://doi.org/10.1056/nejm199808273390903"
+    ],
+    [
+      "KDIGO 2026 guideline, S52",
+      "https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf#page=52"
+    ],
+    [
+      "KDIGO 2026, S54 and recommendation 3.3.1",
+      "https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf#page=54"
+    ],
+    [
+      "Data supplement, S36",
+      "https://kdigo.org/wp-content/uploads/2016/10/KDIGO-2026-Anemia-in-CKD-Guideline_Data-Supplement.pdf#page=76"
+    ],
+    [
+      "Data supplement, S34",
+      "https://kdigo.org/wp-content/uploads/2016/10/KDIGO-2026-Anemia-in-CKD-Guideline_Data-Supplement.pdf#page=72"
+    ],
+    [
+      "Coyne, 2012, Tables 2 and 3",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC3388517/"
+    ],
+    [
+      "Machine-readable tables",
+      "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3388517/fullTextXML"
+    ],
+    [
+      "Besarab correspondence and reply",
+      "https://pubmed.ncbi.nlm.nih.gov/22743566/"
+    ],
+    [
+      "Expanded mortality data, Table 1",
+      "https://doi.org/10.1056/NEJMc076523"
+    ]
+  ],
+  "sourceHashes": {
+    "https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf#page=52": "5e72c6f6f5f880e5d842fb8a461585770ba7dac3549da4625745b43f8bc131e1",
+    "https://kdigo.org/wp-content/uploads/2016/10/KDIGO-2026-Anemia-in-CKD-Guideline_Data-Supplement.pdf#page=76": "f43ab3f887d48a801630ce6d8bef6e371d18771a5c8307fb06fb2b062ca14c60",
+    "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3388517/fullTextXML": "3481231a4243ae9364b930377502c4862fe64d93727ab30c8a1244af95224dc1"
+  },
+  "tldr": {
+    "summary": "A kidney guideline credits a higher blood count target with better physical function. At one year, both groups averaged 35.0. More patients died in the higher target group. The guideline recommends a lower target, but its account of the trade-off needs correcting.",
+    "metrics": [
+      {
+        "value": "35.0",
+        "label": "Higher target at 12 months"
+      },
+      {
+        "value": "35.0",
+        "label": "Lower target at 12 months"
+      },
+      {
+        "value": "37",
+        "label": "People in the study the cited table describes"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Original trial allocation",
+    "note": "The trial assigned hematocrit targets. KDIGO describes corresponding hemoglobin targets of 14 and 10 g/dL.",
+    "columns": [
+      "Target",
+      "Assigned",
+      "Deaths",
+      "First nonfatal heart attacks"
+    ],
+    "rows": [
+      [
+        "42%",
+        "618",
+        "183",
+        "19"
+      ],
+      [
+        "30%",
+        "615",
+        "150",
+        "14"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "scores",
+      "title": "What the randomized groups reported",
+      "description": "Daniel Coyne recovered these results from the report filed with the FDA. Higher scores mean better function. The one-year averages agree to the printed decimal. Neither the one-year comparison nor the primary summary over 18 months established a benefit. The trial carried earlier scores forward after death or missing visits. That limits what these averages can tell us.",
+      "columns": [
+        "Physical function",
+        "Higher target",
+        "Lower target",
+        "P value"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Baseline",
+            "38.6",
+            "38.6",
+            "0.99"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "6 months",
+            "37.0",
+            "36.8",
+            "0.95"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "12 months",
+            "35.0 (424 people)",
+            "35.0 (428 people)",
+            "0.97"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "18 months",
+            "34.9",
+            "35.9",
+            "0.56"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "18-month summary",
+            "36.2",
+            "36.0",
+            "0.88"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "title": "What patients risked to reach the higher target",
+      "description": "Participants had heart disease and received dialysis. Both groups received epoetin, a medicine that stimulates red blood cell production. The higher target reduced transfusion needs. The trial stopped early without crossing its preset stopping threshold. The two rows below are overlapping reports of the same trial. The crude differences describe observed deaths, with no adjustment for follow-up time.",
+      "columns": [
+        "Deaths",
+        "Higher target",
+        "Lower target",
+        "Difference per 1,000"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "1998 paper",
+            "183/618",
+            "150/615",
+            "52 more"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Expanded trial data published in 2008",
+            "208/634",
+            "173/631",
+            "54 more"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "guideline",
+      "title": "A second problem in the same evidence review",
+      "description": "Table S34 cites Coyne as reference 115. Its hospital admission row cites the original paper but gives the lower arm three more people than the trial assigned. The relative and absolute effect cells contain study quality labels. The evidence team should verify the event counts and restore the effect estimates before anyone reuses this row.",
+      "columns": [
+        "Table S34, page 72",
+        "Printed",
+        "Source check"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Lower arm",
+            "425/618",
+            "615 assigned"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Relative effect",
+            "not serious",
+            "No risk ratio shown"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Absolute effect",
+            "serious",
+            "No risk difference shown"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "change",
+      "title": "What should change in the guideline",
+      "description": "The 1998 authors advised against aiming for a hematocrit of 42% in this population. The 2026 guideline also advises against high targets. The correction concerns what clinicians tell patients they might gain. We found no evidence that these sentences caused prescribing decisions or injuries.",
+      "columns": [
+        "Location",
+        "Proposed correction"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "S52 and S54",
+            "The higher target reduced transfusions. The randomized comparison showed no clear improvement in physical function."
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Recommendation 3.3.1",
+            "Retain the adult hemoglobin target below 11.5 g/dL for chronic kidney disease treated with these medicines."
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Difference in printed one-year scores",
+      "expression": "35.0 − 35.0 = 0.0"
+    },
+    {
+      "name": "Observed mortality difference per 1,000",
+      "expression": "1,000 × (183/618 − 150/615)"
+    }
+  ],
+  "pythonScript": "print(\"One-year score gap:\", 35.0 - 35.0)\nprint(\"S36 participants:\", 19 + 18, \"vs\", 618 + 615)\nprint(\"Extra denominator in S34:\", 618 - 615)\nfor deaths, high, controls, low in [(183,618,150,615),(208,634,173,631)]:\n    gap = 1000 * (deaths/high - controls/low)\n    print(high+low, \"patients:\", round(gap, 1), \"more deaths per 1000\")",
+  "pythonVerificationStdout": "One-year score gap: 0.0\nS36 participants: 37 vs 1233\nExtra denominator in S34: 3\n1233 patients: 52.2 more deaths per 1000\n1265 patients: 53.9 more deaths per 1000"
+}

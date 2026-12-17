@@ -1,0 +1,106 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "feng-2024-lacu-xps-shift",
+  "caseId": "BSN-P-DCE50756",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "f9ebc919303c0a22b79a6a63bafdf702004d9f0840a09ef1fa406b001cfc26fa",
+  "claimRevisionHash": "100b403a93c13ecc0c0a36f68de23ee1fd5f520303ccce01aca5eb644740c8c7",
+  "recordedAtUtc": "2026-12-17T00:42:54.363Z",
+  "canonicalUrl": "https://bunsen.science/audits/feng-2024-lacu-xps-shift/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We gave spectrum numbers as worksheet columns. Spectra 5 and 9 occupy columns F and J. Figure 1G data start on row 2.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-024-49308-8",
+    "pmcid": "PMC11156665",
+    "pmid": "38844773",
+    "shortCitation": "Feng et al. (2024)"
+  },
+  "tldr": {
+    "summary": "Two spectra align after adjusting both axes. A separate pair of columns in Figure 2G contains 3,727 identical intensity values.",
+    "metrics": [
+      {
+        "value": "3,727 / 3,727",
+        "label": "Figure 2G matching intensities"
+      },
+      {
+        "value": "−0.05 eV",
+        "label": "Figure 1G energy shift"
+      },
+      {
+        "value": "255,000 counts",
+        "label": "Figure 1G intensity shift"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The two spectra in Figure 1G align after a shift of 0.05 eV",
+      "location": "Figure 1G and Figure 2G, publisher workbook",
+      "published": "Figure 2G matching intensities",
+      "required": "3,727 / 3,727",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Two spectra align after adjusting both axes. A separate pair of columns in Figure 2G contains 3,727 identical intensity values. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Compare F and J in rows 2 to 3728. Row 1 labels them 5 and 9. Both series start at 1925.93.",
+        "Subtract E from C for rows 2 to 502.",
+        "Subtract F from D in the same rows. The difference is within 3 × 10⁻¹¹ of 255,000."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig1g-xps-translation",
+      "title": "How to check the result",
+      "description": "Figure 1G and Figure 2G, publisher workbook",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare F and J in rows 2 to 3728. Row 1 labels them 5 and 9. Both series start at 1925.93.",
+            "3,727 / 3,727"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Subtract E from C for rows 2 to 502.",
+            "−0.05 eV"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Subtract F from D in the same rows. The difference is within 3 × 10⁻¹¹ of 255,000.",
+            "255,000 counts"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Figure 2G matching intensities",
+      "expression": "Compare F and J in rows 2 to 3728. Row 1 labels them 5 and 9. Both series start at 1925.93."
+    },
+    {
+      "name": "Figure 1G energy shift",
+      "expression": "Subtract E from C for rows 2 to 502."
+    },
+    {
+      "name": "Figure 1G intensity shift",
+      "expression": "Subtract F from D in the same rows. The difference is within 3 × 10⁻¹¹ of 255,000."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2024_49308_MOESM3_ESM.xlsx": "18e595f98222e89a8155f1eab1b1762539fa4c8e006735971aa0739943f71ed7",
+    "s41467-024-49308-8.pdf": "8cf4de4a94914fe6b26b379fdf677b98cb978920b6fa0087cdaa648454af652a"
+  },
+  "pythonScript": "fig1g = [\n    (971.05, 299730.4, 971.10, 44730.4),\n    (970.95, 300144.0, 971.00, 45144.0),\n    (970.85, 299715.0, 970.90, 44715.0),\n    (970.75, 300195.1, 970.80, 45195.1),\n    (932.75, 449204.0, 932.80, 194204.0),\n    (932.65, 465309.0, 932.70, 210309.0),\n    (932.55, 472586.0, 932.60, 217586.0),\n    (932.45, 470888.0, 932.50, 215888.0),\n]\nprint(\"Row | dBE (eV) | dIntensity\")\nfor i, (b1, y1, b2, y2) in enumerate(fig1g, 1):\n    print(f\"{i:3d} | {b1 - b2:+8.4f} | {y1 - y2:+12.1f}\")\nfig2g_c5 = [1925.93, 1894.63, 1864.6, 1832.36, 1801.39]\nfig2g_c9 = [1925.93, 1894.63, 1864.6, 1832.36, 1801.39]\nprint(\"Fig 2G Col 5 == Col 9 sample match:\", sum(a == b for a, b in zip(fig2g_c5, fig2g_c9)), \"/\", len(fig2g_c5))",
+  "pythonVerificationStdout": "Row | dBE (eV) | dIntensity\n  1 |  -0.0500 |    +255000.0\n  2 |  -0.0500 |    +255000.0\n  3 |  -0.0500 |    +255000.0\n  4 |  -0.0500 |    +255000.0\n  5 |  -0.0500 |    +255000.0\n  6 |  -0.0500 |    +255000.0\n  7 |  -0.0500 |    +255000.0\n  8 |  -0.0500 |    +255000.0\nFig 2G Col 5 == Col 9 sample match: 5 / 5"
+}

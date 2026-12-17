@@ -428,3 +428,13 @@
     justify-self: start;
   }
 }
+
+.publication-record {
+  display: grid;
+  gap: .35rem;
+  margin-block: 1rem;
+  font-size: .94rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.publication-record a { text-decoration: underline; text-underline-offset: .18em; }

@@ -1,0 +1,162 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T22:23:14.005Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2023-catalyst-curves/",
+  "verdict": "Source data mismatch",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Shuo Zhang, Jianghua Wu, Mengting Zheng, Xin Jin, Zihan Shen, Zhonghua Li, Yanjun Wang, Quan Wang, Xuebin Wang, Hui Wei, Jiangwei Zhang, Peng Wang, Shanqing Zhang, Liyan Yu, Lifeng Dong, Qingshan Zhu, Huigang Zhang, Jun Lu",
+    "shortCitation": "Zhang et al. (2023)",
+    "title": "Fe/Cu diatomic catalysts for electrochemical nitrate reduction to ammonia",
+    "journal": "Nature Communications",
+    "year": 2023,
+    "publishedDate": "2023-06-19",
+    "doi": "10.1038/s41467-023-39366-9",
+    "pmcid": "PMC10279643",
+    "pmid": "37337012",
+    "citations": 830,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Figure 6a",
+    "software": "41467_2023_39366_MOESM2_ESM.zip",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10279643/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "53fbc75cf3c5bda1d7d2b15d02b6686abb511845b79a13c529535b32f3951ce3",
+    "sourceXmlBytes": 128319
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T22:23:14.005Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 734,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 830,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4381189700"
+    }
+  },
+  "record": "On 14 December 2026 the PubPeer DOI lookup returned no comments. Crossref listed no correction and OpenAlex did not mark the paper as retracted. We found no prior public report of this specific match. Searches cannot establish priority.",
+  "references": [
+    [
+      "Publisher source data · 41467_2023_39366_MOESM2_ESM.zip",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-023-39366-9/MediaObjects/41467_2023_39366_MOESM2_ESM.zip"
+    ],
+    [
+      "Figure 6a · PDF",
+      "https://www.nature.com/articles/s41467-023-39366-9.pdf#page=7"
+    ],
+    [
+      "OpenAlex citation record",
+      "https://openalex.org/W4381189700"
+    ],
+    [
+      "Crossref metadata",
+      "https://api.crossref.org/works/10.1038/s41467-023-39366-9"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2023_39366_MOESM2_ESM.zip": "a057a693d870da97c49dcd438c054831fb15195b60213ad4263e83d1529c87fd",
+    "s41467-023-39366-9.pdf": "c008f187b7781e297deee0c72d463950215e02a88e27877babf960b1c7e04589"
+  },
+  "tldr": {
+    "summary": "Figure 6a gives different bond values for two iron atoms and two copper atoms. The source file lists the same curve for both, down to the last of 702 points. Readers cannot recover the reported difference from those columns.",
+    "metrics": [
+      {
+        "value": "702 / 702",
+        "label": "Matching coordinate pairs"
+      },
+      {
+        "value": "503",
+        "label": "Nonzero signals"
+      },
+      {
+        "value": "1.23 eV",
+        "label": "Gap between printed values"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Three rows from the source file",
+    "note": "Source data of Fig. 6 in manuscript.xlsx, Fig. 6a, C5:F706",
+    "columns": [
+      "Row",
+      "Fe/Fe signal",
+      "Fe/Fe energy",
+      "Cu/Cu signal",
+      "Cu/Cu energy"
+    ],
+    "rows": [
+      [
+        "221",
+        "0.008",
+        "-9.2129",
+        "0.008",
+        "-9.2129"
+      ],
+      [
+        "405",
+        "-0.603",
+        "0.0001",
+        "-0.603",
+        "0.0001"
+      ],
+      [
+        "706",
+        "0",
+        "15.0211",
+        "0",
+        "15.0211"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "What the files show",
+      "description": "Figure 6a",
+      "columns": [
+        "Published data",
+        "Check",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fe/Fe at −15.20 eV and Cu/Cu at −16.43 eV",
+            "A reproducible separation between the two controls",
+            "1.23 eV apart"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "702 identical signal and energy pairs",
+            "Separate source traces for each calculation",
+            "0 differing pairs"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "500 of 702 signal entries differ from Fe/Fe",
+            "Use the same comparison on a neighbouring series",
+            "All 702 energy entries also differ"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Identical inputs give identical integrals",
+      "expression": "I(C,D) − I(E,F) = 0 for the same rule I. Figure labels differ by |−15.20 − (−16.43)| = 1.23 eV."
+    }
+  ],
+  "pythonScript": "from hashlib import sha256\nfrom io import BytesIO\nfrom pathlib import Path\nfrom zipfile import ZipFile\nfrom xml.etree import ElementTree as ET\nimport sys\nfrom urllib.request import urlopen\nurl = \"https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-023-39366-9/MediaObjects/41467_2023_39366_MOESM2_ESM.zip\"\ndef cells(book, n):\n    sheet = ET.fromstring(book.read(f\"xl/worksheets/sheet{n}.xml\"))\n    return {c.get(\"r\"): float(c.findtext(\"{*}v\")) for c in sheet.iter(\"{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c\") if c.get(\"t\",\"n\") == \"n\" and c.findtext(\"{*}v\")}\nif len(sys.argv) == 1:\n    sample = [[221.0, 0.008, -9.2129, 0.008, -9.2129], [405.0, -0.603, 0.0001, -0.603, 0.0001], [706.0, 0.0, 15.0211, 0.0, 15.0211]]\n    print(\"Matching example rows\", sum(r[-2:] == r[-4:-2] for r in sample), \"of\", len(sample))\n    print(\"Pass --download or the original file path for the full check:\", url)\n    sys.exit(0)\nif sys.argv[1] != \"--download\":\n    raw = Path(sys.argv[1]).read_bytes()\nelse:\n    raw = urlopen(url, timeout=120).read()\nif sha256(raw).hexdigest() != \"a057a693d870da97c49dcd438c054831fb15195b60213ad4263e83d1529c87fd\":\n    raise ValueError(\"Source file changed. Check the new version before comparing.\")\nbook = ZipFile(BytesIO(raw))\nbook = ZipFile(BytesIO(book.read(\"Source data of Fig. 6 in manuscript.xlsx\")))\ndata = cells(book, 1)\npairs = [tuple(data[c+str(i)] for c in \"CDEF\") for i in range(5,707)]\nprint(\"Figure gap (eV)\", round(abs(-15.20+16.43), 2))\nprint(\"Nonzero Fe/Fe signals\", sum(a != 0 for a,b,c,d in pairs))\nprint(\"Mixed pair signal differences\", sum(data[\"A\"+str(i)] != data[\"C\"+str(i)] for i in range(5,707)))\nprint(\"Matching pairs\",sum((a,b)==(c,d) for a,b,c,d in pairs), \"of\",len(pairs))\n",
+  "pythonVerificationStdout": "Matching example rows 3 of 3\nPass --download or the original file path for the full check: https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-023-39366-9/MediaObjects/41467_2023_39366_MOESM2_ESM.zip"
+}

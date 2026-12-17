@@ -1,0 +1,250 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:53:29.943Z",
+  "canonicalUrl": "https://bunsen.science/audits/khubchandani-2021-vaccine-hesitancy/",
+  "verdict": "Inconsistent tables",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Jagdish Khubchandani et al.",
+    "shortCitation": "Khubchandani et al. (2021)",
+    "title": "COVID-19 Vaccination Hesitancy in the United States: A Rapid National Assessment",
+    "journal": "Journal of Community Health",
+    "year": 2021,
+    "publishedDate": "2021-01-03",
+    "doi": "10.1007/s10900-020-00958-x",
+    "pmcid": "PMC7778842",
+    "citations": 1167,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Online US survey of 1,878 adults in June 2020. The question measured willingness to take a hypothetical COVID-19 vaccine.",
+    "software": "SPSS 22",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7778842&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "579621dfb677f4222c8d534f7aa3bf7f8afe7c997d644e9f4beaeb0c74f2cbb7",
+    "sourceXmlBytes": 82465
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:53:29.943Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 924,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1167,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3119136666"
+    }
+  },
+  "record": "We found no earlier public report of these discrepancies as of 13 December 2026. We searched by title, DOI and the part-time and race counts in Table 1. The PubPeer extension returned no comments for this DOI. PubMed and Crossref listed no correction. OpenAlex showed no retraction. These checks cannot establish priority. We compared the publisher PDF with the archived XML. Our screen covered 378 papers with more than 500 OpenAlex citations and a PMC identifier. We selected these examples for verification, so they cannot tell us how common errors are.",
+  "references": [
+    [
+      "Publisher article",
+      "https://doi.org/10.1007/s10900-020-00958-x"
+    ],
+    [
+      "Publisher PDF in the PMC archive",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7778842.1/PMC7778842.1.pdf"
+    ],
+    [
+      "Table 1, survey counts",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7778842/#Tab1"
+    ],
+    [
+      "Table 2, logistic regression",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7778842/#Tab2"
+    ],
+    [
+      "PubMed record",
+      "https://pubmed.ncbi.nlm.nih.gov/33389421"
+    ],
+    [
+      "OpenAlex citation record",
+      "https://openalex.org/W3119136666"
+    ],
+    [
+      "Crossref record",
+      "https://api.crossref.org/works/10.1007/s10900-020-00958-x"
+    ]
+  ],
+  "sourceHashes": {
+    "publisherPdfSha256": "42968920d37cf152d9bacd3f491b3da42b334cd3797696cadb6c5bfa8f29d418"
+  },
+  "tldr": {
+    "summary": "A US vaccine survey asked one question about willingness to get vaccinated. Three rows count more answers than people. Two more rows print percentages that add to 110% and 90%. Three adjusted odds ratios also disagree with the model coefficients. The overall survey split still adds up.",
+    "metrics": [
+      {
+        "value": "302",
+        "label": "Part-time workers listed"
+      },
+      {
+        "value": "402",
+        "label": "Answers in that row"
+      },
+      {
+        "value": "3",
+        "label": "Rows with more answers than people"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Selected Table 1 entries",
+    "note": "The first percentage describes the share of the whole sample. The next two describe the split within the row. Labels are shortened.",
+    "columns": [
+      "Group",
+      "Total",
+      "Likely",
+      "Unlikely"
+    ],
+    "rows": [
+      [
+        "All",
+        "1878 (100)",
+        "1467 (78)",
+        "411 (22)"
+      ],
+      [
+        "Full-time",
+        "1274 (68)",
+        "982 (77)",
+        "292 (23)"
+      ],
+      [
+        "Part-time",
+        "302 (16)",
+        "234 (78)",
+        "168 (22)"
+      ],
+      [
+        "Not employed",
+        "302 (16)",
+        "251 (83)",
+        "51 (17)"
+      ],
+      [
+        "Asian",
+        "173 (9)",
+        "159 (89)",
+        "20 (11)"
+      ],
+      [
+        "At least $100,000",
+        "390 (21)",
+        "343 (86)",
+        "55 (14)"
+      ],
+      [
+        "Single",
+        "611 (33)",
+        "487 (80)",
+        "124 (30)"
+      ],
+      [
+        "Divorced/separated/widow",
+        "119 (6)",
+        "87 (74)",
+        "32 (16)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "totals",
+      "title": "Three rows exceed their totals",
+      "description": "Missing answers could reduce the sum of responses. They cannot increase it above the number of people.",
+      "columns": [
+        "Row",
+        "Printed total",
+        "Response sum",
+        "Excess"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Part-time",
+            "302",
+            "402",
+            "100"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Asian",
+            "173",
+            "179",
+            "6"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Highest income",
+            "390",
+            "398",
+            "8"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "title": "Table 2 on both scales",
+      "description": "The last column shows the range of exp(B) after allowing for coefficient rounding. Endpoints here round to six decimals. The script compares unrounded limits.",
+      "columns": [
+        "Row",
+        "Printed B",
+        "Printed odds ratio",
+        "Range from B"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Age",
+            "−.001",
+            "0.99",
+            "0.998501 to 0.999500"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Region",
+            ".002",
+            "1.01",
+            "1.001501 to 1.002503"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Education",
+            "−.450",
+            "0.63",
+            "0.637309 to 0.637947"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Two exclusive groups",
+      "expression": "Likely + unlikely = row total for complete responses"
+    },
+    {
+      "name": "Adjusted odds ratio",
+      "expression": "AOR = exp(B) for the same contrast"
+    },
+    {
+      "name": "Coefficient rounding",
+      "expression": "exp(B − 0.0005) ≤ AOR ≤ exp(B + 0.0005)"
+    }
+  ],
+  "pythonScript": "from math import exp\nassert 1467 + 411 == 1878\nfor name, total, yes, no in [('Part-time',302,234,168),('Asian',173,159,20),('Highest income',390,343,55)]:\n    print(name, 'total', total, 'answers', yes+no, 'excess', yes+no-total)\n    assert yes+no > total\nassert 302-234 == 411-292-51 == 68\nprint('If 68:', [round(100*k/302) for k in (234,68)])\nfor n, yes, no, p, q in [(611,487,124,80,30),(119,87,32,74,16)]:\n    assert yes+no == n and abs(p+q-100) > 1\n    print(n, 'printed sum', p+q, 'unlikely %', 100*no/n)\nfor name, b, ratio in [('Age',-.001,.99),('Region',.002,1.01),('Education',-.450,.63)]:\n    lo, hi = exp(b-.0005), exp(b+.0005)\n    print(name, 'printed', ratio, 'range', lo, hi)\n    assert hi < ratio-.005 or lo > ratio+.005",
+  "pythonVerificationStdout": "Part-time total 302 answers 402 excess 100\nAsian total 173 answers 179 excess 6\nHighest income total 390 answers 398 excess 8\nIf 68: [77, 23]\n611 printed sum 110 unlikely % 20.29459901800327\n119 printed sum 90 unlikely % 26.89075630252101\nAge printed 0.99 range 0.9985011244377109 0.9995001249791693\nRegion printed 1.01 range 1.001501125562711 1.0025031276057952\nEducation printed 0.63 range 0.637309417236199 0.6379470454143887"
+}

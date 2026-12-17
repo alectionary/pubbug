@@ -43,6 +43,8 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      { source: "/@bunsen", destination: "/contributors/bunsen" },
+      { source: "/@:handle", destination: "/people/:handle" },
       {
         source: "/paper/:paperId([^/]+)\\.json",
         destination: "/api/paper-record/:paperId",

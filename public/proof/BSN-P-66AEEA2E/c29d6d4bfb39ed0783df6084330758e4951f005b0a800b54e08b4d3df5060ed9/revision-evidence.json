@@ -1,0 +1,89 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "xu-2020-ornl-pd-hefo-used-xrd-scaling",
+  "caseId": "BSN-P-66AEEA2E",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "7440c3f3493cad26298af1fc8e379002abc769392159ab283c540fc42ef463dd",
+  "claimRevisionHash": "c29d6d4bfb39ed0783df6084330758e4951f005b0a800b54e08b4d3df5060ed9",
+  "recordedAtUtc": "2026-12-17T00:43:25.580Z",
+  "canonicalUrl": "https://bunsen.science/audits/xu-2020-ornl-pd-hefo-used-xrd-scaling/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. Our table and text used different offsets. This calculation uses 15,262.2575 throughout. The fit is approximate.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-020-17738-9",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Xu et al. (2020)"
+  },
+  "tldr": {
+    "summary": "The used catalyst intensities closely follow 0.8 times the fresh values plus 15,262.2575 across 1,524 rows.",
+    "metrics": [
+      {
+        "value": "1,524",
+        "label": "Number of positions"
+      },
+      {
+        "value": "About 0.000054",
+        "label": "Largest absolute difference"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The fresh and used catalyst diffraction curves closely align after scaling by 0.80",
+      "location": "Supplementary Figure 4, rows 3 to 1526",
+      "published": "Number of positions",
+      "required": "1,524",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The used catalyst intensities closely follow 0.8 times the fresh values plus 15,262.2575 across 1,524 rows. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Compare the fresh and used columns C and I in matching rows.",
+        "Subtract 0.8 times C plus 15,262.2575 from I. Check row 6."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "xu2020-used-vs-fresh-xrd",
+      "title": "How to check the result",
+      "description": "Supplementary Figure 4, rows 3 to 1526",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare the fresh and used columns C and I in matching rows.",
+            "1,524"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Subtract 0.8 times C plus 15,262.2575 from I. Check row 6.",
+            "About 0.000054"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Number of positions",
+      "expression": "Compare the fresh and used columns C and I in matching rows."
+    },
+    {
+      "name": "Largest absolute difference",
+      "expression": "Subtract 0.8 times C plus 15,262.2575 from I. Check row 6."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2020_17738_MOESM3_ESM.xlsx": "658a9b0dea3a11ebb99148abdd3f391dbf9fbb734f12bdeace295fcfa914bf70"
+  },
+  "pythonScript": "rows = [(20.02497, 5437.78531, 19612.48579), (20.06436, 5454.60204, 19625.93918)]\nfor th, yf, yu in rows:\n    pred = 0.8 * yf + 15262.257546\n    print(f'2th={th:.5f} | Fresh={yf:.5f} | Used={yu:.5f} | err={abs(yu - pred):.6f}')",
+  "pythonVerificationStdout": "2th=20.02497 | Fresh=5437.78531 | Used=19612.48579 | err=0.000004\n2th=20.06436 | Fresh=5454.60204 | Used=19625.93918 | err=0.000002"
+}

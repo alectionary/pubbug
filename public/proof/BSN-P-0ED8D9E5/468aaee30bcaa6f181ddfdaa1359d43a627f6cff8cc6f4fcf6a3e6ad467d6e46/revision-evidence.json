@@ -1,0 +1,106 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "wang-2025-bivo4-xps-depth-scaling",
+  "caseId": "BSN-P-0ED8D9E5",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "fa493b0d8a8fdccbf58eecf2fccdca71bec76c842c034f05f8cee4af8018b324",
+  "claimRevisionHash": "468aaee30bcaa6f181ddfdaa1359d43a627f6cff8cc6f4fcf6a3e6ad467d6e46",
+  "recordedAtUtc": "2026-12-17T00:43:23.509Z",
+  "canonicalUrl": "https://bunsen.science/audits/wang-2025-bivo4-xps-depth-scaling/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We previously said the profiles were built from exact fractions. The residuals are small and nonzero.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-025-59076-8",
+    "pmcid": "PMC12015588",
+    "pmid": "40263345",
+    "shortCitation": "Wang et al. (2025)"
+  },
+  "tldr": {
+    "summary": "The five columns show closely related features across 171 positions. Three scale and offset calculations reproduce the shapes.",
+    "metrics": [
+      {
+        "value": "0.0000075",
+        "label": "2 nm compared with 1 nm"
+      },
+      {
+        "value": "0.00000625",
+        "label": "3 nm compared with 1 nm"
+      },
+      {
+        "value": "About 0.00000333",
+        "label": "5 nm compared with 4 nm"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Five depth profiles in Figure 2d show matching features at different scales",
+      "location": "Figure 2d, rows 3 to 173",
+      "published": "2 nm compared with 1 nm",
+      "required": "0.0000075",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The five columns show closely related features across 171 positions. Three scale and offset calculations reproduce the shapes. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Subtract 0.75 times C plus 950 from D. Take the largest absolute residual.",
+        "Subtract 0.375 times C plus 2,425 from E. Take the largest absolute residual.",
+        "Subtract F divided by six plus 3,100 from G. Take the largest absolute residual."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig2d-xps-fractions",
+      "title": "How to check the result",
+      "description": "Figure 2d, rows 3 to 173",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Subtract 0.75 times C plus 950 from D. Take the largest absolute residual.",
+            "0.0000075"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Subtract 0.375 times C plus 2,425 from E. Take the largest absolute residual.",
+            "0.00000625"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Subtract F divided by six plus 3,100 from G. Take the largest absolute residual.",
+            "About 0.00000333"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "2 nm compared with 1 nm",
+      "expression": "Subtract 0.75 times C plus 950 from D. Take the largest absolute residual."
+    },
+    {
+      "name": "3 nm compared with 1 nm",
+      "expression": "Subtract 0.375 times C plus 2,425 from E. Take the largest absolute residual."
+    },
+    {
+      "name": "5 nm compared with 4 nm",
+      "expression": "Subtract F divided by six plus 3,100 from G. Take the largest absolute residual."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2025_59076_MOESM5_ESM.xlsx": "7c909746ca21250a5f8849bd57f2eff76ed22c0752770cf974e1242f65ad3ea3",
+    "s41467-025-59076-8.pdf": "b5823b87a9d0d5ff09cea6c55d9b53444aeb4ded4f35b052858a99c58d3ea9e3"
+  },
+  "pythonScript": "rows = [\n    (1079.0, 3937.12796, 3902.84597, 3901.42298, 3769.20, 3728.20000),\n    (1077.0, 3858.43950, 3843.82962, 3871.91481, 3774.95, 3729.15833),\n    (1070.8, 4106.84130, 4030.13096, 3965.06548, 3957.25, 3759.54167),\n    (1064.0, 3701.90040, 3726.42533, 3813.21267, 3771.75, 3728.62500),\n]\nfor be, y1, y2, y3, y4, y5 in rows:\n    e2 = abs(y2 - (0.75 * y1 + 950))\n    e3 = abs(y3 - (0.375 * y1 + 2425))\n    e5 = abs(y5 - (y4 / 6.0 + 3100))\n    print(f'{be:6.1f} eV | err2={e2:.7f} | err3={e3:.7f} | err5={e5:.7f}')",
+  "pythonVerificationStdout": "1079.0 eV | err2=0.0000000 | err3=0.0000050 | err5=0.0000000\n1077.0 eV | err2=0.0000050 | err3=0.0000025 | err5=0.0000033\n1070.8 eV | err2=0.0000150 | err3=0.0000075 | err5=0.0000033\n1064.0 eV | err2=0.0000300 | err3=0.0000200 | err5=0.0000000"
+}
