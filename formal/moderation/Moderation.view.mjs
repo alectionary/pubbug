@@ -17,10 +17,7 @@ export function state(v) {
   if (v.status === "declined") return "Declined by peers";
   const { score, dissent } = voteSummary(v.votes);
   const repro = (v.reproducers || []).length;
-  if (repro >= 2 && score < 2) {
-    return "Published: Reproduced badge (score < 2)";
-  }
-  if (repro >= 2) return "Published: Independently reproduced";
+  if (score >= 2 && repro >= 2) return "Published: Independently reproduced";
   if (score >= 2) return "Published: Human reviewed";
   if (v.assessment === "auto" && dissent > 0) {
     return "Published: AI reviewed (despite human dissent)";
@@ -33,10 +30,7 @@ export function group(v) {
   if (v.status === "none") return "Start";
   if (v.status === "withdrawn" || v.status === "declined") return "Removed";
   const { score, dissent } = voteSummary(v.votes);
-  const repro = (v.reproducers || []).length;
-  if ((repro >= 2 && score < 2) || (v.assessment === "auto" && dissent > 0)) {
-    return "Broken";
-  }
+  if (v.assessment === "auto" && dissent > 0) return "Broken";
   if (score >= 2) return "Approved";
   if (v.assessment === "auto") return "AiReviewed";
   return "Open";

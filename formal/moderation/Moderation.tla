@@ -42,7 +42,7 @@ HasDissent == Cardinality(DissentVoters) > 0
 
 ReviewLabel ==
   IF status /= "published" THEN "none"
-  ELSE IF Cardinality(reproducers) >= 2 THEN "Independently reproduced by humans"
+  ELSE IF Score >= 2 /\ Cardinality(reproducers) >= 2 THEN "Independently reproduced by humans"
   ELSE IF Score >= 2 THEN "Human reviewed"
   ELSE IF assessment = "auto" THEN "AI reviewed"
   ELSE "Open · Unverified"
@@ -151,19 +151,24 @@ ReviewerVote(r, dec, repro) ==
          newRepro == IF dec = 1 /\ repro THEN reproducers \union {r} ELSE reproducers
          newScore == Score + dec
          newStatus == IF newScore <= -2 THEN "declined" ELSE "published"
+         newHasDissent == (dec = -1) \/ HasDissent
          newAssessment ==
-           IF assessment = "auto" /\ (newStatus = "declined" \/ newScore < 0 \/ newScore >= 2)
+           IF newStatus = "declined" /\ assessment \in {"queued", "running", "auto"}
+           THEN "human"
+           ELSE IF assessment = "auto" /\ (newHasDissent \/ newScore >= 2)
            THEN "human"
            ELSE assessment
          newLease == IF newAssessment /= assessment THEN 0 ELSE activeLease
+         newExpired == IF newStatus = "declined" /\ assessment \in {"queued", "running"} THEN FALSE ELSE leaseExpired
      IN /\ votes' = newVotes
         /\ reproducers' = newRepro
         /\ status' = newStatus
         /\ assessment' = newAssessment
         /\ activeLease' = newLease
+        /\ leaseExpired' = newExpired
         /\ declinedMutated' = (declinedMutated \/ status = "declined")
         /\ UNCHANGED <<
-             leaseExpired, workerLease, nextLease,
+             workerLease, nextLease,
              autoAfterVoteViolation, withdrewAfterVote
            >>
 
