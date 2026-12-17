@@ -150,6 +150,16 @@ export function ManuscriptChecker({
   const [aiProgress, setAiProgress] = useState("");
   const [aiError, setAiError] = useState("");
   const [aiAudit, setAiAudit] = useState<PrivateAiAuditResult | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [undoSnapshot, setUndoSnapshot] = useState<{
+    label: string;
+    text: string;
+    pdfPages: string[] | null;
+    pdfName: string;
+    notes: string[];
+    result: DeterministicResult | undefined;
+    aiAudit: PrivateAiAuditResult | null;
+  } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -283,14 +293,20 @@ export function ManuscriptChecker({
   }
 
   async function openPdf(file: File) {
-    if (
-      (text || pdfPages || result || aiAudit || notes.some(Boolean)) &&
-      !confirm(
-        "Replace this review with the new PDF? This clears the current text, results and notes.",
-      )
-    ) {
-      return;
-    }
+    const hadContent = Boolean(
+      text || pdfPages || result || aiAudit || notes.some(Boolean),
+    );
+    const previous = hadContent
+      ? {
+          label: `Replaced previous review with ${file.name}`,
+          text,
+          pdfPages,
+          pdfName,
+          notes: [...notes],
+          result,
+          aiAudit,
+        }
+      : null;
     setBusy("Opening PDF…");
     setError("");
     setAiError("");
@@ -303,6 +319,7 @@ export function ManuscriptChecker({
       setPdfName(file.name);
       setResult(review);
       setAiAudit(null);
+      setUndoSnapshot(previous);
     } catch (e) {
       setResult(undefined);
       setPdfPages(null);
@@ -715,28 +732,50 @@ export function ManuscriptChecker({
       </p>
 
       <article className="card">
-        <label className="dropzone-box" style={{ marginBottom: 16 }}>
-          <FileText size={20} aria-hidden="true" />
-          <span className="dropzone-title">
-            {pdfName
-              ? `Loaded PDF: ${pdfName} (${pdfPages?.length ?? 0} pages) · choose another`
-              : "Choose a manuscript PDF to check · up to 30 MB"}
-          </span>
-          <span className="dropzone-sub">
-            Parsed locally in your browser · nothing sent anywhere until you run an
-            AI review below
-          </span>
-          <input
-            type="file"
-            accept=".pdf,application/pdf"
-            disabled={Boolean(busy) || aiRunning}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) void openPdf(file);
-            }}
-          />
-        </label>
+        <div
+          onDragEnter={(e) => {
+            e.preventDefault();
+            if (!busy && !aiRunning) setDragging(true);
+          }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!busy && !aiRunning) setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            if (busy || aiRunning) return;
+            const file = e.dataTransfer.files?.[0];
+            if (file) void openPdf(file);
+          }}
+        >
+          <label
+            className={dragging ? "dropzone-box drop-active" : "dropzone-box"}
+            style={{ marginBottom: 16 }}
+          >
+            <FileText size={20} aria-hidden="true" />
+            <span className="dropzone-title">
+              {pdfName
+                ? `Loaded PDF: ${pdfName} (${pdfPages?.length ?? 0} pages) · drop or choose another`
+                : "Drop or choose a manuscript PDF · up to 30 MB"}
+            </span>
+            <span className="dropzone-sub">
+              Parsed locally in your browser · nothing sent anywhere until you run an
+              AI review below
+            </span>
+            <input
+              type="file"
+              accept=".pdf,application/pdf"
+              disabled={Boolean(busy) || aiRunning}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void openPdf(file);
+              }}
+            />
+          </label>
+        </div>
         <label>
           Or paste your manuscript or results
           <textarea
@@ -747,7 +786,25 @@ export function ManuscriptChecker({
             autoComplete="off"
             value={text}
             placeholder="Paste Abstract, Results, or Tables. Example: 3 of 8 (75.0%), t(28) = 1.20, p = .004"
-            onChange={(e) => changeText(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                (e.metaKey || e.ctrlKey) &&
+                e.key === "Enter" &&
+                !busy &&
+                !aiRunning &&
+                hasManuscript &&
+                text.length <= limit
+              ) {
+                e.preventDefault();
+                setResult(
+                  pdfPages ? inspect(pdfPages, true) : inspect([text], false),
+                );
+              }
+            }}
+            onChange={(e) => {
+              setUndoSnapshot(null);
+              changeText(e.target.value);
+            }}
           />
         </label>
         <div className="actions">
@@ -770,6 +827,7 @@ export function ManuscriptChecker({
               className="run"
               disabled={Boolean(busy) || aiRunning}
               onClick={() => {
+                setUndoSnapshot(null);
                 setText(SAMPLE);
                 setResult(inspect([SAMPLE], false));
               }}
@@ -786,15 +844,52 @@ export function ManuscriptChecker({
               !(text || pdfPages || result || aiAudit || notes.some(Boolean))
             }
             onClick={() => {
-              if (confirm("Clear this manuscript, results and all notes?")) {
-                changeText("");
-                setNotes(NOTE_FIELDS.map(() => ""));
-              }
+              setUndoSnapshot({
+                label: "Cleared manuscript, results, and notes",
+                text,
+                pdfPages,
+                pdfName,
+                notes: [...notes],
+                result,
+                aiAudit,
+              });
+              changeText("");
+              setNotes(NOTE_FIELDS.map(() => ""));
             }}
           >
             Clear all
           </button>
         </div>
+        {undoSnapshot && (
+          <div className="undo-toast" role="status" aria-live="polite">
+            <span>{undoSnapshot.label}</span>
+            <div className="actions" style={{ margin: 0 }}>
+              <button
+                type="button"
+                className="run"
+                onClick={() => {
+                  const snap = undoSnapshot;
+                  setUndoSnapshot(null);
+                  setText(snap.text);
+                  setPdfPages(snap.pdfPages);
+                  setPdfName(snap.pdfName);
+                  setNotes(snap.notes);
+                  setResult(snap.result);
+                  setAiAudit(snap.aiAudit);
+                }}
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                className="chip-btn"
+                onClick={() => setUndoSnapshot(null)}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
         {busy && <p role="status">{busy}</p>}
         {error && <p role="alert">{error}</p>}
         {text.length > limit && (

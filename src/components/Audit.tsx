@@ -104,6 +104,12 @@ export function Audit({ query }: { query: string }) {
           aria-label="Paper identifier or text"
           value={input}
           disabled={busy}
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && input.trim().length >= 3) {
+              e.preventDefault();
+              void runScan(input, extra);
+            }
+          }}
           onChange={(e) => {
             set(e.target.value);
             invalidate();
@@ -118,6 +124,12 @@ export function Audit({ query }: { query: string }) {
               value={extra}
               maxLength={40000}
               disabled={busy}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && input.trim().length >= 3) {
+                  e.preventDefault();
+                  void runScan(input, extra);
+                }
+              }}
               onChange={(e) => {
                 add(e.target.value);
                 invalidate();
@@ -150,7 +162,29 @@ export function Audit({ query }: { query: string }) {
         Text goes to the PubBug server for analysis. Identifiers go to scholarly
         indexes. Nothing is published automatically. Use public material only.
       </small>
-      {error && <p role="alert" className="notice">{error}</p>}
+      {busy && (
+        <div className="loading-card" role="status" aria-live="polite">
+          <span className="pulse-dot" aria-hidden="true" />
+          <span>Fetching metadata and running statistical checks…</span>
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="notice">
+          <p>{error}</p>
+          {input.trim().length >= 3 && (
+            <div className="actions" style={{ marginTop: 8 }}>
+              <button
+                type="button"
+                className="run"
+                disabled={busy}
+                onClick={() => void runScan(input, extra)}
+              >
+                Try again
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {!report && !busy && <div className="actions">
         <a href="/start">Try a guided audit →</a>
         <a href="/studio">Check a PDF locally →</a>

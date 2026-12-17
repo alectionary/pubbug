@@ -172,6 +172,8 @@ export function SuperValidator({
 
   const [draftText, setDraftText] = useState("");
   const [draftResult, setDraftResult] = useState<DraftBundleResult | null>(null);
+  const [pdfDragging, setPdfDragging] = useState(false);
+  const [draftDragging, setDraftDragging] = useState(false);
 
   function clearResults() {
     setPaperReport(null);
@@ -691,11 +693,30 @@ export function SuperValidator({
                     </div>
                   </form>
                 ) : mode === "PDF" ? (
-                  <div>
-                    <label className="studio-drop">
+                  <div
+                    onDragEnter={(e) => {
+                      e.preventDefault();
+                      if (!busy) setPdfDragging(true);
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (!busy) setPdfDragging(true);
+                    }}
+                    onDragLeave={() => setPdfDragging(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setPdfDragging(false);
+                      if (busy) return;
+                      const file = e.dataTransfer.files?.[0];
+                      if (file) void openPDF(file);
+                    }}
+                  >
+                    <label
+                      className={pdfDragging ? "studio-drop drop-active" : "studio-drop"}
+                    >
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                         <FileText size={18} />
-                        <span>{busy ? "Reading PDF…" : "Choose a PDF up to 30 MB"}</span>
+                        <span>{busy ? "Reading PDF…" : "Drop or choose a PDF up to 30 MB"}</span>
                       </span>
                       <span className="run">Select PDF</span>
                       <input
@@ -723,6 +744,12 @@ export function SuperValidator({
                         rows={4}
                         value={text}
                         placeholder="3 of 8 (75.0%) · t(28) = 1.20, p = .004 · Sensitivity 82%, Specificity 88%, Accuracy 94.5%"
+                        onKeyDown={(e) => {
+                          if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && text.trim()) {
+                            e.preventDefault();
+                            runPastedTextSuperValidate();
+                          }
+                        }}
                         onChange={(e) => {
                           paste(e.target.value);
                           showQuick(undefined);
@@ -829,33 +856,61 @@ export function SuperValidator({
                     <strong>100% private in-browser check.</strong> Your unpublished PDF, Excel or CSV source data, JATS XML, Python or Jupyter code, and BibTeX stay inside this tab. Zero bytes are uploaded.
                   </span>
                 </div>
-                <label className="studio-drop">
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                    <FileSpreadsheet size={18} />
-                    <span>
-                      {busy
-                        ? statusLine || "Scanning draft files locally…"
-                        : "Drop PDF + .xlsx/.csv source data + .py/.ipynb code + .xml + .bib"}
+                <div
+                  onDragEnter={(e) => {
+                    e.preventDefault();
+                    if (!busy) setDraftDragging(true);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (!busy) setDraftDragging(true);
+                  }}
+                  onDragLeave={() => setDraftDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDraftDragging(false);
+                    if (busy) return;
+                    if (e.dataTransfer.files?.length) {
+                      void runPrivateDraftFiles(e.dataTransfer.files);
+                    }
+                  }}
+                >
+                  <label
+                    className={draftDragging ? "studio-drop drop-active" : "studio-drop"}
+                  >
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                      <FileSpreadsheet size={18} />
+                      <span>
+                        {busy
+                          ? statusLine || "Scanning draft files locally…"
+                          : "Drop PDF + .xlsx/.csv source data + .py/.ipynb code + .xml + .bib"}
+                      </span>
                     </span>
-                  </span>
-                  <span className="run">Select draft files</span>
-                  <input
-                    type="file"
-                    multiple
-                    accept=".pdf,.xlsx,.csv,.tsv,.xml,.nxml,.py,.ipynb,.bib,.txt"
-                    disabled={busy}
-                    onChange={(e) => {
-                      if (e.target.files?.length) void runPrivateDraftFiles(e.target.files);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
+                    <span className="run">Select draft files</span>
+                    <input
+                      type="file"
+                      multiple
+                      accept=".pdf,.xlsx,.csv,.tsv,.xml,.nxml,.py,.ipynb,.bib,.txt"
+                      disabled={busy}
+                      onChange={(e) => {
+                        if (e.target.files?.length) void runPrivateDraftFiles(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
                 <label>
                   Or paste unpublished results / tables to check locally
                   <textarea
                     rows={3}
                     value={draftText}
                     placeholder="Paste manuscript sections, tables, or stats…"
+                    onKeyDown={(e) => {
+                      if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && draftText.trim()) {
+                        e.preventDefault();
+                        void runPrivateDraftFiles([]);
+                      }
+                    }}
                     onChange={(e) => setDraftText(e.target.value)}
                   />
                 </label>

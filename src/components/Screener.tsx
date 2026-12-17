@@ -114,7 +114,9 @@ export function Screener({
   const [filter, setFilter] = useState<"all" | "flagged" | "retracted" | "clean">(
     "all",
   );
+  const [dragging, setDragging] = useState(false);
   const ranInitial = useRef(false);
+  const detectedIds = mode === "list" ? extractIdentifiers(text) : [];
 
   const executeScreen = useCallback(
     async ({
@@ -301,27 +303,58 @@ export function Screener({
         </button>
       </div>
 
-      <form
-        className="card screen-form"
-        onSubmit={(e) => {
+      <div
+        onDragEnter={(e) => {
           e.preventDefault();
-          void runScreen();
+          if (mode === "list" && !busy) setDragging(true);
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (mode === "list" && !busy) setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          if (mode === "list" && !busy) handleFile(e.dataTransfer.files?.[0]);
         }}
       >
+        <form
+          className={dragging ? "card screen-form drop-active" : "card screen-form"}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void runScreen();
+          }}
+        >
         {mode === "list" ? (
           <>
             <label>
-              DOIs, PMIDs, arXiv IDs, or pasted BibTeX / RIS text (up to 100)
+              DOIs, PMIDs, arXiv IDs, or drop a .bib / .ris file (up to 100)
               <textarea
                 rows={6}
                 value={text}
                 disabled={busy}
+                onKeyDown={(e) => {
+                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && text.trim()) {
+                    e.preventDefault();
+                    void runScreen();
+                  }
+                }}
                 onChange={(e) => {setText(e.target.value); setData(null); setError("");}}
                 placeholder={"10.1055/a-2870-7457\n10.1038/s41591-020-1124-9\nPMID:32972554"}
               />
             </label>
+            {text.trim() && (
+              <small>
+                {detectedIds.length === 0
+                  ? "No DOIs, PMIDs or arXiv IDs detected yet."
+                  : detectedIds.length > 100
+                    ? `${detectedIds.length} distinct identifiers detected · split into groups of 100 or fewer.`
+                    : `${detectedIds.length} identifier${detectedIds.length === 1 ? "" : "s"} ready to screen.`}
+              </small>
+            )}
             <div className="actions">
-              <button disabled={busy}>
+              <button disabled={busy || !text.trim()}>
                 {busy ? "Screening…" : "Screen papers"}
               </button>
               <label className="run file-btn">
@@ -359,13 +392,21 @@ export function Screener({
               />
             </label>
             <div className="actions">
-              <button disabled={busy}>
+              <button disabled={busy || !sourceDoi.trim()}>
                 {busy ? "Fetching references…" : "Screen reference list"}
               </button>
             </div>
           </>
         )}
-      </form>
+        </form>
+      </div>
+
+      {busy && (
+        <div className="loading-card" role="status" aria-live="polite">
+          <span className="pulse-dot" aria-hidden="true" />
+          <span>Checking PubBug index and OpenAlex retraction status…</span>
+        </div>
+      )}
 
       {error && <p role="alert" className="alert-text">{error}</p>}
 

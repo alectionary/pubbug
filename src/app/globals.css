@@ -9139,3 +9139,46 @@ nav a.studio-link[aria-current="page"] {
   font-size: 15px;
   line-height: 1.38;
 }
+
+.undo-toast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  margin: 12px 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--action);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.loading-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  margin: 14px 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.screen-form.drop-active,
+.dropzone-box.drop-active {
+  border-color: var(--green);
+  background: var(--wash);
+}
+
+.bench-more {
+  margin-top: 20px;
+}
+
+.bench-more .bench-grid {
+  margin-top: 12px;
+}

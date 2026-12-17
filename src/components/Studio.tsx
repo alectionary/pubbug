@@ -168,6 +168,25 @@ export function Studio({
   const [mobilePane, setMobilePane] = useState<"thread" | "inspector">("thread");
   const [highlightQuote, setHighlightQuote] = useState("");
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [undoNotice, setUndoNotice] = useState<{ label: string; restore: () => void } | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function showUndo(label: string, restore: () => void) {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setUndoNotice({ label, restore });
+    undoTimerRef.current = setTimeout(() => setUndoNotice(null), 10000);
+  }
+
+  function clearUndo() {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setUndoNotice(null);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -331,7 +350,9 @@ export function Studio({
     const thread = ensureThreads(paper).find(t => t.id === request.threadId);
     if (!thread) return;
     const existing = drafts.current.get(paper.id + "/" + thread.id);
-    if ((existing?.question || existing?.selection) && !confirm("Replace the unsent draft in this thread?")) return;
+    const previousDraft = existing?.question || existing?.selection
+      ? { question: existing.question, selection: existing.selection }
+      : null;
     focusThread(paper, thread);
     pick(request.provider);
     setModelByProvider(prev => ({...prev, [request.provider]: request.model}));
@@ -340,6 +361,13 @@ export function Studio({
     setAttachedSelection(request.selection || "");
     setMobilePane("thread");
     warn("");
+    if (previousDraft) {
+      showUndo("Replaced unsent draft", () => {
+        focusThread(paper, thread);
+        ask(previousDraft.question);
+        setAttachedSelection(previousDraft.selection);
+      });
+    }
   }
 
   function show(next?: Session) {
@@ -1175,13 +1203,13 @@ export function Studio({
       warn("Stop the running review before deleting its thread.");
       return;
     }
+    const removedThread = existing.find((t) => t.id === threadId);
+    const previousSession = session;
     const remaining = existing.filter((t) => t.id !== threadId);
     const firstId = existing[0]?.id ?? "main";
     const remainingReviews = session.reviews.filter(
       (r) => (r.threadId || firstId) !== threadId,
     );
-    if (remainingReviews.length !== session.reviews.length &&
-      !confirm("Delete this thread and its reports from this browser?")) return;
     const remainingRequests = session.requests?.filter(r => r.threadId !== threadId);
     const nextSession: Session = {
       ...session,
@@ -1193,6 +1221,12 @@ export function Studio({
     const fallbackThread = remaining[0];
     if (effectiveThreadId === threadId && fallbackThread) {
       focusThread(nextSession, fallbackThread);
+    }
+    if (removedThread) {
+      showUndo(`Removed thread "${removedThread.title}"`, () => {
+        persistSession(previousSession);
+        focusThread(previousSession, removedThread);
+      });
     }
   }
 
@@ -1818,6 +1852,32 @@ export function Studio({
         </p>
       )}
 
+      {undoNotice && (
+        <div className="undo-toast" role="status" aria-live="polite">
+          <span>{undoNotice.label}</span>
+          <div className="forensic-actions">
+            <button
+              type="button"
+              className="run"
+              onClick={() => {
+                const restore = undoNotice.restore;
+                clearUndo();
+                restore();
+              }}
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={clearUndo}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
       <div
         className={
           [
@@ -1949,18 +2009,21 @@ export function Studio({
                 className="chip-btn danger-chip"
                 disabled={deleting || activeRuns.some((r) => r.sessionId === session.id)}
                 onClick={async () => {
-                  if (confirm("Delete this local paper and its reports?")) {
-                    setDeleting(true);
-                    try {
-                      await removePaper(session.id);
-                      sessionsRef.current = sessionsRef.current.filter(s => s.id !== session.id);
-                      setSessions(sessionsRef.current);
-                      setActiveSessionId(id => id === session.id ? undefined : id);
-                    } catch {
-                      warn("Could not remove the paper from this browser. Try again.");
-                    } finally {
-                      setDeleting(false);
-                    }
+                  const snapshot = session;
+                  setDeleting(true);
+                  try {
+                    await removePaper(snapshot.id);
+                    sessionsRef.current = sessionsRef.current.filter(s => s.id !== snapshot.id);
+                    setSessions(sessionsRef.current);
+                    setActiveSessionId(id => id === snapshot.id ? undefined : id);
+                    showUndo(`Removed "${snapshot.title}"`, () => {
+                      persistSession(snapshot);
+                      show(snapshot);
+                    });
+                  } catch {
+                    warn("Could not remove the paper from this browser. Try again.");
+                  } finally {
+                    setDeleting(false);
                   }
                 }}
               >

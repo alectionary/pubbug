@@ -142,12 +142,32 @@ export function Desk() {
         </div>
       ) : null}
       {error && (
-        <p role="alert">
-          {error}{" "}
-          <button className="run" onClick={() => location.reload()}>
-            Reload
-          </button>
-        </p>
+        <div role="alert" className="notice">
+          <p>{error}</p>
+          <div className="actions" style={{ marginTop: 8 }}>
+            <button
+              type="button"
+              className="run"
+              disabled={busy}
+              onClick={async () => {
+                warn("");
+                if (user) {
+                  await run({ op: "desk" }, currentOffset);
+                  return;
+                }
+                try {
+                  const r = await api();
+                  set(r.handle);
+                  if (r.handle) await run({ op: "desk" }, 0, r.handle);
+                } catch {
+                  warn("Could not load your account. Try again.");
+                }
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        </div>
       )}
       {message && (
         <p className="output" role="status">
