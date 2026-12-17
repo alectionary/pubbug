@@ -142,8 +142,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <span>PubBug</span>
               </a>
               <p>
-                Open bug tracker for published science and private paper
-                checker. Free, open source, and open to challenge.
+                Check a paper, inspect the evidence and challenge a finding.
               </p>
               <a className="footer-sister" href="https://bunsen.science/">
                 A sister project of Bunsen <ArrowUpRight size={13} />
@@ -161,11 +160,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="footer-col">
               <strong>Community</strong>
               <a href="/cases">Investigation cases</a>
-              <a href="/checks">Open checks</a>
+              <a href="/checks">Review a case</a>
               <a href="/methodology">Methodology</a>
               <a href="/community">Community review</a>
               <a href="/ideas">Ideas &amp; roadmap</a>
-              <a href="/contribute">Report a finding</a>
+              <a href="/contribute">Report a calculation</a>
               <a href="/review">Moderation queue</a>
               <a href="/journal-club">Journal club guide</a>
               <a href="/me">My work</a>

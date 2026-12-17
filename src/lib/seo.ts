@@ -147,7 +147,7 @@ export function organizationAndWebsiteJsonLd(): JsonLdNode {
           "@type": "SearchAction",
           target: {
             "@type": "EntryPoint",
-            urlTemplate: `${SITE_URL}/?q={search_term_string}#findings`,
+            urlTemplate: `${SITE_URL}/cases?q={search_term_string}`,
           },
           "query-input": "required name=search_term_string",
         },

@@ -1,4 +1,5 @@
-import checks from "../../data/checks.json";
+import { leads } from "./leads";
+import { assessmentCase } from "./ledger";
 import rawLedger from "../../data/ledger.json";
 import {
   compareImpact,
@@ -10,19 +11,7 @@ import { reviewQueue } from "./registry";
 import type { community } from "./store";
 import type { TriageAssessment, ImpactTestOutcome } from "./ledger";
 
-function buildLead(c: (typeof checks)[number]) {
-  return {
-    ...c,
-    url: "https://pubbug.org/checks/" + c.slug,
-    source: "https://doi.org/" + c.doi,
-    credit: "https://bunsen.science/audits/" + c.slug + "/",
-  };
-}
-
-export const leads: ReturnType<typeof buildLead>[] = [];
-for (const c of checks) {
-  leads.push(buildLead(c));
-}
+export { leads };
 
 type RawLedgerItem = {
   type?: string;
@@ -91,15 +80,19 @@ export function board(data: Awaited<ReturnType<typeof community>> | null) {
     unit: string;
     impact: CaseImpactSummary;
   })[] = [];
+  const assessments = new Map<string, number>();
+  for (const { comment } of data?.comments || []) {
+    const target = assessmentCase(comment);
+    if (!target) continue;
+    for (const alias of new Set([...target.aliases, target.slug])) {
+      assessments.set(alias, (assessments.get(alias) || 0) + 1);
+    }
+  }
   for (const c of leads) {
     papers.push({
       ...c,
-      replies: data
-        ? data.comments.filter(
-            (x) => x.comment.doi.toLowerCase() === c.doi.toLowerCase(),
-          ).length
-        : null,
-      unit: "paper comment",
+      replies: data ? assessments.get(c.slug) ?? 0 : null,
+      unit: "assessment",
       impact: impactForCheck({
         slug: c.slug,
         doi: c.doi,

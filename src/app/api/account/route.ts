@@ -5,8 +5,7 @@ import { z } from "zod";
 import { getErrorMessage } from "@/lib/guards";
 import { records } from "@/lib/challenge";
 import { community, store, type StorePayload } from "@/lib/store";
-import { leads } from "@/lib/checks";
-import { findUnifiedCase, STATIC_CASES } from "@/lib/ledger";
+import { findUnifiedCase, assessmentCase } from "@/lib/ledger";
 import { findCase, items } from "@/lib/registry";
 import {
   normalizeIdentifier,
@@ -97,6 +96,7 @@ const command = z.union([
       z.object({
         comment: z.object({
           doi: text.min(6).max(180),
+          caseId: text.min(1).max(240).optional(),
           outcome: z.enum(["Verify", "Challenge", "Unsure"]).optional(),
           kind: z.enum([
             "statistical",
@@ -225,20 +225,8 @@ async function request(req: NextRequest) {
           !/^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(cm.doi)
         )
           return fail("Provide a valid DOI, PMID or arXiv identifier.");
-        if (
-          cm.outcome &&
-          !leads.some(
-            (c) =>
-              c.doi.toLowerCase() === cm.doi.toLowerCase() &&
-              c.location === cm.location,
-          ) &&
-          !STATIC_CASES.some(
-            (c) =>
-              c.doi.toLowerCase() === cm.doi.toLowerCase() &&
-              c.location === cm.location,
-          )
-        )
-          return fail("Choose an open check and its original source location.");
+        if ((cm.caseId || cm.outcome) && !assessmentCase(cm))
+          return fail("Open the specific case to review this result at its original source location.");
         if (
           cm.outcome &&
           (cm.replyTo ||

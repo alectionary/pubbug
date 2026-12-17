@@ -10,6 +10,7 @@ export function checkDraftKey(doi: string, location: string) {
 
 export function Guided({
   doi,
+  caseId,
   location,
   kind,
   source,
@@ -17,6 +18,7 @@ export function Guided({
   initialReasoning = "",
 }: {
   doi: string;
+  caseId?: string;
   location: string;
   kind: CommentKind;
   source: string;
@@ -71,6 +73,7 @@ export function Guided({
   }, [key]);
   const comment = {
     doi,
+    caseId,
     location,
     kind,
     outcome,
@@ -98,7 +101,7 @@ export function Guided({
             aria-pressed={outcome === o}
             onClick={() => { track("start"); track("draft"); setDiscarded(null); set(o); persist({ outcome: o, excerpt, body, agent }); }}
           >
-            {["I reproduced it", "I found a problem", "Still unclear"][i]}
+            {["I reproduced it", "I challenge this finding", "Still unclear"][i]}
           </button>
         ))}
       </div>

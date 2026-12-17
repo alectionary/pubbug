@@ -17,6 +17,7 @@ export type CommentKind = keyof typeof commentKinds;
 export type CommentData = {
   doi: string;
   kind: CommentKind;
+  caseId?: string | undefined;
   outcome?: "Verify" | "Challenge" | "Unsure" | undefined;
   location: string;
   excerpt: string;

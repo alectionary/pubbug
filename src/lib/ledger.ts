@@ -1,6 +1,6 @@
 import rawLedger from "../../data/ledger.json";
-import { leads } from "./checks";
-import { source as doiSource, type publicData } from "./community";
+import { leads } from "./leads";
+import { source as doiSource, type CommentData, type publicData } from "./community";
 import {
   deriveCaseImpact,
   type CaseImpactSummary,
@@ -652,6 +652,26 @@ export const STATIC_CASES: UnifiedCase[] = buildStaticCases();
 
 export type CommunitySnapshot = ReturnType<typeof publicData>;
 
+const byCaseId = new Map(STATIC_CASES.map(c => [c.caseId, c]));
+const byLocation = new Map<string, UnifiedCase | undefined>();
+
+function assessmentKey(doi: string, location: string) {
+  return JSON.stringify([normalizeIdentifier(doi).toLowerCase(), location.trim()]);
+}
+
+for (const c of STATIC_CASES) {
+  const key = assessmentKey(c.doi, c.location);
+  byLocation.set(key, byLocation.has(key) ? undefined : c);
+}
+
+export function assessmentCase(comment: CommentData) {
+  if (comment.replyTo || !comment.outcome || !comment.location?.trim()) return;
+  const key = assessmentKey(comment.doi, comment.location);
+  if (!comment.caseId) return byLocation.get(key);
+  const c = byCaseId.get(comment.caseId);
+  return c && assessmentKey(c.doi, c.location) === key ? c : undefined;
+}
+
 function computeLiveStatus(
   baseStatus: CaseStatus,
   reproductions: number,
@@ -665,7 +685,7 @@ function computeLiveStatus(
   ) {
     return baseStatus;
   }
-  if (challenges > 0) return "disputed";
+  if (baseStatus === "disputed" || challenges > 0) return "disputed";
   if (reproductions > 0) return "reproduced";
   return "open";
 }
@@ -683,34 +703,34 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
     reviewByFinding.set(r.finding, cur);
   }
 
-  const commentByDoi = new Map<
-    string,
-    { total: number; verify: number; challenge: number }
-  >();
-  for (const cm of comments) {
-    const key = normalizeIdentifier(cm.comment.doi).toLowerCase();
-    const cur = commentByDoi.get(key) || { total: 0, verify: 0, challenge: 0 };
-    cur.total += 1;
-    if (cm.comment.outcome === "Verify") cur.verify += 1;
-    if (cm.comment.outcome === "Challenge") cur.challenge += 1;
-    commentByDoi.set(key, cur);
+  const commentByDoi = new Map<string, number>();
+  for (const { comment } of comments) {
+    const doi = normalizeIdentifier(comment.doi).toLowerCase();
+    commentByDoi.set(doi, (commentByDoi.get(doi) ?? 0) + 1);
+    const target = assessmentCase(comment);
+    if (!target || comment.outcome === "Unsure") continue;
+    const counts = reviewByFinding.get(target.caseId) ?? { verify: 0, challenge: 0 };
+    if (comment.outcome === "Verify") counts.verify++;
+    if (comment.outcome === "Challenge") counts.challenge++;
+    reviewByFinding.set(target.caseId, counts);
   }
 
   const enriched: UnifiedCase[] = [];
   for (const c of STATIC_CASES) {
     const key = normalizeIdentifier(c.doi).toLowerCase();
-    const cmStats = commentByDoi.get(key) || { total: 0, verify: 0, challenge: 0 };
-    const revStats =
-      (c.pbId ? reviewByFinding.get(c.pbId) : undefined) ||
-      reviewByFinding.get(c.caseId) ||
-      reviewByFinding.get(c.slug) || { verify: 0, challenge: 0 };
-    const reproductions = revStats.verify + cmStats.verify;
-    const challenges = revStats.challenge + cmStats.challenge;
+    let reproductions = 0;
+    let challenges = 0;
+    for (const id of new Set([c.pbId, c.caseId, c.slug])) {
+      if (!id) continue;
+      const stats = reviewByFinding.get(id);
+      reproductions += stats?.verify ?? 0;
+      challenges += stats?.challenge ?? 0;
+    }
     enriched.push({
       ...c,
       reproductions,
       challenges,
-      commentCount: cmStats.total,
+      commentCount: commentByDoi.get(key) ?? 0,
       status: computeLiveStatus(c.baseStatus, reproductions, challenges),
     });
   }
@@ -720,7 +740,6 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
     const cat = methods[entry.draft.proof.method][0];
     const revStats = reviewByFinding.get(id) || { verify: 0, challenge: 0 };
     const doiKey = normalizeIdentifier(entry.draft.doi).toLowerCase();
-    const cmStats = commentByDoi.get(doiKey) || { total: 0, verify: 0, challenge: 0 };
     const question =
       "Does the source at " +
       entry.draft.location +
@@ -802,7 +821,7 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       },
       reproductions: revStats.verify,
       challenges: revStats.challenge,
-      commentCount: cmStats.total,
+      commentCount: commentByDoi.get(doiKey) ?? 0,
     };
   });
 

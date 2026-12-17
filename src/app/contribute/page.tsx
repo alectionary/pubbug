@@ -49,11 +49,11 @@ export default async function Page({
       <div className="page-head">
         <div>
           <div className="eyebrow-row">
-            <span className="pill">Publishes immediately as Open · Peer verified</span>
+            <span className="pill">Public submission · Open for review</span>
           </div>
-          <h1>Report a reproducible case</h1>
+          <h1>Report a calculation</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Spotted a number that does not follow, a duplicated figure, or a broken source file? Build a reproducible calculation below, or <a href="/start">try a 2-minute guided audit</a> first.
+            Quote the reported number and show how you calculated it. For a figure, file or other concern, <a href="/cases">find the paper by DOI</a> and add a comment to its paper record.
           </p>
         </div>
         <div className="actions">

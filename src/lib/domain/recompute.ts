@@ -1,4 +1,4 @@
-import type { CommunitySnapshot, UnifiedCase } from "../ledger";
+import { assessmentCase, type CommunitySnapshot, type UnifiedCase } from "../ledger";
 import { calculate, methods, type Proof, type ProofResult } from "../proof";
 import { paperIdsForWork, type CanonicalPaperId } from "./paper-id";
 
@@ -534,7 +534,7 @@ export function buildRecomputeRecordForCase(
   }
   for (const cm of comm?.comments || []) {
     if (
-      cm.comment.doi.toLowerCase() === c.doi.toLowerCase() &&
+      assessmentCase(cm.comment)?.caseId === c.caseId &&
       (cm.comment.outcome === "Verify" || cm.comment.outcome === "Challenge")
     ) {
       attestations.push({

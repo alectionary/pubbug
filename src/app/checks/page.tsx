@@ -56,9 +56,9 @@ export default async function Page() {
             </a>
             {!data && <SyncStatus state="static-ledger" />}
           </div>
-          <h1>Open checks in published papers</h1>
+          <h1>Find a case to review</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Pick a question in your field and check the original table, figure, or source file. Confirming a discrepancy or posting the benign explanation that clears it strengthens the record.
+            Choose a question and check the original table, figure or source file. Open the case to share a reproduction or a challenge.
           </p>
         </div>
         <div className="actions">

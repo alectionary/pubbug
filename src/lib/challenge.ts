@@ -1,3 +1,4 @@
+import { assessmentCase } from "./ledger";
 import { leads } from "./checks";
 import { findCase } from "./registry";
 import { link, paperLink, type Entry, type publicData } from "./community";
@@ -13,9 +14,8 @@ export function records(data: Data) {
   return all
     .toSorted((a, b) => (b.publishedAt ?? b.created) - (a.publishedAt ?? a.created))
     .map((e) => {
-      const lead =
-        e.comment &&
-        leads.find((c) => c.doi.toLowerCase() === e.comment.doi.toLowerCase());
+      const targetCase = e.comment && assessmentCase(e.comment);
+      const lead = targetCase && leads.find(c => targetCase.aliases.includes(c.slug));
       const parent = e.finding
         ? data.queue.find((c) => "C-" + c.number === e.finding)?.draft
         : undefined;

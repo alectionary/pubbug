@@ -285,11 +285,11 @@ export default async function Page({ params }: Props) {
       <div className="case-header">
         <div className="case-top-bar">
           <div className="meta case-crumbs">
-            <a className="case-back" href="/#findings">
-              <ArrowLeft size={14} aria-hidden="true" /> Open bugs
+            <a className="case-back" href="/cases">
+              <ArrowLeft size={14} aria-hidden="true" /> All cases
             </a>
             <span aria-hidden="true">/</span>
-            <a href="/cases">All cases</a>
+            <a href={paperLink(c.doi)}>Paper record</a>
             <span aria-hidden="true">/</span>
             <span className={statusPillClass(c.status)}>
               {STATUS_LABELS[c.status]}
@@ -313,7 +313,8 @@ export default async function Page({ params }: Props) {
               {c.corrected ? "Read correction" : "Read paper"}{" "}
               <ExternalLink size={13} aria-hidden="true" />
             </a>
-            <a className="cta" href={studioLink(c.slug)}>
+            <a className="cta" href="#verify">Review this case</a>
+            <a className="run" href={studioLink(c.slug)}>
               Audit in Studio
             </a>
           </div>
@@ -326,7 +327,7 @@ export default async function Page({ params }: Props) {
             {c.paperTitle}
           </a>
           <div className="case-citation-meta">
-            <a href={"/?journal=" + encodeURIComponent(c.journal) + "#findings"}>
+            <a href={"/cases?journal=" + encodeURIComponent(c.journal) + "#findings"}>
               {c.journal}
             </a>
             {c.year > 0 && (
@@ -795,7 +796,7 @@ export default async function Page({ params }: Props) {
 
           {related.length > 0 && (
             <section className="case-related">
-              <h2>Related bugs</h2>
+              <h2>Related cases</h2>
               <div className="tracker-box">
                 <div className="tracker-list">
                   {related.map((item) => (
@@ -832,8 +833,8 @@ export default async function Page({ params }: Props) {
             <p className="question case-question">{c.question}</p>
             <small className="case-tally">
               {c.reproductions + c.challenges === 0
-                ? "No independent checks yet. Confirm the bug or post a benign explanation; submissions publish immediately."
-                : `${c.reproductions} ${c.reproductions === 1 ? "reproduction" : "reproductions"} · ${c.challenges} ${c.challenges === 1 ? "challenge" : "challenges"} · Submissions publish immediately.`}
+                ? "No reviews recorded yet. Report whether you reproduced the result or found another explanation."
+                : `${c.reproductions} ${c.reproductions === 1 ? "reproduction" : "reproductions"} · ${c.challenges} ${c.challenges === 1 ? "challenge" : "challenges"}`}
             </small>
 
             {isProofCase && c.pbId ? (
@@ -847,6 +848,7 @@ export default async function Page({ params }: Props) {
             ) : (
               comments && (
                 <Guided
+                  caseId={c.caseId}
                   doi={c.doi}
                   location={c.location}
                   source={guidedSource}

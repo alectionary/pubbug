@@ -162,12 +162,12 @@ function PriorCases({ rows }: {
 }
 
 export function SuperValidator({
-  cases,
+  snapshot,
   initialTarget = "paper",
   initialQuery = "",
   showOverviewBand = true,
 }: {
-  cases?: UnifiedCase[];
+  snapshot?: import("@/lib/ledger").CommunitySnapshot | null;
   initialTarget?: TargetMode | undefined;
   initialQuery?: string | undefined;
   showOverviewBand?: boolean | undefined;
@@ -536,20 +536,20 @@ export function SuperValidator({
   const flags = draftResult?.totalFlags ?? ((activeAudit?.totalFlags || 0) + (activeCode?.findings.length || 0));
   const preview = useMemo(() => {
     if (target !== "paper" || mode !== "Paper ID" || paperReport || !id.trim()) return [];
-    return (cases ?? unifiedCases()).filter(paperMatcher(id));
-  }, [cases, id, mode, target, paperReport]);
+    return unifiedCases(snapshot).filter(paperMatcher(id));
+  }, [snapshot, id, mode, target, paperReport]);
 
   return (
     <>
       <section className="intro audit-entry">
         <div className="opening">
           <div>
-            <h1>Check any paper, collaborator, or draft.</h1>
+            <h1>Check a research paper</h1>
             <p>
-              Run statistical, spreadsheet, code, citation, and logic checks on a published paper, a prospective collaborator, or your own unpublished manuscript.
+              Look up a paper to see what readers have already found, or run your own checks. Results stay out of public cases until you submit them.
             </p>
             <p className="author-link">
-              Submitting a paper? <a href="/notebook">Check your manuscript privately with AI</a>. Bring your own AI key or use zero-retention credits.
+              Writing a paper? <a href="/notebook">Check a private draft</a>.
             </p>
 
             <div className="sv-target-tabs" role="tablist" aria-label="What do you want to validate?">
