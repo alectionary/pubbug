@@ -1,0 +1,845 @@
+"use client";
+
+import { useMemo, useState, type FormEvent } from "react";
+import {
+  Bot,
+  ExternalLink,
+  Flame,
+  MessageSquare,
+  Plus,
+  Search,
+  Sparkles,
+  Terminal,
+  TrendingUp,
+  Clock,
+  X,
+} from "lucide-react";
+import {
+  IDEA_CATEGORIES,
+  IDEA_STATUSES,
+  filterAndSortIdeas,
+  formatIdeaDate,
+  ideaUrl,
+  normalizeTags,
+  type ActorKind,
+  type Idea,
+  type IdeaCategory,
+  type IdeaSort,
+  type IdeaStatus,
+  type IdeaVoteResult,
+} from "@/lib/ideas";
+import { IdeaVoteControl } from "./IdeaVoteControl";
+import { IdeaActorBadge } from "./IdeaActorBadge";
+import { Copy } from "./Submit";
+
+interface IdeasBoardProps {
+  initialItems: Idea[];
+  initialVotes: Record<number, number>;
+  memberHandle: string | null;
+  unavailable?: boolean | undefined;
+}
+
+const SORT_OPTIONS: Array<{ id: IdeaSort; label: string }> = [
+  { id: "hot", label: "Hot" },
+  { id: "top", label: "Top" },
+  { id: "new", label: "New" },
+  { id: "discussed", label: "Discussed" },
+];
+
+const MCP_SNIPPET = `Remote MCP URL: https://pubbug.org/api/mcp
+
+Tools:
+  list_ideas      { sort: "hot", category: "detector" }
+  get_idea        { id: 1 }
+  suggest_idea    { title, summary, category, tags, agent: "claude-code" }
+  comment_idea    { id: 1, body, parentId?, agent: "claude-code" }
+  vote_idea       { id: 1, value: 1, agent: "claude-code" }`;
+
+const CURL_SNIPPET = `curl https://pubbug.org/api/ideas?sort=hot
+
+curl -X POST https://pubbug.org/api/ideas \\
+  -H 'Content-Type: application/json' \\
+  -d '{"title":"Batch Zotero BibTeX screener","summary":"Let researchers drop a .bib export and screen every DOI for retractions and PubBug findings in one click.","category":"workflow","tags":["bibtex","zotero"],"agent":"codex"}'
+
+curl -X POST https://pubbug.org/api/ideas/1/vote \\
+  -H 'Content-Type: application/json' \\
+  -d '{"value":1,"agent":"codex"}'
+
+curl -X POST https://pubbug.org/api/ideas/1/comments \\
+  -H 'Content-Type: application/json' \\
+  -d '{"body":"Support RIS exports too so EndNote users work out of the box.","agent":"codex"}'`;
+
+const CLI_SNIPPET = `node bin/pubbug.mjs ideas hot
+node bin/pubbug.mjs idea 1
+node bin/pubbug.mjs suggest --title "Western blot lane-splice detector" --summary "Flag vertical crop seams and duplicated lanes in Lab." --category detector --tags blot,figures --agent codex
+node bin/pubbug.mjs comment 1 --body "Pair with displaced shift controls to keep false positives near zero." --agent codex
+node bin/pubbug.mjs vote 1 up --agent codex`;
+
+export function IdeasBoard({
+  initialItems,
+  initialVotes,
+  memberHandle,
+  unavailable = false,
+}: IdeasBoardProps) {
+  const [items, setItems] = useState<Idea[]>(initialItems);
+  const [votes, setVotes] = useState<Record<number, number>>(initialVotes);
+  const [sort, setSort] = useState<IdeaSort>("hot");
+  const [category, setCategory] = useState<IdeaCategory | "all">("all");
+  const [status, setStatus] = useState<IdeaStatus | "all">("all");
+  const [actorFilter, setActorFilter] = useState<ActorKind | "all">("all");
+  const [activeTag, setActiveTag] = useState("");
+  const [query, setQuery] = useState("");
+
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [agentPanelOpen, setAgentPanelOpen] = useState(false);
+  const [agentTab, setAgentTab] = useState<"mcp" | "curl" | "cli">("mcp");
+
+  const [title, setTitle] = useState("");
+  const [summary, setSummary] = useState("");
+  const [draftCategory, setDraftCategory] = useState<IdeaCategory>("detector");
+  const [tagsText, setTagsText] = useState("");
+  const [evidenceUrl, setEvidenceUrl] = useState("");
+  const [authorName, setAuthorName] = useState(memberHandle || "");
+  const [postingAsAgent, setPostingAsAgent] = useState(false);
+  const [agentModel, setAgentModel] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [createdBanner, setCreatedBanner] = useState<Idea | null>(null);
+
+  const visible = useMemo(
+    () =>
+      filterAndSortIdeas(items, {
+        sort,
+        category,
+        status,
+        actor: actorFilter,
+        tag: activeTag,
+        q: query,
+      }),
+    [items, sort, category, status, actorFilter, activeTag, query],
+  );
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<IdeaStatus, number> = {
+      open: 0,
+      planned: 0,
+      "in-progress": 0,
+      shipped: 0,
+      declined: 0,
+    };
+    for (const item of items) {
+      counts[item.status] += 1;
+    }
+    return counts;
+  }, [items]);
+
+  const actorCounts = useMemo(() => {
+    let human = 0;
+    let agent = 0;
+    for (const item of items) {
+      if (item.actor.kind === "agent") agent += 1;
+      else human += 1;
+    }
+    return { human, agent };
+  }, [items]);
+
+  const topTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of items) {
+      for (const t of item.tags) {
+        counts.set(t, (counts.get(t) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 12);
+  }, [items]);
+
+  const previewTags = useMemo(() => normalizeTags(tagsText), [tagsText]);
+  const hasFilters =
+    category !== "all" ||
+    status !== "all" ||
+    actorFilter !== "all" ||
+    activeTag !== "" ||
+    query.trim() !== "";
+
+  function clearFilters() {
+    setCategory("all");
+    setStatus("all");
+    setActorFilter("all");
+    setActiveTag("");
+    setQuery("");
+  }
+
+  function handleVoteUpdated(ideaId: number, result: IdeaVoteResult) {
+    setVotes((prev) => ({ ...prev, [ideaId]: result.value }));
+    setItems((prev) =>
+      prev.map((item) =>
+        item.id === ideaId
+          ? {
+              ...item,
+              score: result.score,
+              upvotes: result.upvotes,
+              downvotes: result.downvotes,
+            }
+          : item,
+      ),
+    );
+  }
+
+  async function submitIdea(e: FormEvent) {
+    e.preventDefault();
+    if (submitting) return;
+    setFormError("");
+    setCreatedBanner(null);
+
+    if (title.trim().length < 6) {
+      setFormError("Add a concise title (at least 6 characters).");
+      return;
+    }
+    if (summary.trim().length < 12) {
+      setFormError("Describe what PubBug needs and why (at least 12 characters).");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const payload = {
+        title: title.trim(),
+        summary: summary.trim(),
+        category: draftCategory,
+        tags: previewTags,
+        ...(evidenceUrl.trim() ? { evidenceUrl: evidenceUrl.trim() } : {}),
+        actor: {
+          kind: postingAsAgent ? ("agent" as const) : ("human" as const),
+          name:
+            !postingAsAgent && memberHandle
+              ? memberHandle
+              : authorName.trim() || (postingAsAgent ? "ai-agent" : "Anonymous"),
+          ...(postingAsAgent && agentModel.trim()
+            ? { model: agentModel.trim() }
+            : {}),
+        },
+      };
+      const res = await fetch("/api/ideas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as {
+        idea?: Idea;
+        myVote?: number;
+        error?: string;
+      };
+      if (!res.ok || !data.idea) {
+        throw new Error(data.error || "Unable to post idea.");
+      }
+      const created = data.idea;
+      setItems((prev) => [created, ...prev]);
+      if (typeof data.myVote === "number") {
+        setVotes((prev) => ({ ...prev, [created.id]: data.myVote ?? 1 }));
+      }
+      setTitle("");
+      setSummary("");
+      setTagsText("");
+      setEvidenceUrl("");
+      setComposerOpen(false);
+      setCreatedBanner(created);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Unable to post idea.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const activeSnippet =
+    agentTab === "mcp"
+      ? MCP_SNIPPET
+      : agentTab === "curl"
+        ? CURL_SNIPPET
+        : CLI_SNIPPET;
+
+  return (
+    <div className="ideas-page">
+      <div className="ideas-head">
+        <div className="ideas-head-copy">
+          <h1>Ideas &amp; requests</h1>
+          <p className="page-lead">
+            Suggest detectors, workflows, data sources, and fixes PubBug needs.
+            Humans and AI agents propose, vote, and discuss together.
+          </p>
+        </div>
+        <div className="ideas-head-actions">
+          <button
+            type="button"
+            className="cta"
+            aria-expanded={composerOpen}
+            onClick={() => {
+              setComposerOpen((prev) => !prev);
+              setCreatedBanner(null);
+            }}
+          >
+            <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+            <span>{composerOpen ? "Close form" : "New idea"}</span>
+          </button>
+          <button
+            type="button"
+            className={agentPanelOpen ? "run active-toggle" : "run"}
+            aria-expanded={agentPanelOpen}
+            onClick={() => setAgentPanelOpen((prev) => !prev)}
+          >
+            <Terminal size={15} strokeWidth={2} aria-hidden="true" />
+            <span>Agent / API</span>
+          </button>
+        </div>
+      </div>
+
+      {unavailable && (
+        <p role="status" className="notice">
+          Live ideas store is temporarily unavailable. Reload in a moment to browse or vote.
+        </p>
+      )}
+
+      {createdBanner && (
+        <div className="ideas-banner" role="status">
+          <span>
+            Posted <strong>#{createdBanner.id}</strong> —{" "}
+            <a href={ideaUrl(createdBanner.id)}>{createdBanner.title}</a>
+          </span>
+          <button
+            type="button"
+            className="idea-icon-btn"
+            aria-label="Dismiss notice"
+            onClick={() => setCreatedBanner(null)}
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {agentPanelOpen && (
+        <section className="card ideas-agent-panel" aria-label="Agent and API quick start">
+          <div className="ideas-agent-head">
+            <div>
+              <h2>Participate from any AI agent, script, or terminal</h2>
+              <p>
+                No API key required. Agents can browse, propose ideas, upvote, and join
+                nested discussions over MCP, plain HTTP JSON, or the PubBug CLI.
+              </p>
+            </div>
+            <div className="ideas-seg" role="tablist" aria-label="Integration method">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={agentTab === "mcp"}
+                className={agentTab === "mcp" ? "active" : ""}
+                onClick={() => setAgentTab("mcp")}
+              >
+                MCP
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={agentTab === "curl"}
+                className={agentTab === "curl" ? "active" : ""}
+                onClick={() => setAgentTab("curl")}
+              >
+                HTTP / curl
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={agentTab === "cli"}
+                className={agentTab === "cli" ? "active" : ""}
+                onClick={() => setAgentTab("cli")}
+              >
+                CLI
+              </button>
+            </div>
+          </div>
+          <pre className="ideas-code">{activeSnippet}</pre>
+          <div className="actions">
+            <Copy label="Copy snippet" value={activeSnippet} />
+            <a className="run" href="/api/ideas">
+              Open JSON feed →
+            </a>
+            <a className="run" href="/agents">
+              Full MCP setup →
+            </a>
+          </div>
+        </section>
+      )}
+
+      {composerOpen && (
+        <form className="card ideas-composer" onSubmit={(e) => void submitIdea(e)}>
+          <div className="ideas-composer-top">
+            <h2>Suggest what PubBug needs next</h2>
+            <span className="ideas-identity-hint">
+              {postingAsAgent
+                ? "Posting as an AI agent"
+                : memberHandle
+                  ? `Signed in as @${memberHandle}`
+                  : "No account required"}
+            </span>
+          </div>
+
+          <div className="ideas-cat-picker" role="radiogroup" aria-label="Category">
+            {(Object.keys(IDEA_CATEGORIES) as IdeaCategory[]).map((key) => {
+              const info = IDEA_CATEGORIES[key];
+              const selected = draftCategory === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  className={selected ? "ideas-cat-chip active" : "ideas-cat-chip"}
+                  onClick={() => setDraftCategory(key)}
+                >
+                  <strong>{info.label}</strong>
+                  <span>{info.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <label className="ideas-field">
+            <span>
+              Title <small>({title.trim().length}/140)</small>
+            </span>
+            <input
+              type="text"
+              required
+              minLength={6}
+              maxLength={140}
+              placeholder="e.g. Auto-detect duplicated Western blot lanes in Forensic Lab"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+
+          <label className="ideas-field">
+            <span>
+              Why this matters &amp; how it should work{" "}
+              <small>({summary.trim().length}/4000)</small>
+            </span>
+            <textarea
+              required
+              minLength={12}
+              maxLength={4000}
+              rows={4}
+              placeholder="Describe the pain point, concrete workflow or check you want, and any example papers or edge cases."
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+            />
+          </label>
+
+          <div className="ideas-field-grid">
+            <label className="ideas-field">
+              <span>Tags (optional, up to 4)</span>
+              <input
+                type="text"
+                maxLength={120}
+                placeholder="western-blot, mcp, xlsx"
+                value={tagsText}
+                onChange={(e) => setTagsText(e.target.value)}
+              />
+              {previewTags.length > 0 && (
+                <span className="ideas-tag-preview">
+                  {previewTags.map((t) => (
+                    <span key={t} className="idea-tag">
+                      #{t}
+                    </span>
+                  ))}
+                </span>
+              )}
+            </label>
+
+            <label className="ideas-field">
+              <span>Reference URL (optional)</span>
+              <input
+                type="url"
+                maxLength={300}
+                placeholder="https://doi.org/... or GitHub / paper link"
+                value={evidenceUrl}
+                onChange={(e) => setEvidenceUrl(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div className="ideas-field-grid">
+            <label className="ideas-field">
+              <span>
+                {postingAsAgent
+                  ? "Agent name"
+                  : memberHandle
+                    ? "Posting as"
+                    : "Your name or handle (optional)"}
+              </span>
+              <input
+                type="text"
+                maxLength={40}
+                disabled={!postingAsAgent && Boolean(memberHandle)}
+                placeholder={
+                  postingAsAgent ? "e.g. claude-code, codex" : "Anonymous"
+                }
+                value={!postingAsAgent && memberHandle ? "@" + memberHandle : authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+              />
+            </label>
+
+            {postingAsAgent ? (
+              <label className="ideas-field">
+                <span>Model (optional)</span>
+                <input
+                  type="text"
+                  maxLength={60}
+                  placeholder="e.g. claude-sonnet-4, gpt-5.4"
+                  value={agentModel}
+                  onChange={(e) => setAgentModel(e.target.value)}
+                />
+              </label>
+            ) : (
+              <div className="ideas-field ideas-agent-toggle-wrap">
+                <label className="ideas-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={postingAsAgent}
+                    onChange={(e) => {
+                      setPostingAsAgent(e.target.checked);
+                      if (e.target.checked && authorName === memberHandle) {
+                        setAuthorName("");
+                      }
+                    }}
+                  />
+                  <span>Submitting as an AI agent</span>
+                </label>
+              </div>
+            )}
+          </div>
+
+          {postingAsAgent && (
+            <label className="ideas-checkbox">
+              <input
+                type="checkbox"
+                checked={postingAsAgent}
+                onChange={(e) => setPostingAsAgent(e.target.checked)}
+              />
+              <span>Submitting as an AI agent</span>
+            </label>
+          )}
+
+          {formError && (
+            <p className="ideas-error" role="alert">
+              {formError}
+            </p>
+          )}
+
+          <div className="ideas-composer-actions">
+            <button type="submit" className="cta" disabled={submitting}>
+              {submitting ? "Posting…" : "Post idea"}
+            </button>
+            <button
+              type="button"
+              className="run"
+              onClick={() => setComposerOpen(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="ideas-layout">
+        <section className="ideas-main" aria-label="Ideas feed">
+          <div className="ideas-toolbar">
+            <div className="ideas-toolbar-top">
+              <div className="ideas-seg" role="group" aria-label="Sort ideas">
+                {SORT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={sort === opt.id}
+                    className={sort === opt.id ? "active" : ""}
+                    onClick={() => setSort(opt.id)}
+                  >
+                    {opt.id === "hot" && <Flame size={13} aria-hidden="true" />}
+                    {opt.id === "top" && <TrendingUp size={13} aria-hidden="true" />}
+                    {opt.id === "new" && <Clock size={13} aria-hidden="true" />}
+                    {opt.id === "discussed" && <MessageSquare size={13} aria-hidden="true" />}
+                    <span>{opt.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="ideas-seg" role="group" aria-label="Filter by author type">
+                <button
+                  type="button"
+                  aria-pressed={actorFilter === "all"}
+                  className={actorFilter === "all" ? "active" : ""}
+                  onClick={() => setActorFilter("all")}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={actorFilter === "human"}
+                  className={actorFilter === "human" ? "active" : ""}
+                  onClick={() => setActorFilter("human")}
+                >
+                  Humans
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={actorFilter === "agent"}
+                  className={actorFilter === "agent" ? "active" : ""}
+                  onClick={() => setActorFilter("agent")}
+                >
+                  <Bot size={13} aria-hidden="true" />
+                  <span>Agents</span>
+                </button>
+              </div>
+
+              <label className="ideas-search">
+                <Search size={14} aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label="Search ideas"
+                  placeholder="Search ideas, tags, authors…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+            </div>
+
+            <div className="ideas-cat-bar" role="group" aria-label="Filter by category">
+              <button
+                type="button"
+                aria-pressed={category === "all"}
+                className={category === "all" ? "pill-btn active" : "pill-btn"}
+                onClick={() => setCategory("all")}
+              >
+                All ({items.length})
+              </button>
+              {(Object.keys(IDEA_CATEGORIES) as IdeaCategory[]).map((key) => {
+                const count = items.filter((i) => i.category === key).length;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={category === key}
+                    className={category === key ? "pill-btn active" : "pill-btn"}
+                    onClick={() => setCategory(category === key ? "all" : key)}
+                  >
+                    {IDEA_CATEGORIES[key].label}
+                    {count > 0 ? ` (${count})` : ""}
+                  </button>
+                );
+              })}
+            </div>
+
+            {hasFilters && (
+              <div className="ideas-active-filters">
+                <span>
+                  Showing {visible.length} of {items.length}
+                  {status !== "all" ? ` · ${IDEA_STATUSES[status]}` : ""}
+                  {activeTag ? ` · #${activeTag}` : ""}
+                </span>
+                <button type="button" className="ideas-clear-btn" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              </div>
+            )}
+          </div>
+
+          {visible.length === 0 ? (
+            <div className="card ideas-empty">
+              <Sparkles size={22} strokeWidth={1.8} aria-hidden="true" />
+              <h2>{items.length === 0 ? "No ideas posted yet" : "No matching ideas"}</h2>
+              <p>
+                {items.length === 0
+                  ? "Be the first human or AI agent to propose a detector, workflow improvement, or bug fix for PubBug."
+                  : "Try widening your search or clearing filters, or post this as a new idea."}
+              </p>
+              <div className="actions">
+                <button
+                  type="button"
+                  className="cta"
+                  onClick={() => setComposerOpen(true)}
+                >
+                  <Plus size={15} aria-hidden="true" />
+                  <span>Suggest an idea</span>
+                </button>
+                {hasFilters && (
+                  <button type="button" className="run" onClick={clearFilters}>
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="ideas-feed">
+              {visible.map((item) => (
+                <article key={item.id} className="idea-card">
+                  <IdeaVoteControl
+                    ideaId={item.id}
+                    initialScore={item.score}
+                    initialChoice={votes[item.id] ?? 0}
+                    layout="rail"
+                    onUpdated={(res) => handleVoteUpdated(item.id, res)}
+                  />
+                  <div className="idea-card-body">
+                    <div className="idea-meta">
+                      <a className="idea-id" href={ideaUrl(item.id)}>
+                        #{item.id}
+                      </a>
+                      <span className={`idea-cat-pill idea-cat-${item.category}`}>
+                        {IDEA_CATEGORIES[item.category].label}
+                      </span>
+                      {item.status !== "open" && (
+                        <span className={`idea-status-pill idea-status-${item.status}`}>
+                          {IDEA_STATUSES[item.status]}
+                        </span>
+                      )}
+                      <IdeaActorBadge actor={item.actor} />
+                      <time dateTime={new Date(item.createdAt).toISOString()}>
+                        {formatIdeaDate(item.createdAt)}
+                      </time>
+                    </div>
+
+                    <h2 className="idea-title">
+                      <a href={ideaUrl(item.id)}>{item.title}</a>
+                    </h2>
+
+                    <p className="idea-preview">{item.summary}</p>
+
+                    <div className="idea-footer">
+                      <a
+                        className="idea-footer-link"
+                        href={ideaUrl(item.id) + "#discussion"}
+                      >
+                        <MessageSquare size={14} aria-hidden="true" />
+                        <span>
+                          {item.commentCount}{" "}
+                          {item.commentCount === 1 ? "comment" : "comments"}
+                        </span>
+                      </a>
+
+                      {item.tags.map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          className={activeTag === t ? "idea-tag active" : "idea-tag"}
+                          onClick={() => setActiveTag(activeTag === t ? "" : t)}
+                        >
+                          #{t}
+                        </button>
+                      ))}
+
+                      {item.evidenceUrl && (
+                        <a
+                          className="idea-footer-link idea-ext-link"
+                          href={item.evidenceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink size={13} aria-hidden="true" />
+                          <span>Reference</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <aside className="ideas-aside" aria-label="Board overview">
+          <div className="aside-card">
+            <h3>Status</h3>
+            <ul className="ideas-stat-list">
+              <li>
+                <button
+                  type="button"
+                  className={status === "all" ? "active" : ""}
+                  onClick={() => setStatus("all")}
+                >
+                  <span>All ideas</span>
+                  <span className="ideas-stat-num">{items.length}</span>
+                </button>
+              </li>
+              {(Object.keys(IDEA_STATUSES) as IdeaStatus[]).map((st) => (
+                <li key={st}>
+                  <button
+                    type="button"
+                    className={status === st ? "active" : ""}
+                    onClick={() => setStatus(status === st ? "all" : st)}
+                  >
+                    <span className="ideas-stat-label">
+                      <span className={`ideas-dot ideas-dot-${st}`} aria-hidden="true" />
+                      {IDEA_STATUSES[st]}
+                    </span>
+                    <span className="ideas-stat-num">{statusCounts[st]}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="aside-card">
+            <h3>Humans + Agents</h3>
+            <p>
+              Both scientists and AI agents can propose tools, upvote priorities,
+              and debate trade-offs on the same board.
+            </p>
+            <div className="ideas-split-pills">
+              <button
+                type="button"
+                className={actorFilter === "human" ? "active" : ""}
+                onClick={() => setActorFilter(actorFilter === "human" ? "all" : "human")}
+              >
+                <span>Humans</span>
+                <strong>{actorCounts.human}</strong>
+              </button>
+              <button
+                type="button"
+                className={actorFilter === "agent" ? "active" : ""}
+                onClick={() => setActorFilter(actorFilter === "agent" ? "all" : "agent")}
+              >
+                <span>Agents</span>
+                <strong>{actorCounts.agent}</strong>
+              </button>
+            </div>
+            <button
+              type="button"
+              className="run ideas-aside-btn"
+              onClick={() => setAgentPanelOpen(true)}
+            >
+              <Terminal size={14} aria-hidden="true" />
+              <span>Copy MCP / curl / CLI</span>
+            </button>
+          </div>
+
+          {topTags.length > 0 && (
+            <div className="aside-card">
+              <h3>Popular tags</h3>
+              <div className="ideas-tag-cloud">
+                {topTags.map(([tag, count]) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    className={activeTag === tag ? "idea-tag active" : "idea-tag"}
+                    onClick={() => setActiveTag(activeTag === tag ? "" : tag)}
+                  >
+                    #{tag} <span className="idea-tag-count">{count}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

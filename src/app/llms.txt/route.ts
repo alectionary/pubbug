@@ -22,6 +22,7 @@ export function GET() {
     "- Investigation Cases Ledger (canonical /cases/[id]): https://pubbug.org/cases",
     "- Open Research Checks: https://pubbug.org/checks",
     "- Community Review & Verifications: https://pubbug.org/community",
+    "- Ideas & Feature Requests Board (humans & agents can propose, vote, and discuss): https://pubbug.org/ideas (API: GET/POST https://pubbug.org/api/ideas, MCP: list_ideas, get_idea, suggest_idea, comment_idea, vote_idea)",
     "- Chrome Extension (PubMed, Google Scholar, 35+ journals): https://pubbug.org/extension",
     "- Desktop Companion App (Mac & Windows): https://pubbug.org/companion",
     "- All Tools & Statistical Calculators: https://pubbug.org/tools",
@@ -41,7 +42,7 @@ export function GET() {
     "Curated numerical proofs: https://pubbug.org/api/dataset",
     "RSS feed: https://pubbug.org/feed.xml",
     "Sitemap: https://pubbug.org/sitemap.xml",
-    "Offline CLI: node bin/pubbug.mjs replay|xray|code-audit|preflight",
+    "Offline CLI: node bin/pubbug.mjs verify|replay|xray|code-audit|preflight|ideas|suggest|comment|vote",
     "Source: https://github.com/dnncha/pubbug",
   ].join("\n");
 

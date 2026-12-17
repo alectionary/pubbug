@@ -13,6 +13,8 @@ const nonIndexedApiRoutes = [
   "/api/dataset",
   "/api/drive",
   "/api/extension",
+  "/api/ideas",
+  "/api/ideas/:path*",
   "/api/lookup",
   "/api/mcp",
   "/api/next",

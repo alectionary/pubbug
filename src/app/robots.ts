@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
           "/api/code-audit",
           "/api/drive",
           "/api/extension",
+          "/api/ideas",
           "/api/lookup",
           "/api/mcp",
           "/api/next",

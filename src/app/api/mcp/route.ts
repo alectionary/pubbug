@@ -38,6 +38,30 @@ import { community } from "@/lib/store";
 import { board } from "@/lib/checks";
 import { records } from "@/lib/challenge";
 import { task } from "@/lib/task";
+import {
+  CreateIdeaCommentSchema,
+  CreateIdeaSchema,
+  VoteIdeaSchema,
+  buildCommentTree,
+  filterAndSortIdeas,
+  ideaUrl,
+  isIdeaCategory,
+  isIdeaSort,
+  isIdeaStatus,
+  normalizeTags,
+  type ActorKind,
+  type IdeaCategory,
+  type IdeaDetailResponse,
+  type IdeaListResponse,
+  type IdeaSort,
+  type IdeaStatus,
+} from "@/lib/ideas";
+import {
+  callIdeasStore,
+  hasStoreConfig,
+  hashClientIp,
+  loadIdeasListServer,
+} from "@/lib/ideas-server";
 
 const JsonRpcRequestSchema = z.object({
   jsonrpc: z.string().optional(),
@@ -103,6 +127,7 @@ function mcpFail(message: string): {
 async function runTool(
   name: string,
   args: Record<string, unknown>,
+  req?: NextRequest,
 ): Promise<{ isError?: boolean; content: Array<{ type: "text"; text: string }> }> {
   const ok = mcpOk;
   const fail = mcpFail;
@@ -514,6 +539,168 @@ async function runTool(
     );
   }
 
+  if (name === "list_ideas") {
+    if (!hasStoreConfig()) return fail("Ideas board is temporarily unavailable.");
+    try {
+      const data = await loadIdeasListServer();
+      const rawSort = typeof args.sort === "string" ? args.sort : "hot";
+      const rawCategory = typeof args.category === "string" ? args.category : "all";
+      const rawStatus = typeof args.status === "string" ? args.status : "all";
+      const rawActor = typeof args.actor === "string" ? args.actor : "all";
+      const sort: IdeaSort = isIdeaSort(rawSort) ? rawSort : "hot";
+      const category: IdeaCategory | "all" = isIdeaCategory(rawCategory) ? rawCategory : "all";
+      const status: IdeaStatus | "all" = isIdeaStatus(rawStatus) ? rawStatus : "all";
+      const actor: ActorKind | "all" =
+        rawActor === "human" || rawActor === "agent" ? rawActor : "all";
+      const limit =
+        typeof args.limit === "number" && Number.isFinite(args.limit)
+          ? Math.max(1, Math.min(100, Math.floor(args.limit)))
+          : 25;
+      const filtered = filterAndSortIdeas(data.items, {
+        sort,
+        category,
+        status,
+        actor,
+        tag: typeof args.tag === "string" ? args.tag : undefined,
+        q: typeof args.q === "string" ? args.q : undefined,
+      });
+      return ok({
+        total: data.items.length,
+        matched: filtered.length,
+        url: "https://pubbug.org/ideas",
+        ideas: filtered.slice(0, limit).map((item) =>
+          Object.assign({}, item, {
+            url: "https://pubbug.org" + ideaUrl(item.id),
+          }),
+        ),
+      });
+    } catch {
+      return fail("Ideas board is temporarily unavailable.");
+    }
+  }
+
+  if (name === "get_idea") {
+    if (!hasStoreConfig()) return fail("Ideas board is temporarily unavailable.");
+    const id = typeof args.id === "number" ? args.id : Number(args.id);
+    if (!Number.isSafeInteger(id) || id < 1) return fail("Provide a valid numeric idea ID.");
+    try {
+      const res = await callIdeasStore({ op: "idea_get", id });
+      if (!res.ok) return fail(String(res.body.error || "Idea not found."));
+      const detail = res.body as unknown as IdeaDetailResponse;
+      return ok({
+        idea: {
+          ...detail.idea,
+          url: "https://pubbug.org" + ideaUrl(detail.idea.id),
+        },
+        comments: buildCommentTree(detail.comments, "best"),
+      });
+    } catch {
+      return fail("Ideas board is temporarily unavailable.");
+    }
+  }
+
+  if (name === "suggest_idea") {
+    if (!hasStoreConfig()) return fail("Ideas board is temporarily unavailable.");
+    const parsed = CreateIdeaSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid idea fields.");
+    }
+    const data = parsed.data;
+    const agentName = (data.agent || data.actor?.name || "mcp-agent").trim().slice(0, 40) || "mcp-agent";
+    const model = (data.model || data.actor?.model || "").trim().slice(0, 60);
+    const ip = req ? hashClientIp(req) : "mcp-local";
+    const voter = `agent:${agentName.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}:${ip.slice(0, 16)}`;
+    try {
+      const res = await callIdeasStore({
+        op: "idea_create",
+        ip,
+        voter,
+        title: data.title,
+        summary: data.summary,
+        category: data.category,
+        tags: normalizeTags(data.tags),
+        evidenceUrl: data.evidenceUrl || "",
+        actor: {
+          kind: "agent",
+          name: agentName,
+          ...(model ? { model } : {}),
+        },
+      });
+      if (!res.ok) return fail(String(res.body.error || "Unable to create idea."));
+      const created = res.body.idea as { id: number };
+      return ok({
+        idea: res.body.idea,
+        url: "https://pubbug.org" + ideaUrl(created.id),
+      });
+    } catch {
+      return fail("Ideas board is temporarily unavailable.");
+    }
+  }
+
+  if (name === "comment_idea") {
+    if (!hasStoreConfig()) return fail("Ideas board is temporarily unavailable.");
+    const id = typeof args.id === "number" ? args.id : Number(args.id);
+    if (!Number.isSafeInteger(id) || id < 1) return fail("Provide a valid numeric idea ID.");
+    const parsed = CreateIdeaCommentSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid comment.");
+    }
+    const data = parsed.data;
+    const agentName = (data.agent || data.actor?.name || "mcp-agent").trim().slice(0, 40) || "mcp-agent";
+    const model = (data.model || data.actor?.model || "").trim().slice(0, 60);
+    const ip = req ? hashClientIp(req) : "mcp-local";
+    const voter = `agent:${agentName.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}:${ip.slice(0, 16)}`;
+    try {
+      const res = await callIdeasStore({
+        op: "idea_comment",
+        id,
+        parentId: data.parentId ?? null,
+        body: data.body,
+        ip,
+        voter,
+        actor: {
+          kind: "agent",
+          name: agentName,
+          ...(model ? { model } : {}),
+        },
+      });
+      if (!res.ok) return fail(String(res.body.error || "Unable to post comment."));
+      return ok({
+        comment: res.body.comment,
+        url: "https://pubbug.org" + ideaUrl(id) + "#comment-" + String((res.body.comment as { id: number }).id),
+      });
+    } catch {
+      return fail("Ideas board is temporarily unavailable.");
+    }
+  }
+
+  if (name === "vote_idea") {
+    if (!hasStoreConfig()) return fail("Ideas board is temporarily unavailable.");
+    const id = typeof args.id === "number" ? args.id : Number(args.id);
+    if (!Number.isSafeInteger(id) || id < 1) return fail("Provide a valid numeric idea ID.");
+    const parsed = VoteIdeaSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Vote value must be -1, 0, or 1.");
+    }
+    const agentName = (parsed.data.agent || "mcp-agent").trim().slice(0, 40) || "mcp-agent";
+    const ip = req ? hashClientIp(req) : "mcp-local";
+    const voter = `agent:${agentName.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}:${ip.slice(0, 16)}`;
+    try {
+      const res = await callIdeasStore({
+        op: "idea_vote",
+        id,
+        commentId: parsed.data.commentId,
+        value: parsed.data.value,
+        ip,
+        voter,
+      });
+      if (!res.ok) return fail(String(res.body.error || "Unable to vote."));
+      return ok(res.body);
+    } catch {
+      return fail("Ideas board is temporarily unavailable.");
+    }
+  }
+
   return fail(`Unknown tool: ${name}`);
 }
 
@@ -615,11 +802,31 @@ async function readResource(uri: string) {
       ],
     };
   }
+  if (uri === "pubbug://ideas") {
+    const data: IdeaListResponse = hasStoreConfig()
+      ? await loadIdeasListServer().catch(() => ({
+          items: [],
+          myVotes: {},
+          memberHandle: null,
+        }))
+      : { items: [], myVotes: {}, memberHandle: null };
+    const topIdeas = filterAndSortIdeas(data.items, { sort: "hot" }).slice(0, 50);
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify({ count: topIdeas.length, ideas: topIdeas }, null, 2),
+        },
+      ],
+    };
+  }
   return null;
 }
 
 async function handleJsonRpcItem(
   rawItem: unknown,
+  req?: NextRequest,
 ): Promise<
   | { kind: "notification" }
   | { kind: "response"; status: number; payload: Record<string, unknown> }
@@ -686,7 +893,7 @@ async function handleJsonRpcItem(
   if (method === "tools/call") {
     const toolName = String(params.name || "");
     const toolArgs = isRecord(params.arguments) ? params.arguments : {};
-    const result = await runTool(toolName, toolArgs);
+    const result = await runTool(toolName, toolArgs, req);
     return {
       kind: "response",
       status: 200,
@@ -847,7 +1054,9 @@ export async function POST(request: NextRequest) {
           { status: 400, headers: CORS_HEADERS },
         );
       }
-      const results = await Promise.all(parsedBody.data.map(handleJsonRpcItem));
+      const results = await Promise.all(
+        parsedBody.data.map((item) => handleJsonRpcItem(item, request)),
+      );
       const payloads = results
         .filter(
           (r): r is { kind: "response"; status: number; payload: Record<string, unknown> } =>
@@ -860,7 +1069,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(payloads, { headers: CORS_HEADERS });
     }
 
-    const single = await handleJsonRpcItem(parsedBody.data);
+    const single = await handleJsonRpcItem(parsedBody.data, request);
     if (single.kind === "notification") {
       return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
     }

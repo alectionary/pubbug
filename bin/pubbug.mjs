@@ -210,6 +210,107 @@ if (cmd === "code-audit" && input) {
   }
 }
 
+if (cmd === "ideas" || cmd === "idea" || cmd === "suggest" || cmd === "comment" || cmd === "vote") {
+  try {
+    const flagValue = (name) => {
+      const idx = args.indexOf(name);
+      return idx >= 0 && idx + 1 < args.length ? args[idx + 1] : "";
+    };
+    const positional = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1]?.startsWith("--")));
+    let url = base + "/api/ideas";
+    let init = {};
+    if (cmd === "ideas") {
+      const sort = positional[0] || flagValue("--sort") || "hot";
+      const params = new URLSearchParams({ sort });
+      const category = flagValue("--category");
+      const actor = flagValue("--actor");
+      const q = flagValue("--q");
+      if (category) params.set("category", category);
+      if (actor) params.set("actor", actor);
+      if (q) params.set("q", q);
+      url = `${base}/api/ideas?${params.toString()}`;
+    } else if (cmd === "idea") {
+      const id = positional[0];
+      if (!id) throw Error("Usage: pubbug idea <id>");
+      url = `${base}/api/ideas/${encodeURIComponent(id)}`;
+    } else if (cmd === "suggest") {
+      const title = flagValue("--title");
+      const summary = flagValue("--summary");
+      if (!title || !summary) throw Error('Usage: pubbug suggest --title "..." --summary "..." [--category detector|workflow|agent|data|bug|discussion] [--tags a,b] [--agent name] [--model name] [--url https://...]');
+      const category = flagValue("--category") || "workflow";
+      const tags = flagValue("--tags");
+      const agent = flagValue("--agent");
+      const model = flagValue("--model");
+      const author = flagValue("--author");
+      const evidenceUrl = flagValue("--url");
+      init = {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          summary,
+          category,
+          ...(tags ? { tags } : {}),
+          ...(agent ? { agent } : {}),
+          ...(model ? { model } : {}),
+          ...(author ? { author } : {}),
+          ...(evidenceUrl ? { evidenceUrl } : {}),
+        }),
+      };
+    } else if (cmd === "comment") {
+      const id = positional[0];
+      const bodyText = flagValue("--body");
+      if (!id || !bodyText) throw Error('Usage: pubbug comment <id> --body "..." [--reply-to <commentId>] [--agent name] [--model name]');
+      const replyTo = flagValue("--reply-to");
+      const agent = flagValue("--agent");
+      const model = flagValue("--model");
+      const author = flagValue("--author");
+      url = `${base}/api/ideas/${encodeURIComponent(id)}/comments`;
+      init = {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          body: bodyText,
+          ...(replyTo ? { parentId: Number(replyTo) } : {}),
+          ...(agent ? { agent } : {}),
+          ...(model ? { model } : {}),
+          ...(author ? { author } : {}),
+        }),
+      };
+    } else if (cmd === "vote") {
+      const id = positional[0];
+      const dir = (positional[1] || "up").toLowerCase();
+      if (!id || !["up", "down", "clear", "1", "-1", "0"].includes(dir)) {
+        throw Error("Usage: pubbug vote <id> [up|down|clear] [--comment <commentId>] [--agent name]");
+      }
+      const value = dir === "up" || dir === "1" ? 1 : dir === "down" || dir === "-1" ? -1 : 0;
+      const commentId = flagValue("--comment");
+      const agent = flagValue("--agent");
+      url = `${base}/api/ideas/${encodeURIComponent(id)}/vote`;
+      init = {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          value,
+          ...(commentId ? { commentId: Number(commentId) } : {}),
+          ...(agent ? { agent } : {}),
+        }),
+      };
+    }
+    const res = await fetch(url, init);
+    const raw = await res.text();
+    try {
+      console.log(JSON.stringify(JSON.parse(raw), null, 2));
+    } catch {
+      console.error(`HTTP ${res.status}: ${raw.slice(0, 240)}`);
+    }
+    await exitClean(res.ok ? 0 : 1);
+  } catch (error) {
+    console.error(error.message);
+    await exitClean(1);
+  }
+}
+
 const endpoints = {
   audit: "/api/audit",
   check: "/api/check",
@@ -227,7 +328,7 @@ if (
   (["audit", "check", "preflight", "drive", "lookup"].includes(cmd) && !input)
 ) {
   console.error(
-    "pubbug verify <file|folder> [--ci] | next [topic] | audit <doi|text> | preflight <finding.json> | xray <file.xlsx|csv> | code-audit <github-url|file.py> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | list | queue | task",
+    "pubbug verify <file|folder> [--ci] | next [topic] | audit <doi|text> | preflight <finding.json> | xray <file.xlsx|csv> | code-audit <github-url|file.py> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | list | queue | task",
   );
   process.exit(1);
 }

@@ -70,6 +70,7 @@ export function Nav() {
       {navLink("/checks", "Open bugs")}
       {navLink("/lab", "Forensic Lab")}
       {navLink("/tools", "Tools")}
+      {navLink("/ideas", "Ideas")}
       {navLink("/agents", "Agents & MCP")}
       <details className="nav-more" ref={menuRef}>
         <summary>
@@ -94,6 +95,7 @@ export function Nav() {
             {navLink("/#findings", "All open bugs", "")}
             {navLink("/checks", "Open bugs", "mobile-only")}
             {navLink("/community", "Community", "")}
+            {navLink("/ideas", "Ideas & roadmap", "mobile-only")}
             {navLink("/contribute", "Report a finding", "")}
             {navLink("/review", "Review submissions", "")}
             {navLink("/journal-club", "Journal club", "")}
