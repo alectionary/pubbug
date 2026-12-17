@@ -298,6 +298,7 @@ function jacobiMinEigenvalue(symmetric: number[][]): {
 
 export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
+  const AUC_RE = /\b(?:auc(?:[\s-]*roc)?|auroc|roc[\s-]*auc|c[\s-]*stat(?:istic)?)\b/i;
   const pats: Array<[string, RegExp]> = [
     ["sens", SENS_RE],
     ["spec", SPEC_RE],
@@ -305,6 +306,7 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
     ["npv", NPV_RE],
     ["acc", ACC_RE],
     ["lr_pos", LR_POS_RE],
+    ["auc", AUC_RE],
   ];
 
   for (const tbl of tables) {
@@ -327,7 +329,8 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
     const hasBayes = colMap.ppv !== undefined && colMap.npv !== undefined;
     const hasAcc = colMap.acc !== undefined;
     const hasLr = colMap.lr_pos !== undefined;
-    if (!hasBayes && !hasAcc && !hasLr) continue;
+    const hasAuc = colMap.auc !== undefined;
+    if (!hasBayes && !hasAcc && !hasLr && !hasAuc) continue;
 
     for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
@@ -335,7 +338,7 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
       const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
 
       const rawProbs: Record<string, { value: number; isPct: boolean }> = {};
-      for (const k of ["sens", "spec", "ppv", "npv", "acc"]) {
+      for (const k of ["sens", "spec", "ppv", "npv", "acc", "auc"]) {
         const c = colMap[k];
         if (c !== undefined && c < row.length) {
           const parsed = parseFirstProbability(row[c] ?? "");
@@ -381,6 +384,29 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
               reported: (acc * scale).toFixed(2),
               operator: "=",
             },
+          });
+        }
+      }
+
+      if (rawProbs.auc) {
+        const aucVal =
+          rawProbs.auc.isPct || rawProbs.auc.value > 1.05
+            ? rawProbs.auc.value / 100
+            : rawProbs.auc.value;
+        const balAcc = (sens + spec) / 2;
+        if (aucVal > 0 && aucVal <= 1 && aucVal < balAcc - 0.015) {
+          const gap = balAcc - aucVal;
+          findings.push({
+            id: `clin-auc-bal-${tbl.id}-${rIdx}`,
+            detector: "clinical_bayes",
+            label: "Table AUC-ROC below balanced-accuracy ROC bound",
+            severity: gap >= 0.03 ? "CRITICAL" : "HIGH",
+            excerpt: `${rowLabel}: Sens=${(sens * scale).toFixed(2)}${unit}, Spec=${(spec * scale).toFixed(2)}${unit}, AUC-ROC=${aucVal.toFixed(3)}`,
+            reported: `AUC-ROC = ${aucVal.toFixed(3)}`,
+            computed: `≥ ${balAcc.toFixed(3)} (balanced accuracy = (Sens+Spec)/2)`,
+            explanation: `A piecewise-linear ROC curve passing through (0, 0), (1 − Spec, Sens), and (1, 1) encloses area (Sens + Spec)/2 = ${balAcc.toFixed(3)}, which exceeds the printed AUC-ROC (${aucVal.toFixed(3)}) by ${gap.toFixed(3)}. This indicates the ROC curve and operating-point Sens/Spec likely came from different models, thresholds, or evaluation sets (or a non-monotonic ROC).`,
+            assumption:
+              "Applies to a proper/concave ROC curve containing the printed (1 − Spec, Sens) operating point on the same evaluation cohort.",
           });
         }
       }

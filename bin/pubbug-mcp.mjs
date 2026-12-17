@@ -368,6 +368,7 @@ async function runLocalTool(name, args) {
       return ok({
         filePath,
         summary: parsed.summary,
+        workbookMeta: parsed.workbookMeta,
         anomalies: parsed.anomalies,
         prngHits: prng.prngHits,
         pairHits: prng.pairHits,
@@ -745,9 +746,14 @@ async function runLocalTool(name, args) {
 }
 
 async function callRemoteMcp(method, params) {
+  const headers = { "Content-Type": "application/json" };
+  const agentKey = (process.env.PUBBUG_AGENT_KEY || "").trim();
+  if (agentKey) {
+    headers.Authorization = `Bearer ${agentKey}`;
+  }
   const res = await fetch(`${base}/api/mcp`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     signal: AbortSignal.timeout(45000),
   });
