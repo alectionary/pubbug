@@ -78,10 +78,13 @@ try{
   await fourthSupport("qualify",{confidentiality:true,scope:true});
   await fourthSupport("decide",{number:orderNum,basis:"Confirmed XPS table values",independent:true,reproduced:false,reason:"supported"});
   assert.equal((await published()).find((e)=>e.number===orderNum).reviewLabel,"Independently reproduced by humans");
+  const beforeVotes=await send({op:"participation"});
   for(const name of ["one","two","three","four"]){
     const vote=await account(name);
     assert.deepEqual(await vote("desk"),{termsRequired:true});
     await vote("qualify",{confidentiality:true,scope:true});
+    const counters=await send({op:"participation"});
+    assert.equal(counters.enrolled-counters.reviewers, beforeVotes.enrolled-beforeVotes.reviewers+1);
     const item=(await vote("desk")).work.find((w)=>w.number===number);
     assert.equal(item.number,number);
     assert.ok(!item.moderation && !item.handle && !item.reviewLabel);
@@ -90,6 +93,7 @@ try{
     if(name==="three") assert.equal((await published()).find((e)=>e.number===number).reviewLabel,"Open · Unverified");
   }
   assert.equal((await published()).find((e)=>e.number===number).reviewLabel,"Independently reproduced by humans");
+  assert.equal((await send({op:"participation"})).reviewers,beforeVotes.reviewers+4);
   assert.equal((await send({op:"moderation"})).enabled,false);
   const data=await send({op:"public"});
   const anonEntry=data.entries.find((e)=>e.number===number);
