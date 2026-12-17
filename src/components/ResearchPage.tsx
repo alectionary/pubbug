@@ -1,4 +1,4 @@
-import { researchTools } from "@/lib/research-tools";
+import type { researchTools } from "@/lib/research-tools";
 import { ResearchTool } from "./ResearchTool";
 import { JsonLd } from "./JsonLd";
 import { webApplicationJsonLd, breadcrumbJsonLd } from "@/lib/seo";

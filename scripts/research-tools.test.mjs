@@ -23,8 +23,11 @@ test("public workbook controls and revision binding",()=>{
 test("referrer classification excludes lookalikes",()=>{
   for(const [host,expected] of [["google.ie","google"],["www.google.co.uk","google"],["t.co","x"],["x.com","x"],["google.com.example.org",undefined],["bunsen.science.test",undefined]]) assert.equal(referral("https://"+host+"/"),expected);
 });
+function run(key){
+  const tool=researchTools.find(t=>t.slug.startsWith(key));
+  return researchCheck(tool.slug,tool.example).join("\n");
+}
 test("examples and invalid inputs",()=>{
-  const run=key=>{const t=researchTools.find(t=>t.slug.startsWith(key));return researchCheck(t.slug,t.example).join("\n");};
   assert.match(run("duplicate"),/2 × x .*5\).*residual 0/);
   assert.match(run("machine"),/Line /);
   assert.match(run("statistical"),/Recalculated/);

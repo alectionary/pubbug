@@ -4,20 +4,20 @@ import { count } from "@/lib/participation";
 import { compareRows, type Trace } from "@/lib/traces";
 
 export function TraceReplay({ trace }: {trace: Trace}) {
-  const [pair, select] = useState(trace.pairs[0]!);
+  const [pair, select] = useState(trace.pairs[0] ?? "");
   const [shift, move] = useState(0);
   const [index, seek] = useState(0);
   const [verification, verify] = useState("");
   const [active, show] = useState(false);
   const rows = useMemo(() => active ? compareRows(trace,pair,shift) : [], [active,trace,pair,shift]);
-  const [x,y] = pair.split("/");
+  const [x="",y=""] = pair.split("/");
   const point = rows[index];
   const peak = Math.max(0,...rows.map(r=>r.difference));
   const exact = trace.scale === "1" && trace.offset === "0";
   const formula = exact ? x : trace.scale+" × "+x+(Number(trace.offset) ? " + ("+trace.offset+")" : "");
   return <section className="card" id="replay" style={{overflowWrap:"anywhere"}}>
     <h2 style={{marginTop:0}}>{trace.pdf ? "Compare the plotted coordinates" : "Compare the original readings"}</h2>
-    <p>{trace.sheet} · {trace.pdf ? "Vertices" : "Rows"} {trace.start}–{trace.start+trace.values[x!]!.length-1} · {trace.pairs.length} column {trace.pairs.length===1?"pair":"pairs"}</p>
+    <p>{trace.sheet} · {trace.pdf ? "Vertices" : "Rows"} {trace.start}–{trace.start+(trace.values[x]?.length ?? 0)-1} · {trace.pairs.length} column {trace.pairs.length===1?"pair":"pairs"}</p>
     {trace.pdf && <p>A and B are PDF vertical coordinates in points, not instrument readings. The offset is fitted to these paths and the tolerance describes their observed separation.</p>}
     <p>Compare {y} with {formula}. {Number(trace.limit) ? "Allowed absolute difference: "+trace.limit+"." : "Values must match exactly."}</p>
     {!active ? <button className="run" onClick={()=>{show(true); count("replay");}}>Run comparison</button> : <>

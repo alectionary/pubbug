@@ -27,7 +27,7 @@ export function ResearchTool({slug,example}:{slug:string;example:string}) {
       </form>}
     {error && <p role="alert">{error}</p>}
     <div aria-live="polite" style={{overflowWrap:"anywhere"}}>
-    {!!result.length && <><h2>Results</h2><div style={{maxHeight:360,overflow:"auto"}}>{result.map((r,i)=><p key={i}>{r}</p>)}</div>
+    {!!result.length && <><h2>Results</h2><div style={{maxHeight:360,overflow:"auto",whiteSpace:"pre-wrap"}}>{result.join("\n")}</div>
       <Copy label="Copy results" value={result.join("\n")}/>
       <p>Save the original source, exact location and assumptions with your calculation. <a href="/contribute">Report a calculation</a> or <a href="/">find the paper</a>.</p></>}
     </div>

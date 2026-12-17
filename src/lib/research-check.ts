@@ -20,7 +20,7 @@ export function researchCheck(slug:string,text:string):string[] {
     const rows=text.trim().split(/\r?\n/);
     if(rows.length!==4) throw new Error("Supply all four lines.");
     return ["Endpoint","Time point","Population","Analysis"].map((label,i)=>{
-      const fields=rows[i]!.split("|").map(s=>s.trim().replace(/\s+/g," "));
+      const fields=(rows[i] ?? "").split("|").map(s=>s.trim().replace(/\s+/g," "));
       if(fields.length!==2 || fields.some(s=>!s)) throw new Error("Enter both versions for "+label+".");
       return label+" · "+(fields[0]===fields[1]?"Same wording":fields.join(" → "));
     });
@@ -53,11 +53,11 @@ export function researchCheck(slug:string,text:string):string[] {
   }
   if(slug!=="duplicate-spectrum-checker" || rows.length<8) throw new Error("Enter at least eight aligned readings.");
   return [0,1].map(shift=>{
-    const pairs=rows.slice(shift).map(([x],i)=>({x,y:rows[i]![1]}));
+    const pairs=rows.slice(shift).map(([x],i)=>({x,y:rows[i]?.[1] ?? NaN}));
     const avg=(key:"x"|"y")=>pairs.reduce((s,p)=>s+p[key],0)/pairs.length;
     const a=avg("x"),b=avg("y");
     const variance=pairs.reduce((s,p)=>s+(p.x-a)**2,0);
-    if(!variance || pairs.every(p=>p.y===pairs[0]!.y)) return "Insufficient variation for "+(shift?"shifted control":"aligned comparison");
+    if(!variance || pairs.every(p=>p.y===pairs[0]?.y)) return "Insufficient variation for "+(shift?"shifted control":"aligned comparison");
     const slope=pairs.reduce((s,p)=>s+(p.x-a)*(p.y-b),0)/variance,intercept=b-slope*a;
     const error=Math.max(...pairs.map(p=>Math.abs(p.y-(slope*p.x+intercept))));
     return (shift?"One-row shift":"Aligned")+" · "+pairs.filter(p=>p.x===p.y).length+"/"+pairs.length+" equal · y = "+fmt(slope)+" × x + ("+fmt(intercept)+") · Maximum absolute residual "+fmt(error);

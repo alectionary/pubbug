@@ -6,9 +6,9 @@ import { traceFor } from "@/lib/trace-index";
 const description="Follow corrections, retractions, author responses and revisions to scientific investigations. Inspect the evidence and rerun published comparisons.";
 export const metadata=buildMetadata({title:"Research corrections, responses and retractions",description,path:"/outcomes"});
 
+const date=(c:typeof STATIC_CASES[number])=>c.correspondence?.lastEventDate || c.publishedAt || "";
 export default function Outcomes(){
-  const date=(c:typeof STATIC_CASES[number])=>c.correspondence?.lastEventDate || c.publishedAt || "";
-  const updates=STATIC_CASES.filter(c=>["corrected","withdrawn","overturned","retracted"].includes(c.status) || c.response || ["author-responded","resolved","clarified","editor-engaged"].includes(c.correspondence?.status || "")).sort((a,b)=>date(b).localeCompare(date(a)));
+  const updates=STATIC_CASES.filter(c=>["corrected","withdrawn","overturned","retracted"].includes(c.status) || c.response || ["author-responded","resolved","clarified","editor-engaged"].includes(c.correspondence?.status || "")).toSorted((a,b)=>date(b).localeCompare(date(a)));
   const replays=STATIC_CASES.filter(c=>traceFor(c));
   return <div className="narrow-wide">
     <JsonLd data={collectionListJsonLd({name:"Research outcomes",description,path:"/outcomes",items:updates.map(c=>({name:c.title,path:c.canonicalPath,description:c.location}))})}/>
