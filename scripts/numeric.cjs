@@ -11,7 +11,7 @@ async function main(){
     page.setDefaultTimeout(12000);
     await page.goto(base+"/row",{waitUntil:"networkidle"});
     assert.ok(page.url().endsWith("/bug/williams-2019-cephalopod-pigment-ph-duplication"));
-    await page.getByText(/Does the paper explain/).first().waitFor();
+    await page.locator(".question", { hasText: /Does the paper explain/ }).waitFor();
     assert.equal((await page.request.get(base+"/api/row")).status(),404);
     const form=page.locator("#numerical");
     await form.locator("summary").click();
