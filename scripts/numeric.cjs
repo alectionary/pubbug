@@ -10,7 +10,7 @@ async function main(){
     const page=await browser.newPage({viewport:{width:390,height:840}});
     page.setDefaultTimeout(12000);
     await page.goto(base+"/row",{waitUntil:"networkidle"});
-    assert.ok(page.url().endsWith("/bug/williams-2019-cephalopod-pigment-ph-duplication"));
+    assert.ok(page.url().endsWith("/cases/williams-2019-cephalopod-pigment-ph-duplication"));
     await page.locator(".question", { hasText: /Does the paper explain/ }).waitFor();
     assert.equal((await page.request.get(base+"/api/row")).status(),404);
     const form=page.locator("#numerical");

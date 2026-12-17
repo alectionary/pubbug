@@ -96,7 +96,7 @@ export default function Page() {
       </section>
 
       <div className="actions">
-        <a className="cta" href={"/checks/" + feature + "#evidence"}>
+        <a className="cta" href={"/cases/" + feature + "#evidence"}>
           Share your evidence →
         </a>
         <Invite

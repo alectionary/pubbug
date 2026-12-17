@@ -288,7 +288,7 @@ export default async function Page({ params }: Props) {
         </div>
 
         <h1>{title}</h1>
-        {questions.map(lead => <div key={lead.slug} className="check-call">Open check · <a href={"/checks/"+lead.slug}>{lead.question} →</a></div>)}
+        {questions.map(lead => <div key={lead.slug} className="check-call">Open check · <a href={"/cases/"+lead.slug}>{lead.question} →</a></div>)}
 
         {meta && meta.authors.length > 0 && (
           <p className="authors-line">
@@ -438,7 +438,7 @@ export default async function Page({ params }: Props) {
                   )}
                 </div>
                 <h3>
-                  <a href={"/pcve/" + c.id}>{c.title}</a>
+                  <a href={"/cases/" + c.id}>{c.title}</a>
                 </h3>
                 <p>
                   <b>{c.location}</b> · {c.excerpt}
@@ -446,7 +446,7 @@ export default async function Page({ params }: Props) {
                 <p>{c.assumption}</p>
                 <div className="actions">
                   <Replay proof={c.proof} defaultOpen />
-                  <a href={"/pcve/" + c.id}>
+                  <a href={"/cases/" + c.id}>
                     Verify or challenge <ArrowRight size={14} />
                   </a>
                 </div>
@@ -473,7 +473,7 @@ export default async function Page({ params }: Props) {
                     )}
                   </div>
                   <h3>
-                    <a href={"/pcve/" + id}>
+                    <a href={"/cases/" + id}>
                       {cat} · {entry.draft.location}
                     </a>
                   </h3>
@@ -481,7 +481,7 @@ export default async function Page({ params }: Props) {
                   <p>{entry.draft.assumption}</p>
                   <div className="actions">
                     <Replay proof={entry.draft.proof} defaultOpen />
-                    <a href={"/pcve/" + id}>
+                    <a href={"/cases/" + id}>
                       Verify or challenge <ArrowRight size={14} />
                     </a>
                   </div>

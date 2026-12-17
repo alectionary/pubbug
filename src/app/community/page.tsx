@@ -41,7 +41,7 @@ export default async function Page() {
             path: "/community",
             items: order.slice(0, 30).map((c) => ({
               name: c.title,
-              path: findUnifiedCase(c.id, data)?.canonicalPath ?? "/bug/" + c.id,
+              path: findUnifiedCase(c.id, data)?.canonicalPath ?? "/cases/" + c.id,
               description: c.question,
             })),
           }),
@@ -88,11 +88,11 @@ export default async function Page() {
                   )}
                 </div>
                 <h3>
-                  <a href={"/pcve/" + c.id}>{c.title}</a>
+                  <a href={findUnifiedCase(c.id, data)?.canonicalPath ?? "/cases/" + c.id}>{c.title}</a>
                 </h3>
                 <p>{c.question}</p>
                 <div className="actions">
-                  <a className="run" href={"/pcve/" + c.id}>
+                  <a className="run" href={findUnifiedCase(c.id, data)?.canonicalPath ?? "/cases/" + c.id}>
                     Verify or challenge →
                   </a>
                 </div>

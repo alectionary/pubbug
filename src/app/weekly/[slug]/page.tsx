@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props) {
     title: `Weekly review: ${c.question}`,
     description: checkSeoDescription(c),
     path: "/weekly/" + slug,
-    canonical: unified?.canonicalPath ?? "/bug/" + slug,
+    canonical: unified?.canonicalPath ?? "/cases/" + slug,
     ogTitle: c.question,
     ogDescription: checkSeoDescription(c),
     ogImage: {
@@ -69,7 +69,7 @@ export default async function Page({ params }: Props) {
     <div className="actions">
       <Invite question={title} url={"https://pubbug.org/weekly/" + slug} />
       <WatchButton doi={c.doi} title={c.title}/>
-      <a href={unified?.canonicalPath ?? "/bug/" + slug}>Full discussion →</a>
+      <a href={unified?.canonicalPath ?? "/cases/" + slug}>Full discussion →</a>
     </div>
     {week>0 && <h2>Previous reviews</h2>}
     <p>Each Monday at 00:00 UTC, <a href="/weekly">the featured paper</a> changes. Share this page to keep the same question.</p>

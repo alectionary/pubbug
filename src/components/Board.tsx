@@ -103,7 +103,7 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
               const pick = matches[Math.floor(Math.random() * matches.length)];
               if (pick) {
                 window.location.assign(
-                  pick.url.replace("https://pubbug.org", ""),
+                  "/cases/" + ("slug" in pick ? pick.slug : pick.id),
                 );
               }
             }}
@@ -133,7 +133,7 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
             )}
           </div>
           <h3>
-            <a href={c.url.replace("https://pubbug.org", "")}>{c.question} →</a>
+            <a href={"/cases/" + ("slug" in c ? c.slug : c.id)}>{c.question} →</a>
           </h3>
           <small>
             {c.location} · {c.doi} ·{" "}

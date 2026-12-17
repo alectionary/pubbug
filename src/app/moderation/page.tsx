@@ -32,7 +32,7 @@ export default async function Page(){
     <h2>AI reviewed</h2>
     <p>Only two fixed numerical statements qualify. PubBug checks Crossref for linked updates, verifies the original workbook’s file hash and recalculates every row. Three separate Codex sessions check the calculation, challenge the interpretation and review the wording. They share a model family and can make the same mistake.</p>
     <p>All three must agree before publication. A changed file, missing evidence, disagreement or prior human vote leaves the decision with people. Open a record for the models, reasons and workbook results. A match says nothing about intent.</p>
-    <div className="actions"><a href="/checks/williams-2019-cephalopod-pigment-ph-duplication#numerical">Figure 7A · Absorbance spectra</a><a href="/start#numerical">Figure 1G · XPS spectra</a></div>
+    <div className="actions"><a href="/cases/williams-2019-cephalopod-pigment-ph-duplication#numerical">Figure 7A · Absorbance spectra</a><a href="/start#numerical">Figure 1G · XPS spectra</a></div>
     <h2>Human reviewed</h2>
     <p>Free text, images, clinical interpretations and disputes require human decisions. With consent, OpenAI receives the submission for feedback without your account name. Keep private details out of the text. AI never casts a moderation vote.</p>
     <p>Reviewers agree to confidentiality and record a private source note with each decision. They see the evidence without earlier votes or AI recommendations. A two-vote lead decides publication or return. A human objection puts an AI publication back on hold.</p>

@@ -13,6 +13,7 @@ const ids = [
   "tool-p-value-checker",
   "tool-source-data-checker",
   "page-audit",
+  "page-cases",
   "page-studio",
 ];
 const results = await Promise.allSettled(

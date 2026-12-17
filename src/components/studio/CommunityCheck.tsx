@@ -16,7 +16,7 @@ export function CommunityCheck({ task, reviews, pair, pairLabel, focus, resume }
   focus?: (() => void) | undefined;
 }) {
   const [error, setError] = useState(false);
-  const target = "/" + task.kind + "/" + encodeURIComponent(task.key);
+  const target = "/cases/" + encodeURIComponent(task.key);
   const anchor = task.kind === "checks" ? "#evidence" : "#review";
   function prepare() {
     try {

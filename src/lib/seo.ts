@@ -107,6 +107,12 @@ export function buildMetadata(input: PageMetaInput): Metadata {
 
 export type JsonLdNode = Record<string, unknown>;
 
+export function serializeJsonLd(
+  data: JsonLdNode | readonly JsonLdNode[],
+): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
 export function organizationAndWebsiteJsonLd(): JsonLdNode {
   return {
     "@context": "https://schema.org",

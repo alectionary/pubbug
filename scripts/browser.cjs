@@ -165,7 +165,7 @@ async function main() {
         );
         assert.ok(
           invite.includes(
-            "https://pubbug.org/bug/liu-2024-bivo4-esr-lsv-scaling",
+            "https://pubbug.org/cases/liu-2024-bivo4-esr-lsv-scaling",
           ),
         );
         assert.match(
@@ -200,7 +200,7 @@ async function main() {
       }
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
-      const comfort = page.locator('article:has(h3 a[href="/bug/PB-003"])');
+      const comfort = page.locator('article:has(h3 a[href="/cases/PB-003"])');
       await comfort.getByText("Run proof").click();
       await page.getByText("98.1 or 100.0", { exact: true }).waitFor();
       await fit();

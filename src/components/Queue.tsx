@@ -35,7 +35,7 @@ export function Queue({
                 {challenges > 0 && <b className="badge-challenge">Challenged</b>}
               </div>
               <h3>
-                <a href={"/pcve/" + id}>
+                <a href={"/cases/" + id}>
                   {methods[draft.proof.method][0]} ·{" "}
                   {draft.meta?.paperTitle || draft.doi}
                 </a>
@@ -53,7 +53,7 @@ export function Queue({
                 <ReaderVote number={number} score={score}/>
                 <a href={"/records/"+number+"#discussion"}>Comments</a>
                 <Replay proof={draft.proof} />
-                <a href={"/pcve/" + id}>Verify or challenge →</a>
+                <a href={"/cases/" + id}>Verify or challenge →</a>
                 <small>
                   {findingReviews.length === 0
                     ? "Awaiting first check"

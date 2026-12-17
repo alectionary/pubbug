@@ -19,6 +19,7 @@ export function GET() {
     "- Local spreadsheet & PRNG seed screener: https://pubbug.org/supplements",
     "- Bulk Reference & BibTeX Screener (up to 100 DOIs): https://pubbug.org/screen",
     "- Private Pre-submission Manuscript Notebook: https://pubbug.org/notebook",
+    "- Investigation Cases Ledger (canonical /cases/[id]): https://pubbug.org/cases",
     "- Open Research Checks: https://pubbug.org/checks",
     "- Community Review & Verifications: https://pubbug.org/community",
     "- Chrome Extension (PubMed, Google Scholar, 35+ journals): https://pubbug.org/extension",

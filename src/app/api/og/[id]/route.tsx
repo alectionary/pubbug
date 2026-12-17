@@ -64,6 +64,12 @@ const staticCards: Record<string, CardSpec> = {
     journal: "PubBug · Reproducible math in browser",
     year: 2026,
   },
+  "page-cases": {
+    id: "Investigation Ledger",
+    title: "Open scientific verification cases indexed by DOI & evidence",
+    journal: "PubBug · Post-publication peer review",
+    year: 2026,
+  },
   "page-checks": {
     id: "Open Research Checks",
     title: "Inspect published figures, tables & source data with the community",

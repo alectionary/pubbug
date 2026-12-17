@@ -71,7 +71,7 @@ export default function Page() {
         <p className="ext-preview-title">
           99.7% cannot be a whole-patient count out of 52
         </p>
-        <a href="/pcve/PB-003">Inspect calculation ↗</a>
+        <a href="/cases/PB-003">Inspect calculation ↗</a>
       </div>
       <h2 id="install">Install on desktop Chrome</h2>
       <ol style={{ lineHeight: 1.75, paddingLeft: 22 }}>

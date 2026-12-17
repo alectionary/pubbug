@@ -17,10 +17,10 @@ const {
   profilePageJsonLd,
   recordPostingJsonLd,
   scholarlyPaperJsonLd,
+  serializeJsonLd,
   truncateText,
   webApplicationJsonLd,
 } = require("../src/lib/seo.ts");
-const { serializeJsonLd } = require("../src/components/JsonLd.tsx");
 const robots = require("../src/app/robots.ts").default;
 const sitemap = require("../src/app/sitemap.ts").default;
 const { calculators } = require("../src/lib/tools.ts");
@@ -41,7 +41,7 @@ function findPageFiles(dir) {
 
 test("every non-redirecting page exports metadata or inherits segment layout metadata", () => {
   const redirectOnly = new Set([
-    "cases/[id]/page.tsx",
+    "bug/[id]/page.tsx",
     "challenge/page.tsx",
     "checks/[slug]/page.tsx",
     "pcve/[id]/page.tsx",
@@ -106,7 +106,7 @@ test("JSON-LD builders produce valid schema.org payloads and escape HTML tags", 
     organizationAndWebsiteJsonLd(),
     breadcrumbJsonLd([
       { name: "PubBug", path: "/" },
-      { name: "Tools", path: "/tools" },
+      { name: "Cases", path: "/cases" },
     ]),
     webApplicationJsonLd({
       name: "GRIM Test Calculator",
@@ -124,7 +124,7 @@ test("JSON-LD builders produce valid schema.org payloads and escape HTML tags", 
       id: "PB-003",
       title: "99.7% check",
       description: "Desc",
-      path: "/bug/ohara-2026-enteroscopy-sedation",
+      path: "/cases/PB-003",
       paperTitle: "Paper",
       doi: "10.1055/a-2870-7457",
       journal: "Journal",
@@ -136,7 +136,7 @@ test("JSON-LD builders produce valid schema.org payloads and escape HTML tags", 
     checkQaJsonLd({
       question: "Does this match?",
       text: "Check steps",
-      path: "/bug/example",
+      path: "/cases/example",
       paperTitle: "Paper",
       doi: "10.1038/example",
       journal: "Nature",
@@ -144,10 +144,10 @@ test("JSON-LD builders produce valid schema.org payloads and escape HTML tags", 
       sourceUrl: "https://doi.org/10.1038/example",
     }),
     collectionListJsonLd({
-      name: "Tools",
-      description: "All tools",
-      path: "/tools",
-      items: [{ name: "GRIM", path: "/tools/grim-test" }],
+      name: "Cases",
+      description: "All cases",
+      path: "/cases",
+      items: [{ name: "PB-003", path: "/cases/PB-003" }],
     }),
     recordPostingJsonLd({
       number: 1,
@@ -193,7 +193,7 @@ test("robots.ts allows pages and OG cards while blocking private and utility API
   assert.ok(disallow.includes("/api/cases"));
 });
 
-test("sitemap.ts emits canonical /bug URLs and DOIs without redirecting or private URLs", async () => {
+test("sitemap.ts emits DDD canonical /cases URLs and DOIs without redirecting or private URLs", async () => {
   const prevUrl = process.env.PUBBUG_STORE_URL;
   delete process.env.PUBBUG_STORE_URL;
   try {
@@ -204,14 +204,15 @@ test("sitemap.ts emits canonical /bug URLs and DOIs without redirecting or priva
     assert.equal(urls.has(`${SITE_URL}/me`), false, "private /me must not be in sitemap");
     assert.equal(urls.has(`${SITE_URL}/review`), false, "noindex /review must not be in sitemap");
     for (const url of urls) {
+      assert.equal(url.startsWith(`${SITE_URL}/bug/`), false, `redirecting /bug/ in sitemap: ${url}`);
       assert.equal(url.startsWith(`${SITE_URL}/pcve/`), false, `redirecting /pcve/ in sitemap: ${url}`);
       assert.equal(url.startsWith(`${SITE_URL}/checks/`), false, `redirecting /checks/ in sitemap: ${url}`);
-      assert.equal(url.startsWith(`${SITE_URL}/cases/`), false, `redirecting /cases/ in sitemap: ${url}`);
     }
 
     for (const required of [
       "/",
       "/audit",
+      "/cases",
       "/tools",
       "/tools/source-data-checker",
       "/studio",
@@ -228,6 +229,7 @@ test("sitemap.ts emits canonical /bug URLs and DOIs without redirecting or priva
       assert.equal(urls.has(`${SITE_URL}/tools/${calc.slug}`), true, calc.slug);
     }
     for (const item of unifiedCases(null)) {
+      assert.equal(item.canonicalPath.startsWith("/cases/"), true, item.canonicalPath);
       assert.equal(urls.has(SITE_URL + item.canonicalPath), true, item.canonicalPath);
       assert.equal(
         urls.has(`${SITE_URL}/paper/${encodeURIComponent(item.doi)}`),

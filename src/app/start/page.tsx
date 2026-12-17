@@ -36,7 +36,7 @@ export default function Page() {
       <FirstAudit doi={check.doi} location={check.location} source={workbook} />
       <p>Source data from <a href={check.source} target="_blank" rel="noreferrer">Feng et al., Nature Communications (2024) ↗</a>. Figure 1G, columns C–F, rows 2–502. Adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
       <div className="actions">
-        <a href={"/checks/" + feature}>See the discussion →</a>
+        <a href={"/cases/" + feature}>See the discussion →</a>
         <a href="/checks">Choose another question →</a>
       </div>
     </div>

@@ -179,7 +179,9 @@ export function Account({
               question="What do the original sources show?"
               url={
                 "https://pubbug.org" +
-                (window.location.pathname.startsWith("/checks/") || window.location.pathname.startsWith("/bug/")
+                (window.location.pathname.startsWith("/cases/") ||
+                window.location.pathname.startsWith("/checks/") ||
+                window.location.pathname.startsWith("/bug/")
                   ? window.location.pathname
                   : "comment" in body
                     ? paperLink(body.comment.doi)

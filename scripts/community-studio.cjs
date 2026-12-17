@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 (async () => {
   const browser = await chromium.launch({ args: ["--no-sandbox"] });
   try {
-    for (const [width, key, path] of [[1280, "PB-015", "bug"], [390, "feng-2024-lacu-xps-shift", "bug"]]) {
+    for (const [width, key, path] of [[1280, "PB-015", "cases"], [390, "feng-2024-lacu-xps-shift", "cases"]]) {
       const page = await browser.newPage({
         viewport: { width, height: 900 },
         permissions: ["clipboard-read", "clipboard-write"],

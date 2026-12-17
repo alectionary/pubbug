@@ -280,7 +280,7 @@ test("/api/cases, /api/cases/[id], and MCP get_case serve the unified bunsen.cas
   );
   assert.equal(byPbId.status, 200);
   const pb003 = await byPbId.json();
-  assert.equal(pb003.canonicalUrl, "https://pubbug.org/bug/PB-003");
+  assert.equal(pb003.canonicalUrl, "https://pubbug.org/cases/PB-003");
   assert.ok(pb003.proof);
 
   const byPublicSlug = await caseDetailRoute.GET(

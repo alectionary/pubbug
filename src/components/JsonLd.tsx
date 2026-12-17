@@ -1,8 +1,4 @@
-import type { JsonLdNode } from "@/lib/seo";
-
-export function serializeJsonLd(data: JsonLdNode | readonly JsonLdNode[]): string {
-  return JSON.stringify(data).replace(/</g, "\\u003c");
-}
+import { serializeJsonLd, type JsonLdNode } from "@/lib/seo";
 
 export function JsonLd({
   data,

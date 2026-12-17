@@ -116,6 +116,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="footer-col">
               <strong>Community</strong>
+              <a href="/cases">Investigation cases</a>
               <a href="/checks">Open checks</a>
               <a href="/community">Community review</a>
               <a href="/contribute">Report a finding</a>
