@@ -60,6 +60,8 @@ interface DraftBundleResult {
   totalFlags: number;
 }
 
+const EXAMPLE_RESULT = "Treatment succeeded in 3 of 8 (75.0%).";
+
 const DEMO_PASSAGE = [
   "In our study of N = 40 patients, treatment succeeded in 3 of 8 (75.0%) subjects and 99.7% of 52 patients in the validation cohort.",
   "Comparison between groups gave t(68) = 1.20, p = .004 (reported significant) and correlation r = 1.14.",
@@ -283,9 +285,7 @@ export function SuperValidator({
         const codeData = (await codeRes.json()) as CodeAuditReport;
         setPaperCodeReport(codeData);
       }
-      setStatusLine(
-        `Your results are ready below.`,
-      );
+      setStatusLine("Your results are ready below.");
     } catch (e) {
       warn(e instanceof Error ? e.message : "Could not check this paper.");
       setStatusLine("");
@@ -539,6 +539,9 @@ export function SuperValidator({
   const activeAudit = paperReport || draftResult?.textReport || null;
   const activeCode = paperCodeReport || draftResult?.codeReport || null;
   const flags = draftResult?.totalFlags ?? ((activeAudit?.totalFlags || 0) + (activeCode?.findings.length || 0));
+  const remainingNumbers = quickResults
+    ? quickResults.slice(5).filter((row) => row.mismatch)
+    : activeAudit?.numberChecks ?? [];
   const preview = useMemo(() => {
     if (target !== "paper" || mode !== "Paper ID" || paperReport || !id.trim()) return [];
     return (cases ?? unifiedCases()).filter(paperMatcher(id));
@@ -574,7 +577,7 @@ export function SuperValidator({
                   <details className={styles.picker}>
                     <summary>{agent === "local" ? "Use an AI assistant" : "Change assistant"}</summary>
                     <label className={styles.agent}>
-                    Review with
+                      Review with
                     <select value={agent} disabled={busy} onChange={(e) => selectAgent(e.target.value)}>
                       <option value="local">PubBug · free</option>
                       <option value="codex">Codex</option>
@@ -707,8 +710,6 @@ export function SuperValidator({
                         onChange={(e) => {
                           clearResults();
                           paste(e.target.value);
-                          showQuick(undefined);
-                          warn("");
                         }}
                       />
                     </label>
@@ -721,8 +722,8 @@ export function SuperValidator({
                         type="button"
                         className="run"
                         onClick={() => {
-                          paste("Treatment succeeded in 3 of 8 (75.0%).");
-                          runPastedTextSuperValidate("Treatment succeeded in 3 of 8 (75.0%).");
+                          paste(EXAMPLE_RESULT);
+                          runPastedTextSuperValidate(EXAMPLE_RESULT);
                         }}
                       >
                         Try example
@@ -734,7 +735,7 @@ export function SuperValidator({
                         <strong role="status">
                           {quickResults.length
                             ? `${quickResults.filter((c) => c.mismatch).length} of ${quickResults.length} calculations need review`
-                            : "No supported calculation found. Studio can also check test statistics and means."}
+                            : "No simple calculation found. See the other checks below."}
                         </strong>
                         {quickResults.slice(0, 5).map(({ excerpt, proof, assumption, mismatch }) => (
                           <div
@@ -743,7 +744,7 @@ export function SuperValidator({
                             <b>{excerpt}</b>
                             <Replay proof={proof} defaultOpen />
                             <small>{assumption}</small>
-                            {mismatch && text !== "Treatment succeeded in 3 of 8 (75.0%)." && <StartReport {...{ excerpt, proof, assumption }} />}
+                            {mismatch && text !== EXAMPLE_RESULT && <StartReport {...{ excerpt, proof, assumption }} />}
                           </div>
                         ))}
                         {quickResults.length > 5 && <small>Showing the first five.</small>}
@@ -929,7 +930,7 @@ export function SuperValidator({
                       <span className={flags ? "pill pill-challenge" : "pill"}>
                         {flags} automated {flags === 1 ? "flag" : "flags"}
                       </span>
-                      <span className="pill">{activeAudit.coverage.scope.replaceAll("_", " ")}</span>
+                      <span className="pill">{activeAudit.coverage.scope === "full_text" && activeAudit.paper.fullTextTruncated ? "partial text" : activeAudit.coverage.scope.replaceAll("_", " ")}</span>
                       <span className="pill">
                         {activeAudit.coverage.detectorsRun} checks
                       </span>
@@ -1004,7 +1005,7 @@ export function SuperValidator({
                 {activeAudit.logicChecks.length > 0 && (
                   <div className="sv-group">
                     <h3>
-                      Logical &amp; structural contradictions (
+                      Possible inconsistencies (
                       {activeAudit.logicChecks.length})
                     </h3>
                     <div className="sv-list">
@@ -1033,21 +1034,21 @@ export function SuperValidator({
                   </div>
                 )}
 
-                {(activeAudit.numberChecks.length > 0 ||
+                {(remainingNumbers.length > 0 ||
                   activeAudit.statChecks.length > 0 ||
                   activeAudit.grimChecks.length > 0 ||
                   activeAudit.advancedChecks.length > 0) && (
                   <div className="sv-group">
                     <h3>
-                      Math, statistics, ML &amp; clinical table checks (
-                      {activeAudit.numberChecks.length +
+                      Numbers to check (
+                      {remainingNumbers.length +
                         activeAudit.statChecks.length +
                         activeAudit.grimChecks.length +
                         activeAudit.advancedChecks.length}
                       )
                     </h3>
                     <div className="sv-list">
-                      {activeAudit.numberChecks.map((n) => (
+                      {remainingNumbers.map((n) => (
                         <article
                           key={`num:${n.excerpt}|${n.proof.method}|${n.proof.inputs.join(",")}|${n.proof.reported}`}
                           className="sv-finding-card"
@@ -1055,7 +1056,7 @@ export function SuperValidator({
                           <strong>{n.excerpt}</strong>
                           <Replay proof={n.proof} defaultOpen />
                           <small className="sv-muted">{n.assumption}</small>
-                          {paperReport && !quickResults && <StartReport doi={activeAudit.paper.doi} excerpt={n.excerpt} proof={n.proof} assumption={n.assumption} />}
+                          {paperReport && <StartReport doi={activeAudit.paper.doi} excerpt={n.excerpt} proof={n.proof} assumption={n.assumption} />}
                         </article>
                       ))}
                       {activeAudit.statChecks.map((s) => (
@@ -1103,7 +1104,7 @@ export function SuperValidator({
 
                 {activeAudit.phraseChecks.length > 0 && (
                   <div className="sv-group">
-                    <h3>Wording, tortured phrases &amp; LLM artifacts ({activeAudit.phraseChecks.length})</h3>
+                    <h3>Wording to review ({activeAudit.phraseChecks.length})</h3>
                     <div className="sv-list">
                       {activeAudit.phraseChecks.map((p) => (
                         <article key={p.id} className="sv-finding-card">
@@ -1232,7 +1233,7 @@ export function SuperValidator({
 
                 {activeAudit.contextGuardrails.length > 0 && (
                   <div className="sv-group">
-                    <h3>Anti-false-positive guardrails detected</h3>
+                    <h3>Other explanations to consider</h3>
                     <div className="sv-list">
                       {activeAudit.contextGuardrails.map((g) => (
                         <p key={g.id} className="notice">

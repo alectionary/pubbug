@@ -468,6 +468,10 @@ export function Studio({
           }
         })();
       }
+      if (bridgeApi.assignment && action === "#load") {
+        history.replaceState(history.state, "", location.pathname + location.search);
+        void bridgeApi.load(undefined, bridgeApi.assignment.doi);
+      }
       if (!bridgeApi.assignment && action.startsWith("#import=")) {
         const imported = decodeStudioImport(action);
         history.replaceState(history.state, "", location.pathname);

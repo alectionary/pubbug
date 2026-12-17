@@ -199,61 +199,61 @@ export function Account({
   const published = user?.entries.some(e => e.status === "published" && !e.anonymous);
   return (
     <section className={body ? "account" : "account account-standalone"}>
-              {!body && papers.length > 0 && (
-                <section className="section-block">
-                  <h2>Watched papers</h2>
-                  {!handle && <p>Saved on this browser. Recent responses appear under each paper.</p>}
-                  {papers.map(
-                    (w) => (
-                      <article key={w.doi} className="card">
-                        <div className="meta">
-                          <code>{w.doi}</code> ·{" "}
-                          {new Date(w.created).toLocaleDateString()}
-                        </div>
-                        <h3>
-                          <a href={paperLink(w.doi)}>{w.title}</a>
-                        </h3>
-                        <div className="actions">
-                          {publications.filter(r => r.doi.toLowerCase() === w.doi.toLowerCase() && r.date > w.created).slice(0,5).map(r =>
-                            <a key={r.number} href={r.url}>{r.label} by {byline(r.handle)}</a>)}
-                          <a href={paperLink(w.doi)}>View paper</a>
-                          <a
-                            href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}
-                          >
-                            RSS
-                          </a>
-                          <button
-                            type="button"
-                            className="run"
-                            disabled={busy}
-                            onClick={() => {
-                              if (handle && user?.watchlist?.includes(w)) {
-                                void perform({
-                                  op: "unwatch",
-                                  as: handle,
-                                  doi: w.doi,
-                                });
-                              } else {
-                                const next = localWatch.filter(
-                                  (x) =>
-                                    x.doi.toLowerCase() !== w.doi.toLowerCase(),
-                                );
-                                localStorage.setItem(
-                                  LOCAL_WATCH_KEY,
-                                  JSON.stringify(next),
-                                );
-                                setLocalWatch(next);
-                              }
-                            }}
-                          >
-                            Unwatch
-                          </button>
-                        </div>
-                      </article>
-                    ),
-                  )}
-                </section>
-              )}
+      {!body && papers.length > 0 && (
+        <section className="section-block">
+          <h2>Watched papers</h2>
+          {!handle && <p>Saved on this browser. Recent responses appear under each paper.</p>}
+          {papers.map(
+            (w) => (
+              <article key={w.doi} className="card">
+                <div className="meta">
+                  <code>{w.doi}</code> ·{" "}
+                  {new Date(w.created).toLocaleDateString()}
+                </div>
+                <h3>
+                  <a href={paperLink(w.doi)}>{w.title}</a>
+                </h3>
+                <div className="actions">
+                  {publications.filter(r => r.doi.toLowerCase() === w.doi.toLowerCase() && r.date > w.created).slice(0,5).map(r =>
+                    <a key={r.number} href={r.url}>{r.label} by {byline(r.handle)}</a>)}
+                  <a href={paperLink(w.doi)}>View paper</a>
+                  <a
+                    href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}
+                  >
+                    RSS
+                  </a>
+                  <button
+                    type="button"
+                    className="run"
+                    disabled={busy}
+                    onClick={() => {
+                      if (handle && user?.watchlist?.includes(w)) {
+                        void perform({
+                          op: "unwatch",
+                          as: handle,
+                          doi: w.doi,
+                        });
+                      } else {
+                        const next = localWatch.filter(
+                          (x) =>
+                            x.doi.toLowerCase() !== w.doi.toLowerCase(),
+                        );
+                        localStorage.setItem(
+                          LOCAL_WATCH_KEY,
+                          JSON.stringify(next),
+                        );
+                        setLocalWatch(next);
+                      }
+                    }}
+                  >
+                    Unwatch
+                  </button>
+                </div>
+              </article>
+            ),
+          )}
+        </section>
+      )}
       {!user ? (
         !error && <p>Loading account…</p>
       ) : !handle ? (

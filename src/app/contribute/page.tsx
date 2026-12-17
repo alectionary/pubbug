@@ -30,6 +30,7 @@ export default async function Page({
     : doi
       ? {
           ...blank,
+          proof: { method: "percent" as const, inputs: [NaN, NaN], reported: "", operator: "=" as const },
           doi: normalizeIdentifier(doi),
         }
       : undefined;

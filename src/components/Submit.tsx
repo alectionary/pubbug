@@ -78,7 +78,7 @@ export function Submit({
   initial?: Draft | undefined;
   persist?: boolean | undefined;
 }) {
-  const [d, set] = useState<Draft>(() => initial.proof === blank.proof
+  const [d, set] = useState<Draft>(() => initial === blank
     ? { ...initial, proof: { method: "percent", inputs: [NaN, NaN], reported: "", operator: "=" } }
     : initial),
     [raw, edit] = useState(""),
@@ -434,7 +434,7 @@ export function Submit({
           "Use fractions for all three metrics and the same weights across observations."}
       </small>
       <div className="output" data-state={calcState} role="status">
-        {calcMessage || calcError}
+        {p.reported ? calcMessage || calcError : "Enter the source numbers and the value printed in the paper."}
       </div>
       {(
         [

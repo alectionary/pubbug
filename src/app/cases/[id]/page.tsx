@@ -183,7 +183,7 @@ export default async function Page({ params }: Props) {
       r.finding === c.caseId,
   );
 
-  const reviewers = [...new Set(responses?.map((row) => row.handle).filter(Boolean))];
+  const reviewers = [...new Set(responses?.filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
   const replayMatch =
     (replays as Record<string, string>)[c.slug] === c.doi ||
     (replays as Record<string, string>)[c.publicSlug] === c.doi;
@@ -840,8 +840,8 @@ export default async function Page({ params }: Props) {
               <summary>Work with an AI assistant</summary>
               <p>Open the same question in Studio. Review the evidence yourself before sharing it.</p>
               <div className="actions">
-                <a href={studioLink(c.slug) + "&agent=codex"}>Use Codex</a>
-                <a href={studioLink(c.slug) + "&agent=claude"}>Use Claude Code</a>
+                <a href={studioLink(c.slug) + "&agent=codex#load"}>Use Codex</a>
+                <a href={studioLink(c.slug) + "&agent=claude#load"}>Use Claude Code</a>
               </div>
             </details>
           </section>
