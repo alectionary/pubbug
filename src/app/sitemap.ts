@@ -38,6 +38,7 @@ const staticRoutes: readonly {
   { path: "/moderation", changeFrequency: "monthly", priority: 0.6 },
   { path: "/participation", changeFrequency: "daily", priority: 0.5 },
   { path: "/llms.txt", changeFrequency: "weekly", priority: 0.5 },
+  { path: "/agent", changeFrequency: "weekly", priority: 0.65 },
   { path: "/research.txt", changeFrequency: "weekly", priority: 0.5 },
   { path: "/join.txt", changeFrequency: "weekly", priority: 0.5 },
   { path: "/openapi.json", changeFrequency: "weekly", priority: 0.5 },

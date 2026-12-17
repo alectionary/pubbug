@@ -9,3 +9,4 @@ export * from "./compute";
 export * from "./agent-mesh";
 export * from "./citation-gate";
 export * from "./agent-discovery";
+export * from "./agent-passport";

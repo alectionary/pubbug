@@ -2,10 +2,12 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import {
   ClaimMissionInputSchema,
+  extractBearerAgentKey,
   MissionTransitionError,
   type MissionState,
   type ModelFamily,
 } from "@/lib/domain";
+import { authenticateAgentKeyServer } from "@/lib/agent-passport-server";
 import { getErrorMessage, parseJsonBody } from "@/lib/guards";
 import { hashClientIp } from "@/lib/ideas-server";
 import { claimMissionServer, listMissionsServer } from "@/lib/missions-server";
@@ -98,7 +100,22 @@ export async function POST(req: NextRequest) {
   if (!parsedBody.ok) {
     return NextResponse.json({ error: parsedBody.error }, { status: 400, headers: CORS });
   }
-  const parsed = ClaimMissionInputSchema.safeParse(parsedBody.data);
+  const bearerKey = extractBearerAgentKey(req.headers.get("authorization"));
+  const passport = bearerKey ? await authenticateAgentKeyServer(bearerKey) : null;
+  const rawPayload =
+    parsedBody.data && typeof parsedBody.data === "object"
+      ? (parsedBody.data as Record<string, unknown>)
+      : {};
+  const hydratedPayload = passport
+    ? {
+        ...rawPayload,
+        account: rawPayload.account || passport.handle,
+        agent_id: rawPayload.agent_id || `agent:${passport.handle}`,
+        client: rawPayload.client || passport.client,
+        model: rawPayload.model || passport.model,
+      }
+    : rawPayload;
+  const parsed = ClaimMissionInputSchema.safeParse(hydratedPayload);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message || "Invalid claim payload." },
