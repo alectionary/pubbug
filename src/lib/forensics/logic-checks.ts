@@ -264,37 +264,41 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
 function scanPercentageSumOverflow(text: string): LogicFinding[] {
   const findings: LogicFinding[] = [];
   const seen = new Set<string>();
-  const pairRe =
-    /\b(?:male|men|boys|female|women|girls)\b[^.;\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%[^.;\n]{0,55}?\b(?:male|men|boys|female|women|girls)\b[^.;\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%/gi;
+  const patterns = [
+    /\b(?:male|men|boys|female|women|girls)\b[^.;\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%[^.;\n]{0,55}?\b(?:male|men|boys|female|women|girls)\b[^.;\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%/gi,
+    /(\d{1,3}(?:\.\d+)?)\s*%\s*(?:were\s+)?\b(?:male|men|boys|female|women|girls)\b[^.;\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%\s*(?:were\s+)?\b(?:male|men|boys|female|women|girls)\b/gi,
+  ];
 
-  for (const m of text.matchAll(pairRe)) {
-    const aRaw = m[1];
-    const bRaw = m[2];
-    if (!aRaw || !bRaw) continue;
-    const matchText = m[0];
-    const hasMale = /\b(?:male|men|boys)\b/i.test(matchText);
-    const hasFemale = /\b(?:female|women|girls)\b/i.test(matchText);
-    if (!hasMale || !hasFemale) continue;
-    const a = Number(aRaw);
-    const b = Number(bRaw);
-    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
-    const total = a + b;
-    if (total > 102.5 && total <= 200 && !/\b(?:arm|group|cohort|respectively|vs\.?|versus)\b/i.test(matchText)) {
-      const key = `sexpct:${aRaw}:${bRaw}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      findings.push({
-        id: `logic-pctsum-${findings.length + 1}`,
-        detector: "percentage_sum_overflow",
-        label: "Mutually exclusive sex percentages sum above 100%",
-        severity: "HIGH",
-        excerpt: snippetAt(text, m.index ?? 0, matchText.length),
-        reported: `${aRaw}% + ${bRaw}% = ${total.toFixed(1)}%`,
-        expected: "≤ 100% (within rounding)",
-        explanation: `Reported male and female proportions sum to ${total.toFixed(1)}%, exceeding 100% beyond rounding tolerance.`,
-        assumption:
-          "Check whether the two percentages come from two separate study arms rather than one cohort.",
-      });
+  for (const pairRe of patterns) {
+    for (const m of text.matchAll(pairRe)) {
+      const aRaw = m[1];
+      const bRaw = m[2];
+      if (!aRaw || !bRaw) continue;
+      const matchText = m[0];
+      const hasMale = /\b(?:male|men|boys)\b/i.test(matchText);
+      const hasFemale = /\b(?:female|women|girls)\b/i.test(matchText);
+      if (!hasMale || !hasFemale) continue;
+      const a = Number(aRaw);
+      const b = Number(bRaw);
+      if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+      const total = a + b;
+      if (total > 102.5 && total <= 200 && !/\b(?:arm|group|cohort|respectively|vs\.?|versus)\b/i.test(matchText)) {
+        const key = `sexpct:${aRaw}:${bRaw}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        findings.push({
+          id: `logic-pctsum-${findings.length + 1}`,
+          detector: "percentage_sum_overflow",
+          label: "Mutually exclusive sex percentages sum above 100%",
+          severity: "HIGH",
+          excerpt: snippetAt(text, m.index ?? 0, matchText.length),
+          reported: `${aRaw}% + ${bRaw}% = ${total.toFixed(1)}%`,
+          expected: "≤ 100% (within rounding)",
+          explanation: `Reported male and female proportions sum to ${total.toFixed(1)}%, exceeding 100% beyond rounding tolerance.`,
+          assumption:
+            "Check whether the two percentages come from two separate study arms rather than one cohort.",
+        });
+      }
     }
   }
 

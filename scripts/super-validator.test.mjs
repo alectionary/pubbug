@@ -163,6 +163,6 @@ test("Super Validator API routes validate payloads and expose MCP tools/prompts"
 
   const mcpInfo = await mcpRoute.GET(new NextRequest("https://pubbug.org/api/mcp"));
   const mcpJson = await mcpInfo.json();
-  assert.ok(mcpJson.tools.includes("screen_collaborator"));
-  assert.ok(mcpJson.prompts.includes("super_validate"));
+  assert.ok(mcpJson.tools.some((t) => t.name === "screen_collaborator"));
+  assert.ok(mcpJson.prompts.some((p) => p.name === "super_validate"));
 });
