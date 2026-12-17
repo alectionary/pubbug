@@ -1,4 +1,5 @@
 import { appliesTo } from "./review-scope";
+import { matchPaperCases } from "./domain/paper-id";
 import rawLedger from "../../data/ledger.json";
 import { leads } from "./checks";
 import { source as doiSource, type publicData } from "./community";
@@ -7,7 +8,7 @@ import {
   type CaseImpactSummary,
   type ImpactTier,
 } from "./impact";
-import { methods, normalizeIdentifier, type Proof } from "./proof";
+import { methods, type Proof } from "./proof";
 import { items } from "./registry";
 
 export type CaseStatus =
@@ -823,33 +824,10 @@ export function casesByDoi(
   raw: string,
   data?: CommunitySnapshot | null,
 ): UnifiedCase[] {
-  const match = paperMatcher(raw);
-  return unifiedCases(data).filter(match);
+  return matchPaperCases(unifiedCases(data), raw);
 }
 
-export function paperMatcher(raw: string) {
-  const trimmed = raw.trim();
-  const normalized = normalizeIdentifier(
-    /^\d{5,9}$/.test(trimmed) ? "PMID:" + trimmed :
-    /^\d{4}\.\d{4,5}(?:v\d+)?$/i.test(trimmed) ? "arXiv:" + trimmed : trimmed,
-  ).toLowerCase();
-  const pmcMatch = raw.trim().match(/^(PMC\d+)$/i)?.[1]?.toLowerCase();
-  const pmidDigits = normalized.startsWith("pmid:")
-    ? normalized.slice(5)
-    : undefined;
-  return (c: UnifiedCase): boolean => {
-    if (!normalized) return false;
-    if (normalizeIdentifier(c.doi).toLowerCase() === normalized) return true;
-    if (pmidDigits && c.pmid === pmidDigits) return true;
-    if (pmcMatch && c.pmcid?.toLowerCase() === pmcMatch) return true;
-    return c.works.some(
-      (w) =>
-        normalizeIdentifier(w.doi).toLowerCase() === normalized ||
-        (pmidDigits && w.pmid === pmidDigits) ||
-        (pmcMatch && w.pmcid?.toLowerCase() === pmcMatch),
-    );
-  };
-}
+export { paperMatcher } from "./domain/paper-id";
 
 export function toInvestigationPacket(c: UnifiedCase) {
   return {

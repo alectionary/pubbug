@@ -143,3 +143,49 @@ export function paperRecordJsonPath(id: CanonicalPaperId): string {
 export function paperAgentBriefPath(id: CanonicalPaperId): string {
   return `/paper/${id}/agent.txt`;
 }
+
+type PaperFinding = PaperIdentifierCarrier & {
+  slug: string;
+  works: readonly PaperIdentifierCarrier[];
+};
+
+export function paperMatcher(query: string, resolved?: PaperIdentifierCarrier | null) {
+  const keys = new Set<string>();
+  const aliases = new Set<CanonicalPaperId>();
+  for (const raw of [query, resolved?.doi]) {
+    if (!raw?.trim()) continue;
+    const trimmed = raw.trim();
+    const key = normalizeIdentifier(
+      /^\d{5,9}$/.test(trimmed) ? "PMID:" + trimmed :
+      /^\d{4}\.\d{4,5}(?:v\d+)?$/i.test(trimmed) ? "arXiv:" + trimmed : trimmed,
+    ).toLowerCase();
+    keys.add(key);
+    if (!key.startsWith("10.") && !key.includes("%")) {
+      const alias = toPaperSlugId(key);
+      if (alias) aliases.add(alias);
+    }
+  }
+  for (const alias of paperIdsForWork({ pmid: resolved?.pmid, pmcid: resolved?.pmcid })) {
+    aliases.add(alias);
+  }
+  function matches(work: PaperIdentifierCarrier) {
+    if (work.doi && keys.has(normalizeIdentifier(work.doi).toLowerCase())) return true;
+    return aliases.size > 0 && paperIdsForWork(work).some((id) => aliases.has(id));
+  }
+  return (finding: PaperFinding) => matches(finding) || finding.works.some(matches);
+}
+
+export function matchPaperCases<T extends PaperFinding>(
+  cases: readonly T[],
+  query: string,
+  resolved?: PaperIdentifierCarrier | null,
+): T[] {
+  const match = paperMatcher(query, resolved);
+  const seen = new Set<string>();
+  return cases.filter((finding) => {
+    if (seen.has(finding.slug)) return false;
+    if (!match(finding)) return false;
+    seen.add(finding.slug);
+    return true;
+  });
+}

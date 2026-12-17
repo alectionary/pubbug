@@ -1,3 +1,4 @@
+import type { MissionReading } from "./mission-reading";
 import {
   abandonMissionLease,
   buildBlindedMissionView,
@@ -353,24 +354,7 @@ export async function commitMissionServer(
 }
 
 export async function submitMissionReadingServer(
-  input: {
-    mission_id: string;
-    lease_id: string;
-    revise_to_clean?: boolean | undefined;
-    benign_note?: string | undefined;
-    lens?: PreflightLens | undefined;
-    summary?: string | undefined;
-    competing_explanations_tested?: string[] | undefined;
-    proof?: PreflightInput["proof"] | undefined;
-    secondDiffR?: number | undefined;
-    controlSecondDiffR?: number | undefined;
-    relResidual?: number | undefined;
-    controlRelResidual?: number | undefined;
-    pixelChallenge?: PreflightInput["pixelChallenge"] | undefined;
-    spreadsheetEvidence?: PreflightInput["spreadsheetEvidence"] | undefined;
-    sourceSha256?: string | undefined;
-    draft?: unknown;
-  },
+  input: MissionReading,
   ip = "local",
 ) {
   const existing = await getMissionServer(input.mission_id);

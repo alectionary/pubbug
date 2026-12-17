@@ -364,6 +364,35 @@ test("MCP Blind Cross-Model Mission flow, Citation Integrity Gate, A2A/MCP disco
     assert.equal(commit1.mission.blinded, false);
     assert.equal(commit1.lease.state, "COMMITTED_BLIND");
 
+    const before = structuredClone(await missionsServer.getMissionServer(missionId));
+    for (const invalid of [
+      { lens: "unknown" },
+      { pixelChallenge: { centerR: 2, maxControlR: 0 } },
+      { spreadsheetEvidence: { literalCellCount: 0 } },
+      { secondDiffR: 2 },
+      { proof: false },
+    ]) {
+      const reading = { lease_id: lease1, ...invalid };
+      const rest = await missionDetailRoute.POST(
+        jsonReq(`https://pubbug.org/api/missions/${missionId}`, { action: "submit", ...reading }),
+        { params: Promise.resolve({ id: missionId }) },
+      );
+      assert.equal(rest.status, 400);
+      const rpc = await mcpRoute.POST(
+        jsonReq("https://pubbug.org/api/mcp", {
+          jsonrpc: "2.0",
+          id: 111,
+          method: "tools/call",
+          params: {
+            name: "submit_mission_reading",
+            arguments: { mission_id: missionId, ...reading },
+          },
+        }),
+      );
+      assert.equal((await rpc.json()).result.isError, true);
+      assert.deepEqual(await missionsServer.getMissionServer(missionId), before);
+    }
+
     const submit1Res = await mcpRoute.POST(
       jsonReq("https://pubbug.org/api/mcp", {
         jsonrpc: "2.0",

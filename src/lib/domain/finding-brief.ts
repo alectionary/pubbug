@@ -187,9 +187,13 @@ export const TRIAGE_PRESETS: readonly {
   },
 ];
 
+export function caseCitations(c: Pick<UnifiedCase, "triage" | "works">) {
+  return c.triage?.downstreamImpact.totalCitations ?? c.works[0]?.citations ?? null;
+}
+
 export type TriagePresetInput = Pick<
   UnifiedCase,
-  "triage" | "evidenceBlocks" | "status" | "reproductions" | "challenges"
+  "triage" | "works" | "evidenceBlocks" | "status" | "reproductions" | "challenges"
 >;
 
 export function matchesTriagePreset(
@@ -207,7 +211,7 @@ export function matchesTriagePreset(
     case "p0":
       return c.triage?.priorityTier === "P0";
     case "cited":
-      return (c.triage?.downstreamImpact.totalCitations ?? 0) >= 100;
+      return (caseCitations(c) ?? 0) >= 100;
     case "figures":
       return c.evidenceBlocks.some((b) => b.kind === "figure_image");
     case "needs-check":
@@ -232,10 +236,8 @@ export function compareCasesByImpact(a: UnifiedCase, b: UnifiedCase): number {
     : UNRANKED;
   if (severityA !== severityB) return severityA - severityB;
 
-  const citationsA =
-    a.triage?.downstreamImpact.totalCitations ?? a.works[0]?.citations ?? 0;
-  const citationsB =
-    b.triage?.downstreamImpact.totalCitations ?? b.works[0]?.citations ?? 0;
+  const citationsA = caseCitations(a) ?? 0;
+  const citationsB = caseCitations(b) ?? 0;
   if (citationsA !== citationsB) return citationsB - citationsA;
 
   return b.year - a.year;
@@ -613,8 +615,7 @@ export function buildFindingBrief(c: UnifiedCase): FindingBrief {
       paperTitle: c.paperTitle,
       journal: c.journal,
       year: c.year,
-      citations:
-        triage?.downstreamImpact.totalCitations ?? c.works[0]?.citations ?? null,
+      citations: caseCitations(c),
       citationsPerYear: triage?.downstreamImpact.citationsPerYear ?? null,
       domainRiskLabel: triage
         ? DOMAIN_RISK_LABELS[triage.downstreamImpact.domainRisk]
