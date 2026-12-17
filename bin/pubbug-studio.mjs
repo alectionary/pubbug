@@ -389,29 +389,35 @@ export class BinaryProbeCache {
     this.entries = new Map();
   }
 
-  get(executable, searchPath = env.PATH) {
-    const entry = this.entries.get(executable);
+  get(cacheKey, searchPath = env.PATH, executable = cacheKey) {
+    const entry = this.entries.get(cacheKey);
     if (!entry) return undefined;
     const info = fingerprintBinary(resolveExecutable(executable, searchPath));
     const currentFingerprint = info ? info.fingerprint : "";
     if (entry.fingerprint !== currentFingerprint) {
-      this.entries.delete(executable);
+      this.entries.delete(cacheKey);
       return undefined;
     }
     if (Date.now() >= entry.expiresAt) {
-      this.entries.delete(executable);
+      this.entries.delete(cacheKey);
       return undefined;
     }
     return entry.value;
   }
 
-  set(executable, value, searchPath = env.PATH, ok = Boolean(value?.ready)) {
+  set(
+    cacheKey,
+    value,
+    searchPath = env.PATH,
+    ok = Boolean(value?.ready),
+    executable = cacheKey,
+  ) {
     const info = fingerprintBinary(resolveExecutable(executable, searchPath));
     const isShim = info ? info.isShim : true;
     const fingerprint = info ? info.fingerprint : "";
     const expiresAt =
       ok && info && !isShim ? Number.POSITIVE_INFINITY : Date.now() + this.ttlMs;
-    this.entries.set(executable, { value, fingerprint, isShim, expiresAt });
+    this.entries.set(cacheKey, { value, fingerprint, isShim, expiresAt });
     return value;
   }
 
@@ -797,12 +803,12 @@ async function inspectProviderUncached(provider) {
 }
 
 async function inspectProvider(provider) {
-  const cacheKey =
-    provider === "acp" ? parseAcpConfig().cmd || "acp" : provider;
-  const cached = probeCache.get(cacheKey);
+  const executable = provider === "acp" ? parseAcpConfig().cmd || "acp" : provider;
+  const cacheKey = provider === "acp" ? `acp:${executable}` : provider;
+  const cached = probeCache.get(cacheKey, env.PATH, executable);
   if (cached) return cached;
   const result = await inspectProviderUncached(provider);
-  return probeCache.set(cacheKey, result, env.PATH, result.ready);
+  return probeCache.set(cacheKey, result, env.PATH, result.ready, executable);
 }
 
 async function collectStatus() {
@@ -857,16 +863,20 @@ export function classifyRunError({
       message: `${provider} run timed out. Try a shorter prompt or retry.`,
     };
   }
-  const combined = cleanDetail([stderrBuf, finalResult].filter(Boolean).join(" "));
-  if (provider === "claude" && CLAUDE_SUB_RE.test(combined)) {
+  const rawCombined = [stderrBuf, finalResult]
+    .filter(Boolean)
+    .join("\n")
+    .replace(ANSI_RE, "");
+  const combined = cleanDetail(rawCombined);
+  if (provider === "claude" && CLAUDE_SUB_RE.test(rawCombined)) {
     return {
       code: "auth_required",
       message:
         "Claude Code cannot use this subscription. Set ANTHROPIC_API_KEY, use Browser API Key mode in Studio, or select another agent.",
     };
   }
-  if (USAGE_LIMIT_RE.test(combined)) {
-    const retryAfter = extractRetryAfter(stderrBuf + "\n" + finalResult);
+  if (USAGE_LIMIT_RE.test(rawCombined)) {
+    const retryAfter = extractRetryAfter(rawCombined);
     const message =
       provider === "agy" && AGY_REJECT_RE.test(finalResult)
         ? "Antigravity rejected this model or session. Try CLI default or Gemini 4 Hydrogen, or check agy login --status."
@@ -875,7 +885,7 @@ export function classifyRunError({
       ? { code: "usage_limit", retryAfter, message }
       : { code: "usage_limit", message };
   }
-  if (AUTH_ERROR_RE.test(combined) || CLAUDE_SUB_RE.test(combined)) {
+  if (AUTH_ERROR_RE.test(rawCombined) || CLAUDE_SUB_RE.test(rawCombined)) {
     const message =
       provider === "agy" && AGY_REJECT_RE.test(finalResult)
         ? "Antigravity rejected this model or session. Try CLI default or Gemini 4 Hydrogen, or check agy login --status."
@@ -884,7 +894,7 @@ export function classifyRunError({
           : `Sign in to ${provider} and try again.`;
     return { code: "auth_required", message };
   }
-  if (CLI_INCOMPAT_RE.test(combined)) {
+  if (CLI_INCOMPAT_RE.test(rawCombined)) {
     return {
       code: "cli_incompatible",
       message: `${provider} CLI is incompatible or missing a required flag: ${combined}`,
@@ -1227,7 +1237,9 @@ async function runAcp(prompt, _model, runId, _res, recordEvent, jobState) {
     } catch {
       return;
     }
-    if (msg.id !== undefined && typeof msg.method === "string") {
+    if (!msg || typeof msg !== "object") return;
+    const hasRpcId = msg.id !== undefined && msg.id !== null;
+    if (hasRpcId && typeof msg.method === "string") {
       if (msg.method === "session/request_permission") {
         writeRpc({
           jsonrpc: "2.0",
@@ -1246,7 +1258,7 @@ async function runAcp(prompt, _model, runId, _res, recordEvent, jobState) {
       }
       return;
     }
-    if (msg.id !== undefined && pending.has(msg.id)) {
+    if (hasRpcId && pending.has(msg.id)) {
       const entry = pending.get(msg.id);
       pending.delete(msg.id);
       if (msg.error) {
@@ -1809,7 +1821,7 @@ function createCompanionServer() {
           (typeof model !== "string" ||
             (model.trim() !== "" && !MODEL_RE.test(model.trim()))))
       ) {
-        return deny();
+        return deny(400, "Invalid run request.");
       }
       const jobKey =
         typeof id === "string" && id.trim() ? id.trim() : randomBytes(8).toString("hex");

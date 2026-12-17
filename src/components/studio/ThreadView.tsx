@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Check,
   ChevronDown,
@@ -44,12 +44,15 @@ export type ActiveRun = AuditRequest & {
   log: string[];
 };
 
+const EMPTY_STREAM = () => "";
+
 function LiveRunStream({ runId }: { runId: string }) {
-  const text = useSyncExternalStore(
-    (cb) => subscribeRunStream(runId, cb),
-    () => getRunStream(runId),
-    () => "",
+  const subscribe = useCallback(
+    (cb: () => void) => subscribeRunStream(runId, cb),
+    [runId],
   );
+  const getSnapshot = useCallback(() => getRunStream(runId), [runId]);
+  const text = useSyncExternalStore(subscribe, getSnapshot, EMPTY_STREAM);
   if (!text) return null;
   return <pre className="studio-stream-preview">{text.slice(-1400)}</pre>;
 }

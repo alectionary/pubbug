@@ -178,10 +178,12 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
             let jsonOk: Bool = {
                 guard let data,
                       let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                      let ok = obj["ok"] as? Bool else {
+                      let ok = obj["ok"] as? Bool,
+                      let site = obj["site"] as? String,
+                      let pairingEnabled = obj["pairingEnabled"] as? Bool else {
                     return false
                 }
-                return ok
+                return ok && site == "https://pubbug.org" && pairingEnabled
             }()
             DispatchQueue.main.async {
                 if self.quitting { return }

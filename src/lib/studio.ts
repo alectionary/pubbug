@@ -520,10 +520,11 @@ export function buildPortableHandoff(
   for (let idx = previous.length - 1; idx >= recentStart; idx -= 1) {
     if (selectedByIndex.has(idx)) recentIndices.push(idx);
   }
-  const proseIndices =
-    recentIndices.length > 0
-      ? recentIndices
-      : [...selectedByIndex.keys()].toSorted((a, b) => b - a);
+  const recentSet = new Set(recentIndices);
+  const olderIndices = [...selectedByIndex.keys()]
+    .filter((idx) => !recentSet.has(idx))
+    .toSorted((a, b) => b - a);
+  const proseIndices = [...recentIndices, ...olderIndices];
 
   const fieldOrder: readonly ("summary" | "evidence" | "limitations")[] = [
     "summary",

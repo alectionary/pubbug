@@ -318,10 +318,16 @@ test("companion helpers: normalizeModel, buildFlags, classifyRunError, and Binar
 
   const usageErr = companionMod.classifyRunError({
     provider: "codex",
-    stderrBuf: "Error 429: usage limit reached, resets at 14:30 UTC.",
+    stderrBuf: "W".repeat(300) + "\nError 429: usage limit reached, resets at 14:30 UTC.",
   });
   assert.equal(usageErr.code, "usage_limit");
   assert.equal(usageErr.retryAfter, "14:30 UTC");
+
+  const sepCache = new companionMod.BinaryProbeCache(60_000);
+  sepCache.set("opencode", { ready: false, installed: true, detail: "needs login" }, process.env.PATH, false, "node");
+  sepCache.set("acp:opencode", { ready: true, installed: true, detail: "acp ready" }, process.env.PATH, true, "node");
+  assert.equal(sepCache.get("opencode", process.env.PATH, "node")?.ready, false);
+  assert.equal(sepCache.get("acp:opencode", process.env.PATH, "node")?.ready, true);
 
   const authErr = companionMod.classifyRunError({
     provider: "claude",
@@ -541,6 +547,7 @@ rl.on("line", (line) => {
   }
   if (permResult && readErr && activePromptId !== null) {
     fs.writeFileSync(${JSON.stringify(acpPermProof)}, JSON.stringify({ permResult, readErr }));
+    process.stdout.write("null\\n");
     send({
       jsonrpc: "2.0",
       method: "session/update",

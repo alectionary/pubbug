@@ -34,6 +34,7 @@ export type AuditLinkParams = {
 };
 
 const MAX_FOCUS_LENGTH = 2000;
+const MODEL_ID_RE = /^[a-zA-Z0-9._:/-]{1,96}$/;
 const MAX_MODEL_LENGTH = 96;
 const MAX_DOI_LENGTH = 256;
 const MAX_QUERY_LENGTH = 500;
@@ -140,7 +141,7 @@ export function parseAuditLink(search: string | URLSearchParams): {
     0,
     MAX_MODEL_LENGTH,
   );
-  if (model && model.toLowerCase() !== "default") {
+  if (model && model.toLowerCase() !== "default" && MODEL_ID_RE.test(model)) {
     params.model = model;
   }
 
@@ -177,7 +178,7 @@ export function buildAuditLink(
   if (isAllowedProvider(provider)) query.set("provider", provider);
 
   const model = cleanParam(params.model, tracker).slice(0, MAX_MODEL_LENGTH);
-  if (model && model.toLowerCase() !== "default") {
+  if (model && model.toLowerCase() !== "default" && MODEL_ID_RE.test(model)) {
     query.set("model", model);
   }
 

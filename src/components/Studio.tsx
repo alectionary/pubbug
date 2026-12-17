@@ -353,6 +353,13 @@ export function Studio({
   }
 
   const lastThread = useRef(new Map<string, string>());
+  const unmountedRef = useRef(false);
+  const pendingAuditLinkRef = useRef<{
+    playbook?: PlaybookId | undefined;
+    focus?: string | undefined;
+    provider?: Provider | undefined;
+    model?: string | undefined;
+  } | null>(null);
   const drafts = useRef(new Map<string, {
     question: string; selection: string; provider: Provider; model: string; playbook: PlaybookId;
   }>());
@@ -487,6 +494,7 @@ export function Studio({
 
   useEffect(() => {
     let cancelled = false;
+    unmountedRef.current = false;
     const aborts = runAbortsRef.current;
     const action = location.hash;
     const auditLink = parseAuditLink(location.search);
@@ -677,6 +685,19 @@ export function Studio({
         }
       }
       if (linkParams.focus) ask(linkParams.focus);
+      if (
+        linkParams.playbook ||
+        linkParams.focus ||
+        linkParams.provider ||
+        linkParams.model
+      ) {
+        pendingAuditLinkRef.current = {
+          ...(linkParams.playbook ? { playbook: linkParams.playbook } : {}),
+          ...(linkParams.focus ? { focus: linkParams.focus } : {}),
+          ...(linkParams.provider ? { provider: linkParams.provider } : {}),
+          ...(linkParams.model ? { model: linkParams.model } : {}),
+        };
+      }
       if (auditLink.strippedCount > 0) {
         warn(
           `Stripped ${auditLink.strippedCount} hidden Unicode character(s) (${auditLink.strippedKinds.join(", ")}) from the audit link. Review the text before running.`,
@@ -1009,6 +1030,7 @@ export function Studio({
     window.addEventListener("message", receive);
     return () => {
       cancelled = true;
+      unmountedRef.current = true;
       clearTimeout(initTimer);
       clearInterval(timer);
       window.removeEventListener("message", receive);
@@ -1235,12 +1257,15 @@ export function Studio({
     openLenses = false,
     subLens?: SubLens,
   ) {
-    const firstModel = modelByProvider[provider];
+    const linkPreset = pendingAuditLinkRef.current;
+    pendingAuditLinkRef.current = null;
+    const chosenProvider = linkPreset?.provider ?? provider;
+    const firstModel = linkPreset?.model ?? modelByProvider[chosenProvider];
     const firstThread: AuditThread = {
       id: "main",
       title: "Main audit",
       createdAt: Date.now(),
-      provider,
+      provider: chosenProvider,
       ...(firstModel ? { model: firstModel } : {}),
     };
     const matchedAssignment =
@@ -1249,6 +1274,18 @@ export function Studio({
         : undefined;
     const summary = initialAssets ? buildDossierSummary(initialAssets) : "";
     const id = Date.now() + "-" + crypto.randomUUID();
+    if (linkPreset && (linkPreset.playbook || linkPreset.focus)) {
+      const defaultPlaybook =
+        WORKFLOW_MODES.find((w) => w.id === workflowMode)?.defaultPlaybook ||
+        "full";
+      drafts.current.set(id + "/main", {
+        question: linkPreset.focus ?? "",
+        selection: "",
+        provider: chosenProvider,
+        model: firstModel ?? "",
+        playbook: linkPreset.playbook ?? defaultPlaybook,
+      });
+    }
     const next: Session = {
       ...paper,
       ...(matchedAssignment ? { assignment: matchedAssignment } : {}),
@@ -1690,6 +1727,7 @@ export function Studio({
             finishClientRunError(id, "Companion stream ended before returning a report.");
           }
         } catch (err) {
+          if (unmountedRef.current) return;
           finishClientRunError(
             id,
             ctrl.signal.aborted
