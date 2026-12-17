@@ -281,11 +281,11 @@ export default async function Page({ params }: Props) {
       <div className="case-header">
         <div className="case-top-bar">
           <div className="meta case-crumbs">
-            <a className="case-back" href="/cases">
-              <ArrowLeft size={14} aria-hidden="true" /> All cases
+            <a className="case-back" href={paperLink(c.doi) + "#" + c.caseId}>
+              <ArrowLeft size={14} aria-hidden="true" /> Paper record
             </a>
             <span aria-hidden="true">/</span>
-            <a href={paperLink(c.doi)}>Paper record</a>
+            <a href="/cases">All cases</a>
             <span aria-hidden="true">/</span>
             <span className={statusPillClass(c.status)}>
               {data || c.corrected || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable"}

@@ -1,3 +1,5 @@
+import { PaperContext } from "@/components/PaperContext";
+import { community } from "@/lib/store";
 import { SuperValidator } from "@/components/SuperValidator";
 import { JsonLd } from "@/components/JsonLd";
 import {
@@ -26,6 +28,7 @@ export default async function Page({
   searchParams: Promise<{ mode?: string; q?: string }>;
 }) {
   const { mode, q } = await searchParams;
+  const snapshot = await community().catch(() => null);
   const initialTarget =
     mode === "collaborator" || mode === "draft" ? mode : "paper";
 
@@ -51,7 +54,9 @@ export default async function Page({
           ]),
         ]}
       />
+      <PaperContext query={q} task="Check this paper" />
       <SuperValidator
+        snapshot={snapshot}
         initialTarget={initialTarget}
         initialMode={mode === "text" ? "Paste text" : mode === "pdf" ? "PDF" : "Paper ID"}
         initialQuery={typeof q === "string" ? q : ""}

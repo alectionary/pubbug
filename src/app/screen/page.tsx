@@ -1,3 +1,4 @@
+import { PaperContext } from "@/components/PaperContext";
 import { Screener } from "@/components/Screener";
 import { JsonLd } from "@/components/JsonLd";
 import {
@@ -48,6 +49,7 @@ export default async function Page({
           ]),
         ]}
       />
+      <PaperContext query={source} task="Check references" />
       <Screener initialSource={source || ""} initialIds={ids || ""} />
     </>
   );

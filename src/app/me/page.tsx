@@ -14,9 +14,9 @@ export default function Page() {
   return (
     <div className="narrow">
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
-        <a href="/community">Community</a>
+        <a href="/">Papers</a>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">My work</span>
+        <span className="breadcrumb-id">My papers</span>
       </nav>
       <div className="eyebrow-row">
         <PrivacyBadge boundary="local-browser" compact />

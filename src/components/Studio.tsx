@@ -1,4 +1,6 @@
 "use client";
+import { paperLink } from "@/lib/community";
+import { paperIdentifier } from "@/lib/domain/paper-directory";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ClipboardPaste,
@@ -2367,7 +2369,7 @@ export function Studio({
             <div ref={heading} className="paper-heading">
               <div>
                 <h2>{session.title}</h2>
-                <small>{session.doi && session.doi + " · "}{session.coverage}</small>
+                <small>{session.doi && (paperIdentifier(session.doi) ? <><a href={paperLink(session.doi)}>Paper record</a> · </> : session.doi + " · ")}{session.coverage}</small>
                 <div className="studio-paper-meta-row">
                   {session.isRetracted && <span className="pill pill-retracted">Retracted</span>}
                   {session.existing.length > 0 && <span className="pill pill-challenge">{session.existing.length} existing reports</span>}

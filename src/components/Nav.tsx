@@ -8,7 +8,7 @@ import { repo } from "@/lib/proof";
 
 function isActive(pathname: string, href: string) {
   const clean = href.split("?")[0]?.split("#")[0] || "/";
-  if (clean === "/") return pathname === "/";
+  if (clean === "/") return pathname === "/" || pathname.startsWith("/paper/");
   return pathname === clean || pathname.startsWith(clean + "/");
 }
 
@@ -70,11 +70,11 @@ export function Nav() {
         <BrandMark size={22} />
         <span>PubBug</span>
       </a>
+      {navLink("/", "Papers")}
       {navLink("/cases", "Cases")}
       {navLink("/checks", "Review a case")}
       {navLink("/tools", "Tools")}
-      {navLink("/contribute", "Report a calculation")}
-      {navLink("/me", "My work")}
+      {navLink("/me", "My papers")}
       <details className="nav-more" ref={menuRef}>
         <summary>
           <span>Menu</span>
@@ -109,7 +109,7 @@ export function Nav() {
           </div>
         </div>
       </details>
-      {navLink("/", "Check a paper", "cta studio-link")}
+      {navLink("/validate", "Check a paper", "cta studio-link")}
     </nav>
   );
 }

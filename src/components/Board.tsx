@@ -1,4 +1,6 @@
 "use client";
+import { paperLink } from "@/lib/community";
+
 import { studioLink } from "@/lib/assignment";
 import { useState, useEffect, useMemo } from "react";
 import { Search, Shuffle, X } from "lucide-react";
@@ -287,6 +289,7 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
                     <h3>
                       <a href={"/cases/" + slug}>{c.question}</a>
                     </h3>
+                    {c.doi && <a className="case-source-link" href={paperLink(c.doi)}>{c.title || c.doi}</a>}
                     <div className="tracker-meta">
                       <span className={impactPillClass(c.impact.impactTier)}>
                         {IMPACT_TIER_LABELS[c.impact.impactTier]}

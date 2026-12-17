@@ -1,6 +1,8 @@
 import { community } from "@/lib/store";
 import { redirect } from "next/navigation";
-import { SuperValidator } from "@/components/SuperValidator";
+import { PaperDirectory } from "@/components/PaperDirectory";
+import { paperDirectory } from "@/lib/domain/paper-directory";
+import { unifiedCases } from "@/lib/ledger";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
@@ -20,20 +22,7 @@ export default async function Page({ searchParams }: {
     const value = params[key];
     if (typeof value === "string" && value) filters.set(key, value);
   }
-  if (filters.size) redirect("/cases?" + filters);
+  if (filters.size && !(filters.size === 1 && filters.has("q"))) redirect("/cases?" + filters);
   const snapshot = await community().catch(() => null);
-  return (
-    <>
-      <SuperValidator snapshot={snapshot} />
-      <section id="findings" className="workflow-band">
-        <h2>Review a published result</h2>
-        <p>Each case follows one question about a paper. Read the source, repeat the check and share what you found.</p>
-        <div className="actions">
-          <a className="cta" href="/cases">Browse cases</a>
-          <span className="author-link"><a href="/notebook">Check a private draft</a></span>
-          <a href="/contribute">Report a calculation</a>
-        </div>
-      </section>
-    </>
-  );
+  return <PaperDirectory rows={paperDirectory(unifiedCases(snapshot), snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }

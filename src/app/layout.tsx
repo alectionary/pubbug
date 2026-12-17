@@ -26,7 +26,7 @@ import {
 const defaultTitle =
   "PubBug · Catch bugs in research papers";
 const defaultDescription =
-  "Open bug tracker for published science and private browser checker for manuscripts. Check math, p-values, spreadsheets, figures, and code locally.";
+  "Find a paper, explore reported results, review evidence and follow journal corrections. Check calculations and private drafts in your browser.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -159,6 +159,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="footer-col">
               <strong>Community</strong>
+              <a href="/">Paper records</a>
               <a href="/cases">Investigation cases</a>
               <a href="/checks">Review a case</a>
               <a href="/methodology">Methodology</a>
@@ -167,7 +168,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <a href="/contribute">Report a calculation</a>
               <a href="/review">Moderation queue</a>
               <a href="/journal-club">Journal club guide</a>
-              <a href="/me">My work</a>
+              <a href="/me">My papers</a>
             </div>
             <div className="footer-col">
               <strong>Agents &amp; open data</strong>

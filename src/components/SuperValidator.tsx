@@ -1,4 +1,6 @@
 "use client";
+import { paperLink } from "@/lib/community";
+
 
 import { useMemo, useState } from "react";
 import {
@@ -964,6 +966,7 @@ export function SuperValidator({
                 <PriorCases rows={activeAudit.existingFindings} />
                 {activeAudit.paper.doi && (
                   <div className={styles.next}>
+                    <a href={paperLink(activeAudit.paper.doi)}>Open paper record</a>
                     <a href={"/contribute?doi=" + encodeURIComponent(activeAudit.paper.doi)}>Report a finding</a>
                     {["codex", "claude"].map((provider) => (
                       <a key={provider} href={"/studio?agent=" + provider + "&q=" + encodeURIComponent(activeAudit.paper.doi) + "#load"}>

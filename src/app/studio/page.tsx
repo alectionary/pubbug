@@ -1,3 +1,4 @@
+import { PaperContext } from "@/components/PaperContext";
 import { findUnifiedCase } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { feature, workbook } from "@/lib/challenge";
@@ -25,9 +26,9 @@ export const metadata = buildMetadata({
 });
 
 export default async function Page({ searchParams }: {
-  searchParams: Promise<{ check?: string; agent?: string; mode?: string }>;
+  searchParams: Promise<{ q?: string; check?: string; agent?: string; mode?: string }>;
 }) {
-  const { check, agent, mode } = await searchParams;
+  const { q, check, agent, mode } = await searchParams;
   const initialWorkflow = isWorkflowMode(mode) ? mode : undefined;
   const schema = [
     webApplicationJsonLd({
@@ -65,6 +66,7 @@ export default async function Page({ searchParams }: {
     return (
       <>
         <JsonLd data={schema} />
+        <PaperContext query={q} task="Audit Studio" />
         <Studio
           {...(initialAgent ? { initialAgent } : {})}
           {...(initialWorkflow ? { initialWorkflow } : {})}

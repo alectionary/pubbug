@@ -1,3 +1,4 @@
+import { paperLink } from "@/lib/community";
 import { Submit } from "@/components/Submit";
 import { items } from "@/lib/registry";
 import { blank, normalizeIdentifier } from "@/lib/proof";
@@ -43,7 +44,7 @@ export default async function Page({
         ])}
       />
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
-        <a href="/cases">Cases</a>
+        {initial?.doi ? <a href={paperLink(initial.doi)}>Paper record</a> : <a href="/">Papers</a>}
         <span aria-hidden="true">/</span>
         <span className="breadcrumb-id">Report a calculation</span>
       </nav>

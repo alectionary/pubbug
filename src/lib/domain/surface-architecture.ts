@@ -178,9 +178,10 @@ export interface NavGroup {
 
 export const NAV_MENU_GROUPS: readonly NavGroup[] = [
   {
-    title: "Public cases",
+    title: "Papers and cases",
     pillar: "ledger",
     items: [
+      { href: "/", label: "Papers", hint: "Find a paper and its evidence", mobileOnly: true },
       { href: "/cases", label: "Investigation cases", hint: "Browse evidence by paper or topic", mobileOnly: true },
       { href: "/checks", label: "Review a case", hint: "Find a question to investigate", mobileOnly: true },
       { href: "/missions", label: "Review missions", hint: "Compare independent AI reviews" },
@@ -209,13 +210,13 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     title: "Community & review",
     pillar: "community",
     items: [
-      { href: "/contribute", label: "Report a calculation", hint: "Publish a result others can repeat", mobileOnly: true },
+      { href: "/contribute", label: "Report a calculation", hint: "Publish a result others can repeat" },
       { href: "/community", label: "Community desk", hint: "Second eyes & peer challenges" },
       { href: "/review", label: "Moderation queue", hint: "Independent reviewer sign-off" },
       { href: "/moderation", label: "Review policy", hint: "Human & AI review rules" },
       { href: "/ideas", label: "Ideas & roadmap", hint: "Propose detectors & UX fixes" },
       { href: "/journal-club", label: "Journal club", hint: "30-minute pair review guide" },
-      { href: "/me", label: "My work", hint: "Submissions & watched papers", mobileOnly: true },
+      { href: "/me", label: "My papers", hint: "Submissions & watched papers", mobileOnly: true },
     ],
   },
   {

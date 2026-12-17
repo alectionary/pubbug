@@ -1,3 +1,4 @@
+import { PaperContext } from "@/components/PaperContext";
 import { Audit } from "@/components/Audit";
 import { JsonLd } from "@/components/JsonLd";
 import {
@@ -48,6 +49,7 @@ export default async function Page({
           ]),
         ]}
       />
+      <PaperContext query={q} task="Statistical scan" />
       <Audit query={typeof q === "string" ? q : ""} />
     </>
   );

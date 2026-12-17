@@ -1,3 +1,4 @@
+import { PaperContext } from "@/components/PaperContext";
 import { ForensicLab } from "@/components/ForensicLab";
 import { JsonLd } from "@/components/JsonLd";
 import {
@@ -52,6 +53,7 @@ export default async function LabPage({
           ]),
         ]}
       />
+      <PaperContext query={q} task="Inspect figures and data" />
       <ForensicLab initialQuery={q || ""} initialLens={lens} />
     </>
   );

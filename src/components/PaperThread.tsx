@@ -32,9 +32,11 @@ export function PaperThread({
   category?: CommentKind | undefined;
   initialComments: PublishedComment[];
 }) {
-  const storageKey = "pubbug_comment_" + doi.toLowerCase() + (recordNumber ? "_" + recordNumber : "");
+  const suffix = scope ? "_" + scope.caseId + "_" + (scope.claimRevisionHash || "original") :
+    recordNumber ? "_" + recordNumber : startAt ? "_location_" + startAt : "";
+  const storageKey = "pubbug_comment_" + doi.toLowerCase() + suffix;
   const [filter, setFilter] = useState<"all" | "concerns" | "author">("all");
-  const [open, setOpen] = useState(!!startAt || initialComments.length === 0);
+  const [open, setOpen] = useState(!!startAt || !!recordNumber);
   const [kind, setKind] = useState<CommentKind>(category);
   const [location, setLocation] = useState(startAt);
   const [excerpt, setExcerpt] = useState("");
@@ -85,7 +87,8 @@ export function PaperThread({
         const saved = sessionStorage.getItem(storageKey);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (parsed.body || parsed.location) {
+          if (parsed.body || parsed.location || parsed.excerpt) {
+            setOpen(true);
             if (parsed.kind && parsed.kind in commentKinds) setKind(parsed.kind);
             setLocation(parsed.location || "");
             setExcerpt(parsed.excerpt || "");
@@ -194,6 +197,7 @@ export function PaperThread({
             <span className={isAuthor ? "pill pill-author" : "pill"}>
               {commentKinds[item.comment.kind] || "Comment"}
             </span>
+            {!scope && item.comment.caseId && <a href={"#" + item.comment.caseId}>Case {item.comment.caseId}</a>}
             {isAuthor && <b className="badge-author">Declared author</b>}
             {item.handle ? <a href={"/people/" + item.handle}>@{item.handle}</a> : "Anonymous"}
             {" · "}
@@ -274,11 +278,11 @@ export function PaperThread({
         )}
       </div>
 
-      <p className="meta">Reader votes never hide or reorder comments and don't affect moderation.</p>
+      {initialComments.length > 0 && <p className="meta">Reader votes never hide or reorder comments and don't affect moderation.</p>}
       {roots.length === 0 ? (
         <p className="empty-note">
           {initialComments.length === 0
-            ? recordNumber ? "No published comments yet. Add a question or share evidence below." : "No published comments on this paper yet. Share a figure check, methodology note, statistical concern, data/code issue, or an author response below."
+            ? recordNumber || startAt ? "No published comments yet. Add a question or share evidence below." : "No comments yet. Ask a question about this paper or share evidence."
             : "No comments match this filter."}
         </p>
       ) : (
