@@ -21,11 +21,11 @@ for (const c of cases) {
     issue("needs a worked explanation, interpretation and limitations in at least three paragraphs");
     continue;
   }
-  const sources = [c.summary, c.investigationPacket?.question, c.investigationPacket?.whatStillStands].map(normalize);
+  const sources = new Set([c.summary, c.investigationPacket?.question, c.investigationPacket?.whatStillStands].map(normalize));
   const fields = [opening.title, opening.lead, ...body.paragraphs].map(normalize);
   if (fields.some(text => !text || /^(todo|tbd|placeholder|lorem ipsum)\b/.test(text)) || new Set(fields).size !== fields.length)
     issue("has missing, placeholder or repeated text");
-  if (fields.slice(1).some(text => sources.includes(text)))
+  if (fields.slice(1).some(text => sources.has(text)))
     issue("repeats source text verbatim");
   for (const text of fields.slice(2)) {
     if (paragraphs.has(text)) issue("reuses a paragraph from " + paragraphs.get(text));
