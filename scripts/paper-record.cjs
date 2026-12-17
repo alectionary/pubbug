@@ -37,8 +37,9 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.getByRole("link",{name:"Share your review",exact:true}).click();
       await page.waitForURL(/PB-001#verify/);
       await page.getByLabel("Independent calculation").fill("7000 times 60 = 420000");
+      const ready = local && page.waitForResponse(response => response.url().endsWith("/api/participation") && response.request().postDataJSON().stage === "ready");
       await page.getByLabel("Source and assumptions").fill("Reference dose for a 60 kg adult.");
-      await page.waitForLoadState("networkidle");
+      if (ready) assert.equal((await ready).status(),204);
       await fit();
       if (local) for (const stage of ["feed","opened","finding","story_end","unclear","review_open","writing","ready"])
         assert.equal(stages.filter(s => s === stage).length,1,stage + " in " + stages);
