@@ -256,17 +256,17 @@ export async function GET(
         <div
           style={{
             display: "flex",
-            fontSize: record.title.length > 86 ? 40 : 52,
+            fontSize: record.title.length > 86 ? 40 : 50,
             fontWeight: 600,
             lineHeight: 1.12,
             letterSpacing: "-0.03em",
             color: "#f6f5f1",
           }}
         >
-          {record.title.length > 142 ? record.title.slice(0,138).replace(/\s+\S*$/,"")+"…" : record.title}
+          {record.title}
         </div>
-        {reading && <div style={{display:"flex",fontSize:26,lineHeight:1.26,color:"#d8e2ff"}}>
-          {reading.lead.length <= 194 ? reading.lead : "Check the source, repeat the calculation and test another explanation."}
+        {reading && <div style={{display:"flex",fontSize:reading.lead.length > 220 ? 24 : 26,lineHeight:1.26,color:"#d8e2ff"}}>
+          {reading.lead}
         </div>}
         <div
           style={{
