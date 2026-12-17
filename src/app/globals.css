@@ -7005,13 +7005,13 @@ button.idea-tag.active {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .tracker-row:hover {
+  .tracker-row:hover:not(:has(.run:hover, .output:hover, .tracker-control:hover)) {
     background: color-mix(in srgb, var(--well) 70%, transparent);
   }
-  .tracker-row:hover h3 a {
+  .tracker-row:hover:not(:has(.run:hover, .output:hover, .tracker-control:hover)) h3 a {
     color: var(--green);
   }
-  .tracker-row:hover .tracker-chevron {
+  .tracker-row:hover:not(:has(.run:hover, .output:hover, .tracker-control:hover)) .tracker-chevron {
     color: var(--ink);
     transform: translateX(2px);
   }
@@ -7180,7 +7180,8 @@ button.idea-tag.active {
 .tracker-row .replay-wrap .output {
   position: relative;
   z-index: 2;
-  flex: 1 0 100%;
+  flex: 1 0 calc(100% - 20px);
+  max-width: calc(100% - 20px);
   order: 10;
   margin: 4px 0 2px 20px;
   animation: reveal-in 150ms var(--ease);
@@ -7282,6 +7283,8 @@ button.idea-tag.active {
     display: none;
   }
   .tracker-row .replay-wrap .output {
+    flex-basis: 100%;
+    max-width: 100%;
     margin-left: 0;
   }
 }
