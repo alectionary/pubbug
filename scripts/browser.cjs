@@ -200,7 +200,18 @@ async function main() {
       }
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
+      await page.getByRole("link", { name: "Browse cases", exact: true }).click();
+      await page.waitForURL(base + "/cases");
+      const caseSearch = page.getByLabel("Search cases and discussions");
+      await caseSearch.fill("PB-003");
+      await page.waitForURL(/cases.*q=PB-003/);
+      await page.reload({ waitUntil: "networkidle" });
+      assert.equal(await caseSearch.inputValue(), "PB-003");
+      await fit();
       const comfort = page.locator('article:has(h3 a[href="/cases/PB-003"])');
+      await comfort.locator(".case-source-link").click();
+      await page.waitForURL(/\/paper\//);
+      await page.goBack({ waitUntil: "networkidle" });
       await comfort.locator("h3 a").click();
       await page.locator(".math-check").getByText("98.1 or 100.0", { exact: true }).waitFor();
       await fit();

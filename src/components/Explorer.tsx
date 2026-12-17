@@ -125,6 +125,7 @@ function statusDotClass(status: CaseStatus) {
 }
 
 export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
+  const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
   const [kind, setKind] = useState<"all" | EpistemicClass>("all");
   const [query, set] = useState("");
@@ -196,6 +197,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
         setPreset("all");
         setImpactFilter("all");
       }
+      setExpanded(["kind", "status", "impact", "journal", "sort", "preset"].some(key => params.has(key)));
       setReady(true);
     }, 0);
     return () => clearTimeout(timer);
@@ -342,7 +344,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
       preset !== "all",
   );
   const visibleCases =
-    showAll || hasFilters ? matchingCases : matchingCases.slice(0, 24);
+    showAll ? matchingCases : matchingCases.slice(0, 24);
   const totalMatches = matchingCases.length + matchingComments.length;
 
   return (
@@ -391,7 +393,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                 <Search size={15} />
                 <input
                   type="search"
-                  aria-label="Search public findings"
+                  aria-label="Search cases and discussions"
                   placeholder="Search paper, journal, DOI, or ID…"
                   value={query}
                   onChange={(e) => set(e.target.value)}
@@ -408,29 +410,6 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                 )}
               </div>
             </div>
-
-            {group !== "comments" && (
-              <div
-                className="preset-strip"
-                role="group"
-                aria-label="Triage presets"
-              >
-                {TRIAGE_PRESETS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    title={item.description}
-                    aria-pressed={preset === item.id}
-                    className={
-                      preset === item.id ? "preset-chip active" : "preset-chip"
-                    }
-                    onClick={() => setPreset(item.id)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
 
             <div className="tracker-toolbar-bottom">
               <div className="tracker-summary" role="status">
@@ -458,6 +437,34 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                   </button>
                 )}
               </div>
+              <button type="button" className="run" aria-controls="case-filters" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                {expanded ? "Hide filters" : "Filter and sort"}
+              </button>
+            </div>
+            <div id="case-filters" hidden={!expanded}>
+            {group !== "comments" && (
+              <div
+                className="preset-strip"
+                role="group"
+                aria-label="Triage presets"
+              >
+                {TRIAGE_PRESETS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    title={item.description}
+                    aria-pressed={preset === item.id}
+                    className={
+                      preset === item.id ? "preset-chip active" : "preset-chip"
+                    }
+                    onClick={() => setPreset(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
               <div className="tracker-filters">
                 {group !== "comments" && (
                   <select aria-label="Filter by case type" value={kind} onChange={e => setKind(e.target.value as typeof kind)}>
@@ -466,7 +473,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                   </select>
                 )}
                 <select
-                  disabled={group === "comments"}
+                  hidden={group === "comments"}
                   aria-label="Filter by impact"
                   value={impactFilter}
                   onChange={(e) => setImpactFilter(e.target.value as ImpactFilter)}
@@ -490,7 +497,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                   ))}
                 </select>
                 <select
-                  disabled={group === "comments"}
+                  hidden={group === "comments"}
                   aria-label="Filter by status"
                   value={statusFilter}
                   onChange={(e) =>
@@ -501,7 +508,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                   {Object.entries(SHORT_STATUS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
                 <select
-                  disabled={group === "comments"}
+                  hidden={group === "comments"}
                   aria-label="Sort findings"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortMode)}
@@ -515,8 +522,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                   <option value="year">Publication year</option>
                 </select>
               </div>
-            </div>
-            <details className="impact-explainer">
+            <details className="impact-explainer" hidden={group === "comments"}>
               <summary>How impact tiers and sorting work</summary>
               <p>
                 <strong>High</strong>, <strong>Major</strong>, and{" "}
@@ -526,6 +532,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                 clinical, diagnostic, or guideline stakes.
               </p>
             </details>
+            </div>
           </div>
 
           {directId && (
@@ -607,7 +614,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                         <>
                           <span aria-hidden="true">·</span>
                           <span>
-                            {c.commentCount} note{c.commentCount === 1 ? "" : "s"}
+                            {c.commentCount} paper comment{c.commentCount === 1 ? "" : "s"}
                           </span>
                         </>
                       )}
@@ -710,7 +717,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
             )}
           </div>
 
-          {!showAll && !hasFilters && matchingCases.length > visibleCases.length && (
+          {!showAll && matchingCases.length > visibleCases.length && (
             <div className="tracker-more">
               <button
                 type="button"

@@ -63,18 +63,18 @@ export default async function Page() {
         </div>
         <div className="actions">
           <a className="run" href="/cases">
-            All cases ledger
+            Browse all cases
           </a>
           <a className="cta" href="/contribute">
-            Report a check
+            Report a calculation
           </a>
         </div>
       </div>
       <Board rows={board(data)} />
       <div className="tracker-footer-tools">
         <span className="tracker-footer-label">Related</span>
-        <a href="/cases">Canonical cases ledger</a>
-        <a href="/missions">Blind cross-model mesh</a>
+        <a href="/cases">All cases</a>
+        <a href="/missions">Review missions</a>
         <a href="/review">Moderation queue</a>
         <a href="/api/checks">JSON for agents</a>
       </div>

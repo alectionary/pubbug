@@ -1032,7 +1032,7 @@ export function SuperValidator({
               <a href="/lab">Figures &amp; spreadsheet lab</a>
               <a href="/agents">Connect your own agents (MCP)</a>
               <a href="/start">2-minute guided check</a>
-              <a href="#findings">Browse open bugs</a>
+              <a href="/cases">Browse public cases</a>
               <a href="/companion">Desktop app (Mac / Win)</a>
             </div>
           </div>
