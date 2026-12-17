@@ -169,11 +169,11 @@ test("fetchPubPeerSummary returns a bounded fallback without throwing on errors"
 });
 
 test("/methodology is wired into navigation menu groups and sitemap", async () => {
-  const ledgerGroup = NAV_MENU_GROUPS.find((g) => g.title === "Verification ledger");
+  const ledgerGroup = NAV_MENU_GROUPS.find((g) => g.pillar === "ledger");
   assert.ok(ledgerGroup);
   assert.ok(
     ledgerGroup.items.some((item) => item.href === "/methodology"),
-    "expected /methodology in Verification ledger nav menu group",
+    "expected /methodology in the public cases menu",
   );
 
   const prevUrl = process.env.PUBBUG_STORE_URL;

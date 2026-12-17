@@ -241,7 +241,7 @@ export function PaperThread({
     <section id="discussion" className="section-block">
       <div className="section-head">
         <h2>
-          <MessageSquare size={20} /> {recordNumber ? "Comments on record #" + recordNumber : "Post-publication discussion"} (
+          <MessageSquare size={20} /> {recordNumber ? "Comments on record #" + recordNumber : scope ? "Discussion about this case" : "Discussion about this paper"} (
           {initialComments.length})
         </h2>
         {initialComments.length > 0 && (

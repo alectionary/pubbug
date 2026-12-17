@@ -56,25 +56,25 @@ export default async function Page() {
             </a>
             {!data && <SyncStatus state="static-ledger" />}
           </div>
-          <h1>Open checks in published papers</h1>
+          <h1>Find a case to review</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Pick a question in your field and check the original table, figure, or source file. Confirming a discrepancy or posting the benign explanation that clears it strengthens the record.
+            Choose a question and check the original table, figure or source file. Open the case to share a reproduction or a challenge.
           </p>
         </div>
         <div className="actions">
           <a className="run" href="/cases">
-            All cases ledger
+            Browse all cases
           </a>
           <a className="cta" href="/contribute">
-            Report a check
+            Report a calculation
           </a>
         </div>
       </div>
       <Board rows={board(data)} />
       <div className="tracker-footer-tools">
         <span className="tracker-footer-label">Related</span>
-        <a href="/cases">Canonical cases ledger</a>
-        <a href="/missions">Blind cross-model mesh</a>
+        <a href="/cases">All cases</a>
+        <a href="/missions">Review missions</a>
         <a href="/review">Moderation queue</a>
         <a href="/api/checks">JSON for agents</a>
       </div>

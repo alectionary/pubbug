@@ -71,10 +71,10 @@ export function Nav() {
         <span>PubBug</span>
       </a>
       {navLink("/cases", "Cases")}
-      {navLink("/lab", "Forensic Lab")}
+      {navLink("/checks", "Review a case")}
       {navLink("/tools", "Tools")}
-      {navLink("/ideas", "Ideas")}
-      {navLink("/agents", "Agents & MCP")}
+      {navLink("/contribute", "Report a calculation")}
+      {navLink("/me", "My work")}
       <details className="nav-more" ref={menuRef}>
         <summary>
           <span>Menu</span>
@@ -109,7 +109,7 @@ export function Nav() {
           </div>
         </div>
       </details>
-      {navLink("/studio", "Audit Studio", "cta studio-link")}
+      {navLink("/", "Check a paper", "cta studio-link")}
     </nav>
   );
 }

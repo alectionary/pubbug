@@ -281,11 +281,11 @@ export default async function Page({ params }: Props) {
       <div className="case-header">
         <div className="case-top-bar">
           <div className="meta case-crumbs">
-            <a className="case-back" href="/#findings">
-              <ArrowLeft size={14} aria-hidden="true" /> Open bugs
+            <a className="case-back" href="/cases">
+              <ArrowLeft size={14} aria-hidden="true" /> All cases
             </a>
             <span aria-hidden="true">/</span>
-            <a href="/cases">All cases</a>
+            <a href={paperLink(c.doi)}>Paper record</a>
             <span aria-hidden="true">/</span>
             <span className={statusPillClass(c.status)}>
               {data || c.corrected || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable"}
@@ -322,7 +322,7 @@ export default async function Page({ params }: Props) {
             {c.paperTitle}
           </a>
           <div className="case-citation-meta">
-            <a href={"/?journal=" + encodeURIComponent(c.journal) + "#findings"}>
+            <a href={"/cases?journal=" + encodeURIComponent(c.journal) + "#findings"}>
               {c.journal}
             </a>
             {c.year > 0 && (
@@ -805,7 +805,7 @@ export default async function Page({ params }: Props) {
 
           {related.length > 0 && (
             <section className="case-related">
-              <h2>Related bugs</h2>
+              <h2>Related cases</h2>
               <div className="tracker-box">
                 <div className="tracker-list">
                   {related.map((item) => (
@@ -909,7 +909,7 @@ export default async function Page({ params }: Props) {
             )}
             <div className="case-rail-links">
               <a href={paperLink(c.doi)}>
-                Paper dossier
+                Paper record
               </a>
               {c.pbId && !isCommunityProof && (
                 <a href={"/workbench#" + c.pbId}>

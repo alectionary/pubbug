@@ -45,11 +45,11 @@ export default async function Page({
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
         <a href="/cases">Cases</a>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">Report a case</span>
+        <span className="breadcrumb-id">Report a calculation</span>
       </nav>
       <div className="page-head">
         <div>
-          <h1>Report a finding</h1>
+          <h1>Report a calculation</h1>
           <p className="page-lead">Give another reader enough information to repeat your calculation. Your report becomes public when you submit it. Other readers can then verify or challenge it.</p>
           <p>Have a sentence from the paper? <a href="/validate?mode=text">Paste it to fill in the numbers</a>. For a figure or spreadsheet, <a href="/lab">inspect the source file</a>.</p>
         </div>

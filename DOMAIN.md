@@ -18,9 +18,11 @@ Every aggregate uses neutral, epistemically accurate URLs that never encode conc
 
 ## Epistemic Lifecycle
 
-Valid community submissions publish immediately (`open`) and advance through peer verification rather than pre-publication hiding:
+A paper collects cases and discussion. Each case asks one question about a specific result. A private check does not publish a case. A public submission starts open for community review. Source analysis and independent community review are separate.
 
-`open` -> `reproduced` -> `disputed` -> `overturned` | `withdrawn` | `corrected` | `retracted`
+A reproduction or challenge applies to one case. A challenge takes precedence over a reproduction. Ordinary discussion, replies and uncertain assessments leave the case status unchanged. An older assessment of a versioned claim counts only when its saved review record identifies the same case and revision.
+
+Corrected, retracted, withdrawn and overturned records retain their status when a new review arrives. A correction to one result does not resolve other questions about the paper.
 
 Using `/cases/[id]` instead of `/bug/[id]` keeps URLs aligned with `InvestigationCase`, `CaseId`, `/api/cases/[id]`, and the four `EpistemicClass` speech contracts (`mathematical-contradiction`, `artifact-anomaly`, `software-defect`, `documented-record`).
 

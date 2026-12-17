@@ -1,7 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { ReaderVote } from "./ReaderVote";
-import { SuperValidator } from "./SuperValidator";
 import {
   compareImpact,
   DOMAIN_RISK_LABELS,
@@ -13,6 +12,8 @@ import {
 } from "@/lib/impact";
 import {
   EVIDENCE_LABELS,
+  EPISTEMIC_LABELS,
+  type EpistemicClass,
   STATUS_LABELS,
   unifiedCases,
   paperMatcher,
@@ -25,11 +26,10 @@ import {
   matchesTriagePreset,
   type TriagePresetId,
 } from "@/lib/domain/finding-brief";
-import { Search, Plus, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import {
   commentKinds,
   paperLink,
-  type publicData,
 } from "@/lib/community";
 import { normalizeIdentifier } from "@/lib/proof";
 
@@ -49,7 +49,7 @@ type GroupKey =
   | "ci"
   | "comments";
 
-type StatusFilter = "all" | "open" | "verified" | "challenged" | "corrected";
+type StatusFilter = "all" | CaseStatus;
 
 type SortMode =
   | "impact"
@@ -88,20 +88,6 @@ function matchesGroup(c: UnifiedCase, group: GroupKey): boolean {
   return Boolean(c.proof && legacyMethodGroup(c.proof.method) === group);
 }
 
-function matchesStatus(c: UnifiedCase, filter: StatusFilter): boolean {
-  if (filter === "all") return true;
-  if (filter === "corrected") {
-    return c.status === "corrected" || c.status === "retracted" || c.corrected;
-  }
-  if (filter === "challenged") {
-    return c.status === "disputed" || c.status === "overturned" || c.challenges > 0;
-  }
-  if (filter === "verified") {
-    return c.status === "reproduced" || (c.reproductions > 0 && c.challenges === 0);
-  }
-  return c.status === "open";
-}
-
 function orderScore(c: UnifiedCase): number {
   if (c.origin === "community") return 100000 + (parseInt(c.slug.replace(/\D/g, ""), 10) || 0);
   if (c.pbId) return 50000 + (parseInt(c.pbId.replace(/\D/g, ""), 10) || 0);
@@ -109,7 +95,7 @@ function orderScore(c: UnifiedCase): number {
 }
 
 const SHORT_STATUS: Record<CaseStatus, string> = {
-  open: "Needs check",
+  open: "Awaiting review",
   reproduced: "Reproduced",
   disputed: "Disputed",
   overturned: "Overturned",
@@ -138,9 +124,10 @@ function statusDotClass(status: CaseStatus) {
   return "tracker-dot dot-open";
 }
 
-export function Explorer() {
+export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
+  const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
-  const [unavailable, setUnavailable] = useState(false);
+  const [kind, setKind] = useState<"all" | EpistemicClass>("all");
   const [query, set] = useState("");
   const [group, setGroup] = useState<GroupKey>("all");
   const [preset, setPreset] = useState<TriagePresetId>("all");
@@ -149,10 +136,7 @@ export function Explorer() {
   const [journalFilter, setJournalFilter] = useState("");
   const [sortBy, setSortBy] = useState<SortMode>("impact");
   const [showAll, setShowAll] = useState(false);
-  const [snapshot, setSnapshot] = useState<CommunitySnapshot | null>(null);
-  const [comments, setComments] = useState<
-    ReturnType<typeof publicData>["comments"]
-  >([]);
+  const comments = useMemo(() => snapshot?.comments ?? [], [snapshot]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -204,15 +188,16 @@ export function Explorer() {
       }
       if (qParam) set(qParam);
       if (jParam) setJournalFilter(jParam);
-      if (
-        category !== "comments" &&
-        (sParam === "open" ||
-          sParam === "verified" ||
-          sParam === "challenged" ||
-          sParam === "corrected")
-      ) {
-        setStatusFilter(sParam);
+      const kindParam = params.get("kind");
+      if (category !== "comments") {
+        if (kindParam && Object.hasOwn(EPISTEMIC_LABELS, kindParam)) setKind(kindParam as EpistemicClass);
+        const status = sParam === "verified" ? "reproduced" : sParam === "challenged" ? "disputed" : sParam;
+        if (status && Object.hasOwn(STATUS_LABELS, status)) setStatusFilter(status as CaseStatus);
+      } else {
+        setPreset("all");
+        setImpactFilter("all");
       }
+      setExpanded(["kind", "status", "impact", "journal", "sort", "preset"].some(key => params.has(key)));
       setReady(true);
     }, 0);
     return () => clearTimeout(timer);
@@ -222,6 +207,7 @@ export function Explorer() {
     if (!ready) return;
     const url = new URL(location.href);
     const filters = {
+      kind: kind === "all" ? "" : kind,
       group: group === "all" ? "" : group,
       preset: preset === "all" ? "" : preset,
       impact: impactFilter === "all" ? "" : impactFilter,
@@ -233,23 +219,10 @@ export function Explorer() {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
-    if (url.searchParams.get("q") !== query) url.searchParams.delete("q");
+    if (query) url.searchParams.set("q", query);
+    else url.searchParams.delete("q");
     if (location.href !== url.href) history.replaceState(history.state, "", url);
-  }, [ready, group, preset, impactFilter, journalFilter, sortBy, statusFilter, query]);
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        const r = await fetch("/api/community");
-        if (!r.ok) throw Error();
-        const data = (await r.json()) as CommunitySnapshot;
-        setSnapshot(data);
-        setComments(data.comments || []);
-      } catch {
-        setUnavailable(true);
-      }
-    })();
-  }, []);
+  }, [ready, kind, group, preset, impactFilter, journalFilter, sortBy, statusFilter, query]);
 
   const allCases = useMemo(() => unifiedCases(snapshot), [snapshot]);
 
@@ -278,7 +251,8 @@ export function Explorer() {
       if (!matchesTriagePreset(c, preset)) return false;
       if (!matchesImpactFilter(c.impact, impactFilter)) return false;
       if (journalFilter && c.journal !== journalFilter) return false;
-      if (!matchesStatus(c, statusFilter)) return false;
+      if (statusFilter !== "all" && c.status !== statusFilter) return false;
+      if (kind !== "all" && c.epistemicClass !== kind) return false;
       if (!q || match?.(c)) return true;
       return [
         c.caseId,
@@ -334,12 +308,10 @@ export function Explorer() {
       }
       return orderScore(b) - orderScore(a);
     });
-  }, [allCases, group, preset, impactFilter, journalFilter, statusFilter, q, sortBy, directId]);
+  }, [allCases, kind, group, preset, impactFilter, journalFilter, statusFilter, q, sortBy, directId]);
 
   const matchingComments = useMemo(() => {
-    if (group !== "comments" && !q && !journalFilter) return [];
-    if (group !== "all" && group !== "comments") return [];
-    if (statusFilter !== "all" || preset !== "all") return [];
+    if (group !== "comments") return [];
     return comments.filter(({ comment, handle, number }) => {
       if (journalFilter && (comment.meta?.journal || "") !== journalFilter) {
         return false;
@@ -360,10 +332,11 @@ export function Explorer() {
         .toLowerCase()
         .includes(q);
     });
-  }, [comments, group, preset, journalFilter, statusFilter, q]);
+  }, [comments, group, journalFilter, q]);
 
   const hasFilters = Boolean(
     q ||
+      kind !== "all" ||
       impactFilter !== "all" ||
       journalFilter ||
       statusFilter !== "all" ||
@@ -371,24 +344,13 @@ export function Explorer() {
       preset !== "all",
   );
   const visibleCases =
-    showAll || hasFilters ? matchingCases : matchingCases.slice(0, 24);
+    showAll ? matchingCases : matchingCases.slice(0, 24);
   const totalMatches = matchingCases.length + matchingComments.length;
 
   return (
     <>
-      <SuperValidator cases={allCases} />
       <section id="findings" className="tracker-section">
-        <div className="tracker-head">
-          <h2>
-            Public findings{" "}
-            <span className="tracker-count">{allCases.length}</span>
-          </h2>
-          <a className="cta tracker-report-btn" href="/contribute">
-            <Plus size={15} /> Report a bug
-          </a>
-        </div>
-
-        <div className="tracker-box" aria-label="Reported bugs">
+        <div className="tracker-box" aria-label="Public cases">
           <div className="tracker-toolbar">
             <div className="tracker-toolbar-top">
               <div
@@ -398,7 +360,7 @@ export function Explorer() {
               >
                 {(
                   [
-                    ["all", `All (${allCases.length})`],
+                    ["all", `All cases (${allCases.length})`],
                     ["executable_math", "Math & stats"],
                     ["data_workbook", "Source data"],
                     ["figure_image", "Figures"],
@@ -415,7 +377,12 @@ export function Explorer() {
                     }
                     onClick={() => {
                       setGroup(key);
-                      if (key === "comments") setStatusFilter("all");
+                      if (key === "comments") {
+                        setStatusFilter("all");
+                        setPreset("all");
+                        setImpactFilter("all");
+                        setKind("all");
+                      }
                     }}
                   >
                     {label}
@@ -426,7 +393,7 @@ export function Explorer() {
                 <Search size={15} />
                 <input
                   type="search"
-                  aria-label="Search public findings"
+                  aria-label="Search cases and discussions"
                   placeholder="Search paper, journal, DOI, or ID…"
                   value={query}
                   onChange={(e) => set(e.target.value)}
@@ -444,6 +411,37 @@ export function Explorer() {
               </div>
             </div>
 
+            <div className="tracker-toolbar-bottom">
+              <div className="tracker-summary" role="status">
+                <span>
+                  {group === "comments"
+                    ? `${totalMatches} discussion posts`
+                    : `Showing ${visibleCases.length} of ${matchingCases.length} cases`}
+                </span>
+                {hasFilters && (
+                  <button
+                    type="button"
+                    className="tracker-clear"
+                    onClick={() => {
+                      set("");
+                      setSortBy("impact");
+                      setImpactFilter("all");
+                      setGroup("all");
+                      setKind("all");
+                      setPreset("all");
+                      setStatusFilter("all");
+                      setJournalFilter("");
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
+              <button type="button" className="run" aria-controls="case-filters" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                {expanded ? "Hide filters" : "Filter and sort"}
+              </button>
+            </div>
+            <div id="case-filters" hidden={!expanded}>
             {group !== "comments" && (
               <div
                 className="preset-strip"
@@ -467,34 +465,15 @@ export function Explorer() {
               </div>
             )}
 
-            <div className="tracker-toolbar-bottom">
-              <div className="tracker-summary" role="status">
-                <span>
-                  {hasFilters
-                    ? `${totalMatches} matching ${totalMatches === 1 ? "bug" : "bugs"}`
-                    : `Showing ${visibleCases.length} of ${allCases.length} bugs`}
-                </span>
-                {hasFilters && (
-                  <button
-                    type="button"
-                    className="tracker-clear"
-                    onClick={() => {
-                      set("");
-                      setSortBy("impact");
-                      setImpactFilter("all");
-                      setGroup("all");
-                      setPreset("all");
-                      setStatusFilter("all");
-                      setJournalFilter("");
-                    }}
-                  >
-                    Clear filters
-                  </button>
-                )}
-              </div>
               <div className="tracker-filters">
+                {group !== "comments" && (
+                  <select aria-label="Filter by case type" value={kind} onChange={e => setKind(e.target.value as typeof kind)}>
+                    <option value="all">All case types</option>
+                    {Object.entries(EPISTEMIC_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                  </select>
+                )}
                 <select
-                  disabled={group === "comments"}
+                  hidden={group === "comments"}
                   aria-label="Filter by impact"
                   value={impactFilter}
                   onChange={(e) => setImpactFilter(e.target.value as ImpactFilter)}
@@ -518,7 +497,7 @@ export function Explorer() {
                   ))}
                 </select>
                 <select
-                  disabled={group === "comments"}
+                  hidden={group === "comments"}
                   aria-label="Filter by status"
                   value={statusFilter}
                   onChange={(e) =>
@@ -526,13 +505,10 @@ export function Explorer() {
                   }
                 >
                   <option value="all">All statuses</option>
-                  <option value="open">Needs check</option>
-                  <option value="verified">Reproduced</option>
-                  <option value="challenged">Disputed</option>
-                  <option value="corrected">Corrected / retracted</option>
+                  {Object.entries(SHORT_STATUS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
                 <select
-                  disabled={group === "comments"}
+                  hidden={group === "comments"}
                   aria-label="Sort findings"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortMode)}
@@ -546,8 +522,7 @@ export function Explorer() {
                   <option value="year">Publication year</option>
                 </select>
               </div>
-            </div>
-            <details className="impact-explainer">
+            <details className="impact-explainer" hidden={group === "comments"}>
               <summary>How impact tiers and sorting work</summary>
               <p>
                 <strong>High</strong>, <strong>Major</strong>, and{" "}
@@ -557,22 +532,16 @@ export function Explorer() {
                 clinical, diagnostic, or guideline stakes.
               </p>
             </details>
+            </div>
           </div>
 
           {directId && (
             <div className="tracker-direct-bar">
               <span>
-                Identifier matched: <code>{directId}</code>
+                Paper identifier <code>{directId}</code>
               </span>
-              <a href={paperLink(directId)}>Open paper dossier</a>
+              <a href={paperLink(directId)}>Open paper record</a>
             </div>
-          )}
-
-          {unavailable && (
-            <p role="status" className="tracker-notice">
-              Showing the synced ledger. Live community counts could not be
-              loaded. <a href="/">Retry</a>
-            </p>
           )}
 
           <div className="tracker-list">
@@ -599,6 +568,7 @@ export function Explorer() {
                     <h3>
                       <a href={c.canonicalPath}>{c.title}</a>
                     </h3>
+                    {c.doi && <a className="case-source-link" href={paperLink(c.doi)}>{c.paperTitle || c.doi}</a>}
                     <div className="tracker-meta">
                       <span className={impactPillClass(c.impact.impactTier)}>
                         {IMPACT_TIER_LABELS[c.impact.impactTier]}
@@ -644,7 +614,7 @@ export function Explorer() {
                         <>
                           <span aria-hidden="true">·</span>
                           <span>
-                            {c.commentCount} note{c.commentCount === 1 ? "" : "s"}
+                            {c.commentCount} case comment{c.commentCount === 1 ? "" : "s"}
                           </span>
                         </>
                       )}
@@ -727,7 +697,7 @@ export function Explorer() {
             {!matchingCases.length && !matchingComments.length && (
               <div className="tracker-empty">
                 <p>
-                  No existing bug matches those filters.
+                  No results match these filters.
                   {directId && (
                     <>
                       {" "}
@@ -747,28 +717,19 @@ export function Explorer() {
             )}
           </div>
 
-          {!showAll && !hasFilters && matchingCases.length > visibleCases.length && (
+          {!showAll && matchingCases.length > visibleCases.length && (
             <div className="tracker-more">
               <button
                 type="button"
                 className="run"
                 onClick={() => setShowAll(true)}
               >
-                Show all {matchingCases.length} bugs
+                Show all {matchingCases.length} cases
               </button>
             </div>
           )}
         </div>
 
-        <div className="tracker-footer-tools" aria-label="Forensic tools">
-          <span className="tracker-footer-label">More tools</span>
-          <a href="/supplements">Spreadsheet checker</a>
-          <a href="/screen">Reference screener</a>
-          <a href="/tools">Math calculators</a>
-          <a href="/review">Peer verification desk</a>
-          <a href="/extension">Browser extension</a>
-          <a href="/api/cases">Open JSON API</a>
-        </div>
       </section>
     </>
   );

@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { CasesDirectory } from "@/components/CasesDirectory";
+import { Explorer } from "@/components/Explorer";
 import { JsonLd } from "@/components/JsonLd";
 import { SyncStatus } from "@/components/SurfaceChrome";
 import { unifiedCases } from "@/lib/ledger";
@@ -29,30 +29,6 @@ export const metadata = buildMetadata({
 export default async function Page() {
   const data = await community().catch(() => null);
   const cases = unifiedCases(data);
-  const rows = cases.map((c) => ({
-    slug: c.slug,
-    caseId: c.caseId,
-    pbId: c.pbId,
-    canonicalPath: c.canonicalPath,
-    title: c.title,
-    paperTitle: c.paperTitle,
-    doi: c.doi,
-    journal: c.journal,
-    year: c.year,
-    location: c.location,
-    status: c.status,
-    epistemicClass: c.epistemicClass,
-    hasProof: Boolean(c.proof),
-    priorityTier: c.triage?.priorityTier,
-    structuralSeverity: c.triage?.structuralSeverity,
-    totalCitations:
-      c.triage?.downstreamImpact.totalCitations ?? c.works[0]?.citations ?? 0,
-    evidenceKinds: c.evidenceBlocks.map((b) => b.kind),
-    reproductions: c.reproductions,
-    challenges: c.challenges,
-    impact: c.impact,
-  }));
-
   return (
     <div className="narrow-wide">
       <JsonLd
@@ -81,30 +57,30 @@ export default async function Page() {
               state={data ? "live" : "static-ledger"}
               label={
                 data
-                  ? "Canonical DOI ledger · Live"
-                  : "Canonical DOI ledger · Synced snapshot"
+                  ? "Community reviews included"
+                  : "Saved cases only · Community reviews unavailable"
               }
             />
           </div>
           <h1>Investigation cases</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Every open verification case in one neutral ledger. Inspect the exact table, figure, or calculation and reproduce or challenge it.
+            Each case asks one question about a published result. Open a case to inspect the evidence, or select the paper title to see all its cases and discussion.
           </p>
         </div>
         <div className="actions">
           <a className="run" href="/checks">
-            Question queue
+            Find a case to review
           </a>
           <a className="run" href="/api/cases">
             JSON API
           </a>
           <a className="cta" href="/contribute">
-            <Plus size={15} aria-hidden="true" /> Report a case
+            <Plus size={15} aria-hidden="true" /> Report a calculation
           </a>
         </div>
       </div>
 
-      <CasesDirectory cases={rows} />
+      <Explorer snapshot={data} />
     </div>
   );
 }

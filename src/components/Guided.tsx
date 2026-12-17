@@ -101,7 +101,7 @@ export function Guided({
             aria-pressed={outcome === o}
             onClick={() => { track("start"); track("draft"); setDiscarded(null); set(o); persist({ outcome: o, excerpt, body, agent }); }}
           >
-            {["I reproduced it", "I found a problem", "Still unclear"][i]}
+            {["I reproduced it", "I challenge this finding", "Still unclear"][i]}
           </button>
         ))}
       </div>

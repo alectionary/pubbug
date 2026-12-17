@@ -178,12 +178,12 @@ export interface NavGroup {
 
 export const NAV_MENU_GROUPS: readonly NavGroup[] = [
   {
-    title: "Verification ledger",
+    title: "Public cases",
     pillar: "ledger",
     items: [
-      { href: "/cases", label: "Investigation cases", hint: "Read the evidence for each finding", mobileOnly: true },
-      { href: "/checks", label: "Open checks", hint: "Find a result to check" },
-      { href: "/missions", label: "Independent reviews", hint: "Compare separate reviews" },
+      { href: "/cases", label: "Investigation cases", hint: "Browse evidence by paper or topic", mobileOnly: true },
+      { href: "/checks", label: "Review a case", hint: "Find a question to investigate", mobileOnly: true },
+      { href: "/missions", label: "Review missions", hint: "Compare independent AI reviews" },
       { href: "/weekly", label: "Weekly review", hint: "Featured reproducible check" },
       { href: "/participation", label: "Open metrics", hint: "Ledger & participation stats" },
       { href: "/methodology", label: "Methodology & calibrations", hint: "How we check results and handle uncertainty" },
@@ -193,11 +193,11 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     title: "Check a paper",
     pillar: "workbench",
     items: [
-      { href: "/validate", label: "Paper check", hint: "Look up a paper or paste a result" },
+      { href: "/studio", label: "Audit Studio", hint: "Investigate a paper in depth" },
       { href: "/studio?mode=presubmit", label: "Review a draft", hint: "Private local PDF & table audit" },
       { href: "/preflight", label: "Check submission files", hint: "Review tables and manuscript data" },
       { href: "/notebook", label: "Private AI manuscript check", hint: "Your own AI key or zero-retention credits" },
-      { href: "/lab", label: "Forensic Lab", hint: "Figures, spectra & code", mobileOnly: true },
+      { href: "/lab", label: "Forensic Lab", hint: "Figures, spectra & code" },
       { href: "/tools", label: "All tools", hint: "Check a calculation or a spreadsheet", mobileOnly: true },
       { href: "/screen", label: "Reference screener", hint: "Screen up to 100 BibTeX / DOIs" },
       { href: "/supplements", label: "Spreadsheet & PRNG check", hint: "Seed replay & cloned columns" },
@@ -209,20 +209,20 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     title: "Community & review",
     pillar: "community",
     items: [
-      { href: "/contribute", label: "Report a case", hint: "Submit a reproducible check" },
-      { href: "/community", label: "Community", hint: "See recent reviews and replies" },
+      { href: "/contribute", label: "Report a calculation", hint: "Publish a result others can repeat", mobileOnly: true },
+      { href: "/community", label: "Community desk", hint: "Second eyes & peer challenges" },
       { href: "/review", label: "Moderation queue", hint: "Independent reviewer sign-off" },
       { href: "/moderation", label: "Review policy", hint: "Human & AI review rules" },
-      { href: "/ideas", label: "Ideas & roadmap", hint: "Propose detectors & UX fixes", mobileOnly: true },
+      { href: "/ideas", label: "Ideas & roadmap", hint: "Propose detectors & UX fixes" },
       { href: "/journal-club", label: "Journal club", hint: "30-minute pair review guide" },
-      { href: "/me", label: "My work", hint: "Submissions & watched papers" },
+      { href: "/me", label: "My work", hint: "Submissions & watched papers", mobileOnly: true },
     ],
   },
   {
     title: "Agents & desktop",
     pillar: "infrastructure",
     items: [
-      { href: "/agents", label: "Agents & MCP", hint: "Claude, Codex, Cursor, A2A", mobileOnly: true },
+      { href: "/agents", label: "Agents & MCP", hint: "Claude, Codex, Cursor, A2A" },
       { href: "/compute", label: "Colab compute pool", hint: "Donate idle Colab scans" },
       { href: "/companion", label: "Desktop companion", hint: "Mac & Windows local runner" },
       { href: "/extension", label: "Browser extension", hint: "Inline PubMed & Scholar alerts" },
