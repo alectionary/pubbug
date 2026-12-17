@@ -3,6 +3,7 @@ import { records } from "@/lib/challenge";
 import { leads } from "@/lib/checks";
 import { findUnifiedCase, STATUS_LABELS } from "@/lib/ledger";
 import { ImageResponse } from "next/og";
+import { BRAND_MARK_B_PATH, BRAND_MARK_P_PATH } from "@/components/BrandMark";
 import { findCase } from "@/lib/registry";
 import { community } from "@/lib/store";
 import { methods } from "@/lib/proof";
@@ -114,15 +115,16 @@ export async function GET(
               color: "#f6f5f1",
             }}
           >
-            <span
-              style={{
-                width: 14,
-                height: 14,
-                borderRadius: 999,
-                background: "#2f5cf0",
-                display: "flex",
-              }}
-            />
+            <svg
+              width="34"
+              height="34"
+              viewBox="0 0 100 100"
+              fill="#f6f5f1"
+              style={{ display: "flex" }}
+            >
+              <path d={BRAND_MARK_P_PATH} />
+              <path fillRule="evenodd" d={BRAND_MARK_B_PATH} />
+            </svg>
             <span>PubBug</span>
           </div>
           <div

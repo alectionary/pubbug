@@ -3,11 +3,12 @@ import { Inbox } from "@/components/Inbox";
 import { Nav } from "@/components/Nav";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { Bug, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import { repo } from "@/lib/proof";
 
 const ogImage = {
-  url: "/og.jpg?v=badde13d",
+  url: "/og.jpg?v=6afe6ab9",
   width: 1200,
   height: 630,
   type: "image/jpeg",
@@ -59,7 +60,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="footer-grid">
             <div className="footer-brand">
               <a className="brand" href="/">
-                <Bug size={18} strokeWidth={2.3} aria-hidden="true" />
+                <BrandMark size={22} />
                 <span>PubBug</span>
               </a>
               <p>

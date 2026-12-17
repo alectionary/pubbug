@@ -159,6 +159,8 @@ nav {
 
 .brand svg {
   color: var(--ink);
+  display: block;
+  flex-shrink: 0;
 }
 aside svg {
   color: var(--dim);
