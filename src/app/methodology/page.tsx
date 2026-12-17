@@ -15,7 +15,7 @@ import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 export const metadata = buildMetadata({
   title: "Methodology & detector calibrations",
   description:
-    "How PubBug checks published papers: four-stage deterministic verification, empirical detector false-positive rates, severity and priority rubric, and neutral evidence policy.",
+    "See how PubBug checks a result, tests for false alarms and decides which findings need review first.",
   path: "/methodology",
   ogImage: {
     url: "/api/og/page-methodology",
@@ -29,27 +29,27 @@ export const metadata = buildMetadata({
 const VERIFICATION_STAGES = [
   {
     step: "01",
-    title: "Deterministic replay",
+    title: "Repeat the calculation",
     detail:
-      "Reported test statistics, percentages, means, confusion matrices, spreadsheet formulas, and PRNG sequences are re-evaluated across full printed rounding intervals before anything enters the ledger.",
+      "Could rounding explain the difference? If a paper reports 3.2, the original value might have been 3.18. PubBug checks the range of values that could round to the printed number.",
   },
   {
     step: "02",
-    title: "Source-linked evidence",
+    title: "Show where the numbers came from",
     detail:
-      "Every case pins exact coordinates (table row, figure panel, workbook sheet, or cell range), SHA-256 archived source artifacts, and an explicit statement of what still stands in the paper.",
+      "A case points readers to the table row, figure panel or spreadsheet cells they need to check. It explains which conclusions still hold. A digital fingerprint (SHA-256) lets readers verify a copy of an archived file.",
   },
   {
     step: "03",
-    title: "Independent community verification",
+    title: "Invite another explanation",
     detail:
-      "Open cases invite independent researchers to verify or challenge the discrepancy with competing explanations, alternative denominators, or author clarifications.",
+      "Anyone can challenge a finding. For example, a percentage may make sense if the authors counted only the patients who returned for a follow-up visit.",
   },
   {
     step: "04",
-    title: "Blind cross-model challenge",
+    title: "Check automated reports",
     detail:
-      "Automated submissions face independent multi-model challenge checks designed to surface benign methodological explanations before human sign-off.",
+      "Before a person signs off on an automated report, other AI models independently look for ways the authors’ methods could explain the result.",
   },
 ] as const;
 
@@ -106,20 +106,19 @@ export default function MethodologyPage() {
         <div className="eyebrow-row">
           <span className="pill">Transparency &amp; calibration</span>
         </div>
-        <h1>Methodology &amp; detector calibrations</h1>
+        <h1>How PubBug checks a paper</h1>
         <p className="page-lead">
-          PubBug records observable numerical, data-workbook, figure, and code
-          discrepancies in published science. Every check is pinned to a primary
-          source, evaluated against negative-control benchmarks, and open to
-          independent challenge.
+          Suppose a table says that 3 of 8 patients improved. The paper gives 75%. Dividing
+          3 by 8 gives 37.5%. Which patients did the authors count? If only four
+          returned for follow-up, both percentages could describe the same three people.
         </p>
       </section>
 
-      <section className="section-block" aria-label="Live ledger telemetry">
+      <section className="section-block" aria-label="Case and review counts">
         <div className="method-stats">
           <div className="card method-stat">
             <strong>{totalCases}</strong>
-            <span>Total ledger cases</span>
+            <span>Total cases</span>
           </div>
           <div className="card method-stat">
             <strong>{headlineCount}</strong>
@@ -145,7 +144,7 @@ export default function MethodologyPage() {
       </section>
 
       <section className="section-block">
-        <h2>How PubBug checks a paper</h2>
+        <h2>How to trace a finding</h2>
         <div className="method-stages">
           {VERIFICATION_STAGES.map((stage) => (
             <article key={stage.step} className="card method-stage">
@@ -160,9 +159,10 @@ export default function MethodologyPage() {
       <section className="section-block">
         <h2>Detector calibrations</h2>
         <p className="method-sub">
-          False-positive rates are measured on negative-control corpora before
-          detectors screen published papers. Upper 95% confidence bounds use
-          Clopper-Pearson binomial intervals.
+          We test each check on examples that should pass. When the check flags
+          one, that counts as a false positive. The table shows how often this
+          happened and the upper 95% confidence bound for that rate. We use
+          the Clopper-Pearson method to calculate the bound.
         </p>
         <div className="method-table-wrap">
           <table className="method-table">
@@ -211,7 +211,7 @@ export default function MethodologyPage() {
       </section>
 
       <section className="section-block">
-        <h2>Severity &amp; priority rubric</h2>
+        <h2>How we rate findings and set priorities</h2>
         <div className="method-rubric-grid">
           <div className="card">
             <h3>Structural severity</h3>
@@ -265,18 +265,14 @@ export default function MethodologyPage() {
         <div className="card method-policy">
           <h2>Evidence and intent</h2>
           <p>
-            PubBug documents observable contradictions, reproducible
-            calculations, and verifiable artifact anomalies only. A listing in
-            the ledger is never an allegation of misconduct or author intent:
-            arithmetic errors, copy-paste mistakes, software bugs, and
-            undocumented data processing can produce identical patterns.
+            A mismatch alone tells us nothing about intent. A copying error, a
+            software bug or a step the authors left out of the methods can all
+            produce the same pattern. A PubBug case makes no allegation of misconduct.
           </p>
           <p>
-            Always read the original published article, supplementary files, and
-            any linked Crossref or publisher notices alongside a PubBug record.
-            Authors and readers can challenge any case, post alternative
-            calculations, or link official corrections directly on the case and
-            paper dossier pages.
+            Check the original paper, its supplements and any publisher notices.
+            If you find a correction or get a different answer, share the link or
+            show your calculation in the discussion on the paper or case.
           </p>
           <div className="actions">
             <a className="cta" href="/cases">

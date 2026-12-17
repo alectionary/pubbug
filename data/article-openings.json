@@ -6,13 +6,13 @@
   },
   "BSN-P-4531041C": {
     "revision": "9ea39f96328f18f593ea37b5d94389b84bfcc4c6c5114b59ef888d5898c8e36c",
-    "title": "The reported F statistic gives a p-value above 0.001",
-    "lead": "The paper reports a p-value below 0.001. Using its F statistic of 11.36 and 1 and 58 degrees of freedom gives a value just above that threshold. Check which test the authors used for this comparison."
+    "title": "The paper says p was below 0.001. Its figures give 0.0013.",
+    "lead": "When the authors compared self-regulation scores between two groups of language students, they reported a p-value below 0.001. The test figures they printed give about 0.0013. The result still meets the usual 0.05 threshold."
   },
   "BSN-P-C26CAE38": {
     "revision": "857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088",
     "title": "Can 99.7% represent a count out of 52 patients?",
-    "lead": "The paper reports a comfort score of 0 or 1 for 99.7% of patients. If each patient counted once, 51 of 52 would give 98.1% and 52 of 52 would give 100%. A weighted score or a different group size could explain it."
+    "lead": "The authors report that 99.7% of the 52 patients who had general anesthesia felt little or no discomfort. Count each patient once and the two highest possible rates are 98.1% and 100%."
   },
   "BSN-P-A2AF22C3": {
     "revision": "66cebe970f77b5cc07e899f01f43a52a073aac8890e8aaa93e0b01e64064aecc",
@@ -21,8 +21,8 @@
   },
   "BSN-P-4FD2F3EA": {
     "revision": "63e3a40955050f650aee95b41cdd9ad747018557c82c73dd324bbd31d5964f7b",
-    "title": "The ICU table lists 5 of 14 patients as 38%",
-    "lead": "Five of 14 patients is 35.7%. Five of 13 rounds to 38%. A missing observation could explain the percentage if the authors used a smaller group for this row."
+    "title": "Two ICU percentages fit a group of 13. The table lists 14.",
+    "lead": "The ICU table reports that 5 of 14 patients had chronic kidney disease and gives the rate as 38%. Five out of 14 rounds to 36%. Five out of 13 rounds to 38%."
   },
   "BSN-P-4A844F4D": {
     "revision": "8fd385ad8be708a66fa08ec63ba58d334d1172c3f599d4b329e41d136c76b091",

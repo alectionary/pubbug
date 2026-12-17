@@ -220,7 +220,7 @@ export function Audit({ query }: { query: string }) {
                 {" "}
                 ·{" "}
                 <a href={"/paper/" + encodeURIComponent(paper.doi)}>
-                  Open paper dossier &amp; discussion
+                  Read the paper’s cases and comments
                 </a>
               </>
             )}

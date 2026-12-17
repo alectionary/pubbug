@@ -62,13 +62,13 @@ export default function Tools() {
           </div>
           <h1>What do you want to check?</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Every tool declares its privacy boundary up front. Pick a workflow below, or{" "}
+            Check each tool’s label to see where it processes your data, or{" "}
             <a href="#calculators">jump to statistical calculators</a>.
           </p>
         </div>
         <div className="actions">
           <a className="run" href="/preflight">
-            Pre-Publication Gate
+            Check submission files
           </a>
           <a className="cta" href="/studio">
             Open Audit Studio

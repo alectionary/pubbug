@@ -244,7 +244,7 @@ export function Submit({
           };
           validate(clean);
           set(clean);
-          warn("Evidence bundle proof loaded. Check every field against the paper.");
+          warn("We filled in the calculation. Check the numbers against the paper.");
           return;
         }
         if (cleanDoi) {
@@ -285,12 +285,12 @@ export function Submit({
           } catch {}
           setDossierRedirect(paperLink(cleanDoi) + "#compose-comment");
           warn(
-            "This evidence bundle is a figure, spectra, spreadsheet, or code finding (not a single typed math equation). Open the prefilled Paper Dossier form below to publish it.",
+            "This form takes one calculation. You can share your finding in a comment on the paper. Review the draft before you post it.",
           );
           return;
         }
         throw Error(
-          "This evidence bundle has no DOI or typed math proof. Add a DOI and post it on the paper's dossier page.",
+          "We couldn’t find a calculation to import. Look up the paper by DOI and add your finding as a comment.",
         );
       }
       const clean = {
@@ -353,7 +353,7 @@ export function Submit({
           <p role="status">{error}</p>
           {dossierRedirect && (
             <a className="cta" href={dossierRedirect}>
-              Open prefilled Paper Dossier form
+              Draft a comment
             </a>
           )}
         </div>
@@ -426,7 +426,7 @@ export function Submit({
         </label>
       </div>
       <small>
-        Keep printed trailing zeros. For GRIM use one integer observation per
+        Keep the zeros after the decimal point. Enter 3.00 if the paper says 3.00. For GRIM use one integer observation per
         participant. For percentages use 0 to 100.{" "}
         {p.method === "accuracyRange" &&
           "Use the same scale for all rates (0 to 1 or 0 to 100) and a single binary confusion matrix."}
@@ -443,12 +443,12 @@ export function Submit({
           [
             "excerpt",
             "Source values",
-            "Short excerpt or transcription, including units",
+            "Copy the numbers and units exactly as printed.",
           ],
           [
             "assumption",
             "Assumptions",
-            "What must hold for this comparison? What could explain it?",
+            "For example, did the authors count each patient once or count every visit?",
           ],
           ["agent", "Agent used (optional)", "Tool or model name"],
         ] as const

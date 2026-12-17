@@ -292,8 +292,8 @@ export function ProofBundleModal({
         >
           <MessageSquare size={15} />
           {validDoi
-            ? "Post to Paper Dossier"
-            : "Enter DOI above to post on PubBug"}
+            ? "Draft a comment"
+            : "Enter a DOI to draft a comment"}
         </button>
         {(effectiveBundle.proof || effectiveBundle.lens === "Math / Tables") && (
           <button

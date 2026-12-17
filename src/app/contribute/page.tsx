@@ -51,7 +51,7 @@ export default async function Page({
       <div className="page-head">
         <div>
           <h1>Report a calculation</h1>
-          <p className="page-lead">Give another reader enough information to repeat your calculation. Your report becomes public when you submit it. Other readers can then verify or challenge it.</p>
+          <p className="page-lead">Show where you found the numbers and how you used them. When you submit your report, anyone can read it, repeat the calculation or challenge it.</p>
           <p>Have a sentence from the paper? <a href="/validate?mode=text">Paste it to fill in the numbers</a>. For a figure or spreadsheet, <a href="/lab">inspect the source file</a>.</p>
         </div>
       </div>

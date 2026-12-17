@@ -9,3 +9,11 @@ Read PB-001 and the article on the 2022 personalized diet trial as examples. Wri
 Check every number, direction, unit and time point against the cited record. Distinguish an observed mismatch from its possible cause. Credit prior discoveries. Avoid accusations, citation-count openings, canned headings, filler and generic requests for more data. Read the entire article aloud and cut repeated points. The automated checks catch missing or stale prose. The writer is responsible for clarity and factual accuracy.
 
 Run node scripts/check-articles.mjs after importing. Check the rendered case from the headline through the last paragraph and open the supporting evidence. Community submissions remain in the contributor’s words.
+
+## Plain writing across PubBug
+
+Apply William Zinsser’s *On Writing Well* to articles, tool descriptions, forms and messages. Write to one curious reader. Start with the question that brought them here. Give the answer as soon as the evidence allows. Name who did what. Prefer a concrete example to a string of technical nouns.
+
+In an article, put the reported and calculated values side by side, with their units and denominators. Spend the next paragraph showing how to get there. Use the ending to say what changes for the reader or which specific record could settle the question. Keep uncertainty next to the claim it qualifies. Cut a repeated conclusion before cutting a caveat.
+
+In the interface, name the action that happens next. Use “Draft a comment” when a button opens an editor. Reserve “Post” for publication. Tell readers when a file leaves their browser. Read the heading, instructions and button together, then cut anything they say twice.

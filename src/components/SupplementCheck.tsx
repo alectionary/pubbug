@@ -475,8 +475,8 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
                   >
                     <MessageSquare size={14} />
                     {validDoi
-                      ? "Post to Paper Dossier"
-                      : "Enter DOI above to post"}
+                      ? "Draft a comment"
+                      : "Enter a DOI to draft a comment"}
                   </button>
                   <a className="run" href="/lab">
                     Open in Forensic Lab

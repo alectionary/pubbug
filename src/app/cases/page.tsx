@@ -64,7 +64,7 @@ export default async function Page() {
           </div>
           <h1>Investigation cases</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Each case asks one question about a published result. Open a case to inspect the evidence, or select the paper title to see all its cases and discussion.
+            Open a case to see how someone checked a result. Choose the paper’s title to read all its cases and comments.
           </p>
         </div>
         <div className="actions">

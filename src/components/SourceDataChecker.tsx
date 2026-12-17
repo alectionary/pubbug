@@ -203,7 +203,7 @@ export function SourceDataChecker() {
                   disabled={!validDoi}
                   onClick={() => postFindingToDossier(f)}
                 >
-                  {validDoi ? "Post to Paper Dossier" : "Enter DOI above to post"}
+                  {validDoi ? "Draft a comment" : "Enter a DOI to draft a comment"}
                 </button>
               </div>
             </article>

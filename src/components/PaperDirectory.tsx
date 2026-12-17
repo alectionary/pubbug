@@ -70,8 +70,8 @@ export function PaperDirectory({ rows, initial, live }: { rows: PaperRow[]; init
             <ChevronRight size={18} aria-hidden="true"/>
           </a>
         ))}
-        {!results.length && (id ? <p className={styles.empty}>This identifier isn’t in the directory. <a href={paperLink(id)}>Open the record for {id}</a> to look up the paper and start a check.</p> :
-          <p className={styles.empty}>No matching papers in this directory. Enter a DOI or PubMed ID to look up another paper, or <button type="button" onClick={reset}>clear the filters</button>.</p>)}
+        {!results.length && (id ? <p className={styles.empty}><a href={paperLink(id)}>Look up {id}</a> to start a check.</p> :
+          <p className={styles.empty}>No papers match. Try a DOI or PubMed ID, or <button type="button" onClick={reset}>clear the filters</button>.</p>)}
         {results.length > limit && <button className="run" onClick={() => setLimit(limit + 12)}>Show more papers</button>}
       </section>
       <div className={styles.shortcuts}><a href="/cases">Browse cases</a><a href="/start">Try a guided check</a><a href="/checks">Find a case to review</a></div>

@@ -9,7 +9,7 @@ export const metadata = buildMetadata({
   title: "PubBug · Check a paper and review the evidence",
   absoluteTitle: true,
   description:
-    "Look up a paper, check a result or examine the evidence behind a public case. Reproduce a finding or share an alternative explanation.",
+    "Find a paper, repeat a calculation and see what other readers found. Share your result or explain why you got a different answer.",
   path: "/",
 });
 

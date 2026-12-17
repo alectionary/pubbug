@@ -10,17 +10,17 @@
   "BSN-P-4531041C": {
     "revision": "9ea39f96328f18f593ea37b5d94389b84bfcc4c6c5114b59ef888d5898c8e36c",
     "paragraphs": [
-      "The F test asks how often a difference at least this large would arise under the model if the groups had the same underlying mean. The relevant area lies to the right of 11.36 on the F distribution. With the degrees of freedom printed after Table 2, that area is about 0.0013.",
-      "The difference matters for the inequality printed in the paper. The result still clears the usual 0.05 threshold. Rounding the answer to three decimal places would give 0.001, which is a different claim from saying it fell below 0.001.",
-      "There is a second reason to ask for the analysis output. With 30 people per group measured twice, the published means also leave discrepancies in the sums of squares. The original model would show how the authors handled repeated measurements."
+      "The test asks how often we might see a difference this large or larger if the groups had the same underlying mean. To repeat it, take the F statistic of 11.36 and the degrees of freedom listed after Table 2 (1 and 58). The probability of getting an F value at least that high under the model is about 0.0013.",
+      "Round that answer to three decimal places and you get 0.001. The paper goes a step further. It says the value was smaller than 0.001. Rounding alone cannot support that claim.",
+      "The means still move in the direction the authors show. But with 30 students in each group and two measurements per student, the means don’t reproduce the nine sums of squares, which measure variation in the scores. The original analysis would show how the authors handled repeated measurements and which values they used."
     ]
   },
   "BSN-P-C26CAE38": {
     "revision": "857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088",
     "paragraphs": [
-      "The authors grouped two answers together, no discomfort and minimal discomfort. A patient who gave either answer belongs in the numerator once. Moving one patient out of that group changes the rate by nearly two percentage points.",
-      "A rate of 99.7% leaves 0.3% outside the group. Applied to 52 people, that works out to about one sixth of a person. Rounding a whole patient count to one decimal place cannot bridge the gap.",
-      "Several observations per patient could produce finer increments. In that case the result would describe ratings. The number of patients who gave each score would tell readers how many people actually felt comfortable."
+      "The authors combined two scores. A score of 0 meant no discomfort and 1 meant minimal discomfort. If all 52 patients gave one of those answers, the rate would be 100%. If just one patient reported more discomfort, the rate would fall to 51 out of 52, or 98.1%.",
+      "Working backwards shows why rounding can’t explain the gap. A rate of 99.7% leaves 0.3% of the group outside those two categories. In a group of 52, that works out to about a sixth of a person.",
+      "Did some patients give several ratings? If so, the percentage might describe ratings. A weighted calculation or a different group size could also change the result. Counts for each score would tell readers how many patients felt comfortable. This check alone can’t tell us which procedure worked better."
     ]
   },
   "BSN-P-A2AF22C3": {
@@ -34,9 +34,9 @@
   "BSN-P-4FD2F3EA": {
     "revision": "63e3a40955050f650aee95b41cdd9ad747018557c82c73dd324bbd31d5964f7b",
     "paragraphs": [
-      "The neighboring entry in the dialysis column helps identify the likely denominator. Nine of 14 patients gives 64% after rounding. The table gives 69%, the result of dividing nine by 13.",
-      "Both percentages therefore work with 13 patients. That coincidence offers a concrete question for the authors. Did the two rows draw on the same 13 records, or did a formula divide both counts by the wrong group size?",
-      "A row-by-row tally of patients with available information would resolve the choice. Until then, the table leaves the frequency of chronic kidney disease in this small group uncertain."
+      "Look at the same dialysis group in Table 1. Nine patients needed drugs to support their blood pressure when they entered intensive care. The table gives 69%. Divide nine by 14 and the result rounds to 64%. Divide by 13 and it rounds to 69%.",
+      "One missing record could explain both percentages. Another possibility is that a spreadsheet formula used the wrong group size twice.",
+      "How many patients had information available for each row? Until the authors supply those counts, readers can’t tell which rate to use for chronic kidney disease in this group."
     ]
   },
   "BSN-P-4A844F4D": {
