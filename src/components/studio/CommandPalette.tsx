@@ -150,8 +150,8 @@ export function CommandTrigger({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       title="Open command palette (⌘K / Ctrl+K)"
     >
-      <Command size={13} />
-      <span>⌘K</span>
+      <Command size={12} aria-hidden="true" />
+      <span>K</span>
     </button>
   );
 }

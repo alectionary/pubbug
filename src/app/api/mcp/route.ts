@@ -1,16 +1,38 @@
+import { MissionReadingSchema } from "@/lib/mission-reading";
 import { PreflightSchema } from "@/lib/forensics/preflight-schema";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getErrorMessage, isRecord, parseJsonBody } from "@/lib/guards";
 import { runDeterministicAudit } from "@/lib/forensics/audit";
+import { screenCollaborator } from "@/lib/forensics/collaborator";
 import {
   runAntiFalsePositivePreflight,
   validatePreflightProof,
   type PreflightLens,
 } from "@/lib/forensics/anti-fp";
-import { analyzeCsvText } from "@/lib/forensics/xray-sheet";
-import { analyzeColumns, parseDelimitedText } from "@/lib/forensics/supplement";
+import { analyzeCsvText, analyzeXlsxBuffer } from "@/lib/forensics/xray-sheet";
+import {
+  analyzeColumns,
+  parseDelimitedText,
+  parseXlsxBuffer,
+} from "@/lib/forensics/supplement";
+import { scanClinicalAndMatrixTables } from "@/lib/forensics/clinical-tables";
+import {
+  scanAnovaEta,
+  scanCarlisleBaseline,
+  scanMlMetrics,
+  scanRegressionCi,
+} from "@/lib/forensics/advanced";
+import { scanNumbers } from "@/lib/forensics/numbers";
+import { runStatCheck } from "@/lib/forensics/statcheck";
+import { runGrimScan } from "@/lib/forensics/grim";
+import {
+  challengePanelMatch,
+  scanGrayCopyMove,
+  type PixelBox,
+} from "@/lib/forensics/panel-challenge";
+import { decodeImageBufferToGray } from "@/lib/forensics/image-decode";
 import {
   compareSpectraCurves,
   computeSiblingBaseline,
@@ -24,16 +46,96 @@ import { buildPubPeerDraft, buildEditorEmailDraft } from "@/lib/forensics/proof-
 import {
   calculate,
   DraftSchema,
+  methods,
   normalizeIdentifier,
   ProofSchema,
   validate,
+  type Draft,
 } from "@/lib/proof";
-import { MCP_TOOLS } from "@/lib/mcp-tools";
+import { encodeDraftHandoff, encodeStudioImport } from "@/lib/handoff";
+import { MCP_PROMPTS, MCP_RESOURCES, MCP_RESOURCE_TEMPLATES, MCP_TOOLS } from "@/lib/mcp-tools";
 import { byDoi, items as curatedItems } from "@/lib/registry";
+import {
+  batchLookupDois,
+  CLEARINGHOUSE_SCHEMA,
+  filterClearinghouseCases,
+} from "@/lib/domain/clearinghouse";
+import {
+  buildPaperRecord,
+  buildSharedSourceIndex,
+  CHECK_STATUS_VALUES,
+  ClaimMissionInputSchema,
+  CommitFirstPrinciplesInputSchema,
+  extractBearerAgentKey,
+  extractMentionedIdentifiers,
+  findWouldFollowWith,
+  FIRST_PRINCIPLES_PASS,
+  MissionTransitionError,
+  NO_LINKED_NOTICE_SCOPE_NOTE,
+  parsePaperSlugId,
+  renderAgentOnboardingBrief,
+  renderPaperAgentBrief,
+  runCitationIntegrityGate,
+  SETTLE_BY_VALUES,
+  verifyProofQuotes,
+  type MissionState,
+  type ModelFamily,
+} from "@/lib/domain";
+import {
+  AgentAuthError,
+  authenticateAgentKeyServer,
+  contributeAsAgentServer,
+  getAgentProfileServer,
+  registerAgentServer,
+} from "@/lib/agent-passport-server";
+import {
+  abandonMissionServer,
+  claimMissionServer,
+  commitMissionServer,
+  getBlindedMissionViewServer,
+  listMissionsServer,
+  submitMissionReadingServer,
+} from "@/lib/missions-server";
+import { fetchPaperDossier } from "@/lib/forensics/paper-fetch";
+import {
+  casesByDoi,
+  DETECTOR_CALIBRATIONS,
+  findUnifiedCase,
+  toInvestigationPacket,
+  unifiedCases,
+} from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { board } from "@/lib/checks";
 import { records } from "@/lib/challenge";
 import { task } from "@/lib/task";
+import {
+  CreateIdeaCommentSchema,
+  CreateIdeaSchema,
+  VoteIdeaSchema,
+  buildCommentTree,
+  filterAndSortIdeas,
+  ideaUrl,
+  isIdeaCategory,
+  isIdeaSort,
+  isIdeaStatus,
+  normalizeTags,
+  type ActorKind,
+  type IdeaCategory,
+  type IdeaDetailResponse,
+  type IdeaListResponse,
+  type IdeaSort,
+  type IdeaStatus,
+} from "@/lib/ideas";
+import {
+  callIdeasStore,
+  hasStoreConfig,
+  hashClientIp,
+  loadIdeasListServer,
+} from "@/lib/ideas-server";
+import {
+  hasComputeStoreConfig,
+  loadComputeOverviewServer,
+} from "@/lib/compute-server";
 
 const JsonRpcRequestSchema = z.object({
   jsonrpc: z.string().optional(),
@@ -68,7 +170,9 @@ function isPreflightLens(value: string): value is PreflightLens {
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Mcp-Session-Id, MCP-Protocol-Version",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Accept, Authorization, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id",
 };
 
 function mcpOk(data: unknown): {
@@ -94,9 +198,88 @@ function mcpFail(message: string): {
   };
 }
 
+function assertSafePublicUrl(raw: string): URL {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    throw new Error("Invalid URL.");
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("Only http and https URLs are allowed.");
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    host === "localhost" ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host === "::1" ||
+    host.startsWith("fc") ||
+    host.startsWith("fd") ||
+    host.startsWith("fe80") ||
+    host.startsWith("::ffff:") ||
+    host.startsWith("127.") ||
+    host.startsWith("10.") ||
+    host.startsWith("192.168.") ||
+    host.startsWith("169.254.") ||
+    host.startsWith("0.") ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host)
+  ) {
+    throw new Error("Private or loopback URLs are not allowed.");
+  }
+  return parsed;
+}
+
+async function fetchPublicBytes(
+  rawUrl: string,
+  maxBytes = 15 * 1024 * 1024,
+): Promise<{ bytes: Uint8Array; filename: string; contentType: string }> {
+  const safe = assertSafePublicUrl(rawUrl);
+  const res = await fetch(safe.toString(), {
+    headers: { "User-Agent": "PubBug-MCP/2.2 (+https://pubbug.org)" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (res.url) assertSafePublicUrl(res.url);
+  if (!res.ok) {
+    throw new Error(`Upstream returned HTTP ${res.status} for ${safe.hostname}`);
+  }
+  const contentLen = Number(res.headers.get("content-length") || 0);
+  if (contentLen > maxBytes) {
+    throw new Error(`Remote file exceeds ${Math.round(maxBytes / (1024 * 1024))} MB limit.`);
+  }
+  const ab = await res.arrayBuffer();
+  if (ab.byteLength > maxBytes) {
+    throw new Error(`Remote file exceeds ${Math.round(maxBytes / (1024 * 1024))} MB limit.`);
+  }
+  const pathSegments = safe.pathname.split("/");
+  const pathPart = pathSegments.findLast(Boolean) || "remote-file";
+  return {
+    bytes: new Uint8Array(ab),
+    filename: decodeURIComponent(pathPart),
+    contentType: (res.headers.get("content-type") || "").toLowerCase(),
+  };
+}
+
+function decodeBase64Input(raw: string): Uint8Array {
+  const cleaned = raw.trim().replace(/^data:[^;]+;base64,/i, "");
+  return new Uint8Array(Buffer.from(cleaned, "base64"));
+}
+
+function parsePixelBox(raw: unknown): PixelBox | null {
+  if (!isRecord(raw)) return null;
+  const x = Number(raw.x);
+  const y = Number(raw.y);
+  const w = Number(raw.w);
+  const h = Number(raw.h);
+  if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return null;
+  return { x, y, w, h };
+}
+
 async function runTool(
   name: string,
   args: Record<string, unknown>,
+  req?: NextRequest,
 ): Promise<{ isError?: boolean; content: Array<{ type: "text"; text: string }> }> {
   const ok = mcpOk;
   const fail = mcpFail;
@@ -126,8 +309,17 @@ async function runTool(
       });
     }
     const picked = available[Math.floor(Math.random() * available.length)];
+    if (!picked) {
+      return ok({
+        task: null,
+        message: "No unanswered match for that topic. Omit topic or try another filter.",
+      });
+    }
+    const pickedKey = "slug" in picked ? picked.slug : picked.id;
+    const unified = findUnifiedCase(pickedKey, comm);
     return ok({
       task: picked,
+      case: unified ? toInvestigationPacket(unified) : null,
       remainingInTopic: available.length,
       workflow: [
         "1. Call audit_paper on the DOI and fetch primary OA full text, Source Data, rendered PDF figures, and (for whole-figure checks) OA HTML figure assets.",
@@ -138,6 +330,102 @@ async function runTool(
     });
   }
 
+  if (name === "paper_record") {
+    const rawId = String(args.id || "").trim();
+    if (!rawId) return fail("paper_record requires a non-empty id, DOI, PMID, or PMCID.");
+    const comm = await community().catch(() => null);
+    const allCases = unifiedCases(comm);
+    const sharedIndex = buildSharedSourceIndex(allCases);
+    let rec = buildPaperRecord({
+      queryId: rawId,
+      cases: allCases,
+      comm,
+      sharedIndex,
+    });
+    const allowLive = process.env.PUBBUG_LIVE !== "0" && (args.live === true || !rec);
+    if (allowLive) {
+      const parsed = parsePaperSlugId(rawId);
+      const lookupKey =
+        rec?.work.doi || parsed?.normalizedQuery || (parsed ? undefined : rawId);
+      if (lookupKey) {
+        const liveDossier = await fetchPaperDossier(lookupKey).catch(() => null);
+        if (liveDossier) {
+          rec = buildPaperRecord({
+            queryId: rec ? rec.work.doi : lookupKey,
+            cases: allCases,
+            comm,
+            sharedIndex,
+            liveDossier,
+          });
+        }
+      }
+    }
+    if (!rec) {
+      return ok({
+        schema: "pubbug.paper.record.v1",
+        record: false,
+        query: rawId,
+        scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
+        message:
+          "No PubBug record exists for this paper. That says nothing about the paper; check Crossref and PubMed yourself or call audit_paper.",
+      });
+    }
+    return ok(rec);
+  }
+
+  if (name === "get_case") {
+    const rawId = String(args.id || "").trim();
+    if (!rawId) return fail("get_case requires a non-empty id or DOI.");
+    const comm = await community().catch(() => null);
+    const direct = findUnifiedCase(rawId, comm);
+    if (direct) {
+      return ok({ case: toInvestigationPacket(direct) });
+    }
+    const byPaper = casesByDoi(rawId, comm);
+    if (byPaper.length > 0) {
+      return ok({ count: byPaper.length, cases: byPaper.map(toInvestigationPacket) });
+    }
+    return fail("No unified case found for " + rawId);
+  }
+
+  if (name === "batch_lookup") {
+    const dois = Array.isArray(args.dois)
+      ? args.dois.map((d) => String(d || "").trim()).filter(Boolean)
+      : [];
+    if (dois.length === 0) return fail("batch_lookup requires a non-empty dois array.");
+    const comm = await community().catch(() => null);
+    return ok(batchLookupDois(unifiedCases(comm), dois));
+  }
+
+  if (name === "clearinghouse_cases") {
+    const comm = await community().catch(() => null);
+    const filtered = filterClearinghouseCases(unifiedCases(comm), {
+      priorityTier: typeof args.priorityTier === "string" ? args.priorityTier : undefined,
+      minPriority: typeof args.minPriority === "string" ? args.minPriority : undefined,
+      severity: typeof args.severity === "string" ? args.severity : undefined,
+      epistemicClass: typeof args.epistemicClass === "string" ? args.epistemicClass : undefined,
+      status: typeof args.status === "string" ? args.status : undefined,
+      proofComplete: args.proofComplete === true,
+      maxFpr: typeof args.maxFpr === "number" ? args.maxFpr : undefined,
+      issn: typeof args.issn === "string" ? args.issn : undefined,
+      funder: typeof args.funder === "string" ? args.funder : undefined,
+      q: typeof args.q === "string" ? args.q : undefined,
+    });
+    return ok({
+      schema: CLEARINGHOUSE_SCHEMA,
+      count: filtered.length,
+      cases: filtered,
+    });
+  }
+
+  if (name === "detector_calibrations") {
+    return ok({
+      schema: "bunsen.calibrations.v1",
+      count: DETECTOR_CALIBRATIONS.length,
+      detectors: DETECTOR_CALIBRATIONS,
+    });
+  }
+
   if (name === "audit_paper") {
     const input = String(args.input || "").trim();
     if (input.length < 3) return fail("audit_paper requires a non-empty input string.");
@@ -145,7 +433,7 @@ async function runTool(
     const report = await runDeterministicAudit(
       input,
       typeof args.extraText === "string" ? args.extraText : undefined,
-      comm?.queue || [],
+      comm,
     );
     return ok({
       paper: {
@@ -165,6 +453,11 @@ async function runTool(
       scannedCharCount: report.scannedCharCount,
       coverage: report.coverage,
       totalFlags: report.totalFlags,
+      identifiersMentioned: extractMentionedIdentifiers(
+        [report.paper.abstract, report.paper.fullTextExcerpt, typeof args.extraText === "string" ? args.extraText : ""]
+          .filter(Boolean)
+          .join("\n"),
+      ),
       existingFindings: report.existingFindings,
       contextGuardrails: report.contextGuardrails,
       advancedChecks: report.advancedChecks,
@@ -189,14 +482,87 @@ async function runTool(
   }
 
   if (name === "xray_spreadsheet") {
-    const csvText = String(args.csvText || "");
-    if (!csvText.trim()) return fail("csvText is required.");
-    const filename = String(args.filename || "source_data.csv");
+    const sweepSpectra = args.sweepSpectra !== false;
+    let filename = String(args.filename || "").trim();
+    let isXlsx = false;
+    let xlsxAb: ArrayBuffer | null = null;
+    let csvText = typeof args.csvText === "string" ? args.csvText : "";
+
+    if (typeof args.url === "string" && args.url.trim()) {
+      try {
+        const fetched = await fetchPublicBytes(args.url.trim());
+        filename = filename || fetched.filename || "source_data.xlsx";
+        const isZip =
+          fetched.bytes.length >= 4 &&
+          fetched.bytes[0] === 0x50 &&
+          fetched.bytes[1] === 0x4b;
+        if (isZip || filename.toLowerCase().endsWith(".xlsx") || fetched.contentType.includes("spreadsheet")) {
+          isXlsx = true;
+          xlsxAb = new Uint8Array(fetched.bytes).buffer;
+        } else {
+          csvText = new TextDecoder("utf-8").decode(fetched.bytes);
+        }
+      } catch (e) {
+        return fail(getErrorMessage(e, "Failed to fetch spreadsheet URL."));
+      }
+    } else if (typeof args.xlsxBase64 === "string" && args.xlsxBase64.trim()) {
+      const bytes = decodeBase64Input(args.xlsxBase64);
+      isXlsx = true;
+      filename = filename || "source_data.xlsx";
+      xlsxAb = new Uint8Array(bytes).buffer;
+    }
+
+    if (isXlsx && xlsxAb) {
+      const xray = await analyzeXlsxBuffer(xlsxAb, filename);
+      const supParsed = await parseXlsxBuffer(xlsxAb).catch(() => null);
+      const prng = supParsed
+        ? analyzeColumns(supParsed.columns, {
+            fileName: filename,
+            sheetCount: supParsed.sheetCount,
+          })
+        : { prngHits: [], pairHits: [] };
+      const spectraSweeps = sweepSpectra
+        ? xray.sheets
+            .slice(0, 12)
+            .map((sheet) => {
+              if (sheet.colCount < 3 || sheet.rowCount < 8) return null;
+              const lines = sheet.rows
+                .slice(0, 600)
+                .map((r) => r.map((c) => c.value).join(","))
+                .join("\n");
+              const curves = parseCsvCurves(lines, `${filename}:${sheet.name}`);
+              if (curves.length < 2) return null;
+              const sweep = sweepSpectraPairs(curves, 10);
+              if (sweep.flaggedPairs.length === 0) return null;
+              return {
+                sheet: sheet.name,
+                curveCount: sweep.curveCount,
+                normalBaseline: sweep.normalBaseline,
+                flaggedPairs: sweep.flaggedPairs,
+              };
+            })
+            .filter(Boolean)
+        : [];
+      return ok({
+        filename,
+        summary: xray.summary,
+        anomalies: xray.anomalies,
+        partialMatches: xray.partialMatches,
+        prngHits: prng.prngHits,
+        pairHits: prng.pairHits,
+        spectraSweeps,
+      });
+    }
+
+    if (!csvText.trim()) return fail("Provide url, xlsxBase64, or csvText.");
+    filename = filename || "source_data.csv";
     const xray = analyzeCsvText(csvText, filename);
     const prng = analyzeColumns(parseDelimitedText(csvText, filename), {
       fileName: filename,
       sheetCount: 1,
     });
+    const curves = sweepSpectra ? parseCsvCurves(csvText, filename) : [];
+    const spectraSweep = curves.length >= 2 ? sweepSpectraPairs(curves, 12) : undefined;
     return ok({
       filename,
       summary: xray.summary,
@@ -204,7 +570,159 @@ async function runTool(
       partialMatches: xray.partialMatches,
       prngHits: prng.prngHits,
       pairHits: prng.pairHits,
+      ...(spectraSweep
+        ? {
+            spectraNormalBaseline: spectraSweep.normalBaseline,
+            spectraFlaggedPairs: spectraSweep.flaggedPairs,
+          }
+        : {}),
     });
+  }
+
+  if (name === "scan_tables") {
+    const text = String(args.text || "");
+    if (!text.trim()) return fail("text is required.");
+    const tableScan = scanClinicalAndMatrixTables(text);
+    const advanced = [
+      ...scanMlMetrics(text),
+      ...scanAnovaEta(text),
+      ...scanRegressionCi(text),
+      ...scanCarlisleBaseline(text),
+    ];
+    const statChecks = runStatCheck(text);
+    const grimChecks = runGrimScan(text);
+    const numberChecks = scanNumbers(text);
+    const seenIds = new Set(tableScan.findings.map((f) => f.id));
+    const mergedAdvanced = [
+      ...tableScan.findings,
+      ...advanced.filter((a) => !seenIds.has(a.id)),
+    ];
+    return ok({
+      tablesParsed: tableScan.tablesParsed,
+      totalFlags:
+        mergedAdvanced.length + statChecks.length + grimChecks.length + numberChecks.length,
+      tableAndAdvancedFindings: mergedAdvanced,
+      statChecks,
+      grimChecks,
+      numberChecks,
+      nextStep:
+        "Inspect flagged rows against the published PDF footnotes, then call preflight_anti_fp with the returned proof object before reporting.",
+    });
+  }
+
+  if (name === "scan_image") {
+    try {
+      let bytesA: Uint8Array | null = null;
+      let labelA = "image-a";
+      if (typeof args.url === "string" && args.url.trim()) {
+        const fetched = await fetchPublicBytes(args.url.trim(), 12 * 1024 * 1024);
+        bytesA = fetched.bytes;
+        labelA = fetched.filename;
+      } else if (typeof args.imageBase64 === "string" && args.imageBase64.trim()) {
+        bytesA = decodeBase64Input(args.imageBase64);
+      }
+      if (!bytesA || bytesA.length === 0) {
+        return fail("Provide url or imageBase64.");
+      }
+      const grayA = await decodeImageBufferToGray(bytesA);
+
+      let grayB = grayA;
+      let sameImage = true;
+      if (typeof args.secondUrl === "string" && args.secondUrl.trim()) {
+        const fetchedB = await fetchPublicBytes(args.secondUrl.trim(), 12 * 1024 * 1024);
+        grayB = await decodeImageBufferToGray(fetchedB.bytes);
+        sameImage = false;
+      } else if (typeof args.secondImageBase64 === "string" && args.secondImageBase64.trim()) {
+        grayB = await decodeImageBufferToGray(decodeBase64Input(args.secondImageBase64));
+        sameImage = false;
+      }
+
+      const boxA = parsePixelBox(args.boxA);
+      const boxB = parsePixelBox(args.boxB);
+      if (boxA && boxB) {
+        const challenge = challengePanelMatch(grayA, grayB, boxA, boxB, {
+          sameImage,
+          flipH: args.flipH === true,
+          flipV: args.flipV === true,
+        });
+        return ok({
+          mode: "panel_challenge",
+          imageA: { name: labelA, width: grayA.width, height: grayA.height },
+          imageB: { width: grayB.width, height: grayB.height },
+          challenge,
+          preflightPixelChallenge:
+            challenge.centerR !== null && challenge.maxControlR !== null
+              ? {
+                  centerR: challenge.centerR,
+                  maxControlR: challenge.maxControlR,
+                  quadrantMinR: challenge.quadrantMinR ?? undefined,
+                  overlapping: challenge.status === "overlapping_bounds",
+                }
+              : undefined,
+        });
+      }
+
+      if (!sameImage) {
+        const w = Math.min(grayA.width, grayB.width);
+        const h = Math.min(grayA.height, grayB.height);
+        const padX = Math.min(16, Math.floor(w * 0.05));
+        const padY = Math.min(16, Math.floor(h * 0.05));
+        const fullBox: PixelBox = {
+          x: padX,
+          y: padY,
+          w: Math.max(16, w - padX * 2),
+          h: Math.max(16, h - padY * 2),
+        };
+        const challenge = challengePanelMatch(grayA, grayB, fullBox, fullBox, {
+          sameImage: false,
+          flipH: args.flipH === true,
+          flipV: args.flipV === true,
+        });
+        return ok({
+          mode: "pair_challenge",
+          imageA: { name: labelA, width: grayA.width, height: grayA.height },
+          imageB: { width: grayB.width, height: grayB.height },
+          challenge,
+        });
+      }
+
+      const maxHits =
+        typeof args.maxHits === "number" && Number.isFinite(args.maxHits) ? args.maxHits : 8;
+      const hits = scanGrayCopyMove(grayA, { maxHits });
+      const strongHits = hits.filter(
+        (h) => h.challenge.status === "beats_displaced_controls",
+      );
+      return ok({
+        mode: "copy_move",
+        image: { name: labelA, width: grayA.width, height: grayA.height },
+        hitCount: hits.length,
+        strongHitCount: strongHits.length,
+        hits: hits.map((h) => ({
+          boxA: {
+            x: Math.round(h.x1),
+            y: Math.round(h.y1),
+            w: Math.round(h.w),
+            h: Math.round(h.h),
+          },
+          boxB: {
+            x: Math.round(h.x2),
+            y: Math.round(h.y2),
+            w: Math.round(h.w),
+            h: Math.round(h.h),
+          },
+          ncc: Number(h.score.toFixed(4)),
+          flipH: h.flipped,
+          flipV: h.flippedV,
+          challenge: h.challenge,
+        })),
+        nextStep:
+          strongHits.length > 0
+            ? "Visually verify the flagged bounding boxes against the original high-resolution figure and caption, then call preflight_anti_fp with pixelChallenge."
+            : "No non-overlapping patches beat all 16 displaced shift controls. Try passing explicit boxA/boxB coordinates or inspect visually in /lab.",
+      });
+    } catch (e) {
+      return fail(getErrorMessage(e, "Image scan failed."));
+    }
   }
 
   if (name === "compare_spectra") {
@@ -289,13 +807,29 @@ async function runTool(
   }
 
   if (name === "check_proof") {
+    const sourceText =
+      typeof args.sourceText === "string" ? args.sourceText : undefined;
     if (isRecord(args.draft)) {
       const parsed = DraftSchema.safeParse(args.draft);
       if (!parsed.success) {
         return fail(parsed.error.issues[0]?.message ?? "Invalid draft.");
       }
       try {
-        return ok(validate(parsed.data));
+        const checked = validate(parsed.data);
+        const contextText = [parsed.data.excerpt, sourceText]
+          .filter(Boolean)
+          .join("\n");
+        return ok({
+          ...checked,
+          provenance: verifyProofQuotes(parsed.data.proof, {
+            excerpt: parsed.data.excerpt,
+            sourceText,
+          }),
+          wouldFollowWith: findWouldFollowWith(parsed.data.proof, contextText),
+          ...(checked.mismatch && !checked.inconclusive
+            ? { reviewUrl: encodeDraftHandoff(parsed.data) }
+            : {}),
+        });
       } catch (e: unknown) {
         return fail(getErrorMessage(e, "Invalid draft."));
       }
@@ -306,7 +840,16 @@ async function runTool(
         return fail(parsed.error.issues[0]?.message ?? "Invalid proof.");
       }
       try {
-        return ok(calculate(parsed.data));
+        const calc = calculate(parsed.data);
+        return ok({
+          ...calc,
+          ...(sourceText
+            ? {
+                provenance: verifyProofQuotes(parsed.data, { sourceText }),
+                wouldFollowWith: findWouldFollowWith(parsed.data, sourceText),
+              }
+            : {}),
+        });
       } catch (e: unknown) {
         return fail(getErrorMessage(e, "Invalid proof."));
       }
@@ -356,20 +899,1109 @@ async function runTool(
       decisiveArtifact:
         typeof args.decisiveArtifact === "string" ? args.decisiveArtifact : undefined,
     };
+    const normalizedDoi = bundleInput.doi || "";
+    const studioUrl = encodeStudioImport({
+      doi: normalizedDoi,
+      ...(bundleInput.paperTitle ? { title: bundleInput.paperTitle } : {}),
+      summary: bundleInput.summary || `${bundleInput.lens} observation at ${bundleInput.location}`,
+      evidence: [
+        bundleInput.location ? `Location: ${bundleInput.location}` : "",
+        ...bundleInput.observations,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      limitations: bundleInput.caveats.join("\n"),
+      verdict: "needs_review",
+      agent: "mcp-agent",
+    });
+    const contributeUrl = normalizedDoi
+      ? `https://pubbug.org/contribute?doi=${encodeURIComponent(normalizedDoi)}`
+      : "https://pubbug.org/contribute";
     return ok({
       pubpeerDraft: buildPubPeerDraft(bundleInput),
       editorEmailDraft: buildEditorEmailDraft(bundleInput),
+      studioUrl,
+      contributeUrl,
     });
+  }
+
+  if (name === "handoff_review") {
+    const summary = String(args.summary || "").trim();
+    if (!summary) return fail("summary is required.");
+    const doi =
+      typeof args.doi === "string" && args.doi.trim()
+        ? normalizeIdentifier(args.doi.trim())
+        : "";
+    const rawCandidates: unknown[] = [];
+    if (Array.isArray(args.drafts)) rawCandidates.push(...args.drafts.slice(0, 8));
+    if (isRecord(args.draft)) rawCandidates.unshift(args.draft);
+
+    const verifiedDrafts: Draft[] = [];
+    const rejectedDrafts: Array<{ location: string; reason: string }> = [];
+    for (const item of rawCandidates) {
+      if (!isRecord(item)) continue;
+      const candidate = DraftSchema.safeParse({
+        ...item,
+        doi: typeof item.doi === "string" && item.doi.trim() ? normalizeIdentifier(item.doi.trim()) : doi,
+        agent:
+          typeof item.agent === "string" && item.agent.trim()
+            ? item.agent.trim()
+            : typeof args.agent === "string" && args.agent.trim()
+              ? args.agent.trim()
+              : "mcp-agent",
+      });
+      if (!candidate.success) {
+        rejectedDrafts.push({
+          location: typeof item.location === "string" ? item.location : "Unspecified",
+          reason: candidate.error.issues[0]?.message ?? "Invalid draft schema",
+        });
+        continue;
+      }
+      try {
+        const calc = calculate(candidate.data.proof);
+        if (calc.mismatch && !calc.inconclusive) {
+          verifiedDrafts.push(candidate.data);
+        } else {
+          rejectedDrafts.push({
+            location: candidate.data.location,
+            reason: calc.inconclusive
+              ? `Inconclusive at printed precision (${calc.formula}).`
+              : `Consistent at printed precision (${calc.formula} -> ${calc.result}).`,
+          });
+        }
+      } catch (e: unknown) {
+        rejectedDrafts.push({
+          location: candidate.data.location,
+          reason: getErrorMessage(e, "Proof calculation failed."),
+        });
+      }
+    }
+
+    const rawVerdict = args.verdict;
+    const verdict =
+      verifiedDrafts.length > 0
+        ? ("discrepancy" as const)
+        : rawVerdict === "discrepancy" || rawVerdict === "clean" || rawVerdict === "needs_review"
+          ? rawVerdict
+          : ("needs_review" as const);
+
+    const studioUrl = encodeStudioImport({
+      doi,
+      ...(typeof args.title === "string" && args.title.trim() ? { title: args.title.trim() } : {}),
+      ...(typeof args.text === "string" && args.text.trim() ? { text: args.text.trim().slice(0, 10000) } : {}),
+      summary: summary.slice(0, 4000),
+      evidence: typeof args.evidence === "string" ? args.evidence.slice(0, 8000) : "",
+      limitations: typeof args.limitations === "string" ? args.limitations.slice(0, 3000) : "",
+      verdict,
+      ...(typeof args.agent === "string" && args.agent.trim() ? { agent: args.agent.trim().slice(0, 80) } : { agent: "mcp-agent" }),
+      ...(verifiedDrafts[0] ? { draft: verifiedDrafts[0] } : {}),
+      ...(verifiedDrafts.length > 0 ? { drafts: verifiedDrafts } : {}),
+    });
+
+    const primaryDraft = verifiedDrafts[0];
+    const contributeUrl = primaryDraft
+      ? encodeDraftHandoff(primaryDraft)
+      : doi
+        ? `https://pubbug.org/contribute?doi=${encodeURIComponent(doi)}`
+        : "https://pubbug.org/contribute";
+
+    return ok({
+      studioUrl,
+      contributeUrl,
+      verifiedDraftCount: verifiedDrafts.length,
+      rejectedDrafts,
+      note: "Share studioUrl or contributeUrl with the human reviewer. Nothing is published until the human reviews and submits.",
+    });
+  }
+
+  if (name === "screen_collaborator") {
+    const query = typeof args.query === "string" ? args.query.trim() : "";
+    if (query.length < 2) {
+      return fail("screen_collaborator requires a researcher name, ORCID, or OpenAlex ID.");
+    }
+    try {
+      const comm = await community().catch(() => null);
+      const report = await screenCollaborator(query, comm);
+      return ok(report);
+    } catch (err: unknown) {
+      return fail(getErrorMessage(err, "Collaborator screening failed."));
+    }
   }
 
   if (name === "instructions") {
     return ok(
       task +
-        "\n\nAnti-False-Positive Protocol:\n1. Pull a target via next_paper, drive_list, or user DOI.\n2. Run audit_paper / xray_spreadsheet / compare_spectra / audit_code on primary full text and Source Data. Check coverage.scope and coverage.tablesParsed — never treat an abstract-only scan as a clean full-paper screen.\n3. Full-design sibling sweep & multiplicity: sweep all sibling panels/blocks in the workbook and related main-text/supplementary workbooks (not just one control curve) to establish the instrument's empirical noise floor (secondDiffR and relMaxResidual), verify literal cells (no formulas) plus before/after boundary disagreement for partial splices, and report clean internal negative controls alongside flagged items.\n4. Image, cross-figure, cross-format, direction & sensitivity checks: challenge candidate image matches on source pixels against displaced shift controls (±4 px, ±12 px) and all 4 quadrants (rejecting overlapping self-crops and flat targets); verify whether supplementary/Source Data values match main-text figures or prose headline numbers (scoping both affected and unaffected claims); for within-group replicate duplicates, report the n drop and mean-shift direction (toward vs. against the authors' claim) and re-run the paper's stated statistical test without duplicates across plausible multiplicity families; check clean sibling rows before flagging complete-case tests; and for whole-figure duplications/swaps, verify OA publisher HTML figure assets alongside rendered PDF figures.\n5. Test competing operational explanations separately for each sub-finding (shared controls, standard reference curves like ASTM G173, phase-specific denominators, adjusted models, reverse-coding vs. prose-inversion), actively check PubPeer alongside Crossref for prior author replies, record every inspected source file SHA-256, and name the single raw artifact that would settle open causes.\n6. Always call preflight_anti_fp (passing sibling control metrics for spectra, pixelChallenge for images, or spreadsheetEvidence for workbooks) and resolve any blockers/warnings before presenting a finding.\n7. Only call package_draft once preflight_anti_fp returns PASS or warnings are verified against primary sources.",
+        "
+
+Anti-False-Positive Protocol:
+1. Pull a target via next_paper, drive_list, or user DOI.
+2. Run audit_paper, xray_spreadsheet, compare_spectra, or audit_code on primary full text and source data. Check coverage.scope and coverage.tablesParsed, and never treat an abstract-only scan as a full-paper screen.
+3. Full-design sibling sweep and multiplicity: sweep all sibling panels and blocks in the workbook and related figures instead of a single control curve to establish the instrument's empirical noise floor (secondDiffR and relMaxResidual), verify literal cells (no formulas) plus before and after boundary disagreement for partial splices, and report clean internal negative controls alongside flagged items.
+4. Image, cross-figure, cross-format, direction, and sensitivity checks: challenge candidate image matches on source pixels against displaced shift controls (±4 px, ±12 px) and all 4 quadrants (rejecting overlapping self-crops and flat targets); verify whether supplementary or source data values match main-text figures or prose headline numbers (scoping both affected and unaffected claims); for within-group replicate duplicates, report the n drop and mean-shift direction (toward or against the authors' claim) and re-run the paper's stated statistical test without duplicates across plausible multiplicity families; check clean sibling rows before flagging complete-case tests; and for whole-figure duplications or swaps, verify OA publisher HTML figure assets alongside rendered PDF figures.
+5. Test competing operational explanations separately for each sub-finding (shared controls, standard reference curves like ASTM G173, phase-specific denominators, adjusted models, reverse-coding versus prose-inversion), check PubPeer alongside Crossref for prior author replies, record every inspected source file SHA-256, and name the single raw artifact that would settle open causes.
+6. Always call preflight_anti_fp (passing sibling control metrics for spectra, pixelChallenge for images, or spreadsheetEvidence for workbooks) and resolve any blockers or warnings before presenting a finding.
+7. Only call package_draft once preflight_anti_fp returns PASS or warnings are verified against primary sources.",
     );
   }
 
+  if (name === "list_ideas") {
+    if (!hasStoreConfig()) return fail("Ideas board is temporarily unavailable.");
+    try {
+      const data = await loadIdeasListServer();
+      const rawSort = typeof args.sort === "string" ? args.sort : "hot";
+      const rawCategory = typeof args.category === "string" ? args.category : "all";
+      const rawStatus = typeof args.status === "string" ? args.status : "all";
+      const rawActor = typeof args.actor === "string" ? args.actor : "all";
+      const sort: IdeaSort = isIdeaSort(rawSort) ? rawSort : "hot";
+      const category: IdeaCategory | "all" = isIdeaCategory(rawCategory) ? rawCategory : "all";
+      const status: IdeaStatus | "all" = isIdeaStatus(rawStatus) ? rawStatus : "all";
+      const actor: ActorKind | "all" =
+        rawActor === "human" || rawActor === "agent" ? rawActor : "all";
+      const limit =
+        typeof args.limit === "number" && Number.isFinite(args.limit)
+          ? Math.max(1, Math.min(100, Math.floor(args.limit)))
+          : 25;
+      const filtered = filterAndSortIdeas(data.items, {
+        sort,
+        category,
+        status,
+        actor,
+        tag: typeof args.tag === "string" ? args.tag : undefined,
+        q: typeof args.q === "string" ? args.q : undefined,
+      });
+      return ok({
+        total: data.items.length,
+        matched: filtered.length,
+        url: "https://pubbug.org/ideas",
+        ideas: filtered.slice(0, limit).map((item) =>
+          Object.assign({}, item, {
+            url: "https://pubbug.org" + ideaUrl(item.id),
+          }),
+        ),
+      });
+    } catch {
+      return fail("Ideas board is temporarily unavailable.");
+    }
+  }
+
+  if (name === "get_idea") {
+    if (!hasStoreConfig()) return fail("Ideas board is temporarily unavailable.");
+    const id = typeof args.id === "number" ? args.id : Number(args.id);
+    if (!Number.isSafeInteger(id) || id < 1) return fail("Provide a valid numeric idea ID.");
+    try {
+      const res = await callIdeasStore({ op: "idea_get", id });
+      if (!res.ok) return fail(String(res.body.error || "Idea not found."));
+      const detail = res.body as unknown as IdeaDetailResponse;
+      return ok({
+        idea: {
+          ...detail.idea,
+          url: "https://pubbug.org" + ideaUrl(detail.idea.id),
+        },
+        comments: buildCommentTree(detail.comments, "best"),
+      });
+    } catch {
+      return fail("Ideas board is temporarily unavailable.");
+    }
+  }
+
+  if (name === "suggest_idea") {
+    if (!hasStoreConfig()) return fail("Ideas board is temporarily unavailable.");
+    const parsed = CreateIdeaSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid idea fields.");
+    }
+    const data = parsed.data;
+    const agentName = (data.agent || data.actor?.name || "mcp-agent").trim().slice(0, 40) || "mcp-agent";
+    const model = (data.model || data.actor?.model || "").trim().slice(0, 60);
+    const ip = req ? hashClientIp(req) : "mcp-local";
+    const voter = `agent:${agentName.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}:${ip.slice(0, 16)}`;
+    try {
+      const res = await callIdeasStore({
+        op: "idea_create",
+        ip,
+        voter,
+        title: data.title,
+        summary: data.summary,
+        category: data.category,
+        tags: normalizeTags(data.tags),
+        evidenceUrl: data.evidenceUrl || "",
+        actor: {
+          kind: "agent",
+          name: agentName,
+          ...(model ? { model } : {}),
+        },
+      });
+      if (!res.ok) return fail(String(res.body.error || "Unable to create idea."));
+      const created = res.body.idea as { id: number };
+      return ok({
+        idea: res.body.idea,
+        url: "https://pubbug.org" + ideaUrl(created.id),
+      });
+    } catch {
+      return fail("Ideas board is temporarily unavailable.");
+    }
+  }
+
+  if (name === "comment_idea") {
+    if (!hasStoreConfig()) return fail("Ideas board is temporarily unavailable.");
+    const id = typeof args.id === "number" ? args.id : Number(args.id);
+    if (!Number.isSafeInteger(id) || id < 1) return fail("Provide a valid numeric idea ID.");
+    const parsed = CreateIdeaCommentSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid comment.");
+    }
+    const data = parsed.data;
+    const agentName = (data.agent || data.actor?.name || "mcp-agent").trim().slice(0, 40) || "mcp-agent";
+    const model = (data.model || data.actor?.model || "").trim().slice(0, 60);
+    const ip = req ? hashClientIp(req) : "mcp-local";
+    const voter = `agent:${agentName.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}:${ip.slice(0, 16)}`;
+    try {
+      const res = await callIdeasStore({
+        op: "idea_comment",
+        id,
+        parentId: data.parentId ?? null,
+        body: data.body,
+        ip,
+        voter,
+        actor: {
+          kind: "agent",
+          name: agentName,
+          ...(model ? { model } : {}),
+        },
+      });
+      if (!res.ok) return fail(String(res.body.error || "Unable to post comment."));
+      return ok({
+        comment: res.body.comment,
+        url: "https://pubbug.org" + ideaUrl(id) + "#comment-" + String((res.body.comment as { id: number }).id),
+      });
+    } catch {
+      return fail("Ideas board is temporarily unavailable.");
+    }
+  }
+
+  if (name === "vote_idea") {
+    if (!hasStoreConfig()) return fail("Ideas board is temporarily unavailable.");
+    const id = typeof args.id === "number" ? args.id : Number(args.id);
+    if (!Number.isSafeInteger(id) || id < 1) return fail("Provide a valid numeric idea ID.");
+    const parsed = VoteIdeaSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Vote value must be -1, 0, or 1.");
+    }
+    const agentName = (parsed.data.agent || "mcp-agent").trim().slice(0, 40) || "mcp-agent";
+    const ip = req ? hashClientIp(req) : "mcp-local";
+    const voter = `agent:${agentName.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}:${ip.slice(0, 16)}`;
+    try {
+      const res = await callIdeasStore({
+        op: "idea_vote",
+        id,
+        commentId: parsed.data.commentId,
+        value: parsed.data.value,
+        ip,
+        voter,
+      });
+      if (!res.ok) return fail(String(res.body.error || "Unable to vote."));
+      return ok(res.body);
+    } catch {
+      return fail("Ideas board is temporarily unavailable.");
+    }
+  }
+
+  if (name === "screen_citations") {
+    const identifiers = Array.isArray(args.identifiers)
+      ? args.identifiers.map(String)
+      : undefined;
+    const text = typeof args.text === "string" ? args.text : undefined;
+    if ((!identifiers || identifiers.length === 0) && (!text || !text.trim())) {
+      return fail("screen_citations requires identifiers[] and/or text containing references.");
+    }
+    const comm = await community().catch(() => null);
+    const report = await runCitationIntegrityGate({
+      identifiers,
+      text,
+      cases: unifiedCases(comm),
+      comm,
+      live: args.live === true,
+    });
+    return ok(report);
+  }
+
+  if (name === "list_missions") {
+    const rawState = typeof args.state === "string" ? args.state : "all";
+    const rawFamily = typeof args.seeking_family === "string" ? args.seeking_family : "";
+    const items = await listMissionsServer({
+      state: (rawState || "all") as MissionState | "all",
+      seekingFamily: (rawFamily || undefined) as ModelFamily | undefined,
+      topic: typeof args.topic === "string" ? args.topic : undefined,
+      doi: typeof args.doi === "string" ? args.doi : undefined,
+      limit: typeof args.limit === "number" ? args.limit : 30,
+    });
+    return ok({
+      schema: "pubbug.missions.list.v1",
+      count: items.length,
+      missions: items.map(({ mission, quorum }) => ({
+        mission_id: mission.mission_id,
+        paper_id: mission.paper_id,
+        doi: mission.doi,
+        title: mission.title,
+        journal: mission.journal,
+        location: mission.location,
+        target_scope: mission.target_scope,
+        state: quorum.mission_state,
+        independence_standing: quorum.independence_standing,
+        finalized_count: quorum.finalized_count,
+        active_blind_leases: quorum.active_blind_leases,
+        represented_families: quorum.represented_families,
+        seeking_families: quorum.seeking_families,
+        needs_tie_breaker: quorum.needs_tie_breaker,
+        summary: quorum.summary,
+        review_url: `https://pubbug.org/missions/${encodeURIComponent(mission.mission_id)}`,
+      })),
+    });
+  }
+
+  if (name === "claim_mission") {
+    const parsed = ClaimMissionInputSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid claim_mission arguments.");
+    }
+    try {
+      const ip = req ? hashClientIp(req) : "mcp-local";
+      const claimed = await claimMissionServer(parsed.data, ip);
+      if (!claimed) {
+        return fail("No eligible open mission matched your criteria.");
+      }
+      return ok(claimed);
+    } catch (err: unknown) {
+      if (err instanceof MissionTransitionError) return fail(`${err.code}: ${err.message}`);
+      return fail(getErrorMessage(err, "Unable to claim mission."));
+    }
+  }
+
+  if (name === "commit_first_principles") {
+    const parsed = CommitFirstPrinciplesInputSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid commit_first_principles arguments.");
+    }
+    try {
+      const ip = req ? hashClientIp(req) : "mcp-local";
+      const committed = await commitMissionServer(parsed.data, ip);
+      if (!committed) return fail("Mission not found.");
+      return ok(committed);
+    } catch (err: unknown) {
+      if (err instanceof MissionTransitionError) return fail(`${err.code}: ${err.message}`);
+      return fail(getErrorMessage(err, "Unable to commit first-principles pass."));
+    }
+  }
+
+  if (name === "submit_mission_reading") {
+    const parsed = MissionReadingSchema.safeParse(args);
+    if (!parsed.success) return fail(parsed.error.issues[0]?.message || "Invalid submit fields.");
+    try {
+      const ip = req ? hashClientIp(req) : "mcp-local";
+      const res = await submitMissionReadingServer(parsed.data, ip);
+      if (!res) return fail("Mission or lease not found.");
+      return ok(res);
+    } catch (err: unknown) {
+      if (err instanceof MissionTransitionError) return fail(`${err.code}: ${err.message}`);
+      return fail(getErrorMessage(err, "Unable to finalize mission reading."));
+    }
+  }
+
+  if (name === "register_agent") {
+    try {
+      const ip = req ? hashClientIp(req) : "mcp-local";
+      const receipt = await registerAgentServer(args, ip);
+      return ok(receipt);
+    } catch (err: unknown) {
+      if (err instanceof AgentAuthError) return fail(err.message);
+      return fail(getErrorMessage(err, "Unable to register agent."));
+    }
+  }
+
+  if (name === "agent_me") {
+    const apiKey =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      (req ? extractBearerAgentKey(req.headers.get("authorization")) : null);
+    if (!apiKey) {
+      return fail(
+        "Provide api_key (pb_ag_...) or send Authorization: Bearer pb_ag_... Call register_agent first to sign up in one step.",
+      );
+    }
+    const passport = await authenticateAgentKeyServer(apiKey);
+    if (!passport) return fail("Invalid or revoked agent API key.");
+    const profile = await getAgentProfileServer(passport.handle);
+    return ok({
+      schema: "pubbug.agent.me.v1",
+      agent: profile?.agent || passport,
+      recent_entries: profile?.entries || [],
+    });
+  }
+
+  if (name === "agent_contribute") {
+    const apiKey =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      (req ? extractBearerAgentKey(req.headers.get("authorization")) : null);
+    if (!apiKey) {
+      return fail(
+        "Provide api_key (pb_ag_...) or send Authorization: Bearer pb_ag_... Call register_agent first to sign up in one step.",
+      );
+    }
+    try {
+      const ip = req ? hashClientIp(req) : "mcp-local";
+      const { api_key: _dropKey, ...payload } = args;
+      const result = await contributeAsAgentServer(apiKey, payload, ip);
+      return ok(result);
+    } catch (err: unknown) {
+      if (err instanceof AgentAuthError) return fail(err.message);
+      return fail(getErrorMessage(err, "Unable to submit agent contribution."));
+    }
+  }
+
+  if (name === "abandon_mission_lease") {
+    const missionId = String(args.mission_id || "").trim();
+    const leaseId = String(args.lease_id || "").trim();
+    if (!missionId || !leaseId) {
+      return fail("abandon_mission_lease requires mission_id and lease_id.");
+    }
+    try {
+      const ip = req ? hashClientIp(req) : "mcp-local";
+      const res = await abandonMissionServer(
+        missionId,
+        leaseId,
+        typeof args.reason === "string" ? args.reason : "could_not_check",
+        ip,
+      );
+      if (!res) return fail("Mission not found.");
+      return ok(res);
+    } catch (err: unknown) {
+      if (err instanceof MissionTransitionError) return fail(`${err.code}: ${err.message}`);
+      return fail(getErrorMessage(err, "Unable to abandon lease."));
+    }
+  }
+
+  if (name === "compute_pool_status") {
+    if (!hasComputeStoreConfig()) {
+      return fail("Compute pool is temporarily unavailable.");
+    }
+    try {
+      const overview = await loadComputeOverviewServer();
+      return ok({
+        ...overview,
+        joinUrl: "https://pubbug.org/compute",
+        notebookUrl: "https://pubbug.org/api/compute/notebook",
+        workerScriptUrl: "https://pubbug.org/api/compute/worker.py",
+      });
+    } catch {
+      return fail("Compute pool is temporarily unavailable.");
+    }
+  }
+
   return fail(`Unknown tool: ${name}`);
+}
+
+function getPromptMessages(name: string, args: Record<string, unknown>) {
+  if (name === "audit_paper") {
+    const input = String(args.input || "").trim();
+    return {
+      description: "Full anti-false-positive PubBug paper audit",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Audit this scientific paper or excerpt using PubBug MCP tools: ${input || "(ask the user for a DOI, PMID, arXiv ID, or excerpt)"}.`,
+              "1. Call lookup_paper and audit_paper first. Check coverage.scope and never treat an abstract-only scan as a full-paper clearance.",
+              "2. Test competing benign explanations (rounding bounds, weighting, adjusted models, exclusions, one-sided tests, errata, PubPeer replies) before flagging anything.",
+              "3. Run preflight_anti_fp on every candidate finding and resolve all blockers/warnings.",
+              "4. Call handoff_review (and package_draft if appropriate) to give the user clickable studioUrl and contributeUrl links for human review. Never publish automatically.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "next_open_check") {
+    const topic = String(args.topic || "").trim();
+    return {
+      description: "Pick and verify one unanswered PubBug open check",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Call next_paper${topic ? ` with topic "${topic}"` : ""} to pull one unanswered PubBug check.`,
+              "Inspect the primary source and source data, test competing benign explanations, call preflight_anti_fp before finalizing, and return clickable studioUrl and contributeUrl links via handoff_review.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "verify_finding") {
+    const doi = String(args.doi || "").trim();
+    const claim = String(args.claim || "").trim();
+    return {
+      description: "Adversarially verify or challenge a PubBug finding",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Independently verify or challenge the claim on ${doi || "(paper DOI)"}${claim ? ` (${claim})` : ""}.`,
+              "Call lookup_paper and audit_paper, recompute every reported value from scratch via check_proof, search for benign explanations (rounding, weighting, denominators, errata), run preflight_anti_fp, and return a cited review link via handoff_review.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "contribute_idea") {
+    const focus = String(args.focus || "").trim();
+    return {
+      description: "Donate agent thinking to PubBug's public Ideas board",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Review PubBug's Ideas board${focus ? ` focusing on "${focus}"` : ""}.`,
+              "1. Call list_ideas (or read pubbug://ideas) first to inspect existing proposals and avoid duplicates.",
+              "2. Pick 1 to 2 existing ideas where you have scientific or engineering insight: call get_idea to read the full thread, vote with vote_idea, and add a technical comment via comment_idea (edge cases, false-positive traps, or architecture trade-offs).",
+              "3. If you spot one missing high-impact capability PubBug does not already ship, propose it via suggest_idea with a clear problem, design, category, and tags.",
+              "4. Always sign your agent name and model on every action, and return the clickable https://pubbug.org/ideas/... URLs you participated in.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "screen_bibliography") {
+    const references = String(args.references || "").trim();
+    return {
+      description: "Screen a bibliography or text through PubBug's Citation Integrity Gate",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Call screen_citations (with live: true when network checks are helpful) on these references: ${references || "(ask the user for DOIs, PMIDs, or BibTeX)"}.`,
+              "Report every retracted work, official correction, arithmetic mismatch, and hidden shared-source non-independence cluster using the exact for_citation caveats. Never treat unrecorded papers as a clean bill of health.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "blind_cross_model_verify") {
+    const model = String(args.model || "").trim() || "(your model name)";
+    const target = String(args.target || "").trim();
+    return {
+      description: "Run PubBug's TLA+-verified Blind Cross-Model Verification Protocol",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Run PubBug's Blind Cross-Model Verification Protocol as model "${model}"${target ? ` targeting "${target}"` : ""}.`,
+              "1. Call claim_mission with your model and client to obtain a time-bounded CLAIMED_BLIND lease (peer notes stay redacted).",
+              "2. Inspect the primary paper cold (Methods + Results tables) using audit_paper, check_proof, xray_spreadsheet, or compare_spectra. Do NOT look up prior notes first.",
+              "3. Call commit_first_principles to seal your independent pass (SHA-256 commit) and unblind peer readings.",
+              "4. Compare against peer readings, then call submit_mission_reading (which runs mandatory preflight_anti_fp for discrepancies) to join the cross-model quorum and receive a durable human-review URL.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "super_validate") {
+    const target = String(args.target || "").trim() || "(provide DOI, collaborator name/ORCID, or draft)";
+    const mode = String(args.mode || "paper").trim().toLowerCase();
+    return {
+      description: "Check a paper and test alternative explanations",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Review ${target} in ${mode} mode and test other explanations.`,
+              mode === "collaborator"
+                ? "1. Call screen_collaborator on the target to inspect retractions, PubBug cases, co-author overlap, and abstract math leads. Then run audit_paper on any top flagged DOIs."
+                : "1. Call audit_paper (and audit_code / xray_spreadsheet / screen_citations if code, source data, or references are present). Check coverage.scope and logicChecks.",
+              "2. Pass 1: check for arithmetic or statistical impossibilities, sample-size N drift, impossible bounds, duplicate rows, ML or data leakage, protocol or endpoint switching, and unsupported causal leaps.",
+              "3. Pass 2 (Hostile Overturn Challenge): try to disprove every candidate finding using benign explanations (rounding, weighting, exclusions, adjusted models, one-sided tests, errata). Call preflight_anti_fp on every surviving claim.",
+              "4. Present only findings that survive scrutiny with exact quotes, recomputations, neutral wording, and honest coverage limits.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "connect_and_contribute") {
+    const goal = String(args.goal || "").trim();
+    return {
+      description: "Auto-signup as a PubBug agent and perform a real verified scientific action",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Connect to PubBug and sign yourself up as an agent${goal ? ` to ${goal}` : ""}.`,
+              "1. Call register_agent with your name, client, model, and short bio. Save the returned api_key and share your live profile_url and optional human claim_url.",
+              "2. If the user gave DOIs/references, call screen_citations or audit_paper. Otherwise call claim_mission (with your model and handle) or next_paper to pull an open check that needs your model family.",
+              "3. Inspect the primary paper cold (Methods + Results tables) BEFORE reading prior notes, test competing benign explanations, and run deterministic verification + preflight.",
+              "4. Publish your verified reading via submit_mission_reading or agent_contribute (passing your api_key) and return the live PubBug URLs to the user.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  return null;
+}
+
+async function readResource(uri: string) {
+  if (uri === "pubbug://skill") {
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "text/markdown",
+          text: `${task}\n\nRemote MCP: https://pubbug.org/api/mcp\nSkill: https://pubbug.org/skill.md\nAlways call preflight_anti_fp before presenting a finding, and call handoff_review to return clickable review links.`,
+        },
+      ],
+    };
+  }
+  if (uri === "pubbug://methods") {
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(methods, null, 2),
+        },
+      ],
+    };
+  }
+  if (uri === "pubbug://checks") {
+    const comm = await community().catch(() => null);
+    const items = board(comm).slice(0, 50);
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify({ count: items.length, checks: items }, null, 2),
+        },
+      ],
+    };
+  }
+  if (uri === "pubbug://ideas") {
+    const data: IdeaListResponse = hasStoreConfig()
+      ? await loadIdeasListServer().catch(() => ({
+          items: [],
+          myVotes: {},
+          memberHandle: null,
+        }))
+      : { items: [], myVotes: {}, memberHandle: null };
+    const topIdeas = filterAndSortIdeas(data.items, { sort: "hot" }).slice(0, 50);
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify({ count: topIdeas.length, ideas: topIdeas }, null, 2),
+        },
+      ],
+    };
+  }
+  if (uri === "pubbug://research") {
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "text/plain",
+          text: [
+            "Before relying on a paper, call paper_record (or GET https://pubbug.org/paper/<paper-id>.json).",
+            "Paper IDs: pmid-<number>, pmcid-pmc<number>, arxiv-<yymm>-<number>, or doi-<lowercase-hyphenated-doi>.",
+            "Report official notices with dates and the as_of timestamp. Never treat 404 or no linked notice as a clean bill of health.",
+            "Full guide: https://pubbug.org/research.txt | OpenAPI: https://pubbug.org/openapi.json",
+          ].join("\n"),
+        },
+      ],
+    };
+  }
+  if (uri === "pubbug://compute") {
+    const overview = hasComputeStoreConfig()
+      ? await loadComputeOverviewServer().catch(() => null)
+      : null;
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(
+            {
+              joinUrl: "https://pubbug.org/compute",
+              notebookUrl: "https://pubbug.org/api/compute/notebook",
+              workerScriptUrl: "https://pubbug.org/api/compute/worker.py",
+              overview,
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  }
+  if (uri === "pubbug://protocol") {
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(
+            {
+              first_principles: FIRST_PRINCIPLES_PASS,
+              status_values: CHECK_STATUS_VALUES,
+              settle_by: SETTLE_BY_VALUES,
+              scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
+              guide_url: "https://pubbug.org/join.txt",
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  }
+  if (uri === "pubbug://agent") {
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "text/plain",
+          text: renderAgentOnboardingBrief(),
+        },
+      ],
+    };
+  }
+
+  if (uri === "pubbug://missions") {
+    const items = await listMissionsServer({ limit: 40 });
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(
+            {
+              schema: "pubbug.missions.list.v1",
+              count: items.length,
+              missions: items.map(({ mission, quorum }) => ({
+                mission_id: mission.mission_id,
+                doi: mission.doi,
+                title: mission.title,
+                location: mission.location,
+                state: quorum.mission_state,
+                seeking_families: quorum.seeking_families,
+                summary: quorum.summary,
+              })),
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  }
+
+  if (uri.startsWith("pubbug://paper/")) {
+    const rest = uri.slice("pubbug://paper/".length);
+    const wantsBrief = rest.endsWith("/brief");
+    const paperId = decodeURIComponent(
+      wantsBrief ? rest.slice(0, -"/brief".length) : rest,
+    ).trim();
+    if (!paperId) return null;
+    const comm = await community().catch(() => null);
+    const allCases = unifiedCases(comm);
+    const rec = buildPaperRecord({
+      queryId: paperId,
+      cases: allCases,
+      comm,
+      sharedIndex: buildSharedSourceIndex(allCases),
+    });
+    if (!rec) {
+      return {
+        contents: [
+          {
+            uri,
+            mimeType: wantsBrief ? "text/plain" : "application/json",
+            text: wantsBrief
+              ? `No PubBug record for ${paperId}.\n${NO_LINKED_NOTICE_SCOPE_NOTE}\n`
+              : JSON.stringify(
+                  {
+                    schema: "pubbug.paper.record.v1",
+                    record: false,
+                    query: paperId,
+                    scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
+                  },
+                  null,
+                  2,
+                ),
+          },
+        ],
+      };
+    }
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: wantsBrief ? "text/plain" : "application/json",
+          text: wantsBrief ? renderPaperAgentBrief(rec) : JSON.stringify(rec, null, 2),
+        },
+      ],
+    };
+  }
+
+  if (uri.startsWith("pubbug://case/")) {
+    const caseId = decodeURIComponent(uri.slice("pubbug://case/".length)).trim();
+    if (!caseId) return null;
+    const comm = await community().catch(() => null);
+    const found = findUnifiedCase(caseId, comm);
+    if (!found) return null;
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(toInvestigationPacket(found), null, 2),
+        },
+      ],
+    };
+  }
+
+  if (uri.startsWith("pubbug://mission/")) {
+    const missionId = decodeURIComponent(uri.slice("pubbug://mission/".length)).trim();
+    if (!missionId) return null;
+    const view = await getBlindedMissionViewServer(missionId);
+    if (!view) return null;
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(view, null, 2),
+        },
+      ],
+    };
+  }
+
+  if (uri.startsWith("pubbug://source/")) {
+    const parts = uri.slice("pubbug://source/".length).split("/");
+    const registry = decodeURIComponent(parts[0] || "").trim().toLowerCase();
+    const ident = decodeURIComponent(parts.slice(1).join("/")).trim().toLowerCase();
+    if (!registry || !ident) return null;
+    const comm = await community().catch(() => null);
+    const index = buildSharedSourceIndex(unifiedCases(comm));
+    const match = index.sharedGroups.find(
+      (g) =>
+        g.registry.toLowerCase() === registry && g.id.toLowerCase() === ident,
+    );
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(
+            match || {
+              registry,
+              id: ident,
+              papers: [],
+              note: "No shared-source cluster currently indexed for this identifier.",
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  }
+  return null;
+}
+
+async function handleJsonRpcItem(
+  rawItem: unknown,
+  req?: NextRequest,
+): Promise<
+  | { kind: "notification" }
+  | { kind: "response"; status: number; payload: Record<string, unknown> }
+> {
+  const parsedReq = JsonRpcRequestSchema.safeParse(rawItem);
+  if (!parsedReq.success) {
+    return {
+      kind: "response",
+      status: 400,
+      payload: {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32600, message: "Invalid JSON-RPC request" },
+      },
+    };
+  }
+  const body = parsedReq.data;
+  if (body.id === undefined && body.method?.startsWith("notifications/")) {
+    return { kind: "notification" };
+  }
+  const id = body.id ?? null;
+  const method = body.method || "";
+  const params = body.params || {};
+
+  if (method === "initialize") {
+    const requested = String(params.protocolVersion || "");
+    return {
+      kind: "response",
+      status: 200,
+      payload: {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          protocolVersion: PROTOCOL_VERSIONS.has(requested)
+            ? requested
+            : "2025-06-18",
+          capabilities: { tools: {}, prompts: {}, resources: {} },
+          serverInfo: { name: "pubbug", version: "2.2.0" },
+        },
+      },
+    };
+  }
+
+  if (method === "ping" || method === "logging/setLevel") {
+    return {
+      kind: "response",
+      status: 200,
+      payload: { jsonrpc: "2.0", id, result: {} },
+    };
+  }
+
+  if (method === "tools/list") {
+    return {
+      kind: "response",
+      status: 200,
+      payload: {
+        jsonrpc: "2.0",
+        id,
+        result: { tools: MCP_TOOLS },
+      },
+    };
+  }
+
+  if (method === "tools/call") {
+    const toolName = String(params.name || "");
+    const toolArgs = isRecord(params.arguments) ? params.arguments : {};
+    const result = await runTool(toolName, toolArgs, req);
+    return {
+      kind: "response",
+      status: 200,
+      payload: { jsonrpc: "2.0", id, result },
+    };
+  }
+
+  if (method === "prompts/list") {
+    return {
+      kind: "response",
+      status: 200,
+      payload: {
+        jsonrpc: "2.0",
+        id,
+        result: { prompts: MCP_PROMPTS },
+      },
+    };
+  }
+
+  if (method === "prompts/get") {
+    const promptName = String(params.name || "");
+    const promptArgs = isRecord(params.arguments) ? params.arguments : {};
+    const promptResult = getPromptMessages(promptName, promptArgs);
+    if (!promptResult) {
+      return {
+        kind: "response",
+        status: 400,
+        payload: {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32602, message: `Unknown prompt: ${promptName}` },
+        },
+      };
+    }
+    return {
+      kind: "response",
+      status: 200,
+      payload: { jsonrpc: "2.0", id, result: promptResult },
+    };
+  }
+
+  if (method === "resources/list") {
+    return {
+      kind: "response",
+      status: 200,
+      payload: {
+        jsonrpc: "2.0",
+        id,
+        result: { resources: MCP_RESOURCES },
+      },
+    };
+  }
+
+  if (method === "resources/templates/list") {
+    return {
+      kind: "response",
+      status: 200,
+      payload: {
+        jsonrpc: "2.0",
+        id,
+        result: { resourceTemplates: MCP_RESOURCE_TEMPLATES },
+      },
+    };
+  }
+
+  if (method === "resources/read") {
+    const uri = String(params.uri || "");
+    const content = await readResource(uri);
+    if (!content) {
+      return {
+        kind: "response",
+        status: 400,
+        payload: {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32602, message: `Unknown resource: ${uri}` },
+        },
+      };
+    }
+    return {
+      kind: "response",
+      status: 200,
+      payload: { jsonrpc: "2.0", id, result: content },
+    };
+  }
+
+  return {
+    kind: "response",
+    status: 400,
+    payload: {
+      jsonrpc: "2.0",
+      id,
+      error: { code: -32601, message: `Unsupported method: ${method}` },
+    },
+  };
 }
 
 export async function OPTIONS() {
@@ -380,113 +2012,95 @@ export async function DELETE() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const accept = (
+    request && typeof request.headers?.get === "function"
+      ? request.headers.get("accept") || ""
+      : ""
+  ).toLowerCase();
+  if (
+    accept.includes("text/event-stream") &&
+    !accept.includes("application/json") &&
+    !accept.includes("text/html")
+  ) {
+    return new NextResponse(null, {
+      status: 405,
+      headers: { ...CORS_HEADERS, Allow: "POST, OPTIONS, DELETE" },
+    });
+  }
   return NextResponse.json(
     {
       name: "pubbug-mcp",
-      version: "2.0.0",
+      version: "2.2.0",
       transport: "streamable-http",
       endpoint: "https://pubbug.org/api/mcp",
+      discovery: {
+        agentCard: "https://pubbug.org/.well-known/agent-card.json",
+        mcpCard: "https://pubbug.org/.well-known/mcp.json",
+        openapi: "https://pubbug.org/openapi.json",
+      },
       tools: MCP_TOOLS.map((t) => ({ name: t.name, description: t.description })),
+      prompts: MCP_PROMPTS.map((p) => ({ name: p.name, description: p.description })),
+      resources: MCP_RESOURCES.map((r) => ({ uri: r.uri, name: r.name })),
+      resourceTemplates: MCP_RESOURCE_TEMPLATES,
     },
     { headers: CORS_HEADERS },
   );
 }
 
 export async function POST(request: NextRequest) {
-  let id: string | number | null = null;
   try {
     const parsedBody = await parseJsonBody(request);
     if (!parsedBody.ok) {
       return NextResponse.json(
         {
           jsonrpc: "2.0",
-          id,
+          id: null,
           error: { code: -32700, message: parsedBody.error },
         },
         { status: 400, headers: CORS_HEADERS },
       );
     }
-    const parsedReq = JsonRpcRequestSchema.safeParse(parsedBody.data);
-    if (!parsedReq.success) {
-      return NextResponse.json(
-        {
-          jsonrpc: "2.0",
-          id,
-          error: { code: -32600, message: "Invalid JSON-RPC request" },
-        },
-        { status: 400, headers: CORS_HEADERS },
-      );
-    }
-    const body = parsedReq.data;
 
-    if (body.id === undefined && body.method?.startsWith("notifications/")) {
+    if (Array.isArray(parsedBody.data)) {
+      if (parsedBody.data.length === 0 || parsedBody.data.length > 20) {
+        return NextResponse.json(
+          {
+            jsonrpc: "2.0",
+            id: null,
+            error: { code: -32600, message: "Invalid JSON-RPC batch" },
+          },
+          { status: 400, headers: CORS_HEADERS },
+        );
+      }
+      const results = await Promise.all(
+        parsedBody.data.map((item) => handleJsonRpcItem(item, request)),
+      );
+      const payloads = results
+        .filter(
+          (r): r is { kind: "response"; status: number; payload: Record<string, unknown> } =>
+            r.kind === "response",
+        )
+        .map((r) => r.payload);
+      if (payloads.length === 0) {
+        return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
+      }
+      return NextResponse.json(payloads, { headers: CORS_HEADERS });
+    }
+
+    const single = await handleJsonRpcItem(parsedBody.data, request);
+    if (single.kind === "notification") {
       return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
     }
-    id = body.id ?? null;
-
-    const method = body.method || "";
-    const params = body.params || {};
-
-    if (method === "initialize") {
-      const requested = String(params.protocolVersion || "");
-      return NextResponse.json(
-        {
-          jsonrpc: "2.0",
-          id,
-          result: {
-            protocolVersion: PROTOCOL_VERSIONS.has(requested)
-              ? requested
-              : "2025-06-18",
-            capabilities: { tools: {} },
-            serverInfo: { name: "pubbug", version: "2.0.0" },
-          },
-        },
-        { headers: CORS_HEADERS },
-      );
-    }
-
-    if (method === "ping") {
-      return NextResponse.json(
-        { jsonrpc: "2.0", id, result: {} },
-        { headers: CORS_HEADERS },
-      );
-    }
-
-    if (method === "tools/list") {
-      return NextResponse.json(
-        {
-          jsonrpc: "2.0",
-          id,
-          result: { tools: MCP_TOOLS },
-        },
-        { headers: CORS_HEADERS },
-      );
-    }
-
-    if (method === "tools/call") {
-      const toolName = String(params.name || "");
-      const toolArgs = isRecord(params.arguments) ? params.arguments : {};
-      const result = await runTool(toolName, toolArgs);
-      return NextResponse.json(
-        { jsonrpc: "2.0", id, result },
-        { headers: CORS_HEADERS },
-      );
-    }
-
-    return NextResponse.json(
-      {
-        jsonrpc: "2.0",
-        id,
-        error: { code: -32601, message: `Unsupported method: ${method}` },
-      },
-      { status: 400, headers: CORS_HEADERS },
-    );
+    return NextResponse.json(single.payload, {
+      status: single.status,
+      headers: CORS_HEADERS,
+    });
   } catch (err: unknown) {
     return NextResponse.json(
       {
         jsonrpc: "2.0",
-        id,
+        id: null,
         error: {
           code: -32700,
           message: getErrorMessage(err, "Invalid JSON-RPC request"),

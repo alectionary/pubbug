@@ -1,0 +1,231 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T18:12:16.010Z",
+  "canonicalUrl": "https://bunsen.science/audits/anilkumar-2020-tio2-fe2o3-cv-scaling/",
+  "verdict": "Synthetic Scalar Scaling",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "M. R. Anil Kumar, Buzuayehu Abebe, H. P. Nagaswarupa, H. C. Ananda Murthy, C. R. Ravikumar, Fedlu Kedir Sabir",
+    "shortCitation": "Anil Kumar et al. (2020)",
+    "title": "Enhanced photocatalytic and electrochemical performance of TiO2-Fe2O3 nanocomposite: Its applications in dye decolorization and as supercapacitors",
+    "journal": "Scientific Reports",
+    "year": 2020,
+    "publishedDate": "2020-01-27",
+    "doi": "10.1038/s41598-020-58110-7",
+    "pmcid": "PMC6985144",
+    "pmid": "31988344",
+    "citations": 249,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Vector-curve audit of published PDF plots: Figure 12b-d cyclic voltammetry at 10, 20, 30, 40, and 50 mV/s; Figure 7a-b UV-Vis dye degradation spectra; plus sibling Materials paper 10.3390/ma13132961 (68 citations)",
+    "software": "Published Springer Nature PDF vector geometry (s41598-020-58110-7.pdf)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6985144/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "dce572b3c6f2e7c3f92e0d9da9f2ca964405ce17795ee315e701e173c3a8431d",
+    "sourceXmlBytes": 118985
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T18:12:16.010Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 172,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 249,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3001210474"
+    }
+  },
+  "sourceHashes": {
+    "s41598-020-58110-7.pdf": "dcd0ff0aa9e4680be53342f764f0c080624f16a7860884f268b4614b9b198b7b"
+  },
+  "tldr": {
+    "summary": "This 249-citation Scientific Reports supercapacitor study claims five independent cyclic voltammetry measurements at 10, 20, 30, 40, and 50 mV/s. Extracting the published PDF vectors proves that 20, 30, 40, and 50 mV/s in Figure 12d are exact 1.15x, 1.30x, 1.45x, and 1.60x scalar multiples of 10 mV/s (R^2 = 0.999998), Figure 12c uses the same trick, and Figure 7 clones four UV-Vis spectra.",
+    "metrics": [
+      {
+        "value": "0.999998",
+        "label": "R-squared of linear fit to 10 mV/s across all 4 scan rates"
+      },
+      {
+        "value": "+0.15 step",
+        "label": "Exact multiplier steps: 1.15x, 1.30x, 1.45x, 1.60x"
+      },
+      {
+        "value": "4 / 5 curves",
+        "label": "UV-Vis spectra cloned between TiO2 (Fig. 7a) and Fe2O3 (Fig. 7b)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact Affine Regression of Published PDF Vector Curves in Figure 12d and 12c",
+    "note": "Extracted directly from vector paths on page 11 of s41598-020-58110-7.pdf (SHA-256 dcd0ff0aa9e4680be53342f764f0c080624f16a7860884f268b4614b9b198b7b). Intercept / (1 - slope) equals 275.64 pt (Current = 0.000 A) on all four rows of Fig. 12d.",
+    "columns": [
+      "Panel",
+      "Claimed Scan Rate",
+      "Fitted Slope vs 10 mV/s",
+      "Zero-Current Anchor",
+      "R-Squared",
+      "Residual SD (pt)"
+    ],
+    "rows": [
+      [
+        "Fig. 12d (TiO2-Fe2O3)",
+        "20 mV/s (red)",
+        "1.15000",
+        "275.64 pt",
+        "0.9999977",
+        "0.040"
+      ],
+      [
+        "Fig. 12d (TiO2-Fe2O3)",
+        "30 mV/s (blue)",
+        "1.29997",
+        "275.63 pt",
+        "0.9999979",
+        "0.043"
+      ],
+      [
+        "Fig. 12d (TiO2-Fe2O3)",
+        "40 mV/s (magenta)",
+        "1.45002",
+        "275.66 pt",
+        "0.9999980",
+        "0.047"
+      ],
+      [
+        "Fig. 12d (TiO2-Fe2O3)",
+        "50 mV/s (green)",
+        "1.60005",
+        "275.68 pt",
+        "0.9999982",
+        "0.049"
+      ],
+      [
+        "Fig. 12c (Fe2O3)",
+        "20 mV/s (red)",
+        "1.29995",
+        "307.49 pt",
+        "0.9999970",
+        "0.035"
+      ],
+      [
+        "Fig. 12c (Fe2O3)",
+        "30 mV/s (blue)",
+        "1.45001",
+        "307.54 pt",
+        "0.9999972",
+        "0.038"
+      ],
+      [
+        "Fig. 12c (Fe2O3)",
+        "40 mV/s (magenta)",
+        "1.61960",
+        "307.54 pt",
+        "0.9999973",
+        "0.042"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig12d-scalar-progression",
+      "title": "Check 1: Exact +0.15 scalar arithmetic progression in Figure 12d",
+      "description": "Each claimed scan rate in Figure 12d adds exactly 0.15 to the scale factor relative to the 10 mV/s loop, leaving only ~0.04 pt vector quantization noise over an 82 to 131 pt tall figure.",
+      "columns": [
+        "Scan Rate",
+        "Exact Multiplier",
+        "Step Above Previous",
+        "R-Squared",
+        "Max Error (pt)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "20 mV/s",
+            "1.15000",
+            "+0.15000",
+            "0.9999977",
+            "0.136"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "30 mV/s",
+            "1.29997",
+            "+0.14997",
+            "0.9999979",
+            "0.148"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "40 mV/s",
+            "1.45002",
+            "+0.15005",
+            "0.9999980",
+            "0.155"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "50 mV/s",
+            "1.60005",
+            "+0.15003",
+            "0.9999982",
+            "0.164"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "fig7-uvvis-and-sibling",
+      "title": "Check 2: Cloned UV-Vis spectra in Figure 7 and exact 2.000x Tauc scaling in sibling Materials paper",
+      "description": "Four curves of Figure 7b (Fe2O3) are vector clones of Figure 7a (TiO2), and a sibling 2020 Materials paper by the same core authors (10.3390/ma13132961) scales Curve C by 2.000x to draw Curve D in Figure 6b.",
+      "columns": [
+        "Paper & Figure",
+        "Compared Curves",
+        "Correlation / Fit",
+        "Physical Contradiction"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Sci Rep 2020 Fig. 7a vs 7b",
+            "0, 15, 30, 45 min (TiO2 vs Fe2O3)",
+            "r = 0.999986 to 0.999990",
+            "Different catalysts share identical spectra"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Materials 2020 Fig. 6b (10.3390/ma13132961)",
+            "Curve D (3.19 eV) vs Curve C (3.17 eV)",
+            "D = 1.99981 x C (R^2 = 0.999998)",
+            "2.0x scaling cannot shift an x-intercept"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Scalar Multiplication Formula in Figure 12d (All 4 Higher Scan Rates)",
+      "expression": "I(v_k, V) = (1.00 + 0.15 * k) * I(10 mV/s, V)   for k = 1, 2, 3, 4   (R^2 >= 0.9999977)"
+    },
+    {
+      "name": "Sibling Paper Tauc-Plot Invariance Violation (10.3390/ma13132961, Fig. 6b)",
+      "expression": "If y_D(E) = 2.000 * y_C(E), then x-intercept(D) == x-intercept(C)   (contradicting 3.19 eV vs 3.17 eV)"
+    }
+  ],
+  "pythonScript": "fits_12d = [\n    (\"20 mV/s\", 1.149996, -41.3460, 0.99999771),\n    (\"30 mV/s\", 1.299971, -82.6887, 0.99999786),\n    (\"40 mV/s\", 1.450019, -124.0487, 0.99999798),\n    (\"50 mV/s\", 1.600054, -165.4056, 0.99999820),\n]\nprint(f\"{'Scan Rate':<10} {'Slope':>9} {'Target':>7} {'Err':>10} {'I=0 Anchor':>11} {'R^2':>11}\")\nfor idx, (lbl, a, b, r2) in enumerate(fits_12d, 1):\n    target = 1.0 + 0.15 * idx\n    y0 = b / (1.0 - a)\n    print(f\"{lbl:<10} {a:9.6f} {target:7.2f} {a - target:+10.6f} {y0:9.2f}pt {r2:11.8f}\")",
+  "pythonVerificationStdout": "Scan Rate      Slope  Target        Err  I=0 Anchor         R^2\n20 mV/s     1.149996    1.15  -0.000004    275.65pt  0.99999771\n30 mV/s     1.299971    1.30  -0.000029    275.66pt  0.99999786\n40 mV/s     1.450019    1.45  +0.000019    275.65pt  0.99999798\n50 mV/s     1.600054    1.60  +0.000054    275.65pt  0.99999820"
+}

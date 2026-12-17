@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "ohara-2026-enteroscopy-sedation",
+  "caseId": "BSN-P-C26CAE38",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "f5db2456ec4e6800f19b31d770b05a5e17c6b4193f4eb572b6e21c670d8c0b27",
+  "claimRevisionHash": "857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088",
+  "recordedAtUtc": "2026-12-17T00:43:10.448Z",
+  "canonicalUrl": "https://bunsen.science/audits/ohara-2026-enteroscopy-sedation/",
+  "verdict": "Source comparison",
+  "revision": "We incorrectly described scores of 0 or 1 as no pain. The study grouped none and minimal discomfort together.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1055/a-2870-7457",
+    "pmcid": "PMC13289828",
+    "pmid": null,
+    "shortCitation": "O'Hara et al. (2026)"
+  },
+  "tldr": {
+    "summary": "The paper combines no discomfort and minimal discomfort. At a group size of 52, the two highest possible percentages are 98.1% and 100%.",
+    "metrics": [
+      {
+        "value": "52 patients",
+        "label": "General anesthesia group"
+      },
+      {
+        "value": "98.1%",
+        "label": "One patient outside the category"
+      },
+      {
+        "value": "100%",
+        "label": "All patients in the category"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The reported 99.7% cannot be a simple count out of 52 patients",
+      "location": "Table 1 and Results, pain scores",
+      "published": "General anesthesia group",
+      "required": "52 patients",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The paper combines no discomfort and minimal discomfort. At a group size of 52, the two highest possible percentages are 98.1% and 100%. The percentage needs clarification. It does not resolve the comparative effectiveness of the procedures.",
+      "steps": [
+        "Check the group sizes in Table 1 and the 99.7% in the pain scores paragraph.",
+        "Divide 51 by 52 and round the percentage to one decimal.",
+        "Divide 52 by 52. No integer numerator lies between 51 and 52."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "contingency-checks",
+      "title": "How to check the result",
+      "description": "Table 1 and Results, pain scores",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Check the group sizes in Table 1 and the 99.7% in the pain scores paragraph.",
+            "52 patients"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Divide 51 by 52 and round the percentage to one decimal.",
+            "98.1%"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Divide 52 by 52. No integer numerator lies between 51 and 52.",
+            "100%"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "General anesthesia group",
+      "expression": "Check the group sizes in Table 1 and the 99.7% in the pain scores paragraph."
+    },
+    {
+      "name": "One patient outside the category",
+      "expression": "Divide 51 by 52 and round the percentage to one decimal."
+    },
+    {
+      "name": "All patients in the category",
+      "expression": "Divide 52 by 52. No integer numerator lies between 51 and 52."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "import math\n\ndef chi2_2x2(a, b, c, d):\n    n = a + b + c + d\n    num = n * (a * d - b * c) ** 2\n    den = (a + b) * (c + d) * (a + c) * (b + d)\n    stat = num / den\n    return stat, math.erfc(math.sqrt(stat / 2.0))\n\ndef fisher_2x2(a, b, c, d):\n    r1, r2 = a + b, c + d\n    c1, n = a + c, a + b + c + d\n    def prob(x):\n        return math.comb(r1, x) * math.comb(r2, c1 - x) / math.comb(n, c1)\n    p0 = prob(a)\n    lo, hi = max(0, c1 - r2), min(r1, c1)\n    return sum(prob(x) for x in range(lo, hi + 1) if prob(x) <= p0 + 1e-12)\n\ntests = [\n    (\"Sex (F/M)\", 28, 24, 38, 28, \"0.005 & 0.012\"),\n    (\"Anemia/SSBB\", 40, 20, 26, 32, \"0.001 / <0.001\"),\n    (\"Diagnostic yield\", 53, 41, 13, 11, \"0.37\"),\n]\nfor name, a, b, c, d, pub in tests:\n    stat, p_chi = chi2_2x2(a, b, c, d)\n    p_fis = fisher_2x2(a, b, c, d)\n    print(f\"{name:<18} pub={pub:<15} chi2={stat:.4f} p={p_chi:.4f} fisher_p={p_fis:.4f}\")\n\nfor label, n, rep in [(\"GA comfort\", 52, 99.7), (\"CS comfort\", 66, 68.5), (\"CS very satisfied\", 66, 71.0)]:\n    achievable = any(round(100.0 * k / n, 1) == rep for k in range(n + 1))\n    k0 = round(rep * n / 100.0)\n    near = [(k, round(100.0 * k / n, 2)) for k in (k0 - 1, k0, k0 + 1) if 0 <= k <= n]\n    print(f\"{label:<18} n={n} pub={rep}% achievable={achievable} nearest={near}\")",
+  "pythonVerificationStdout": "Sex (F/M)          pub=0.005 & 0.012   chi2=0.1641 p=0.6854 fisher_p=0.7122\nAnemia/SSBB        pub=0.001 / <0.001  chi2=5.7067 p=0.0169 fisher_p=0.0257\nDiagnostic yield   pub=0.37            chi2=0.0381 p=0.8452 fisher_p=1.0000\nGA comfort         n=52 pub=99.7% achievable=False nearest=[(51, 98.08), (52, 100.0)]\nCS comfort         n=66 pub=68.5% achievable=False nearest=[(44, 66.67), (45, 68.18), (46, 69.7)]\nCS very satisfied  n=66 pub=71.0% achievable=False nearest=[(46, 69.7), (47, 71.21), (48, 72.73)]"
+}

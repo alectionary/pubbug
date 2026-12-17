@@ -15,6 +15,8 @@ export const commentKinds = {
 export type CommentKind = keyof typeof commentKinds;
 
 export type CommentData = {
+  caseId?: string | undefined;
+  claimRevisionHash?: string | undefined;
   doi: string;
   kind: CommentKind;
   outcome?: "Verify" | "Challenge" | "Unsure" | undefined;
@@ -74,6 +76,8 @@ export function contributors(rows: Credit[]) {
 }
 
 export type ReviewData = {
+  caseId?: string | undefined;
+  claimRevisionHash?: string | undefined;
   finding: string;
   action: "Verify" | "Challenge";
   independentCalculation: string;
@@ -96,7 +100,7 @@ export function byline(handle: string) {
 export type Entry = {
   anonymous?: boolean;
   score?: number;
-  reviewLabel?: "Human reviewed" | "AI reviewed" | "Independently reproduced by humans";
+  reviewLabel?: "Open · Unverified" | "Human reviewed" | "AI reviewed" | "Independently reproduced by humans";
   moderation?: {state:"queued"|"running"|"auto"|"human"; checked?:number; sha256?:string; answers?:number[]; reviews?:{role:string;model:string;verdict:string;rationale:string}[]};
   number: number;
   handle: string;

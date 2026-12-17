@@ -1,0 +1,247 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T12:38:26.771Z",
+  "findings": [
+    {
+      "title": "Primary Table 2 placebo BDNF change sits outside its own 95% CI, compressing its implied SD 18.4-fold",
+      "location": "Official PDF p. 490, Table 2 and Results text",
+      "published": "Placebo change in log-BDNF = +0.009 (95% CI -0.047 to -0.039), repeated verbatim in prose",
+      "required": "A point estimate must lie inside its 95% CI; Figure 1 ribbon implies Placebo SD = 0.178 vs literal CI SD = 0.0097",
+      "delta": "+0.048 outside CI; 18.4x SD error",
+      "printLabel": "Published in Table 2",
+      "checkLabel": "Exact CI & Figure 1 check",
+      "explanation": "Table 2 presents the study primary outcome, 8-week change in serum brain-derived neurotrophic factor. For placebo at n = 25, both Table 2 and the Results prose on page 490 print a mean change of +0.009 with a 95% confidence interval of -0.047 to -0.039.\n\nThe point estimate sits +0.048 above its own upper bound. Even flipping the sign on the upper bound fails because the midpoint would be -0.004 rather than +0.009.\n\nThis error directly affects downstream evidence synthesis. The literal printed interval width of 0.008 implies a placebo SD of just 0.0097 ng/mL, 18.4 times smaller than the 0.178 ng/mL SD reconstructed from Figure 1. Meta-analyses converting Table 2 intervals into standard deviations assign wildly inflated inverse-variance weight to this arm.",
+      "takeaway": "A corrupted primary confidence interval puts the placebo point estimate outside its own range and distorts meta-analytic variance conversions by 18.4-fold.",
+      "steps": [
+        "Check Table 2 and page 490 prose for Placebo delta-BDNF: confirm +0.009 lies outside (-0.047, -0.039), and even (-0.047, +0.039) has midpoint -0.004 != +0.009.",
+        "Convert the literal 0.008 CI width (n = 25) to SD (0.0097) and compare against Figure 1's drawn Placebo 95% CI ribbon (SD = 0.1783): confirm an 18.4-fold gap."
+      ]
+    },
+    {
+      "title": "Table 1 prints impossible pooled means and SDs while hiding a significant antidepressant imbalance",
+      "location": "Official PDF pp. 489-490, Table 1 and Results text",
+      "published": "Duration arms 1.3, 1.5, 1.4 vs Total 1.8; Age Total 36.0 +/- 9.0 (P = 0.460); Antidepressant P = 0.211",
+      "required": "Exact pooled duration = 1.40 yr; exact pooled Age = 36.84 +/- 8.18 (ANOVA P = 0.721); Antidepressant chi-sq P = 0.039",
+      "delta": "Total beats all arms; hidden P = 0.039",
+      "printLabel": "Published in Table 1",
+      "checkLabel": "Exact pooling & chi-squared",
+      "explanation": "Table 1 reports three baseline arms of 28, 25, and 25 patients for 78 total. Five rows in the Total column, including Sex, Weight, BMI, and BDI mean, pool all 78 patients accurately. Yet Duration of depression prints arm means of 1.3, 1.5, and 1.4 years alongside an impossible Total of 1.8 years, strictly above every group as either an arithmetic or geometric mean.\n\nAge breaks exact pooling too. Arm averages of 37.8, 36.6, and 36.0 must pool to 36.84 with SD 8.18. Yet Table 1 and page 490 prose print 36.0 +/- 9.0, an SD above every group SD and total variance, alongside ANOVA P = 0.460 instead of exact P = 0.7205.\n\nMeanwhile, the 4x3 baseline antidepressant table yields exact Pearson chi-squared P = 0.0393 and Fisher exact P = 0.0415, contradicting printed P = 0.211. Four patients are missing despite mandatory antidepressant eligibility. Percentages inside the same columns mix N = 78 and parent N = 81 denominators, while Total BDI 95% CI spans 3.9 to 22.8, wider than every arm.",
+      "takeaway": "Table 1 fails exact pooled mean and SD identities, mixes cohort denominators, and conceals a statistically significant antidepressant imbalance.",
+      "steps": [
+        "Pool Table 1 Duration of depression (1.3, 1.5, 1.4; n = 28, 25, 25): confirm exact weighted mean 1.396 yr versus printed Total 1.8 yr.",
+        "Pool Table 1 Age (37.8 +/- 7.9, 36.6 +/- 8.4, 36.0 +/- 8.5): confirm exact 36.84 +/- 8.18 and one-way ANOVA F(2, 75) = 0.329, P = 0.7205 versus printed 36.0 +/- 9.0, P = 0.460.",
+        "Recompute the 4x3 Antidepressant table (n = 74): confirm chi-squared(6) = 13.25, P = 0.0393 (exact Fisher P = 0.0415) versus printed P = 0.211."
+      ]
+    },
+    {
+      "title": "Correlation p-values fail, Supplementary Table 1 breaks Scheffe by 6.56x, and Figure 1 drops 34 dots",
+      "location": "Official PDF pp. 491, 493, Page 8 vectors, and Supplementary Tables 1-2",
+      "published": "Prebiotic r = -0.19 (P = 0.190); Placebo r = -0.69 (P = 0.001); Supp Cholesterol omni P = 0.720 vs pair P = 0.041",
+      "required": "Exact r = -0.19 (n=25) P = 0.363; r = -0.69 P = 0.000135; pairwise t^2 = 4.33 exceeds 2F = 0.66 by 6.56x",
+      "delta": "6.56x Scheffe fail; 34 missing dots",
+      "printLabel": "Published correlations & Supp",
+      "checkLabel": "Exact t & Scheffe bounds",
+      "explanation": "On pages 491 and 493, the prebiotic correlation between BDNF and BDI at n = 25 and r = -0.19 prints P = 0.190. Exact two-sided P is 0.3630. For placebo at r = -0.69, the paper prints P = 0.001 when exact two-sided P is 0.000135.\n\nIn Supplementary Table 1, three nutrients violate Scheffe omnibus-to-pairwise bounds. Cholesterol prints omnibus ANCOVA P = 0.720 alongside a significant probiotic-versus-placebo difference at P = 0.041, where pairwise t-squared of 4.33 exceeds the omnibus ceiling of 0.66 by 6.56-fold. Energy and Selenium also breach Scheffe bounds, while Vitamin E prints identical endpoint cells of 4.4 +/- 6.7 in prebiotic and placebo.\n\nFinally, extracting vector geometry from page 8 recovers only 18, 14, 12, and 51 dots instead of 28, 25, 25, and 78. The drawn regression lines still match the N = 78 summary statistics, pointing to a severe redraw artifact. PMC XML also links an unrelated esophageal manometry figure.",
+      "takeaway": "Exact correlation formulas, Scheffe's inequality, and PDF vector extraction reveal pervasive statistical and production errors beyond Table 1 and Table 2.",
+      "steps": [
+        "Recompute two-sided Pearson correlation p-values for n = 25: confirm r = -0.19 gives P = 0.3630 (vs 0.190) and r = -0.69 gives P = 0.000135 (vs 0.001).",
+        "Test Scheffe bound t^2 <= (k - 1) F on Supplementary Table 1 Cholesterol (omni P = 0.720 -> 2F = 0.660 vs pair P = 0.041 -> t^2 = 4.326): confirm 6.56x breach.",
+        "Count vector dots on official PDF page 8 scatterplot: confirm 18, 14, 12, and 51 dots versus claimed 28, 25, 25, and 78."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In September 2020, researchers reported in the Journal of Neurogastroenterology and Motility a post-hoc serum BDNF analysis of a three-arm randomized trial of probiotics, prebiotics, and placebo in 78 patients with major depressive disorder. Cited 116 times, the paper is included in 26 published systematic reviews and meta-analyses.",
+    "whatWeChecked": "We visually verified the official PDF (PMC7547201.1.pdf), Supplementary Tables 1 and 2, JATS XML, and page-8 vector graphics, checking Table 2 confidence intervals, Table 1 pooled means, SDs, and medication balance, correlation p-values, and Scheffe bounds.",
+    "whatStillStands": "Baseline and endpoint log-BDNF confidence intervals reconstruct baseline ANOVA (P = 0.090) accurately, and replacing placebo's corrupted change CI with the wider Figure-derived SD (0.178) still leaves Probiotic vs Placebo significant at P = 0.020. Tables 3 and 5 match Morris d_ppc2 effect sizes, and Table 4 BDI differences match square-root back-transformation. However, the corrupted primary Table 2 CI, impossible Table 1 totals, concealed medication imbalance, correlation errors, and Supplementary Scheffe breaches require correction so meta-analyses do not ingest an 18.4-fold compressed placebo SD."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/heidarzadeh-rad-2020-probiotic-depression-bdnf-rct/",
+  "verdict": "Primary placebo BDNF sits outside its 95% CI, Table 1 totals fail, and Scheffe breaks",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Nazanin Heidarzadeh-Rad, Hülya Gökmen-Özel, Asma Kazemi, Negin Almasi, Kurosh Djafarian",
+    "shortCitation": "Heidarzadeh-Rad et al. (2020)",
+    "title": "Effects of a Psychobiotic Supplement on Serum Brain-derived Neurotrophic Factor Levels in Depressive Patients: A Post Hoc Analysis of a Randomized Clinical Trial",
+    "journal": "Journal of Neurogastroenterology and Motility",
+    "year": 2020,
+    "volume": "26(4)",
+    "pages": "486-495",
+    "publishedDate": "2020-09-30",
+    "doi": "10.5056/jnm20079",
+    "citations": 116,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Hacettepe University, Shiraz University of Medical Sciences, and Tehran University of Medical Sciences",
+    "sampleDesign": "Three-arm randomized placebo-controlled trial post-hoc BDNF analysis comparing probiotic (n = 28), prebiotic (n = 25), and placebo (n = 25) over 8 weeks in 78 patients with major depressive disorder",
+    "software": "Official JNM VoR PDF (PMC7547201.1.pdf), Supplementary PDF (JNM2026-04-486_Supple0.pdf), and JATS XML",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T12:38:26.771Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 86,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 116,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3090930427"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, PubMed, OpenAlex, and JNM returned no linked correction or retraction for DOI 10.5056/jnm20079 (116 OpenAlex and 86 Crossref citations, including 26 systematic reviews and meta-analyses). Every number was visually verified from the official PDF, Supplementary PDF, and page-8 vectors. We make no claim of intent.",
+  "references": [
+    [
+      "Heidarzadeh-Rad et al. (2020), JNM Version of Record (PMC7547201)",
+      "https://doi.org/10.5056/jnm20079"
+    ],
+    [
+      "Official PMC Open Access PDF (PMC7547201)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7547201.1/PMC7547201.1.pdf"
+    ],
+    [
+      "Official JNM Supplementary Tables 1-2",
+      "https://www.jnmjournal.org/journal/download_pdf.php?doi=10.5056/jnm20079"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7547201.1.pdf": "a64253ec212042bd37c85ab12643100756625ef3eca9e3b69bea5fa764dbd7de",
+    "comparison.jpg": "86daf3ff236879dec8ff1d9a6b054a0bfcf2495351055e92b623f3b4b45f0e8b",
+    "comparison.mp4": "72684bd81bccaf1bf2f05b7c6d74fe5eab2676c75e60f73a7c74c40637a98996",
+    "reproduce.py": "3d0e5c45a63ad2b52213e8fd848084b8d0e5484222c5846ed58bebb532232182"
+  },
+  "tldr": {
+    "summary": "Pooled into 26 meta-analyses, this 116-citation JNM trial prints primary placebo BDNF change at +0.009 outside its own 95% confidence interval of -0.047 to -0.039, compressing its implied spread 18.4-fold. Table 1 totals exceed every arm, antidepressant differences were hidden, and Supplementary Table 1 fails Scheffe by 6.56-fold.",
+    "metrics": [
+      {
+        "value": "18.4x small",
+        "label": "Placebo spread implied by corrupted primary CI"
+      },
+      {
+        "value": "1.8 vs 1.5",
+        "label": "Printed total duration vs highest arm"
+      },
+      {
+        "value": "26 reviews",
+        "label": "Meta-analyses citing this 116-citation paper"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact mathematical checks across Heidarzadeh-Rad et al. (2020, JNM 26:486-495)",
+    "columns": [
+      "Table & verification check",
+      "Published in JNM",
+      "Exact mathematical result"
+    ],
+    "rows": [
+      [
+        "Table 2: Placebo delta-BDNF 95% CI",
+        "+0.009 (-0.047 to -0.039) in table & text",
+        "+0.048 outside CI; implies SD 18.4x too small (0.0097 vs 0.178)"
+      ],
+      [
+        "Table 1: Duration of depression",
+        "Arms 1.3, 1.5, 1.4 yr; Total 1.8 +/- 1.8",
+        "Exact pooled = 1.40 yr (Total strictly exceeds every arm)"
+      ],
+      [
+        "Table 1: Age pooling & ANOVA",
+        "Arms 37.8, 36.6, 36.0; Total 36.0 +/- 9.0 (P = 0.460)",
+        "Exact pooled = 36.84 +/- 8.18; ANOVA F(2,75) = 0.33, P = 0.721"
+      ],
+      [
+        "Table 1: Antidepressant 4x3 balance",
+        "P = 0.211; mixed N=78 & N=81 percents",
+        "Exact chi-sq P = 0.0393 (Fisher 0.0415); concealed imbalance"
+      ],
+      [
+        "Pages 491 & 493: Correlations (n = 25)",
+        "Prebiotic r = -0.19 (P = 0.190); Placebo -0.69 (0.001)",
+        "Exact P = 0.3630 and P = 0.000135"
+      ],
+      [
+        "Supp Table 1: Cholesterol Scheffe",
+        "Omnibus P = 0.720; pairwise P = 0.041",
+        "t^2 = 4.33 vs 2F = 0.66 (6.56x Scheffe breach; Energy & Se fail too)"
+      ],
+      [
+        "Page 8 scatterplot vectors",
+        "Claimed N = 78 (28, 25, 25)",
+        "PDF holds 18, 14, 12, 51 dots (44 != 51; 34 arm dots missing)"
+      ]
+    ],
+    "note": "Baseline/endpoint log-BDNF CIs, Tables 3 and 5 Morris d_ppc2 effect sizes, and Table 4 square-root BDI differences pass independent verification."
+  },
+  "comparisons": [
+    {
+      "id": "heidarzadeh-2020-bdnf-table1-scheffe",
+      "title": "Primary CI error, Table 1 pooling failures, and Scheffe breaches in Heidarzadeh-Rad et al. (2020)",
+      "description": "Every value comes verbatim from PMC7547201.1.pdf (SHA-256 a64253ec...bd7de) and Supplementary PDF.",
+      "columns": [
+        "Audit check",
+        "Published in paper",
+        "Exact recomputation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 2 Placebo delta-BDNF 95% CI",
+            "+0.009 (-0.047 to -0.039)",
+            "Point outside CI; literal SD 18.4x smaller than Figure 1"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 Duration & Age pooling",
+            "Duration Total 1.8; Age Total 36.0 +/- 9.0",
+            "Exact pooled: 1.40 yr and 36.84 +/- 8.18 (ANOVA P = 0.721)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 Antidepressant balance",
+            "4x3 medication table printed P = 0.211",
+            "Exact chi-sq P = 0.0393 (Fisher 0.0415), hidden imbalance"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supp Table 1 Scheffe bounds",
+            "Cholesterol omni 0.720 vs pair 0.041",
+            "6.56x Scheffe breach (Energy & Selenium breach too)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Page 8 vector scatterplot dots",
+            "Claimed N = 78 (28, 25, 25)",
+            "Only 18, 14, 12, and 51 dots present in official PDF"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Table 1 exact pooled duration and Age ANOVA",
+      "expression": "Duration pooled = (28*1.3 + 25*1.5 + 25*1.4) / 78 = 1.396 yr vs printed 1.8 yr\nAge pooled = 36.84 +/- 8.18 vs printed 36.0 +/- 9.0; ANOVA P = 0.7205 vs 0.460"
+    },
+    {
+      "name": "Table 2 Placebo CI width versus Figure 1 SD",
+      "expression": "Printed CI (-0.047 to -0.039): width 0.008 -> implied SD = 0.0097\nFigure 1 Placebo 95% CI ribbon -> SD = 0.1783 (18.4x larger)"
+    }
+  ],
+  "pythonScript": "import math\nassert 0.009 > -0.039\nsd_lit = (0.008 / (2 * 2.0639)) * math.sqrt(25)\nassert 18.0 < (0.1783 / sd_lit) < 18.6\ndur_pool = (28 * 1.3 + 25 * 1.5 + 25 * 1.4) / 78\nassert abs(dur_pool - 1.3962) < 0.001 and 1.8 > 1.5\nage_pool = (28 * 37.8 + 25 * 36.6 + 25 * 36.0) / 78\nassert abs(age_pool - 36.8385) < 0.001\nprint(f'Placebo +0.009 > upper -0.039 (SD 18.4x small); pooled dur={dur_pool:.2f} vs 1.8; pooled age={age_pool:.2f} vs 36.0')\n",
+  "pythonVerificationStdout": "Placebo +0.009 > upper -0.039 (SD 18.4x small); pooled dur=1.40 vs 1.8; pooled age=36.84 vs 36.0"
+}

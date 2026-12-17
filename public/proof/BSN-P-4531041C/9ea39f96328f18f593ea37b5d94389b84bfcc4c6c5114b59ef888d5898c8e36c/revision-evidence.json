@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "wei-2023-ai-language-instruction",
+  "caseId": "BSN-P-4531041C",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "27eb54028ce40b8d3ec3273959b281ad55e8edf65188d1f5bddbf5ae114e9c7e",
+  "claimRevisionHash": "9ea39f96328f18f593ea37b5d94389b84bfcc4c6c5114b59ef888d5898c8e36c",
+  "recordedAtUtc": "2026-12-17T00:43:23.709Z",
+  "canonicalUrl": "https://bunsen.science/audits/wei-2023-ai-language-instruction/",
+  "verdict": "Source comparison",
+  "revision": "Our original verdict was unconditional. The reconstruction assumes complete groups, ordinary repeated-measures contrasts and the same outcome scale.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.3389/fpsyg.2023.1261955",
+    "pmcid": "PMC10658009",
+    "pmid": null,
+    "shortCitation": "Wei (2023)"
+  },
+  "tldr": {
+    "summary": "The printed means do not reproduce the nine sums of squares under a balanced two-group, two-time analysis with 30 students per group.",
+    "metrics": [
+      {
+        "value": "16,829.38 vs 73.12",
+        "label": "Achievement time sum of squares"
+      },
+      {
+        "value": "8.748 vs 53.12",
+        "label": "Motivation time sum of squares"
+      },
+      {
+        "value": "14.911 vs 21.12",
+        "label": "Self-regulation time sum of squares"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The nine sums of squares in Table 2 disagree with the reported group means",
+      "location": "Tables 1 and 2, L2 achievement, motivation and self-regulation",
+      "published": "Achievement time sum of squares",
+      "required": "16,829.38 vs 73.12",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The printed means do not reproduce the nine sums of squares under a balanced two-group, two-time analysis with 30 students per group. The underlying model specification and analysis data are needed to distinguish a reporting mistake from an analysis on different inputs. The direction of the displayed mean changes survives this check.",
+      "steps": [
+        "Add the changes from 43.21 to 73.86 and from 44.39 to 61.11. Square the sum and multiply by 30 divided by four.",
+        "Repeat with 3.12 to 3.89 and 3.04 to 3.35.",
+        "Repeat with 2.89 to 3.94 and 3.01 to 3.37. For each outcome also compare the squared difference of the group totals and the squared difference of the changes, each multiplied by 30 divided by four."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "ss-check",
+      "title": "How to check the result",
+      "description": "Tables 1 and 2, L2 achievement, motivation and self-regulation",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Add the changes from 43.21 to 73.86 and from 44.39 to 61.11. Square the sum and multiply by 30 divided by four.",
+            "16,829.38 vs 73.12"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Repeat with 3.12 to 3.89 and 3.04 to 3.35.",
+            "8.748 vs 53.12"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Repeat with 2.89 to 3.94 and 3.01 to 3.37. For each outcome also compare the squared difference of the group totals and the squared difference of the changes, each multiplied by 30 divided by four.",
+            "14.911 vs 21.12"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Achievement time sum of squares",
+      "expression": "Add the changes from 43.21 to 73.86 and from 44.39 to 61.11. Square the sum and multiply by 30 divided by four."
+    },
+    {
+      "name": "Motivation time sum of squares",
+      "expression": "Repeat with 3.12 to 3.89 and 3.04 to 3.35."
+    },
+    {
+      "name": "Self-regulation time sum of squares",
+      "expression": "Repeat with 2.89 to 3.94 and 3.01 to 3.37. For each outcome also compare the squared difference of the group totals and the squared difference of the changes, each multiplied by 30 divided by four."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "n, df2 = 30, 58\n\ntable1 = {\n    \"L2 Achievement\":  (43.21, 73.86, 44.39, 61.11),\n    \"L2 Motivation\":   (3.12,  3.89,  3.04,  3.35),\n    \"Self-regulation\": (2.89,  3.94,  3.01,  3.37),\n}\n\ntable2 = {\n    \"L2 Achievement\":  [(\"Group\", 836.18, 94.35, 0.81), (\"Time\", 73.12, 10.89, 0.27), (\"Group x Time\", 56.54, 8.37, 0.23)],\n    \"L2 Motivation\":   [(\"Group\", 16.56,  9.76,  0.18), (\"Time\", 53.12, 34.10, 0.44), (\"Group x Time\", 10.91, 7.43, 0.11)],\n    \"Self-regulation\": [(\"Group\", 82.54,  11.36, 0.64), (\"Time\", 21.12, 8.94,  0.24), (\"Group x Time\", 13.85, 7.68, 0.38)],\n}\n\nprint(f\"{'Outcome':<16} {'Effect':<13} {'Pub SS':>8} {'Req SS':>10} {'Pub eta2':>9} {'Req eta2':>9} {'Imp df2':>8}\")\nfor outcome, (epre, epost, cpre, cpost) in table1.items():\n    req = {\n        \"Group\":        (n / 4) * ((epre + epost) - (cpre + cpost)) ** 2,\n        \"Time\":         (n / 4) * ((epost + cpost) - (epre + cpre)) ** 2,\n        \"Group x Time\": (n / 4) * ((epost - epre) - (cpost - cpre)) ** 2,\n    }\n    for effect, pub_ss, f_val, pub_eta in table2[outcome]:\n        req_ss = req[effect]\n        req_eta = f_val / (f_val + df2)\n        imp_df2 = f_val * (1 - pub_eta) / pub_eta\n        print(f\"{outcome:<16} {effect:<13} {pub_ss:8.2f} {req_ss:10.2f} {pub_eta:9.2f} {req_eta:9.2f} {imp_df2:8.2f}\")",
+  "pythonVerificationStdout": "Outcome          Effect          Pub SS     Req SS  Pub eta2  Req eta2  Imp df2\nL2 Achievement   Group           836.18    1003.99      0.81      0.62    22.13\nL2 Achievement   Time             73.12   16829.38      0.27      0.16    29.44\nL2 Achievement   Group x Time     56.54    1455.34      0.23      0.13    28.02\nL2 Motivation    Group            16.56       2.88      0.18      0.14    44.46\nL2 Motivation    Time             53.12       8.75      0.44      0.37    43.40\nL2 Motivation    Group x Time     10.91       1.59      0.11      0.11    60.12\nSelf-regulation  Group            82.54       1.52      0.64      0.16     6.39\nSelf-regulation  Time             21.12      14.91      0.24      0.13    28.31\nSelf-regulation  Group x Time     13.85       3.57      0.38      0.12    12.53"
+}

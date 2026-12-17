@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "dixon-2026-decentralised-hiv-care",
+  "caseId": "BSN-P-6D506554",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "222ec962c55d265b1bd9e64df96a33d9193e8aa7a7c913a3064b21e7af4af0fc",
+  "claimRevisionHash": "90fba3d3bffb99207c57cbdf8d885bd047aaf61e8bd5d13ddb2d32eb0163219c",
+  "recordedAtUtc": "2026-12-17T00:42:52.360Z",
+  "canonicalUrl": "https://bunsen.science/audits/dixon-2026-decentralised-hiv-care/",
+  "verdict": "Source comparison",
+  "revision": "We gave a single gap of 74 patients even though the percentages were rounded. We also withdraw the implication that the discrepancy identifies extra patients.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1007/s10461-026-05144-z",
+    "pmcid": "PMC13727919",
+    "pmid": null,
+    "shortCitation": "Dixon et al. (2026)"
+  },
+  "tldr": {
+    "summary": "The paper says 201 people attended their nearest hospital. The two reported site percentages imply a combined count between 124 and 127.",
+    "metrics": [
+      {
+        "value": "52 to 54",
+        "label": "Dublin, 14% of 379"
+      },
+      {
+        "value": "72 to 73",
+        "label": "Galway, 55% of 132"
+      },
+      {
+        "value": "9",
+        "label": "Negative entries labelled r²"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The two hospital percentages cannot account for 201 patients",
+      "location": "Results and Tables 1 and 2",
+      "published": "Dublin, 14% of 379",
+      "required": "52 to 54",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The paper says 201 people attended their nearest hospital. The two reported site percentages imply a combined count between 124 and 127. The calculation assumes that the site percentages use everyone at each site. A different denominator or a reporting error could explain the discrepancy.",
+      "steps": [
+        "Keep integer counts whose percentages round to 14% of 379.",
+        "Keep integer counts whose percentages round to 55% of 132.",
+        "Count the negative entries in Table 2. They might be signed correlations. The label needs clarification."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "impossible-math-checks",
+      "title": "How to check the result",
+      "description": "Results and Tables 1 and 2",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Keep integer counts whose percentages round to 14% of 379.",
+            "52 to 54"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Keep integer counts whose percentages round to 55% of 132.",
+            "72 to 73"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Count the negative entries in Table 2. They might be signed correlations. The label needs clarification.",
+            "9"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Dublin, 14% of 379",
+      "expression": "Keep integer counts whose percentages round to 14% of 379."
+    },
+    {
+      "name": "Galway, 55% of 132",
+      "expression": "Keep integer counts whose percentages round to 55% of 132."
+    },
+    {
+      "name": "Negative entries labelled r²",
+      "expression": "Count the negative entries in Table 2. They might be signed correlations. The label needs clarification."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "import math\n\nbeta, lo, hi = -0.35, -0.08, 0.01\nprint(f\"Table 3 beta={beta}, CI=[{lo}, {hi}], in_CI={lo <= beta <= hi}, midpoint={(lo + hi) / 2:.3f}\")\n\nneg_r2 = [-0.43, -0.25, -0.02, -0.01, -0.08, -0.14, -0.11, -0.13, -0.02]\nprint(f\"Table 2 negative r^2 count: {len(neg_r2)}, min={min(neg_r2)} (must be >= 0)\")\n\nn_sjh, n_uhg = 379, 132\npoint_sum = round(0.14 * n_sjh) + round(0.55 * n_uhg)\nmax_sum = math.floor(0.144999 * n_sjh) + math.floor(0.554999 * n_uhg)\nprint(f\"Nearest hospital sum: point={point_sum} ({100*point_sum/511:.1f}%), max_possible={max_sum} ({100*max_sum/511:.1f}%) vs claimed 201 (39%)\")\n\nz = -2.65\np_two = math.erfc(abs(z) / math.sqrt(2.0))\nprint(f\"z={z}: exact two-tailed p={p_two:.5f}, one-tailed p={p_two/2:.5f} (claimed p < 0.001)\")",
+  "pythonVerificationStdout": "Table 3 beta=-0.35, CI=[-0.08, 0.01], in_CI=False, midpoint=-0.035\nTable 2 negative r^2 count: 9, min=-0.43 (must be >= 0)\nNearest hospital sum: point=126 (24.7%), max_possible=127 (24.9%) vs claimed 201 (39%)\nz=-2.65: exact two-tailed p=0.00805, one-tailed p=0.00402 (claimed p < 0.001)"
+}

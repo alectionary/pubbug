@@ -1,0 +1,172 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T23:55:32.657Z",
+  "canonicalUrl": "https://bunsen.science/audits/bai-2021-double-atom-oer-exafs-duplication/",
+  "verdict": "Exact Cloned Spectrum",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Lichen Bai, Chia-Shuo Hsu, Duncan T. L. Alexander, Hao Ming Chen, Xile Hu",
+    "shortCitation": "Bai et al. (2021)",
+    "title": "Double-atom catalysts as a molecular platform for heterogeneous oxygen evolution electrocatalysis",
+    "journal": "Nature Energy",
+    "year": 2021,
+    "publishedDate": "2021-11-01",
+    "doi": "10.1038/s41560-021-00925-3",
+    "citations": 337,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Operando Fe K-edge EXAFS Fourier-transform radial distribution curves collected at 1 h, 2 h, 3 h, 4 h, and 5 h of electrochemical activation (2,048 radial points per scan, Figure 2c) on a Ni-Fe-N-C double-atom OER catalyst",
+    "software": "Published Nature Energy Source Data Excel workbook (41560_2021_925_MOESM4_ESM.xlsx, sheet 'Figure 2c', columns A through J)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T23:55:32.657Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 337,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 352,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3208835066"
+    }
+  },
+  "sourceHashes": {
+    "41560_2021_925_MOESM4_ESM.xlsx": "be811480d7c5824e768de749bfba950f7559536d189c8f7cf7056e99fc7962ba"
+  },
+  "tldr": {
+    "summary": "This 337-citation Nature Energy paper tracks hourly Fe-Ni double-atom catalyst activation using operando EXAFS Fourier-transform curves from 1 h to 5 h (Fig. 2c). In both Nature's Excel Source Data and the published figure itself, the 2 h and 3 h traces are 100.0000% bit-for-bit identical across all 2,048 rows (max diff 0.00000).",
+    "metrics": [
+      {
+        "value": "2,048 / 2,048",
+        "label": "Consecutive 5-decimal EXAFS Fourier-transform rows identical between 2 h and 3 h"
+      },
+      {
+        "value": "0.00000",
+        "label": "Maximum absolute difference across the entire 0 to 62.8 Å radial grid"
+      },
+      {
+        "value": "0 PubPeer",
+        "label": "Prior public flags on this 337-citation Nature Energy paper"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim rows from 41560_2021_925_MOESM4_ESM.xlsx (Sheet 'Figure 2c')",
+    "note": "Exact published EXAFS Fourier-transform magnitudes (a.u.) from Nature Energy Source Data (SHA-256 be811480d7c5824e768de749bfba950f7559536d189c8f7cf7056e99fc7962ba). Columns D (2 h) and F (3 h) match across all 2,048 rows.",
+    "columns": [
+      "Apparent R (Å)",
+      "1 h (col B)",
+      "2 h (col D)",
+      "3 h (col F)",
+      "4 h (col H)",
+      "3 h minus 2 h"
+    ],
+    "rows": [
+      [
+        "0.00000 Å",
+        "1.73745",
+        "1.03830",
+        "1.03830",
+        "1.35036",
+        "0.00000"
+      ],
+      [
+        "0.03068 Å",
+        "1.71880",
+        "1.02767",
+        "1.02767",
+        "1.33482",
+        "0.00000"
+      ],
+      [
+        "0.06136 Å",
+        "1.66316",
+        "0.99608",
+        "0.99608",
+        "1.28851",
+        "0.00000"
+      ],
+      [
+        "1.50330 Å",
+        "7.62594",
+        "6.09629",
+        "6.09629",
+        "6.92962",
+        "0.00000"
+      ],
+      [
+        "3.03728 Å",
+        "1.16793",
+        "1.05537",
+        "1.05537",
+        "0.77374",
+        "0.00000"
+      ],
+      [
+        "4.57126 Å",
+        "0.03552",
+        "0.31998",
+        "0.31998",
+        "0.26289",
+        "0.00000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig2c-exafs-clone",
+      "title": "Check 1: 2 h vs. 3 h compared against adjacent hourly EXAFS scans",
+      "description": "Every single 5-decimal value matches between 2 h and 3 h, whereas 1 h, 4 h, and 5 h are distinct.",
+      "columns": [
+        "Timepoint Pair",
+        "Points (n)",
+        "Exact Matches",
+        "Max |Diff| (a.u.)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "2 h (col D) vs 3 h (col F)",
+            "2,048",
+            "2,048 / 2,048 (100%)",
+            "0.00000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1 h (col B) vs 2 h (col D)",
+            "2,048",
+            "1 / 2,048 (end zero)",
+            "1.5297"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "3 h (col F) vs 4 h (col H)",
+            "2,048",
+            "1 / 2,048 (end zero)",
+            "0.8333"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact 2,048-Point EXAFS Identity (Fig. 2c)",
+      "expression": "FT(3 h)[k] - FT(2 h)[k] = 0.00000 for all k = 1..2048 (R = 0 to 62.80 Å)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (0.00000, 1.03830, 1.03830, 1.35036),\n    (0.03068, 1.02767, 1.02767, 1.33482),\n    (1.50330, 6.09629, 6.09629, 6.92962),\n    (3.03728, 1.05537, 1.05537, 0.77374),\n    (4.57126, 0.31998, 0.31998, 0.26289),\n]\nprint('R (A)   | 2 h     | 3 h     | 3h - 2h | 4h - 2h')\nfor r, v2, v3, v4 in rows:\n    print(f'{r:7.5f} | {v2:7.5f} | {v3:7.5f} | {v3 - v2:+7.5f} | {v4 - v2:+7.5f}')",
+  "pythonVerificationStdout": "R (A)   | 2 h     | 3 h     | 3h - 2h | 4h - 2h\n0.00000 | 1.03830 | 1.03830 | +0.00000 | +0.31206\n0.03068 | 1.02767 | 1.02767 | +0.00000 | +0.30715\n1.50330 | 6.09629 | 6.09629 | +0.00000 | +0.83333\n3.03728 | 1.05537 | 1.05537 | +0.00000 | -0.28163\n4.57126 | 0.31998 | 0.31998 | +0.00000 | -0.05709"
+}

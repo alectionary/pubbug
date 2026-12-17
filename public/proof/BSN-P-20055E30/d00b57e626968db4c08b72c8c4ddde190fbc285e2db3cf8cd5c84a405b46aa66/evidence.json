@@ -1,0 +1,267 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:18:22.677Z",
+  "canonicalUrl": "https://bunsen.science/audits/rofes-2014-eat10-vvst-dysphagia/",
+  "verdict": "Bayes' Theorem Violated",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Laia Rofes, Viridiana Arreola, Rajat Mukherjee, Pere Clave",
+    "shortCitation": "Rofes et al. (2014)",
+    "title": "Sensitivity and specificity of the Eating Assessment Tool and the Volume-Viscosity Swallow Test for clinical evaluation of oropharyngeal dysphagia",
+    "journal": "Neurogastroenterology & Motility",
+    "year": 2014,
+    "publishedDate": "2014-06-09",
+    "doi": "10.1111/nmo.12382",
+    "pmcid": "PMC4282313",
+    "citations": 369,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Diagnostic accuracy validation of EAT-10 (Table 2) and V-VST (Table 3) against gold-standard videofluoroscopy (VFS) in 131 analyzed subjects (120 referred patients and 14 healthy volunteers; 3 excluded)",
+    "software": "R version 2.15 (stats and bbmle packages)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4282313/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "4ef29ab0fbd88a881d4969a1554aec4fa440db146c64c66086654699ec9180a8",
+    "sourceXmlBytes": 89579
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:18:22.677Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 239,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 369,
+      "isRetracted": false,
+      "id": "https://openalex.org/W1974400415"
+    }
+  },
+  "tldr": {
+    "summary": "Rofes et al. (2014, 369 citations) is a core validation paper for EAT-10 and V-VST swallowing tests used to prevent fatal aspiration pneumonia. Table 2 computes all EAT-10 predictive values assuming 50% prevalence instead of the cohort's 87% dysphagia rate, inflating NPV from 44.9% to 84.7%. Table 3 breaks Bayes' theorem by swapping V-VST efficacy and safety rows.",
+    "metrics": [
+      {
+        "value": "+39.8 pp",
+        "label": "EAT-10 dysphagia NPV overstatement (84.7% vs 44.9%)"
+      },
+      {
+        "value": "+32.6 pp",
+        "label": "EAT-10 aspiration PPV overstatement (52.5% vs 19.9%)"
+      },
+      {
+        "value": "17.0 pp",
+        "label": "Impossible Bayes prevalence gap in Table 3 V-VST"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Published EAT-10 (Table 2) and V-VST (Table 3) Metrics vs. Reported VFS Prevalences (n = 131)",
+    "note": "Values reproduced verbatim from Tables 2 and 3 and Results section of Rofes et al. (2014), PMC4282313.",
+    "columns": [
+      "Table & Endpoint",
+      "True VFS Prev",
+      "Sens",
+      "Spec",
+      "Published PPV",
+      "Published NPV",
+      "Published LHR+"
+    ],
+    "rows": [
+      [
+        "Table 2 EAT-10 · OD",
+        "87.0% (114/131)",
+        "0.85",
+        "0.82",
+        "0.828",
+        "0.847",
+        "4.72"
+      ],
+      [
+        "Table 2 EAT-10 · Efficacy",
+        "75.6% (99/131)",
+        "0.88",
+        "0.59",
+        "0.684",
+        "0.830",
+        "2.15"
+      ],
+      [
+        "Table 2 EAT-10 · Safety",
+        "80.9% (106/131)",
+        "0.87",
+        "0.68",
+        "0.731",
+        "0.837",
+        "3.13"
+      ],
+      [
+        "Table 2 EAT-10 · Aspiration",
+        "18.3% (24/131)",
+        "0.83",
+        "0.25",
+        "0.525",
+        "0.592",
+        "1.11"
+      ],
+      [
+        "Table 3 V-VST · OD",
+        "87.0% (114/131)",
+        "0.94",
+        "0.88",
+        "0.98",
+        "0.70",
+        "7.83"
+      ],
+      [
+        "Table 3 V-VST · Efficacy",
+        "75.6% (99/131)",
+        "0.79",
+        "0.75",
+        "0.93",
+        "0.67",
+        "3.16"
+      ],
+      [
+        "Table 3 V-VST · Safety",
+        "80.9% (106/131)",
+        "0.87",
+        "0.81",
+        "0.93",
+        "0.46",
+        "4.58"
+      ],
+      [
+        "Table 3 V-VST · Aspiration",
+        "18.3% (24/131)",
+        "0.91",
+        "0.28",
+        "0.21",
+        "0.94",
+        "1.26"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "eat10-fake-50-prev",
+      "title": "Check 1: Table 2 (EAT-10) matches 50% prevalence instead of the cohort's actual VFS prevalences",
+      "description": "Every PPV and NPV in Table 2 equals the balanced 50%-prevalence shortcut Sens/(Sens+1-Spec) and Spec/(Spec+1-Sens), diverging from the true cohort predictive values by 14.1 to 39.8 percentage points.",
+      "columns": [
+        "EAT-10 Endpoint",
+        "True Cohort Prev",
+        "Pub PPV vs True PPV (50% formula)",
+        "Pub NPV vs True NPV (50% formula)",
+        "LHR+ Check"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Oropharyngeal dysphagia",
+            "87.0%",
+            "0.828 vs 0.969 (50%: 0.825)",
+            "0.847 vs 0.449 (50%: 0.845)",
+            "4.72 vs 4.72"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Impaired efficacy",
+            "75.6%",
+            "0.684 vs 0.869 (50%: 0.682)",
+            "0.830 vs 0.614 (50%: 0.831)",
+            "2.15 vs 2.15"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Impaired safety",
+            "80.9%",
+            "0.731 vs 0.920 (50%: 0.731)",
+            "0.837 vs 0.552 (50%: 0.840)",
+            "3.13 vs 2.72 (Wrong)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Aspirations",
+            "18.3%",
+            "0.525 vs 0.199 (50%: 0.525)",
+            "0.592 vs 0.868 (50%: 0.595)",
+            "1.11 vs 1.11"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "vvst-bayes-impossibility",
+      "title": "Check 2: Table 3 (V-VST) internal Bayes' theorem impossibilities",
+      "description": "Solving Bayes' theorem for disease prevalence pi from PPV and from NPV independently shows disjoint rounding intervals for both Impaired efficacy and Impaired safety.",
+      "columns": [
+        "V-VST Endpoint",
+        "Implied Prev from PPV [Rounding Range]",
+        "Implied Prev from NPV [Rounding Range]",
+        "Gap",
+        "True VFS Prev"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Oropharyngeal dysphagia",
+            "86.2% [82.6%, 89.8%]",
+            "86.3% [84.9%, 87.6%]",
+            "0.1 pp (Consistent)",
+            "87.0%"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Impaired efficacy",
+            "80.8% [79.2%, 82.4%]",
+            "63.8% [62.5%, 65.0%]",
+            "17.0 pp (Impossible)",
+            "75.6%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Impaired safety",
+            "74.4% [72.3%, 76.4%]",
+            "88.0% [87.3%, 88.6%]",
+            "13.6 pp (Impossible)",
+            "80.9%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Aspirations",
+            "17.4% [16.8%, 18.0%]",
+            "16.6% [14.4%, 18.9%]",
+            "0.8 pp (Consistent)",
+            "18.3%"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Bayes' Theorem for Predictive Values at Prevalence pi",
+      "expression": "PPV = (pi * Sens) / (pi * Sens + (1 - pi) * (1 - Spec))\nNPV = ((1 - pi) * Spec) / ((1 - pi) * Spec + pi * (1 - Sens))"
+    },
+    {
+      "name": "Implied Prevalence Consistency Identity (must agree for any valid 2x2 table)",
+      "expression": "pi_from_PPV = PPV * (1 - Spec) / (Sens * (1 - PPV) + PPV * (1 - Spec))\npi_from_NPV = Spec * (1 - NPV) / (Spec * (1 - NPV) + NPV * (1 - Sens))"
+    }
+  ],
+  "pythonScript": "prevs = {\"OD\": 114 / 131, \"Efficacy\": 99 / 131, \"Safety\": 106 / 131, \"Aspiration\": 24 / 131}\n\neat10 = [\n    (\"OD\", 0.85, 0.82, 0.828, 0.847, 4.72),\n    (\"Efficacy\", 0.88, 0.59, 0.684, 0.830, 2.15),\n    (\"Safety\", 0.87, 0.68, 0.731, 0.837, 3.13),\n    (\"Aspiration\", 0.83, 0.25, 0.525, 0.592, 1.11),\n]\nprint(\"=== Table 2: EAT-10 >= 3 ===\")\nfor name, se, sp, ppv, npv, lrp in eat10:\n    pi = prevs[name]\n    ppv_true = (se * pi) / (se * pi + (1 - sp) * (1 - pi))\n    npv_true = (sp * (1 - pi)) / (sp * (1 - pi) + (1 - se) * pi)\n    ppv_50 = se / (se + (1 - sp))\n    npv_50 = sp / (sp + (1 - se))\n    print(f\"{name:<11} pi={pi:.3f} | PPV pub={ppv:.3f} true={ppv_true:.3f} (50%={ppv_50:.3f}) | NPV pub={npv:.3f} true={npv_true:.3f} (50%={npv_50:.3f}) | LHR+ pub={lrp:.2f} exact={se/(1-sp):.2f}\")\n\nvvst = [\n    (\"OD\", 0.94, 0.88, 0.98, 0.70),\n    (\"Efficacy\", 0.79, 0.75, 0.93, 0.67),\n    (\"Safety\", 0.87, 0.81, 0.93, 0.46),\n    (\"Aspiration\", 0.91, 0.28, 0.21, 0.94),\n]\nprint(\"\\n=== Table 3: V-VST Bayes Rounding Bounds (+/-0.005) ===\")\nfor name, se, sp, ppv, npv in vvst:\n    p1_vals = [((ppv + a) * (1 - sp - b)) / ((se + c) * (1 - ppv - a) + (ppv + a) * (1 - sp - b)) for a in (-0.005, 0.005) for b in (-0.005, 0.005) for c in (-0.005, 0.005)]\n    p2_vals = [((sp + b) * (1 - npv - a)) / ((sp + b) * (1 - npv - a) + (npv + a) * (1 - se - c)) for a in (-0.005, 0.005) for b in (-0.005, 0.005) for c in (-0.005, 0.005)]\n    disjoint = max(p1_vals) < min(p2_vals) or max(p2_vals) < min(p1_vals)\n    print(f\"{name:<11} pi_ppv=[{min(p1_vals)*100:5.1f}%, {max(p1_vals)*100:5.1f}%] vs pi_npv=[{min(p2_vals)*100:5.1f}%, {max(p2_vals)*100:5.1f}%] | IMPOSSIBLE={disjoint}\")",
+  "pythonVerificationStdout": "=== Table 2: EAT-10 >= 3 ===\nOD          pi=0.870 | PPV pub=0.828 true=0.969 (50%=0.825) | NPV pub=0.847 true=0.449 (50%=0.845) | LHR+ pub=4.72 exact=4.72\nEfficacy    pi=0.756 | PPV pub=0.684 true=0.869 (50%=0.682) | NPV pub=0.830 true=0.614 (50%=0.831) | LHR+ pub=2.15 exact=2.15\nSafety      pi=0.809 | PPV pub=0.731 true=0.920 (50%=0.731) | NPV pub=0.837 true=0.552 (50%=0.840) | LHR+ pub=3.13 exact=2.72\nAspiration  pi=0.183 | PPV pub=0.525 true=0.199 (50%=0.525) | NPV pub=0.592 true=0.868 (50%=0.595) | LHR+ pub=1.11 exact=1.11\n\n=== Table 3: V-VST Bayes Rounding Bounds (+/-0.005) ===\nOD          pi_ppv=[ 82.6%,  89.8%] vs pi_npv=[ 84.9%,  87.6%] | IMPOSSIBLE=False\nEfficacy    pi_ppv=[ 79.2%,  82.4%] vs pi_npv=[ 62.5%,  65.0%] | IMPOSSIBLE=True\nSafety      pi_ppv=[ 72.3%,  76.4%] vs pi_npv=[ 87.3%,  88.6%] | IMPOSSIBLE=True\nAspiration  pi_ppv=[ 16.8%,  18.0%] vs pi_npv=[ 14.4%,  18.9%] | IMPOSSIBLE=False"
+}

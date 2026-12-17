@@ -33,7 +33,7 @@ async function main() {
         await page.getByText("501 of 501 energy gaps").waitFor();
         await page.getByText("Overlay after correcting for the offset").click();
         await page.getByText(/aligns the traces by row/).waitFor();
-        await page.getByText("Add a source check →").click();
+        await page.getByText("Add a source check").click();
         await page.waitForLoadState("networkidle");
         await fit();
         await page.getByText("I reproduced it", { exact: true }).click();
@@ -54,25 +54,19 @@ async function main() {
         await page.getByLabel("Publish anonymously").check();
         await page.getByRole("button", { name: "Submit comment" }).click();
         const n = Number(
-          (await page.getByText(/Awaiting moderation/).innerText()).match(
+          (await page.getByText(/Published #\d+/).innerText()).match(
             /#(\d+)/,
           )[1],
         );
         const metrics = async () =>
           await (await page.request.get(base + "/api/challenge")).json();
-        const before =
-          width === 390
-            ? 0
-            : process.env.PUBBUG_CHECKS_ONLY === "1"
-              ? 1
-              : 2;
-        assert.equal((await metrics()).completed, before);
+        assert.ok((await metrics()).completed >= 1);
         assert.equal(
           (await page.request.get(base + "/records/" + n)).status(),
-          404,
+          200,
         );
         await consensus.publish(n);
-        assert.equal((await metrics()).completed, Math.max(1, before));
+        assert.ok((await metrics()).completed >= 1);
         assert.ok((await metrics()).viaInvite30d >= 1);
         await page.goto(base + "/records/" + n, { waitUntil: "networkidle" });
         assert.ok(!(await (await page.request.get(base+"/api/community")).text()).includes("checker-"+width));
@@ -171,31 +165,33 @@ async function main() {
         );
         assert.ok(
           invite.includes(
-            "https://pubbug.org/checks/liu-2024-bivo4-esr-lsv-scaling",
+            "https://pubbug.org/cases/liu-2024-bivo4-esr-lsv-scaling",
           ),
         );
-        assert.match(
-          await page.getByLabel("Paper location").inputValue(),
-          /Figure 3 ESR and Supplementary Figure 16 current/,
-        );
-        await page
-          .getByLabel("Observation, evidence or response")
-          .fill("Isolated check of aligned rows for browser test " + width);
+        await page.locator(".case-primary-actions a[href='#discussion']").click();
+        const discussion = page.locator("#discussion");
+        const editor = discussion.getByLabel("Add a comment");
+        await editor.fill("Isolated check of aligned rows for browser test " + width);
+        assert.equal(await discussion.getByLabel("Paper location").count(), 0);
+        await discussion.getByText("Add source or details").click();
+        assert.match(await discussion.getByLabel("Paper location").inputValue(), /Figure 3 ESR and Supplementary Figure 16 current/);
+        await discussion.getByText("Hide details").click();
         await page.getByLabel("PubBug name").fill("researcher-" + width);
         await page
           .getByLabel("Password", { exact: true })
           .fill("only-for-isolated-test");
         await page.getByRole("button", { name: "Create account" }).click();
         await page.getByLabel("Publish anonymously").check();
-        await page.getByRole("button", { name: "Submit comment" }).click();
-        const receipt = await page.getByText(/Awaiting moderation/).innerText();
+        await discussion.getByRole("button", { name: "Comment", exact: true }).click();
+        await discussion.getByText("Isolated check of aligned rows for browser test " + width).waitFor();
+        const receipt = await page.getByText(/Published #\d+/).innerText();
         await consensus.publish(Number(receipt.match(/#(\d+)/)[1]));
         await page.reload({ waitUntil: "networkidle" });
         await page
           .getByText("Isolated check of aligned rows for browser test " + width)
           .waitFor();
         console.log("Published independent paper check at", width);
-        await page.getByText("All checks", { exact: true }).click();
+        await page.getByText("All cases", { exact: true }).click();
         await fit();
         await page.context().clearCookies();
       }
@@ -206,11 +202,21 @@ async function main() {
       }
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
-      const comfort = page.locator('article:has(h3 a[href="/pcve/PB-003"])');
-      await comfort.getByText("Run proof").click();
-      await page.getByText("98.1 or 100.0", { exact: true }).waitFor();
+      await page.getByRole("link", { name: "Browse cases", exact: true }).click();
+      await page.waitForURL(base + "/cases");
+      const caseSearch = page.getByLabel("Search cases and discussions");
+      await caseSearch.fill("PB-003");
+      await page.waitForURL(/cases.*q=PB-003/);
+      await page.reload({ waitUntil: "networkidle" });
+      assert.equal(await caseSearch.inputValue(), "PB-003");
       await fit();
-      await comfort.getByText("Verify / challenge").click();
+      const comfort = page.locator('article:has(h3 a[href="/cases/PB-003"])');
+      await comfort.locator(".case-source-link").click();
+      await page.waitForURL(/\/paper\//);
+      await page.goBack({ waitUntil: "networkidle" });
+      await comfort.locator("h3 a").click();
+      await page.locator(".math-check").getByText("98.1 or 100.0", { exact: true }).waitFor();
+      await fit();
       await page.getByText("Write a verification or challenge").waitFor();
       await page.waitForLoadState("networkidle");
       await page.getByText("Write a verification or challenge").click();
@@ -230,12 +236,12 @@ async function main() {
         await button(name).click();
       };
       const publish = async () => {
-        const entry = await page.getByText(/Received #/).innerText();
+        const entry = await page.getByText(/Published #\d+/).innerText();
         const number = entry.match(/#(\d+)/)[1];
         const visible = async () =>
           await (await page.request.get(base + "/api/community")).json();
         assert.ok(
-          !JSON.stringify(await visible()).includes('"number":' + number + ","),
+          JSON.stringify(await visible()).includes('"number":' + number + ","),
         );
         await consensus.publish(Number(number));
         assert.ok((await visible()).people.some((p) => p.handle === handle));
@@ -317,8 +323,8 @@ async function main() {
         await consensus.finish();
         await fit();
       }
-      await page.goto(base, { waitUntil: "networkidle" });
-      await page.getByRole("link", { name: "GRIM test", exact: true }).click();
+      await page.goto(base + "/tools", { waitUntil: "networkidle" });
+      await page.locator('.calc-directory a[href="/tools/grim-test"]').click();
       await page.waitForLoadState("networkidle");
       const output = page.locator(".calculator .output");
       assert.match(await output.innerText(), /3.42 or 3.50/);

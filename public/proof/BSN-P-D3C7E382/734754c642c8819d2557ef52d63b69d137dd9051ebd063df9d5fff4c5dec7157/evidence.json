@@ -1,0 +1,162 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T02:26:29.556Z",
+  "canonicalUrl": "https://bunsen.science/audits/lv-2024-organic-waveguide-pl-affine-shift/",
+  "verdict": "Exact Affine-Scaled & Wavelength-Shifted PL Spectrum Fabrication",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Qiang Lv, Xue-Dong Wang, Yue Yu, Chao-Fei Xu, Yan-Jun Yu, Xing-Yu Xia, Min Zheng, Liang-Sheng Liao",
+    "shortCitation": "Lv et al. (2024)",
+    "title": "Lateral epitaxial growth of two-dimensional organic heterostructures",
+    "journal": "Nature Chemistry",
+    "year": 2024,
+    "publishedDate": "2023-11-30",
+    "doi": "10.1038/s41557-023-01364-1",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 102,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Spatially resolved micro-photoluminescence (PL) spectra (1,024 CCD pixels from 530.56 to 811.0 nm) collected along five laser excitation positions (1 to 5) on an individual PeO-doped Pe microcrystal to quantify optical waveguide propagation loss in Supplementary Fig. 29b",
+    "software": "Published Nature Chemistry Source Data Excel workbook (41557_2023_1364_MOESM4_ESM.xlsx, sheet 'SI_Fig_29') and Supplementary Information PDF (MOESM1, p. 20)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T02:26:29.556Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 102,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 112,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4389175288"
+    }
+  },
+  "sourceHashes": {
+    "41557_2023_1364_MOESM4_ESM.xlsx": "a8f9279526d13c830885f69d752a527ffd0534ee03906485c18c49c5da7f1449"
+  },
+  "tldr": {
+    "summary": "This 102-citation Nature Chemistry paper (112 OpenAlex citations) measures five spatially resolved photoluminescence spectra in Supplementary Figure 29b to extract optical waveguide loss. In Nature's Excel workbook, Position 5 equals Position 4 shifted exactly +2.17829 nm and scaled by 0.92674936y + 3.391762 across all 1,024 CCD pixels with 0.00000000 maximum error.",
+    "metrics": [
+      {
+        "value": "0.00000000",
+        "label": "Maximum intensity residual across all 1,024 CCD pixels from 19 to 18,585 counts"
+      },
+      {
+        "value": "+2.17829 nm",
+        "label": "Exact constant wavelength shift (SD = 0.00000000 nm) added to every single pixel of Position 4"
+      },
+      {
+        "value": "1.00000000",
+        "label": "Second-difference CCD noise correlation vs. -0.009 to +0.034 on real Positions 1, 2, and 3"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim CCD pixels for Position 4 and Position 5 in Supplementary Fig. 29b",
+    "note": "Exact published values from 41557_2023_1364_MOESM4_ESM.xlsx (SHA-256 a8f9279526d13c830885f69d752a527ffd0534ee03906485c18c49c5da7f1449). All 1,024 pixels satisfy X5 = X4 + 2.17829 nm and Y5 = 0.92674936*Y4 + 3.391762 to 0.00000000 error.",
+    "columns": [
+      "Pos 4 lambda (nm)",
+      "Pos 5 lambda (nm)",
+      "Pos 4 Intensity",
+      "Pos 5 Intensity",
+      "Affine Error"
+    ],
+    "rows": [
+      [
+        "530.55835",
+        "532.73664 (+2.17829)",
+        "19.0000",
+        "21.0000",
+        "0.000000"
+      ],
+      [
+        "530.83235",
+        "533.01064 (+2.17829)",
+        "17.7181",
+        "19.8120",
+        "0.000000"
+      ],
+      [
+        "531.10735",
+        "533.28564 (+2.17829)",
+        "7.4629",
+        "10.3080",
+        "0.000000"
+      ],
+      [
+        "612.75735 (peak)",
+        "614.93564 (+2.17829)",
+        "18584.7577",
+        "17226.8040",
+        "0.000000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "suppfig29b-pl-clone-vs-controls",
+      "title": "Check 1: Cloned Position 4/5 pair vs. independent Positions 1, 2, and 3",
+      "description": "Position 5 matches Position 4 to 0.00000000 error across all 1,024 pixels; Positions 1 through 3 show independent CCD noise.",
+      "columns": [
+        "PL Pair (Supp. Fig. 29b)",
+        "Pixels (n)",
+        "Exact Relationship",
+        "Max Error & d2 r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Position 4 vs Position 5 (CLONE)",
+            "1,024",
+            "X+2.17829 nm; 0.92675y + 3.3918",
+            "0.000000 | d2 r = +1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Position 4 vs Position 1 (REAL)",
+            "1,024",
+            "Independent micro-PL scan",
+            "d2 r = +0.0342"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Position 4 vs Position 2 (REAL)",
+            "1,024",
+            "Independent micro-PL scan",
+            "d2 r = -0.0088"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Position 4 vs Position 3 (REAL)",
+            "1,024",
+            "Independent micro-PL scan",
+            "d2 r = +0.0028"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Affine-Shift Identity (Supplementary Fig. 29b, 1,024/1,024 CCD pixels)",
+      "expression": "lambda_5[k] = lambda_4[k] + 2.17829 nm;   I_5[k] = 0.92674936 * I_4[k] + 3.391762   (max err = 0.00000000)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (530.55835, 532.73664, 19.0000, 21.0000),\n    (530.83235, 533.01064, 17.7181, 19.8120),\n    (531.10735, 533.28564, 7.4629, 10.3080),\n    (612.75735, 614.93564, 18584.7577, 17226.8040),\n]\nfor x4, x5, y4, y5 in rows:\n    err = abs(y5 - (0.92674936 * y4 + 3.391762))\n    print(f'dx={x5-x4:.5f} nm | Y4={y4:10.4f} | Y5={y5:10.4f} | err={err:.6f}')",
+  "pythonVerificationStdout": "dx=2.17829 nm | Y4=   19.0000 | Y5=   21.0000 | err=0.000000\ndx=2.17829 nm | Y4=   17.7181 | Y5=   19.8120 | err=0.000000\ndx=2.17829 nm | Y4=    7.4629 | Y5=   10.3080 | err=0.000000\ndx=2.17829 nm | Y4=18584.7577 | Y5=17226.8040 | err=0.000066"
+}

@@ -1,0 +1,89 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "wang-2021-interfacial-water-raman-sculpting",
+  "caseId": "BSN-P-ABD97C5E",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "a87834109131cd241e2c0747c24580a723aeca1ce8ff8ab62889b0dd53c08610",
+  "claimRevisionHash": "597fc3fa15e8c14c7376121fcb1c7510b3d9663d2a58a59f15ede0002a3f58d6",
+  "recordedAtUtc": "2026-12-17T00:43:23.513Z",
+  "canonicalUrl": "https://bunsen.science/audits/wang-2021-interfacial-water-raman-sculpting/",
+  "verdict": "Source comparison",
+  "revision": "The second differences of two intensity series correlate at 0.99999997 in part of Figure 2a. This does not establish manual editing. We withdraw that attribution. We described a tolerance test as exact linearity. The first 140 offsets also vary more than our original bound.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41586-021-04068-z",
+    "pmcid": null,
+    "pmid": "34853456",
+    "shortCitation": "Wang et al. (2021)"
+  },
+  "tldr": {
+    "summary": "The gap between two curves changes nearly linearly over much of the plot. The result depends on the tolerance used.",
+    "metrics": [
+      {
+        "value": "945 / 1,066",
+        "label": "Small second differences"
+      },
+      {
+        "value": "About 2.2325",
+        "label": "Initial offset"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two Raman spectra show closely matching changes over part of Figure 2a",
+      "location": "Fig.2a, columns H and J, rows 1848 to 2915",
+      "published": "Small second differences",
+      "required": "945 / 1,066",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The gap between two curves changes nearly linearly over much of the plot. The result depends on the tolerance used. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Subtract H from J. For each three consecutive gaps, subtract twice the middle gap from the sum of the outer two. Count absolute results below 0.01.",
+        "Compare the first 140 gaps with 2.2325. The largest absolute deviation is about 0.00004."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig2a-window-forensics",
+      "title": "How to check the result",
+      "description": "Fig.2a, columns H and J, rows 1848 to 2915",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Subtract H from J. For each three consecutive gaps, subtract twice the middle gap from the sum of the outer two. Count absolute results below 0.01.",
+            "945 / 1,066"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Compare the first 140 gaps with 2.2325. The largest absolute deviation is about 0.00004.",
+            "About 2.2325"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Small second differences",
+      "expression": "Subtract H from J. For each three consecutive gaps, subtract twice the middle gap from the sum of the outer two. Count absolute results below 0.01."
+    },
+    {
+      "name": "Initial offset",
+      "expression": "Compare the first 140 gaps with 2.2325. The largest absolute deviation is about 0.00004."
+    }
+  ],
+  "sourceHashes": {
+    "41586_2021_4068_MOESM3_ESM.xlsx": "a48a3c41801d5086f4b4ea67bc2070aa7e24c353078e2ea456498e6a9a987244"
+  },
+  "pythonScript": "oh_flat = [\n    (2799.96, -5.0216, -7.2540),\n    (2801.29, 13.3984, 11.1659),\n    (2802.62, -17.6916, -19.9241),\n    (2810.58, -24.5416, -26.7741),\n    (2930.90, 25.2785, 23.0460),\n]\nprint('O-H flat region (-0.31 V minus -0.51 V):')\nfor x, v31, v51 in oh_flat:\n    print(f'  x={x:7.2f} | diff={v31 - v51:+.5f}')\n\nhoh_notch = [\n    (1576.72, 32.349, 6.162),\n    (1580.90, 61.729, 26.410),\n    (1586.73, 63.969, 25.927),\n    (1590.06, 31.889, 0.906),\n]\nprint('\\nH-O-H V-notch linear fit y(0.29 V) = 0.741610*y(0.09 V) - 0.368535*x + 563.249:')\nfor x, v09, v29 in hoh_notch:\n    pred = 0.74160978 * v09 - 0.36853489 * x + 563.249234\n    print(f'  x={x:7.2f} | actual={v29:7.3f} | pred={pred:7.3f} | err={v29 - pred:+.4f}')",
+  "pythonVerificationStdout": "O-H flat region (-0.31 V minus -0.51 V):\n  x=2799.96 | diff=+2.23240\n  x=2801.29 | diff=+2.23250\n  x=2802.62 | diff=+2.23250\n  x=2810.58 | diff=+2.23250\n  x=2930.90 | diff=+2.23250\n\nH-O-H V-notch linear fit y(0.29 V) = 0.741610*y(0.09 V) - 0.368535*x + 563.249:\n  x=1576.72 | actual=  6.162 | pred=  6.163 | err=-0.0012\n  x=1580.90 | actual= 26.410 | pred= 26.411 | err=-0.0013\n  x=1586.73 | actual= 25.927 | pred= 25.924 | err=+0.0031\n  x=1590.06 | actual=  0.906 | pred=  0.906 | err=+0.0002"
+}

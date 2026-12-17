@@ -1,0 +1,275 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T13:18:00.967Z",
+  "findings": [
+    {
+      "title": "All three primary glycemic outcomes fail their own 95% confidence intervals and exact two-sample t-tests",
+      "location": "Official PDF pp. 1, 7 (Abstract, Table 3, and Table 4, n = 61 vs n = 60)",
+      "published": "FBG -5.0 (-12.6, 2.4) P=0.04; OGTT -11.1 (-49.3, 26.9) P=0.02; HbA1c -0.41 (5.89, 6.51)",
+      "required": "Exact Student P = 0.179 (FBG), 0.299 (OGTT), 0.077 (HbA1c); HbA1c -0.41 outside CI",
+      "delta": "3/3 primary outcomes null; HbA1c estimate outside its CI",
+      "printLabel": "Published in Abstract & Table 3",
+      "checkLabel": "Exact t-test & CI check",
+      "explanation": "The Abstract and Table 3 claim statistically significant reductions in all three primary glycemic endpoints at 78 weeks under intention-to-treat analysis. Every one of those claims fails elementary verification against the paper's own numbers.\n\nFor fasting blood glucose, intervention is 101.8 +/- 11.9 mg/dL and placebo is 106.9 +/- 26.9 mg/dL. The table prints P = 0.04, yet its own 95% CI runs from -12.6 to +2.4 and straddles zero. Exact two-sample testing gives Student P = 0.1788 and Welch P = 0.1824. Per-protocol P is 0.46, and overall GEE P is 0.87.\n\nFor 2-hour OGTT glucose, intervention is 138.4 +/- 55.1 mg/dL versus 149.5 +/- 61.9 mg/dL. Table 3 prints P = 0.02 alongside a 95% CI of -49.3 to +26.9, while exact Student P is 0.2994. For HbA1c, the effect estimate of -0.41 sits outside its own printed 95% CI of 5.89 to 6.51, and exact Student P is 0.0770. Table 4 even prints P = 0.002 at Week 52 when OGTT is higher in the vitamin D arm at 130.6 versus 124.5 mg/dL.",
+      "takeaway": "None of the three headline glycemic outcomes achieves statistical significance under exact two-sample tests or the paper's own confidence intervals.",
+      "steps": [
+        "Recompute Student and Welch t-tests on Table 3 ITT rows for n = 61 vs n = 60: confirm FBG P = 0.1788, 2-h OGTT P = 0.2994, HbA1c P = 0.0770, and PTH P = 0.3206.",
+        "Inspect the printed 95% CIs on PDF page 1 and page 7: confirm FBG (-12.6, 2.4), OGTT (-49.3, 26.9), 25(OH)D (-6.0, 20.9), and PTH (-11.9, 3.9) all include zero.",
+        "Verify that HbA1c ITT (-0.41 vs 5.89 to 6.51) and PP (-0.03 vs 5.93 to 6.46) print point estimates strictly outside their own confidence intervals."
+      ]
+    },
+    {
+      "title": "Week 52 measurements are copied verbatim into Week 78 across Tables 5, 7, and 8 in both trial arms",
+      "location": "Official PDF pp. 7, 8, 10 (Table 4 HOMA-IR, Table 5 Lipids, Table 7 DXA, Table 8 PWV)",
+      "published": "Presented as independent Week 52 and Week 78 follow-up measurements across 121 women",
+      "required": "10/12 Table 5 Week-78 cells, 10+ Table 7 DXA rows, and Table 8 PWV rows match Week 52",
+      "delta": "25+ Week-78 cells duplicated verbatim from Week 52",
+      "printLabel": "Published as Week 78",
+      "checkLabel": "Exact Week 52 duplicate check",
+      "explanation": "Across three separate longitudinal tables, the final 78-week follow-up columns repeat the 52-week columns character for character in both trial arms.\n\nIn Table 5 on page 8, five of six biomarkers are identical to every decimal place between Week 52 and Week 78 in both groups. Triglycerides stay at 135.5 +/- 51.9 and 154.9 +/- 54.0, while HDL holds at 44.8 +/- 9.7 and 43.7 +/- 10.8. LDL, SGOT, and SGPT also repeat identically across both arms, leaving total cholesterol as the lone row that moves.\n\nThe same pattern repeats in Table 7 across ten DXA rows, including total body fat percentage at 46.1 +/- 4.6 and 47.5 +/- 5.9. Table 8 repeats pulse wave velocity and augmentation index identically between Week 52 and Week 78. Even Table 4 repeats HOMA-IR at Week 0 and Week 26 and repeats placebo OGTT at Week 0 and Week 52.",
+      "takeaway": "Exact multi-decimal duplication across 25+ cells in both arms shows Week 78 lipid, DXA, and vascular tables cannot represent fresh measurements.",
+      "steps": [
+        "Compare Week 52 and Week 78 columns in Table 5 on PDF page 8: confirm 10 of 12 cells across TG, HDL, LDL, SGOT, and SGPT are character-for-character identical.",
+        "Compare Week 52 and Week 78 columns in Table 7 and Table 8 on PDF page 10: confirm verbatim repetition across 10+ DXA rows and PWV/Alx@HR75/SEVR.",
+        "Check Table 4 on PDF page 7: confirm HOMA-IR repeats 1.39 +/- 0.08 and 1.81 +/- 0.09 identically at Week 0 and Week 26."
+      ]
+    },
+    {
+      "title": "DXA body composition sums to 119% of body weight with 21.5 kg bone mass, and HOMA-IR hides P = 9e-53",
+      "location": "Official PDF pp. 7, 10 (Table 4 HOMA-IR and Table 7 DXA body composition)",
+      "published": "Fat 47.3% + Lean 71.7% = 119.0%; BMC 21.5 kg; Head BMD ES 127.7; HOMA-IR P = 0.08",
+      "required": "Human composition cannot exceed 100%; adult BMC is ~2.2 kg; HOMA-IR exact P = 9.1e-53",
+      "delta": "119% body mass, 10x skeleton weight, 51-order HOMA-IR gap",
+      "printLabel": "Published in Tables 4 & 7",
+      "checkLabel": "Physical & statistical bounds",
+      "explanation": "Table 7 reports impossible human body composition values throughout the trial. At Week 0, intervention body fat is 45.9% and lean mass is 65.3%, summing to 111.2%. In placebo, body fat is 47.3% and lean mass is 71.7%, summing to 119.0% of total body weight.\n\nAbsolute mass totals break down even further. Table 7 prints bone mineral content of 21.5 +/- 3.8 kg in intervention and 21.9 +/- 5.4 kg in placebo, roughly ten times the 2.2 kg skeletal mineral mass of an adult woman. Adding fat mass, lean mass, and BMC gives 87.9 kg for a cohort whose Table 6 mean weight is 70.3 kg. On the same table, Head BMD is 2.3 g/cm2 in both arms yet prints a GEE effect size of 127.7.\n\nMeanwhile, Table 4 prints baseline HOMA-IR of 1.39 +/- 0.08 versus 1.81 +/- 0.09 with P = 0.08. An exact two-sample t-test on n = 61 versus n = 60 gives t = -27.1 and P = 9.14e-53. In Table 7, Week 78 placebo lean mass percentage also copies Week 0 intervention at 65.3 +/- 8.7.",
+      "takeaway": "Impossible 119% DXA sums, a 21.5 kg bone mass figure, and a 51-order-of-magnitude HOMA-IR p-value error confirm severe table corruption.",
+      "steps": [
+        "Sum Table 7 Week 0 Total body fat (%) and Total lean mass (%): confirm 45.9 + 65.3 = 111.2% in intervention and 47.3 + 71.7 = 119.0% in placebo.",
+        "Sum Table 7 Week 0 masses (32.5 kg fat + 33.9 kg lean + 21.5 kg BMC = 87.9 kg) and compare against Table 6 mean body weight (70.3 kg).",
+        "Recompute two-sample t-test on Table 4 Week 0 HOMA-IR (1.39 +/- 0.08 vs 1.81 +/- 0.09, n = 61 vs 60): confirm t = -27.1, P = 9.14e-53 versus printed P = 0.08."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Vitamin D supplementation has been widely studied for preventing progression from prediabetes to type 2 diabetes. Bhatt et al.'s 78-week PREVENT-WIN trial in 121 Asian Indian women reported significant glycemic reductions and was cited by the 2024 Endocrine Society Clinical Practice Guideline.",
+    "whatWeChecked": "We audited all thirteen pages of the official Scientific Reports PDF and JATS XML, recomputing every Table 3 and Table 4 two-sample t-test and confidence interval, checking Week 52 against Week 78 across Tables 5 through 8, and checking DXA mass totals.",
+    "whatStillStands": "Serum 25(OH)D levels increased at Week 78 with Student P = 0.0011 and NCT02513875 was registered. What fails are all three headline glycemic claims (null on exact tests and CIs), 25+ Week-52 duplicates copied into Week 78, and 119% DXA body mass."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/bhatt-2020-prevent-win-vitamin-d-prediabetes-rct/",
+  "verdict": "All 3 primary glycemic claims collapse against their own CIs and t-tests",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Surya Prakash Bhatt, Anoop Misra, Ravindra Mohan Pandey, Ashish Datt Upadhyay, Seema Gulati, Namrata Singh",
+    "shortCitation": "Bhatt et al. (2020)",
+    "title": "Vitamin D Supplementation in Overweight/obese Asian Indian Women with Prediabetes Reduces Glycemic Measures and Truncal Subcutaneous Fat: A 78 Weeks Randomized Placebo-Controlled Trial (PREVENT-WIN Trial)",
+    "journal": "Scientific Reports",
+    "year": 2020,
+    "volume": "10",
+    "pages": "220",
+    "publishedDate": "2020-01-14",
+    "doi": "10.1038/s41598-019-56904-y",
+    "citations": 68,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Diabetes Foundation (India), AIIMS New Delhi, and Fortis C-DOC Center",
+    "sampleDesign": "78-week open-label randomized placebo-controlled trial comparing oral cholecalciferol (n = 61) versus placebo (n = 60) in overweight or obese prediabetic Asian Indian women",
+    "software": "Official Scientific Reports Version of Record PDF (PMC6959323.1.pdf, 13 pages) and JATS XML",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T13:18:00.967Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 50,
+      "updateTo": null,
+      "updatedBy": [
+        {
+          "DOI": "10.1038/s41598-020-67064-9",
+          "type": "correction",
+          "label": "Correction",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2020,
+                6,
+                12
+              ]
+            ],
+            "date-time": "2020-06-12T00:00:00Z",
+            "timestamp": 1591920000000
+          }
+        }
+      ]
+    },
+    "openalex": {
+      "citedByCount": 68,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3000588782"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments for DOI 10.1038/s41598-019-56904-y (68 OpenAlex citations, cited by the 927-citation 2024 Endocrine Society Clinical Practice Guideline). A 2020 Author Correction (10.1038/s41598-020-67064-9) altered only a dosage-description sentence and left every table untouched. We make no claim of intent.",
+  "references": [
+    [
+      "Bhatt et al. (2020), Scientific Reports Version of Record (PMC6959323)",
+      "https://doi.org/10.1038/s41598-019-56904-y"
+    ],
+    [
+      "Official PMC Open Access PDF (PMC6959323)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6959323.1/PMC6959323.1.pdf"
+    ],
+    [
+      "ClinicalTrials.gov Registration (NCT02513875)",
+      "https://clinicaltrials.gov/study/NCT02513875"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC6959323.1.pdf": "63a5ec3278359a746448e610bc4a204fd553fcd721634bbfd2db92fdeb88809a",
+    "comparison.jpg": "593639bb8502e44b7f781492c5fdabf6416b4c6fe6d772210ce06e1ed07c137a",
+    "comparison.mp4": "24f77e285c68904a8d6cfd9c7bf60c0b4672fa96c715b6c8bec874d8d82b2bda",
+    "reproduce.py": "4cd7b2d4d8f21c1bcf7983a76700b68b2e66d188d581dd90e7bcfe6be5234164"
+  },
+  "tldr": {
+    "summary": "In this 68-citation Vitamin D prediabetes trial cited by the 2024 Endocrine Society Guideline, all three primary glycemic outcomes fail their own 95% confidence intervals and exact two-sample t-tests. Meanwhile, Tables 5, 7, and 8 copy Week 52 cells verbatim into Week 78, and DXA body mass sums to 119 percent.",
+    "metrics": [
+      {
+        "value": "3 of 3",
+        "label": "Primary glycemic outcomes null on exact t-tests"
+      },
+      {
+        "value": "10 of 12",
+        "label": "Table 5 Week-78 cells copied from Week 52"
+      },
+      {
+        "value": "119.0%",
+        "label": "Table 7 body fat plus lean mass percentage"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact verification of Table 3 primary ITT outcomes in Bhatt et al. (2020) (Intervention n = 61, Placebo n = 60)",
+    "columns": [
+      "Primary outcome (78w ITT)",
+      "Published Intervention vs Placebo & P",
+      "Printed 95% CI & exact two-sample t-test"
+    ],
+    "rows": [
+      [
+        "FBG (mg/dL)",
+        "101.8 +/- 11.9 vs 106.9 +/- 26.9 | P = 0.04",
+        "-5.0 (-12.6, 2.4) [includes 0] | Student P = 0.1788"
+      ],
+      [
+        "2-h OGTT (mg/dL)",
+        "138.4 +/- 55.1 vs 149.5 +/- 61.9 | P = 0.02",
+        "-11.1 (-49.3, 26.9) [includes 0] | Student P = 0.2994"
+      ],
+      [
+        "HbA1c (%)",
+        "5.80 +/- 1.05 vs 6.21 +/- 1.45 | P = 0.05",
+        "-0.41 (5.89, 6.51) [OUTSIDE CI!] | Student P = 0.0770"
+      ],
+      [
+        "PTH (pg/mL)",
+        "37.9 +/- 20.2 vs 41.9 +/- 23.8 | P = 0.05",
+        "-3.9 (-11.9, 3.9) [includes 0] | Student P = 0.3206"
+      ],
+      [
+        "25(OH)D (nmol/L)",
+        "56.6 +/- 12.6 vs 49.1 +/- 12.1 | P = 0.002",
+        "7.5 (-6.0, 20.9) [includes 0] | Student P = 0.0011"
+      ],
+      [
+        "Table 4: Week 52 OGTT",
+        "130.6 +/- 38.3 vs 124.5 +/- 28.1 | P = 0.002",
+        "Intervention is +6.1 HIGHER | exact P = 0.3193"
+      ],
+      [
+        "Table 4: HOMA-IR W0/W26",
+        "1.39 +/- 0.08 vs 1.81 +/- 0.09 | P = 0.08",
+        "Exact t = -27.1, P = 9.14e-53; W0==W26 exact copy"
+      ],
+      [
+        "Table 5: Lipids W52 vs W78",
+        "TG, HDL, LDL, SGOT, SGPT (5/6 rows)",
+        "10/12 Week-78 cells match Week-52 verbatim"
+      ]
+    ],
+    "note": "Table 3 Per-Protocol (n = 41 vs 41) p-values are all non-significant (FBG 0.46, HbA1c 0.45, OGTT 0.75, 25(OH)D 0.26, PTH 0.80) and Table 4 overall GEE p-values are all non-significant (FBG 0.87, OGTT 0.40, 25(OH)D 0.66)."
+  },
+  "comparisons": [
+    {
+      "id": "bhatt-2020-prevent-win-audit",
+      "title": "Published claims vs exact checks in Bhatt et al. (2020)",
+      "description": "Every value comes verbatim from official Scientific Reports PDF PMC6959323.1.pdf (SHA-256 63a5ec32...809a).",
+      "columns": [
+        "Audit check",
+        "Published in Scientific Reports",
+        "Exact verification"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Primary ITT FBG & 2-h OGTT",
+            "FBG P = 0.04 (-12.6, 2.4); OGTT P = 0.02 (-49.3, 26.9)",
+            "Both 95% CIs include zero; Student P = 0.179 and 0.299"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Primary ITT & PP HbA1c",
+            "ITT -0.41 (5.89, 6.51) P = 0.05; PP -0.03 (5.93, 6.46)",
+            "Both estimates fall outside their CIs; Student P = 0.077"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tables 5, 7, 8 Week 52 vs Week 78",
+            "Presented as distinct 52-week and 78-week data",
+            "10/12 Table 5 cells and 10+ Table 7 DXA rows copied verbatim"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 7 DXA body composition",
+            "Fat 47.3% + Lean 71.7%; BMC 21.5 kg; Head BMD ES 127.7",
+            "Sums to 119.0% body mass; 10x normal skeleton weight"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "25(OH)D serum rise (what stands)",
+            "56.6 +/- 12.6 vs 49.1 +/- 12.1 nmol/L at Week 78",
+            "Two-sample t-test gives P = 0.0011, though printed CI crosses zero"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Student and Welch t-tests on Table 3 ITT FBG (n = 61 vs 60)",
+      "expression": "Mean diff = 101.8 - 106.9 = -5.1 mg/dL\nStudent t(119) = -1.352, P = 0.1788 | Welch t(80.5) = -1.345, P = 0.1824\nPrinted Table 3 P = 0.04 with 95% CI (-12.6, 2.4) crossing zero"
+    },
+    {
+      "name": "Exact t-test on Table 3 ITT 2-h OGTT (n = 61 vs 60)",
+      "expression": "Mean diff = 138.4 - 149.5 = -11.1 mg/dL\nStudent t(119) = -1.042, P = 0.2994 | Welch t(117.1) = -1.041, P = 0.2999\nPrinted Table 3 P = 0.02 with 95% CI (-49.3, 26.9) crossing zero"
+    },
+    {
+      "name": "Table 7 DXA mass and percentage conservation checks",
+      "expression": "Placebo Week 0: 47.3% fat + 71.7% lean = 119.0% (> 100%)\nIntervention Week 0: 32.5 kg fat + 33.9 kg lean + 21.5 kg BMC = 87.9 kg\nTable 6 mean body weight for the same cohort is 70.3 kg"
+    }
+  ],
+  "pythonScript": "import math\nn1, n2 = 61, 60\nrows = [('FBG',101.8,11.9,106.9,26.9,0.04),('OGTT',138.4,55.1,149.5,61.9,0.02),('HbA1c',5.80,1.05,6.21,1.45,0.05),('PTH',37.9,20.2,41.9,23.8,0.05)]\nfor k, m1, s1, m2, s2, p in rows:\n    t = (m1 - m2) / math.sqrt(s1**2/n1 + s2**2/n2)\n    print(f'{k:6s}: diff={m1-m2:+.2f}, Welch t={t:+.2f} (|t|<1.98 -> NULL) vs printed P={p}')\nprint(f'DXA sum: 47.3% + 71.7% = {47.3+71.7:.1f}%; mass sum = {32.5+33.9+21.5:.1f} kg vs 70.3 kg')\n",
+  "pythonVerificationStdout": "FBG   : diff=-5.10, Welch t=-1.34 (|t|<1.98 -> NULL) vs printed P=0.04\nOGTT  : diff=-11.10, Welch t=-1.04 (|t|<1.98 -> NULL) vs printed P=0.02\nHbA1c : diff=-0.41, Welch t=-1.78 (|t|<1.98 -> NULL) vs printed P=0.05\nPTH   : diff=-4.00, Welch t=-1.00 (|t|<1.98 -> NULL) vs printed P=0.05\nDXA sum: 47.3% + 71.7% = 119.0%; mass sum = 87.9 kg vs 70.3 kg"
+}

@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhang-2019-raman-tags-scaled-replicates",
+  "caseId": "BSN-P-1636163F",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "091be6fd2e9ffde44516088bda4ab15dd396f3eef64c1b371136392b365ddcee",
+  "claimRevisionHash": "ee515334d97e5bc59ffb6e6f56d229bc8f8562fa5ff635b2a5e45c9c5593a221",
+  "recordedAtUtc": "2026-12-17T00:43:30.274Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2019-raman-tags-scaled-replicates/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We withdraw the claim of exact floating-point equality. Differences this small are consistent with numerical storage precision.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-019-11829-y",
+    "pmcid": "PMC6715656",
+    "pmid": "31467266",
+    "shortCitation": "Zhang et al. (2019)"
+  },
+  "tldr": {
+    "summary": "A scale factor of 2.12 closely relates two columns in the 785 nm sheet. The differences are tiny at stored precision.",
+    "metrics": [
+      {
+        "value": "About 2.12×",
+        "label": "785 nm, 930 rows"
+      },
+      {
+        "value": "About 1.045×",
+        "label": "785 nm, second comparison"
+      },
+      {
+        "value": "Within 2 × 10⁻¹³",
+        "label": "532 nm, 1,915 rows"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two Raman comparisons show close scaling at different exposure times",
+      "location": "Figure 2d at 785 nm and Supplementary figure 2c",
+      "published": "785 nm, 930 rows",
+      "required": "About 2.12×",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "A scale factor of 2.12 closely relates two columns in the 785 nm sheet. The differences are tiny at stored precision. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Compare Q with 2.12 times AL for rows 3 to 932. The largest difference is below 3 × 10⁻¹².",
+        "Compare AL with 1.045 times AC on the same rows. The largest difference is below 2 × 10⁻¹².",
+        "In Supplementary figure 2c, compare R with Q divided by 0.832 in rows 3 to 1917."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "all-12-exact-pairs",
+      "title": "How to check the result",
+      "description": "Figure 2d at 785 nm and Supplementary figure 2c",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare Q with 2.12 times AL for rows 3 to 932. The largest difference is below 3 × 10⁻¹².",
+            "About 2.12×"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Compare AL with 1.045 times AC on the same rows. The largest difference is below 2 × 10⁻¹².",
+            "About 1.045×"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "In Supplementary figure 2c, compare R with Q divided by 0.832 in rows 3 to 1917.",
+            "Within 2 × 10⁻¹³"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "785 nm, 930 rows",
+      "expression": "Compare Q with 2.12 times AL for rows 3 to 932. The largest difference is below 3 × 10⁻¹²."
+    },
+    {
+      "name": "785 nm, second comparison",
+      "expression": "Compare AL with 1.045 times AC on the same rows. The largest difference is below 2 × 10⁻¹²."
+    },
+    {
+      "name": "532 nm, 1,915 rows",
+      "expression": "In Supplementary figure 2c, compare R with Q divided by 0.832 in rows 3 to 1917."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2019_11829_MOESM4_ESM.xlsx": "95fa66e17ce80ce405c614aac7d23fe7641640824a8ee31448ea7732cc7d9830"
+  },
+  "pythonScript": "chain = [\n    (600.85, 253.645, 537.7274000000001, 242.72248803827753),\n    (602.56, 253.886, 538.23832, 242.9531100478469),\n    (604.27, 262.361, 556.20532, 251.06315789473686),\n    (1335.51, 9763.54, 20698.704800000003, 9343.100478468901),\n]\nprint('cm-1    | 5m/30m     | 30m/20m')\nfor x, y30, y5, y20 in chain:\n    print(f'{x:7.2f} | {y5/y30:.8f} | {y30/y20:.8f}')\nprint(f'Supp 2c 532 nm ratio (before/after) = {1485 / 1784.8557692307693:.10f}')",
+  "pythonVerificationStdout": "cm-1    | 5m/30m     | 30m/20m\n 600.85 | 2.12000000 | 1.04500000\n 602.56 | 2.12000000 | 1.04500000\n 604.27 | 2.12000000 | 1.04500000\n1335.51 | 2.12000000 | 1.04500000\nSupp 2c 532 nm ratio (before/after) = 0.8320000000"
+}

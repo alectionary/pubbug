@@ -78,3 +78,5 @@ Sections 1–6 adapt and briefly quote [isitcredible/research_skills](https://gi
 PubBug itself is MIT-licensed ([LICENSE](../LICENSE)).
 
 Missingness-invariant bounds, full-design cross-figure sweeps, SHA-256 source pinning, and mandatory two-hypothesis disagreement testing in Sections 3 and 6 also adapt [alectionary/vibe-math](https://github.com/alectionary/vibe-math) (commit [`5729b77`](https://github.com/alectionary/vibe-math/tree/5729b7752f07e78cacdc6cc245873e21d314690a), `.agents/skills/replication-paper/SKILL.md`, dual-licensed `MIT OR Apache-2.0` per [`LICENSING.md`](https://github.com/alectionary/vibe-math/blob/5729b7752f07e78cacdc6cc245873e21d314690a/LICENSING.md) and [`LICENSE-MIT`](https://github.com/alectionary/vibe-math/blob/5729b7752f07e78cacdc6cc245873e21d314690a/LICENSE-MIT), adapted here under the MIT License, author `alectionary`).
+
+Other MIT-licensed projects working on replication, paper-error checking and research integrity are listed under [peer projects](peer-projects.md).

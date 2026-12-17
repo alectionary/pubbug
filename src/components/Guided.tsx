@@ -9,6 +9,7 @@ export function checkDraftKey(doi: string, location: string) {
 }
 
 export function Guided({
+  scope,
   doi,
   location,
   kind,
@@ -16,6 +17,7 @@ export function Guided({
   sample,
   initialReasoning = "",
 }: {
+  scope?: { caseId: string; claimRevisionHash: string | undefined };
   doi: string;
   location: string;
   kind: CommentKind;
@@ -30,6 +32,12 @@ export function Guided({
   const key = checkDraftKey(doi, location);
   const [storage, status] = useState<"loading" | "ready" | "unavailable">("loading");
   const [sent, submitted] = useState(false);
+  const [discarded, setDiscarded] = useState<{
+    outcome: CommentData["outcome"];
+    excerpt: string;
+    body: string;
+    agent: string;
+  } | null>(null);
   function persist(next: {
     outcome: CommentData["outcome"];
     excerpt: string;
@@ -64,6 +72,7 @@ export function Guided({
     return () => clearTimeout(timer);
   }, [key]);
   const comment = {
+    ...scope,
     doi,
     location,
     kind,
@@ -90,12 +99,41 @@ export function Guided({
             key={o}
             className={outcome === o ? "cta" : "run"}
             aria-pressed={outcome === o}
-            onClick={() => { track("start"); track("draft"); set(o); persist({ outcome: o, excerpt, body, agent }); }}
+            onClick={() => { track("start"); track("draft"); setDiscarded(null); set(o); persist({ outcome: o, excerpt, body, agent }); }}
           >
-            {["I reproduced it", "I found a problem", "Still unclear"][i]}
+            {["I reproduced it", "I challenge this finding", "Still unclear"][i]}
           </button>
         ))}
       </div>
+      {discarded && !outcome && (
+        <div className="undo-toast" role="status" aria-live="polite">
+          <span>Draft discarded</span>
+          <div className="actions" style={{ margin: 0 }}>
+            <button
+              type="button"
+              className="run"
+              onClick={() => {
+                const prev = discarded;
+                setDiscarded(null);
+                set(prev.outcome);
+                quote(prev.excerpt);
+                write(prev.body);
+                tool(prev.agent);
+                persist(prev);
+              }}
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={() => setDiscarded(null)}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
       {outcome && (
         <>
           {sample && !excerpt && <button className="run" onClick={() => { quote(sample); persist({ outcome, excerpt: sample, body, agent }); }}>Use the rows I inspected</button>}
@@ -126,7 +164,7 @@ export function Guided({
             />
           </label>
           <small>
-            Two moderator approvals publish this anonymously or under your chosen name. No email required.
+            Publishes immediately as Open · Unverified under your chosen name or anonymously. Peers can verify, challenge, or remove unsupported claims. No email required.
           </small>
           <p role="status">
             {comment.excerpt.length < 4 ? "Add source values or a passage (at least 4 characters)." :
@@ -135,7 +173,9 @@ export function Guided({
           <div className="actions">
             <small>{storage === "ready" ? "Draft saved in this tab" : storage === "unavailable" ? "Storage unavailable. Copy your draft before leaving." : ""}</small>
             <button type="button" className="run" onClick={() => {
-              if ((excerpt || body || agent) && !window.confirm("Discard your draft for this question?")) return;
+              if (excerpt || body || agent) {
+                setDiscarded({ outcome, excerpt, body, agent });
+              }
               set(undefined);
               quote("");
               write("");

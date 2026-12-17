@@ -1,0 +1,191 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T20:59:31.155Z",
+  "canonicalUrl": "https://bunsen.science/audits/watson-2021-treg-lactic-acid-seahorse-duplication/",
+  "verdict": "Duplicated Replicate Wells",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "McLane J. Watson, Paolo D. A. Vignali, Steven J. Mullett, Abigail E. Overacre-Delgoffe, Ronal M. Peralta, Stephanie Grebinoski, Ashley V. Menk, Natalie L. Rittenhouse, Kristin DePeaux, Ryan D. Whetstone, Dario A. A. Vignali, Timothy W. Hand, Amanda C. Poholek, Brett M. Morrison, Jeffrey D. Rothstein, Stacy G. Wendell, Greg M. Delgoffe",
+    "shortCitation": "Watson et al. (2021)",
+    "title": "Metabolic support of tumour-infiltrating regulatory T cells by lactic acid",
+    "journal": "Nature",
+    "year": 2021,
+    "publishedDate": "2021-02-15",
+    "doi": "10.1038/s41586-020-03045-2",
+    "pmcid": "PMC7990682",
+    "pmid": "33589820",
+    "citations": 1296,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Seahorse Glycolysis Stress Test extracellular acidification rate (ECAR) time-series across 20 timepoints (1.31 to 124.68 min) for 39 wells across LN Tconv, LN Treg, TIL Tconv, and TIL Treg in Extended Data Figure 1c",
+    "software": "Published Nature Source Data Excel workbook (41586_2020_3045_MOESM6_ESM.xlsx, sheet 'Sheet1')",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7990682&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "322cd2ad5d45b96e64a001074ee62415d7969c26fa43d2fba80dc95861b50a52",
+    "sourceXmlBytes": 119866
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T20:59:31.155Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 1296,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1374,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3133076643"
+    }
+  },
+  "sourceHashes": {
+    "41586_2020_3045_MOESM6_ESM.xlsx": "e2075c0be2c054f04c072b6451bbf2b5c35b62b1689a12cfde1c824905efe324"
+  },
+  "tldr": {
+    "summary": "In this 1,296-citation Nature cancer immunology paper, Extended Data Figure 1c compares glycolytic activity (ECAR) across lymph-node and tumor-infiltrating T cells. Inspecting Nature's own Excel Source Data file reveals 7 entire 20-timepoint Seahorse replicate wells (140 exact 6-decimal readings) duplicated verbatim, including inflating TIL Treg from n = 2 unique wells to n = 3, with every duplicated well flowing straight into the plotted delta ECAR and Max ECAR summary tables.",
+    "metrics": [
+      {
+        "value": "7 / 39",
+        "label": "Complete 20-timepoint Seahorse wells duplicated verbatim in Extended Data Fig. 1c"
+      },
+      {
+        "value": "140 / 140",
+        "label": "Exact 6-decimal ECAR readings identical across the 7 duplicated well pairs"
+      },
+      {
+        "value": "n = 2 -> 3",
+        "label": "TIL Treg replicate count inflated by duplicating Well 1 verbatim as Well 3"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim duplicated summary entries from 41586_2020_3045_MOESM6_ESM.xlsx (Rows 27-47)",
+    "note": "Exact published values from Nature Source Data (SHA-256 e2075c0be2c054f04c072b6451bbf2b5c35b62b1689a12cfde1c824905efe324). Every duplicated 20-timepoint well column flows directly into the delta ECAR and Max ECAR tables.",
+    "columns": [
+      "Cell Group",
+      "Original Column",
+      "Duplicate Column",
+      "Timepoint 1 ECAR",
+      "delta ECAR (repeated)",
+      "Max ECAR (repeated)"
+    ],
+    "rows": [
+      [
+        "TIL Treg (n=2 -> 3)",
+        "Col BM (Row 27)",
+        "Col BO (Row 29)",
+        "2.827870",
+        "4.043616",
+        "4.469544"
+      ],
+      [
+        "TIL Tconv (n=3 -> 4)",
+        "Col AS (Row 28)",
+        "Col AU (Row 30)",
+        "-0.290270",
+        "2.846537",
+        "3.463520"
+      ],
+      [
+        "LN Tconv #1",
+        "Col I (Row 34)",
+        "Col R (Row 43)",
+        "3.384862",
+        "11.061170",
+        "22.589680"
+      ],
+      [
+        "LN Tconv #2",
+        "Col J (Row 35)",
+        "Col S (Row 44)",
+        "2.642111",
+        "11.323920",
+        "23.552970"
+      ],
+      [
+        "LN Tconv #3",
+        "Col K (Row 36)",
+        "Col T (Row 45)",
+        "6.074831",
+        "11.774340",
+        "25.599720"
+      ],
+      [
+        "LN Tconv #4",
+        "Col L (Row 37)",
+        "Col U (Row 46)",
+        "3.576025",
+        "12.715690",
+        "25.840430"
+      ],
+      [
+        "LN Tconv #5",
+        "Col M (Row 38)",
+        "Col V (Row 47)",
+        "4.055277",
+        "11.728400",
+        "24.258430"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "edfig1c-replicate-counts",
+      "title": "Check 1: Reported vs unique Seahorse wells in Extended Data Fig. 1c",
+      "description": "Removing exact 20-timepoint duplicate columns changes replicate counts in three of the four T-cell groups.",
+      "columns": [
+        "Group",
+        "Reported Wells",
+        "Unique Wells",
+        "Duplicated Pairs"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "TIL Treg",
+            "3",
+            "2",
+            "BM == BO (20/20 pts exact)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "TIL Tconv",
+            "4",
+            "3",
+            "AS == AU (20/20 pts exact)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "LN Tconv",
+            "21",
+            "16",
+            "I-M == R-V (100/100 pts exact)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "LN Treg",
+            "11",
+            "11",
+            "None (all unique)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Column Identity Across 20 Seahorse Timepoints",
+      "expression": "max_t |ECAR_orig(t) - ECAR_dup(t)| = 0.000000 across all 7 pairs (140 / 140 readings identical)"
+    }
+  ],
+  "pythonScript": "til_treg_delta = [4.043616, 4.228480, 4.043616]\ntil_treg_max = [4.469544, 7.418168, 4.469544]\ntil_tconv_delta = [5.036064, 2.846537, 3.032930, 2.846537]\nln_blk1 = [11.06117, 11.32392, 11.77434, 12.71569, 11.72840]\nln_blk2 = [11.06117, 11.32392, 11.77434, 12.71569, 11.72840]\nprint('TIL Treg reported n:', len(til_treg_delta), '| unique n:', len(set(til_treg_delta)))\nprint('TIL Treg mean Max ECAR reported:', round(sum(til_treg_max)/3, 4), '| unique:', round(sum(set(til_treg_max))/2, 4))\nprint('TIL Tconv reported n:', len(til_tconv_delta), '| unique n:', len(set(til_tconv_delta)))\nprint('LN Tconv 5-well block exact match:', ln_blk1 == ln_blk2)",
+  "pythonVerificationStdout": "TIL Treg reported n: 3 | unique n: 2\nTIL Treg mean Max ECAR reported: 5.4524 | unique: 5.9439\nTIL Tconv reported n: 4 | unique n: 3\nLN Tconv 5-well block exact match: True"
+}

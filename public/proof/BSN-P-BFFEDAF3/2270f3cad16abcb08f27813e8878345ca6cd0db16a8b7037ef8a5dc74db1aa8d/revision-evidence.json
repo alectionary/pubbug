@@ -1,0 +1,128 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhang-2023-catalyst-curves",
+  "caseId": "BSN-P-BFFEDAF3",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "037461019c1464827c4ccf5876177c8f895e0ba67514089b5af99d00ea975582",
+  "claimRevisionHash": "2270f3cad16abcb08f27813e8878345ca6cd0db16a8b7037ef8a5dc74db1aa8d",
+  "recordedAtUtc": "2026-12-17T10:14:00.458Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2023-catalyst-curves/",
+  "verdict": "Source data mismatch",
+  "revision": "The values in Figure 6a describe the nitrogen–oxygen bond on each catalyst. We clarified this comparison and added a separate check of the scale in Figure 6b. Neither check establishes an error in the measured ammonia output.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-023-39366-9",
+    "pmcid": "PMC10279643",
+    "pmid": "37337012",
+    "shortCitation": "Zhang et al. (2023)"
+  },
+  "tldr": {
+    "summary": "To explain how an iron-copper catalyst converts nitrate to ammonia, the authors tracked hydroxylamine as an intermediate. At the printed scale in Figure 6b, one peak rises over five times higher than the full spreadsheet range allows. Separate ammonia output measurements stand outside this check.",
+    "metrics": [
+      {
+        "value": "≈14.8 pt",
+        "label": "First red peak in Figure 6b"
+      },
+      {
+        "value": "≈2.65 pt",
+        "label": "Full range at the printed scale"
+      },
+      {
+        "value": "702 / 702",
+        "label": "Matching pairs in Figure 6a"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "One peak exceeds the range of the whole column",
+      "location": "Figure 6b, middle panel, red Fe/Cu line",
+      "published": "The first hydroxylamine peak rises about 14.8 PDF points above its local baseline.",
+      "required": "Full span of all 4,738 readings in sheet Fig. 6b (I5 to I4742) is 9.444 × 10⁻¹³ (~2.65 pt)",
+      "delta": "About 2.65 PDF points available at the printed scale",
+      "explanation": "The bar marked 4 × 10⁻¹² measures 11.23 PDF points including its outline. A point here is a length on the page. We joined the PDF path endpoints with straight segments. Every 0.1 point we took the median height where a vertical line crosses the red outline. We measured the peak from the median 2.5 to 5 points before it. A separate check measured the top of the printed peak, allowing for line thickness, and also gave about 14.8 points.\n\nChoosing fewer readings or moving the whole line up cannot increase the full range. The plot uses arbitrary units, so a scaling step could matter. Column H continues for 271 rows after the last intensity in I. Omitted readings could also explain a mismatch. We cannot assign the four plotted cycles to specific rows.",
+      "checkLabel": "How to check"
+    },
+    {
+      "title": "Two catalysts have different values for the nitrogen-oxygen bond",
+      "location": "Figure 6a",
+      "published": "Fe/Fe at −15.20 eV and Cu/Cu at −16.43 eV",
+      "required": "A reproducible separation between the two controls",
+      "delta": "1.23 eV apart",
+      "explanation": "The printed values refer to the bond in adsorbed nitric oxide on two different catalysts. The difference is 1.23 eV. The two plotted profiles look nearly identical when aligned.",
+      "checkLabel": "What to check"
+    },
+    {
+      "title": "The spreadsheet gives the same answer twice",
+      "location": "Figure 6a",
+      "published": "702 identical signal and energy pairs",
+      "required": "Separate source traces for each calculation",
+      "delta": "0 differing pairs",
+      "explanation": "Rows 5 to 706 match exactly, including 503 nonzero signal values. Any identical integration rule applied to those stored pairs gives a difference of zero. The test does not estimate either absolute value from a rounded plot.",
+      "checkLabel": "What to check"
+    },
+    {
+      "title": "The mixed pair has a distinct curve",
+      "location": "Figure 6a",
+      "published": "500 of 702 signal entries differ from Fe/Fe",
+      "required": "Use the same comparison on a neighbouring series",
+      "delta": "All 702 energy entries also differ",
+      "explanation": "This checks that the reader selects separate columns. The workbook alone cannot tell us whether the discrepancy arose during calculation, plotting or export.",
+      "checkLabel": "What to check"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "The two comparison catalysts in Figure 6a",
+      "description": "Figure 6a",
+      "columns": [
+        "Published data",
+        "Check",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fe/Fe at −15.20 eV and Cu/Cu at −16.43 eV",
+            "A reproducible separation between the two controls",
+            "1.23 eV apart"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "702 identical signal and energy pairs",
+            "Separate source traces for each calculation",
+            "0 differing pairs"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "500 of 702 signal entries differ from Fe/Fe",
+            "Use the same comparison on a neighbouring series",
+            "All 702 energy entries also differ"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Identical inputs give identical integrals",
+      "expression": "I(C,D) − I(E,F) = 0 for the same rule I\nFigure labels differ by |−15.20 − (−16.43)| = 1.23 eV"
+    },
+    {
+      "name": "Full range at the printed scale",
+      "expression": "(9.68749 × 10⁻¹³ − 2.43939 × 10⁻¹⁴) × 11.23 pt / (4 × 10⁻¹²) ≈ 2.65 pt"
+    }
+  ],
+  "sourceHashes": {
+    "41467_2023_39366_MOESM2_ESM.zip": "a057a693d870da97c49dcd438c054831fb15195b60213ad4263e83d1529c87fd",
+    "s41467-023-39366-9.pdf": "c008f187b7781e297deee0c72d463950215e02a88e27877babf960b1c7e04589"
+  },
+  "pythonScript": "from hashlib import sha256\nfrom io import BytesIO\nfrom pathlib import Path\nfrom zipfile import ZipFile\nfrom xml.etree import ElementTree as ET\nimport sys\nfrom urllib.request import urlopen\nurl = \"https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-023-39366-9/MediaObjects/41467_2023_39366_MOESM2_ESM.zip\"\ndef cells(book, n):\n    sheet = ET.fromstring(book.read(f\"xl/worksheets/sheet{n}.xml\"))\n    return {c.get(\"r\"): float(c.findtext(\"{*}v\")) for c in sheet.iter(\"{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c\") if c.get(\"t\",\"n\") == \"n\" and c.findtext(\"{*}v\")}\nif len(sys.argv) == 1:\n    sample = [[221.0, 0.008, -9.2129, 0.008, -9.2129], [405.0, -0.603, 0.0001, -0.603, 0.0001], [706.0, 0.0, 15.0211, 0.0, 15.0211]]\n    print(\"Matching example rows\", sum(r[-2:] == r[-4:-2] for r in sample), \"of\", len(sample))\n    print(\"Pass --download or the original file path for the full check:\", url)\n    sys.exit(0)\nif sys.argv[1] != \"--download\":\n    raw = Path(sys.argv[1]).read_bytes()\nelse:\n    raw = urlopen(url, timeout=120).read()\nif sha256(raw).hexdigest() != \"a057a693d870da97c49dcd438c054831fb15195b60213ad4263e83d1529c87fd\":\n    raise ValueError(\"Source file changed. Check the new version before comparing.\")\nbook = ZipFile(BytesIO(raw))\nbook = ZipFile(BytesIO(book.read(\"Source data of Fig. 6 in manuscript.xlsx\")))\ndata = cells(book, 1)\npairs = [tuple(data[c+str(i)] for c in \"CDEF\") for i in range(5,707)]\nprint(\"Figure gap (eV)\", round(abs(-15.20+16.43), 2))\nprint(\"Nonzero Fe/Fe signals\", sum(a != 0 for a,b,c,d in pairs))\nprint(\"Mixed pair signal differences\", sum(data[\"A\"+str(i)] != data[\"C\"+str(i)] for i in range(5,707)))\nprint(\"Matching pairs\",sum((a,b)==(c,d) for a,b,c,d in pairs), \"of\",len(pairs))\n",
+  "pythonVerificationStdout": "Matching example rows 3 of 3\nPass --download or the original file path for the full check: https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-023-39366-9/MediaObjects/41467_2023_39366_MOESM2_ESM.zip"
+}

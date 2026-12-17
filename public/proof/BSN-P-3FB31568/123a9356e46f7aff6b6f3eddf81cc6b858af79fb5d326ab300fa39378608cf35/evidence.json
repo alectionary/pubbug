@@ -1,0 +1,194 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T16:58:24.679Z",
+  "imageComparison": {
+    "labels": [
+      "Figure 3 · PDF page 10",
+      "Figure 4 · PDF page 12"
+    ],
+    "size": [
+      1480,
+      1000
+    ],
+    "views": [
+      [
+        0,
+        0,
+        740,
+        1000
+      ],
+      [
+        740,
+        0,
+        740,
+        1000
+      ]
+    ],
+    "url": "https://link.springer.com/content/pdf/10.1186/s12964-025-02289-7.pdf#page=10",
+    "caption": "From pages 10 and 12 of the journal PDF, resized to the same dimensions for comparison.",
+    "resized": true
+  },
+  "findings": [
+    {
+      "title": "Even the dots at the edges line up",
+      "location": "Figures 3 and 4",
+      "printLabel": "First image",
+      "published": "Figure 3 · PDF page 10",
+      "required": "Figure 4 · PDF page 12",
+      "checkLabel": "Second image",
+      "delta": "Shared image",
+      "explanation": "In Figure 3A, each dot represents a gene. The red and blue dots mark changes after treatment. The first panel of Figure 4 shows that same plot. Its caption describes a luciferase reporter assay, which uses light to measure activity at a particular stretch of DNA.\n\nThe repetition extends across the page. The heat map, the photographs and the small charts beneath them recur in the same order. The captions on pages 11 and 13 describe different measurements.\n\nThe journal’s online figures also repeat. A file could have been attached twice during production. The original figure files and the accepted manuscript could help identify the intended display."
+    }
+  ],
+  "context": {
+    "about": "The researchers studied how liver cancer cells respond when a channel called Piezo1 opens. One question was whether this changes activity at a gene called CXCL8.",
+    "whatWeChecked": "We checked all 21 pairs of main figures in the journal PDF. We averaged the colour channels, softened small compression differences and sampled each figure on a 240 by 360 grid. We repeated the check on changes between neighbouring rows. The three highest whole-image scores appear below.",
+    "whatStillStands": "Readers cannot see the reporter assay described for Figure 4A in that panel. The repeated image cannot tell us what the assay measured or whether the paper’s conclusion would change."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/mo-2025-piezo1-image-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Juanfen Mo, YuXuan Zhang, Chenxi Cao, WeiLi Zheng, Li Zheng, Xiaoguang Wang, Shiyue Wang, Jiayuan Wu, Yi Bao",
+    "shortCitation": "Mo et al. (2025)",
+    "title": "Activation of mechanosensitive ion channel Piezo1 linking metabolic reprogramming and pro-inflammatory responses in hepatocellular carcinoma",
+    "journal": "Cell Communication and Signaling",
+    "year": 2025,
+    "publishedDate": "2025-06-13",
+    "doi": "10.1186/s12964-025-02289-7",
+    "pmid": "40514668",
+    "pmcid": "PMC12164131",
+    "citations": 23,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Figures 3 and 4",
+    "software": "PyMuPDF, NumPy and SciPy",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=12164131&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "7f99ba3350535ddb2511554ca13d2648532ca109097a074e6bb133d68531a087",
+    "sourceXmlBytes": 147919
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T16:58:24.679Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 18,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 23,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4411289590"
+    }
+  },
+  "record": "On 15 December 2026 a DOI search returned no PubPeer entries. Crossref listed no linked update and OpenAlex did not flag a retraction. These checks can miss earlier reports. The images do not establish intent.",
+  "references": [
+    [
+      "Journal PDF, page 10",
+      "https://link.springer.com/content/pdf/10.1186/s12964-025-02289-7.pdf#page=10"
+    ],
+    [
+      "Journal PDF, page 12",
+      "https://link.springer.com/content/pdf/10.1186/s12964-025-02289-7.pdf#page=12"
+    ],
+    [
+      "Article",
+      "https://doi.org/10.1186/s12964-025-02289-7"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/40514668/"
+    ]
+  ],
+  "sourceHashes": {
+    "s12964-025-02289-7.pdf": "8f5cd1b286a336730be6a05974af5ba08bcd1356427f69c4f7c6376dc8b17735",
+    "source.jpg": "d892dd4d447320c1e28a47a402785f37416015656b875fafec0b838a7cbdb43a",
+    "reproduce.py": "e209bb0bbb81ce478ebb40d23fbf5bcda4c4cd42556abfa3caadc151f0010146",
+    "comparison.mp4": "7314dfe5445b11d3af8bbdd5a4f88d8a33fbf08a836d911a3460afa2c3e62350",
+    "square.mp4": "06ce3768c55c3250aeba1465000117ec823b08f24bca1cd347a5a0d4dd8b6269",
+    "comparison.jpg": "40783d7394baa5dbe4c7590f73d761c8294c4e498c6124238f79a6cd77388cf1"
+  },
+  "tldr": {
+    "summary": "Figure 3A plots changes in thousands of genes. The caption for Figure 4A describes a test of one gene’s activity. Turn the page and the same red and blue dots appear in exactly the same places.",
+    "metrics": [
+      {
+        "value": "21",
+        "label": "Pairs checked"
+      },
+      {
+        "value": "0.99625",
+        "label": "Highest correlation"
+      },
+      {
+        "value": "0.40885",
+        "label": "Second highest"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Where to check the journal PDF",
+    "columns": [
+      "Figure",
+      "PDF pages"
+    ],
+    "rows": [
+      [
+        "Figure 3",
+        "10 and 11"
+      ],
+      [
+        "Figure 4",
+        "12 and 13"
+      ]
+    ],
+    "note": "Use the PDF page counter. The video shows details from the published figures. The calculation uses the complete images."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How closely do the images match?",
+      "description": "A correlation of 1 means perfect agreement in the pattern of pixel values. These scores describe the published images. They are not probabilities.",
+      "columns": [
+        "Figures",
+        "Whole image",
+        "Vertical differences"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "3/4",
+            "0.99625",
+            "0.98204"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "6/7",
+            "0.40885",
+            "0.06211"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "5/7",
+            "0.24033",
+            "0.00401"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'1/2': 0.10378, '1/3': 0.03159, '1/4': 0.03396, '1/5': -0.1223, '1/6': 0.07193, '1/7': -0.01389, '2/3': 0.19696, '2/4': 0.19645, '2/5': -0.06624, '2/6': 0.01157, '2/7': -0.01165, '3/4': 0.99625, '3/5': -0.06895, '3/6': 0.01498, '3/7': -0.03328, '4/5': -0.06999, '4/6': 0.01378, '4/7': -0.03365, '5/6': -0.00208, '5/7': 0.24033, '6/7': 0.40885}\nfor pair, score in sorted(scores.items(), key=lambda item: -item[1]):\n    print(pair, score)",
+  "pythonVerificationStdout": "3/4 0.99625\n6/7 0.40885\n5/7 0.24033\n2/3 0.19696\n2/4 0.19645\n1/2 0.10378\n1/6 0.07193\n1/4 0.03396\n1/3 0.03159\n3/6 0.01498\n4/6 0.01378\n2/6 0.01157\n5/6 -0.00208\n2/7 -0.01165\n1/7 -0.01389\n3/7 -0.03328\n4/7 -0.03365\n2/5 -0.06624\n3/5 -0.06895\n4/5 -0.06999\n1/5 -0.1223"
+}

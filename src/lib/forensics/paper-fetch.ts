@@ -690,6 +690,12 @@ export async function resolvePaperInput(
   return resolved;
 }
 
+export interface PubPeerSummary {
+  url: string;
+  totalComments: number | null;
+  checked: boolean;
+}
+
 export interface PaperDossierMeta {
   doi: string;
   pmid?: string | undefined;
@@ -705,6 +711,67 @@ export interface PaperDossierMeta {
   openAccessUrl?: string | undefined;
   sourceUrl: string;
   referencedDois: string[];
+  pubpeerUrl: string;
+  pubpeer?: PubPeerSummary | undefined;
+}
+
+export function pubpeerSearchUrl(doi: string): string {
+  return `https://pubpeer.com/search?q=${encodeURIComponent(doi)}`;
+}
+
+export async function fetchPubPeerSummary(
+  doi: string,
+): Promise<PubPeerSummary> {
+  const url = pubpeerSearchUrl(doi);
+  if (!doi || !doi.startsWith("10.")) {
+    return { url, totalComments: null, checked: false };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
+  try {
+    const res = await fetch("https://pubpeer.com/v3/publications?devkey=pubbug", {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "User-Agent": "PubBug/1 (https://github.com/dnncha/pubbug)",
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ dois: [doi] }),
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return { url, totalComments: null, checked: false };
+    }
+    const data = (await res.json()) as {
+      feedbacks?: Array<{ total_comments?: unknown; url?: unknown }>;
+    };
+    if (!Array.isArray(data.feedbacks)) {
+      return { url, totalComments: null, checked: false };
+    }
+    const first = data.feedbacks[0];
+    if (!first) {
+      return { url, totalComments: 0, checked: true };
+    }
+    const totalComments =
+      typeof first.total_comments === "number" &&
+      Number.isFinite(first.total_comments)
+        ? Math.max(0, Math.trunc(first.total_comments))
+        : null;
+    const resolvedUrl =
+      typeof first.url === "string" && /^https?:\/\//i.test(first.url)
+        ? first.url
+        : url;
+    return {
+      url: resolvedUrl,
+      totalComments,
+      checked: totalComments !== null,
+    };
+  } catch {
+    return { url, totalComments: null, checked: false };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function fetchPaperDossier(
@@ -714,7 +781,7 @@ export async function fetchPaperDossier(
   if (parsed.source === "raw") return null;
   if (parsed.source === "arxiv") {
     const arxivDoi = `10.48550/arXiv.${parsed.value.replace(/v\d+$/i, "")}`;
-    const [atomXml, oa] = await Promise.all([
+    const [atomXml, oa, pubpeer] = await Promise.all([
       fetchTextWithTimeout(
         `https://export.arxiv.org/api/query?id_list=${encodeURIComponent(parsed.value)}`,
         4500,
@@ -723,6 +790,7 @@ export async function fetchPaperDossier(
         `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(arxivDoi)}`,
         4500,
       ),
+      fetchPubPeerSummary(arxivDoi),
     ]);
     const entry = atomXml?.match(/<entry>([\s\S]*?)<\/entry>/i)?.[1] ?? "";
     const title = stripTags(
@@ -754,19 +822,24 @@ export async function fetchPaperDossier(
       openAccessUrl: `https://arxiv.org/abs/${parsed.value}`,
       sourceUrl: `https://arxiv.org/abs/${parsed.value}`,
       referencedDois: [],
+      pubpeerUrl: pubpeer.url,
+      pubpeer,
     };
   }
   const oaUrl =
     parsed.source === "doi"
       ? `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(parsed.value)}`
       : `https://api.openalex.org/works/pmid:${encodeURIComponent(parsed.value)}`;
-  const [oa, crDirect] = await Promise.all([
+  const [oa, crDirect, pubpeerDirect] = await Promise.all([
     fetchJsonWithTimeout(oaUrl, 4500),
     parsed.source === "doi"
       ? fetchJsonWithTimeout(
           `https://api.crossref.org/works/${encodeURIComponent(parsed.value)}`,
           4500,
         )
+      : Promise.resolve(null),
+    parsed.source === "doi"
+      ? fetchPubPeerSummary(parsed.value)
       : Promise.resolve(null),
   ]);
   const doi =
@@ -775,14 +848,19 @@ export async function fetchPaperDossier(
       : typeof oa?.doi === "string"
         ? oa.doi.replace("https://doi.org/", "")
         : "PMID:" + parsed.value;
-  const cr =
-    crDirect ??
-    (doi.startsWith("10.")
-      ? await fetchJsonWithTimeout(
-          `https://api.crossref.org/works/${encodeURIComponent(doi)}`,
-          4000,
-        )
-      : null);
+  const [cr, pubpeer] = await Promise.all([
+    crDirect !== null
+      ? Promise.resolve(crDirect)
+      : doi.startsWith("10.")
+        ? fetchJsonWithTimeout(
+            `https://api.crossref.org/works/${encodeURIComponent(doi)}`,
+            4000,
+          )
+        : Promise.resolve(null),
+    pubpeerDirect !== null
+      ? Promise.resolve(pubpeerDirect)
+      : fetchPubPeerSummary(doi),
+  ]);
   const crMsg =
     (cr?.message as Record<string, unknown> | undefined) ?? undefined;
   if (!oa && !crMsg) return null;
@@ -859,5 +937,7 @@ export async function fetchPaperDossier(
     openAccessUrl,
     sourceUrl,
     referencedDois,
+    pubpeerUrl: pubpeer.url,
+    pubpeer,
   };
 }

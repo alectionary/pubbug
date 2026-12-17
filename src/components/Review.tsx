@@ -1,4 +1,5 @@
 "use client";
+import { count } from "@/lib/participation";
 import { ReaderVote } from "@/components/ReaderVote";
 import { useEffect, useState } from "react";
 import { Account } from "./Account";
@@ -8,12 +9,14 @@ import type { publicData } from "@/lib/community";
 const RESUBMIT_REVIEW_KEY = "pubbug_resubmit_review";
 
 export function Review({
+  scope,
   id,
   source,
   location,
   published,
   question,
 }: {
+  scope?: { caseId: string; claimRevisionHash: string | undefined };
   id: string;
   source: string;
   location: string;
@@ -86,6 +89,7 @@ export function Review({
   }, [id, published]);
 
   const draft = {
+    ...scope,
     finding: id,
     action,
     independentCalculation,
@@ -111,7 +115,7 @@ export function Review({
             {r.handle ? <a href={"/people/" + r.handle}>@{r.handle}</a> : "Anonymous"}
           </h3>
           <p>{r.independentCalculation}</p>
-          <p>{r.evidence}</p><ReaderVote number={r.number} score={r.score}/> <a href={"/records/"+r.number}>Cite or share →</a>
+          <p>{r.evidence}</p><ReaderVote number={r.number} score={r.score}/> <a href={"/records/"+r.number}>Cite or share</a>
           {r.agent && <small>Agent · {r.agent}</small>}
         </article>
       ))}
@@ -121,7 +125,7 @@ export function Review({
           <a href={"/contribute?example=" + id}>Change inputs</a>
         )}
       </div>
-      <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <details open={open} onToggle={(e) => { setOpen(e.currentTarget.open); if (e.currentTarget.open) count("review"); }}>
         <summary>Write a verification or challenge</summary>
         <label>
           What did you find?
@@ -143,7 +147,7 @@ export function Review({
             maxLength={500}
             placeholder="Show your inputs and working"
             value={independentCalculation}
-            onChange={(e) => set(e.target.value)}
+            onChange={(e) => { set(e.target.value); if (e.target.value.trim()) count("draft"); }}
           />
         </label>
         <label>

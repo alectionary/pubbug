@@ -1,23 +1,18 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
+  Bot,
+  Check,
   Code2,
-  Eye,
-  FileCheck2,
+  Copy,
   FileSpreadsheet,
   FolderOpen,
   Image as ImageIcon,
-  Layers,
   Search,
-  ShieldAlert,
   Upload,
-  XCircle,
+  X,
 } from "lucide-react";
-import checksData from "../../data/checks.json";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import {
   analyzeCsvText,
@@ -42,9 +37,7 @@ import { SpreadsheetLens } from "./lenses/SpreadsheetLens";
 import { MathCodeLens } from "./lenses/MathCodeLens";
 import { ProofBundleModal } from "./lenses/ProofBundleModal";
 
-type CheckQueueItem = (typeof checksData)[number];
-type Verdict = "confirmed" | "second_eyes" | "benign";
-type LensTab = "overview" | "images" | "spectra" | "sheet" | "math";
+type LensTab = "images" | "spectra" | "sheet" | "math";
 
 interface QueuedFile {
   id: string;
@@ -55,7 +48,8 @@ interface QueuedFile {
   driveUrl?: string;
 }
 
-const VERDICT_STORAGE_KEY = "pubbug-lab-verdicts-v1";
+const SAMPLE_MATH_TEXT =
+  "Table 2 reports Sensitivity = 88.1%, Specificity = 91.0%, Accuracy = 95.4%. Also Precision = 0.41, Recall = 0.87, F1 = 0.65. ANOVA showed F(1, 58) = 11.36, p < .001, partial eta-squared = 0.42. OR = 1.85 (95% CI 1.10 to 5.40).";
 
 function classifyFileName(name: string): QueuedFile["kind"] {
   const lower = name.toLowerCase();
@@ -71,23 +65,34 @@ function isDriveLink(raw: string): boolean {
   return /drive\.google\.com|docs\.google\.com\/spreadsheets/i.test(raw.trim());
 }
 
-export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | undefined }) {
-  const [queueSource, setQueueSource] = useState<"staged" | "drive">("staged");
-  const [track, setTrack] = useState<"All" | "Figures" | "Data" | "Statistics" | "Methods">("All");
-  const [queueSearch, setQueueSearch] = useState("");
-  const [activeCheckIdx, setActiveCheckIdx] = useState(0);
-  const [driveQueue, setDriveQueue] = useState<QueuedFile[]>([]);
-  const [activeDriveId, setActiveDriveId] = useState<string>("");
+const LENS_TABS: readonly LensTab[] = ["images", "spectra", "sheet", "math"];
+
+function parseInitialLens(raw?: string, initialQuery?: string): LensTab {
+  if (raw && (LENS_TABS as readonly string[]).includes(raw)) return raw as LensTab;
+  if (initialQuery && !isDriveLink(initialQuery)) return "math";
+  return "images";
+}
+
+export function ForensicLab({
+  initialQuery = "",
+  initialLens,
+}: {
+  initialQuery?: string | undefined;
+  initialLens?: string | undefined;
+}) {
+  const [fileQueue, setFileQueue] = useState<QueuedFile[]>([]);
+  const [activeFileId, setActiveFileId] = useState<string>("");
   const [pendingRepoUrl, setPendingRepoUrl] = useState<string>("");
 
-  const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
   const [intakeInput, setIntakeInput] = useState(initialQuery);
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<LensTab>("overview");
+  const [activeTab, setActiveTab] = useState<LensTab>(() =>
+    parseInitialLens(initialLens, initialQuery),
+  );
   const [auditReport, setAuditReport] = useState<PaperAuditReport | null>(null);
   const [pdfPages, setPdfPages] = useState<ExtractedPdfPage[]>([]);
   const [images, setImages] = useState<LabImageAsset[]>([]);
@@ -98,56 +103,16 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
     hash: string;
   } | null>(null);
   const [proofBundle, setProofBundle] = useState<ProofBundleInput | null>(null);
+  const [showAgentPanel, setShowAgentPanel] = useState(false);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
 
   const folderInputRef = useRef<HTMLInputElement>(null);
   const ranInitial = useRef(false);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        const saved = localStorage.getItem(VERDICT_STORAGE_KEY);
-        if (saved) setVerdicts(JSON.parse(saved) as Record<string, Verdict>);
-      } catch {}
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const setVerdict = useCallback((key: string, v: Verdict) => {
-    setVerdicts((prev) => {
-      const next = { ...prev, [key]: v };
-      try {
-        localStorage.setItem(VERDICT_STORAGE_KEY, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  }, []);
-
-  const filteredChecks: CheckQueueItem[] = useMemo(() => {
-    const q = queueSearch.trim().toLowerCase();
-    return checksData.filter((c) => {
-      if (track !== "All" && c.group !== track) return false;
-      if (!q) return true;
-      return [c.question, c.title, c.journal, c.doi, c.location, c.group]
-        .join(" ")
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [track, queueSearch]);
-
-  const currentCheck = filteredChecks[activeCheckIdx] || filteredChecks[0];
-  const activeKey =
-    queueSource === "drive" && activeDriveId
-      ? `drive:${activeDriveId}`
-      : currentCheck
-        ? `check:${currentCheck.slug}`
-        : auditReport?.paper.doi || "session";
-
-  const activeVerdict = verdicts[activeKey];
-
   const scanIdentifierOrText = useCallback(async (rawInput: string, extraText = "") => {
     setBusy(true);
     setErrorMsg("");
-    setStatusMsg("Fetching metadata, full text, Crossref notices, and running forensic detectors…");
+    setStatusMsg("Scanning paper metadata, full text, and statistical checks…");
     try {
       const res = await fetch("/api/audit", {
         method: "POST",
@@ -160,89 +125,103 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
       const digest = await sha256Hex(data.paper.fullTextExcerpt || rawInput);
       setSourceMeta({ name: data.paper.doi || "paper-text", hash: digest });
       setStatusMsg(
-        `Scanned ${data.scannedCharCount.toLocaleString()} chars · ${data.totalFlags} automated lead(s) found.`,
+        `Scanned ${data.scannedCharCount.toLocaleString()} chars · ${data.totalFlags} automated lead(s).`,
       );
+      return data;
     } catch (e) {
       setErrorMsg(e instanceof Error ? e.message : "Scan failed.");
       setStatusMsg("");
+      return null;
     } finally {
       setBusy(false);
     }
   }, []);
 
-  const ingestFileBytes = useCallback(async (
-    buffer: ArrayBuffer,
-    filename: string,
-    mime = "",
-  ) => {
-    const kind = classifyFileName(filename);
-    const digest = await sha256Hex(buffer);
-    setSourceMeta({ name: filename, hash: digest });
+  const ingestFileBytes = useCallback(
+    async (buffer: ArrayBuffer, filename: string, mime = "") => {
+      const kind = classifyFileName(filename);
+      const digest = await sha256Hex(buffer);
+      setSourceMeta({ name: filename, hash: digest });
 
-    if (kind === "pdf" || mime.includes("pdf")) {
-      setStatusMsg(`Unpacking ${filename}: extracting text, figure pages, and vector curves…`);
-      const unpacked = await unpackPdfFile(buffer, filename);
-      setPdfPages(unpacked.pages);
-      if (unpacked.curves.length) {
-        setCurves((prev) => [...unpacked.curves, ...prev.slice(0, 12)]);
+      if (kind === "pdf" || mime.includes("pdf")) {
+        setStatusMsg(`Unpacking ${filename}: extracting pages, vector curves, and text…`);
+        const unpacked = await unpackPdfFile(buffer, filename);
+        setPdfPages(unpacked.pages);
+        if (unpacked.curves.length) {
+          setCurves((prev) => [...unpacked.curves, ...prev.slice(0, 12)]);
+        }
+        let report: PaperAuditReport | null = null;
+        if (unpacked.text.trim().length > 20) {
+          report = await scanIdentifierOrText(unpacked.text.slice(0, 79000));
+        }
+        if (unpacked.pages.length > 0) {
+          setActiveTab("images");
+        } else if (unpacked.curves.length >= 2) {
+          setActiveTab("spectra");
+        } else if (report) {
+          setActiveTab("math");
+        }
+        setStatusMsg(
+          `Unpacked ${filename}: ${unpacked.pages.length} figure page(s), ${unpacked.curves.length} vector curve(s)${report ? `, ${report.totalFlags} text/math lead(s)` : ""}.`,
+        );
+        return;
       }
-      if (unpacked.text.trim().length > 20) {
-        await scanIdentifierOrText(unpacked.text.slice(0, 79000));
-      }
-      setStatusMsg(
-        `Unpacked ${filename}: ${unpacked.pageCount} pages (${unpacked.pages.length} rendered for Image Lens, ${unpacked.curves.length} vector curves extracted).`,
-      );
-      return;
-    }
 
-    if (kind === "xlsx") {
-      setStatusMsg(`Running Source Data X-Ray on ${filename}…`);
-      const report = await analyzeXlsxBuffer(buffer, filename);
-      setSheetReport(report);
-      setActiveTab("sheet");
-      const firstSheet = report.sheets[0];
-      if (firstSheet && firstSheet.colCount >= 3 && firstSheet.rowCount >= 8) {
-        const csvLines = firstSheet.rows
-          .slice(0, 500)
-          .map((r) => r.map((c) => c.value).join(","))
-          .join("\n");
-        const parsedCurves = parseCsvCurves(csvLines, filename);
+      if (kind === "xlsx") {
+        setStatusMsg(`Scanning ${filename} locally…`);
+        const report = await analyzeXlsxBuffer(buffer, filename);
+        setSheetReport(report);
+        setActiveTab("sheet");
+        const firstSheet = report.sheets[0];
+        if (firstSheet && firstSheet.colCount >= 3 && firstSheet.rowCount >= 8) {
+          const csvLines = firstSheet.rows
+            .slice(0, 500)
+            .map((r) => r.map((c) => c.value).join(","))
+            .join("\n");
+          const parsedCurves = parseCsvCurves(csvLines, filename);
+          if (parsedCurves.length >= 2) {
+            setCurves((prev) => [...parsedCurves, ...prev.slice(0, 12)]);
+          }
+        }
+        setStatusMsg(
+          `Scanned ${filename}: ${report.summary.sheetCount} sheet(s), ${report.summary.anomalyCount} anomaly(ies).`,
+        );
+        return;
+      }
+
+      if (kind === "csv") {
+        const text = new TextDecoder("utf-8").decode(buffer);
+        const report = analyzeCsvText(text, filename);
+        setSheetReport(report);
+        const parsedCurves = parseCsvCurves(text, filename);
         if (parsedCurves.length >= 2) {
           setCurves((prev) => [...parsedCurves, ...prev.slice(0, 12)]);
         }
+        setActiveTab(report.anomalies.length > 0 ? "sheet" : "spectra");
+        setStatusMsg(
+          `Scanned ${filename}: ${report.summary.anomalyCount} spreadsheet anomaly(ies), ${parsedCurves.length} numeric curve(s).`,
+        );
+        return;
       }
-      setStatusMsg(
-        `Scanned ${filename}: ${report.summary.sheetCount} sheets, ${report.summary.anomalyCount} anomalies flagged.`,
-      );
-      return;
-    }
 
-    if (kind === "csv") {
-      const text = new TextDecoder("utf-8").decode(buffer);
-      const report = analyzeCsvText(text, filename);
-      setSheetReport(report);
-      const parsedCurves = parseCsvCurves(text, filename);
-      if (parsedCurves.length >= 2) {
-        setCurves((prev) => [...parsedCurves, ...prev.slice(0, 12)]);
+      if (kind === "image" || mime.startsWith("image/")) {
+        const blob = new Blob([buffer], { type: mime || "image/png" });
+        const url = URL.createObjectURL(blob);
+        setImages((prev) => [
+          {
+            id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            name: filename,
+            url,
+            source: "Loaded into Lab",
+          },
+          ...prev,
+        ]);
+        setActiveTab("images");
+        setStatusMsg(`Loaded ${filename} into Images & Blots.`);
       }
-      setActiveTab(report.anomalies.length > 0 ? "sheet" : "spectra");
-      setStatusMsg(
-        `Scanned ${filename}: ${report.summary.anomalyCount} spreadsheet anomalies, ${parsedCurves.length} numeric curves.`,
-      );
-      return;
-    }
-
-    if (kind === "image" || mime.startsWith("image/")) {
-      const blob = new Blob([buffer], { type: mime || "image/png" });
-      const url = URL.createObjectURL(blob);
-      setImages((prev) => [
-        { id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: filename, url, source: "Loaded into Lab" },
-        ...prev,
-      ]);
-      setActiveTab("images");
-      setStatusMsg(`Loaded ${filename} into Images & Blots microscope.`);
-    }
-  }, [scanIdentifierOrText]);
+    },
+    [scanIdentifierOrText],
+  );
 
   async function handleDroppedFiles(fileList: FileList | File[]) {
     const files = Array.from(fileList);
@@ -260,14 +239,32 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
           file: f,
         }));
 
+      const allImages = queued.length > 1 && queued.every((q) => q.kind === "image");
+      if (allImages) {
+        const added: LabImageAsset[] = [];
+        for (const item of queued) {
+          if (!item.file) continue;
+          const url = URL.createObjectURL(item.file);
+          added.push({
+            id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            name: item.file.name,
+            url,
+            source: "Loaded into Lab",
+          });
+        }
+        if (added.length) {
+          setImages((prev) => [...added, ...prev]);
+          setActiveTab("images");
+          setStatusMsg(`Loaded ${added.length} figure images into Images & Blots.`);
+        }
+        return;
+      }
+
       const firstQueued = queued[0];
       if (queued.length > 1 && firstQueued && firstQueued.file) {
-        setDriveQueue((prev) => [...queued, ...prev]);
-        setQueueSource("drive");
-        setActiveDriveId(firstQueued.id);
-        setStatusMsg(
-          `Lined up ${queued.length} files in your Folder Queue. Opening ${firstQueued.name}…`,
-        );
+        setFileQueue((prev) => [...queued, ...prev]);
+        setActiveFileId(firstQueued.id);
+        setStatusMsg(`Loaded ${queued.length} files. Opening ${firstQueued.name}…`);
         await ingestFileBytes(
           await firstQueued.file.arrayBuffer(),
           firstQueued.file.name,
@@ -286,89 +283,91 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
     }
   }
 
-  const pullGoogleDrive = useCallback(async (rawUrl: string) => {
-    setBusy(true);
-    setErrorMsg("");
-    setStatusMsg("Pulling from Google Drive…");
-    try {
-      const res = await fetch(
-        `/api/drive?url=${encodeURIComponent(rawUrl.trim())}`,
-      );
-      const ct = res.headers.get("content-type") || "";
-      if (ct.includes("application/json")) {
-        const json = (await res.json()) as {
-          kind?: string;
-          items?: Array<{ id: string; name: string; kind: QueuedFile["kind"]; url: string }>;
-          hint?: string;
-          error?: string;
-        };
-        if (!res.ok) throw new Error(json.error || "Google Drive pull failed.");
-        if (json.kind === "folder") {
-          const items: QueuedFile[] = (json.items || []).map((item) => ({
-            id: `gdrive-${item.id}`,
-            name: item.name,
-            kind: item.kind,
-            source: "google_drive",
-            driveUrl: item.url,
-          }));
-          if (items.length === 0) {
-            setErrorMsg(
-              json.hint ||
-                "No public files found in that folder. Try the Local Drive Folder picker for synced folders.",
-            );
-            setStatusMsg("");
-          } else {
-            setDriveQueue(items);
-            setQueueSource("drive");
-            setStatusMsg(
-              `Lined up ${items.length} file(s) from Google Drive. Click any item to pull & scan.`,
-            );
+  const pullGoogleDrive = useCallback(
+    async (rawUrl: string) => {
+      setBusy(true);
+      setErrorMsg("");
+      setStatusMsg("Pulling from Google Drive…");
+      try {
+        const res = await fetch(`/api/drive?url=${encodeURIComponent(rawUrl.trim())}`);
+        const ct = res.headers.get("content-type") || "";
+        if (ct.includes("application/json")) {
+          const json = (await res.json()) as {
+            kind?: string;
+            items?: Array<{ id: string; name: string; kind: QueuedFile["kind"]; url: string }>;
+            hint?: string;
+            error?: string;
+          };
+          if (!res.ok) throw new Error(json.error || "Google Drive pull failed.");
+          if (json.kind === "folder") {
+            const items: QueuedFile[] = (json.items || []).map((item) => ({
+              id: `gdrive-${item.id}`,
+              name: item.name,
+              kind: item.kind,
+              source: "google_drive",
+              driveUrl: item.url,
+            }));
+            if (items.length === 0) {
+              setErrorMsg(
+                json.hint ||
+                  "No public files found in that folder. Use Open folder for a local synced directory.",
+              );
+              setStatusMsg("");
+            } else {
+              setFileQueue(items);
+              setStatusMsg(
+                `Loaded ${items.length} file(s) from Google Drive. Select any file to inspect.`,
+              );
+            }
+            return;
           }
-          return;
         }
-      }
 
-      if (!res.ok) throw new Error("Could not download file from Google Drive.");
-      const rawFilename =
-        res.headers.get("x-pubbug-filename") || "google-drive-file";
-      let filename = rawFilename;
-      if (res.headers.get("x-pubbug-filename-encoding") === "uri") {
-        try {
-          filename = decodeURIComponent(rawFilename);
-        } catch {
-          filename = rawFilename;
+        if (!res.ok) throw new Error("Could not download file from Google Drive.");
+        const rawFilename = res.headers.get("x-pubbug-filename") || "google-drive-file";
+        let filename = rawFilename;
+        if (res.headers.get("x-pubbug-filename-encoding") === "uri") {
+          try {
+            filename = decodeURIComponent(rawFilename);
+          } catch {
+            filename = rawFilename;
+          }
         }
+        const buf = await res.arrayBuffer();
+        await ingestFileBytes(buf, filename, ct);
+      } catch (e) {
+        setErrorMsg(e instanceof Error ? e.message : "Google Drive pull failed.");
+        setStatusMsg("");
+      } finally {
+        setBusy(false);
       }
-      const buf = await res.arrayBuffer();
-      await ingestFileBytes(buf, filename, ct);
-    } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : "Google Drive pull failed.");
-      setStatusMsg("");
-    } finally {
-      setBusy(false);
-    }
-  }, [ingestFileBytes]);
+    },
+    [ingestFileBytes],
+  );
 
-  async function openQueuedDriveFile(item: QueuedFile) {
-    setActiveDriveId(item.id);
-    setBusy(true);
-    setErrorMsg("");
-    try {
-      if (item.file) {
-        await ingestFileBytes(
-          await item.file.arrayBuffer(),
-          item.file.name,
-          item.file.type,
-        );
-      } else if (item.driveUrl) {
-        await pullGoogleDrive(item.driveUrl);
+  const openQueuedFile = useCallback(
+    async (item: QueuedFile) => {
+      setActiveFileId(item.id);
+      setBusy(true);
+      setErrorMsg("");
+      try {
+        if (item.file) {
+          await ingestFileBytes(
+            await item.file.arrayBuffer(),
+            item.file.name,
+            item.file.type,
+          );
+        } else if (item.driveUrl) {
+          await pullGoogleDrive(item.driveUrl);
+        }
+      } catch (e) {
+        setErrorMsg(e instanceof Error ? e.message : "Could not open file.");
+      } finally {
+        setBusy(false);
       }
-    } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : "Could not open file.");
-    } finally {
-      setBusy(false);
-    }
-  }
+    },
+    [ingestFileBytes, pullGoogleDrive],
+  );
 
   async function handleUniversalSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -381,9 +380,10 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
     if (/^https?:\/\/github\.com\//i.test(q)) {
       setPendingRepoUrl(q);
       setActiveTab("math");
-      setStatusMsg("Scanning linked GitHub repository in Math & ML Code lens…");
+      setStatusMsg("Scanning linked GitHub repository in Math & Code…");
       return;
     }
+    setActiveTab("math");
     await scanIdentifierOrText(q);
   }
 
@@ -392,13 +392,21 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
     const timer = setTimeout(() => {
       if (ranInitial.current) return;
       ranInitial.current = true;
-      if (isDriveLink(initialQuery)) void pullGoogleDrive(initialQuery);
-      else void scanIdentifierOrText(initialQuery);
+      if (isDriveLink(initialQuery)) {
+        void pullGoogleDrive(initialQuery);
+      } else if (/^https?:\/\/github\.com\//i.test(initialQuery)) {
+        setPendingRepoUrl(initialQuery);
+        setActiveTab("math");
+      } else {
+        setActiveTab("math");
+        void scanIdentifierOrText(initialQuery);
+      }
     }, 0);
     return () => clearTimeout(timer);
   }, [initialQuery, pullGoogleDrive, scanIdentifierOrText]);
 
   useEffect(() => {
+    if (fileQueue.length === 0) return;
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       if (
@@ -410,27 +418,19 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
       ) {
         return;
       }
+      const idx = fileQueue.findIndex((f) => f.id === activeFileId);
       if (e.key === "j" || e.key === "J") {
-        if (queueSource === "staged") {
-          setActiveCheckIdx((i) => Math.min(filteredChecks.length - 1, i + 1));
-        }
+        const next = fileQueue[Math.min(fileQueue.length - 1, idx + 1)];
+        if (next && next.id !== activeFileId) void openQueuedFile(next);
       } else if (e.key === "k" || e.key === "K") {
-        if (queueSource === "staged") {
-          setActiveCheckIdx((i) => Math.max(0, i - 1));
-        }
-      } else if (e.key === "1") {
-        setVerdict(activeKey, "confirmed");
-      } else if (e.key === "2") {
-        setVerdict(activeKey, "second_eyes");
-      } else if (e.key === "3") {
-        setVerdict(activeKey, "benign");
+        const prev = fileQueue[Math.max(0, idx - 1)];
+        if (prev && prev.id !== activeFileId) void openQueuedFile(prev);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [queueSource, filteredChecks.length, activeKey, setVerdict]);
+  }, [fileQueue, activeFileId, openQueuedFile]);
 
-  const triagedCount = Object.keys(verdicts).length;
   const mathFlagCount = auditReport
     ? auditReport.numberChecks.length +
       auditReport.statChecks.length +
@@ -439,20 +439,52 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
     : 0;
   const sheetFlagCount = sheetReport?.summary.anomalyCount || 0;
   const imageCount = images.length + pdfPages.length;
+  const hasFolderTray = fileQueue.length > 0;
 
   function openProof(
     partial: Omit<ProofBundleInput, "doi" | "paperTitle" | "journal" | "year">,
   ) {
     setProofBundle({
       ...partial,
-      doi: auditReport?.paper.source !== "raw" ? auditReport?.paper.doi : currentCheck?.doi,
-      paperTitle: auditReport?.paper.title || currentCheck?.title,
-      journal: auditReport?.paper.journal || currentCheck?.journal,
-      year: auditReport?.paper.publishedYear || currentCheck?.year,
+      doi: auditReport?.paper.source !== "raw" ? auditReport?.paper.doi : undefined,
+      paperTitle: auditReport?.paper.title,
+      journal: auditReport?.paper.journal,
+      year: auditReport?.paper.publishedYear,
       sourceName: partial.sourceName || sourceMeta?.name,
       sourceHash: partial.sourceHash || sourceMeta?.hash,
       paperText: partial.paperText || auditReport?.paper.fullTextExcerpt,
     });
+  }
+
+  const agentPrompt = (() => {
+    const target = intakeInput.trim() || sourceMeta?.name || "";
+    if (activeTab === "images") {
+      return target
+        ? `Connect to PubBug MCP (https://pubbug.org/api/mcp or local npx -y https://pubbug.org/mcp.tgz) and run scan_image / scan_local_image on "${target}" to detect duplicated bands or flipped panels with 16-shift displaced controls, then verify any hit with preflight_anti_fp.`
+        : `Connect to PubBug MCP (https://pubbug.org/api/mcp or local npx -y https://pubbug.org/mcp.tgz) and run scan_local_image (or audit_local_dossier on my paper folder) to scan all figures for copy-move duplication with 16-shift displaced controls.`;
+    }
+    if (activeTab === "spectra") {
+      return target
+        ? `Connect to PubBug MCP and run compare_spectra / compare_local_spectra (sweepAllPairs: true) on "${target}" to check second-difference noise correlation r2 against sibling controls, then run preflight_anti_fp on any outlier.`
+        : `Connect to PubBug MCP and run compare_local_spectra on my CSV/XLSX spectra files to sweep all curve pairs for cloned detector noise calibrated against sibling controls.`;
+    }
+    if (activeTab === "sheet") {
+      return target
+        ? `Connect to PubBug MCP and call xray_spreadsheet (url or local xray_local_file) on "${target}" to scan every sheet for hidden tabs, RAND/scaled formulas, cloned columns, cross-sheet splices, PRNG seeds, and cloned spectra.`
+        : `Connect to PubBug MCP and call xray_spreadsheet on the paper's Source Data .xlsx URL (or xray_local_file on disk) to automatically check all sheets for formulas, cloned columns, splices, and PRNG seeds.`;
+    }
+    return target
+      ? `Connect to PubBug MCP (https://pubbug.org/api/mcp) and audit "${target}" with audit_paper, scan_tables, and audit_code; check any linked Source Data .xlsx with xray_spreadsheet and verify findings via preflight_anti_fp.`
+      : `Connect to PubBug MCP (https://pubbug.org/api/mcp or local npx -y https://pubbug.org/mcp.tgz) and run audit_local_dossier on my paper folder (or audit_paper + scan_tables + audit_code on a DOI/GitHub repo), then verify any lead with preflight_anti_fp.`;
+  })();
+
+  async function copyAgentPrompt() {
+    try {
+      await navigator.clipboard.writeText(agentPrompt);
+      setCopiedPrompt(true);
+      setTimeout(() => setCopiedPrompt(false), 1800);
+    } catch {
+    }
   }
 
   return (
@@ -462,42 +494,90 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
         e.preventDefault();
         setDragging(true);
       }}
-      onDragLeave={() => setDragging(false)}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setDragging(false);
+        }
+      }}
       onDrop={(e) => {
         e.preventDefault();
         setDragging(false);
         void handleDroppedFiles(e.dataTransfer.files);
       }}
     >
-      <div className="lab-topbar">
-        <div className="lab-topbar-left">
+      <div className="lab-header">
+        <div className="lab-header-copy">
           <h1>Forensic Lab</h1>
-          <span className="lab-topbar-sub">Compare figures, spectra, spreadsheets, and code locally.</span>
+          <p className="lab-header-sub">
+            Visual microscope for spot-checking raw evidence — or let your AI agent run these same detectors automatically via MCP.
+          </p>
         </div>
-        <span className="pill pill-muted">
-          {triagedCount} triaged · J/K · 1/2/3
-        </span>
+        <button
+          type="button"
+          className={showAgentPanel ? "cta lab-agent-toggle" : "run lab-agent-toggle"}
+          aria-expanded={showAgentPanel}
+          onClick={() => setShowAgentPanel((v) => !v)}
+        >
+          <Bot size={14} aria-hidden="true" />
+          Run with AI agent
+        </button>
       </div>
 
-      <section className="card lab-intake">
-        <div className="lab-intake-row">
-          <form onSubmit={(e) => void handleUniversalSubmit(e)} className="search">
-            <Search size={16} />
-            <input
-              type="text"
-              value={intakeInput}
-              onChange={(e) => setIntakeInput(e.target.value)}
-              placeholder="DOI, PMID, arXiv ID, GitHub repo, or public Drive URL"
-              aria-label="Paper identifier or Google Drive URL"
-            />
-            <button type="submit" disabled={busy || !intakeInput.trim()}>
-              {busy ? "Loading…" : "Pull & scan"}
+      {showAgentPanel && (
+        <section className="card lab-agent-panel" aria-label="AI agent forensic MCP tools">
+          <div className="lab-agent-panel-head">
+            <div>
+              <strong>Automate this analysis with your AI agent</strong>
+              <p>
+                Every detector here is exposed as a deterministic MCP tool so Claude Code, Codex, Cursor, Gemini CLI, or Antigravity can scan whole papers and folders in seconds.
+              </p>
+            </div>
+            <a className="run" href="/agents">
+              MCP setup →
+            </a>
+          </div>
+          <div className="lab-agent-tools">
+            <code>audit_paper</code>
+            <code>xray_spreadsheet</code>
+            <code>compare_spectra</code>
+            <code>scan_image</code>
+            <code>scan_tables</code>
+            <code>audit_code</code>
+            <code>audit_local_dossier</code>
+            <code>preflight_anti_fp</code>
+          </div>
+          <pre className="lab-agent-prompt">{agentPrompt}</pre>
+          <div className="lab-agent-actions">
+            <button type="button" className="run" onClick={() => void copyAgentPrompt()}>
+              {copiedPrompt ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              {copiedPrompt ? "Copied prompt" : "Copy agent prompt"}
             </button>
-          </form>
+            <small>
+              Remote MCP: <code>https://pubbug.org/api/mcp</code> · Offline local MCP: <code>npx -y https://pubbug.org/mcp.tgz</code>
+            </small>
+          </div>
+        </section>
+      )}
 
+      <div className="lab-intake-bar">
+        <form onSubmit={(e) => void handleUniversalSubmit(e)} className="search">
+          <Search size={15} aria-hidden="true" />
+          <input
+            type="text"
+            value={intakeInput}
+            onChange={(e) => setIntakeInput(e.target.value)}
+            placeholder="Paste a DOI, arXiv ID, GitHub repo, or public Drive link…"
+            aria-label="Paper identifier, GitHub repository, or Google Drive URL"
+          />
+          <button type="submit" disabled={busy || !intakeInput.trim()}>
+            {busy ? "Loading…" : "Scan"}
+          </button>
+        </form>
+
+        <div className="lab-intake-buttons">
           <label className="run">
-            <Upload size={14} />
-            Files
+            <Upload size={14} aria-hidden="true" />
+            Open files
             <input
               type="file"
               multiple
@@ -514,7 +594,7 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
             className="run"
             onClick={() => folderInputRef.current?.click()}
           >
-            <FolderOpen size={14} />
+            <FolderOpen size={14} aria-hidden="true" />
             Folder
           </button>
           <input
@@ -528,456 +608,112 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
               e.target.value = "";
             }}
           />
-          <button
-            type="button"
-            className="run"
-            onClick={() => {
-              const demo =
-                "Table 2 reports Sensitivity = 88.1%, Specificity = 91.0%, Accuracy = 95.4%. Also Precision = 0.41, Recall = 0.87, F1 = 0.65. ANOVA showed F(1, 58) = 11.36, p < .001, partial eta-squared = 0.42. OR = 1.85 (95% CI 1.10 to 5.40).";
-              setIntakeInput(demo);
-              void scanIdentifierOrText(demo);
-              setActiveTab("math");
-            }}
-          >
-            Math demo
-          </button>
         </div>
+      </div>
 
-        {statusMsg && <p className="lab-status" role="status">{statusMsg}</p>}
-        {errorMsg && <p role="alert">{errorMsg}</p>}
-      </section>
+      {statusMsg && (
+        <p className="lab-status" role="status">
+          {statusMsg}
+        </p>
+      )}
+      {errorMsg && (
+        <p className="lab-error" role="alert">
+          {errorMsg}
+        </p>
+      )}
 
-      <div className="lab-layout">
-        <aside className="card lab-sidebar" aria-label="Paper queue">
-          <div className="lab-segmented" role="tablist" aria-label="Queue source">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={queueSource === "staged"}
-              className={queueSource === "staged" ? "active" : ""}
-              onClick={() => setQueueSource("staged")}
-            >
-              Ready ({checksData.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={queueSource === "drive"}
-              className={queueSource === "drive" ? "active" : ""}
-              onClick={() => setQueueSource("drive")}
-            >
-              Folder ({driveQueue.length})
-            </button>
-          </div>
+      <div className="lab-tabs" role="tablist" aria-label="Forensic lenses">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "images"}
+          className={activeTab === "images" ? "active" : ""}
+          onClick={() => setActiveTab("images")}
+        >
+          <ImageIcon size={15} aria-hidden="true" />
+          Images &amp; Blots
+          {imageCount > 0 && <span className="tab-count">{imageCount}</span>}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "spectra"}
+          className={activeTab === "spectra" ? "active" : ""}
+          onClick={() => setActiveTab("spectra")}
+        >
+          <Activity size={15} aria-hidden="true" />
+          Spectra
+          {curves.length > 0 && <span className="tab-count">{curves.length}</span>}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "sheet"}
+          className={activeTab === "sheet" ? "active" : ""}
+          onClick={() => setActiveTab("sheet")}
+        >
+          <FileSpreadsheet size={15} aria-hidden="true" />
+          Source Data
+          {sheetFlagCount > 0 && <span className="tab-count">{sheetFlagCount}</span>}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "math"}
+          className={activeTab === "math" ? "active" : ""}
+          onClick={() => setActiveTab("math")}
+        >
+          <Code2 size={15} aria-hidden="true" />
+          Math &amp; Code
+          {mathFlagCount > 0 && <span className="tab-count">{mathFlagCount}</span>}
+        </button>
+      </div>
 
-          {queueSource === "staged" ? (
-            <>
-              <input
-                type="search"
-                aria-label="Filter ready queue"
-                placeholder="Filter queue by journal, DOI, or topic…"
-                value={queueSearch}
-                onChange={(e) => {
-                  setQueueSearch(e.target.value);
-                  setActiveCheckIdx(0);
+      {proofBundle && (
+        <ProofBundleModal
+          bundle={proofBundle}
+          onClose={() => setProofBundle(null)}
+        />
+      )}
+
+      <div className={"lab-workspace" + (hasFolderTray ? " has-folder" : "")}>
+        {hasFolderTray && (
+          <aside className="card lab-folder-tray" aria-label="Loaded folder">
+            <div className="lab-folder-head">
+              <strong>Folder ({fileQueue.length})</strong>
+              <button
+                type="button"
+                className="lab-folder-close"
+                aria-label="Clear loaded folder"
+                onClick={() => {
+                  setFileQueue([]);
+                  setActiveFileId("");
                 }}
-                style={{ marginBottom: 8 }}
-              />
-              <div className="filter-pills" style={{ marginBottom: 10 }}>
-                {(["All", "Figures", "Data", "Statistics", "Methods"] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    className={track === t ? "pill" : "pill pill-muted"}
-                    style={{ border: "none", cursor: "pointer" }}
-                    onClick={() => {
-                      setTrack(t);
-                      setActiveCheckIdx(0);
-                    }}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-              <div className="lab-queue-list">
-                {filteredChecks.map((item, idx) => {
-                  const v = verdicts[`check:${item.slug}`];
-                  const active = idx === activeCheckIdx;
-                  return (
-                    <button
-                      key={item.slug}
-                      type="button"
-                      className={"lab-queue-item" + (active ? " active" : "")}
-                      onClick={() => {
-                        setActiveCheckIdx(idx);
-                        setIntakeInput(item.doi);
-                      }}
-                    >
-                      <div className="lab-queue-top">
-                        <span className="pill pill-muted">{item.group}</span>
-                        {v && (
-                          <span
-                            className={
-                              v === "confirmed"
-                                ? "pill pill-retracted"
-                                : v === "second_eyes"
-                                  ? "pill pill-challenge"
-                                  : "pill pill-verified"
-                            }
-                          >
-                            {v === "confirmed"
-                              ? "Confirmed"
-                              : v === "second_eyes"
-                                ? "2nd eyes"
-                                : "Benign"}
-                          </span>
-                        )}
-                      </div>
-                      <strong>{item.question}</strong>
-                      <small>
-                        {item.journal} · {item.year}
-                      </small>
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          ) : driveQueue.length === 0 ? (
-            <div className="lens-empty">
-              <p>
-                No folder loaded yet. Click <strong>Folder</strong> above to pick a local directory, or paste a public{" "}
-                <code>drive.google.com/drive/folders/…</code> link.
-              </p>
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
             </div>
-          ) : (
+            <small className="lab-folder-hint">Use J / K to step through files</small>
             <div className="lab-queue-list">
-              {driveQueue.map((item) => {
-                const active = item.id === activeDriveId;
-                const v = verdicts[`drive:${item.id}`];
+              {fileQueue.map((item) => {
+                const active = item.id === activeFileId;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     className={"lab-queue-item" + (active ? " active" : "")}
-                    onClick={() => void openQueuedDriveFile(item)}
+                    onClick={() => void openQueuedFile(item)}
                   >
-                    <div className="lab-queue-top">
-                      <span className="pill">{item.kind.toUpperCase()}</span>
-                      {v && <span className="pill pill-muted">{v}</span>}
-                    </div>
+                    <span className="pill pill-muted">{item.kind.toUpperCase()}</span>
                     <strong>{item.name}</strong>
-                    <small>
-                      {item.source === "google_drive"
-                        ? "Google Drive · click to pull"
-                        : "Local synced folder"}
-                    </small>
                   </button>
                 );
               })}
             </div>
-          )}
-        </aside>
+          </aside>
+        )}
 
-        <div className="lab-main">
-          {queueSource === "staged" && currentCheck && (
-            <section className="card lab-active-paper">
-              <div className="meta">
-                <span className="pill">{currentCheck.group}</span>
-                <span>{currentCheck.location}</span>
-                <span>
-                  {currentCheck.journal} · {currentCheck.year}
-                </span>
-                <a
-                  href={"https://doi.org/" + currentCheck.doi}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {currentCheck.doi} ↗
-                </a>
-              </div>
-              <h2 style={{ marginTop: 4 }}>{currentCheck.question}</h2>
-              <p style={{ marginBottom: 8 }}>{currentCheck.title}</p>
-              <p className="lab-guided">
-                <strong>Guided check:</strong> {currentCheck.steps}
-              </p>
-              <div className="actions">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setIntakeInput(currentCheck.doi);
-                    void scanIdentifierOrText(currentCheck.doi);
-                  }}
-                >
-                  Pull &amp; scan
-                </button>
-                <a
-                  className="run"
-                  href={"/checks/" + currentCheck.slug + "#evidence"}
-                >
-                  Check &amp; discussion →
-                </a>
-                <a
-                  className="run"
-                  href={
-                    "https://pubpeer.com/search?q=" +
-                    encodeURIComponent(currentCheck.doi)
-                  }
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  PubPeer ↗
-                </a>
-                <a
-                  className="run"
-                  href={"/studio?q=" + encodeURIComponent(currentCheck.doi) + "#load"}
-                >
-                  Audit Studio →
-                </a>
-                <button
-                  type="button"
-                  className="run"
-                  disabled={activeCheckIdx <= 0}
-                  onClick={() => setActiveCheckIdx((i) => Math.max(0, i - 1))}
-                >
-                  <ChevronLeft size={14} /> Prev (K)
-                </button>
-                <button
-                  type="button"
-                  className="run"
-                  disabled={activeCheckIdx >= filteredChecks.length - 1}
-                  onClick={() =>
-                    setActiveCheckIdx((i) =>
-                      Math.min(filteredChecks.length - 1, i + 1),
-                    )
-                  }
-                >
-                  Next (J) <ChevronRight size={14} />
-                </button>
-              </div>
-            </section>
-          )}
-
-          <div className="card lab-verdict-bar">
-            <span className="lab-verdict-label">Triage:</span>
-            <button
-              type="button"
-              className={activeVerdict === "confirmed" ? "cta" : "run"}
-              onClick={() => setVerdict(activeKey, "confirmed")}
-            >
-              <CheckCircle2 size={14} /> 1 · Confirmed
-            </button>
-            <button
-              type="button"
-              className={activeVerdict === "second_eyes" ? "cta" : "run"}
-              onClick={() => setVerdict(activeKey, "second_eyes")}
-            >
-              <Eye size={14} /> 2 · Second eyes
-            </button>
-            <button
-              type="button"
-              className={activeVerdict === "benign" ? "cta" : "run"}
-              onClick={() => setVerdict(activeKey, "benign")}
-            >
-              <XCircle size={14} /> 3 · Benign
-            </button>
-            <button
-              type="button"
-              className="run"
-              onClick={() =>
-                openProof({
-                  lens:
-                    activeTab === "images"
-                      ? "Image / Blot"
-                      : activeTab === "spectra"
-                        ? "Spectra / Vector"
-                        : activeTab === "sheet"
-                          ? "Spreadsheet / Source Data"
-                          : "Math / Tables",
-                  location: currentCheck?.location || sourceMeta?.name || "Active paper",
-                  summary:
-                    currentCheck?.question ||
-                    `Triage report (${mathFlagCount} math/stat leads, ${sheetFlagCount} spreadsheet anomalies).`,
-                  observations: [
-                    ...(auditReport?.advancedChecks || []).map(
-                      (a) => `${a.label}: ${a.reported} vs ${a.computed}`,
-                    ),
-                    ...(sheetReport?.anomalies || [])
-                      .slice(0, 5)
-                      .map((a) => `${a.location}: ${a.title}`),
-                  ].filter(Boolean),
-                  caveats: (auditReport?.contextGuardrails || []).map(
-                    (c) => `${c.label}: ${c.advice}`,
-                  ),
-                  contextChecks: (auditReport?.contextGuardrails || []).map(
-                    (c) => c.label,
-                  ),
-                })
-              }
-            >
-              <FileCheck2 size={15} /> Package proof
-            </button>
-          </div>
-
-          {proofBundle && (
-            <ProofBundleModal
-              bundle={proofBundle}
-              onClose={() => setProofBundle(null)}
-            />
-          )}
-
-          <div className="lab-tabs" role="tablist" aria-label="Forensic lenses">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "overview"}
-              className={activeTab === "overview" ? "active" : ""}
-              onClick={() => setActiveTab("overview")}
-            >
-              <Layers size={14} /> Overview
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "images"}
-              className={activeTab === "images" ? "active" : ""}
-              onClick={() => setActiveTab("images")}
-            >
-              <ImageIcon size={14} /> Images
-              {imageCount > 0 && <span className="tab-count">{imageCount}</span>}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "spectra"}
-              className={activeTab === "spectra" ? "active" : ""}
-              onClick={() => setActiveTab("spectra")}
-            >
-              <Activity size={14} /> Spectra
-              {curves.length > 0 && <span className="tab-count">{curves.length}</span>}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "sheet"}
-              className={activeTab === "sheet" ? "active" : ""}
-              onClick={() => setActiveTab("sheet")}
-            >
-              <FileSpreadsheet size={14} /> Source Data
-              {sheetFlagCount > 0 && <span className="tab-count">{sheetFlagCount}</span>}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "math"}
-              className={activeTab === "math" ? "active" : ""}
-              onClick={() => setActiveTab("math")}
-            >
-              <Code2 size={14} /> Math &amp; Code
-              {mathFlagCount > 0 && <span className="tab-count">{mathFlagCount}</span>}
-            </button>
-          </div>
-
-          {activeTab === "overview" && (
-            <section className="card">
-              <h2>Auto-Triage Summary &amp; False-Positive Guardrails</h2>
-              {auditReport ? (
-                <>
-                  <p>
-                    <strong>{auditReport.paper.title}</strong> ·{" "}
-                    {auditReport.paper.fullTextSource} ·{" "}
-                    {auditReport.scannedCharCount.toLocaleString()} chars ·{" "}
-                    {auditReport.coverage?.tablesParsed ?? 0} table(s) parsed ·{" "}
-                    {auditReport.paper.totalReferencesChecked} refs checked
-                  </p>
-                  {auditReport.coverage && auditReport.coverage.scope !== "full_text" && auditReport.coverage.scope !== "pasted_text" && (
-                    <div className="notice" style={{ marginBottom: 12 }}>
-                      <strong>Partial scan coverage ({auditReport.coverage.scope.replace("_", " ")}):</strong>{" "}
-                      {auditReport.paper.fullTextFallbackReason ||
-                        "Full article XML/tables were not available. Drop the PDF or paste tables in Math & Code for full table coverage."}
-                    </div>
-                  )}
-                  {auditReport.coverage && auditReport.coverage.detectorErrors.length > 0 && (
-                    <div className="notice" style={{ marginBottom: 12 }}>
-                      <strong>Isolated detector skip:</strong>{" "}
-                      {auditReport.coverage.detectorErrors.join(", ")} skipped on malformed input; remaining{" "}
-                      {auditReport.coverage.detectorsRun - auditReport.coverage.detectorErrors.length} detectors completed cleanly.
-                    </div>
-                  )}
-                  <div className="stats-strip">
-                    <div
-                      className={
-                        auditReport.totalFlags > 0
-                          ? "stat-box stat-danger"
-                          : "stat-box stat-ok"
-                      }
-                    >
-                      <strong>{auditReport.totalFlags}</strong>
-                      <span>Text / math leads</span>
-                    </div>
-                    <div className="stat-box">
-                      <strong>{imageCount}</strong>
-                      <span>Figure pages / images</span>
-                    </div>
-                    <div className="stat-box">
-                      <strong>{curves.length}</strong>
-                      <span>Vector / CSV curves</span>
-                    </div>
-                    <div
-                      className={
-                        sheetFlagCount > 0 ? "stat-box stat-danger" : "stat-box"
-                      }
-                    >
-                      <strong>{sheetFlagCount}</strong>
-                      <span>Workbook anomalies</span>
-                    </div>
-                  </div>
-
-                  {auditReport.paper.isRetracted && (
-                    <div className="alert-retracted" role="alert" style={{ marginTop: 14 }}>
-                      <div>
-                        <strong>Paper marked retracted in OpenAlex / Crossref</strong>
-                        <p>Verify the publisher notice before filing duplicate reports.</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {auditReport.existingFindings.length > 0 && (
-                    <div className="notice" style={{ marginTop: 14 }}>
-                      <strong>Already on PubBug:</strong>{" "}
-                      {auditReport.existingFindings.map((f) => (
-                        <a key={f.id} href={"/pcve/" + f.id} style={{ marginRight: 10 }}>
-                          {f.id} · {f.title}
-                        </a>
-                      ))}
-                    </div>
-                  )}
-
-                  {(auditReport.contextGuardrails || []).length > 0 && (
-                    <div className="lens-hits" style={{ marginTop: 14 }}>
-                      <h3>
-                        <ShieldAlert size={16} /> Benign-explanation context detected
-                      </h3>
-                      {auditReport.contextGuardrails.map((g) => (
-                        <div key={g.id} className="notice">
-                          <strong>{g.label}</strong>
-                          <p style={{ margin: "4px 0" }}>{g.advice}</p>
-                          <small>“{g.snippet}”</small>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="lens-empty">
-                  <p>
-                    Click <strong>Pull &amp; scan</strong> on a queued paper, drop a PDF or workbook anywhere here, or switch to a lens tab above.
-                  </p>
-                </div>
-              )}
-            </section>
-          )}
-
+        <div className="lab-stage">
           {activeTab === "images" && (
             <ImageLens
               images={images}
@@ -1017,6 +753,10 @@ export function ForensicLab({ initialQuery = "" }: { initialQuery?: string | und
             <MathCodeLens
               auditReport={auditReport}
               initialRepoUrl={pendingRepoUrl}
+              onRunSampleText={() => {
+                setIntakeInput(SAMPLE_MATH_TEXT);
+                void scanIdentifierOrText(SAMPLE_MATH_TEXT);
+              }}
               onPackageProof={openProof}
             />
           )}

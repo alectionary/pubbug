@@ -1,0 +1,252 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-16T16:10:47.427Z",
+  "findings": [
+    {
+      "title": "513 of 573 Western blot triplets follow exact algebraic formulas to machine precision",
+      "location": "elife-99162-data2-v2.xls: Figs. 5H (22/24), 5s1B-D (36/36), 6A-J (330/330), 6s1B-D (54/54), 7B-I (71/71)",
+      "published": "Three replicate ImageJ areas per band with CVs of 0.14% to 0.56% in bar plots",
+      "required": "Independent blot densitometry replicates across separate gel runs",
+      "delta": "Rep2 and Rep3 match exact affine formulas of Rep1 (max error <= 4.4 x 10^-11)",
+      "printLabel": "513 blot triplets",
+      "checkLabel": "Affine formulas",
+      "explanation": "Across all 36 triplets in Fig. 5-fig supp 1, all 330 triplets in Fig. 6, all 54 triplets in Fig. 6-fig supp 1, all 71 non-zero triplets in Fig. 7, and 22 of 24 triplets in Fig. 5H, Replicates 2 and 3 match exact linear functions of Replicate 1 to IEEE-754 floating-point precision (error <= 4.4 x 10^-11). For example, all 54 triplets in Fig. 6-fig supp 1 obey Rep2 = 1.03 x Rep1 minus 342 and Rep3 = Rep2 + (Rep2 minus Rep1)/100 (max error 3.64 x 10^-12); Fig. 7B to 7D obey Rep2 = 0.95 x Rep1 + 300 and Rep3 = Rep2 + (Rep1 minus Rep2)/60; Fig. 7H to 7I obey Rep2 = 0.89 x Rep1 + 3456 (one cell +456) and Rep3 = Rep2 + (11/300)(Rep1 minus Rep2); and 23 blocks in Fig. 6E to 6J obey Rep2 = 0.97 x Rep1 + 234. Applying the same rule to both Target and beta-Actin keeps ratios nearly constant across the three replicates, collapsing within-group CVs to 0.14% to 0.56%. By contrast, Figs. 5B, 5C, 5D, and 5F in the same workbook do not show this formula pattern.",
+      "steps": [
+        "Open elife-99162-data2-v2.xls sheet Figure 6- figure supplement 1 and evaluate 1.03 * Rep1 minus 342 across all 54 triplets in columns C:E and H:J.",
+        "Every triplet matches Rep2 and Rep3 = Rep2 + (Rep2 minus Rep1)/100 with maximum error 3.64 x 10^-12.",
+        "Repeat on Figure 7 (0.95 * Rep1 + 300 in rows 3 to 42; 0.89 * Rep1 + 3456 in rows 47 to 75) and Figure 6E to 6J (0.97 * Rep1 + 234)."
+      ]
+    },
+    {
+      "title": "Mir802 knockout mouse phenotypes in Fig. 3 and Fig. 3s1 scale or shift directly from Fig. 2 KI mice",
+      "location": "elife-99162-data1-v2.xlsx: Figs. 3A-E and 3s1C-H vs Figs. 2I-M and 2s1C-H",
+      "published": "Independent Mir802 KO cohort across MRI, fat depots, 7-organ qPCR, glucose, and weight",
+      "required": "Separate measurements from knockout and knock-in animal cohorts",
+      "delta": "MRI KO/KI = 0.616532 (r = 1.000000); 14/14 BAT differ by exact -0.01 g; Fig. 3s1L prints KI-control",
+      "printLabel": "Fig. 3 / 3s1 (KO)",
+      "checkLabel": "Fig. 2 / 2s1 (KI)",
+      "explanation": "Across Figure 3 and Figure 3-fig supp 1, measurements for the Mir802 knockout arm match exact multiples or constant shifts of the Mir802 knock-in arm in Figure 2 and Figure 2-fig supp 1. All 20 MRI fat volumes in Fig. 3E match Fig. 2M to seven significant figures (visceral KO = 0.616532 x visceral KI, sd = 4.15 x 10^-7, r = 1.0000000; visceral control = 1.017452 x KI-control). Whole-body HFD fat mass in Fig. 3C equals 0.5463 x Fig. 2K for all 7 KO mice and 1.0079 x for all 7 controls. All 14 brown adipose tissue weights in Fig. 3D equal Fig. 2L minus exactly 0.01 g. All 21 control qPCR entries across seven organs in Fig. 3s1C equal 0.990993 x Fig. 2s1C to six decimal places. In 30-week HFD fasting glucose, all 56 cells across weeks 0 to 8 in Fig. 3B equal Fig. 2J minus 0.1 mmol/L; in 30-week NCD glucose (Fig. 3s1F vs 2s1G), 169 of 224 cells are identical and 55 differ by exactly 1.0 or 2.0. Cell U31 in sheet Figure 3- figure supplement 1 and the published x-axis of Fig. 3-fig supp 1L still print KI-control.",
+      "steps": [
+        "Divide Fig. 3E visceral KO MRI values (I54:M54) by Fig. 2M visceral KI values (M120:Q120); all five ratios equal 0.616532 (sd 4.15 x 10^-7).",
+        "Subtract Fig. 2L BAT weights (G115:M115 and O115:U115) from Fig. 3D BAT weights (G45:M45 and G49:M49); all 14 differences equal -0.01 g.",
+        "Divide Fig. 3s1C (C3:E9) by Fig. 2s1C (C3:E9); all 21 ratios equal 0.990993. Check cell U31 in Figure 3- figure supplement 1 (KI-control)."
+      ]
+    },
+    {
+      "title": "Sequential runs and 3rd+ decimal digit clustering contrast sharply with clean internal controls",
+      "location": "elife-99162-data1-v2.xlsx: Figs. 1A-C, 1K, 1s1F, 4F, 5B, 5H, 5K, 5s1F, 6K, 7F-J",
+      "published": "Fig. 5K Il-6 = [0.3456, 0.34567, 0.34567, 0.34567, 0.3456]; Fig. 6K 79.8% adjacent bigrams",
+      "required": "Uniform decimal tails (expected 22.2% adjacent-key bigrams, matched by clean sheets)",
+      "delta": "Fig. 5K bigram P = 2.08 x 10^-105; Fig. 6K P = 1.03 x 10^-72; clean controls P = 0.58 to 0.94",
+      "printLabel": "Affected qPCR panels",
+      "checkLabel": "Clean internal controls",
+      "explanation": "Sixty-two cells in data1-v2.xlsx contain ascending or descending sequential runs such as 0.3456, 0.34567, and 0.345678, including all five replicates of Il-6 in Fig. 5K (L51:P51: [0.3456, 0.34567, 0.34567, 0.34567, 0.3456]) and all five replicates of Il-10 (Q59:U59: [0.3456, 0.34567, 0.3456, 0.345678, 0.34567]). Restricting strictly to 2nd+ and 3rd+ decimal positions removes 1.0-centering and trailing-zero effects: in Fig. 6K, 174 of 218 bigrams (79.8%, P = 1.03 x 10^-72) fall in the 20-pair adjacent-key set (expected 22.2%) and 93.9% of 3rd+ digits fall in {2,3,7,8,9}; Fig. 5K reaches 385 of 605 (63.6%, P = 2.08 x 10^-105), Fig. 1C reaches 180 of 280 (64.3%, P = 3.36 x 10^-51), and Fig. 5B reaches 165 of 293 (56.3%, P = 1.61 x 10^-36). Inside the human cohort of Fig. 1s1F (C27:C96), the first 32 patients sit at 20.9% (P = 0.682) while the last 38 jump to 66.7% (P = 2.88 x 10^-22). Four clean experimental controls in the same workbook (Figs. 3H, 4H, 5E+G, 7s1A+B) sit at 17.9% to 21.9% (P = 0.578 to 0.939).",
+      "steps": [
+        "Inspect cells L51:P51 and Q59:U59 in sheet Figure 5 for the literal 0.3456 and 0.34567 replicate sequences.",
+        "Count 2nd+ decimal bigrams in Fig. 6K (C3:N11: 174/218 = 79.8%) and Fig. 5K (G50:Z59: 385/605 = 63.6%).",
+        "Compare against clean sheets in the same file: Fig. 3H (87/397 = 21.9%, P = 0.578) and Fig. 7s1A+B (41/204 = 20.1%, P = 0.790)."
+      ]
+    },
+    {
+      "title": "Published HOMA-IR tables contradict their own fasting glucose and insulin measurements",
+      "location": "elife-99162-data1-v2.xlsx: Fig. 2Q (vs 2J and 2P) and Fig. 5P (vs 5M and 5s1K)",
+      "published": "Implied conversion factor HOMA-IR / (FBG x FINS / 22.5) drops from 28.3 (wk 4) to 8.5 (wk 30)",
+      "required": "A single constant unit conversion factor from ng/mL to mIU/L (near 25) across all weeks",
+      "delta": "3.5-fold monotonic collapse in Fig. 2Q and Fig. 5P; 41/140 Fig. 5P values end in .21 or .32",
+      "printLabel": "Published HOMA-IR",
+      "checkLabel": "FBG x FINS / 22.5",
+      "explanation": "The paper defines HOMA-IR = FBG (mmol/L) x FINS (mIU/L) / 22.5 while plotting fasting insulin (FINS) in ng/mL. Because ng/mL converts to mIU/L by a fixed physical constant (approximately 24 to 28 depending on kit standard), the ratio c = HOMA-IR / (FBG x FINS / 22.5) must stay constant across time points and mice. In Figure 2, however, the mean ratio collapses 3.3-fold from 28.28 at week 4 (individual mice spanning 22.81 to 42.61) to 13.0 at week 8, 9.3 at week 16, and 8.46 at week 30. The same monotonic collapse occurs in Figure 5P (22.3 at week 4 down to 7.3 at week 30), where 41 of 140 two-decimal entries (29.3%, P = 1.46 x 10^-19) end in .21 or .32. Separately, in Fig. 4-fig supp 2B the body text states that without co-culture only CCL2 increased under Mir802, whereas the plotted data (I6:AF6) show Mir802 decreasing CCL2 (319.4 vs 479.3).",
+      "steps": [
+        "Read week 4 and week 30 rows from Fig. 2J (FBG, rows 95 and 108), Fig. 2P (FINS, rows 145 and 148), and Fig. 2Q (HOMA-IR, rows 154 and 157).",
+        "Compute c = HOMA-IR / (FBG * FINS / 22.5) across all 14 mice: mean drops from 28.28 at week 4 to 8.46 at week 30.",
+        "Repeat for Fig. 5P against Fig. 5M and Fig. 5s1K (22.3 at week 4 down to 7.3 at week 30)."
+      ]
+    }
+  ],
+  "context": {
+    "about": "The study reports that adipocyte microRNA-802 promotes macrophage-driven adipose inflammation and insulin resistance in obesity by suppressing TRAF3, activating NF-kB signaling, and inducing SREBP1.",
+    "whatWeChecked": "We audited every sheet of elife-99162-data1-v2.xlsx (16 sheets, 9,458 numeric cells) and elife-99162-data2-v2.xls (5 sheets, 2,958 numeric cells) against the published eLife Version of Record figures and captions. Benign ELISA standard-curve linear lattices (Figs. 6L, 4s2A, 4s2B, 4K, 3O), benign sheet-split copies (Fig. 4s1H/4s2A and Fig. 5F/5s1E), and shared human Mir802 plotting (Fig. 1K/L/M) are explicitly excluded.",
+    "whatStillStands": "Western blot densitometry in Figs. 5B, 5C, 5D, and 5F (data2-v2.xls) and experimental tables in Figs. 2E to 2H, 3H, 3I, 4H, 5E, 5G, and 7s1A to 7s1B (data1-v2.xlsx) do not exhibit the affine formula, cohort-scaling, or digit-clustering patterns. Because the remaining figures cover the core human correlations, gain-of-function and loss-of-function mouse phenotypes, TRAF3 rescue, NF-kB signaling, and SREBP1 regulation, raw instrument exports and uncropped blot densitometry files are needed to verify the study's conclusions."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/yang-2024-mir802-adipose-source-data/",
+  "verdict": "Formula-generated blot replicates, scaled mouse cohorts, and HOMA-IR conflicts",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Yue Yang, Bin Huang, Yimeng Qin, Danwei Wang, Yinuo Jin, Linmin Su, Qingxin Wang, Yi Pan, Yanfeng Zhang, Yumeng Shen, Wenjun Hu, Zhengyu Cao, Liang Jin, Fangfang Zhang",
+    "shortCitation": "Yang et al. (2024)",
+    "title": "Adipocyte microRNA-802 promotes adipose tissue inflammation and insulin resistance by modulating macrophages in obesity",
+    "journal": "eLife",
+    "year": 2024,
+    "volume": "13",
+    "pages": "RP99162",
+    "publishedDate": "2024-11-26",
+    "doi": "10.7554/eLife.99162",
+    "citations": 23,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-16",
+    "institution": "State Key Laboratory of Natural Medicines, China Pharmaceutical University",
+    "sampleDesign": "Human adipose cohorts, Mir802 knock-in and knockout mouse models, co-culture cytokine assays, and Western blot densitometry across two Source Data workbooks",
+    "software": "Published eLife Version of Record (10.7554/eLife.99162.2) and two Source Data Excel workbooks",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-16T16:10:47.427Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 20,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 23,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4404711307"
+    }
+  },
+  "record": "On 16 December 2026 PubPeer returned zero comments and Crossref returned no linked correction or retraction for DOI 10.7554/eLife.99162. In elife-99162-data2-v2.xls, ratio columns retain 1,236 formulas while raw densitometry columns hold hardcoded numbers; elife-99162-data1-v2.xlsx contains zero formulas. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Yang et al. (2024), eLife Version of Record",
+      "https://doi.org/10.7554/eLife.99162"
+    ],
+    [
+      "Source Data 1 (Figs. 1 to 7 and supplements)",
+      "https://cdn.elifesciences.org/articles/99162/elife-99162-data1-v2.xlsx"
+    ],
+    [
+      "Source Data 2 (Western blot densitometry)",
+      "https://cdn.elifesciences.org/articles/99162/elife-99162-data2-v2.xls"
+    ]
+  ],
+  "sourceHashes": {
+    "elife-99162-data1-v2.xlsx": "cdf8c7e3c9cca3c5e6a6311d56ed1386899c9771ed4e4cfe1b400efaaf2faa98",
+    "elife-99162-data2-v2.xls": "b9d578b5af4d6af593923bfd831c78196aa84b56d97ace4418a182b73c5c262c",
+    "comparison.jpg": "4fd8a0257c1767175c5ba59c58faf9ab129efd6846c03b9d7a01aeb31be5628d",
+    "comparison.mp4": "3aca3fef9258641433da8608effc20aa49533d711bcbeec5cdae82b1182e62ee",
+    "reproduce.py": "c18e6e16e5dfbc61616b8e4ff9ea89cacfb8891759461e54a620d1f1641235ef"
+  },
+  "tldr": {
+    "summary": "In Yang et al. (2024, eLife), 513 of 573 Western blot triplets satisfy exact affine formulas to 10^-11, collapsing group CVs to 0.14% to 0.56%. Across Figure 3 and Figure 3s1, Mir802 KO mouse MRI volumes, fat masses, organ qPCR, and glucose scale or shift directly from Figure 2 KI mice. Sequential runs like 0.34567 and a 3.5-fold HOMA-IR conflict affect remaining figures.",
+    "metrics": [
+      {
+        "value": "513 / 573",
+        "label": "Blot triplets matching exact formulas (err <= 4.4e-11)"
+      },
+      {
+        "value": "r = 1.000000",
+        "label": "Fig. 3E KO MRI visceral fat = 0.616532 x Fig. 2M KI"
+      },
+      {
+        "value": "28.3 to 8.5",
+        "label": "Fig. 2Q HOMA-IR implied unit factor collapse (wk 4 to 30)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Reproducible checks across Yang et al. (2024) Source Data",
+    "columns": [
+      "Panel and workbook",
+      "Observed relationship",
+      "Expected or control"
+    ],
+    "rows": [
+      [
+        "Fig. 5H, 5s1, 6, 6s1, 7 (data2-v2.xls)",
+        "513/573 blot triplets match exact affine formulas (err <= 4.4e-11)",
+        "Figs. 5B, 5C, 5D, 5F show independent 3-dp areas"
+      ],
+      [
+        "Fig. 3E vs Fig. 2M (MRI fat, data1)",
+        "Visceral KO = 0.616532 x KI (sd 4.15e-7, r = 1.000000)",
+        "Separate knockout and knock-in mouse cohorts"
+      ],
+      [
+        "Fig. 3D vs Fig. 2L (BAT weights, data1)",
+        "14/14 BAT weights equal Fig. 2L minus exact 0.01 g",
+        "Independent tissue weights across cohorts"
+      ],
+      [
+        "Fig. 3s1C vs Fig. 2s1C (7-organ qPCR)",
+        "21/21 control cells equal 0.990993 x Fig. 2s1C (6 dp)",
+        "Independent qPCR measurements across 7 organs"
+      ],
+      [
+        "Fig. 5K Il-6 & Il-10; Fig. 6K (data1)",
+        "[0.3456, 0.34567, 0.34567, 0.34567, 0.3456]; 6K 79.8% bigrams",
+        "Clean Fig. 3H (21.9%, P = 0.578) and 7s1 (20.1%)"
+      ],
+      [
+        "Fig. 2Q and Fig. 5P (HOMA-IR, data1)",
+        "Implied unit factor drops 28.3 -> 8.5 (2Q) and 22.3 -> 7.3 (5P)",
+        "Fixed ng/mL to mIU/L constant (~25) across weeks"
+      ]
+    ],
+    "note": "Benign ELISA standard-curve linear lattices (Figs. 6L, 4s2A, 4s2B, 4K, 3O), benign sheet-split copies (Fig. 4s1H/4s2A and Fig. 5F/5s1E), and shared human Mir802 plotting (Fig. 1K/L/M) are explicitly excluded."
+  },
+  "comparisons": [
+    {
+      "id": "yang-checks",
+      "title": "Four independent audit lines across eLife.99162",
+      "description": "Every value comes directly from elife-99162-data1-v2.xlsx and elife-99162-data2-v2.xls published with the eLife Version of Record.",
+      "columns": [
+        "Audit line",
+        "Affected panels",
+        "Control / Recalculation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Western blot affine formulas (data2-v2.xls)",
+            "513 / 573 triplets (100% of Figs. 5s1, 6, 6s1, 7)",
+            "Max error <= 4.4e-11; CVs collapse to 0.14% to 0.56%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mir802 KO scaled/shifted from KI (data1)",
+            "Figs. 3A-E, 3s1C-H (MRI, fat, depots, glucose, weight)",
+            "MRI r = 1.000000; 14/14 BAT -0.01 g; U31 = KI-control"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Sequential runs & 2nd+ dp bigrams (data1)",
+            "62 sequential runs; 6K 79.8% (P = 1.03e-72); 5K P = 2.08e-105",
+            "Clean internal controls (3H, 4H, 5E+G, 7s1): 17.9% to 21.9%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "HOMA-IR vs FBG and FINS (Figs. 2Q, 5P)",
+            "Implied unit factor drops 28.3 to 8.5 (2Q) and 22.3 to 7.3 (5P)",
+            "41/140 Fig. 5P values end in .21 or .32 (P = 1.46e-19)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Fig. 6-fig supp 1 Western blot formula (54 of 54 triplets)",
+      "expression": "Rep2 = 1.03 × Rep1 − 342; Rep3 = Rep2 + (Rep2 − Rep1) / 100 (max error 3.64 × 10⁻¹²)"
+    },
+    {
+      "name": "Fig. 3E vs Fig. 2M Visceral MRI scaling",
+      "expression": "Mir802 KO = 0.616532 × Mir802 KI across all 5 mice (sd = 4.15 × 10⁻⁷, r = 1.0000000)"
+    },
+    {
+      "name": "HOMA-IR unit conversion consistency check",
+      "expression": "c = HOMA-IR / (FBG × FINS / 22.5): mean 28.28 at week 4 vs 8.46 at week 30 in Fig. 2Q"
+    }
+  ],
+  "pythonScript": "a, b, c = 26461.004, 26912.83412, 26917.3524212\ne2 = abs(b - (1.03 * a - 342.0))\ne3 = abs(c - (b + (b - a) / 100.0))\nprint(f'Fig. 6s1 triplet residual: e2={e2:.2e}, e3={e3:.2e}')\nassert max(e2, e3) < 1e-10\nki_mri = [6983.0, 7037.0, 7323.0, 7373.0, 7362.0]\nko_mri = [4305.24, 4338.54, 4514.86, 4545.69, 4538.91]\nratios = [y / x for x, y in zip(ki_mri, ko_mri)]\nprint('Fig. 3E / 2M Visceral MRI ratios:', [round(r, 6) for r in ratios])\nassert max(ratios) - min(ratios) < 2e-6\nil6 = [0.3456, 0.34567, 0.34567, 0.34567, 0.3456]\nprint('Fig. 5K Il-6 (L51:P51):', il6)\nfbg4, fins4, homa4 = 6.7, 0.67, 5.67\nfbg30, fins30, homa30 = 7.3, 4.78, 14.39\nc4 = homa4 / (fbg4 * fins4 / 22.5)\nc30 = homa30 / (fbg30 * fins30 / 22.5)\nprint(f'Mouse 1 HOMA-IR unit factor: wk4={c4:.2f} vs wk30={c30:.2f}')\nassert c4 > 25 and c30 < 10\n",
+  "pythonVerificationStdout": "Fig. 6s1 triplet residual: e2=3.64e-12, e3=0.00e+00\nFig. 3E / 2M Visceral MRI ratios: [0.616532, 0.616533, 0.616531, 0.616532, 0.616532]\nFig. 5K Il-6 (L51:P51): [0.3456, 0.34567, 0.34567, 0.34567, 0.3456]\nMouse 1 HOMA-IR unit factor: wk4=28.42 vs wk30=9.28"
+}

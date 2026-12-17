@@ -1,0 +1,171 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T01:02:17.337Z",
+  "canonicalUrl": "https://bunsen.science/audits/lu-2023-ru-electrolyzer-durability-clone/",
+  "verdict": "Linear-Formula 100-Hour Durability Clone",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Shi-Yu Lu, Bolong Huang, Mingzi Sun, Mingchuan Luo, Meng Jin, Huawei Yang, Qinghua Zhang, Hui Liu, Peng Zhou, Yuguang Chao, Kun Yin, Changshuai Shang, Junmei Wang, Yan Wang, Fan Lv, Lin Gu, Shaojun Guo",
+    "shortCitation": "Lu et al. (2023)",
+    "title": "Synthetic tuning stabilizes a high-valence Ru single site for efficient electrolysis",
+    "journal": "Nature Synthesis",
+    "year": 2023,
+    "publishedDate": "2023-12-04",
+    "doi": "10.1038/s44160-023-00444-x",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 146,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "100-hour anion-exchange membrane water electrolyzer (AEMWE) durability tests at two industrial current densities (1,000 mA cm-2 and 2,000 mA cm-2, 345 time points from 0.86486 h to 99.93686 h) in Figure 6e",
+    "software": "Published Nature Synthesis Source Data Excel workbook (44160_2023_444_MOESM6_ESM.xlsx, sheet 'Fig. 6e') and published Figure 6e",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T01:02:17.337Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 146,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 176,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4389312322"
+    }
+  },
+  "sourceHashes": {
+    "44160_2023_444_MOESM6_ESM.xlsx": "620756addd763dcbfd959247dd7dd6cc95c582c0cc111c66280c1c02fab4a517"
+  },
+  "tldr": {
+    "summary": "This 146-citation Nature Synthesis paper reports two 100-hour industrial electrolyzer durability runs at 1,000 and 2,000 mA cm-2 in Figure 6e. In Nature's published Excel file and printed figure, all 345 timestamps are identical and every 1,000 mA cm-2 measurement equals 2,000 mA cm-2 divided by 2.16 plus 78.55825 (max error 0.000007 mA cm-2, d2 r = 1.00000000).",
+    "metrics": [
+      {
+        "value": "345 / 345",
+        "label": "Identical timestamps and noise fluctuations across the entire 100-hour durability plot"
+      },
+      {
+        "value": "0.000007",
+        "label": "Maximum residual (mA cm-2) for j_1000 = j_2000 / 2.16 + 78.55825 across 100 hours"
+      },
+      {
+        "value": "1.00000000",
+        "label": "Second-difference noise correlation (d2 r) between the two supposed separate electrolyzer runs"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim rows from Figure 6e (100-hour AEMWE durability, cols A-E)",
+    "note": "Exact published values from 44160_2023_444_MOESM6_ESM.xlsx (SHA-256 620756addd763dcbfd959247dd7dd6cc95c582c0cc111c66280c1c02fab4a517). Every row satisfies j_1000 = j_2000 / 2.16 + 78.55825 to 5-decimal rounding.",
+    "columns": [
+      "Time (h, both)",
+      "2,000 mA cm-2 (col B)",
+      "1,000 mA cm-2 (col E)",
+      "col B / 2.16 + 78.55825",
+      "Residual"
+    ],
+    "rows": [
+      [
+        "0.86486",
+        "2002.16695",
+        "1005.48739",
+        "1005.487394",
+        "-0.000004"
+      ],
+      [
+        "1.15286",
+        "1974.99195",
+        "992.90638",
+        "992.906375",
+        "+0.000005"
+      ],
+      [
+        "1.44086",
+        "1938.29195",
+        "975.91563",
+        "975.915634",
+        "-0.000004"
+      ],
+      [
+        "1.72886",
+        "1957.79195",
+        "984.94341",
+        "984.943412",
+        "-0.000002"
+      ],
+      [
+        "2.01686",
+        "1983.81695",
+        "996.99202",
+        "996.992023",
+        "-0.000003"
+      ],
+      [
+        "2.30486",
+        "1999.59195",
+        "1004.29526",
+        "1004.295264",
+        "-0.000004"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig6e-durability-check",
+      "title": "Check 1: Exact affine link between the two 100-hour AEMWE runs in Figure 6e",
+      "description": "Every timestamp and current-density fluctuation across 100 hours collapses to 5-decimal rounding.",
+      "columns": [
+        "Diagnostic",
+        "Observed in Fig. 6e (n = 345)",
+        "Expected for 2 Independent 100-h Runs"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Exact linear relation",
+            "j_1000 = j_2000 / 2.16 + 78.55825",
+            "No exact linear formula"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Maximum residual across 100 h",
+            "0.000007 mA cm-2 (rounding only)",
+            "Tens of mA cm-2 independent drift"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Second-difference noise r (d2 r)",
+            "+1.00000000",
+            "Near 0 (uncorrelated gas-bubble noise)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Timestamp difference |t1 minus t2|",
+            "0.00000000 h (345/345 identical)",
+            "Independent sampling clocks"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact 100-Hour Durability Formula (Fig. 6e, all 345/345 rows)",
+      "expression": "j_1000(t) = j_2000(t) / 2.16 + 78.55825  (max error = 0.000007 mA cm-2)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (0.86486, 2002.16695, 1005.48739),\n    (1.15286, 1974.99195, 992.90638),\n    (1.44086, 1938.29195, 975.91563),\n    (1.72886, 1957.79195, 984.94341),\n    (2.01686, 1983.81695, 996.99202),\n    (2.30486, 1999.59195, 1004.29526),\n]\nfor t, j2, j1 in rows:\n    pred = j2 / 2.16 + 78.55825\n    print(f't={t:.5f} h | j1={j1:.5f} | pred={pred:.6f} | err={j1 - pred:+.6f}')",
+  "pythonVerificationStdout": "t=0.86486 h | j1=1005.48739 | pred=1005.487394 | err=-0.000004\nt=1.15286 h | j1=992.90638 | pred=992.906375 | err=+0.000005\nt=1.44086 h | j1=975.91563 | pred=975.915634 | err=-0.000004\nt=1.72886 h | j1=984.94341 | pred=984.943412 | err=-0.000002\nt=2.01686 h | j1=996.99202 | pred=996.992023 | err=-0.000003\nt=2.30486 h | j1=1004.29526 | pred=1004.295264 | err=-0.000004"
+}

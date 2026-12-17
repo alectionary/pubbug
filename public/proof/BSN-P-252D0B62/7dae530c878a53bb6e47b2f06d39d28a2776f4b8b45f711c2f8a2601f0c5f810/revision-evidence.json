@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "yang-2022-artificial-antioxidase-uvvis-scaling",
+  "caseId": "BSN-P-252D0B62",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "91af535a7f62e59bb2d12c7050dbdaa0b76a46429ff78bb3b27a666e7ec1e224",
+  "claimRevisionHash": "7dae530c878a53bb6e47b2f06d39d28a2776f4b8b45f711c2f8a2601f0c5f810",
+  "recordedAtUtc": "2026-12-17T00:43:27.529Z",
+  "canonicalUrl": "https://bunsen.science/audits/yang-2022-artificial-antioxidase-uvvis-scaling/",
+  "verdict": "Source comparison",
+  "revision": "Across rows 4 to 3003 of Supplementary Figure 17b, the maximum difference between D and 0.98 times C is 0.0000050000000001. Our earlier wording overstated the precision of the match. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-022-29735-1",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Yang et al. (2022)"
+  },
+  "tldr": {
+    "summary": "The largest difference between the later readings and 98% of the initial readings is about 0.000005.",
+    "metrics": [
+      {
+        "value": "≈ 5e-06",
+        "label": "Largest absolute difference"
+      },
+      {
+        "value": "6 / 3,000",
+        "label": "Exact before rounding"
+      },
+      {
+        "value": "≈ 0.0101384",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The 50 cycle curve closely follows 98% of the starting curve across 3,000 wavelengths",
+      "location": "Supplementary Figure 17b, columns C and D, rows 4 to 3,003",
+      "published": "Largest absolute difference",
+      "required": "≈ 5e-06",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The largest difference between the later readings and 98% of the initial readings is about 0.000005. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare D with 0.98 times C in rows 4 to 3,003. Take absolute differences using the stored decimals. Check row 1,126.",
+        "Count zero differences before rounding either side of the comparison.",
+        "As a control, pair C4 with D5 and continue down to C3002 with D3003. Repeat the calculation and take the largest absolute difference."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "yang2022-s17b-check",
+      "title": "How to check the result",
+      "description": "Supplementary Figure 17b, columns C and D, rows 4 to 3,003",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare D with 0.98 times C in rows 4 to 3,003. Take absolute differences using the stored decimals. Check row 1,126.",
+            "≈ 5e-06"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Count zero differences before rounding either side of the comparison.",
+            "6 / 3,000"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "As a control, pair C4 with D5 and continue down to C3002 with D3003. Repeat the calculation and take the largest absolute difference.",
+            "≈ 0.0101384"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Largest absolute difference",
+      "expression": "Compare D with 0.98 times C in rows 4 to 3,003. Take absolute differences using the stored decimals. Check row 1,126."
+    },
+    {
+      "name": "Exact before rounding",
+      "expression": "Count zero differences before rounding either side of the comparison."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "As a control, pair C4 with D5 and continue down to C3002 with D3003. Repeat the calculation and take the largest absolute difference."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2022_29735_MOESM4_ESM.xlsx": "38c5021c1abe3e7e7ca3896844192f380f2d759f14e4282d71555642bacdbc4a"
+  },
+  "pythonScript": "rows = [\n    (350.1, 0.62833, 0.61576),\n    (410.0, 0.78617, 0.77045),\n    (470.0, 1.39159, 1.36376),\n    (530.0, 0.19768, 0.19373),\n    (590.0, 0.21531, 0.21100),\n    (650.0, 0.09956, 0.09757),\n]\nfor wl, c0, c50 in rows:\n    pred = round(0.98 * c0, 5)\n    print(f'{wl:5.1f} nm | 0cyc={c0:.5f} | 50cyc={c50:.5f} | 0.98x={pred:.5f} | err={abs(c50 - pred):.6f}')",
+  "pythonVerificationStdout": "350.1 nm | 0cyc=0.62833 | 50cyc=0.61576 | 0.98x=0.61576 | err=0.000000\n410.0 nm | 0cyc=0.78617 | 50cyc=0.77045 | 0.98x=0.77045 | err=0.000000\n470.0 nm | 0cyc=1.39159 | 50cyc=1.36376 | 0.98x=1.36376 | err=0.000000\n530.0 nm | 0cyc=0.19768 | 50cyc=0.19373 | 0.98x=0.19373 | err=0.000000\n590.0 nm | 0cyc=0.21531 | 50cyc=0.21100 | 0.98x=0.21100 | err=0.000000\n650.0 nm | 0cyc=0.09956 | 50cyc=0.09757 | 0.98x=0.09757 | err=0.000000"
+}

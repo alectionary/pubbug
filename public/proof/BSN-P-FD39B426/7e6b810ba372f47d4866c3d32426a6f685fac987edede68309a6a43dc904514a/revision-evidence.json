@@ -1,0 +1,129 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "li-2024-upconversion-nanoparticle-scaling",
+  "caseId": "BSN-P-FD39B426",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "76d91c3c9eee0c8958e1880ffabb9821b388bfaba69e187ddd32248ba3d419ce",
+  "claimRevisionHash": "7e6b810ba372f47d4866c3d32426a6f685fac987edede68309a6a43dc904514a",
+  "recordedAtUtc": "2026-12-17T10:13:47.126Z",
+  "canonicalUrl": "https://bunsen.science/audits/li-2024-upconversion-nanoparticle-scaling/",
+  "verdict": "Source data comparison",
+  "revision": "On 15 December we withdrew the claim of exact scaling. We have now corrected the summary and table labels too. We also withdraw the suggestion that Figure 6d contradicts Figure 6b. All 12 ratios in Figure 6d agree with the quantum yields in Figure 6e to five decimals.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41566-024-01393-3",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Li et al. (2024)"
+  },
+  "tldr": {
+    "summary": "Three spectra have nearly the same shape. The green/red ratios in Figure 6d agree with the quantum yields in Figure 6e. Our sums over two wavelength bands measure something different.",
+    "metrics": [
+      {
+        "value": "≈17.3× and ≈65.4×",
+        "label": "Scale factors relative to column D"
+      },
+      {
+        "value": "2.39359",
+        "label": "Green/red band ratio for columns D, E, F"
+      },
+      {
+        "value": "12 of 12",
+        "label": "Figure 6d ratios reproduced from Figure 6e"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Three emission spectra in Figure 6b closely align after scaling",
+      "location": "Figure 6b, 41566_2024_1393_MOESM2_ESM.xlsx (sheet 'Fig.6b-c', cols D, E, F, rows 5-205, 500 to 700 nm)",
+      "published": "E/D is within 0.000072 of 17.3 and F/D within 0.000257 of 65.4",
+      "required": "We compared each intensity with 17.3 × D or 65.4 × D at the same wavelength.",
+      "explanation": "The largest absolute intensity residuals are 44.881 for E and 481.75 for F. These differences are small relative to the intensities.",
+      "steps": [
+        "Compare E/D and F/D in rows 5 to 205."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    },
+    {
+      "title": "The green/red ratios agree with the quantum yields",
+      "location": "Fig.6d, C4:E7 and Fig.6e, C2:E5 and J2:L5 in the same workbook",
+      "published": "Figure 6d lists three ratios per thickness; column F gives their mean.",
+      "required": "All 12 ratios match green divided by red quantum yield to five decimals.",
+      "explanation": "Our Figure 6b calculation sums intensities in two bands we selected. It gives 2.39359 to five decimals for D, E and F. Those sums cannot establish an error in the reported quantum yield ratios.",
+      "steps": [
+        "Divide C2 by J2, D2 by K2 and E2 by L2 on Fig.6e. Repeat through row 5. Compare the results to five decimals with C4:E7 on Fig.6d.",
+        "For a separate calculation on Fig.6b-c, sum each spectrum from 510 to 570 nm and divide by its sum from 635 to 685 nm. Include both endpoints."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig6b-vs-fig6d-ratios",
+      "title": "Two ways to compare green and red emission",
+      "description": "Our band sums use 510–570 nm and 635–685 nm in Figure 6b. Figure 6d gives the mean of three ratios per thickness. Each individual ratio agrees with the corresponding quantum yields in Figure 6e.",
+      "columns": [
+        "Thickness",
+        "Approximate factor vs 2.5 nm",
+        "Our band ratio",
+        "Figure 6d mean"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "1.2 nm",
+            "Different shape",
+            "3.81890",
+            "3.90635"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "2.5 nm",
+            "Reference",
+            "2.39359",
+            "2.50141"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "4.5 nm",
+            "≈17.3×",
+            "2.39359",
+            "1.86223"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "9.5 nm",
+            "≈65.4×",
+            "2.39359",
+            "1.54651"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Approximate scale factors",
+      "expression": "E ≈ 17.3D, F ≈ 65.4D"
+    },
+    {
+      "name": "Figure 6d ratio check",
+      "expression": "green quantum yield ÷ red quantum yield in Figure 6e"
+    }
+  ],
+  "sourceHashes": {
+    "41566_2024_1393_MOESM2_ESM.xlsx": "3cbf9f26a09113c02f9b4857804ab1446c011811fb6c27b3ca71391201ade665"
+  },
+  "pythonScript": "rows = [\n    (500, 373.8121, 6466.94939, 24447.31157),\n    (501, 494.2136, 8549.89528, 32321.56944),\n    (540, 2725148.44, 47145100.0, 178225000.0),\n    (655, 908444.845, 15716100.0, 59412300.0),\n    (700, 21877.69775, 378484.17108, 1430801.43285),\n]\nfor wl, y25, y45, y95 in rows:\n    print(f'{wl} nm | 4.5/2.5 = {y45/y25:.6f} | 9.5/2.5 = {y95/y25:.6f}')\nprint(f'Peak 540/655 ratio: 2.5nm={rows[2][1]/rows[3][1]:.5f}, 4.5nm={rows[2][2]/rows[3][2]:.5f}, 9.5nm={rows[2][3]/rows[3][3]:.5f}')",
+  "pythonVerificationStdout": "500 nm | 4.5/2.5 = 17.300000 | 9.5/2.5 = 65.400001\n501 nm | 4.5/2.5 = 17.300000 | 9.5/2.5 = 65.400000\n540 nm | 4.5/2.5 = 17.300012 | 9.5/2.5 = 65.400107\n655 nm | 4.5/2.5 = 17.300005 | 9.5/2.5 = 65.400008\n700 nm | 4.5/2.5 = 17.300000 | 9.5/2.5 = 65.400000\nPeak 540/655 ratio: 2.5nm=2.99980, 4.5nm=2.99980, 9.5nm=2.99980"
+}

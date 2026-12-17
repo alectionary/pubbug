@@ -1,0 +1,133 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zeng-2023-fenc-cross-paper-fuel-cell-duplication",
+  "caseId": "BSN-P-46E70709",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "076e6a78da0edd38d4ac86b0db1effcf5c20f197fab2241f59b17c63fe0935b1",
+  "claimRevisionHash": "0de4254eacc386c8892969cc55ac5bec94f692faba4cab1460c820b4c02da10e",
+  "recordedAtUtc": "2026-12-17T10:13:57.172Z",
+  "canonicalUrl": "https://bunsen.science/audits/zeng-2023-fenc-cross-paper-fuel-cell-duplication/",
+  "verdict": "Source data comparison",
+  "revision": "We called the readings verbatim matches in our enquiry. Current and power agree to five decimals after unit conversion. At 30,000 cycles the voltages agree only over 15 shifted positions. We withdraw the claim that this identifies a common raw file.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41929-023-01062-8",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Zeng et al. (2023)"
+  },
+  "tldr": {
+    "summary": "At four cycle counts, 64 current and power pairs agree to five decimals after unit conversion. At 30,000 cycles, the voltage readings agree only after a one-row shift.",
+    "metrics": [
+      {
+        "value": "64 / 64",
+        "label": "Current and power pairs matching to five decimals"
+      },
+      {
+        "value": "15 / 15",
+        "label": "Matching shifted voltages at 30,000 cycles"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two fuel cell papers report the same current and power to five decimals",
+      "location": "2023 Main Fig. 2c (41929_2023_1062_MOESM3_ESM.xlsx) vs 2022 Main Fig. 3b (41560_2022_1062_MOESM3_ESM.xlsx)",
+      "published": "64 current and power pairs agree to five decimals across four sweeps.",
+      "required": "Run identifiers and original exports for both catalyst labels",
+      "explanation": "Main Figure 2c of Zeng et al. (2023) reports durability of an argon-activated Fe-N-C-Ar catalyst, while the same team's 2022 Nature Energy paper reported an NH4Cl-treated Fe-AC catalyst.\n\nAt the last starting point the voltages differ by 127.3 mV. At 5,000, 10,000 and 20,000 cycles all 48 corresponding voltage values agree. Across all four later sweeps the largest absolute power density difference is about 0.00000495 W per square centimetre.",
+      "steps": [
+        "Download 41560_2022_1062_MOESM3_ESM.xlsx (sheet 'Fig.3b', Fe-AC, divide mA cm-2 by 1000) and 41929_2023_1062_MOESM3_ESM.xlsx (sheet 'Fig. 2c', Fe-N-C-Ar, A cm-2).",
+        "Compare BOL (cols A-C): 0/16 voltages match (max |dV| = 0.1273 V, max |dP| = 0.1525 W cm-2).",
+        "Compare 2023 rows 5 to 20 with 2022 rows 4 to 19. Round columns D and E, G and H, J and K, M and N to five decimals after converting current units. Compare the voltages in F, I and L separately."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    },
+    {
+      "title": "The voltage series at 30,000 cycles line up one row apart",
+      "location": "2023 Fig. 2c '30K' (cols M-O) vs 2022 Fig. 3b '30000cycles' (cols M-O)",
+      "published": "0 of 16 voltages agree in place. All 15 overlapping values agree after a shift.",
+      "required": "Original voltage sequence and the row mapping for each export",
+      "explanation": "The first 2023 value and the last 2022 value lie outside the overlap. We cannot identify the original file or how either workbook was assembled.",
+      "steps": [
+        "Compare column O in 2023 rows 5 to 20 and 2022 rows 4 to 19.",
+        "Now compare 2023 rows 6 to 20 with 2022 rows 4 to 18."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "zeng2023-vs-liu2022-ast",
+      "title": "Check 1: Curve-by-curve comparison of all five sweeps in Main Fig. 2c (2023) vs Main Fig. 3b (2022)",
+      "description": "2023 Main Fig. 2c (41929_2023_1062_MOESM3_ESM.xlsx) vs 2022 Main Fig. 3b (41560_2022_1062_MOESM3_ESM.xlsx)",
+      "columns": [
+        "Cycle Sweep",
+        "Points Compared",
+        "Max |dJ| (A cm-2)",
+        "Max |dV| / |dP|"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "BOL (Beginning of Life)",
+            "16",
+            "0.008100",
+            "dV = 0.1273 V | dP = 0.1525 W cm-2 (DIFFERENT)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "5,000 cycles (5K)",
+            "16 (48 values)",
+            "0.000000",
+            "dV = 0.0000 V | dP = 0.0000045"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "10,000 cycles (10K)",
+            "16 (48 values)",
+            "0.000000",
+            "dV = 0.0000 V | dP = 0.000005"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "20,000 cycles (20K)",
+            "16 (48 values)",
+            "0.000000",
+            "dV = 0.0000 V | dP = 0.000005"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "30,000 cycles (30K)",
+            "16 J and P, 15 shifted V",
+            "0.000000",
+            "1-row shifted dV = 0.0000 V | dP = 0.000005"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Agreement at the reported precision",
+      "expression": "Round both power densities and both current densities to five decimals\nafter converting current to A/cm². At 30,000 cycles compare\nV₂₀₂₃[k+1] with V₂₀₂₂[k] for k from 1 through 15."
+    }
+  ],
+  "sourceHashes": {
+    "41929_2023_1062_MOESM3_ESM.xlsx": "836a14e4b9ab9981a04d5b0b142b698563e7680e38cf1001e881c14d0b97e5f9",
+    "41560_2022_1062_MOESM3_ESM.xlsx": "a2ded5fec14b6f7a2cfd43e6ec8ffcbad37785b3d26a373857ffb4bd0e16aa2d"
+  },
+  "pythonScript": "pairs = [\n    ('BOL Pt16', (1.1980, 0.5017, 0.60104), (1.1980, 0.3744, 0.44853)),\n    ('5K  Pt15', (0.9973, 0.4437, 0.44250), (0.9973, 0.4437, 0.44250)),\n    ('10K Pt15', (0.9978, 0.4120, 0.41109), (0.9978, 0.4120, 0.41109)),\n    ('20K Pt15', (0.9976, 0.3685, 0.36762), (0.9976, 0.3685, 0.36762)),\n]\nfor lbl, (j1, v1, p1), (j2, v2, p2) in pairs:\n    print(f'{lbl} | dJ={abs(j2-j1):.6f} | dV={abs(v2-v1):.4f} | dP={abs(p2-p1):.5f}')",
+  "pythonVerificationStdout": "BOL Pt16 | dJ=0.000000 | dV=0.1273 | dP=0.15251\n5K  Pt15 | dJ=0.000000 | dV=0.0000 | dP=0.00000\n10K Pt15 | dJ=0.000000 | dV=0.0000 | dP=0.00000\n20K Pt15 | dJ=0.000000 | dV=0.0000 | dP=0.00000"
+}

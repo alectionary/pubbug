@@ -1,0 +1,242 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T17:19:23.044Z",
+  "canonicalUrl": "https://bunsen.science/audits/ohara-2026-enteroscopy-sedation/",
+  "verdict": "Mathematically Impossible",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Fintan John O'Hara, Edric Leung, Conor Costigan, Deirdre McNamara (Trinity College Dublin / Tallaght University Hospital)",
+    "shortCitation": "O'Hara et al. (2026)",
+    "title": "Patient-reported experience in device-assisted enteroscopy: Conscious sedation vs. general anesthesia",
+    "journal": "Endoscopy International Open",
+    "year": 2026,
+    "publishedDate": "2026-05-06",
+    "doi": "10.1055/a-2870-7457",
+    "pmcid": "PMC13289828",
+    "citations": 1,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Prospective cohort of N = 118 patients (n = 66 conscious sedation, n = 52 general anesthesia)",
+    "software": "SPSS v20",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13289828&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "ccad691c64ca4a10fdc1b55d0b8c51bc1a1f297d5fcddc0102ddad94c2c728b3",
+    "sourceXmlBytes": 58135
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T17:19:23.044Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7160415073"
+    }
+  },
+  "tldr": {
+    "summary": "Table 1 of O'Hara et al. (2026) reports two different significant p-values (P = 0.005 for female sex, P = 0.012 for male sex) for a single 2x2 table of 28/66 vs. 24/52 females whose exact two-sided chi-square p-value is 0.685 (Fisher's exact p = 0.712). In the Results text, the study reports 99.7% minimal discomfort in the n = 52 general anesthesia arm, a percentage that requires at least 286 patients to exist as an integer fraction, alongside two additional unachievable n = 66 percentages (68.5% and 71.0%), a 17x error on Table 4's indication p-value, an impossible p = 0.37 for an 80.3% vs. 78.8% diagnostic yield (exact p = 0.845), and the same two intolerant cases reported as both 3.0% and 6%.",
+    "metrics": [
+      {
+        "value": "0.005 vs 0.685",
+        "label": "Published vs. exact p-value for Sex (137x off)"
+      },
+      {
+        "value": "n >= 286",
+        "label": "Minimum sample size for 99.7% (actual GA n = 52)"
+      },
+      {
+        "value": "6",
+        "label": "Independent numerical and statistical failures"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Published Table 1, Table 4, and Table 5 Counts (N = 118)",
+    "note": "Counts and p-values reproduced verbatim from O'Hara et al. (2026), PMC13289828. Note that Table 1 prints row percentages for Sex (28/52 = 53.8%) directly above column percentages for Enteroscopy route (58/66 = 87.9%).",
+    "columns": [
+      "Variable (Source)",
+      "Conscious Sedation (n = 66)",
+      "General Anesthesia (n = 52)",
+      "Published P"
+    ],
+    "rows": [
+      [
+        "Female sex (Table 1)",
+        "28 (53.8% row / 42.4% col)",
+        "24 (46.2% row / 46.2% col)",
+        "0.005"
+      ],
+      [
+        "Male sex (Table 1)",
+        "38 (57.6% row / 57.6% col)",
+        "28 (42.4% row / 53.8% col)",
+        "0.012"
+      ],
+      [
+        "Antegrade DAE (Table 1)",
+        "58 (87.9%)",
+        "36 (69.2%)",
+        "0.017"
+      ],
+      [
+        "Anemia/SSBB indication (Table 4)",
+        "40 (60.6%)",
+        "20 (38.5%)",
+        "0.001 (text: < 0.001)"
+      ],
+      [
+        "Abnormal diagnostic yield (Table 5)",
+        "53 (80.3%)",
+        "41 (78.8%)",
+        "0.37 (Results text)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "contingency-checks",
+      "title": "Check 1: Published Contingency Table p-Values vs. Exact 2x2 Tests",
+      "description": "Every count in Tables 1, 4, and 5 sums completely to n = 66 (CS) and n = 52 (GA) with zero missing observations. Recomputing Pearson chi-square, Fisher's exact test, and Mann-Whitney U on the binary indicators contradicts the published p-values in four places.",
+      "columns": [
+        "Comparison",
+        "2x2 Counts (CS vs GA)",
+        "Published P",
+        "Exact Chi2 / Fisher P",
+        "Discrepancy"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Female sex (Table 1)",
+            "28/66 vs 24/52",
+            "0.005",
+            "0.6854 / 0.7122",
+            "137x too small (null flipped)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Male sex (Table 1)",
+            "38/66 vs 28/52",
+            "0.012",
+            "0.6854 / 0.7122",
+            "57x too small (duplicate row)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Anemia/SSBB (Table 4 / Text)",
+            "40/66 vs 20/52",
+            "0.001 / <0.001",
+            "0.0169 / 0.0257",
+            "17x too small (5x2 p = 0.0983)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Overall diagnostic yield (Text)",
+            "53/66 vs 41/52",
+            "0.37",
+            "0.8452 / 1.0000",
+            "2.3x too small"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Enteroscopy route (Table 1)",
+            "58/66 vs 36/52",
+            "0.017",
+            "0.0125 / 0.0201",
+            "Consistent range"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "granularity-checks",
+      "title": "Check 2: Integer-Count Granularity (GRIM) and Internal Percentage Contradictions",
+      "description": "Every participant in the N = 118 cohort (n = 66 CS, n = 52 GA) completed the survey. For fixed integer group sizes, only discrete percentages k/n are mathematically possible. Three reported percentages in the Results text cannot arise from any integer count in their groups, and the same two intolerant cases are reported as both 3.0% and 6%.",
+      "columns": [
+        "Reported Outcome",
+        "Group Denominator",
+        "Published %",
+        "Nearest Integer Fractions",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "GA minimal discomfort (score 0-1)",
+            "n = 52",
+            "99.7%",
+            "51/52 = 98.1%, 52/52 = 100.0%",
+            "Impossible (needs n >= 286)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "CS minimal discomfort (score 0-1)",
+            "n = 66",
+            "68.5%",
+            "45/66 = 68.2%, 46/66 = 69.7%",
+            "Impossible for n = 66"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "CS very satisfied (all 118 responded)",
+            "n = 66",
+            "71.0%",
+            "46/66 = 69.7%, 47/66 = 71.2%",
+            "Impossible for n = 66"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Poor tolerance in CS (N = 2)",
+            "n = 66 (58 ADBE)",
+            "6% vs 3.0%",
+            "2/66 = 3.0%, 2/58 = 3.4%",
+            "2x self-contradiction"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "GA very satisfied",
+            "n = 52",
+            "92.3%",
+            "48/52 = 92.31%",
+            "Possible"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "2x2 Pearson Chi-Square (df = 1) and Exact Two-Sided p-Value",
+      "expression": "chi2 = N * (a*d - b*c)^2 / ((a+b) * (c+d) * (a+c) * (b+d))\np = erfc(sqrt(chi2 / 2))"
+    },
+    {
+      "name": "Integer Percentage Granularity Bound",
+      "expression": "For 0 <= k <= n, rounded percentage must equal round(100 * k / n, 1).\nAchieving 99.7% requires (n - 1)/n >= 0.9965  =>  n >= 286."
+    }
+  ],
+  "pythonScript": "import math\n\ndef chi2_2x2(a, b, c, d):\n    n = a + b + c + d\n    num = n * (a * d - b * c) ** 2\n    den = (a + b) * (c + d) * (a + c) * (b + d)\n    stat = num / den\n    return stat, math.erfc(math.sqrt(stat / 2.0))\n\ndef fisher_2x2(a, b, c, d):\n    r1, r2 = a + b, c + d\n    c1, n = a + c, a + b + c + d\n    def prob(x):\n        return math.comb(r1, x) * math.comb(r2, c1 - x) / math.comb(n, c1)\n    p0 = prob(a)\n    lo, hi = max(0, c1 - r2), min(r1, c1)\n    return sum(prob(x) for x in range(lo, hi + 1) if prob(x) <= p0 + 1e-12)\n\ntests = [\n    (\"Sex (F/M)\", 28, 24, 38, 28, \"0.005 & 0.012\"),\n    (\"Anemia/SSBB\", 40, 20, 26, 32, \"0.001 / <0.001\"),\n    (\"Diagnostic yield\", 53, 41, 13, 11, \"0.37\"),\n]\nfor name, a, b, c, d, pub in tests:\n    stat, p_chi = chi2_2x2(a, b, c, d)\n    p_fis = fisher_2x2(a, b, c, d)\n    print(f\"{name:<18} pub={pub:<15} chi2={stat:.4f} p={p_chi:.4f} fisher_p={p_fis:.4f}\")\n\nfor label, n, rep in [(\"GA comfort\", 52, 99.7), (\"CS comfort\", 66, 68.5), (\"CS very satisfied\", 66, 71.0)]:\n    achievable = any(round(100.0 * k / n, 1) == rep for k in range(n + 1))\n    k0 = round(rep * n / 100.0)\n    near = [(k, round(100.0 * k / n, 2)) for k in (k0 - 1, k0, k0 + 1) if 0 <= k <= n]\n    print(f\"{label:<18} n={n} pub={rep}% achievable={achievable} nearest={near}\")",
+  "pythonVerificationStdout": "Sex (F/M)          pub=0.005 & 0.012   chi2=0.1641 p=0.6854 fisher_p=0.7122\nAnemia/SSBB        pub=0.001 / <0.001  chi2=5.7067 p=0.0169 fisher_p=0.0257\nDiagnostic yield   pub=0.37            chi2=0.0381 p=0.8452 fisher_p=1.0000\nGA comfort         n=52 pub=99.7% achievable=False nearest=[(51, 98.08), (52, 100.0)]\nCS comfort         n=66 pub=68.5% achievable=False nearest=[(44, 66.67), (45, 68.18), (46, 69.7)]\nCS very satisfied  n=66 pub=71.0% achievable=False nearest=[(46, 69.7), (47, 71.21), (48, 72.73)]"
+}

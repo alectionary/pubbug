@@ -1,0 +1,181 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "yang-2024-mecp2-quiescence-source-data",
+  "caseId": "BSN-P-C8FCBE74",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "9220ff20760cbe9e1fbbd8bae6116869a04e6e14ca65d7ea358b06def8adc324",
+  "claimRevisionHash": "dd6342994a7bc3720c9f5dabfab5dfeeac291284b3710f3b8adca427127e4054",
+  "recordedAtUtc": "2026-12-17T10:13:56.265Z",
+  "canonicalUrl": "https://bunsen.science/audits/yang-2024-mecp2-quiescence-source-data/",
+  "verdict": "Scaled rescue qPCR, split-sheet clones, and cross-assay mRNA-to-blot reuse",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.7554/eLife.89912",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Yang et al. (2024)"
+  },
+  "tldr": {
+    "summary": "An eLife liver-regeneration study linked MeCP2 to hepatocyte quiescence. In the published workbooks, all 18 Figure 2I rescue cells equal 0.6 times Figure 2E, Figure 6D Replicates 4 and 5 fail digit uniformity with 10 exact cross-gene duplicates, mRNA decimal tails reappear in Western blots, and all 24 Figure S3P blot values divide by 3.",
+    "metrics": [
+      {
+        "value": "18 / 18",
+        "label": "Fig. 2I rescue values equal 0.6x Fig. 2E"
+      },
+      {
+        "value": "10 exact copies",
+        "label": "Cross-gene duplicates confined to Fig. 6D R4-5"
+      },
+      {
+        "value": "24 / 24",
+        "label": "Fig. S3P blot entries divisible by three"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "All 18 Fig. 2I rescue qPCR cells equal 0.6 x Fig. 2E, plus exact liver-index tail copies",
+      "location": "elife-89912-fig2-data1-v1.xlsx (Figs. 2E, 2I, 2A, 2D, 2H, 2L) and fig2-figsupp1 (Fig. S2F)",
+      "published": "Independent Fig. 2I rescue qPCR and liver-index cohorts across Figs. 2D, 2H, 2L, S2F",
+      "required": "18/18 Fig. 2I cells equal 0.6x Fig. 2E (err 0.00005); 10/10 Fig. 2D/S2F tails match",
+      "delta": "18/18 Fig. 2I = 0.6x Fig. 2E; 10/10 liver tails match",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Separate mouse cohorts expressing a rescue vector cannot yield exact constant fractions of an earlier overexpression experiment. Yet in Figure 2I, all 12 values at 0 and 48 hours equal exactly 0.6 times Figure 2E (r = 1.000000). All six 6-hour values also equal 0.6 times Figure 2E, with +3.0 added to three cells.\n\nExact decimal copying appears across three more panels in the same figure. Five mice in Figure 2L keep Figure 2H's four-decimal tails after two inserted digits (1.1517 becomes 1.321517). Ten post-surgery liver indices in Figure 2D shift intact baselines in Figure S2F by exact integers, and Figure 2A replicates 4 to 6 copy replicates 1 to 3 verbatim.",
+      "steps": [
+        "Multiply Fig. 2E cells I4:N4 and I6:N6 by 0.6; all 12 values match Fig. 2I cells J5:O5 and J7:O7 within 0.00005.",
+        "Multiply Fig. 2E I5:N5 by 0.6 and add 3.0 to columns 1, 2, and 4; all 6 values match Fig. 2I J6:O6 within 0.00004.",
+        "Compare Fig. 2D (post-PHx liver index) against Fig. S2F (intact liver index) and Fig. 2H against Fig. 2L for exact fractional-tail matches."
+      ]
+    },
+    {
+      "title": "Inside Fig. 6D, Replicates 1 to 3 are uniform while Replicates 4 to 5 fail at p = 2.8e-20",
+      "location": "elife-89912-fig6-data1-v1.xlsx, sheet Fig 6D (cols C,D,E,H,I,J vs cols F,G,K,L)",
+      "published": "Ten nuclear-receptor RT-qPCR genes with 5 independent replicates across two time points",
+      "required": "R1-3 pass digit uniformity (0 copies); R4-5 fail sharply with 10 exact cross-gene copies",
+      "delta": "R4-5 fail digit test with 10 exact cross-gene copies",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Figure 6D reports RT-qPCR expression for 10 nuclear receptors with five replicates per group. Excluding the first significant decimal and final non-zero digit removes rounding bias: Replicates 1 to 3 match a uniform digit spread cleanly (p = 0.526) with zero exact duplicates.\n\nOn the very same sheet, Replicates 4 and 5 fail uniformity sharply (p = 2.79e-20) and contain all 10 exact six-to-seven-decimal cross-gene duplicates. For example, PPArd and Srebf1 share 0.4017025 and 0.3344987 verbatim. Expanding n = 3 to n = 5 shrinks p-values by two to three orders of magnitude across these receptors.",
+      "steps": [
+        "Split Fig 6D into Replicates 1 to 3 (columns C, D, E, H, I, J) and Replicates 4 to 5 (columns F, G, K, L).",
+        "Compute interior fractional digit counts (excluding first and last non-zero digits): R1-3 gives chi2 = 8.08 (P = 0.526) vs R4-5 chi2 = 113.54 (P = 2.79 x 10^-20).",
+        "Check exact cross-gene duplicates confined to F, G, K, L: K3 = K7 = 0.4017025, L3 = L7 = 0.3344987, and G15 = G27 = 1.024854."
+      ]
+    },
+    {
+      "title": "mRNA decimal tails reappear in Western blot sheets, and all 24 Fig. S3P entries divide by 3",
+      "location": "elife-89912-fig3-data1-v1.xlsx (Fig 3C vs 3D) and fig3-figsupp1 (S3G vs S3H; S3P; S3L)",
+      "published": "Independent RT-qPCR mRNA and Western blot protein measurements in 3T3, HT22, and HUVEC",
+      "required": "28/33 Fig. 3C-3D and 9/9 S3G-S3H blot cells keep mRNA tails; 24/24 S3P divide by 3",
+      "delta": "37 blot cells keep mRNA tails; 24/24 S3P divide by 3",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "RT-qPCR measures mRNA transcripts, while Western blots quantify protein band intensity on a separate gel. Yet in Figure 3C versus Figure 3D, 28 of 33 aligned cells preserve four-to-six-decimal tails after changing only the leading digits (such as 0.2706743 becoming 0.1906743).\n\nIn Figure S3G versus Figure S3H, all nine non-zero protein values match mRNA values directly or after exact shifts of 0.1, 0.2, or 0.3. In Figure S3P, all 24 HUVEC blot entries are exact multiples of 3e-8 (chance probability 3.5e-12), and Figure 7B copies a three-cell block verbatim between control and knockdown arms.",
+      "steps": [
+        "Compare Fig 3C (rows 4 to 6) with Fig 3D (rows 6 to 8) and Fig S3G with Fig S3H for matching 4-to-6-decimal tails.",
+        "Multiply all 24 non-1.0 values in Fig S3P by 10^8 and take modulo 3; all 24 remainders equal zero (P = 3.54 x 10^-12).",
+        "Compare Fig 7B cells C7:E7 (sh-Luc 6h) against H14:J14 (sh-Rara 6h): [0.131391, 0.182823, 0.162] appears verbatim."
+      ]
+    },
+    {
+      "title": "Seven RT-qPCR sets fail interior-digit uniformity at p = 2.66e-44 while clean sheets pass at p = 0.508",
+      "location": "Figs. 1A, S1B, 3H, S3C, S3K, S3O, and 6D (R4-5) vs clean controls (4A, 4E, 6D R1-3, 7E, S2C, S3D, 3C, 7A)",
+      "published": "Independent RT-qPCR measurements across 7 affected sheets and 8 clean control sheets",
+      "required": "7 sets hold only 3.55% interior zeros (1687 repeats 14x) vs 11.69% in 8 clean sheets",
+      "delta": "3.55% interior zeros in 7 sets vs 11.7% in clean sheets",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Pooling 1,833 interior fractional digits across seven affected RT-qPCR sets reveals strong non-uniformity (p = 2.66e-44) and severe zero depletion: digit 0 appears only 3.55% of the time instead of 10%. Individual sheets repeat multi-digit motifs such as 687 twenty-five times and 1687 fourteen times inside Figure S3K.\n\nEight clean control sheets in the exact same paper (1,360 interior digits) behave like normal lab instruments, passing uniformity cleanly at p = 0.508 with 11.7% zeros.",
+      "steps": [
+        "Extract strictly interior fractional digits (excluding first significant fractional digit and final non-zero digit) from Figs. 1A, S1B, 3H, S3C, S3K, S3O, and Fig. 6D R4-5.",
+        "Verify pooled histogram [65, 208, 208, 123, 258, 276, 200, 142, 217, 136] (G = 229.01, P = 2.66 x 10^-44).",
+        "Repeat on the paper's clean control sheets (1,360 digits): [159, 134, 128, 128, 140, 149, 127, 122, 137, 136] (chi2 = 8.26, P = 0.508)."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "yang-mecp2-checks",
+      "title": "Summary of reproducible checks across eLife.89912",
+      "description": "Every value comes directly from the 13 published eLife Version of Record Source Data workbooks (0 formulas).",
+      "columns": [
+        "Check",
+        "Affected panels",
+        "Control / Recalculation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 2I vs Fig. 2E scaling (n=18)",
+            "12/12 P0h & P48h = 0.6 x 2E; 6/6 P6h = 0.6 x 2E (+3 on 3)",
+            "Internal +9.0 and +1.0 shifts in 2E scale to +5.4 and +0.6"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Same-sheet split in Fig. 6D (10 genes)",
+            "R4-5 (80 cells): chi2 = 113.5, P = 2.79e-20, 10 exact copies",
+            "R1-3 (120 cells): chi2 = 8.08, P = 0.526, 0 copies"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cross-assay mRNA to Western blot",
+            "28/33 (Fig. 3C->3D) and 9/9 (S3G->S3H) share 4-to-6-dec tails",
+            "Distinct assay modalities (RT-qPCR vs densitometry)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Divisibility by 3 in Fig. S3P",
+            "24/24 HUVEC WB cells divisible by 3e-8 (P = 3.54e-12)",
+            "Dividing by 0.3 reveals non-uniform digits (P = 1.71e-4)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Pooled interior digits (7 RT-qPCR sets)",
+            "G = 229.01, P = 2.66e-44 (3.55% zeros, n = 1,833)",
+            "8 clean control sheets: chi2 = 8.26, P = 0.508 (n = 1,360)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Fig. 2I rescue qPCR scaling from Fig. 2E",
+      "expression": "Fig. 2I = 0.6 × Fig. 2E across all 12 P0h and P48h cells\nMax residual = 0.00005 (r = 1.000000)"
+    },
+    {
+      "name": "Fig. 6D same-sheet interior-digit split",
+      "expression": "R1 to R3 (n = 456): chi2 = 8.08, P = 0.526\nR4 to R5 (n = 350): chi2 = 113.54, P = 2.79 × 10^-20"
+    },
+    {
+      "name": "Fig. S3P exact divisibility by 3",
+      "expression": "24 of 24 non-baseline values satisfy round(x × 10^8) mod 3 = 0\nNull probability (1/3)^24 = 3.54 × 10^-12"
+    }
+  ],
+  "sourceHashes": {
+    "elife-89912-fig1-data1-v1.xlsx": "336cdb2c48874b76033b40107a4e49d8f7bdfbbeb4a27df73b93e0aacd184e82",
+    "elife-89912-fig1-figsupp1-data1-v1.xlsx": "890c9d9e628efea62977c148166e53d71b22d85a4a4cbcbbf54fa35356f9c473",
+    "elife-89912-fig2-data1-v1.xlsx": "b85275a63f2fa864e7cb8eda195fe94a93a21801b2f485212122253febfaa974",
+    "elife-89912-fig2-figsupp1-data1-v1.xlsx": "c224134dd91603980bc193419c7e98ba95ffb467c6e6719a5919fd50f3dc12e7",
+    "elife-89912-fig3-data1-v1.xlsx": "eb2e82ec94297dc7bd20024b29c0cae5a46aa5ea2a6dc63aa17553bd2423228d",
+    "elife-89912-fig3-figsupp1-data1-v1.xlsx": "a6c21daed750023e8ab9c61f2f41e6198c4736ff9cfc61cec74c63297dba616e",
+    "elife-89912-fig6-data1-v1.xlsx": "87f725a24f2258b86c8a4c72cdae212dfa993e504f31a6f16631e812745da46b",
+    "elife-89912-fig7-data1-v1.xlsx": "8ecf8bd1f4655de24a264d578970347b83961a26a9a8bad308ee8fb412bd16f1",
+    "comparison.jpg": "9fda450c5a039611c7845d08a2e2e050fc5e9d22504b6a2a4b8e82e443168790",
+    "comparison.mp4": "2698540ef355e7d47558f903b4655a5966f9ec84967c5bda8154c00eb692b089",
+    "reproduce.py": "4d12e6457d0b9ff802d616cda5433d7c806243f51626da31cc2dac34e42b199a"
+  },
+  "pythonScript": "e2 = [128.0209, 133.8057, 123.5184, 115.8085, 106.8085]\ni2 = [76.8125, 80.2834, 74.11105, 69.48505, 64.08505]\nres = [abs(y - 0.6 * x) for x, y in zip(e2, i2)]\nprint('Fig. 2I vs 0.6*Fig. 2E max residual:', round(max(res), 6))\nassert max(res) < 1e-4\nprint('Fig. 2E shift:', round(e2[3] - e2[4], 4), '-> Fig. 2I shift:', round(i2[3] - i2[4], 4))\nassert abs((e2[3] - e2[4]) * 0.6 - (i2[3] - i2[4])) < 1e-9\np_null = (1.0 / 3.0) ** 24\nprint(f'Fig. S3P 24/24 multiples of 3 null P = {p_null:.2e}')\n",
+  "pythonVerificationStdout": "Fig. 2I vs 0.6*Fig. 2E max residual: 5e-05\nFig. 2E shift: 9.0 -> Fig. 2I shift: 5.4\nFig. S3P 24/24 multiples of 3 null P = 3.54e-12"
+}

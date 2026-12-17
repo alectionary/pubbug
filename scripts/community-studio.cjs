@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 (async () => {
   const browser = await chromium.launch({ args: ["--no-sandbox"] });
   try {
-    for (const [width, key, path] of [[1280, "PB-015", "pcve"], [390, "feng-2024-lacu-xps-shift", "checks"]]) {
+    for (const [width, key, path] of [[1280, "PB-015", "cases"], [390, "feng-2024-lacu-xps-shift", "cases"]]) {
       const page = await browser.newPage({
         viewport: { width, height: 900 },
         permissions: ["clipboard-read", "clipboard-write"],
@@ -26,13 +26,13 @@ const assert = require("node:assert/strict");
       await page.getByText("Use check question").waitFor();
       assert.ok((await page.locator("textarea").evaluateAll(nodes => nodes.map(n => n.value))).some(v => v.includes(question)));
       await click("Run check with Codex + Claude");
-      await page.getByText("Review with notes (2) →").waitFor();
+      await page.getByText("Review with notes (2)").waitFor();
       await click("Invite a reviewer");
       await page.getByText("Invite copied").waitFor();
       const invite = await page.evaluate(() => navigator.clipboard.readText());
       assert.ok(invite.includes("check=" + key) && !invite.includes("3 of 8") && !invite.includes("Recomputed"));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
-      await click("Review with notes (2) →");
+      await click("Review with notes (2)");
       await page.getByText("Private Studio notes · 2").waitFor();
       assert.equal(new URL(page.url()).pathname, "/" + path + "/" + key);
       const notes = await page.locator(".check-notes").innerText();
@@ -40,8 +40,8 @@ const assert = require("node:assert/strict");
       await click("Clear notes from this form");
       assert.equal(await page.locator(".check-notes").count(), 0);
       await page.goto(base + "/studio?check=" + key, { waitUntil: "networkidle" });
-      await click("Resume saved check →");
-      await page.getByText("Review with notes (2) →").waitFor();
+      await click("Resume saved check");
+      await page.getByText("Review with notes (2)").waitFor();
       await click("New audit");
       await click("Paste text / table");
       await page.getByLabel("Paper or table text").fill("10.1234/other Paper with a different DOI");

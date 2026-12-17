@@ -1,0 +1,117 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "williams-2019-cephalopod-pigment-ph-duplication",
+  "caseId": "BSN-P-E7BC00C3",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "23032efd07c139319eb7ce2995decc8e563d516c8c9016600e6c6a393ef8983f",
+  "claimRevisionHash": "50e86827819f65be4ddea3a2c5d7ba395c054b5c469379db5311c2a6716b3718",
+  "recordedAtUtc": "2026-12-17T00:43:25.580Z",
+  "canonicalUrl": "https://bunsen.science/audits/williams-2019-cephalopod-pigment-ph-duplication/",
+  "verdict": "Source comparison",
+  "revision": "We now distinguish matching wavelengths in the neighbouring columns from their largest difference.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-019-08891-x",
+    "pmcid": "PMC6397165",
+    "pmid": "30824708",
+    "shortCitation": "Williams et al. (2019)"
+  },
+  "tldr": {
+    "summary": "Columns W and X agree across 51 readings. In the comparison between pH 9.88 and pH 10.1, 15 of 51 readings agree.",
+    "metrics": [
+      {
+        "value": "51 / 51",
+        "label": "W and X, matching rows"
+      },
+      {
+        "value": "15 / 51",
+        "label": "W and V, matching rows"
+      },
+      {
+        "value": "1 / 50",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "pH 10.1 and pH 10.27 share all 51 absorbance values in a Nature Communications paper",
+      "location": "Figure 7A, rows 2 to 52",
+      "published": "W and X, matching rows",
+      "required": "51 / 51",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Columns W and X agree across 51 readings. In the comparison between pH 9.88 and pH 10.1, 15 of 51 readings agree. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare W and X in rows 2 to 52 using the stored numbers.",
+        "As a comparison, count matches between W and V in those same rows.",
+        "Compare W3 through W52 with X2 through X51. Count equal numbers.",
+        "Take the largest absolute difference between V and W over the same rows. Check row 17."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How to check the result",
+      "description": "Figure 7A, rows 2 to 52",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare W and X in rows 2 to 52 using the stored numbers.",
+            "51 / 51"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "As a comparison, count matches between W and V in those same rows.",
+            "15 / 51"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compare W3 through W52 with X2 through X51. Count equal numbers.",
+            "1 / 50"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Take the largest absolute difference between V and W over the same rows. Check row 17.",
+            "≈ 0.069"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "W and X, matching rows",
+      "expression": "Compare W and X in rows 2 to 52 using the stored numbers."
+    },
+    {
+      "name": "W and V, matching rows",
+      "expression": "As a comparison, count matches between W and V in those same rows."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "Compare W3 through W52 with X2 through X51. Count equal numbers."
+    },
+    {
+      "name": "Maximum difference, V and W",
+      "expression": "Take the largest absolute difference between V and W over the same rows. Check row 17."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2019_8891_MOESM9_ESM.xlsx": "647e1dc8ff036b5d0e42473f53d95369ccec3ee27d8de1421037a3404f907bfd"
+  },
+  "pythonScript": "from hashlib import sha256\nfrom io import BytesIO\nfrom pathlib import Path\nfrom zipfile import ZipFile\nfrom xml.etree import ElementTree as ET\nimport sys\nfrom urllib.request import urlopen\nurl = \"https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-08891-x/MediaObjects/41467_2019_8891_MOESM9_ESM.xlsx\"\ndef cells(book, n):\n    sheet = ET.fromstring(book.read(f\"xl/worksheets/sheet{n}.xml\"))\n    return {c.get(\"r\"): float(c.findtext(\"{*}v\")) for c in sheet.iter(\"{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c\") if c.get(\"t\",\"n\") == \"n\" and c.findtext(\"{*}v\")}\nif len(sys.argv) == 1:\n    sample = [(300, 0.833, 0.833), (350, 0.709, 0.709), (400, 0.676, 0.676), (500, 0.467, 0.467)]\n    print(\"Matching sample wavelengths\", sum(a == b for _, a, b in sample), \"of\", len(sample))\n    print(\"Pass --download or the local file path for the full check:\", url)\n    sys.exit(0)\nraw = Path(sys.argv[1]).read_bytes() if sys.argv[1] != \"--download\" else urlopen(url, timeout=120).read()\nif sha256(raw).hexdigest() != \"647e1dc8ff036b5d0e42473f53d95369ccec3ee27d8de1421037a3404f907bfd\":\n    raise ValueError(\"Source file changed. Check the new version before comparing.\")\ndata = cells(ZipFile(BytesIO(raw)), 4)\npairs = [(data[f\"W{r}\"], data[f\"X{r}\"]) for r in range(2, 53)]\nctrl = [(data[f\"V{r}\"], data[f\"W{r}\"]) for r in range(2, 53)]\nprint(\"pH 10.1 == pH 10.27:\", sum(a == b for a, b in pairs), \"of\", len(pairs), \"max diff:\", max(abs(a - b) for a, b in pairs))\nprint(\"pH 9.88 != pH 10.1:\", sum(a != b for a, b in ctrl), \"of\", len(ctrl), \"max diff:\", round(max(abs(a - b) for a, b in ctrl), 4))\n",
+  "pythonVerificationStdout": "Matching sample wavelengths 4 of 4\nPass --download or the local file path for the full check: https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-08891-x/MediaObjects/41467_2019_8891_MOESM9_ESM.xlsx"
+}

@@ -1,0 +1,117 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "shi-2025-nature-pd-xps-ga2o3-niox-clone",
+  "caseId": "BSN-P-EF030955",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "befa2d668b20d619bf824190030bc49548d34e2233e7b6cd4560822ada26bdb5",
+  "claimRevisionHash": "45aceb597902c1d6878ab11bea0d4337aa862a815b848666e6cf3167947cb05c",
+  "recordedAtUtc": "2026-12-17T00:43:19.489Z",
+  "canonicalUrl": "https://bunsen.science/audits/shi-2025-nature-pd-xps-ga2o3-niox-clone/",
+  "verdict": "Source comparison",
+  "revision": "We cited L and Z in the article and our original enquiry. Those columns hold binding energies. The intensities are in M and AA. Across rows 4 to 148, AA minus M differs from −68.520070 by at most 0.00001000000006. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41586-025-08747-z",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Shi et al. (2025)"
+  },
+  "tldr": {
+    "summary": "The two intensity columns differ by about 68.52 at each energy. The energy grid itself is identical.",
+    "metrics": [
+      {
+        "value": "≈ 1e-05",
+        "label": "Largest absolute difference"
+      },
+      {
+        "value": "0 / 145",
+        "label": "Exact before rounding"
+      },
+      {
+        "value": "≈ 0.74819",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two spectra in Figure 1g differ by about 68.52 across 145 readings",
+      "location": "Figure 1g, columns M and AA, rows 4 to 148",
+      "published": "Largest absolute difference",
+      "required": "≈ 1e-05",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The two intensity columns differ by about 68.52 at each energy. The energy grid itself is identical. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare AA with M minus 68.52007 in rows 4 to 148. Take absolute differences using the stored decimals. Check row 13.",
+        "Count zero differences before rounding either side of the comparison.",
+        "As a control, pair M4 with AA5 and continue down to M147 with AA148. Repeat the calculation and take the largest absolute difference.",
+        "Compare L and Z over the same rows. The intensity columns are M and AA."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "shi2025-fig1g-clones-vs-real",
+      "title": "How to check the result",
+      "description": "Figure 1g, columns M and AA, rows 4 to 148",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare AA with M minus 68.52007 in rows 4 to 148. Take absolute differences using the stored decimals. Check row 13.",
+            "≈ 1e-05"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Count zero differences before rounding either side of the comparison.",
+            "0 / 145"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "As a control, pair M4 with AA5 and continue down to M147 with AA148. Repeat the calculation and take the largest absolute difference.",
+            "≈ 0.74819"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compare L and Z over the same rows. The intensity columns are M and AA.",
+            "145 / 145"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Largest absolute difference",
+      "expression": "Compare AA with M minus 68.52007 in rows 4 to 148. Take absolute differences using the stored decimals. Check row 13."
+    },
+    {
+      "name": "Exact before rounding",
+      "expression": "Count zero differences before rounding either side of the comparison."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "As a control, pair M4 with AA5 and continue down to M147 with AA148. Repeat the calculation and take the largest absolute difference."
+    },
+    {
+      "name": "Shared energy grid",
+      "expression": "Compare L and Z over the same rows. The intensity columns are M and AA."
+    }
+  ],
+  "sourceHashes": {
+    "41586_2025_8747_MOESM4_ESM.xlsx": "657553dbb7ff9395f403e1502828f02bd016d124c1c750f21e2077a40eb13b48"
+  },
+  "pythonScript": "rows = [\n    (345.5, 570.94482, 502.42475),\n    (345.4, 570.81454, 502.29447),\n    (340.5, 573.88644, 505.36637),\n    (336.0, 575.73512, 507.21505),\n    (331.1, 570.94482, 502.42475),\n]\nfor be, ga, ni in rows:\n    print(f'BE={be:5.1f} eV | Ga2O3={ga:.5f} | NiOx={ni:.5f} | diff={ni - ga:.6f}')",
+  "pythonVerificationStdout": "BE=345.5 eV | Ga2O3=570.94482 | NiOx=502.42475 | diff=-68.520070\nBE=345.4 eV | Ga2O3=570.81454 | NiOx=502.29447 | diff=-68.520070\nBE=340.5 eV | Ga2O3=573.88644 | NiOx=505.36637 | diff=-68.520070\nBE=336.0 eV | Ga2O3=575.73512 | NiOx=507.21505 | diff=-68.520070\nBE=331.1 eV | Ga2O3=570.94482 | NiOx=502.42475 | diff=-68.520070"
+}

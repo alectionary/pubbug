@@ -1,0 +1,156 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T23:51:16.878Z",
+  "canonicalUrl": "https://bunsen.science/audits/han-2023-nise2-sulfur-raman-duplication/",
+  "verdict": "Exact Cloned Spectrum",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Zhiyuan Han, Runhua Gao, Tianshuai Wang, Shengyu Tao, Yeyang Jia, Zhoujie Lao, Mengtian Zhang, Jiaqi Zhou, Chuang Li, Zhihong Piao, Xuan Zhang, Guangmin Zhou",
+    "shortCitation": "Han et al. (2023)",
+    "title": "Machine-learning-assisted design of a binary descriptor to decipher electronic and structural effects on sulfur reduction kinetics",
+    "journal": "Nature Catalysis",
+    "year": 2023,
+    "publishedDate": "2023-10-19",
+    "doi": "10.1038/s41929-023-01041-z",
+    "citations": 381,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Operando (in situ) Raman spectra of a NiSe2 cathode during lithium-sulfur battery discharge and charge across 12 cell potentials (456 wavenumber pixels per scan from 100.65 to 599.73 cm-1, Figure 2j and 2k)",
+    "software": "Published Nature Catalysis Source Data Excel workbook (41929_2023_1041_MOESM4_ESM.xlsx, sheet 'Figure 2k', columns A through X)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T23:51:16.878Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 381,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 419,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4387782438"
+    }
+  },
+  "sourceHashes": {
+    "41929_2023_1041_MOESM4_ESM.xlsx": "f99aa81afe32e20c2ce245b168343441de0e290a08d41171a3fb90f3a4c9e39e"
+  },
+  "tldr": {
+    "summary": "This 381-citation Nature Catalysis paper tracks lithium-polysulfide conversion on NiSe2 by in situ Raman spectroscopy (Fig. 2k). In Nature's published Excel file and in the published figure itself, the 2.472 V and 2.592 V charging spectra are 100.0000% bit-for-bit identical across all 456 noisy five-decimal CCD pixels (max diff 0.00000).",
+    "metrics": [
+      {
+        "value": "456 / 456",
+        "label": "Consecutive 5-decimal Raman pixels identical between 2.472 V (col T) and 2.592 V (col V)"
+      },
+      {
+        "value": "0.00000",
+        "label": "Maximum absolute difference across all 456 points from 100.65 to 599.73 cm-1"
+      },
+      {
+        "value": "d1 r = +0.065",
+        "label": "Normal noise correlation between genuine adjacent scans (2.389 V vs 2.472 V)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim rows from 41929_2023_1041_MOESM4_ESM.xlsx (Sheet 'Figure 2k')",
+    "note": "Exact published intensities (a.u.) from Nature Catalysis Source Data (SHA-256 f99aa81afe32e20c2ce245b168343441de0e290a08d41171a3fb90f3a4c9e39e). Columns T (2.472 V) and V (2.592 V) match across all 456 rows.",
+    "columns": [
+      "Excel Row & Shift (cm-1)",
+      "2.389 V (col R)",
+      "2.472 V (col T)",
+      "2.592 V (col V)",
+      "2.592 minus 2.472"
+    ],
+    "rows": [
+      [
+        "Row 3 (100.65 cm-1)",
+        "0.00000",
+        "5.76890",
+        "5.76890",
+        "0.00000"
+      ],
+      [
+        "Row 4 (101.78 cm-1)",
+        "0.14079",
+        "2.99144",
+        "2.99144",
+        "0.00000"
+      ],
+      [
+        "Row 5 (102.90 cm-1)",
+        "-0.17691",
+        "1.97238",
+        "1.97238",
+        "0.00000"
+      ],
+      [
+        "Row 103 (212.76 cm-1)",
+        "0.96503",
+        "2.07560",
+        "2.07560",
+        "0.00000"
+      ],
+      [
+        "Row 268 (394.73 cm-1)",
+        "14.54658",
+        "14.08596",
+        "14.08596",
+        "0.00000"
+      ],
+      [
+        "Row 458 (599.73 cm-1)",
+        "5.91611",
+        "1.03742",
+        "1.03742",
+        "0.00000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig2k-exact-clone",
+      "title": "Check 1: 2.472 V vs. 2.592 V compared against genuine adjacent potentials",
+      "description": "Every 5-decimal CCD pixel matches between 2.472 V and 2.592 V, whereas adjacent scans have near-zero noise correlation.",
+      "columns": [
+        "Voltage Pair",
+        "Points (n)",
+        "Exact Matches",
+        "Max |Diff| & First-Diff r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "2.472 V (col T) vs 2.592 V (col V)",
+            "456",
+            "456 / 456 (100%)",
+            "0.00000 | d1 r = +1.0000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "2.389 V (col R) vs 2.472 V (col T)",
+            "456",
+            "0 / 456 (0%)",
+            "12.41 | d1 r = +0.0654"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact 456-Pixel Column Clone (Fig. 2k)",
+      "expression": "I(2.592 V)[k] - I(2.472 V)[k] = 0.00000 for all k in 1..456 (100.65 to 599.73 cm-1)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (100.65, 0.00000, 5.76890, 5.76890),\n    (101.78, 0.14079, 2.99144, 2.99144),\n    (102.90, -0.17691, 1.97238, 1.97238),\n    (212.76, 0.96503, 2.07560, 2.07560),\n    (394.73, 14.54658, 14.08596, 14.08596),\n    (599.73, 5.91611, 1.03742, 1.03742),\n]\nprint('Shift   | 2.389 V  | 2.472 V  | 2.592 V  | 2.592 - 2.472')\nfor wn, vp, va, vb in rows:\n    print(f'{wn:7.2f} | {vp:8.5f} | {va:8.5f} | {vb:8.5f} | {vb - va:+13.5f}')",
+  "pythonVerificationStdout": "Shift   | 2.389 V  | 2.472 V  | 2.592 V  | 2.592 - 2.472\n 100.65 |  0.00000 |  5.76890 |  5.76890 |      +0.00000\n 101.78 |  0.14079 |  2.99144 |  2.99144 |      +0.00000\n 102.90 | -0.17691 |  1.97238 |  1.97238 |      +0.00000\n 212.76 |  0.96503 |  2.07560 |  2.07560 |      +0.00000\n 394.73 | 14.54658 | 14.08596 | 14.08596 |      +0.00000\n 599.73 |  5.91611 |  1.03742 |  1.03742 |      +0.00000"
+}

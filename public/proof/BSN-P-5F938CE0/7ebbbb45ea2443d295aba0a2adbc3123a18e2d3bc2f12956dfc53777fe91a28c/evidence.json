@@ -1,0 +1,155 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:48:37.884Z",
+  "canonicalUrl": "https://bunsen.science/audits/shehabi-2009-delirium/",
+  "verdict": "Subgroup P value mismatch",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Shehabi et al.",
+    "shortCitation": "Shehabi et al. (2009)",
+    "title": "Prevalence of Delirium with Dexmedetomidine Compared with Morphine Based Therapy after Cardiac Surgery: A Randomized Controlled Trial (DEXmedetomidine COmpared to Morphine-DEXCOM Study)",
+    "journal": "Anesthesiology",
+    "year": 2009,
+    "publishedDate": "2009-10-21",
+    "doi": "10.1097/aln.0b013e3181b6a783",
+    "pmid": "19786862",
+    "citations": 369,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Randomized comparison of two sedation regimens after cardiac surgery. This check covers the 45 patients who required a balloon pump.",
+    "software": "Python 3",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:48:37.884Z",
+    "pubpeerPostsAtDiscovery": null,
+    "crossref": {
+      "citedByCount": 280,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 369,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2150225918"
+    }
+  },
+  "record": "The paper and PubMed abstract report the same counts. We cannot identify the cause of the discrepancy from those counts. We checked Crossref and OpenAlex on 13 December 2026. PubPeer coverage remains unverified. We make no priority claim.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1097/aln.0b013e3181b6a783"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/19786862/"
+    ],
+    [
+      "Publisher PDF, Table 2",
+      "https://pubs.asahq.org/anesthesiology/article-pdf/111/5/1075/658174/0000542-200911000-00023.pdf"
+    ],
+    [
+      "Later review repeating the P value",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC4631858/"
+    ]
+  ],
+  "sourceHashes": {
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=19786862&retmode=xml": "e8c964e79b0ad4d21dfbddebe216e92eaf6224acec752baa2e542abb64fc2912",
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=4631858&retmode=xml": "93fec46365a09860609cc1d63cd91aa2cfe548b2adc053872c2058e74000c0f8"
+  },
+  "tldr": {
+    "summary": "Among patients who needed a balloon pump, 3 of 20 developed delirium on dexmedetomidine and 9 of 25 on morphine. The paper calls the difference statistically significant. Fisher’s exact test gives P = 0.177. A later review repeats the published P = 0.001.",
+    "metrics": [
+      {
+        "value": "45",
+        "label": "patients in this subgroup"
+      },
+      {
+        "value": "0.001",
+        "label": "reported P value"
+      },
+      {
+        "value": "0.177",
+        "label": "two-sided Fisher P value"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Delirium among patients requiring a balloon pump",
+    "note": "The denominators come directly from the abstract.",
+    "columns": [
+      "Treatment",
+      "Delirium",
+      "Total",
+      "Rate"
+    ],
+    "rows": [
+      [
+        "Dexmedetomidine",
+        "3",
+        "20",
+        "15%"
+      ],
+      [
+        "Morphine",
+        "9",
+        "25",
+        "36%"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "check",
+      "title": "Three checks on the same 45 patients",
+      "description": "The exact tests condition on the margins. Pearson uses a large-sample approximation. None reproduces the reported value.",
+      "columns": [
+        "Comparison",
+        "Published P",
+        "Recalculated P"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Two-sided Fisher",
+            "0.001",
+            "0.176773"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "One-sided, fewer cases",
+            "Same counts",
+            "0.105855"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Pearson, two-sided",
+            "Same counts",
+            "0.113436"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Probability of k cases in the first group",
+      "expression": "C(20,k) × C(25,12−k) / C(45,12)"
+    },
+    {
+      "name": "Two-sided Fisher test",
+      "expression": "Sum probabilities no greater than the probability at k = 3."
+    }
+  ],
+  "pythonScript": "from math import comb\ndef test(a,n,b,m):\n    s=a+b\n    w={k:comb(n,k)*comb(m,s-k) for k in range(max(0,s-m),min(n,s)+1)}\n    total=sum(w.values())\n    assert total==comb(n+m,s)\n    left=sum(v for k,v in w.items() if k<=a)/total\n    right=sum(v for k,v in w.items() if k>=a)/total\n    both=sum(v for v in w.values() if v<=w[a])/total\n    print(f'{a}/{n} vs {b}/{m}: two-sided {both:.6f}, lower {left:.6f}, upper {right:.6f}')\nfrom math import erfc,sqrt\nprint('Published subgroup P = 0.001')\ntest(3,20,9,25)\nprint('Pearson P = %.6f' % erfc(abs(3/20-9/25)/sqrt(2*(12/45)*(33/45)*(1/20+1/25))))",
+  "pythonVerificationStdout": "Published subgroup P = 0.001\n3/20 vs 9/25: two-sided 0.176773, lower 0.105855, upper 0.975125\nPearson P = 0.113436"
+}

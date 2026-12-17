@@ -1,20 +1,55 @@
+import { CitationTrail } from "@/components/CitationTrail";
+import { caseReading } from "@/lib/domain/case-reading";
+import styles from "@/components/PaperRecord.module.css";
+import { paperIdentifier } from "@/lib/domain/paper-directory";
+import { matchPaperCases } from "@/lib/domain/paper-id";
 import { ReaderVote } from "@/components/ReaderVote";
 import { cache } from "react";
-import { leads } from "@/lib/checks";
-import { byDoi } from "@/lib/registry";
+import { notFound } from "next/navigation";
+import {
+  buildPaperRecord,
+  buildSharedSourceIndex,
+  matchesPaperSlugId,
+  paperAgentBriefPath,
+  paperIdsForWork,
+  paperRecordJsonPath,
+  parsePaperSlugId,
+} from "@/lib/domain";
+import {
+  EVIDENCE_LABELS,
+  STATIC_CASES,
+  STATUS_LABELS,
+  unifiedCases,
+  type CaseStatus,
+  type UnifiedCase,
+} from "@/lib/ledger";
+import {
+  caseCitations,
+  classifyCorrectionScope,
+  compareCasesByImpact,
+  type CorrectionScope,
+} from "@/lib/domain/finding-brief";
 import { community } from "@/lib/store";
-import { methods, normalizeIdentifier } from "@/lib/proof";
-import { fetchPaperDossier } from "@/lib/forensics/paper-fetch";
-import { source as doiSource, paperLink } from "@/lib/community";
+import { normalizeIdentifier } from "@/lib/proof";
+import {
+  fetchPaperDossier,
+  pubpeerSearchUrl,
+} from "@/lib/forensics/paper-fetch";
+import { byline, source as doiSource, paperLink } from "@/lib/community";
 import { Replay } from "@/components/Replay";
 import { Copy } from "@/components/Submit";
 import { WatchButton } from "@/components/WatchButton";
 import { PaperThread } from "@/components/PaperThread";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  scholarlyPaperJsonLd,
+  truncateText,
+} from "@/lib/seo";
 import {
   AlertTriangle,
-  ArrowRight,
   ExternalLink,
-  FlaskConical,
   Rss,
   ShieldAlert,
 } from "lucide-react";
@@ -24,66 +59,158 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string[] }> };
 
 const dossier = cache((id: string) => fetchPaperDossier(id).catch(() => null));
+const loadCommunity = cache(() => community().catch(() => null));
 
 function decodePaperIdentifier(segments: string[]) {
   const joined = segments.join("/");
+  const id = paperIdentifier(joined);
+  if (id) {
+    const linked = STATIC_CASES.flatMap(c => c.works).find(w =>
+      (w.pmid && id === "PMID:" + w.pmid) || (w.pmcid && id === w.pmcid.toUpperCase()));
+    return linked?.doi || id;
+  }
+  if (joined.includes("%")) notFound();
+  const parsedSlug = parsePaperSlugId(joined);
+  if (parsedSlug) {
+    if (parsedSlug.normalizedQuery) return parsedSlug.normalizedQuery;
+    const matched = STATIC_CASES.find((c) =>
+      matchesPaperSlugId(parsedSlug.slug, {
+        doi: c.doi,
+        pmid: c.pmid,
+        pmcid: c.pmcid,
+      }),
+    );
+    if (matched?.doi) return matched.doi;
+  }
   return normalizeIdentifier(joined);
+}
+
+function isPlausibleIdentifier(id: string) {
+  return /^(?:10\.\d{4,9}\/\S+|PMID:\d{4,10}|PMC\d{4,10}|\d{4}\.\d{4,5}(?:v\d+)?)$/i.test(
+    id.trim(),
+  );
+}
+
+function statusPillClass(status: CaseStatus): string {
+  if (status === "disputed" || status === "overturned" || status === "withdrawn") {
+    return "pill pill-challenge";
+  }
+  if (status === "reproduced") return "pill pill-verified";
+  if (status === "corrected") return "pill pill-corrected";
+  if (status === "retracted") return "pill pill-retracted";
+  return "pill";
+}
+
+function scopeBadge(scope: CorrectionScope): { label: string; className: string } {
+  if (scope === "addresses-finding") {
+    return { label: "Addresses finding", className: "pill pill-corrected" };
+  }
+  if (scope === "separate-issue") {
+    return { label: "Separate issue", className: "pill pill-muted" };
+  }
+  return { label: "Publisher update", className: "pill pill-challenge" };
 }
 
 export async function generateMetadata({ params }: Props) {
   const identifier = decodePaperIdentifier((await params).id);
-  const curated = byDoi(identifier);
-  const meta = await dossier(identifier);
-  const title = meta?.title || curated[0]?.paperTitle || identifier;
-  const desc = [
-    meta?.journal || curated[0]?.journal,
-    meta?.year || curated[0]?.year,
-    identifier,
-    curated.length
-      ? `${curated.length} reproducible finding${curated.length === 1 ? "" : "s"} on PubBug.`
-      : "Post-publication peer review and automated verification on PubBug.",
-  ]
+  const [data, meta] = await Promise.all([loadCommunity(), dossier(identifier)]);
+  const canonicalDoi = meta?.doi || identifier;
+  const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
+  const inputNorm = normalizeIdentifier(identifier).toLowerCase();
+  const casesForPaper = matchPaperCases(unifiedCases(data), identifier, meta).toSorted(compareCasesByImpact);
+  const commentCount = (data?.comments || []).filter((e) =>
+    [norm, inputNorm].includes(normalizeIdentifier(e.comment.doi).toLowerCase()),
+  ).length;
+
+  const hasContent =
+    Boolean(meta) || casesForPaper.length > 0 || commentCount > 0;
+
+  const firstCase = casesForPaper[0];
+  const work = firstCase?.works.find(w => normalizeIdentifier(w.doi).toLowerCase() === norm);
+  const paperTitle = meta?.title || work?.title || firstCase?.paperTitle || canonicalDoi;
+  const journal = meta?.journal || work?.journal || firstCase?.journal;
+  const year = meta?.year || work?.year || firstCase?.year;
+  const statusParts: string[] = [];
+  if (meta?.isRetracted) statusParts.push("Retracted");
+  const count = casesForPaper.length;
+  if (count) statusParts.push(count + (count === 1 ? " case" : " cases"));
+  if (commentCount > 0) {
+    statusParts.push(
+      `${commentCount} comment${commentCount === 1 ? "" : "s"}`,
+    );
+  }
+  if (statusParts.length === 0) {
+    statusParts.push("Post-publication peer review and automated verification");
+  }
+
+  const desc = [journal, year, canonicalDoi, statusParts.join(", "), firstCase?.location, firstCase?.question]
     .filter(Boolean)
     .join(" · ");
-  return {
-    title,
+
+  const canonicalPath = paperLink(canonicalDoi);
+  const ogUrl = "/api/og/paper?doi=" + encodeURIComponent(canonicalDoi);
+
+  return buildMetadata({
+    title: `${paperTitle} · Evidence and post-publication review`,
     description: desc,
-    alternates: { canonical: paperLink(meta?.doi || identifier) },
-  };
+    path: canonicalPath,
+    canonical: canonicalPath,
+    ogType: "article",
+    ogTitle: paperTitle,
+    ogDescription: desc,
+    ogImage: {
+      url: ogUrl,
+      width: 1200,
+      height: 630,
+      type: "image/png",
+      alt: paperTitle,
+    },
+    ...(!hasContent ? { robots: { index: false, follow: true } } : {}),
+  });
+}
+
+function PaperCase({ c, live }: { c: UnifiedCase; live: boolean }) {
+  const { title: subject, lead: detail } = caseReading(c);
+  return (
+    <article id={c.caseId} className={styles.case}>
+      <div className={styles.byline}>
+        <b className={statusPillClass(c.status)}>
+          {!live && c.status === "open" ? "Review unavailable" : STATUS_LABELS[c.status]}
+        </b>
+        <span>{c.location}</span>
+      </div>
+      <h3><a href={c.canonicalPath}>{subject}</a></h3>
+      {detail && detail !== subject && <p>{detail}</p>}
+      {c.response && <p><b>Author response</b> {c.response}</p>}
+      {c.proof && <Replay proof={c.proof} />}
+      <div className={styles.caseFoot}>
+        <a href={c.canonicalPath}>Read the evidence</a>
+        <a href={c.canonicalPath + "#verify"}>Verify or challenge</a>
+        {c.origin === "community" && <ReaderVote number={Number(c.slug.slice(2))} score={c.score} />}
+      </div>
+      <details>
+        <summary>Source and review history</summary>
+        <p>{c.pbId || c.caseId} · {c.category || EVIDENCE_LABELS[c.evidenceBlocks[0]?.kind || "methods_text"]}</p>
+        {c.handle && <p>Reported by <a href={"/people/" + c.handle}>@{c.handle}</a></p>}
+        {c.credit && <p><a href={c.credit}>Original analysis</a></p>}
+        {live && <p>{c.reproductions} reproductions · {c.challenges} challenges</p>}
+        {c.revisionNote && <p>{c.revisionNote}</p>}
+        {c.history?.map(rev => <p key={rev}><a href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>Earlier version {rev.slice(0,10)}</a></p>)}
+      </details>
+    </article>
+  );
 }
 
 export default async function Page({ params }: Props) {
   const identifier = decodePaperIdentifier((await params).id);
-  const [data, meta] = await Promise.all([
-    community().catch(() => null),
-    dossier(identifier),
-  ]);
+  const [data, meta] = await Promise.all([loadCommunity(), dossier(identifier)]);
 
   const canonicalDoi = meta?.doi || identifier;
   const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
   const inputNorm = normalizeIdentifier(identifier).toLowerCase();
 
-  const questions = leads.filter(c => [norm, inputNorm].includes(c.doi.toLowerCase()));
-  const curated = [
-    ...new Map(
-      [
-        ...byDoi(identifier),
-        ...(norm !== inputNorm ? byDoi(canonicalDoi) : []),
-        ...(meta?.pmid ? byDoi("PMID:" + meta.pmid) : []),
-        ...(meta?.pmcid ? byDoi(meta.pmcid) : []),
-      ].map((c) => [c.id, c]),
-    ).values(),
-  ];
-
-  const commFindings = (data?.queue || []).filter((e) => {
-    const d = normalizeIdentifier(e.draft.doi).toLowerCase();
-    if (d === norm || d === inputNorm) return true;
-    if (meta?.pmid && e.draft.meta?.pmid === meta.pmid) return true;
-    if (meta?.pmcid && e.draft.meta?.pmcid?.toLowerCase() === meta.pmcid.toLowerCase())
-      return true;
-    return false;
-  });
-
+  const allCases = unifiedCases(data);
+  const casesForPaper = matchPaperCases(allCases, identifier, meta).toSorted(compareCasesByImpact);
   const paperComments = (data?.comments || []).filter((e) => {
     const d = normalizeIdentifier(e.comment.doi).toLowerCase();
     if (d === norm || d === inputNorm) return true;
@@ -96,79 +223,139 @@ export default async function Page({ params }: Props) {
     return false;
   });
 
-  const reviews = data?.reviews || [];
-  const challengedIds = new Set(
-    reviews.filter((r) => r.action === "Challenge").map((r) => r.finding),
-  );
-  const verifiedCounts = new Map<string, number>();
-  for (const r of reviews) {
-    if (r.action === "Verify")
-      verifiedCounts.set(r.finding, 1 + (verifiedCounts.get(r.finding) || 0));
+  if (
+    !meta &&
+    casesForPaper.length === 0 &&
+    paperComments.length === 0 &&
+    !isPlausibleIdentifier(identifier)
+  ) {
+    notFound();
   }
 
+  const firstCase = casesForPaper[0];
+  const work = firstCase?.works.find(w => normalizeIdentifier(w.doi).toLowerCase() === norm);
   const title =
-    meta?.title ||
-    curated[0]?.paperTitle ||
-    questions[0]?.title ||
-    commFindings[0]?.draft.meta?.paperTitle ||
+    meta?.title || work?.title ||
+    firstCase?.paperTitle ||
     paperComments[0]?.comment.meta?.paperTitle ||
     canonicalDoi;
   const journal =
-    meta?.journal ||
-    curated[0]?.journal ||
-    questions[0]?.journal ||
-    commFindings[0]?.draft.meta?.journal ||
+    meta?.journal || work?.journal ||
+    firstCase?.journal ||
     paperComments[0]?.comment.meta?.journal ||
     "";
   const year =
-    meta?.year ||
-    curated[0]?.year ||
-    questions[0]?.year ||
-    commFindings[0]?.draft.meta?.year ||
+    meta?.year || work?.year ||
+    (firstCase && firstCase.year > 0 ? firstCase.year : undefined) ||
     paperComments[0]?.comment.meta?.year;
-  const pmid = meta?.pmid || curated[0]?.pmid;
-  const pmcid = meta?.pmcid || curated[0]?.pmcid;
+  const pmid = meta?.pmid || work?.pmid || firstCase?.pmid;
+  const pmcid = meta?.pmcid || work?.pmcid || firstCase?.pmcid;
   const sourceUrl =
-    meta?.sourceUrl || curated[0]?.source || doiSource(canonicalDoi);
-  const totalProofs = curated.length + commFindings.length;
+    meta?.sourceUrl || (/^PMC/i.test(canonicalDoi) ? "https://pmc.ncbi.nlm.nih.gov/articles/" + canonicalDoi + "/" : doiSource(canonicalDoi));
   const authorResponses = paperComments.filter(
     (c) => c.comment.kind === "author-response" || c.comment.authorDeclared,
   ).length;
   const badgeUrl =
     "https://pubbug.org/api/badge?doi=" + encodeURIComponent(canonicalDoi);
-  const canonicalUrl = "https://pubbug.org" + paperLink(canonicalDoi);
+  const canonicalPath = paperLink(canonicalDoi);
+  const canonicalUrl = "https://pubbug.org" + canonicalPath;
   const rssUrl = "/feed.xml?doi=" + encodeURIComponent(canonicalDoi);
   const badgeMarkdown = `[![PubBug](${badgeUrl})](${canonicalUrl})`;
+  const sharedIndex = buildSharedSourceIndex(allCases);
+  const paperRecord = buildPaperRecord({
+    queryId: canonicalDoi,
+    cases: allCases,
+    comm: data,
+    sharedIndex,
+    liveDossier: meta,
+  });
+  const slugIds = paperIdsForWork({ doi: canonicalDoi, pmid, pmcid });
+  const primarySlugId = paperRecord?.paper_ids[0] || slugIds[0];
+  const recordJsonHref = primarySlugId
+    ? paperRecordJsonPath(primarySlugId)
+    : undefined;
+  const agentBriefHref = primarySlugId
+    ? paperAgentBriefPath(primarySlugId)
+    : undefined;
+  const pubpeerUrl = meta?.pubpeerUrl || pubpeerSearchUrl(canonicalDoi);
+  const pubpeerLabel =
+    meta?.pubpeer?.checked && typeof meta.pubpeer.totalComments === "number"
+      ? `PubPeer (${meta.pubpeer.totalComments} ${meta.pubpeer.totalComments === 1 ? "comment" : "comments"}) ↗`
+      : "PubPeer ↗";
+  const citedCount =
+    meta?.citedByCount ??
+    casesForPaper.reduce(
+      (max, c) =>
+        Math.max(
+          max,
+          caseCitations(c) ?? 0,
+        ),
+      0,
+    );
+  const crossrefUpdates = (meta?.updates || []).map((u) => ({
+    type: u.type,
+    label: u.label,
+    doi: u.doi,
+    date: u.date,
+    scope: classifyCorrectionScope(u, casesForPaper),
+  }));
 
+  const query = encodeURIComponent(canonicalDoi);
+  const correspondence = casesForPaper.filter(c => c.correspondence?.eventCount || c.publicUpdates?.length);
   return (
-    <div className="narrow">
-      <div className="paper-hero card">
+    <div className={styles.record}>
+      <JsonLd
+        data={[
+          scholarlyPaperJsonLd({
+            title,
+            path: canonicalPath,
+            doi: canonicalDoi,
+            ...(journal ? { journal } : {}),
+            ...(year ? { year } : {}),
+            ...(meta?.authors.length ? { authors: meta.authors } : {}),
+            ...(meta?.abstract ? { abstract: meta.abstract } : {}),
+            sourceUrl,
+            ...(pmid ? { pmid } : {}),
+            ...(pmcid ? { pmcid } : {}),
+            comments: paperComments.map((entry) => ({
+              id: entry.number,
+              author: byline(entry.handle),
+              body: entry.comment.body,
+              created: entry.created,
+            })),
+          }),
+          breadcrumbJsonLd([
+            { name: "Papers", path: "/" },
+            { name: truncateText(title, 60), path: canonicalPath },
+          ]),
+        ]}
+      />
+      <div className={styles.back}><a href="/">All papers</a> / Paper record</div>
+      <div>
         <div className="meta">
           {journal && (
             <a
               className="pill"
-              href={"/?journal=" + encodeURIComponent(journal) + "#findings"}
+              href={"/cases?journal=" + encodeURIComponent(journal) + "#findings"}
             >
               {journal}
             </a>
           )}
           {year && <span>{year}</span>}
-          {meta && meta.citedByCount > 0 && (
+          {citedCount > 0 && (
             <span>
-              {meta.citedByCount.toLocaleString()}{" "}
-              {meta.citedByCount === 1 ? "citation" : "citations"}
+              {citedCount.toLocaleString()}{" "}
+              {citedCount === 1 ? "citation" : "citations"}
             </span>
           )}
-          {curated.some((c) => c.corrected) && (
-            <b className="pill pill-corrected">Corrected</b>
-          )}
+
+          {paperRecord?.epistemic_standing === "corrected" && <b className="pill pill-corrected">Correction recorded</b>}
           {meta?.isRetracted && (
             <b className="pill pill-retracted">Retracted</b>
           )}
         </div>
 
         <h1>{title}</h1>
-        {questions.map(lead => <div key={lead.slug} className="check-call">Open check · <a href={"/checks/"+lead.slug}>{lead.question} →</a></div>)}
 
         {meta && meta.authors.length > 0 && (
           <p className="authors-line">
@@ -199,52 +386,51 @@ export default async function Page({ params }: Props) {
             </a>
           )}
           <a href={sourceUrl} target="_blank" rel="noreferrer">
-            Publisher / OA <ExternalLink size={13} />
+            Read original <ExternalLink size={13} />
+          </a>
+          <a
+            href={pubpeerUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={
+              meta?.pubpeer?.checked && (meta.pubpeer.totalComments ?? 0) > 0
+                ? "pill pill-challenge"
+                : "pill"
+            }
+          >
+            {pubpeerLabel}
           </a>
         </div>
 
-        <div className="stats-mini">
-          <div>
-            <strong>{totalProofs}</strong>
-            <span>Reproducible proof{totalProofs === 1 ? "" : "s"}</span>
-          </div>
-          <div>
-            <strong>{paperComments.length}</strong>
-            <span>Comment{paperComments.length === 1 ? "" : "s"}</span>
-          </div>
-          <div>
-            <strong>{authorResponses}</strong>
-            <span>Author response{authorResponses === 1 ? "" : "s"}</span>
-          </div>
-        </div>
-
-        <div className="actions">
-          <a
-            className="cta"
-            href={"/audit?q=" + encodeURIComponent(canonicalDoi)}
-          >
-            <FlaskConical size={16} /> Run automated scan
-          </a>
-          <a
-            className="run"
-            href={"/studio?q=" + encodeURIComponent(canonicalDoi)}
-          >
-            Audit in Studio
-          </a>
-          <a
-            className="run"
-            href={"/contribute?doi=" + encodeURIComponent(canonicalDoi)}
-          >
-            Report math proof
-          </a>
-          <WatchButton doi={canonicalDoi} title={title} />
-          <a className="run" href={rssUrl}>
-            <Rss size={14} /> Paper RSS
-          </a>
-          <Copy label="Copy link" value={canonicalUrl} />
-        </div>
       </div>
-
+      {!meta && <p role="status">Publisher details could not be retrieved. Check the original source for updates.</p>}
+      {!data && <p role="status">Live reviews and discussion are unavailable. Only saved cases are shown.</p>}
+      <div className={styles.tabs} aria-label="On this paper">
+        <a href="#cases">Cases ({casesForPaper.length})</a>
+        <a href="#updates">Journal updates</a>
+        {data && <a href="#discussion">Discussion ({paperComments.length})</a>}
+        <a href="#sources">Sources and citation</a>
+      </div>
+      <div className={styles.layout}>
+        <aside className={styles.rail} aria-label="Work on this paper">
+          <h2>Work on this paper</h2>
+          <div className={styles.railLinks}>
+            <a className="cta" href={"/validate?q=" + query}>Check this paper</a>
+            <WatchButton doi={canonicalDoi} title={title} />
+            <a href={"/contribute?doi=" + query}>Report a calculation</a>
+          </div>
+          <details>
+            <summary>More ways to check</summary>
+            <div className={styles.railLinks}>
+              <a href={"/studio?q=" + query}>Audit with an agent</a>
+              <a href={"/lab?q=" + query}>Inspect figures and data</a>
+              <a href={"/screen?source=" + query}>Check references</a>
+              <a href={"/audit?q=" + query}>Quick statistical scan</a>
+            </div>
+          </details>
+          <Copy label="Copy paper link" value={canonicalUrl} />
+        </aside>
+        <div className={styles.content}>
       {meta?.isRetracted && (
         <div className="alert-retracted" role="alert">
           <ShieldAlert size={20} />
@@ -252,127 +438,125 @@ export default async function Page({ params }: Props) {
             <b>Retraction recorded</b>
             <p>
               Scholarly indexes mark this paper as retracted. Verify the
-              publisher’s official retraction notice before citing.
+              publisher's official retraction notice before citing.
             </p>
           </div>
         </div>
       )}
 
-      {meta && meta.updates.length > 0 && (
-        <div className="notice">
+      {crossrefUpdates.length > 0 && (
+        <div id="notices" className="notice">
           <b>
             <AlertTriangle size={15} /> Publisher updates recorded in Crossref
           </b>
-          {meta.updates.map((u) => (
-            <div key={u.doi}>
-              {u.label}
-              {u.date ? " (" + u.date + ")" : ""} ·{" "}
-              <a
-                href={"https://doi.org/" + u.doi}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {u.doi} ↗
-              </a>
-            </div>
-          ))}
+          {crossrefUpdates.map((u) => {
+            const badge = scopeBadge(u.scope);
+            return (
+              <div key={u.doi} className="dossier-update-row">
+                <span className={badge.className}>{badge.label}</span>
+                <span>
+                  {u.label}
+                  {u.date ? " (" + u.date + ")" : ""} ·{" "}
+                  <a
+                    href={"https://doi.org/" + u.doi}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {u.doi} ↗
+                  </a>
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
 
-      <section className="section-block">
-        <h2>Reproducible mathematical proofs ({totalProofs})</h2>
-        {totalProofs === 0 ? (
-          <p className="empty-note">
-            No executable math proofs are listed for this paper yet.{" "}
-            <a href={"/audit?q=" + encodeURIComponent(canonicalDoi)}>
-              Run an automated statistical &amp; GRIM scan
-            </a>{" "}
-            or{" "}
-            <a href={"/contribute?doi=" + encodeURIComponent(canonicalDoi)}>
-              submit a source-linked calculation
-            </a>
-            .
-          </p>
-        ) : (
-          <>
-            {curated.map((c) => (
-              <article key={c.id} className="card">
-                <div className="meta">
-                  <span className="pill">{c.category}</span>
-                  <span>{c.id}</span>
-                  {c.credit && (
-                    <a href={c.credit} target="_blank" rel="noreferrer">
-                      Bunsen audit ↗
-                    </a>
-                  )}
-                  {c.corrected && (
-                    <b className="pill pill-corrected">Corrected</b>
-                  )}
-                  {challengedIds.has(c.id) && (
-                    <b className="pill pill-challenge">Challenged</b>
-                  )}
-                  {!challengedIds.has(c.id) && verifiedCounts.get(c.id) && (
-                    <b className="pill pill-verified">
-                      {verifiedCounts.get(c.id)} verified
-                    </b>
-                  )}
-                </div>
-                <h3>
-                  <a href={"/pcve/" + c.id}>{c.title}</a>
-                </h3>
-                <p>
-                  <b>{c.location}</b> · {c.excerpt}
-                </p>
-                <p>{c.assumption}</p>
-                <div className="actions">
-                  <Replay proof={c.proof} defaultOpen />
-                  <a href={"/pcve/" + c.id}>
-                    Verify or challenge <ArrowRight size={14} />
-                  </a>
-                </div>
-              </article>
-            ))}
-            {commFindings.map((entry) => {
-              const id = "C-" + entry.number;
-              const cat =
-                methods[entry.draft.proof.method as keyof typeof methods][0];
-              return (
-                <article key={entry.number} className="card">
-                  <div className="meta">
-                    <span className="pill">Community</span>
-                    <span>{id}</span>
-                    {entry.handle ? <a href={"/people/" + entry.handle}>@{entry.handle}</a> : "Anonymous"}
-                    <ReaderVote number={entry.number} score={entry.score}/>
-                    {challengedIds.has(id) && (
-                      <b className="pill pill-challenge">Challenged</b>
-                    )}
-                    {!challengedIds.has(id) && verifiedCounts.get(id) && (
-                      <b className="pill pill-verified">
-                        {verifiedCounts.get(id)} verified
-                      </b>
-                    )}
-                  </div>
-                  <h3>
-                    <a href={"/pcve/" + id}>
-                      {cat} · {entry.draft.location}
-                    </a>
-                  </h3>
-                  <blockquote>{entry.draft.excerpt}</blockquote>
-                  <p>{entry.draft.assumption}</p>
-                  <div className="actions">
-                    <Replay proof={entry.draft.proof} defaultOpen />
-                    <a href={"/pcve/" + id}>
-                      Verify or challenge <ArrowRight size={14} />
-                    </a>
-                  </div>
-                </article>
-              );
-            })}
-          </>
-        )}
-      </section>
 
-      <PaperThread doi={canonicalDoi} initialComments={paperComments} />
+          <section id="cases">
+            <h2 className={styles.sectionTitle}>Cases on this paper</h2>
+            {casesForPaper.length === 0 && <p>{data ? "No one has posted a case here yet. The paper’s results may still need checking." : "No saved cases are available."} <a href={"/validate?q=" + query}>Start a check</a></p>}
+            {casesForPaper.map(c => <PaperCase key={c.caseId} c={c} live={Boolean(data)} />)}
+          </section>
+          <section id="updates">
+            <h2 className={styles.sectionTitle}>Journal updates</h2>
+            {!crossrefUpdates.length && !meta?.isRetracted && <p>{meta ? "We found no publisher notices for this paper." : "Publisher notices could not be checked."}</p>}
+            {crossrefUpdates.length > 0 && <a href="#notices">View publisher notices ({crossrefUpdates.length})</a>}
+            {meta?.isRetracted && <p>Retraction recorded. <a href={sourceUrl}>Check the publisher’s record</a></p>}
+            {correspondence.map(c => <div key={c.caseId}>
+              <a href={c.canonicalPath}>{c.location}</a>
+              {!!c.correspondence?.eventCount && <p>Correspondence with {c.correspondence.office || "the journal"} · {c.correspondence.status.replaceAll("-", " ")} · {c.correspondence.lastEventDate}</p>}
+              {c.publicUpdates?.map((link,index) => <p key={link}><a href={link}>Public update {index + 1}</a></p>)}
+            </div>)}
+          </section>
+          {data && <>
+            {authorResponses > 0 && <p>{authorResponses} self-declared author {authorResponses === 1 ? "response" : "responses"} in the discussion.</p>}
+            <PaperThread doi={canonicalDoi} initialComments={paperComments} />
+          </>}
+          <section id="sources">
+            <h2 className={styles.sectionTitle}>Sources and citation</h2>
+        {casesForPaper[0] && canonicalDoi.startsWith("10.") && <CitationTrail key={canonicalDoi} doi={canonicalDoi} location={casesForPaper[0].location}/>}
+        <div className="paper-utility-bar">
+          <span className="tracker-footer-label">Downloads and updates</span>
+          {recordJsonHref && (
+            <a href={recordJsonHref}>JSON record</a>
+          )}
+          {agentBriefHref && (
+            <a href={agentBriefHref}>Agent brief</a>
+          )}
+          <a href={rssUrl}>
+            <Rss size={12} aria-hidden="true" /> Paper RSS
+          </a>
+          <Copy label="Copy link" value={canonicalUrl} />
+        </div>
+
+      {paperRecord && (
+        <div className="notice">
+          <b>Citation note ({paperRecord.as_of.slice(0, 10)})</b>
+          <p>{paperRecord.for_citation}</p>
+          <div className="actions">
+            <Copy label="Copy citation note" value={paperRecord.for_citation} />
+          </div>
+        </div>
+      )}
+
+      {paperRecord &&
+        (paperRecord.identifiers_mentioned.list.length > 0 ||
+          paperRecord.shares_source_with.length > 0) && (
+          <div className="card">
+            <b>Datasets, registries &amp; code mentioned</b>
+            {paperRecord.identifiers_mentioned.list.length > 0 && (
+              <div className="id-strip">
+                {paperRecord.identifiers_mentioned.list.map((ident) => (
+                  <a
+                    key={ident.canonicalKey}
+                    href={ident.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="pill"
+                  >
+                    {ident.registry}: {ident.id} ↗
+                  </a>
+                ))}
+              </div>
+            )}
+            {paperRecord.shares_source_with.length > 0 && (
+              <p className="empty-note">
+                Shares a referenced dataset or codebase with{" "}
+                {paperRecord.shares_source_with.length} other audited paper
+                {paperRecord.shares_source_with.length === 1 ? "" : "s"} (count
+                shared-dataset papers as one piece of evidence, not independent
+                replications):{" "}
+                {paperRecord.shares_source_with.map((peer, idx) => (
+                  <span key={peer.paper_id}>
+                    {idx > 0 ? ", " : ""}
+                    <a href={paperLink(peer.doi)}>{peer.doi}</a>
+                  </span>
+                ))}
+                .
+              </p>
+            )}
+          </div>
+        )}
 
       {meta?.abstract && (
         <details>
@@ -390,11 +574,14 @@ export default async function Page({ params }: Props) {
             className="run"
             href={"/screen?source=" + encodeURIComponent(canonicalDoi)}
           >
-            Screen this paper’s references →
+            Screen this paper's references
           </a>
         </div>
         <pre>{badgeMarkdown}</pre>
       </details>
+          </section>
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,238 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:48:22.021Z",
+  "canonicalUrl": "https://bunsen.science/audits/mitchell-2016-bjpsych-phq9-phq2/",
+  "verdict": "Corrupted Clinical Summary Tables",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Alex J. Mitchell, Motahare Yadegarfar, John Gill, Brendon Stubbs",
+    "shortCitation": "Mitchell et al. (2016)",
+    "title": "Case finding and screening clinical utility of the Patient Health Questionnaire (PHQ-9 and PHQ-2) for depression in primary care: a diagnostic meta-analysis of 40 studies",
+    "journal": "BJPsych Open",
+    "year": 2016,
+    "publishedDate": "2016-03-01",
+    "doi": "10.1192/bjpo.bp.115.001685",
+    "pmcid": "PMC4995584",
+    "citations": 401,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Diagnostic accuracy meta-analysis of 26 publications (40 individual studies, 26,902 observations, 14,760 unique primary-care adults, 14.3% major depressive disorder prevalence) evaluating PHQ-9-linear, PHQ-9-algorithm, and PHQ-2",
+    "software": "Bivariate diagnostic meta-analysis in STATA and clinical utility index (CUI+/CUI-) calculations",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4995584/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "56cd8d6501630b16eb59d5c029d7dab4504e8db0e0226b942c97d9d6f34a9299",
+    "sourceXmlBytes": 155687
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:48:22.021Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 308,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 401,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2293612800"
+    }
+  },
+  "tldr": {
+    "summary": "Verified in the official Cambridge University Press PDF, this 401-citation primary-care PHQ-9/PHQ-2 meta-analysis shifts Table 3 columns so rule-out NPVs drop 46.8 to 72.1 points while ROC hits 95-99. Table 4 replaces LR+ for the recommended PHQ-2 >=6 cutoff with CUI- (0.922 vs 37.81, 41x off), and six confidence intervals invert or exclude their own estimates.",
+    "metrics": [
+      {
+        "value": "-72.1 pp",
+        "label": "PHQ-2 NPV drop in Table 3 from shifted column (26.5% vs 98.6%)"
+      },
+      {
+        "value": "41.0x",
+        "label": "PHQ-2 >=6 LR+ error in Table 4 (0.922 printed vs 37.81 exact)"
+      },
+      {
+        "value": "6",
+        "label": "Impossible or inverted 95% confidence intervals across Tables 3-4"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Corrupted Rows in Tables 3 and 4 of Mitchell et al. (BJPsych Open, 2016, Official PDF)",
+    "note": "Verified directly against the published Cambridge University Press PDF (BJPsych Open, 2016, 2:127-138, DOI 10.1192/bjpo.bp.115.001685) and PMC4995584 XML.",
+    "columns": [
+      "Table & Row (PDF Page)",
+      "Column",
+      "Published Value",
+      "Mathematically Required",
+      "Discrepancy"
+    ],
+    "rows": [
+      [
+        "Table 3 Moderator: PHQ-9-linear (p. 132)",
+        "NPV / ROC",
+        "NPV 38.9% / ROC 97.5",
+        "NPV 97.5% / ROC 0.910",
+        "-58.6 pp NPV (75.2 pp Bayes gap)"
+      ],
+      [
+        "Table 3 Moderator: PHQ-9-algo (p. 132)",
+        "NPV / ROC / LR+",
+        "NPV 48.3% / ROC 95.1% / LR+ 8.46 (97.67-9.33)",
+        "NPV 95.1% / ROC 0.732 / CI lo <= 8.46",
+        "-46.8 pp NPV + inverted CI"
+      ],
+      [
+        "Table 3 Moderator: PHQ-2 (p. 132)",
+        "NPV / ROC",
+        "NPV 26.5% / ROC 98.6%",
+        "NPV 98.6% / ROC 0.877",
+        "-72.1 pp NPV (85.8 pp Bayes gap)"
+      ],
+      [
+        "Table 4: Cut PHQ-2 >=6 (p. 135)",
+        "CUI- / LR+",
+        "CUI- 0.421 / LR+ 0.922 'excellent'",
+        "CUI- 0.922 / LR+ 37.81",
+        "41.0x LR+ error (< 1 flip)"
+      ],
+      [
+        "Table 4: Cut PHQ-9 >=10 (p. 135)",
+        "CUI+ / LR+ / LR-",
+        "0.333 (0.337-0.339) / 6.90 / 0.27",
+        "0.359 / 5.53 / 0.22",
+        "Point below CI; LR+ +24.8%"
+      ],
+      [
+        "Table 4: Cut PHQ-9 >=12 (p. 135)",
+        "CUI-",
+        "0.870 (0.870-8.70)",
+        "Upper bound <= 1.000",
+        "10x impossible CI upper bound"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "table3-column-shift",
+      "title": "Check 1: Table 3 Moderator analysis Bayes' theorem breakdown",
+      "description": "Because the NPV column contains a shifted PPV while the true NPV moved into ROC, the printed Sensitivity, Specificity, PPV, and NPV imply two impossible disease prevalences 54.6 to 85.8 percentage points apart.",
+      "columns": [
+        "Screener (Moderator Row)",
+        "Printed Sens / Spec",
+        "Printed PPV / NPV",
+        "Implied Prev (PPV vs NPV)",
+        "Bayes Gap"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "PHQ-9-linear (n=16)",
+            "81.3% / 85.3%",
+            "44.2% / 38.9%",
+            "12.53% vs 87.75%",
+            "75.22 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PHQ-9-algorithm (n=8)",
+            "56.8% / 93.3%",
+            "60.3% / 48.3%",
+            "15.19% vs 69.80%",
+            "54.61 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PHQ-2 (n=9)",
+            "89.3% / 75.9%",
+            "27.7% / 26.5%",
+            "9.37% vs 95.16%",
+            "85.79 pp"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "table4-cutoffs-and-cis",
+      "title": "Check 2: Table 4 likelihood ratios, CUI identities, and impossible CIs",
+      "description": "Comparing published values against the paper's own definitions: LR+ = Sens / (1 - Spec), LR- = (1 - Sens) / Spec, CUI+ = Sens x PPV, CUI- = Spec x NPV, and lower <= point <= upper.",
+      "columns": [
+        "Table & Row",
+        "Published Metric",
+        "Exact Formula Value",
+        "Failure Mode"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "T4 Cut PHQ-2 >=6",
+            "LR+ = 0.922 'excellent'",
+            "37.81 (51.80 / 1.37)",
+            "CUI- (0.922) shifted into LR+ (41x off)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T4 Cut PHQ-9 >=10",
+            "CUI+ = 0.333 (0.337-0.339)",
+            "0.359 (0.813 x 0.442)",
+            "Point strictly below 95% CI"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T4 Cut PHQ-9 >=10",
+            "LR+ = 6.90; LR- = 0.27",
+            "LR+ = 5.53; LR- = 0.22",
+            "+24.8% and +23.2% vs Sens/Spec"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T4 Cut PHQ-9 >=13",
+            "CUI- = 0.421 'poor'",
+            "0.886 (0.9293 x 0.953)",
+            "CUI+ duplicated into CUI-"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T3 Head-to-head PHQ-9-linear",
+            "CUI- = 0.877 (0.987-0.878)",
+            "Bounds must bracket 0.877",
+            "Lower bound 0.987 > point & upper"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T3 Head-to-head PHQ-9-algo",
+            "LR- = 0.55 (0.51-0.50)",
+            "0.491 ((100-53.0)/95.7)",
+            "Inverted CI; point above both bounds"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Diagnostic Likelihood Ratios & Clinical Utility Index (Paper p. 128)",
+      "expression": "LR+ = Sensitivity / (1 - Specificity)\nLR- = (1 - Sensitivity) / Specificity\nCUI+ = Sensitivity * PPV (bounded in [0, 1])\nCUI- = Specificity * NPV (bounded in [0, 1])"
+    },
+    {
+      "name": "Bayes' Theorem Prevalence Consistency",
+      "expression": "pi_PPV = [PPV * (1 - Spec)] / [Sens * (1 - PPV) + PPV * (1 - Spec)]\npi_NPV = [Spec * (1 - NPV)] / [(1 - Sens) * NPV + Spec * (1 - NPV)]"
+    }
+  ],
+  "pythonScript": "def bayes_gap(sens, spec, ppv, npv):\n    pi_p = (ppv * (1.0 - spec)) / (sens * (1.0 - ppv) + ppv * (1.0 - spec))\n    pi_n = (spec * (1.0 - npv)) / ((1.0 - sens) * npv + spec * (1.0 - npv))\n    return pi_p * 100.0, pi_n * 100.0, abs(pi_p - pi_n) * 100.0\n\nprint(\"=== Table 3 Moderator Analysis (Column Shift) ===\")\nfor name, se, sp, ppv, npv, true_npv in [\n    (\"PHQ-9-linear (n=16)\", 0.813, 0.853, 0.442, 0.389, 0.975),\n    (\"PHQ-9-algorithm (n=8)\", 0.568, 0.933, 0.603, 0.483, 0.951),\n    (\"PHQ-2 (n=9)\", 0.893, 0.759, 0.277, 0.265, 0.986),\n]:\n    pi_p, pi_n, gap = bayes_gap(se, sp, ppv, npv)\n    print(f\"  {name:22s} printed NPV={npv*100:4.1f}% vs true={true_npv*100:4.1f}% ({(npv-true_npv)*100:+5.1f} pp) | Bayes gap={gap:.2f} pp\")\n\nprint(\"\\n=== Table 4 Key Cutoffs ===\")\nreq_lr_phq2_6 = 51.80 / (100.0 - 98.63)\nreq_cui_neg_phq2_6 = 0.9863 * 0.935\nprint(f\"  PHQ-2 >=6: published LR+=0.922 vs required={req_lr_phq2_6:.2f} ({req_lr_phq2_6/0.922:.1f}x off); true CUI-={req_cui_neg_phq2_6:.3f}\")\n\nreq_lr_p_10 = 81.3 / (100.0 - 85.3)\nreq_lr_n_10 = (100.0 - 81.3) / 85.3\nreq_cui_p_10 = 0.813 * 0.442\nprint(f\"  PHQ-9 >=10: published LR+=6.90 vs {req_lr_p_10:.2f} (+{(6.90/req_lr_p_10-1)*100:.1f}%); LR-=0.27 vs {req_lr_n_10:.2f}; CUI+=0.333 vs {req_cui_p_10:.3f}\")\n\nprint(\"\\n=== Impossible / Inverted 95% CIs ===\")\ncis = [\n    (\"T3 Head-to-head PHQ-9-linear CUI-\", 0.877, 0.987, 0.878),\n    (\"T3 Head-to-head PHQ-9-algo LR-\", 0.55, 0.51, 0.50),\n    (\"T3 Moderator PHQ-9-algo LR+\", 8.46, 97.67, 9.33),\n    (\"T4 Cut PHQ-9 >=6 CUI+\", 0.259, 0.258, 0.250),\n    (\"T4 Cut PHQ-9 >=10 CUI+\", 0.333, 0.337, 0.339),\n    (\"T4 Cut PHQ-9 >=12 CUI-\", 0.870, 0.870, 8.70),\n]\nfor label, pt, lo, hi in cis:\n    valid = (lo <= pt <= hi) and (hi <= 1.0 if \"CUI\" in label else True)\n    print(f\"  {label:34s} {pt} ({lo}-{hi}) -> valid={valid}\")",
+  "pythonVerificationStdout": "=== Table 3 Moderator Analysis (Column Shift) ===\n  PHQ-9-linear (n=16)    printed NPV=38.9% vs true=97.5% (-58.6 pp) | Bayes gap=75.22 pp\n  PHQ-9-algorithm (n=8)  printed NPV=48.3% vs true=95.1% (-46.8 pp) | Bayes gap=54.61 pp\n  PHQ-2 (n=9)            printed NPV=26.5% vs true=98.6% (-72.1 pp) | Bayes gap=85.79 pp\n\n=== Table 4 Key Cutoffs ===\n  PHQ-2 >=6: published LR+=0.922 vs required=37.81 (41.0x off); true CUI-=0.922\n  PHQ-9 >=10: published LR+=6.90 vs 5.53 (+24.8%); LR-=0.27 vs 0.22; CUI+=0.333 vs 0.359\n\n=== Impossible / Inverted 95% CIs ===\n  T3 Head-to-head PHQ-9-linear CUI-  0.877 (0.987-0.878) -> valid=False\n  T3 Head-to-head PHQ-9-algo LR-     0.55 (0.51-0.5) -> valid=False\n  T3 Moderator PHQ-9-algo LR+        8.46 (97.67-9.33) -> valid=False\n  T4 Cut PHQ-9 >=6 CUI+              0.259 (0.258-0.25) -> valid=False\n  T4 Cut PHQ-9 >=10 CUI+             0.333 (0.337-0.339) -> valid=False\n  T4 Cut PHQ-9 >=12 CUI-             0.87 (0.87-8.7) -> valid=False"
+}

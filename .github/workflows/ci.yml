@@ -1,0 +1,238 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  validate:
+    name: Static & Unit Checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+      - name: Locate pnpm store
+        id: pnpm-store
+        run: |
+          corepack enable
+          echo "path=$(corepack pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-${{ runner.os }}-
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+      - name: Lint
+        run: corepack pnpm lint
+      - name: Typecheck
+        run: corepack pnpm typecheck
+      - name: Unit, registry, package & moderation tests
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          PUBBUG_LIVE: "0"
+        run: corepack pnpm test
+      - name: Syntax check standalone scripts
+        run: |
+          for f in bin/*.mjs store/*.mjs; do
+            node --check "$f"
+          done
+          python3 -m py_compile store/replay.py scripts/package-extension.py scripts/netcheck.py
+
+  build:
+    name: Next.js Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+      - name: Locate pnpm store
+        id: pnpm-store
+        run: |
+          corepack enable
+          echo "path=$(corepack pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-${{ runner.os }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('next.config.ts', 'src/**/*', 'data/**/*') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            nextjs-${{ runner.os }}-
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+      - name: Build application
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          PUBBUG_LIVE: "0"
+        run: node_modules/.bin/next build
+      - name: Archive build output
+        run: tar -cf /tmp/next-build.tar --exclude='.next/cache' .next
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: next-build
+          path: /tmp/next-build.tar
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  e2e:
+    name: E2E (${{ matrix.suite }})
+    needs: [build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [contributions, workbench, studio]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+      - name: Locate pnpm store
+        id: pnpm-store
+        run: |
+          corepack enable
+          echo "path=$(corepack pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-${{ runner.os }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: playwright-cache
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            .browsertest/node_modules
+            .browsertest/package.json
+          key: playwright-${{ runner.os }}-1.56.1-shell
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: next-build
+          path: /tmp
+      - name: Extract build output
+        run: tar -xf /tmp/next-build.tar
+      - name: Install Playwright Chromium shell
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .browsertest
+          npm install --prefix .browsertest playwright@1.56.1 --no-audit --no-fund
+          .browsertest/node_modules/.bin/playwright install chromium --only-shell
+      - name: Run ${{ matrix.suite }} suite
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          PUBBUG_LIVE: "0"
+          PUBBUG_API_URL: http://127.0.0.1:3974
+          SUITE: ${{ matrix.suite }}
+        run: |
+          set -o pipefail
+          mkdir -p .browsertest
+          unset PUBBUG_STORE_URL PUBBUG_STORE_KEY PUBBUG_WORKER_KEY PUBBUG_CHECKS_ONLY
+          bash "scripts/check-${SUITE}.sh" --prepared 2>&1 | tee /tmp/e2e.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: e2e-log-${{ matrix.suite }}
+          path: /tmp/e2e.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  formal:
+    name: Formal Verification (TLA+ & Z3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: tlaplus-cache
+        with:
+          path: ~/.local/share/tlaplus/1.7.4
+          key: tlaplus-1.7.4
+      - name: Download and verify tla2tools.jar
+        if: steps.tlaplus-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.local/share/tlaplus/1.7.4"
+          curl -fsSL https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar -o "$HOME/.local/share/tlaplus/1.7.4/tla2tools.jar"
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $HOME/.local/share/tlaplus/1.7.4/tla2tools.jar" | sha256sum -c -
+      - name: Install Z3 solver
+        run: |
+          command -v z3 >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends z3)
+      - name: Run TLA+ TLC and Z3 formal verification
+        run: |
+          bash formal/run-tlc.sh
+          node scripts/formal-verify.mjs --prove-guards
+
+  dependency-review:
+    name: Dependency Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
+        with:
+          fail-on-severity: high
+
+  status:
+    name: All Checks Passed
+    if: ${{ always() && !cancelled() }}
+    needs: [validate, build, e2e, formal, dependency-review]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Verify required checks
+        env:
+          VALIDATE_RESULT: ${{ needs.validate.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+          FORMAL_RESULT: ${{ needs.formal.result }}
+          DEP_REVIEW_RESULT: ${{ needs.dependency-review.result }}
+        run: |
+          echo "validate: $VALIDATE_RESULT"
+          echo "build: $BUILD_RESULT"
+          echo "e2e: $E2E_RESULT"
+          echo "formal: $FORMAL_RESULT"
+          echo "dependency-review: $DEP_REVIEW_RESULT"
+          [ "$VALIDATE_RESULT" = "success" ]
+          [ "$BUILD_RESULT" = "success" ]
+          [ "$E2E_RESULT" = "success" ]
+          [ "$FORMAL_RESULT" = "success" ]
+          [ "$DEP_REVIEW_RESULT" = "success" ] || [ "$DEP_REVIEW_RESULT" = "skipped" ]

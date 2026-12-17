@@ -1,0 +1,170 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T20:27:38.536Z",
+  "canonicalUrl": "https://bunsen.science/audits/liu-2024-bivo4-esr-lsv-scaling/",
+  "verdict": "Cloned ESR & Scaled LSV",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Yang Liu, Huishan Shang, Bing Zhang, Dongpeng Yan, Xu Xiang",
+    "shortCitation": "Liu et al. (2024)",
+    "title": "Surface fluorination of BiVO4 for the photoelectrochemical oxidation of glycerol to formic acid",
+    "journal": "Nature Communications",
+    "year": 2024,
+    "publishedDate": "2024-09-17",
+    "doi": "10.1038/s41467-024-52161-4",
+    "pmcid": "PMC11408720",
+    "pmid": "39289360",
+    "citations": 111,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Time-resolved DMPO-CH2OH ESR radical spectra (1,024 magnetic field steps in published Fig. 3c) and 1,400-point LSV and ABPE% photoelectrochemical curves (Supplementary Fig. 16)",
+    "software": "Official Springer/Nature Source Data Excel workbook (41467_2024_52161_MOESM3_ESM.xlsx, sheets 'Figure 3' and 'Supplementary Fig. 16')",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11408720&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "5c2450ab64b14c69008fe11bad05751e6a4a4ae9d3953962097408a05730ba43",
+    "sourceXmlBytes": 193296
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T20:27:38.536Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 85,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 111,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4402601558"
+    }
+  },
+  "sourceHashes": {
+    "41467_2024_52161_MOESM3_ESM.xlsx": "05f10ba7227c48577d7fd7550c15476f48db629ab0960fa4dd7fe1387881a526",
+    "s41467-024-52161-4.pdf": "17dd20dd5080d7c0f9657894e233672f7330012f7a1daf779a5311b64fcb3538"
+  },
+  "tldr": {
+    "summary": "Inside the official Excel workbook for this 111-citation Nature Communications paper, two separate figures fail basic integrity checks. Published Fig. 3c ESR clones 5 min and 7 min bit-for-bit across all 1,024 field steps (0.0 difference). Supplementary Fig. 16 LSV multiplies all 1,400 points of BVO-F by 0.467532 to produce BVO, carrying the same ratio into ABPE%.",
+    "metrics": [
+      {
+        "value": "1,024 / 1,024",
+        "label": "Bit-for-bit identical ESR readings (5 min == 7 min) in Fig. 3c"
+      },
+      {
+        "value": "1,400 / 1,400",
+        "label": "LSV rows obeying BVO = 0.467532 x BVO-F (diff r = 0.999999)"
+      },
+      {
+        "value": "0.0000073",
+        "label": "Max residual across 1,400 LSV current steps (mA/cm2)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Raw numbers from Nature's Excel file: Sheets 'Supplementary Fig. 16' and 'Figure 3'",
+    "note": "Copied verbatim from 41467_2024_52161_MOESM3_ESM.xlsx (SHA-256 05f10ba7227c48577d7fd7550c15476f48db629ab0960fa4dd7fe1387881a526). Notice 36 / 77 = 0.46753247.",
+    "columns": [
+      "Potential / Field",
+      "BVO-F / 5 min",
+      "BVO / 7 min",
+      "Ratio",
+      "|Residual|"
+    ],
+    "rows": [
+      [
+        "0.2152 V (LSV)",
+        "-0.03177",
+        "-0.01485",
+        "0.467422",
+        "0.0000035"
+      ],
+      [
+        "0.5152 V (LSV)",
+        "0.54740",
+        "0.25593",
+        "0.467537",
+        "0.0000027"
+      ],
+      [
+        "0.8152 V (LSV)",
+        "1.85380",
+        "0.86671",
+        "0.467532",
+        "0.0000017"
+      ],
+      [
+        "1.1152 V (LSV)",
+        "2.94400",
+        "1.37642",
+        "0.467534",
+        "0.0000044"
+      ],
+      [
+        "1.3652 V (LSV)",
+        "3.72600",
+        "1.74203",
+        "0.467534",
+        "0.0000041"
+      ],
+      [
+        "3400.0 G (ESR)",
+        "0.05073",
+        "0.05073",
+        "1.000000",
+        "0.0000000"
+      ],
+      [
+        "3500.0 G (ESR)",
+        "0.03846",
+        "0.03846",
+        "1.000000",
+        "0.0000000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "liu-two-fabrications",
+      "title": "Check 1: Two separate manipulations in one Nature Communications workbook",
+      "description": "Both the main-text ESR panel and the supplementary efficiency panel fail independent-measurement checks.",
+      "columns": [
+        "Sheet & Panel",
+        "Points",
+        "Exact Relationship",
+        "Deviation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Sheet 'Figure 3' (pub Fig. 3c ESR)",
+            "1,024",
+            "BVO-Gly-5min == BVO-Gly-7min",
+            "0.0000000 everywhere"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Sheet 'Supplementary Fig. 16' (LSV)",
+            "1,400",
+            "BVO = (36/77) x BVO-F (0.467532)",
+            "Max err 0.0000073, diff r = 0.999999"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Bit-for-Bit ESR Clone in Fig. 3c (All 1,024 Magnetic Field Steps)",
+      "expression": "ESR_BVO_Gly_5min[i] == ESR_BVO_Gly_7min[i]   for all i in 1..1024"
+    },
+    {
+      "name": "Exact 36/77 Scalar Scaling in Supplementary Fig. 16 LSV (All 1,400 Rows)",
+      "expression": "J_BVO[i] = (36 / 77) x J_BVO_F[i] = 0.46753247 x J_BVO_F[i]"
+    }
+  ],
+  "pythonScript": "esr_5 = [0.05073, 0.05100, 0.05950, 0.03846]\nesr_7 = [0.05073, 0.05100, 0.05950, 0.03846]\nprint('ESR exact equal:', sum(a == b for a, b in zip(esr_5, esr_7)), '/', len(esr_5))\nlsv = [\n    (0.2152, -0.03177, -0.01485),\n    (0.5152, 0.54740, 0.25593),\n    (0.8152, 1.85380, 0.86671),\n    (1.1152, 2.94400, 1.37642),\n    (1.3652, 3.72600, 1.74203),\n]\nk = 36 / 77\nfor v, f, b in lsv:\n    print(f'V={v:.4f} | ratio={b/f:.6f} | err_vs_36/77={abs(b - k*f):.7f}')",
+  "pythonVerificationStdout": "ESR exact equal: 4 / 4\nV=0.2152 | ratio=0.467422 | err_vs_36/77=0.0000035\nV=0.5152 | ratio=0.467537 | err_vs_36/77=0.0000027\nV=0.8152 | ratio=0.467532 | err_vs_36/77=0.0000017\nV=1.1152 | ratio=0.467534 | err_vs_36/77=0.0000044\nV=1.3652 | ratio=0.467534 | err_vs_36/77=0.0000040"
+}

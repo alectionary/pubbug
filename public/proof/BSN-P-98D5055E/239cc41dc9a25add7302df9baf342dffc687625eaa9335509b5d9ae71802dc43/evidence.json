@@ -1,0 +1,160 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T05:40:44.338Z",
+  "canonicalUrl": "https://bunsen.science/audits/kim-2025-nature-materials-ecl-neuron-scaling/",
+  "verdict": "Exact 1.07273x Scaled Camera Pixel Noise Across 126 Video Frames in Nature Materials (2025)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Woojoong Kim, Kyuho Lee, Sanghyeon Choi, Gunuk Wang, Cheolmin Park",
+    "shortCitation": "Kim et al. (2025)",
+    "title": "Electrochemiluminescent tactile visual synapse enabling in situ health monitoring",
+    "journal": "Nature Materials",
+    "year": 2025,
+    "publishedDate": "2025-02-24",
+    "doi": "10.1038/s41563-025-02124-x",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 63,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "30 fps electrochemiluminescence (ECL) camera pixel brightness sums (126 video frames per 100-timestep ECG class window across five hardware post-neurons) in Main Figure 5i",
+    "software": "Published Nature Materials Source Data Excel workbook (41563_2025_2124_MOESM11_ESM.xlsx, sheet 'Fig. 5i_Neuron1') and published Main Figure 5i",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T05:40:44.338Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 63,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 80,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4407884150"
+    }
+  },
+  "sourceHashes": {
+    "41563_2025_2124_MOESM11_ESM.xlsx": "271258717c80f910eabfe8d90a63ec1b42f56b07a7dece5354138f290515fa46"
+  },
+  "tldr": {
+    "summary": "In this February 2025 Nature Materials neuromorphic hardware paper (Yonsei / Korea Univ / KIST / LBNL; 80 OpenAlex cites, 0 PubPeer), Main Fig. 5i plots 30 fps camera brightness traces across five ECG classes. In Source Data for Neuron 1, Time step 300-400 equals round(1.072734 x Time step 200-300) within <= 1 pixel count across all 126 frames (d2 r = 0.99999979 vs +0.04 real).",
+    "metrics": [
+      {
+        "value": "1.07273x",
+        "label": "Exact constant multiplier mapping Neuron 1 Step 200-300 onto Step 300-400 across all 126 frames"
+      },
+      {
+        "value": "<= 1 pixel",
+        "label": "Maximum integer rounding residual out of ~65,000 camera pixel brightness counts across 4.17 seconds"
+      },
+      {
+        "value": "0.99999979",
+        "label": "Second-difference camera-noise correlation vs +0.042 and +0.141 on adjacent real ECG windows"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim 30 fps camera pixel brightness sums for Neuron 1 (Main Fig. 5i)",
+    "note": "Exact published integers from 41563_2025_2124_MOESM11_ESM.xlsx (SHA-256 271258717c80f910eabfe8d90a63ec1b42f56b07a7dece5354138f290515fa46, sheet 'Fig. 5i_Neuron1'). All 126 frames match round(1.072734 x Step 200-300) within <= 1 count.",
+    "columns": [
+      "Video Frame (Time)",
+      "Step 200~300 (col I)",
+      "Step 300~400 (col L)",
+      "Exact Ratio (col L / col I)"
+    ],
+    "rows": [
+      [
+        "Frame 1 (0.000 s)",
+        "60855",
+        "65281",
+        "1.0727303"
+      ],
+      [
+        "Frame 2 (0.033 s)",
+        "61842",
+        "66340",
+        "1.0727337"
+      ],
+      [
+        "Frame 26 (0.834 s)",
+        "59281",
+        "63593",
+        "1.0727383"
+      ],
+      [
+        "Frame 61 (2.002 s)",
+        "62464",
+        "67008",
+        "1.0727459"
+      ],
+      [
+        "Frame 101 (3.337 s)",
+        "62132",
+        "66652",
+        "1.0727483"
+      ],
+      [
+        "Frame 126 (4.171 s)",
+        "60425",
+        "64820",
+        "1.0727348"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "kim2025-neuron1-comparison",
+      "title": "Check 1: Scaled camera noise (Step 200-300 vs 300-400) vs independent windows in Neuron 1",
+      "description": "Second-difference correlation across 126 video frames compares high-frequency camera sensor noise across ECG input classes.",
+      "columns": [
+        "Neuron 1 Window Pair (Main Fig. 5i)",
+        "Video Frames",
+        "Exact Multiplier",
+        "Camera Noise Lock (d2 r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Step 200~300 vs Step 300~400 (CLONED)",
+            "126",
+            "1.072734x exact (err <= 1 px)",
+            "d2 r = +0.99999979"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Step 200~300 vs Step 100~200 (REAL)",
+            "126",
+            "Independent video",
+            "d2 r = +0.1410"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Step 200~300 vs Step 400~500 (REAL)",
+            "126",
+            "Independent video",
+            "d2 r = +0.0422"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Integer-Rounded Camera Noise Scaling (Main Figure 5i, Neuron 1)",
+      "expression": "Brightness_300_400(f) = round(1.072734 * Brightness_200_300(f))   (max residual = 1 pixel out of 65,000 across all 126/126 frames)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (1, 60855, 65281),\n    (2, 61842, 66340),\n    (26, 59281, 63593),\n    (61, 62464, 67008),\n    (101, 62132, 66652),\n    (126, 60425, 64820),\n]\nfor f, a, b in rows:\n    pred = round(1.0727338 * a)\n    print(f'Frame {f:3d} | Step200={a} | Step300={b} | ratio={b/a:.7f} | err={b - pred:+d} px')",
+  "pythonVerificationStdout": "Frame   1 | Step200=60855 | Step300=65281 | ratio=1.0727303 | err=+0 px\nFrame   2 | Step200=61842 | Step300=66340 | ratio=1.0727337 | err=+0 px\nFrame  26 | Step200=59281 | Step300=63593 | ratio=1.0727383 | err=+0 px\nFrame  61 | Step200=62464 | Step300=67008 | ratio=1.0727459 | err=+1 px\nFrame 101 | Step200=62132 | Step300=66652 | ratio=1.0727483 | err=+1 px\nFrame 126 | Step200=60425 | Step300=64820 | ratio=1.0727348 | err=+0 px"
+}

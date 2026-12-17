@@ -1,0 +1,132 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "nam-2019-stoddart-mirkin-mof-xps-xrd-clone",
+  "caseId": "BSN-P-27B95CBB",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "0164b4192b8f4dc6847f72b936dc3ed9882d938b3c2afb56ce6fc06e7a4f46e2",
+  "claimRevisionHash": "43651bebfe9303a0d71a9b6b0608a8944784065abd0b9ec2b3f63a48b403638f",
+  "recordedAtUtc": "2026-12-17T10:13:50.113Z",
+  "canonicalUrl": "https://bunsen.science/audits/nam-2019-stoddart-mirkin-mof-xps-xrd-clone/",
+  "verdict": "Source data comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. On 15 December 2026 we corrected the PubMed and PubMed Central identifiers and article links. The DOI and figure comparison are unchanged. We counted one shared path endpoint twice and now distinguish vertices from distinct positions. We previously counted 1,589 distinct horizontal positions. There are 1,588. The final vertical segment repeats an x coordinate, and the two paths share a join. We also replace the 0.0016 point bound with 0.0017 and report the comparison correlations on a defined grid. The plotted paths cannot establish independent acquisition.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-019-12857-4",
+    "pmcid": "PMC6821766",
+    "pmid": "31666515",
+    "shortCitation": "Nam, Mirkin & Stoddart (2019)"
+  },
+  "tldr": {
+    "summary": "The plotted lines for the pristine and first charged samples nearly coincide after a vertical shift. The comparison uses coordinates from the PDF.",
+    "metrics": [
+      {
+        "value": "1,588",
+        "label": "Distinct horizontal positions in each diffraction trace"
+      },
+      {
+        "value": "387",
+        "label": "Shared horizontal positions in the two photoelectron traces"
+      },
+      {
+        "value": "+0.999996",
+        "label": "Second-difference correlation for the diffraction traces"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Diffraction and photoelectron curves align closely under different battery cycle labels",
+      "location": "Main Figure 5a, published vector PDF s41467-019-12857-4.pdf (p. 6, vector paths 39+38 vs 35+34)",
+      "published": "The first charged curve sits about 25.4074 points above the pristine curve in the PDF.",
+      "required": "The two original diffraction measurements and plotting steps",
+      "explanation": "Main Figure 5a stacks four ex situ powder X-ray diffraction patterns from 4 to 28 degrees 2-theta for the Cu3(HHTP)2 MOF cathode. The curves track structural reversibility across Pristine in black, 1st fully discharged in magenta, 1st fully charged in blue, and 500th fully charged at 4,000 mA g-1 in green.",
+      "steps": [
+        "Open the published vector PDF s41467-019-12857-4.pdf at page 6 (Main Figure 5a).",
+        "Extract the vector polylines for Pristine (black, 996 + 594 vertices) and 1st fully charged (blue, 996 + 594 vertices).",
+        "Keeping the join twice gives 1,590 vertices. The join and the final vertical segment leave 1,588 distinct horizontal positions. At all 1,590 vertices the vertical differences are within 0.0017 points of their mean."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    },
+    {
+      "title": "Main Figure 4c",
+      "location": "Main Figure 4c, published vector PDF s41467-019-12857-4.pdf (p. 5, vector paths 4387 vs 5563)",
+      "published": "The two charged traces share 387 horizontal positions out of 388 and 389 vertices.",
+      "required": "The original photoelectron readings for the two cycle labels",
+      "explanation": "We compare the black observed curves at shared PDF coordinates. A close match in the plotted lines cannot identify the original files.",
+      "steps": [
+        "Open s41467-019-12857-4.pdf at page 5 (Main Figure 4c, Cu 2p XPS).",
+        "Extract the six black observed polylines (paths 3603, 4779, 3995, 5171, 4387, and 5563).",
+        "At each common horizontal position use the first vertex from each path. The mean vertical shift is about −19.431 points and the correlation of second differences is about 0.9994."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "nam2019-dual-d2",
+      "title": "Comparison 1 · Figure and Pair",
+      "description": "For correlations, sort the common horizontal positions and keep the first vertex at each. Compare second differences of the two sequences. Nonuniform spacing and plotting precision can affect these values.",
+      "columns": [
+        "Pair",
+        "Shared x positions",
+        "Mean shift in PDF points",
+        "Second-difference correlation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 5a · Pristine and first charge",
+            "1,588",
+            "−25.4074 across all vertices",
+            "+0.999996"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4c · First and 500th charge",
+            "387",
+            "−19.4308",
+            "+0.999396"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5a · Pristine and 500th charge",
+            "1,580",
+            "Comparison",
+            "+0.0403"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 4c · 14 other pairs",
+            "377–390",
+            "Comparison",
+            "−0.1038 to +0.1006"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Diffraction, Figure 5a",
+      "expression": "Across all 1,590 vertices the mean change in PDF y is −25.407375 pt.\nIts population standard deviation is 0.000613 pt."
+    },
+    {
+      "name": "Photoelectron spectra, Figure 4c",
+      "expression": "At 387 common x positions the mean change in PDF y is −19.43076 pt.\nIts population standard deviation is 0.01427 pt."
+    }
+  ],
+  "sourceHashes": {
+    "s41467-019-12857-4.pdf": "e7c7dc95452dac01f6745ce2685bcfbb4475d720d35641d0c6db3944c7cb4887"
+  },
+  "pythonScript": "rows = [\n    (4.0, 70.27, 163.374, 137.967),\n    (7.0, 87.04, 167.665, 142.258),\n    (11.54, 112.428, 170.136, 144.728),\n    (17.55, 146.025, 171.486, 146.078),\n    (22.04, 171.123, 173.367, 147.96),\n    (28.0, 204.431, 174.544, 149.137),\n]\nshifts = [y_1st - y_pr for _, _, y_pr, y_1st in rows]\nmean_shift = sum(shifts) / len(shifts)\nfor deg, x_pt, y_pr, y_1st in rows:\n    dy = y_1st - y_pr\n    print(f'{deg:5.2f} deg | x={x_pt:7.3f} | dy={dy:9.4f} pt | err={abs(dy - mean_shift):.4f} pt')",
+  "pythonVerificationStdout": "4.00 deg | x= 70.270 | dy= -25.4070 pt | err=0.0003 pt\n 7.00 deg | x= 87.040 | dy= -25.4070 pt | err=0.0003 pt\n11.54 deg | x=112.428 | dy= -25.4080 pt | err=0.0007 pt\n17.55 deg | x=146.025 | dy= -25.4080 pt | err=0.0007 pt\n22.04 deg | x=171.123 | dy= -25.4070 pt | err=0.0003 pt\n28.00 deg | x=204.431 | dy= -25.4070 pt | err=0.0003 pt"
+}

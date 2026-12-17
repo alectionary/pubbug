@@ -1,0 +1,228 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T00:00:15.563Z",
+  "canonicalUrl": "https://bunsen.science/audits/atanasov-2021-fuel-cell-hfr-mirror-formula/",
+  "verdict": "Synthetic Formula-Generated HFR",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Vladimir Atanasov, Albert S. Lee, Eun Joo Park, Sandip Maurya, Ehren D. Baca, Cy Fujimoto, Michael Hibbs, Ivana Matanovic, Jochen Kerres, Yu Seung Kim",
+    "shortCitation": "Atanasov et al. (2021)",
+    "title": "Synergistically integrated phosphonated poly(pentafluorostyrene) for fuel cells",
+    "journal": "Nature Materials",
+    "year": 2021,
+    "publishedDate": "2020-12-07",
+    "doi": "10.1038/s41563-020-00841-z",
+    "citations": 215,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "High-temperature proton-exchange-membrane fuel-cell durability tests (100 h at 120, 160, 200, and 240 C at constant 0.15 A cm-2 in Fig. 5a-d, totaling 129,822 paired Cell Voltage and HFR timepoints across 11 curves, plus a 550 h 0.6 A cm-2 test in Fig. 5e)",
+    "software": "Published Nature Materials Source Data Excel workbook (41563_2020_841_MOESM5_ESM.xlsx, sheets 'Figure 5a' through 'Figure 5e')",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T00:00:15.563Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 215,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 230,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3110797219"
+    }
+  },
+  "sourceHashes": {
+    "41563_2020_841_MOESM5_ESM.xlsx": "789a79ce935710f92198d4867711a3c5e3d6c23408039c01f25a64cb5a165b67"
+  },
+  "tldr": {
+    "summary": "This 215-citation Nature Materials fuel-cell paper reports high-frequency resistance (HFR) alongside cell voltage across Figures 5a-d (11 durability curves, 129,822 rows) at constant 0.15 A cm-2. In Nature's Excel workbook, every single HFR curve in Fig. 5a-d is an exact linear formula of cell voltage (including HFR = 0.75 - V with 0.0000000 max error), whereas real HFR in Fig. 5e has uncorrelated sensor noise (d1 r = -0.0038).",
+    "metrics": [
+      {
+        "value": "11 / 11 curves",
+        "label": "All HFR durability traces in Fig. 5a-d obey exact affine formulas of V (129,822 rows)"
+      },
+      {
+        "value": "0.0000000",
+        "label": "Max residual across 26,962 rows in four exact-integer formulas (0.585-V, 0.675-V, 0.750-V, 0.24-0.24V)"
+      },
+      {
+        "value": "d1 r = -0.0038",
+        "label": "Voltage-vs-HFR noise correlation in Figure 5e's genuine measured HFR control (16,537 rows)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim rows from Figure 5c MEA3 (V + HFR = 0.75000) and Figure 5d MEA3 (HFR = 0.24*(1 - V))",
+    "note": "Exact published values from Nature Materials Source Data (41563_2020_841_MOESM5_ESM.xlsx, SHA-256 789a79ce935710f92198d4867711a3c5e3d6c23408039c01f25a64cb5a165b67).",
+    "columns": [
+      "Sheet & Time (h)",
+      "Cell Voltage V (V)",
+      "Published HFR (ohm cm2)",
+      "Linear Formula Value",
+      "Residual"
+    ],
+    "rows": [
+      [
+        "Fig. 5c MEA3 (0.000 h)",
+        "0.66266",
+        "0.08734",
+        "0.75 - V = 0.08734",
+        "0.00000"
+      ],
+      [
+        "Fig. 5c MEA3 (0.017 h)",
+        "0.66256",
+        "0.08744",
+        "0.75 - V = 0.08744",
+        "0.00000"
+      ],
+      [
+        "Fig. 5c MEA3 (0.034 h)",
+        "0.66285",
+        "0.08715",
+        "0.75 - V = 0.08715",
+        "0.00000"
+      ],
+      [
+        "Fig. 5c MEA3 (0.051 h)",
+        "0.66284",
+        "0.08716",
+        "0.75 - V = 0.08716",
+        "0.00000"
+      ],
+      [
+        "Fig. 5d MEA3 (0.002 h)",
+        "0.67200",
+        "0.07872",
+        "0.24*(1-V) = 0.07872",
+        "0.00000"
+      ],
+      [
+        "Fig. 5d MEA3 (0.003 h)",
+        "0.68000",
+        "0.07680",
+        "0.24*(1-V) = 0.07680",
+        "0.00000"
+      ],
+      [
+        "Fig. 5d MEA3 (0.006 h)",
+        "0.68800",
+        "0.07488",
+        "0.24*(1-V) = 0.07488",
+        "0.00000"
+      ],
+      [
+        "Fig. 5d MEA3 (0.008 h)",
+        "0.69600",
+        "0.07296",
+        "0.24*(1-V) = 0.07296",
+        "0.00000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig5-all-11-formulas",
+      "title": "Check 1: Exact linear formulas across all 11 HFR curves in Figures 5a-5d vs. Figure 5e real control",
+      "description": "Every single curve in Fig. 5a-d obeys an exact affine formula of cell voltage, whereas Fig. 5e has independent AC impedance noise.",
+      "columns": [
+        "Panel & MEA",
+        "Rows (n)",
+        "Exact Linear Fit (HFR vs V)",
+        "R2 & First-Diff r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 5a (120 C) · MEA1",
+            "32,950",
+            "HFR = -1.666665*V + 0.996666",
+            "R2 = 0.9999998 | d1r = -1.0000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5a (120 C) · MEA4",
+            "6,523",
+            "HFR = -1.000000*V + 0.585000",
+            "R2 = 1.0000000 | max err 0.00000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5b (160 C) · MEA1",
+            "5,484",
+            "HFR = -1.000000*V + 0.675000",
+            "R2 = 1.0000000 | max err 0.00000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5b (160 C) · MEA4",
+            "5,435",
+            "HFR = +0.196156*V - 0.020047",
+            "R2 = 0.99972 | d1r = +0.9999"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5c (200 C) · MEA3",
+            "6,063",
+            "HFR = -1.000000*V + 0.750000",
+            "R2 = 1.0000000 | max err 0.00000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5d (240 C) · MEA3",
+            "8,892",
+            "HFR = -0.240000*V + 0.240000",
+            "R2 = 1.0000000 | max err 0.00000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5d (240 C) · MEA4",
+            "13,942",
+            "HFR = -0.369318*V + 0.350852",
+            "R2 = 0.99999999 | d1r = -0.99999"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5e (160 C) · MEA4 (REAL)",
+            "16,537",
+            "Uncorrelated real AC impedance",
+            "r = -0.0754 | d1r = -0.0038"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Zero-Error HFR Formulas (Fig. 5a/5b/5c/5d, 26,962 rows)",
+      "expression": "HFR = 0.585 - V (5a MEA4), 0.675 - V (5b MEA1), 0.750 - V (5c MEA3), 0.24*(1 - V) (5d MEA3)"
+    },
+    {
+      "name": "High-Precision Affine Mirror (Fig. 5d MEA4, 13,942 rows)",
+      "expression": "HFR(t) = 0.350852 - 0.369318 * V(t), R2 = 0.999999994, max error = 0.0000068 ohm cm2"
+    }
+  ],
+  "pythonScript": "c5_mea3 = [(0.66266, 0.08734), (0.66256, 0.08744), (0.66285, 0.08715), (0.66284, 0.08716)]\nd5_mea3 = [(0.672, 0.07872), (0.680, 0.07680), (0.688, 0.07488), (0.696, 0.07296)]\nprint('Fig. 5c MEA3 (V + HFR):', [round(v + h, 6) for v, h in c5_mea3])\nprint('Fig. 5d MEA3 (HFR - 0.24*(1-V)):', [round(h - 0.24 * (1 - v), 8) for v, h in d5_mea3])",
+  "pythonVerificationStdout": "Fig. 5c MEA3 (V + HFR): [0.75, 0.75, 0.75, 0.75]\nFig. 5d MEA3 (HFR - 0.24*(1-V)): [0.0, 0.0, -0.0, -0.0]"
+}

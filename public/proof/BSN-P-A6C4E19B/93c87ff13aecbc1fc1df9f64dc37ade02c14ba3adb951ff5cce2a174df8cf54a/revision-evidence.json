@@ -1,0 +1,96 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "mangiarotti-2023-max-planck-vesicle-frap-duplication",
+  "caseId": "BSN-P-A6C4E19B",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "cfc4f186f6286cf2e7cb30aa2d1c01bab43d227c404195ccf2b17f029ce7d54e",
+  "claimRevisionHash": "93c87ff13aecbc1fc1df9f64dc37ade02c14ba3adb951ff5cce2a174df8cf54a",
+  "recordedAtUtc": "2026-12-17T00:43:08.436Z",
+  "canonicalUrl": "https://bunsen.science/audits/mangiarotti-2023-max-planck-vesicle-frap-duplication/",
+  "verdict": "Source data comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. The earlier instructions ended at row 165 and missed seven readings. The 160 paired measurements span rows 6 to 172, with no numerical pairs in rows 16 to 22. We withdraw the claim that peak normalization explains the relationship. We also replace the earlier control correlation of 0.0752 with 0.10265 using all 150 post-bleach readings. The workbook cannot establish independent acquisition.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-023-37955-2",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Mangiarotti et al. (2023)"
+  },
+  "tldr": {
+    "summary": "A factor near 0.9714 brings the recovery traces for vesicles 02 and 04 into close agreement across 160 frames.",
+    "metrics": [
+      {
+        "value": "0.971366x",
+        "label": "Approximate scale between the intensity columns"
+      },
+      {
+        "value": "2.08814 s",
+        "label": "Wetted t₀ reported in both D10 and D20"
+      },
+      {
+        "value": "≈0.000009445",
+        "label": "Max residual across all 160 FRAP frames"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two vesicle recovery curves in Figure 7d nearly coincide after scaling",
+      "location": "Main Figure 7d, 41467_2023_37955_MOESM10_ESM.xlsx (sheet 'Fig 7d', cols Q-R vs AK-AL, summary cols C-D)",
+      "published": "Across 160 paired readings, AL closely follows 0.971366 times R.",
+      "required": "The source recordings and the processing used to produce each series",
+      "explanation": "The ten pre-bleach time labels differ between these two traces. All 150 post-bleach timestamps agree. The intensities align closely in row order. The worksheet does not establish how the values were generated.",
+      "steps": [
+        "Open Fig 7d. Compare R and AL in rows 6 to 15 and 23 to 172. Rows 16 to 22 have no numerical pairs.",
+        "Multiply each R value by 0.971366 and subtract AL. The largest absolute difference across 160 pairs is about 0.000009445.",
+        "D10 and D20 both display a recovery half-time of 2.08814 seconds."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "mangiarotti2023-frap-comparison",
+      "title": "Comparison 1 · FRAP Vesicle Pair",
+      "description": "Use rows 23–172 for these correlations. The scaling calculation also includes the ten numeric pairs before bleaching.",
+      "columns": [
+        "Wetted traces",
+        "Post-bleach pairs",
+        "Columns",
+        "Second-difference correlation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Vesicles 02 and 04",
+            "150",
+            "R and AL",
+            "≈ 0.99999997"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Vesicles 02 and 01",
+            "150",
+            "R and H",
+            "≈ 0.10265"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Maximum absolute residual for the reported scale factor",
+      "expression": "max |AL − 0.971366 × R| ≈ 0.000009445 across 160 numerical pairs"
+    }
+  ],
+  "sourceHashes": {
+    "41467_2023_37955_MOESM10_ESM.xlsx": "8bc2713276623a7004d3c04bee46fe120c4851e1d65e2ea4096d093e0832026a"
+  },
+  "pythonScript": "rows = [\n    (1, 1.02445, 0.99511),\n    (2, 0.94958, 0.92239),\n    (3, 1.02948, 1.00000),\n    (31, 0.74787, 0.72645),\n    (81, 0.85044, 0.82609),\n    (160, 0.92769, 0.90113),\n]\nfor idx, v2, v4 in rows:\n    print(f'Frame {idx:3d} | V02={v2:.5f} | V04={v4:.5f} | ratio={v4/v2:.6f} | err={v4 - 0.97136643*v2:+.6f}')",
+  "pythonVerificationStdout": "Frame   1 | V02=1.02445 | V04=0.99511 | ratio=0.971360 | err=-0.000006\nFrame   2 | V02=0.94958 | V04=0.92239 | ratio=0.971366 | err=-0.000000\nFrame   3 | V02=1.02948 | V04=1.00000 | ratio=0.971364 | err=-0.000002\nFrame  31 | V02=0.74787 | V04=0.72645 | ratio=0.971359 | err=-0.000006\nFrame  81 | V02=0.85044 | V04=0.82609 | ratio=0.971368 | err=+0.000001\nFrame 160 | V02=0.92769 | V04=0.90113 | ratio=0.971370 | err=+0.000003"
+}

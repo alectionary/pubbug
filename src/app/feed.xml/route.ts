@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     })
     .map(({ number, handle, created, draft }) => {
       const id = "C-" + number;
-      const url = "https://pubbug.org/pcve/" + id;
+      const url = "https://pubbug.org/cases/" + id;
       const cat = methods[draft.proof.method][0];
       const title = cat + " · " + (draft.meta?.paperTitle || draft.doi);
       return `<item><title>${xml(title)}</title><link>${url}</link><guid>${url}</guid><pubDate>${new Date(created).toUTCString()}</pubDate><description>${xml([draft.doi, draft.location, draft.excerpt, draft.assumption, "Reported by " + byline(handle)].join(" · "))}</description></item>`;
@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
     })
     .toSorted((a, b) => b.id.localeCompare(a.id))
     .map((c) => {
-      const url = "https://pubbug.org/pcve/" + c.id;
+      const url = "https://pubbug.org/cases/" + c.id;
       return `<item><title>${xml(c.title)}</title><link>${url}</link><guid>${url}</guid><description>${xml([c.paperTitle, c.location, c.excerpt, c.assumption, c.question].join(" · "))}</description></item>`;
     });
 
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
     )
     .map(
       (c) =>
-        `<item><title>Open check · ${xml(c.question)}</title><link>${c.url}</link><guid>${c.url}</guid><description>${xml(c.location + " · " + c.steps)}</description></item>`,
+        `<item><title>Open check · ${xml(c.question)}</title><link>https://pubbug.org/cases/${c.slug}</link><guid>https://pubbug.org/cases/${c.slug}</guid><description>${xml(c.location + " · " + c.steps)}</description></item>`,
     );
 
   const feedTitle = doiFilter

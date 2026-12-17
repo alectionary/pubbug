@@ -1,0 +1,276 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T04:08:47.718Z",
+  "findings": [
+    {
+      "title": "Figure 3B clones leaf water-loss curves across independent plant lines by exact integer shifts, back-calculates 98 of 98 raw fresh weights, and swaps the published legend",
+      "location": "pgen.1007336.s010.xlsx: Fig3B, 3D and 3E (rows 5-21) and published Fig. 3B (g003.png)",
+      "published": "Detached-leaf water loss (%) over 0-7 hours for Col-0, HAT1OX#11, HAT1OX#13, hat1, and hat1hat3 with three biological replicates per line",
+      "required": "Independent leaf weighings where water loss is derived forward from measured fresh weights without cross-line cloning",
+      "delta": "HAT1OX#13 Rep1 minus HAT1OX#11 Rep2 equals [0, -10, -8, -10, -10, -10, -12] across 5-decimal tails (p = 10^-35); 98/98 fresh weights back-calculated; 4/7 time points lose p < 0.05 without clones",
+      "printLabel": "Fig. 3B cloned curves & back-calc weights",
+      "checkLabel": "Clean stomatal & root sheets (8 sheets)",
+      "explanation": "In a leaf-drying experiment, you weigh leaves on a balance every hour and compute percentage water loss from the weights. In Figure 3B, the arithmetic runs backwards. Two independent transgenic lines share the exact same five decimal digits across all seven non-zero hours: 33.43799 stays 33.43799, 53.06646 becomes 43.06646, and 85.36473 becomes 73.36473. Every point shifts by an exact whole integer of 0, minus 10, minus 8, or minus 12 percentage points. The chance of seven five-decimal ratios matching by accident is 10^-35.\n\nInside the wild-type control group, replicate three copies replicate two across all seven hours while keeping 25 identical trailing digits. Even more revealing, all 98 supposed raw fresh weights across 14 of 15 columns equal starting weight times one minus water loss, rounded to four decimals. Computing water loss forward from those weights fails to match the reported table in 86 of 98 cells. Two drying replicates even gain mass between hours six and seven.\n\nPixel measurements on published Figure 3B confirm the graph plots the cloned percentages directly and also swaps the legend labels for the two overexpression lines. Dropping just the two proven-cloned columns causes one overexpression line to lose statistical significance against wild-type at four of the seven time points.",
+      "steps": [
+        "Open S1 Data (s010.xlsx), sheet Fig3B, 3D and 3E, and subtract column G (HAT1OX#11 Repeat2) from column I (HAT1OX#13 Repeat1) across rows 15-21: differences equal exactly [0, -10, -8, -10, -10, -10, -12] with identical 5-decimal tails.",
+        "Compare column D and column E (Col-0 Repeat2 vs Repeat3) across rows 15-21 to verify 25 shared trailing digits, then check that round(W0 * (1 - WL/100), 4) reproduces 98/98 fresh weights across columns C-K and M-Q.",
+        "Recompute two-tailed t-tests after dropping cloned columns E and I: HAT1OX#13 vs Col-0 loses p < 0.05 at 2h (0.069), 3h (0.059), 5h (0.072), and 7h (0.100)."
+      ]
+    },
+    {
+      "title": "76 live Excel formulas compute the third qPCR reading backwards from a hardcoded mean, and 607 of 645 triplets across five sheets share the exact mod-3 fingerprint while Actin controls stay clean",
+      "location": "pgen.1007336.s010.xlsx (Fig 1A/1B/S3A/S3B, Fig 4A-H, Fig 7D/7E, Fig8G-8J) and s011.xlsx (Fig S8)",
+      "published": "Three technical qRT-PCR or ChIP-qPCR Cq replicates per biological repeat averaged into Mean Cq across six main and supplementary figures",
+      "required": "Three independent machine Cq readouts averaged forward into Mean Cq, producing roughly one-third 0 mod 3 hundredths sums",
+      "delta": "76 live =Mean*3-(Cq1+Cq2) formulas left in S1 Data; 607/645 triplets (94.1%) sum to 0 mod 3 (p = 1.87e-235) vs 3/18 (16.7%) in Fig. 8G-J Actin control",
+      "printLabel": "76 live formulas & 607/645 triplets",
+      "checkLabel": "Same-sheet Actin control (3/18 clean)",
+      "explanation": "Normally, a PCR machine outputs three technical cycle readings and Excel averages them into a mean. Inside S1 Data, 76 cells still contain live Excel formulas doing the exact reverse. Each formula takes a typed mean, multiplies it by three, and subtracts the other two readings to manufacture the third replicate.\n\nWhen three two-decimal readings are forced to hit an exact two-decimal mean, their hundredths must add up to a multiple of three every time. Genuine PCR readings hit a multiple of three only one-third of the time. Across all five qPCR and ChIP-qPCR sheets in both workbooks, 607 of 645 triplets hit a multiple of three. The probability of observing that by chance is 1.87 × 10^-235.\n\nThe strongest internal control sits right inside the same worksheet. On the Figure 8G-J sheet, the Actin reference rows at the top look completely normal, with only 3 of 18 triplets divisible by three. Directly below, every single one of the 72 target-gene triplets hits a multiple of three. Several synthetic triplets even expose manual typos automatically compensated by the back-calculation formula, creating physically impossible three-to-four-cycle spreads inside one supposed technical triplicate.",
+      "steps": [
+        "Open S1 Data (s010.xlsx) in formula mode and inspect S17:S97 on sheet Fig 1A, 1B and Fig S3A, S3B (66 formulas) plus S16:S25 on sheet Fig 4A-H (10 formulas): all 76 evaluate =Mean*3-(Cq1+Cq2).",
+        "Compute (round(Cq1*100) + round(Cq2*100) + round(Cq3*100)) % 3 across all 645 triplets in the five qPCR sheets: 607/645 (94.1%) equal 0 (exact binomial p = 1.87e-235).",
+        "Compare rows 5-10 (Actin control, 3/18 = 16.7% clean) against the four target genes directly underneath on sheet Fig8G-8J (72/72 = 100.0%)."
+      ]
+    },
+    {
+      "title": "All 30 Figure 4E raw ELISA optical-density readings are back-calculated from final ABA hormone levels, alongside a survival-rate table mismatch in S5 Fig C",
+      "location": "pgen.1007336.s010.xlsx (Fig 4A-H rows 78-97) and s011.xlsx (Fig S5B and 5C rows 23-29)",
+      "published": "Raw ELISA plate absorbance values converted into leaf ABA hormone concentrations (Fig. 4E) and drought survival percentages (S5 Fig C)",
+      "required": "Primary instrument absorbance readings converted forward into concentration, and survival rates matching Survival / Total plant counts",
+      "delta": "15/15 CK ODs hold live =ABA*0.0205+0.0083 formulas; 15/15 PEG ODs match round(ABA*0.0205+0.0083, 3); 12/15 S5C survival rates disagree by up to -25.9 pp",
+      "printLabel": "30/30 reverse ELISA ODs & S5C",
+      "checkLabel": "Clean S9C survival table (9/9 exact)",
+      "explanation": "An ELISA plate reader measures optical density first, and researchers convert that light reading into a hormone concentration using a calibration curve. On the Figure 4E sheet, the control block still holds 15 live formulas running that curve backwards. Each supposed raw absorbance cell multiplies the hardcoded hormone level by 0.0205 and adds 0.0083, producing impossible seven-decimal readings like 0.3327535.\n\nAlthough the 15 drought-treated absorbance cells below are stored as rounded three-decimal numbers, all 15 match the same reverse formula rounded to three decimals, whereas converting those three-decimal readings forward misses every single reported hormone concentration. Together, all 30 raw ELISA readings were generated backwards from the summary table.\n\nIn Supplementary Figure 5C, 12 of 15 reported survival percentages disagree with the adjacent plant counts by up to 25.9 percentage points, with every reported value falling on a multiple of 100 divided by 27. Published S5 Fig C plots bars matching the raw counts rather than the mismatched percentage column, pointing to a pasted table mix-up rather than inflation. Clean sheet S9C matches its plant counts nine for nine.",
+      "steps": [
+        "Open S1 Data (s010.xlsx), sheet Fig 4A-H, in formula mode and inspect B81:F83: all 15 CK absorbance cells contain live formulas =B91*0.0205+0.0083.",
+        "Check PEG cells B85:F87 against round(B95:F97 * 0.0205 + 0.0083, 3): 15/15 match exactly, whereas forward inversion (OD - 0.0083)/0.0205 misses all 15 ABA concentrations.",
+        "Inspect S2 Data (s011.xlsx), sheet Fig S5B and 5C rows 25-29, and divide Survival plants by Total Plants: 12/15 cells disagree with the reported Survival Rate column, whereas sheet Fig S9 matches 9/9."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Plants conserve water during drought through the hormone abscisic acid (ABA) and SnRK2 kinases. Tan et al. (2018, Sichuan University and Iowa State University) reported in PLOS Genetics that the transcription factor HAT1 is phosphorylated by SnRK2.3 and negatively regulates ABA synthesis, gene expression, and drought tolerance in Arabidopsis.",
+    "whatWeChecked": "We audited all 15 worksheets across official S1 Data (s010.xlsx) and S2 Data (s011.xlsx, both SHA-256 verified against PLOS Genetics), inspected every live Excel formula, and calibrated published Figures 3B, 4, and S5C against the raw workbook tables.",
+    "whatStillStands": "Eight other worksheets in S1 and S2 Data (Figs. 1D-F, 2B/2D, 3E, 5B, 8B-F, S3D-F, S4, S9, and the 2,102-cell Blinded stomatal dataset) are verified clean, and qualitative biochemical assays (Y2H, Co-IP, EMSA, GST pull-down, and kinase blots) sit outside the numerical workbooks. Even in Fig. 3B, qualitative ordering persists while HAT1OX#13 loses significance at 4 of 7 time points after removing two cloned replicates. Original instrument exports are required to re-establish Figs. 1A-B, 3B, 4, 7D-E, 8G-J, S3A-B, and S8."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/tan-2018-hat1-drought-source-data/",
+  "verdict": "76 live Excel back-calculation formulas (=Mean*3-(Cq1+Cq2)), 607/645 synthetic qPCR triplets (p = 1.9e-235), 30/30 reverse-calculated ELISA ODs, and integer-shifted Fig. 3B leaf water-loss clones with 98/98 back-calculated fresh weights",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Wenrong Tan, Dawei Zhang, Huapeng Zhou, Ting Zheng, Yanhai Yin, Honghui Lin",
+    "shortCitation": "Tan et al. (2018)",
+    "title": "Transcription factor HAT1 is a substrate of SnRK2.3 kinase and negatively regulates ABA synthesis and signaling in Arabidopsis responding to drought",
+    "journal": "PLOS Genetics",
+    "year": 2018,
+    "volume": "14",
+    "pages": "e1007336",
+    "publishedDate": "2018-04-16",
+    "doi": "10.1371/journal.pgen.1007336",
+    "citations": 138,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Sichuan University and Iowa State University",
+    "sampleDesign": "Arabidopsis drought tolerance, detached-leaf water loss (Fig. 3B), RT-qPCR and ChIP-qPCR gene expression (Figs. 1, 4, 7, 8, S3, S8), ELISA ABA hormone quantification (Fig. 4E), and blinded stomatal aperture assays",
+    "software": "Published PLOS Genetics Version of Record (10.1371/journal.pgen.1007336), official figure PNGs/TIFFs, and official S1 Data (s010.xlsx, 9 sheets) and S2 Data (s011.xlsx, 6 sheets)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T04:08:47.718Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 127,
+      "updateTo": [
+        {
+          "DOI": "10.1371/journal.pgen.1007336",
+          "type": "new_version",
+          "label": "New version",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2018,
+                4,
+                26
+              ]
+            ],
+            "date-time": "2018-04-26T00:00:00Z",
+            "timestamp": 1524700800000
+          }
+        }
+      ],
+      "updatedBy": [
+        {
+          "DOI": "10.1371/journal.pgen.1007336",
+          "type": "new_version",
+          "label": "New version",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2018,
+                4,
+                26
+              ]
+            ],
+            "date-time": "2018-04-26T00:00:00Z",
+            "timestamp": 1524700800000
+          }
+        }
+      ]
+    },
+    "openalex": {
+      "citedByCount": 138,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2802007956"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref and PLOS Genetics returned no linked correction or retraction for DOI 10.1371/journal.pgen.1007336 (published 16 April 2018, 138 OpenAlex and 127 Crossref citations). Official S1 Data (s010.xlsx, 9 sheets), S2 Data (s011.xlsx, 6 sheets), article XML, PDF, and published figures were downloaded directly from journals.plos.org and SHA-256 verified. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Tan et al. (2018), PLOS Genetics Version of Record",
+      "https://doi.org/10.1371/journal.pgen.1007336"
+    ],
+    [
+      "S1 Data (Official Source Data Workbook, 9 sheets)",
+      "https://journals.plos.org/plosgenetics/article/file?type=supplementary&id=10.1371/journal.pgen.1007336.s010"
+    ],
+    [
+      "S2 Data (Official Source Data Workbook, 6 sheets)",
+      "https://journals.plos.org/plosgenetics/article/file?type=supplementary&id=10.1371/journal.pgen.1007336.s011"
+    ]
+  ],
+  "sourceHashes": {
+    "10.1371_journal.pgen.1007336.s010.xlsx": "ac5ba8132a22ab6a61f887b254b0bc69966128793df607fd1c84603d836d9795",
+    "10.1371_journal.pgen.1007336.s011.xlsx": "b03eff77e22abf31dfa6b7d73d76149ecfa4e45cd6e751baad46fcffcfea70ab",
+    "comparison.jpg": "c4f798c28e447d156a8be6651f13a73c04f0de94801580cbf8a345767cea8bec",
+    "comparison.mp4": "193ec25839eed8a6ca563a1d3dbe96fdfd42b15654156edeaab122a9c6b3c70a",
+    "reproduce.py": "9494979bc69dd5e692cbc24866f38e488891758a64a4dd8601e5175d76dd6cc4"
+  },
+  "tldr": {
+    "summary": "Tan et al. (2018, PLOS Genetics, 138 citations) reported how HAT1 controls drought response in Arabidopsis. Eight other sheets are clean, yet live Excel formulas still inside S1 Data compute qPCR readings and raw ELISA values backwards from final answers, while Figure 3B clones leaf-drying curves and back-calculates all 98 fresh weights.",
+    "metrics": [
+      {
+        "value": "76 live",
+        "label": "Excel back-calculation formulas left in S1 Data"
+      },
+      {
+        "value": "607 / 645",
+        "label": "qPCR triplets hitting 0 mod 3 (p = 1.9e-235)"
+      },
+      {
+        "value": "98 / 98",
+        "label": "Fig. 3B fresh weights back-calculated from water loss"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Workbook-wide audit across all 15 worksheets of S1 Data (s010.xlsx) and S2 Data (s011.xlsx)",
+    "columns": [
+      "Panel and sheet",
+      "Observed pattern in S1/S2 Data",
+      "Clean internal control on same study"
+    ],
+    "rows": [
+      [
+        "Fig. 3B (s010.xlsx)",
+        "G to I 7/7 exact integer shifts on 5-dec tails (p = 10^-35); D to E 25 shared trailing digits; 98/98 back-calc weights; published legend swap",
+        "Fig. 3E and Fig. 1D-F (589 root/weight values): clean organic variance, no cloning"
+      ],
+      [
+        "Fig. 1A/1B/S3A/S3B qPCR",
+        "240/240 (100%) triplets 0 mod 3 (p = 3.1e-115); 66 live =Mean*3-(Cq1+Cq2) formulas; 4.08-cycle typo spread",
+        "Fig. 4A-H Repeat 1 Actin/NCED3/RD22 show normal 8/30 (26.7%) mod-3 rate"
+      ],
+      [
+        "Fig. 4A-H qPCR & 4E ELISA",
+        "172/195 qPCR triplets 0 mod 3 + 10 live formulas; 15/15 live CK ELISA formulas (=ABA*0.0205+0.0083) + 15/15 PEG back-calc",
+        "Fig. 5B BiFC (120 values) and Fig. 8B-F (558 values): uniform digits, 0 clones"
+      ],
+      [
+        "Fig. 7D/7E, 8G-J & S8 qPCR",
+        "7D/7E 90/90 (100%), S8 30/30 (100%), and 8G-J target genes 72/72 (100%) 0 mod 3; two >3.1-cycle typo spreads",
+        "Same-sheet Fig. 8G-J Actin control directly above target genes: 3/18 (16.7%) clean"
+      ],
+      [
+        "S5 Fig C (s011.xlsx)",
+        "12/15 reported survival rates disagree with Survival/Total counts by up to -25.9 pp (published figure plots raw counts)",
+        "Fig. S9C survival table matches Survival/Total 9/9; Blinded experiments (2,102 cells) clean"
+      ]
+    ],
+    "note": "Workbook metadata records s010.xlsx modified 17 March 2018 at 09:12:08 and s011.xlsx modified 17 March 2018 at 09:22:26, one month before publication."
+  },
+  "comparisons": [
+    {
+      "id": "tan-2018-compromised-vs-clean",
+      "title": "Compromised quantitative panels versus verified clean datasets across S1 and S2 Data",
+      "description": "Every count and p-value comes directly from official PLOS Genetics S1 Data (s010.xlsx), S2 Data (s011.xlsx), and published figure PNGs/TIFFs.",
+      "columns": [
+        "Assay & figures",
+        "Verified anomaly",
+        "Impact & clean benchmark"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3B leaf water loss",
+            "G to I exact integer shifts (p = 10^-35), D to E 25 tail digits, 98/98 back-calc weights, legend swap",
+            "Dropping 2 cloned cols makes HAT1OX#13 vs Col-0 non-significant (p > 0.05) at 4 of 7 time points"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "All 5 qPCR / ChIP-qPCR sheets",
+            "76 live =Mean*3-(Cq1+Cq2) formulas; 607/645 triplets 0 mod 3 (p = 1.87e-235)",
+            "Spans Figs. 1A/B, 4A-D/F-H, 7D/E, 8G-J, S3A/B, S8; same-sheet Actin control is clean (3/18)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4E ELISA ABA",
+            "15/15 live CK formulas (=ABA*0.0205+0.0083) + 15/15 exact 3-dec PEG back-calculations",
+            "All 30 raw absorbance entries were generated backwards from summary hormone concentrations"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "S5 Fig C survival rates",
+            "12/15 survival rates disagree with Survival/Total counts by up to -25.9 pp",
+            "Published S5 Fig C matches raw counts; S9C survival table is 9/9 exact"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "8 clean control sheets",
+            "Figs. 1D-F, 2B/2D, 3E, 5B, 8B-F, S3D-F, S4, S9, and Blinded experiments (2,102 cells)",
+            "Authentic ImageJ pixel quantization and uniform digit distributions; qualitative assays outside Excel"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Live qPCR third-replicate back-calculation formula found 76 times in S1 Data",
+      "expression": "Cq3 = Mean_Cq × 3 - (Cq1 + Cq2)   =>   (100·Cq1 + 100·Cq2 + 100·Cq3) ≡ 0 (mod 3)   [607/645 triplets, p = 1.87 × 10^-235]"
+    },
+    {
+      "name": "Fig. 3B cross-line integer shift and reverse-calculated fresh weights",
+      "expression": "I15:I21 - G15:G21 = [0, -10, -8, -10, -10, -10, -12] (p = 10^-35);   Wt == round(W0 × (1 - WL/100), 4) in 98/98 cells"
+    },
+    {
+      "name": "Fig. 4E live reverse-calculated ELISA optical-density formula (B81:F83)",
+      "expression": "OD_raw = ABA_content × 0.0205 + 0.0083   [15/15 live CK formulas; 15/15 exact 3-decimal PEG matches]"
+    }
+  ],
+  "pythonScript": "g = [33.43799, 53.06646, 58.96808, 69.34066, 74.67818, 79.17844, 85.36473]\ni = [33.43799, 43.06646, 50.96808, 59.34066, 64.67818, 69.17844, 73.36473]\nassert [round(b - a, 8) for a, b in zip(g, i)] == [0.0, -10.0, -8.0, -10.0, -10.0, -10.0, -12.0]\nassert round(1.0519 * (1 - 43.06646 / 100), 4) == 0.5989\nprint('Fig 3B integer-shifted 5-decimal tails and reverse fresh weight verified')\n",
+  "pythonVerificationStdout": "Fig 3B integer-shifted 5-decimal tails and reverse fresh weight verified"
+}

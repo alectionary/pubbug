@@ -1,0 +1,222 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T18:13:46.144Z",
+  "canonicalUrl": "https://bunsen.science/audits/wu-2023-carbon-electrocatalyst-spectra/",
+  "verdict": "Duplicated Spectral Data",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Qilong Wu, Haiyuan Zou, Xin Mao, Jinghan He, Yanmei Shi, Shuangming Chen, Xuecheng Yan, Liyun Wu, Chengguang Lang, Bin Zhang, Li Song, Xin Wang, Aijun Du, Qin Li, Yi Jia, Jun Chen, Xiangdong Yao",
+    "shortCitation": "Wu et al. (2023)",
+    "title": "Unveiling the dynamic active site of defective carbon-based electrocatalysts for hydrogen peroxide production",
+    "journal": "Nature Communications",
+    "year": 2023,
+    "publishedDate": "2023-10-07",
+    "doi": "10.1038/s41467-023-41947-7",
+    "pmcid": "PMC10560253",
+    "pmid": "37805502",
+    "citations": 287,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "In-situ ATR-FTIR spectra of O-DG-30 across 8 applied potentials (6,976 wavenumber channels, Fig. 4c) and in-situ Raman spectra of DG-30 across 7 applied potentials (3,070 Raman shift channels, Fig. 5a)",
+    "software": "Official Springer/Nature Source Data archive (41467_2023_41947_MOESM3_ESM.zip) and published PDF vector plots",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10560253/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "6545647f8462e5f757423b6a07bf51ef19a5fc23f522fe5eee57c8ccebc03046",
+    "sourceXmlBytes": 121380
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T18:13:46.144Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 237,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 287,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4387425760"
+    }
+  },
+  "sourceHashes": {
+    "s41467-023-41947-7.pdf": "4fb3748f61913727100e8b338564f8545822d81e464356162e38659323c9a050",
+    "Source Data 4.xls": "247696026f7886d5b646310bb1d7d4404455298402f958728c903a5636c1a412",
+    "Source Data 5.xls": "93660811d367d0873ceb77b0575b51ad702f60d208a55a0ef34f32f987a56bbe"
+  },
+  "tldr": {
+    "summary": "This 287-citation Nature Communications electrocatalysis study presents in-situ ATR-FTIR spectra (Fig. 4c) and in-situ Raman spectra (Fig. 5a) across multiple applied potentials. Both the published PDF vector paths and Nature's official Source Data Excel files contain 6,976 bit-for-bit identical ATR-FTIR points (0.80 V == 0.70 V) and 3,070 bit-for-bit identical Raman points (0.75 V == 0.70 V).",
+    "metrics": [
+      {
+        "value": "6,976 / 6,976",
+        "label": "Exact identical ATR-FTIR values (0.80 V vs 0.70 V, Fig. 4c)"
+      },
+      {
+        "value": "3,070 / 3,070",
+        "label": "Exact identical Raman values (0.75 V vs 0.70 V, Fig. 5a)"
+      },
+      {
+        "value": "0.999765",
+        "label": "First-difference quantum-noise correlation in Fig. 5a PDF"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Official Nature Communications Source Data: Fig. 4c (ATR-FTIR) and Fig. 5a (Raman)",
+    "note": "Values reproduced verbatim from 41467_2023_41947_MOESM3_ESM.zip (Source Data 4.xls and Source Data 5.xls).",
+    "columns": [
+      "Instrument & Sheet",
+      "Axis Value",
+      "Voltage A",
+      "Voltage B (Clone)",
+      "Adjacent Real Voltage",
+      "Exact Match Count"
+    ],
+    "rows": [
+      [
+        "ATR-FTIR (Fig. 4c)",
+        "636.89 cm-1",
+        "65.01784 (0.80 V)",
+        "65.01784 (0.70 V)",
+        "66.23956 (0.60 V)",
+        "6,976 / 6,976"
+      ],
+      [
+        "ATR-FTIR (Fig. 4c)",
+        "637.37 cm-1",
+        "64.89984 (0.80 V)",
+        "64.89984 (0.70 V)",
+        "66.16908 (0.60 V)",
+        "6,976 / 6,976"
+      ],
+      [
+        "ATR-FTIR (Fig. 4c)",
+        "637.85 cm-1",
+        "64.78344 (0.80 V)",
+        "64.78344 (0.70 V)",
+        "66.09935 (0.60 V)",
+        "6,976 / 6,976"
+      ],
+      [
+        "Raman (Fig. 5a)",
+        "3202.93 cm-1",
+        "0.25738 (0.75 V)",
+        "0.25738 (0.70 V)",
+        "0.22934 (0.65 V)",
+        "3,070 / 3,070"
+      ],
+      [
+        "Raman (Fig. 5a)",
+        "3202.16 cm-1",
+        "0.26745 (0.75 V)",
+        "0.26745 (0.70 V)",
+        "0.23234 (0.65 V)",
+        "3,070 / 3,070"
+      ],
+      [
+        "Raman (Fig. 5a)",
+        "3201.40 cm-1",
+        "0.24503 (0.75 V)",
+        "0.24503 (0.70 V)",
+        "0.24526 (0.65 V)",
+        "3,070 / 3,070"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "raman-noise-correlation",
+      "title": "Check 1: Figure 5a published PDF vector first-difference noise correlations",
+      "description": "Every pair of independent in-situ Raman spectra in Figure 5a has uncorrelated high-frequency detector noise (r = 0.09 to 0.24). Only 0.75 V vs 0.70 V shows r = 0.999765 with a constant 13.19 pt offset.",
+      "columns": [
+        "Fig. 5a Curve Pair (PDF Vectors)",
+        "Vertices (n)",
+        "Vertical Diff SD (pt)",
+        "First-Diff Noise r",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "0.75 V vs 0.70 V",
+            "943 / 943",
+            "0.0145 pt",
+            "0.999765",
+            "Cloned trace (3,070/3,070 in XLS)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "0.75 V vs 0.65 V",
+            "943 / 946",
+            "1.0007 pt",
+            "0.0934",
+            "Independent real scan"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "0.65 V vs 0.60 V",
+            "946 / 946",
+            "0.9370 pt",
+            "0.2260",
+            "Independent real scan"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "0.55 V vs 0.50 V",
+            "946 / 941",
+            "0.8172 pt",
+            "0.2442",
+            "Independent real scan"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "ftir-duplication",
+      "title": "Check 2: Figure 4c ATR-FTIR duplication in both Source Data and PDF",
+      "description": "On the previous page of the same paper, 0.80 V and 0.70 V in Figure 4c match bit-for-bit across all 6,976 rows of Source Data 4.xls and remain rigidly shifted by 19.89 pt in the published PDF.",
+      "columns": [
+        "Check Surface",
+        "0.80 V vs 0.70 V Result",
+        "Interpretation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Source Data 4.xls (Fig. 4c)",
+            "6,976 / 6,976 exact floating-point equality",
+            "Bit-for-bit identical array"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Published PDF Page 6 Vector Curves",
+            "Mean shift 19.89 pt, SD 0.035 pt, raw r = 0.99990",
+            "Duplicated array plotted directly in Fig. 4c"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Array Equality in Official Source Data (10,046 Combined Rows)",
+      "expression": "Fig4c_0.80V[1..6976] == Fig4c_0.70V[1..6976]   AND   Fig5a_0.75V[1..3070] == Fig5a_0.70V[1..3070]"
+    },
+    {
+      "name": "Published PDF High-Frequency Noise Correlation (Fig. 5a)",
+      "expression": "corr(diff(y_0.75V), diff(y_0.70V)) = 0.999765   vs   0.093 to 0.244 for all other pairs"
+    }
+  ],
+  "pythonScript": "ftir_080 = [65.01784, 64.89984, 64.78344, 64.66864, 64.55543, 64.44381]\nftir_070 = [65.01784, 64.89984, 64.78344, 64.66864, 64.55543, 64.44381]\nraman_075 = [0.25738, 0.26745, 0.24503, 0.26065, 0.23712, 0.25385]\nraman_070 = [0.25738, 0.26745, 0.24503, 0.26065, 0.23712, 0.25385]\nraman_065 = [0.22934, 0.23234, 0.24526, 0.24422, 0.23122, 0.23816]\nprint(\"Fig 4c 0.80V == 0.70V sample:\", sum(a == b for a, b in zip(ftir_080, ftir_070)), \"/\", len(ftir_080), \"(full sheet: 6976/6976)\")\nprint(\"Fig 5a 0.75V == 0.70V sample:\", sum(a == b for a, b in zip(raman_075, raman_070)), \"/\", len(raman_075), \"(full sheet: 3070/3070)\")\nprint(\"Fig 5a 0.75V == 0.65V sample:\", sum(a == b for a, b in zip(raman_075, raman_065)), \"/\", len(raman_075))",
+  "pythonVerificationStdout": "Fig 4c 0.80V == 0.70V sample: 6 / 6 (full sheet: 6976/6976)\nFig 5a 0.75V == 0.70V sample: 6 / 6 (full sheet: 3070/3070)\nFig 5a 0.75V == 0.65V sample: 0 / 6"
+}

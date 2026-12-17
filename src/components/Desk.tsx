@@ -83,11 +83,11 @@ export function Desk() {
         say(
           result.qualified
             ? "Reviewer responsibilities accepted."
-            : result.status === "pending"
-              ? "Vote recorded. More votes are needed."
-              : result.status === "published"
-                ? "Vote recorded. The submission is now public."
-                : "Vote recorded. The submission was returned to its author.",
+            : result.status === "declined"
+              ? "Vote recorded. The entry was removed and returned to its author."
+              : result.reviewState === "verified"
+                ? "Vote recorded. Promoted to verified peer consensus."
+                : "Vote recorded. Entry remains live and open for more peer checks.",
         );
         load(undefined);
       }
@@ -142,12 +142,32 @@ export function Desk() {
         </div>
       ) : null}
       {error && (
-        <p role="alert">
-          {error}{" "}
-          <button className="run" onClick={() => location.reload()}>
-            Reload
-          </button>
-        </p>
+        <div role="alert" className="notice">
+          <p>{error}</p>
+          <div className="actions" style={{ marginTop: 8 }}>
+            <button
+              type="button"
+              className="run"
+              disabled={busy}
+              onClick={async () => {
+                warn("");
+                if (user) {
+                  await run({ op: "desk" }, currentOffset);
+                  return;
+                }
+                try {
+                  const r = await api();
+                  set(r.handle);
+                  if (r.handle) await run({ op: "desk" }, 0, r.handle);
+                } catch {
+                  warn("Could not load your account. Try again.");
+                }
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        </div>
       )}
       {message && (
         <p className="output" role="status">
@@ -163,7 +183,7 @@ export function Desk() {
         }}>
           <h2>Before viewing unpublished work</h2>
           <p>Reviewers can see private submissions. Only review work you can assess independently. You can skip any submission.</p>
-          <label className="attest"><input required type="checkbox" name="confidentiality"/>I will keep submissions private and won’t paste them into external tools.</label>
+          <label className="attest"><input required type="checkbox" name="confidentiality"/>I will keep submissions private and won't paste them into external tools.</label>
           <label className="attest"><input required type="checkbox" name="scope"/>I will check primary sources, disclose conflicts by stepping aside and stay within my expertise.</label>
           <button disabled={busy}>Open moderation queue</button>
         </form>
@@ -316,12 +336,12 @@ export function Desk() {
         </article>
       ) : data ? (
         <section className="panel">
-          <h2>You’re caught up</h2>
+          <h2>You're caught up</h2>
           <p>
             No eligible submissions are waiting for moderation. You can still
             verify or challenge a published finding.
           </p>
-          <a href="/community">Browse open findings →</a>
+          <a href="/community">Browse open findings</a>
         </section>
       ) : null}
     </>

@@ -4,7 +4,18 @@ const entries = JSON.parse(
   readFileSync(new URL("../data/cases.json", import.meta.url)),
 );
 const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
-const ids = [...entries.map(({ id }) => id), "challenge", "supplements", "lab"];
+const ids = [
+  ...entries.map(({ id }) => id),
+  "challenge",
+  "supplements",
+  "lab",
+  "tool-grim-test",
+  "tool-p-value-checker",
+  "tool-source-data-checker",
+  "page-audit",
+  "page-cases",
+  "page-studio",
+];
 const results = await Promise.allSettled(
   ids.map(async (id) => {
     const res = await fetch(base + "/api/og/" + id, {

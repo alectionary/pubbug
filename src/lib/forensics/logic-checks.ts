@@ -1,0 +1,349 @@
+export interface LogicFinding {
+  id: string;
+  detector:
+    | "impossible_metric_bound"
+    | "sample_size_drift"
+    | "duplicate_numeric_row"
+    | "percentage_sum_overflow"
+    | "temporal_contradiction";
+  label: string;
+  severity: "CRITICAL" | "HIGH" | "MEDIUM";
+  excerpt: string;
+  reported: string;
+  expected: string;
+  explanation: string;
+  assumption: string;
+}
+
+const REPEATED_MEASURES_CUE =
+  /\b(?:repeated[- ]measures|longitudinal|mixed[- ]effects|hierarchical|multilevel|observations|trials|epochs|person[- ]years|measurements|within[- ]subject|clustered|pooled|meta[- ]analysis)\b/i;
+
+function snippetAt(text: string, idx: number, len: number): string {
+  const start = Math.max(0, idx - 55);
+  const end = Math.min(text.length, idx + len + 75);
+  return text.slice(start, end).replace(/\s+/g, " ").trim();
+}
+
+function scanImpossibleBounds(text: string): LogicFinding[] {
+  const findings: LogicFinding[] = [];
+  const seen = new Set<string>();
+
+  const pPattern =
+    /(?:^|[\s(,;])p\s*=\s*(-?\d+(?:\.\d+)?)(?!\s*%)(?!\s*(?:mg|kg|mm|cm|ml|ms|hz|nm|um|μm|pa|kpa|mpa|w|mw|v|mv|a|ma|k|c|°))/gi;
+  for (const m of text.matchAll(pPattern)) {
+    const raw = m[1];
+    if (!raw) continue;
+    const val = Number(raw);
+    if (!Number.isFinite(val)) continue;
+    if (val > 1.0001 || val < 0) {
+      const key = `p:${raw}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({
+        id: `logic-p-${findings.length + 1}`,
+        detector: "impossible_metric_bound",
+        label: "Impossible p-value outside [0, 1]",
+        severity: "CRITICAL",
+        excerpt: snippetAt(text, m.index ?? 0, m[0].length),
+        reported: `p = ${raw}`,
+        expected: "0 ≤ p ≤ 1",
+        explanation: `A probability (p-value) must lie between 0 and 1; reported p = ${raw} is mathematically impossible.`,
+        assumption:
+          "Applies when p denotes a statistical p-value rather than a physical parameter such as pressure, power, or momentum.",
+      });
+    }
+  }
+
+  const corrPattern =
+    /(?:^|[\s(,;])(?:pearson['’]?s?\s+|spearman['’]?s?\s+|correlation\s+)?r\s*(?:\(\s*\d+\s*\))?\s*=\s*(-?\d+\.\d+)/gi;
+  for (const m of text.matchAll(corrPattern)) {
+    const raw = m[1];
+    if (!raw) continue;
+    const val = Number(raw);
+    if (!Number.isFinite(val)) continue;
+    const snippet = snippetAt(text, m.index ?? 0, m[0].length);
+    if (Math.abs(val) > 1.001 && Math.abs(val) < 10 && !/\b(?:radius|resistance|ohm|ratio|rate|rank|molar|gas\s+constant)\b/i.test(snippet)) {
+      const key = `r:${raw}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({
+        id: `logic-r-${findings.length + 1}`,
+        detector: "impossible_metric_bound",
+        label: "Correlation |r| exceeds 1.0",
+        severity: "CRITICAL",
+        excerpt: snippet,
+        reported: `r = ${raw}`,
+        expected: "-1 ≤ r ≤ 1",
+        explanation: `A Pearson or Spearman correlation coefficient cannot exceed 1.0 in magnitude; reported r = ${raw}.`,
+        assumption:
+          "Applies when r is a correlation coefficient rather than a physical radius, ratio, or standardized regression coefficient.",
+      });
+    }
+  }
+
+  const r2Pattern =
+    /\b(?:R²|R\^2|R2|adjusted\s+R²|AUROC|AUC)\s*=\s*(-?\d+(?:\.\d+)?)\s*(%?)/gi;
+  for (const m of text.matchAll(r2Pattern)) {
+    const raw = m[1];
+    if (!raw) continue;
+    const val = Number(raw);
+    const isPct = Boolean(m[2]);
+    if (!Number.isFinite(val)) continue;
+    const maxVal = isPct ? 100 : 1;
+    if (val > maxVal + 0.001 || (val < 0 && /AUC/i.test(m[0]))) {
+      const key = `r2:${m[0]}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({
+        id: `logic-r2-${findings.length + 1}`,
+        detector: "impossible_metric_bound",
+        label: "Metric exceeds theoretical upper bound",
+        severity: "CRITICAL",
+        excerpt: snippetAt(text, m.index ?? 0, m[0].length),
+        reported: m[0].trim(),
+        expected: isPct ? "0% to 100%" : "0 to 1",
+        explanation: `Reported ${m[0].trim()} exceeds the mathematical ceiling of ${maxVal}${isPct ? "%" : ""}.`,
+        assumption:
+          "Check whether the value was reported on a 0 to 100 percentage scale without a % symbol.",
+      });
+    }
+  }
+
+  const negSdPattern =
+    /\b(?:SD|standard\s+deviation)\s*=\s*(-\d+(?:\.\d+)?)/gi;
+  for (const m of text.matchAll(negSdPattern)) {
+    const raw = m[1];
+    if (!raw) continue;
+    const val = Number(raw);
+    if (!Number.isFinite(val) || val >= 0) continue;
+    const key = `sd:${raw}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push({
+      id: `logic-sd-${findings.length + 1}`,
+      detector: "impossible_metric_bound",
+      label: "Negative standard deviation",
+      severity: "CRITICAL",
+      excerpt: snippetAt(text, m.index ?? 0, m[0].length),
+      reported: `SD = ${raw}`,
+      expected: "SD ≥ 0",
+      explanation: `Standard deviation is a square root of variance and cannot be negative (reported SD = ${raw}).`,
+      assumption:
+        "Verify whether the minus sign is a typographical dash or z-score shorthand (e.g. -1.5 SD below mean).",
+    });
+  }
+
+  const ciPattern =
+    /(?:95%|90%|99%)\s*(?:CI|confidence\s+interval)\s*(?:=|:|of)?\s*[[(]?\s*(-?\d+(?:\.\d+)?)\s*(?:to|,|;)\s*(-?\d+(?:\.\d+)?)\s*[\])]?/gi;
+  for (const m of text.matchAll(ciPattern)) {
+    const loRaw = m[1];
+    const hiRaw = m[2];
+    if (!loRaw || !hiRaw) continue;
+    const lo = Number(loRaw);
+    const hi = Number(hiRaw);
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) continue;
+    if (lo > hi + 1e-6) {
+      const key = `ci:${loRaw}:${hiRaw}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({
+        id: `logic-ci-${findings.length + 1}`,
+        detector: "impossible_metric_bound",
+        label: "Inverted confidence interval (lower > upper)",
+        severity: "HIGH",
+        excerpt: snippetAt(text, m.index ?? 0, m[0].length),
+        reported: `[${loRaw}, ${hiRaw}]`,
+        expected: "lower bound ≤ upper bound",
+        explanation: `Reported confidence interval lower bound (${loRaw}) is strictly greater than its upper bound (${hiRaw}).`,
+        assumption:
+          "Check for a dropped minus sign on the lower bound or reversed contrast direction.",
+      });
+    }
+  }
+
+  return findings;
+}
+
+function scanSampleSizeDrift(text: string): LogicFinding[] {
+  if (REPEATED_MEASURES_CUE.test(text)) return [];
+  const findings: LogicFinding[] = [];
+  const declaredNs: number[] = [];
+
+  const totalNPatterns = [
+    /\b(?:total\s+of|enrolled|recruited|included|analyzed|sample\s+of|cohort\s+of)\s+(\d{1,5})\s+(?:patients|participants|subjects|individuals|volunteers|adults|children|mice|rats|animals|samples)\b/gi,
+    /(?:^|[\s(,;])N\s*=\s*(\d{1,5})(?:\s*(?:patients|participants|subjects|individuals|total))?(?=[),.;\s]|$)/g,
+  ];
+
+  for (const pat of totalNPatterns) {
+    for (const m of text.matchAll(pat)) {
+      const raw = m[1];
+      if (!raw) continue;
+      const n = Number(raw);
+      if (Number.isInteger(n) && n >= 6 && n <= 100000) {
+        declaredNs.push(n);
+      }
+    }
+  }
+
+  if (declaredNs.length === 0) return [];
+  const maxDeclaredN = Math.max(...declaredNs);
+  const seen = new Set<string>();
+
+  const dfPattern =
+    /\b(?:t|r)\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=|\bF\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=/g;
+  for (const m of text.matchAll(dfPattern)) {
+    const dfRaw = m[1] ?? m[3];
+    if (!dfRaw) continue;
+    const df = Number(dfRaw);
+    if (!Number.isFinite(df)) continue;
+    if (df > maxDeclaredN + 2 && df < maxDeclaredN * 40) {
+      const key = `df:${dfRaw}:${maxDeclaredN}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({
+        id: `logic-df-${findings.length + 1}`,
+        detector: "sample_size_drift",
+        label: "Degrees of freedom exceed declared sample size N",
+        severity: "HIGH",
+        excerpt: snippetAt(text, m.index ?? 0, m[0].length),
+        reported: `df = ${dfRaw}`,
+        expected: `df ≤ ${maxDeclaredN - 1} (for max declared N = ${maxDeclaredN})`,
+        explanation: `Reported degrees of freedom (${dfRaw}) exceed the largest declared sample size in the text (N = ${maxDeclaredN}), suggesting sample-size drift, unstated repeated measures, or a misreported statistic.`,
+        assumption:
+          "Applies to single-observation-per-participant designs; repeated-measures, clustered, or Satterthwaite/pooled analyses can legitimately yield df > N.",
+      });
+    }
+  }
+
+  return findings;
+}
+
+function scanDuplicateNumericRows(text: string): LogicFinding[] {
+  const findings: LogicFinding[] = [];
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const seenRows = new Map<string, { lineNo: number; raw: string }>();
+  const flaggedFingerprints = new Set<string>();
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = (lines[i] ?? "").trim();
+    if (raw.length < 16 || raw.length > 500) continue;
+    const nums = raw.match(/-?\d+(?:\.\d+)?/g);
+    if (!nums || nums.length < 4) continue;
+    const decimalOrLarge = nums.filter((n) => n.includes(".") || Math.abs(Number(n)) >= 15);
+    if (decimalOrLarge.length < 3) continue;
+    const uniqueNums = new Set(nums);
+    if (uniqueNums.size < 3) continue;
+    const allYears = nums.every((n) => /^(?:19|20)\d{2}$/.test(n));
+    if (allYears) continue;
+
+    const fingerprint = nums.join("|");
+    const prev = seenRows.get(fingerprint);
+    if (prev && prev.raw !== raw && i - prev.lineNo >= 1) {
+      if (flaggedFingerprints.has(fingerprint)) continue;
+      flaggedFingerprints.add(fingerprint);
+      findings.push({
+        id: `logic-duprow-${findings.length + 1}`,
+        detector: "duplicate_numeric_row",
+        label: "Identical multi-number sequence across distinct rows",
+        severity: "HIGH",
+        excerpt: `Line ${prev.lineNo + 1}: ${prev.raw.slice(0, 120)} || Line ${i + 1}: ${raw.slice(0, 120)}`,
+        reported: `${nums.length} identical numbers (${nums.slice(0, 5).join(", ")}${nums.length > 5 ? "…" : ""})`,
+        expected: "Distinct measurements for distinct rows or labels",
+        explanation: `Two differently labeled rows (lines ${prev.lineNo + 1} and ${i + 1}) share the exact same ${nums.length}-value numeric sequence.`,
+        assumption:
+          "Confirm in the source table whether one row is a deliberate reference/baseline repeat rather than a copy-paste error.",
+      });
+    } else if (!prev) {
+      seenRows.set(fingerprint, { lineNo: i, raw });
+    }
+  }
+
+  return findings;
+}
+
+function scanPercentageSumOverflow(text: string): LogicFinding[] {
+  const findings: LogicFinding[] = [];
+  const seen = new Set<string>();
+  const patterns = [
+    /\b(?:male|men|boys|female|women|girls)\b[^.;\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%[^.;\n]{0,55}?\b(?:male|men|boys|female|women|girls)\b[^.;\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%/gi,
+    /(\d{1,3}(?:\.\d+)?)\s*%\s*(?:were\s+)?\b(?:male|men|boys|female|women|girls)\b[^.;\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%\s*(?:were\s+)?\b(?:male|men|boys|female|women|girls)\b/gi,
+  ];
+
+  for (const pairRe of patterns) {
+    for (const m of text.matchAll(pairRe)) {
+      const aRaw = m[1];
+      const bRaw = m[2];
+      if (!aRaw || !bRaw) continue;
+      const matchText = m[0];
+      const hasMale = /\b(?:male|men|boys)\b/i.test(matchText);
+      const hasFemale = /\b(?:female|women|girls)\b/i.test(matchText);
+      if (!hasMale || !hasFemale) continue;
+      const a = Number(aRaw);
+      const b = Number(bRaw);
+      if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+      const total = a + b;
+      if (total > 102.5 && total <= 200 && !/\b(?:arm|group|cohort|respectively|vs\.?|versus)\b/i.test(matchText)) {
+        const key = `sexpct:${aRaw}:${bRaw}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        findings.push({
+          id: `logic-pctsum-${findings.length + 1}`,
+          detector: "percentage_sum_overflow",
+          label: "Mutually exclusive sex percentages sum above 100%",
+          severity: "HIGH",
+          excerpt: snippetAt(text, m.index ?? 0, matchText.length),
+          reported: `${aRaw}% + ${bRaw}% = ${total.toFixed(1)}%`,
+          expected: "≤ 100% (within rounding)",
+          explanation: `Reported male and female proportions sum to ${total.toFixed(1)}%, exceeding 100% beyond rounding tolerance.`,
+          assumption:
+            "Check whether the two percentages come from two separate study arms rather than one cohort.",
+        });
+      }
+    }
+  }
+
+  return findings;
+}
+
+function scanTemporalContradictions(text: string): LogicFinding[] {
+  const findings: LogicFinding[] = [];
+  const seen = new Set<string>();
+  const rangeRe =
+    /\b(?:between|from)\s+((?:19|20)\d{2})\s+(?:and|to|through|-|–)\s+((?:19|20)\d{2})\b/gi;
+  for (const m of text.matchAll(rangeRe)) {
+    const y1Raw = m[1];
+    const y2Raw = m[2];
+    if (!y1Raw || !y2Raw) continue;
+    const y1 = Number(y1Raw);
+    const y2 = Number(y2Raw);
+    if (y1 > y2) {
+      const key = `yr:${y1}:${y2}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({
+        id: `logic-yr-${findings.length + 1}`,
+        detector: "temporal_contradiction",
+        label: "Reversed study date range",
+        severity: "MEDIUM",
+        excerpt: snippetAt(text, m.index ?? 0, m[0].length),
+        reported: `${y1} to ${y2}`,
+        expected: "Start year ≤ end year",
+        explanation: `Date range runs backward from ${y1} to ${y2}, indicating a typo or copy-paste error in study timeline reporting.`,
+        assumption:
+          "Verify whether the range intentionally lists a reverse-chronological decrease rather than a calendar interval.",
+      });
+    }
+  }
+  return findings;
+}
+
+export function runLogicChecks(text: string): LogicFinding[] {
+  if (!text || text.trim().length < 6) return [];
+  return [
+    ...scanImpossibleBounds(text),
+    ...scanSampleSizeDrift(text),
+    ...scanDuplicateNumericRows(text),
+    ...scanPercentageSumOverflow(text),
+    ...scanTemporalContradictions(text),
+  ];
+}

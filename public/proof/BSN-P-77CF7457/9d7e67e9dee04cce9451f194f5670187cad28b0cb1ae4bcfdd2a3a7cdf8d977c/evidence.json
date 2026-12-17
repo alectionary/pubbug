@@ -1,0 +1,192 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:39:01.348Z",
+  "canonicalUrl": "https://bunsen.science/audits/giamarellos-bourboulis-2020-bcg-interim/",
+  "verdict": "Interim threshold missed",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Evangelos J. Giamarellos-Bourboulis et al.",
+    "shortCitation": "Giamarellos-Bourboulis et al. (2020)",
+    "title": "Activate: Randomized Clinical Trial of BCG Vaccination against Infection in the Elderly",
+    "journal": "Cell",
+    "year": 2020,
+    "publishedDate": "2020-10-15",
+    "doi": "10.1016/j.cell.2020.08.051",
+    "pmcid": "PMC7462457",
+    "citations": 449,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Double-blind randomized trial in Greece. The interim analysis included 150 of 198 participants.",
+    "software": "IBM SPSS Statistics 25 and R",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7462457&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "27bc56326169af0390224e0f5a3ccb020e25645c45fbd5c8e0e08d2e97f1ca52",
+    "sourceXmlBytes": 132652
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:39:01.348Z",
+    "pubpeerPostsAtDiscovery": null,
+    "crossref": {
+      "citedByCount": 399,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 449,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3081629575"
+    }
+  },
+  "record": "We checked the Cell PDF against the PMC text. Crossref listed no update and OpenAlex showed no retraction. We could not verify PubPeer coverage. We make no claim of priority or misconduct.",
+  "references": [
+    [
+      "Cell article, including the supplementary analysis plan",
+      "https://doi.org/10.1016/j.cell.2020.08.051"
+    ],
+    [
+      "Publisher PDF in the PMC archive",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7462457.1/PMC7462457.1.pdf"
+    ],
+    [
+      "Figure 2 and the primary outcome",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7462457/#fig2"
+    ],
+    [
+      "Bunsen companion report on vaccine research, retractions and documented misconduct",
+      "https://bunsen.science/audits/vaccine-research/"
+    ]
+  ],
+  "tldr": {
+    "summary": "At the early check, 18 of 72 BCG recipients and 33 of 78 placebo recipients had an infection. The paper calls the difference in time to first infection significant. Its p value of 0.039 misses the stated interim cutoff of 0.0054. Three percentages also fail arithmetic checks.",
+    "metrics": [
+      {
+        "value": "0.039",
+        "label": "Primary result, p value"
+      },
+      {
+        "value": "0.0054",
+        "label": "Interim cutoff"
+      },
+      {
+        "value": "3",
+        "label": "Percentages that fail division"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Where to check the numbers",
+    "note": "Selected entries from the Cell PDF. Labels are shortened. The two tables give different p values for the same rounded BCG hazard ratio. Either value exceeds the interim cutoff.",
+    "columns": [
+      "Location",
+      "Item",
+      "Printed values"
+    ],
+    "rows": [
+      [
+        "Methods",
+        "Interim and final",
+        "0.0054, 0.0492"
+      ],
+      [
+        "Table 2",
+        "First infection",
+        "33 (42.3), 18 (25.0), 0.55 (0.31–0.97), 0.039"
+      ],
+      [
+        "Table 2",
+        "All respiratory infections, placebo",
+        "24 (30.1)"
+      ],
+      [
+        "Table 3",
+        "BCG, no infection and univariate p",
+        "54 (54.4), 0.035"
+      ],
+      [
+        "Table 3",
+        "Chronic renal disease, infection",
+        "13 (25.2)"
+      ],
+      [
+        "Table 3",
+        "Cerebrovascular disease",
+        "0.77, 0.40–0.51, 0.450"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "counts",
+      "title": "Recalculate the percentages",
+      "description": "The denominator is the number of people in the column. Each row uses the count printed in that cell.",
+      "columns": [
+        "Group",
+        "Printed",
+        "Division",
+        "Rounded"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Placebo, first infection",
+            "42.3%",
+            "33/78",
+            "42.3%"
+          ]
+        },
+        {
+          "cells": [
+            "BCG, first infection",
+            "25.0%",
+            "18/72",
+            "25.0%"
+          ]
+        },
+        {
+          "cells": [
+            "Placebo, respiratory",
+            "30.1%",
+            "24/78",
+            "30.8%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "No infection, BCG",
+            "54.4%",
+            "54/99",
+            "54.5%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Infection, renal disease",
+            "25.2%",
+            "13/51",
+            "25.5%"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Interim comparison",
+      "expression": "0.039 / 0.0054 = 7.22"
+    },
+    {
+      "name": "Smallest possible percentage for a count k and group size N",
+      "expression": "100 × k / n ≥ 100 × k / N for k ≤ n ≤ N"
+    },
+    {
+      "name": "Usual Cox interval",
+      "expression": "exp(β ± 1.96 × SE) contains exp(β)"
+    }
+  ],
+  "pythonScript": "print('Interim p / cutoff:', 0.039 / 0.0054)\nfor p in (0.039, 0.035):\n    assert p - 0.0005 > 0.0054 + 0.00005\n    print(p, 'above interim cutoff')\nfor k, N, tenths in [(24,78,301),(54,99,544),(13,51,252)]:\n    matches = [n for n in range(k,N+1) if abs(1000*k - tenths*n)*2 <= n]\n    print(k, N, 'printed', tenths/10, 'calculated', round(100*k/N,1), 'matches', matches)\n    assert not matches\nfor k, N, shown in [(33,78,42.3),(18,72,25.0)]:\n    assert round(100*k/N,1) == shown\nassert 0.77 - 0.005 > 0.51 + 0.005\nprint('Estimate exceeds upper limit by', 0.77 - 0.51)",
+  "pythonVerificationStdout": "Interim p / cutoff: 7.222222222222221\n0.039 above interim cutoff\n0.035 above interim cutoff\n24 78 printed 30.1 calculated 30.8 matches []\n54 99 printed 54.4 calculated 54.5 matches []\n13 51 printed 25.2 calculated 25.5 matches []\nEstimate exceeds upper limit by 0.26"
+}

@@ -1,69 +1,165 @@
 import { Queue } from "@/components/Queue";
+import { SyncStatus } from "@/components/SurfaceChrome";
 import { community } from "@/lib/store";
 import { reviewQueue } from "@/lib/registry";
+import { findUnifiedCase } from "@/lib/ledger";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "Community post-publication peer review and verifications",
+  description:
+    "Independently recalculate published scientific findings, verify or challenge reported assumptions, and browse PubBug's open community review queue.",
+  path: "/community",
+  ogImage: {
+    url: "/api/og/page-community",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "PubBug Community Review",
+  },
+});
 
 export default async function Page() {
   const data = await community().catch(() => null);
   const people = data?.people || [];
   const order = reviewQueue(data?.reviews || [], data?.queue || []);
   const pendingCount = data?.pendingCount || 0;
+  const curated = order.filter((c) => c.id.startsWith("PB-"));
+
   return (
-    <>
-      <h1>Community review</h1>
-      <p className="page-lead">
-        Recalculate a result, challenge an assumption or add a source. Published reviews can appear anonymously or under your chosen name.
-      </p>
-      {!data && <p role="status" className="notice">Live responses and moderation counts are unavailable. You can still explore the curated findings.</p>}
-      <div className="actions">
-        <a className="cta" href="/start">Start a guided audit →</a>
-        <a className="run" href="/checks#first=1">Find an unanswered question →</a>
-        <a className="run" href="/contribute">Report a finding →</a>
-        <a className="run" href="/review">Moderation queue{data ? " (" + pendingCount + " pending)" : ""} →</a>
-        <a href="/me">My work</a>
+    <div className="narrow-wide">
+      <JsonLd
+        data={[
+          collectionListJsonLd({
+            name: "PubBug Community Review Queue",
+            description:
+              "Curated and community-submitted scientific calculations awaiting independent verification or challenge.",
+            path: "/community",
+            items: order.slice(0, 30).map((c) => ({
+              name: c.title,
+              path: findUnifiedCase(c.id, data)?.canonicalPath ?? "/cases/" + c.id,
+              description: c.question,
+            })),
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Community", path: "/community" },
+          ]),
+        ]}
+      />
+      <div className="page-head">
+        <div>
+          <div className="eyebrow-row">
+            <SyncStatus
+              state={data ? "live" : "static-ledger"}
+              label={
+                data
+                  ? `${pendingCount} pending in moderation queue`
+                  : "Synced cases · live replies offline"
+              }
+            />
+          </div>
+          <h1>Community verification</h1>
+          <p className="page-lead" style={{ marginBottom: 0 }}>
+            Every reported discrepancy needs independent second eyes. Re-run a calculation, post a benign explanation, or add a primary source under your handle or anonymously.
+          </p>
+        </div>
+        <div className="actions">
+          <a className="run" href="/start">
+            2-min guided audit
+          </a>
+          <a className="cta" href="/contribute">
+            Report a case
+          </a>
+        </div>
       </div>
+
       <div className="grid">
         <section>
           {!!data?.queue.length && (
             <Queue queue={data?.queue} reviews={data?.reviews} />
           )}
-          <h2>Ready for a second look</h2>
-          {order
-            .filter((c) => c.id.startsWith("PB-"))
-            .map((c) => (
-              <article key={c.id} className="card finding-card">
-                <div className="meta">
-                  <span className="pill">{c.id}</span>
-                  <span>{c.journal}</span>
-                  {data && (
-                    <span>
-                      ·{" "}
-                      {c.publishedReviews === 0
-                        ? "Awaiting first check"
-                        : c.publishedReviews +
-                          " published check" +
-                          (c.publishedReviews === 1 ? "" : "s")}
-                    </span>
-                  )}
-                </div>
-                <h3>
-                  <a href={"/pcve/" + c.id}>{c.title}</a>
-                </h3>
-                <p>{c.question}</p>
-                <div className="actions">
-                  <a className="run" href={"/pcve/" + c.id}>
-                    Verify or challenge →
-                  </a>
-                </div>
-              </article>
-            ))}
+          <div className="page-head" style={{ marginBottom: 12 }}>
+            <h2 style={{ margin: 0 }}>Ready for a second look ({curated.length})</h2>
+            <a className="run compact-btn" href="/checks#first=1">
+              Browse all 134 open checks
+            </a>
+          </div>
+          <div className="tracker-box">
+            <div className="tracker-list">
+              {curated.slice(0, 15).map((c) => {
+                const href = findUnifiedCase(c.id, data)?.canonicalPath ?? "/cases/" + c.id;
+                return (
+                  <article key={c.id} className="tracker-row">
+                    <span className="tracker-dot dot-open" aria-hidden="true" />
+                    <div className="tracker-main">
+                      <h3>
+                        <a href={href}>{c.title}</a>
+                      </h3>
+                      <div className="tracker-meta">
+                        <span className="tracker-id">{c.id}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{c.journal}</span>
+                        {data && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>
+                              {c.publishedReviews === 0
+                                ? "Awaiting first check"
+                                : `${c.publishedReviews} published check${c.publishedReviews === 1 ? "" : "s"}`}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <span className="pill tracker-status">Verify</span>
+                  </article>
+                );
+              })}
+            </div>
+            {curated.length > 15 && (
+              <div className="tracker-more">
+                <a className="run" href="/cases">
+                  View all {curated.length} curated cases in the ledger
+                </a>
+              </div>
+            )}
+          </div>
         </section>
+
         <aside>
-          <a href="/contribute">Start a new report →</a>
-          <a href="/me">My submissions →</a>
-          <div className="aside-card">
-            <h3>Contributors</h3>
+          <div className="card">
+            <h3 style={{ marginTop: 0, fontSize: 16 }}>Quick links</h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 14 }}>
+              <a href="/review">
+                Moderation queue{data ? ` (${pendingCount} pending)` : ""}
+              </a>
+              <a href="/missions">Blind cross-model mesh</a>
+              <a href="/ideas">Ideas &amp; roadmap</a>
+              <a href="/journal-club">Journal club guide</a>
+              <a href="/me">My submissions &amp; watches</a>
+            </div>
+          </div>
+
+          <div className="card">
+            <h3 style={{ marginTop: 0, fontSize: 16 }}>How review works</h3>
+            <p style={{ fontSize: 13.5 }}>
+              Check the original source, cite the exact passage, and state what would overturn your conclusion. Disclose any AI agent assistance.
+            </p>
+            <a href="/moderation" style={{ fontSize: 13.5 }}>
+              Review standards &amp; policy
+            </a>
+          </div>
+
+          <div className="card">
+            <h3 style={{ marginTop: 0, fontSize: 16 }}>Contributors</h3>
             {people.length > 0 ? (
               <ul className="credit-list">
                 {people.map((p) => (
@@ -73,19 +169,17 @@ export default async function Page() {
                 ))}
               </ul>
             ) : data ? (
-              <p>Published contributions will appear here with their sources.</p>
+              <p style={{ marginBottom: 0, fontSize: 13.5 }}>
+                Published contributions appear here with their sources.
+              </p>
             ) : (
-              <p>Contributor profiles are temporarily unavailable.</p>
+              <p style={{ marginBottom: 0, fontSize: 13.5 }}>
+                Live contributor profiles are syncing.
+              </p>
             )}
           </div>
-          <div className="aside-card">
-            <h3>How review works</h3>
-            <p>Check the original source, cite the relevant passage and describe what would change your conclusion. Disclose any agent assistance.</p>
-            <a href="/moderation">Review standards and decisions →</a>
-          </div>
-          <a href="/agents">Give your agent a task →</a>
         </aside>
       </div>
-    </>
+    </div>
   );
 }

@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "fan-2024-seawater-splitting-raman-duplication",
+  "caseId": "BSN-P-B0BFEDEC",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "107ff55578cfe1401d4a5c1549f856f488832f4922a713240109055978f02a59",
+  "claimRevisionHash": "c0cf5de79b6013c18bb4f751f9fff0159ee88d3ec53eec2a771a87e1c4237f77",
+  "recordedAtUtc": "2026-12-17T00:42:54.363Z",
+  "canonicalUrl": "https://bunsen.science/audits/fan-2024-seawater-splitting-raman-duplication/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We now report the numeric comparison separately from other columns and a one-row shift. The workbook alone cannot establish the acquisition history.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41893-023-01263-w",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Fan et al. (2024)"
+  },
+  "tldr": {
+    "summary": "The workbook labels J as 1.7 V and K as 1.8 V. Rows 3 to 355 agree throughout.",
+    "metrics": [
+      {
+        "value": "353 / 353",
+        "label": "J and K, matching rows"
+      },
+      {
+        "value": "0 / 353",
+        "label": "J and I, matching rows"
+      },
+      {
+        "value": "0 / 352",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The 1.7 V and 1.8 V Raman spectra in Figure 3a match at all 353 points",
+      "location": "Fig. 3a, rows 3 to 355",
+      "published": "J and K, matching rows",
+      "required": "353 / 353",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The workbook labels J as 1.7 V and K as 1.8 V. Rows 3 to 355 agree throughout. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare J and K in rows 3 to 355 using the stored numbers.",
+        "As a comparison, count matches between J and I in those same rows.",
+        "Compare J4 through J355 with K3 through K354. Count equal numbers."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig3a-exact-clone",
+      "title": "How to check the result",
+      "description": "Fig. 3a, rows 3 to 355",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare J and K in rows 3 to 355 using the stored numbers.",
+            "353 / 353"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "As a comparison, count matches between J and I in those same rows.",
+            "0 / 353"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compare J4 through J355 with K3 through K354. Count equal numbers.",
+            "0 / 352"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "J and K, matching rows",
+      "expression": "Compare J and K in rows 3 to 355 using the stored numbers."
+    },
+    {
+      "name": "J and I, matching rows",
+      "expression": "As a comparison, count matches between J and I in those same rows."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "Compare J4 through J355 with K3 through K354. Count equal numbers."
+    }
+  ],
+  "sourceHashes": {
+    "41893_2023_1263_MOESM7_ESM.xlsx": "714d7354c61b7cd67b39c912665e6ac60acd518096eda23701dc4207e1729e15"
+  },
+  "pythonScript": "rows = [\n    (300.71, 0.03702, 0.06175, 0.06175),\n    (302.13, 0.00000, 0.08489, 0.08489),\n    (303.55, 0.01476, 0.11082, 0.11082),\n    (456.74, 0.90021, 0.91801, 0.91801),\n    (584.40, 0.27731, 0.24883, 0.24883),\n    (800.00, 0.20231, 0.07977, 0.07977),\n]\nprint('Shift   | 1.6 V   | 1.7 V   | 1.8 V   | 1.8 - 1.7')\nfor wn, v16, v17, v18 in rows:\n    print(f'{wn:7.2f} | {v16:7.5f} | {v17:7.5f} | {v18:7.5f} | {v18 - v17:+9.5f}')",
+  "pythonVerificationStdout": "Shift   | 1.6 V   | 1.7 V   | 1.8 V   | 1.8 - 1.7\n 300.71 | 0.03702 | 0.06175 | 0.06175 |  +0.00000\n 302.13 | 0.00000 | 0.08489 | 0.08489 |  +0.00000\n 303.55 | 0.01476 | 0.11082 | 0.11082 |  +0.00000\n 456.74 | 0.90021 | 0.91801 | 0.91801 |  +0.00000\n 584.40 | 0.27731 | 0.24883 | 0.24883 |  +0.00000\n 800.00 | 0.20231 | 0.07977 | 0.07977 |  +0.00000"
+}

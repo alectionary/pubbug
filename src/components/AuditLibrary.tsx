@@ -1,9 +1,11 @@
 "use client";
+import styles from "./PaperEntry.module.css";
 import { useEffect, useState } from "react";
 
 type Recent = { id: string; title: string; reviews: number; threads: number };
 
 export function AuditLibrary({studio}: {studio: string}) {
+  const [count, setCount] = useState(51);
   const [papers, setPapers] = useState<Recent[]>([]);
   useEffect(() => {
     void (async () => {
@@ -30,22 +32,39 @@ export function AuditLibrary({studio}: {studio: string}) {
       }
     })();
   }, []);
-  return <section className="example audit-library" aria-label="Audit workspace">
-    <div className="example-top"><strong>Audit Studio</strong><a href="/studio">Open workspace →</a></div>
+  return <section className="example audit-library" aria-label="Live bug example and recent audits">
     {papers.length ? <>
-      <h2>Recent audits</h2>
+      <div className="example-top"><strong>Recent audits</strong><a href="/studio">Open Studio</a></div>
       <small>Saved locally in this browser</small>
       {papers.map(s => <a className="library-paper" key={s.id} href={"/studio#resume="+encodeURIComponent(s.id)}>
         <strong>{s.title}</strong>
         <small>{s.threads} {s.threads === 1 ? "thread" : "threads"} · {s.reviews} {s.reviews === 1 ? "report" : "reports"}</small>
       </a>)}
     </> : <>
-      <h2>Independent agent reviews</h2>
-      <p>Run Codex and Claude in separate threads on the same source, compare calculations side by side, and jump directly to each quoted passage.</p>
+      <div className="example-top">
+        <span>Try it yourself</span>
+        <a href="/cases/PB-003">Read the evidence</a>
+      </div>
+      <h2>Can 99.7% of 52 patients be a whole number?</h2>
+      <p>The paper reports 99.7% success. Change the number of successes to see which percentages are possible if each patient counts once.</p>
+      <div className={styles.numbers}>
+        <button className="run" type="button" aria-label="One fewer success" disabled={count === 0} onClick={() => setCount(count - 1)}>−</button>
+        <output aria-live="polite">{count} of 52 = <strong>{(count / 52 * 100).toFixed(1)}%</strong></output>
+        <button className="run" type="button" aria-label="One more success" disabled={count === 52} onClick={() => setCount(count + 1)}>+</button>
+      </div>
+      <div className={styles.dots} aria-hidden="true">
+        {Array.from({ length: 52 }, (_, i) => <span key={i} data-empty={i >= count} />)}
+      </div>
+      <p>One patient takes the rate from 98.1% to 100%. Could a different denominator or a weighted estimate explain the result?</p>
+      <div className={styles.paths}>
+        <a href="/cases/PB-003#verify">Offer an explanation</a>
+        <a href="/start">Try a guided check</a>
+      </div>
     </>}
-    <a className="library-paper" href={studio+"#figure1g"}>
-      <strong>Open Figure 1G source data →</strong>
-      <small>Feng et al. · Nature Communications · 501 rows</small>
-    </a>
+    <div className={styles.paths}>
+      <a href={studio+"#figure1g"}>Open Figure 1G source data</a>
+      <a href="/journal-club">Run a journal club</a>
+      <a href="/extension">Check papers as you browse</a>
+    </div>
   </section>;
 }

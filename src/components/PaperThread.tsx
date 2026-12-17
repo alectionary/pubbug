@@ -1,419 +1,191 @@
 "use client";
-import { ReaderVote } from "@/components/ReaderVote";
-import { Assessment } from "./Assessment";
-import { useEffect, useState } from "react";
-import { MessageSquare, CornerDownRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CornerDownRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ReaderVote } from "./ReaderVote";
 import { Account } from "./Account";
 import { Copy } from "./Submit";
-import {
-  commentKinds,
-  paperLink,
-  type CommentKind,
-  type publicData,
-} from "@/lib/community";
+import { Assessment } from "./Assessment";
+import { byline, commentKinds, type CommentKind, type publicData } from "@/lib/community";
+import "./discussion.css";
 
 type PublishedComment = ReturnType<typeof publicData>["comments"][number];
-
-const RESUBMIT_COMMENT_KEY = "pubbug_resubmit_comment";
-const PREFILL_COMMENT_KEY = "pubbug_prefill_comment";
-
-export function PaperThread({
-  doi,
-  initialComments,
-  recordNumber,
-  startAt = "",
-  category = "statistical",
-}: {
+type Thread = {
+  scope?: { caseId: string; claimRevisionHash: string | undefined };
   doi: string;
   recordNumber?: number;
   startAt?: string | undefined;
   category?: CommentKind | undefined;
   initialComments: PublishedComment[];
+};
+
+function Composer({ thread, parent, cancel, posted }: {
+  thread: Thread;
+  parent?: PublishedComment;
+  cancel?: () => void;
+  posted: (item: PublishedComment) => void;
 }) {
-  const storageKey = "pubbug_comment_" + doi.toLowerCase() + (recordNumber ? "_" + recordNumber : "");
-  const [filter, setFilter] = useState<"all" | "concerns" | "author">("all");
-  const [open, setOpen] = useState(!!startAt || initialComments.length === 0);
-  const [kind, setKind] = useState<CommentKind>(category);
-  const [location, setLocation] = useState(startAt);
-  const [excerpt, setExcerpt] = useState("");
-  const [body, setBody] = useState("");
-  const [evidenceUrl, setEvidenceUrl] = useState("");
-  const [replyTo, setReplyTo] = useState<number | undefined>(undefined);
-  const [authorDeclared, setAuthorDeclared] = useState(false);
-  const [agent, setAgent] = useState("");
-  const [prefilled, setPrefilled] = useState(false);
+  const { doi, scope, recordNumber } = thread;
+  const start = (parent?.comment.location || thread.startAt || "").slice(0,120);
+  const target = parent?.number ?? recordNumber;
+  const key = "pubbug_comment_" + doi.toLowerCase() +
+    (scope ? "_" + scope.caseId + "_" + (scope.claimRevisionHash || "original") : recordNumber ? "_" + recordNumber : "") +
+    (parent ? "_reply_" + parent.number : "");
+  const empty = { body: "", location: start, excerpt: "", evidenceUrl: "", agent: "", kind: thread.category || "general" as CommentKind };
+  const [draft, setDraft] = useState(empty);
+  const [busy, setBusy] = useState(false);
+  const [details, expand] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const { body, location, excerpt, evidenceUrl, agent, kind } = draft;
 
   useEffect(() => {
+    if (parent || window.location.hash === "#compose-comment") input.current?.focus();
     const timer = setTimeout(() => {
-      try {
-        if (window.location.hash === "#compose-comment") setOpen(true);
-        const labPrefill = sessionStorage.getItem(PREFILL_COMMENT_KEY);
-        if (labPrefill) {
-          const parsed = JSON.parse(labPrefill);
-          if (parsed?.doi?.toLowerCase() === doi.toLowerCase()) {
-            sessionStorage.removeItem(PREFILL_COMMENT_KEY);
-            if (parsed.kind && parsed.kind in commentKinds) setKind(parsed.kind);
-            setLocation(parsed.location || "");
-            setExcerpt(parsed.excerpt || "");
-            setBody(parsed.body || "");
-            setEvidenceUrl(parsed.evidenceUrl || "");
-            setAuthorDeclared(false);
-            setAgent(parsed.agent || "");
-            setOpen(true);
-            setPrefilled(true);
-            return;
-          }
+    try {
+      const keys = parent ? [key] : ["pubbug_prefill_comment", "pubbug_resubmit_comment", key];
+      for (const storage of keys) {
+        const raw = sessionStorage.getItem(storage);
+        if (!raw) continue;
+        const saved = JSON.parse(raw);
+        if (storage !== key && saved?.doi?.toLowerCase() !== doi.toLowerCase()) continue;
+        const restored = {
+          body: saved.body || "", location: saved.location || start, excerpt: saved.excerpt || "",
+          evidenceUrl: saved.evidenceUrl || "", agent: saved.agent || "",
+          kind: saved.authorDeclared ? "author-response" : Object.hasOwn(commentKinds, saved.kind) ? saved.kind : "general"
+        };
+        setDraft(restored);
+        expand(Boolean(restored.excerpt || restored.evidenceUrl || restored.agent || restored.location !== start || restored.kind === "author-response"));
+        if (storage !== key) {
+          sessionStorage.setItem(key, JSON.stringify(restored));
+          sessionStorage.removeItem(storage);
         }
-        const resubmit = sessionStorage.getItem(RESUBMIT_COMMENT_KEY);
-        if (resubmit) {
-          const parsed = JSON.parse(resubmit);
-          if (parsed?.doi?.toLowerCase() === doi.toLowerCase()) {
-            sessionStorage.removeItem(RESUBMIT_COMMENT_KEY);
-            if (parsed.kind && parsed.kind in commentKinds) setKind(parsed.kind);
-            setLocation(parsed.location || "");
-            setExcerpt(parsed.excerpt || "");
-            setBody(parsed.body || "");
-            setEvidenceUrl(parsed.evidenceUrl || "");
-            setAuthorDeclared(Boolean(parsed.authorDeclared));
-            setAgent(parsed.agent || "");
-            setOpen(true);
-            return;
-          }
-        }
-        const saved = sessionStorage.getItem(storageKey);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed.body || parsed.location) {
-            if (parsed.kind && parsed.kind in commentKinds) setKind(parsed.kind);
-            setLocation(parsed.location || "");
-            setExcerpt(parsed.excerpt || "");
-            setBody(parsed.body || "");
-            setEvidenceUrl(parsed.evidenceUrl || "");
-            setAuthorDeclared(Boolean(parsed.authorDeclared));
-            setAgent(parsed.agent || "");
-          }
-        }
-      } catch {}
+        break;
+      }
+    } catch {}
     }, 0);
     return () => clearTimeout(timer);
-  }, [doi, storageKey]);
+  }, [key, doi, parent, start]);
 
-  useEffect(() => {
-    if (!body && (!location || location === startAt) && !excerpt) return;
+  function edit(patch: Partial<typeof empty>) {
+    const next = { ...draft, ...patch };
+    setDraft(next);
     try {
-      sessionStorage.setItem(
-        storageKey,
-        JSON.stringify({
-          kind,
-          location,
-          excerpt,
-          body,
-          evidenceUrl,
-          authorDeclared,
-          agent,
-        }),
-      );
+      if (!next.body && !next.excerpt && !next.agent && !next.evidenceUrl && next.location === start) sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, JSON.stringify(next));
     } catch {}
-  }, [kind, location, excerpt, body, evidenceUrl, authorDeclared, agent, storageKey, startAt]);
-
-  const filtered = initialComments.filter((c) => {
-    const isAuthor =
-      c.comment.kind === "author-response" || c.comment.authorDeclared;
-    if (filter === "author") return isAuthor;
-    if (filter === "concerns") return !isAuthor;
-    return true;
-  });
-
-  const chronological = filtered.toSorted((a, b) => a.created - b.created);
-  const byParent = new Map<number, PublishedComment[]>();
-  const roots: PublishedComment[] = [];
-  const visibleIds = new Set(chronological.map((c) => c.number));
-
-  for (const item of chronological) {
-    const parentId = item.comment.replyTo;
-    if (parentId && visibleIds.has(parentId)) {
-      const list = byParent.get(parentId) || [];
-      list.push(item);
-      byParent.set(parentId, list);
-    } else {
-      roots.push(item);
-    }
   }
 
-  const authorCount = initialComments.filter(
-    (c) => c.comment.kind === "author-response" || c.comment.authorDeclared,
-  ).length;
-
-  const ready = location.trim().length >= 2 && body.trim().length >= 12;
-  const payload = {
-    comment: {
-      doi,
-      kind: authorDeclared ? ("author-response" as const) : kind,
-      location: location.trim(),
-      excerpt: excerpt.trim(),
-      body: body.trim(),
-      ...(evidenceUrl.trim() ? { evidenceUrl: evidenceUrl.trim() } : {}),
-      replyTo: replyTo ?? recordNumber,
-      ...(authorDeclared ? { authorDeclared: true } : {}),
-      agent: agent.trim(),
-    },
+  const comment = {
+    ...scope,
+    doi, kind, body: body.trim(), location: location.trim() || start || "Paper",
+    excerpt: excerpt.trim(), agent: agent.trim(),
+    ...(target ? {replyTo: target} : {}),
+    ...(evidenceUrl.trim() ? {evidenceUrl: evidenceUrl.trim()} : {}),
+    ...(kind === "author-response" ? {authorDeclared: true} : {})
   };
-
-  function startReply(item: PublishedComment) {
-    setReplyTo(item.number);
-    setLocation((prev) => prev || item.comment.location);
-    setOpen(true);
-    requestAnimationFrame(() =>
-      document.querySelector("#compose-comment")?.scrollIntoView({
-        behavior: "smooth",
-      }),
-    );
-  }
-
-  function renderComment(item: PublishedComment, depth = 0) {
-    const isAuthor =
-      item.comment.kind === "author-response" || item.comment.authorDeclared;
-    const permalink =
-      "https://pubbug.org" + paperLink(doi) + "#comment-" + item.number;
-    const children = byParent.get(item.number) || [];
-    return (
-      <div
-        key={item.number}
-        className={depth > 0 ? "comment-reply" : "comment-node"}
-      >
-        <article
-          id={"comment-" + item.number}
-          className={
-            isAuthor ? "card comment-card author-card" : "card comment-card"
-          }
-        >
-          <div className="meta">
-            <span className={isAuthor ? "pill pill-author" : "pill"}>
-              {commentKinds[item.comment.kind] || "Comment"}
-            </span>
-            {isAuthor && <b className="badge-author">Declared author</b>}
-            {item.handle ? <a href={"/people/" + item.handle}>@{item.handle}</a> : "Anonymous"}
-            {" · "}
-            {new Date(item.created).toISOString().slice(0, 10)}
-            {" · "}
-            <small className="inline-meta">D-{item.number}</small>
-          </div>
-          <p className="comment-loc">
-            <b>{item.comment.location}</b>
-          </p>
-          {item.comment.excerpt && <blockquote>{item.comment.excerpt}</blockquote>}
-          {item.comment.outcome && <b>Contributor assessment · {item.comment.outcome}</b>}
-          <Assessment entry={item}/>
-          <p className="comment-body">{item.comment.body}</p>
-          {item.comment.evidenceUrl && (
-            <p>
-              <a
-                href={item.comment.evidenceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Supporting evidence / reference ↗
-              </a>
-            </p>
-          )}
-          {item.comment.agent && <small>Agent · {item.comment.agent}</small>}
-          <div className="actions">
-            <ReaderVote number={item.number} score={item.score}/>
-            <button
-              type="button"
-              className="run"
-              onClick={() => startReply(item)}
-            >
-              <CornerDownRight size={14} /> Reply
-            </button>
-            <Copy label="Copy link" value={permalink} /><a href={"/records/"+item.number}>Cite or share →</a>
-          </div>
-        </article>
-        {children.map((child) => renderComment(child, depth + 1))}
-      </div>
-    );
-  }
-
+  const label = parent ? "Post reply" : "Comment";
   return (
-    <section id="discussion" className="section-block">
-      <div className="section-head">
-        <h2>
-          <MessageSquare size={20} /> {recordNumber ? "Comments on record #" + recordNumber : "Post-publication discussion"} (
-          {initialComments.length})
-        </h2>
-        {initialComments.length > 0 && (
-          <div className="filter-pills" role="group" aria-label="Filter comments">
-            <button
-              type="button"
-              aria-pressed={filter === "all"}
-              className={filter === "all" ? "pill-btn active" : "pill-btn"}
-              onClick={() => setFilter("all")}
-            >
-              All ({initialComments.length})
-            </button>
-            <button
-              type="button"
-              aria-pressed={filter === "concerns"}
-              className={filter === "concerns" ? "pill-btn active" : "pill-btn"}
-              onClick={() => setFilter("concerns")}
-            >
-              Peer review ({initialComments.length - authorCount})
-            </button>
-            <button
-              type="button"
-              aria-pressed={filter === "author"}
-              className={filter === "author" ? "pill-btn active" : "pill-btn"}
-              onClick={() => setFilter("author")}
-            >
-              Author responses ({authorCount})
-            </button>
-          </div>
-        )}
+    <div className="thread-editor" id={parent ? "reply-" + parent.number : "compose-comment"}>
+      <textarea ref={input} rows={body || parent ? 3 : 1} disabled={busy} maxLength={2000}
+        aria-label={parent ? "Reply to " + byline(parent.handle) : "Add a comment"}
+        placeholder={parent ? "Write a reply…" : "Add a comment…"}
+        value={body} onChange={event => edit({ body: event.target.value })} />
+      <div className="thread-options">
+        <button type="button" aria-expanded={details} onClick={() => expand(!details)}>{details ? "Hide details" : "Add source or details"}</button>
+        {cancel && <button type="button" disabled={busy} onClick={cancel}>Cancel</button>}
+        {body.length > 1800 && <small>{2000 - body.length} left</small>}
       </div>
-
-      <p className="meta">Reader votes never hide or reorder comments and don’t affect moderation.</p>
-      {roots.length === 0 ? (
-        <p className="empty-note">
-          {initialComments.length === 0
-            ? recordNumber ? "No published comments yet. Add a question or share evidence below." : "No published comments on this paper yet. Share a figure check, methodology note, statistical concern, data/code issue, or an author response below."
-            : "No comments match this filter."}
-        </p>
-      ) : (
-        <div className="thread-list">
-          {roots.map((item) => renderComment(item, 0))}
-        </div>
-      )}
-
-      <details
-        id="compose-comment"
-        className="composer-box"
-        open={open}
-        onToggle={(e) => setOpen(e.currentTarget.open)}
-      >
-        <summary>
-          {replyTo
-            ? `Reply to comment D-${replyTo}`
-            : "Add a post-publication comment or author response"}
-        </summary>
-        {prefilled && (
-          <div className="notice">
-            Prefilled from your PubBug forensic scan. Verify every number and
-            source location against the original paper before submitting.
-          </div>
-        )}
-        {replyTo && (
-          <div className="notice">
-            Replying to <b>D-{replyTo}</b>.{" "}
-            <button
-              type="button"
-              className="run"
-              onClick={() => setReplyTo(undefined)}
-            >
-              Cancel reply
-            </button>
-          </div>
-        )}
-        <p>
-          Keep comments focused on verifiable evidence in the published text,
-          figures, tables, data or code. Do not speculate about intent.
-          Pseudonyms are welcome.
-        </p>
-        <div className="fields">
-          <label>
-            Category
-            <select
-              value={authorDeclared ? "author-response" : kind}
-              onChange={(e) => {
-                const next = e.target.value as CommentKind;
-                setKind(next);
-                setAuthorDeclared(next === "author-response");
-              }}
-            >
-              {Object.entries(commentKinds).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Paper location
-            <input
-              maxLength={120}
-              placeholder="e.g. Figure 2B, Table 3 row 4, Methods p. 5"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-            />
-          </label>
-        </div>
-        <label className="attest">
-          <input
-            type="checkbox"
-            checked={authorDeclared}
-            onChange={(e) => {
-              setAuthorDeclared(e.target.checked);
-              setKind(e.target.checked ? "author-response" : category);
-            }}
-          />
-          I am an author of this paper posting an author response or
-          clarification.
-        </label>
-        <label>
-          Quoted excerpt or figure note (optional)
-          <textarea
-            maxLength={500}
-            placeholder="Paste the exact sentence, table values or panel labels being discussed"
-            value={excerpt}
-            onChange={(e) => setExcerpt(e.target.value)}
-          />
-        </label>
-        <label>
-          Observation, evidence or response
-          <textarea
-            maxLength={2000}
-            placeholder="Describe the reproducible discrepancy, figure issue, methodological detail, or author response clearly enough for another scientist to verify."
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
-        </label>
-        <div className="fields">
-          <label>
-            Supporting link (optional)
-            <input
-              type="url"
-              maxLength={300}
-              placeholder="https://doi.org/... or OSF / GitHub / erratum URL"
-              value={evidenceUrl}
-              onChange={(e) => setEvidenceUrl(e.target.value)}
-            />
-          </label>
-          <label>
-            Agent used (optional)
-            <input
-              maxLength={60}
-              placeholder="Tool or model name, if any"
-              value={agent}
-              onChange={(e) => setAgent(e.target.value)}
-            />
-          </label>
-        </div>
-        {ready ? (
-          <Account
-            body={payload}
-            submitted={() => {
-              try {
-                sessionStorage.removeItem(storageKey);
-              } catch {}
-              setReplyTo(undefined);
-            }}
-          />
-        ) : (
-          <p>
-            Add a specific location (2+ chars) and verifiable evidence or
-            response (12+ chars) to submit.
-          </p>
-        )}
-      </details>
-    </section>
+      {details && <fieldset disabled={busy}>
+        <label>Paper location<input maxLength={120} placeholder="Table, figure or page" value={location} onChange={e => edit({ location: e.target.value })}/></label>
+        <label>Source link<input type="url" maxLength={300} placeholder="https://" value={evidenceUrl} onChange={e => edit({ evidenceUrl: e.target.value })}/></label>
+        <label>Quote or figure note<textarea rows={2} maxLength={500} value={excerpt} onChange={e => edit({ excerpt: e.target.value })}/></label>
+        <label>Comment type<select value={kind} onChange={e => edit({ kind: e.target.value as CommentKind })}>
+          {Object.entries(commentKinds).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
+        </select></label>
+        <label>Tool used, if any<input maxLength={60} value={agent} onChange={e => edit({agent:e.target.value})}/></label>
+      </fieldset>}
+      {kind === "author-response" && <p>You’re posting as an author of this paper.</p>}
+      {comment.body && (comment.location.length < 2 ? <p role="alert">Use at least two characters for the location or clear it.</p> :
+        <Account body={{comment}} quick={{ label, pending: setBusy, posted: (number, handle) => {
+          try { sessionStorage.removeItem(key); } catch {}
+          setDraft(empty);
+          expand(false);
+          posted({number, handle, comment, created: Date.now(), status: "published", score: 0, reviewLabel: "Open · Unverified"});
+        }}} />)}
+    </div>
   );
+}
+
+export function PaperThread(thread: Thread) {
+  const router = useRouter();
+  const [added, setAdded] = useState<PublishedComment[]>([]);
+  const [reply, setReply] = useState<number>();
+  const [order, sort] = useState("Newest");
+  const [folded, fold] = useState<number[]>([]);
+  const [authors, showAuthors] = useState(false);
+  const saved = new Set(thread.initialComments.map(c => c.number));
+  const comments = [...thread.initialComments, ...added.filter(c => !saved.has(c.number))];
+  const author = (c: PublishedComment) => c.comment.kind === "author-response" || c.comment.authorDeclared;
+  const visible = authors ? comments.filter(author) : comments;
+  const ids = new Set(visible.map(c => c.number));
+  const children = new Map<number, PublishedComment[]>();
+  const roots: PublishedComment[] = [];
+  for (const item of visible.toSorted((a,b) => a.number - b.number)) {
+    const parent = item.comment.replyTo;
+    if (parent && parent < item.number && ids.has(parent)) {
+      const list = children.get(parent) ?? [];
+      list.push(item);
+      children.set(parent,list);
+    } else roots.push(item);
+  }
+  function posted(item: PublishedComment) {
+    setAdded(prev => [...prev,item]);
+    setReply(undefined);
+    showAuthors(false);
+    router.refresh();
+    requestAnimationFrame(() => document.getElementById("comment-" + item.number)?.focus());
+  }
+  function render(item: PublishedComment, depth = 0) {
+    const {comment, number} = item;
+    const replies = children.get(number) || [];
+    const hidden = folded.includes(number);
+    return <div key={number} className={depth > 0 && depth < 5 ? "thread-child" : "thread-root"}>
+      <article id={"comment-" + number} tabIndex={-1} className="thread-post">
+        <div className="thread-meta">
+          {item.handle ? <a href={"/people/" + item.handle}>@{item.handle}</a> : <strong>Anonymous</strong>}
+          {author(item) && <b>Author · self-declared</b>}
+          <a href={"/records/" + number}><time dateTime={new Date(item.created).toISOString()}>{new Date(item.created).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}</time></a>
+          {!thread.scope && !thread.recordNumber && comment.caseId && <a href={"#" + comment.caseId}>View case</a>}
+          {depth >= 5 && <a href={"#comment-" + comment.replyTo}>Parent</a>}
+        </div>
+        {comment.location !== "Paper" && comment.location !== thread.startAt && <small>{comment.location}</small>}
+        {comment.excerpt && <blockquote>{comment.excerpt}</blockquote>}
+        {comment.outcome && <b>{comment.outcome}</b>}
+        <p className="thread-text">{comment.body}</p>
+        {comment.evidenceUrl && <a href={comment.evidenceUrl} target="_blank" rel="noopener noreferrer">Source ↗</a>}
+        {comment.agent && <small>Tool used · {comment.agent}</small>}
+        {(comment.outcome || item.moderation || (item.reviewLabel && item.reviewLabel !== "Open · Unverified")) && <Assessment entry={item}/>}
+        <div className="thread-actions">
+          <ReaderVote number={number} score={item.score}/>
+          <button type="button" aria-expanded={reply === number} onClick={() => setReply(reply === number ? undefined : number)}><CornerDownRight size={14}/> Reply</button>
+          <Copy label="Copy link" value={"https://pubbug.org/records/" + number}/>
+          {replies.length > 0 && <button type="button" aria-expanded={!hidden} onClick={() => fold(hidden ? folded.filter(n => n !== number) : [...folded,number])}>{hidden ? "Show" : "Hide"} {replies.length === 1 ? "reply" : "replies"}</button>}
+        </div>
+      </article>
+      {reply === number && <Composer thread={thread} parent={item} cancel={() => setReply(undefined)} posted={result => {fold(folded.filter(n => n !== number)); posted(result);}}/>}
+      {!hidden && replies.map(child => render(child,depth + 1))}
+    </div>;
+  }
+  return <section id="discussion" className="paper-thread">
+    <div className="thread-heading">
+      <h2>Comments ({comments.length})</h2>
+      {roots.length > 1 && <select aria-label="Sort comments" value={order} onChange={e=>sort(e.target.value)}>
+        <option>Newest</option><option>Oldest</option><option>Top</option>
+      </select>}
+      {comments.some(author) && <button type="button" aria-pressed={authors} onClick={()=>showAuthors(!authors)}>{authors ? "All comments" : "Author replies"}</button>}
+    </div>
+    <Composer thread={thread} posted={posted}/>
+    {added.length > 0 && <small role="status">Published #{added.at(-1)?.number}</small>}
+    {roots.toSorted((a,b) => order === "Top" ? (b.score || 0) - (a.score || 0) : order === "Newest" ? b.number - a.number : a.number - b.number).map(item=>render(item))}
+  </section>;
 }

@@ -3,6 +3,9 @@ import test from "node:test";
 import specs from "../data/replays.json" with { type: "json" };
 import { decision } from "../store/rules.mjs";
 
+import { require } from "./load-engine.mjs";
+const { pinReview } = require("../src/lib/pin-review.ts");
+
 const state = (entry, proof, hold = false) => decision(entry, proof, hold)?.state;
 
 for (const [id, spec] of Object.entries(specs)) {
@@ -16,6 +19,19 @@ for (const [id, spec] of Object.entries(specs)) {
       reason: ["supported", "alternative", "scoped"][i],
     }));
     const report = { answers, sha256, reviews };
+    const scope = pinReview(comment);
+    assert.ok(scope?.caseId && scope.claimRevisionHash);
+    const pinned = { comment: { ...comment, ...scope } };
+    assert.equal(state(pinned, report), "auto", id + " with API review target");
+    assert.equal(state(pinned, report, true), "human");
+    for (const patch of [
+      { caseId: scope.caseId },
+      { claimRevisionHash: scope.claimRevisionHash },
+      { ...scope, claimRevisionHash: "0".repeat(64) },
+      { ...scope, caseId: "another-case" },
+      { ...scope, body: body + "!" },
+      { ...scope, extra: true },
+    ]) assert.equal(state({ comment: { ...comment, ...patch } }, report), "human");
     assert.equal(state({ comment }, report), "auto");
     assert.equal(state({ comment }, report, true), "human");
     for (const field of Object.keys(comment)) {

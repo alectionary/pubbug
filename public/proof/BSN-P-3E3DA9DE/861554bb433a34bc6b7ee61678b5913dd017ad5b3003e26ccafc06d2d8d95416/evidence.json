@@ -1,0 +1,250 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T20:29:41.660Z",
+  "canonicalUrl": "https://bunsen.science/audits/xue-2024-pt-fuel-cell-joule-inflation/",
+  "verdict": "Violates Joule's Law",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Dongping Xue, Yifang Yuan, Yue Yu, Siran Xu, Yifan Wei, Jiaqi Zhang, Haizhong Guo, Minhua Shao, Jia-Nan Zhang",
+    "shortCitation": "Xue et al. (2024)",
+    "title": "Spin occupancy regulation of the Pt d-orbital for a robust low-Pt catalyst towards oxygen reduction",
+    "journal": "Nature Communications",
+    "year": 2024,
+    "publishedDate": "2024-07-16",
+    "doi": "10.1038/s41467-024-50332-x",
+    "pmcid": "PMC11252259",
+    "pmid": "39013873",
+    "citations": 230,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Ten PEMFC polarization and power-density curves (Figs. 6b, 6c, 6d) comparing commercial Pt/C, FeSAs-N-C, and the headline PtFe@FeSAs-N-C catalyst across H2/O2, H2/air, and 30,000-cycle durability runs",
+    "software": "Official Springer/Nature Source Data Excel workbook (41467_2024_50332_MOESM5_ESM.xlsx, sheet 'Fig.6')",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11252259&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "b03719459b4f4ab475b4c1dd3ab848a7178618ebe019d86df18d64cdc739b1fa",
+    "sourceXmlBytes": 143362
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T20:29:41.660Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 196,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 230,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4400672738"
+    }
+  },
+  "sourceHashes": {
+    "41467_2024_50332_MOESM5_ESM.xlsx": "30451900f50b1769db8c5977ab4da8ca528b91408e1f713ec1c4038bec6f0874",
+    "s41467-024-50332-x.pdf": "83a4f6f83403edf38aa87067ab20c43b75c43b3473d13edc12e8f85ca4b31e09"
+  },
+  "tldr": {
+    "summary": "In any fuel cell, power density must equal current density times voltage (P = J x V). Inside this 230-citation Nature Communications Excel file, control curves obey (J x V)/P = 1.00000. Seven of ten polarization curves across Figs. 6b to 6d break that identity by exact flat constants: 1.050, 1.070, 1.080, 1.100, and 1.122 (1.10 x 1.02).",
+    "metrics": [
+      {
+        "value": "7 / 10",
+        "label": "Polarization curves in Figs. 6b-6d violating P = J x V"
+      },
+      {
+        "value": "1.12200",
+        "label": "Exact (J x V) / P ratio on Fig. 6d BOT (1.10 x 1.02)"
+      },
+      {
+        "value": "0.000016",
+        "label": "Standard deviation around 1.10000 across 80 headline points"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Raw numbers from Nature's Excel file: Sheet 'Fig.6' (Figs. 6b and 6d)",
+    "note": "Copied verbatim from 41467_2024_50332_MOESM5_ESM.xlsx (SHA-256 30451900f50b1769db8c5977ab4da8ca528b91408e1f713ec1c4038bec6f0874). Controls obey (J x V)/P = 1.00000; PtFe and BOT sit on exact 1.10000 and 1.12200.",
+    "columns": [
+      "J (A/cm2)",
+      "6b PtFe V (V)",
+      "6b/6d P (W/cm2)",
+      "6b (JxV)/P",
+      "6d BOT V (V)",
+      "6d BOT (JxV)/P"
+    ],
+    "rows": [
+      [
+        "0.03",
+        "1.0054",
+        "0.02742",
+        "1.10000",
+        "1.02551",
+        "1.12200"
+      ],
+      [
+        "0.49",
+        "0.8228",
+        "0.36652",
+        "1.10000",
+        "0.83926",
+        "1.12201"
+      ],
+      [
+        "0.94",
+        "0.7392",
+        "0.63168",
+        "1.10000",
+        "0.75398",
+        "1.12199"
+      ],
+      [
+        "1.48",
+        "0.6655",
+        "0.89540",
+        "1.10000",
+        "0.67881",
+        "1.12200"
+      ],
+      [
+        "2.48",
+        "0.5379",
+        "1.21270",
+        "1.10002",
+        "0.54866",
+        "1.12202"
+      ],
+      [
+        "2.98",
+        "0.4554",
+        "1.23370",
+        "1.10002",
+        "0.46451",
+        "1.12202"
+      ],
+      [
+        "1.09 (Pt/C control)",
+        "0.6490",
+        "0.70741",
+        "1.00000",
+        "Control",
+        "1.00000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig6-all-curves-joule",
+      "title": "Check 1: Joule's Law ratio (J x V) / P across all 10 curves in Sheet 'Fig.6'",
+      "description": "Every curve has current density J, voltage V, and power density P in adjacent columns. Real fuel-cell data obeys (J x V) / P = 1.00000 at every point.",
+      "columns": [
+        "Curve in Sheet 'Fig.6'",
+        "Points (J > 0)",
+        "Mean (J x V) / P",
+        "SD of Ratio"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 6b Pt/C (control)",
+            "93",
+            "1.000004",
+            "0.000018"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 6b FeSAs-N-C (control)",
+            "36",
+            "1.000002",
+            "0.000010"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 6c Curve 1 (control)",
+            "48",
+            "1.000000",
+            "0.000000"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 6c Curve 2",
+            "45",
+            "1.050000",
+            "0.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6d 10k cycles",
+            "69",
+            "1.069999",
+            "0.000020"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6d 20k cycles",
+            "73",
+            "1.079998",
+            "0.000018"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6b PtFe@FeSAs-N-C (headline)",
+            "80",
+            "1.100001",
+            "0.000016"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6c Curve 3",
+            "33",
+            "1.099992",
+            "0.000034"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6d 30k cycles",
+            "75",
+            "1.099997",
+            "0.000013"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6d BOT (1.10 x 1.02)",
+            "80",
+            "1.122001",
+            "0.000019"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Joule's Law Identity for Fuel-Cell Power Density",
+      "expression": "P (W/cm2) = J (A/cm2) x V (V)   =>   (J x V) / P = 1.00000"
+    },
+    {
+      "name": "Double Voltage Scaling Between Fig. 6b PtFe and Fig. 6d BOT",
+      "expression": "V_6d_BOT[i] = 1.02000 x V_6b_PtFe[i]   =>   (J x V_6d_BOT) / P = 1.10 x 1.02 = 1.12200"
+    }
+  ],
+  "pythonScript": "rows = [\n    ('Pt/C ctrl', 1.09, 0.6490, 0.70741),\n    ('6b PtFe',   0.03, 1.0054, 0.02742),\n    ('6b PtFe',   0.49, 0.8228, 0.36652),\n    ('6b PtFe',   1.48, 0.6655, 0.89540),\n    ('6b PtFe',   2.98, 0.4554, 1.23370),\n    ('6c C2',     0.49, 0.7245, 0.33810),\n    ('6d 10k',    0.84, 0.77468, 0.60816),\n    ('6d 20k',    0.89, 0.76356, 0.62923),\n    ('6d 30k',    0.89, 0.7744, 0.62656),\n    ('6d BOT',    0.03, 1.02551, 0.02742),\n    ('6d BOT',    0.49, 0.83926, 0.36652),\n    ('6d BOT',    1.48, 0.67881, 0.89540),\n]\nprint(f\"{'Curve':10s} | {'J':>5s} | {'V':>7s} | {'P':>7s} | {'(J*V)/P':>9s}\")\nfor name, j, v, p in rows:\n    print(f\"{name:10s} | {j:5.2f} | {v:7.5f} | {p:7.5f} | {(j*v)/p:9.6f}\")",
+  "pythonVerificationStdout": "Curve      |     J |       V |       P |   (J*V)/P\nPt/C ctrl  |  1.09 | 0.64900 | 0.70741 |  1.000000\n6b PtFe    |  0.03 | 1.00540 | 0.02742 |  1.100000\n6b PtFe    |  0.49 | 0.82280 | 0.36652 |  1.100000\n6b PtFe    |  1.48 | 0.66550 | 0.89540 |  1.100000\n6b PtFe    |  2.98 | 0.45540 | 1.23370 |  1.100018\n6c C2      |  0.49 | 0.72450 | 0.33810 |  1.050000\n6d 10k     |  0.84 | 0.77468 | 0.60816 |  1.070000\n6d 20k     |  0.89 | 0.76356 | 0.62923 |  1.080000\n6d 30k     |  0.89 | 0.77440 | 0.62656 |  1.100000\n6d BOT     |  0.03 | 1.02551 | 0.02742 |  1.122002\n6d BOT     |  0.49 | 0.83926 | 0.36652 |  1.122005\n6d BOT     |  1.48 | 0.67881 | 0.89540 |  1.122000"
+}

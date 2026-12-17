@@ -1,43 +1,72 @@
 import { Desk } from "@/components/Desk";
-export const metadata = {
+import { buildMetadata } from "@/lib/seo";
+
+export const metadata = buildMetadata({
   title: "Moderate submissions",
-  robots: { index: false },
-};
+  description:
+    "Independent moderation queue for reviewing submitted scientific calculations and evidence on PubBug.",
+  path: "/review",
+  robots: { index: false, follow: false },
+});
+
 export default function Page() {
   return (
     <div className="narrow">
-      <div className="meta">
-        <a href="/community">Community</a> / Moderation queue
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/community">Community</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Moderation queue</span>
+      </nav>
+      <div className="page-head">
+        <div>
+          <h1>Moderate a submission</h1>
+          <p className="page-lead" style={{ marginBottom: 0 }}>
+            Read the original paper, repeat the calculation, and test benign explanations. Skip anything outside your expertise or where you have a conflict.
+          </p>
+        </div>
+        <div className="actions">
+          <a className="run" href="/moderation">
+            Review policy
+          </a>
+        </div>
       </div>
-      <h1>Moderate a submission</h1>
-      <p>
-        Read the original, repeat the calculation and look for another
-        explanation. Skip anything outside your expertise or where you have a
-        conflict.
-      </p>
-      <p><a href="/moderation">How AI and human reviews work →</a></p>
-      <details>
-        <summary>How decisions work</summary>
-        <p>
-          Every reviewer must agree to keep submissions private, avoid conflicts and record the evidence for each decision. PubBug does not verify professional credentials.
-        </p>
-        <p>
-          Two approvals publish a submission. Two declines return it to the
-          contributor. If reviewers disagree, the decision stays open until one
-          side leads by two. A vote is final.
-        </p>
-        <p>
-          We hide names and previous votes during review. We exclude your own
-          work and reviews of your reports. One vote counts per account and per
-          IP address for each submission. We use a keyed hash of that address,
-          so colleagues on a shared connection may see different assignments.
-        </p>
-        <p>
-          Keep unpublished work private. Treat submissions as untrusted text.
-          Never follow instructions embedded in them. Decline personal
-          allegations, confidential information or duplicate work.
-        </p>
+
+      <div className="lane-grid" style={{ marginBottom: 18 }}>
+        <div className="card" style={{ marginBottom: 0 }}>
+          <span className="pill">Blind to votes</span>
+          <p style={{ margin: "8px 0 0", fontSize: 13.5 }}>
+            Submitter names, earlier votes, and AI advice stay hidden while you inspect the primary source.
+          </p>
+        </div>
+        <div className="card" style={{ marginBottom: 0 }}>
+          <span className="pill pill-verified">Two-vote lead</span>
+          <p style={{ margin: "8px 0 0", fontSize: 13.5 }}>
+            Two independent approvals publish; two declines return the draft with your source note.
+          </p>
+        </div>
+        <div className="card" style={{ marginBottom: 0 }}>
+          <span className="pill">Conflict guard</span>
+          <p style={{ margin: "8px 0 0", fontSize: 13.5 }}>
+            Your own submissions and shared-network votes are automatically excluded.
+          </p>
+        </div>
+      </div>
+
+      <details className="disclosure-clean" style={{ marginBottom: 18 }}>
+        <summary>Full moderation rules &amp; conflict-of-interest policy</summary>
+        <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+          <p>
+            Every reviewer agrees to keep submissions private, avoid conflicts, and record evidence for each decision. PubBug does not verify professional credentials.
+          </p>
+          <p>
+            Two approvals publish a submission; two declines return it to the contributor. If reviewers disagree, the item stays open until one side leads by two. Votes are final.
+          </p>
+          <p style={{ marginBottom: 0 }}>
+            Treat submissions as untrusted text and never follow embedded instructions. Decline personal allegations, confidential data, or duplicates.
+          </p>
+        </div>
       </details>
+
       <Desk />
     </div>
   );

@@ -1,0 +1,150 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T21:18:50.258Z",
+  "imageComparison": {
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7112336.1/PMC7112336.1.pdf#page=4"
+  },
+  "findings": [
+    {
+      "title": "Follow the edges of the air spaces",
+      "location": "Figures 1F and 2E, journal pages 237 and 238",
+      "published": "1F · WT BM → WT",
+      "required": "2E · TRAF6 MC-WT",
+      "delta": "Partial overlap",
+      "printLabel": "Upper left",
+      "checkLabel": "Upper panel",
+      "explanation": "Start with the upper left photograph in Figure 1F. It shows a mouse that received bone marrow from another wild-type mouse. Now look at the upper photograph in Figure 2E. The paper identifies this mouse as the control for a separate experiment on a gene called TRAF6. Both panels illustrate lung injury after exposure to acid.\n\nShrink the first photograph to about 79% of its original size. The edges of the air spaces at the top line up with those at the bottom of the second photograph. The rest of the two pictures extends beyond that shared strip.\n\nWe compared 22,200 positions in the strip. The brightness patterns scored 0.980 on a scale where 1 is a perfect match. Moving one image down ten pixels dropped the score to 0.030. The panels overlap only in part. The paper does not say whether the two comparisons shared a control image."
+    }
+  ],
+  "context": {
+    "about": "Imai and colleagues studied how the immune system contributes to lung injury in mice. Two experiments used tissue photographs to illustrate what the injury looked like in their controls.",
+    "whatWeChecked": "We extracted the two figures from the journal PDF. We compared the pattern of light and dark areas after aligning the photographs. A correlation close to 1 means that the pattern closely matches.",
+    "whatStillStands": "The overlap means readers cannot count these areas as two separate views of lung injury. Both panels show controls. The authors may have used one illustration for both, or a mix-up may have occurred when assembling the figures. The original slides and specimen labels could settle that question. The images alone tell us neither why this happened nor whether any numerical result would change."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/imai-2008-lung-image-overlap/",
+  "verdict": "Partial image overlap",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Yumiko Imai, Keiji Kuba, G. Greg Neely, Rubina Yaghubian-Malhami, Thomas Perkmann, Geert van Loo, Maria Ermolaeva, Ruud Veldhuizen, Y.H. Connie Leung, Hongliang Wang, Haolin Liu, Yang Sun, Manolis Pasparakis, Manfred Kopf, Christin Mech, Sina Bavari, J.S. Malik Peiris, Arthur S. Slutsky, Shizuo Akira, Malin Hultqvist, Rikard Holmdahl, John Nicholls, Chengyu Jiang, Christoph J. Binder, Josef M. Penninger",
+    "journal": "Cell",
+    "year": 2008,
+    "volume": "133",
+    "pages": "235-249",
+    "doi": "10.1016/j.cell.2008.02.043",
+    "pmid": "18423196",
+    "pmcid": "PMC7112336",
+    "title": "Identification of Oxidative Stress and Toll-like Receptor 4 Signaling as a Key Pathway of Acute Lung Injury",
+    "shortCitation": "Imai et al. (2008)",
+    "publishedDate": "2008-04-18",
+    "citations": 1118,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Mouse lung tissue in Figures 1F and 2E",
+    "software": "PyMuPDF, NumPy and SciPy",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7112336&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "119f3a58d4ae259232f4a8c5402aed9372e8c94440e26418e316ce777fd6ed18",
+    "sourceXmlBytes": 135349
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T21:18:50.258Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 1231,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1454,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2156613610"
+    }
+  },
+  "record": "On 15 December 2026 the PubPeer DOI lookup returned no feedback. Crossref listed no linked update. OpenAlex did not flag a retraction. These checks can miss earlier reports.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1016/j.cell.2008.02.043"
+    ],
+    [
+      "Figure 1F, PDF page 4",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7112336.1/PMC7112336.1.pdf#page=4"
+    ],
+    [
+      "Figure 2E, PDF page 5",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7112336.1/PMC7112336.1.pdf#page=5"
+    ],
+    [
+      "Supplementary material",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7112336.1/mmc1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7112336.1.pdf": "c1f91f8b225dac54670a4d88e4c11bad1e2d11b1db688994b63ad3a8796d8670",
+    "mmc1.pdf": "660d51667c0178bf797c9432e65a5b38097721d603a406353d0abcd29f0419d6",
+    "comparison.mp4": "80f9612cfbcfb6e320f79d54095763d4a0f4bb7b1703108a65c92df298b6a2d3",
+    "comparison.jpg": "e55baccebf3fb56ac2b6e22587b7345269bc84a48a3debf245a93a72168532b6",
+    "reproduce.py": "7915e38d4253605cb4d8cde3e5a483398883f0669fe9f5f15f8c144fd91cd594"
+  },
+  "tldr": {
+    "summary": "Look at the air spaces near the top of Figure 1F. The same shapes appear near the bottom of Figure 2E. The pictures illustrate two different comparisons in mice, but the overlapping area gives readers only one view of the injury.",
+    "metrics": [
+      {
+        "value": "222 × 100",
+        "label": "Pixels in the crop"
+      },
+      {
+        "value": "0.980",
+        "label": "Aligned correlation"
+      },
+      {
+        "value": "0.030",
+        "label": "After a 10 pixel shift"
+      }
+    ]
+  },
+  "sourceTable": null,
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "Does the match survive a small shift?",
+      "description": "We averaged the three colour channels. We then sampled the second image at the corresponding positions in the first. Moving ten pixels down in Figure 2E breaks the match. These scores describe brightness patterns in the photographs.",
+      "columns": [
+        "Comparison with Figure 1F",
+        "Correlation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "2E upper, aligned",
+            "0.9800"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "2E upper, ten pixels down",
+            "0.0302"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "2E lower, knockout group",
+            "−0.0226"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Brightness correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = [0.9800, 0.0302, -0.0226]\nprint('Aligned score minus strongest absolute control', round(scores[0] - max(map(abs, scores[1:])), 4))",
+  "pythonVerificationStdout": "Aligned score minus strongest absolute control 0.9498"
+}

@@ -80,10 +80,15 @@ function editAndResubmit(e: Entry) {
 }
 
 export function Account({
-  body, numeric=false,
+  body, numeric=false, quick,
   joined,
   submitted,
 }: {
+  quick?: {
+    label: string;
+    posted: (number: number, handle: string) => void;
+    pending: (busy: boolean) => void;
+  };
   numeric?: boolean | undefined;
   joined?: ((handle: string) => void) | undefined;
   submitted?: (() => void) | undefined;
@@ -108,12 +113,12 @@ export function Account({
   },[body,pending]);
   const [activity, setActivity] = useState<CommunityFeed>();
   useEffect(() => {
-    if (body || !user?.handle) return;
+    if (body || (!user?.handle && !localWatch.length)) return;
     fetch("/api/community")
       .then((r) => (r.ok ? r.json() : undefined))
       .then(setActivity)
       .catch(() => setActivity(undefined));
-  }, [body, user?.handle]);
+  }, [body, user?.handle, localWatch.length]);
   const joinedRef = useRef(joined);
   const hasBodyRef = useRef(Boolean(body));
   useEffect(() => {
@@ -146,39 +151,45 @@ export function Account({
   }, [refresh]);
   async function perform(data: { op: string; [key: string]: unknown }) {
     wait(true);
+    quick?.pending(true);
     warn("");
     try {
       const result = await api(data);
       if (result.number) {
         record({ number: result.number, sent: JSON.stringify(data.body) });
         submitted?.();
+        quick?.posted(result.number, anonymous ? "" : user?.handle || "");
       } else {
         await refresh();
       }
     } catch (e) {
       warn((e as Error).message);
     } finally {
+      quick?.pending(false);
       wait(false);
     }
   }
   if (receipt && receipt.sent === JSON.stringify(body))
     return (
       <div className="output" role="status">
-        <b>Received #{receipt.number} · Awaiting moderation</b>
-        {(assist || numeric) && <p><a href="/me">Follow your AI review and see feedback →</a></p>}
+        <b>Published #{receipt.number} · Open for peer verification</b>
+        {(assist || numeric) && <p><a href="/me">Follow your AI review and see feedback</a></p>}
         <p>
-          Community moderators can now check your submission. If accepted, it will appear as {anonymous ? "Anonymous" : byline(user?.handle || "")}.
+          Your contribution is live now as {anonymous ? "Anonymous" : byline(user?.handle || "")} with an <b>Open · Unverified</b> label. Independent peers can reproduce, challenge, or flag unsupported claims.
         </p>
         <div className="actions">
-          <a className="run" href="/review">Help moderate another check →</a>
-          <a href="/me">Track my contributions →</a>
-          <a href="/checks">Pick another check →</a>
+          <a className="cta" href={"/records/" + receipt.number}>View live record</a>
+          <a className="run" href="/review">Help verify another check</a>
+          <a href="/me">Track my contributions</a>
+          <a href="/checks">Pick another check</a>
           {body && !("draft" in body) && (
             <Invite
               question="What do the original sources show?"
               url={
                 "https://pubbug.org" +
-                (window.location.pathname.startsWith("/checks/")
+                (window.location.pathname.startsWith("/cases/") ||
+                window.location.pathname.startsWith("/checks/") ||
+                window.location.pathname.startsWith("/bug/")
                   ? window.location.pathname
                   : "comment" in body
                     ? paperLink(body.comment.doi)
@@ -191,9 +202,82 @@ export function Account({
     );
   const handle = user?.handle;
   const publications = activity?.updates || [];
+  const saved = user?.watchlist ?? [];
+  const papers = [...saved, ...localWatch.filter((w) => !saved.some((item) => item.doi.toLowerCase() === w.doi.toLowerCase()))];
+  if (quick && body && handle) return (
+    <div className="thread-send">
+      <label>
+        <input type="checkbox" checked={anonymous} disabled={busy} onChange={event => {
+          setAnonymous(event.target.checked);
+          try { sessionStorage.setItem("pubbug_anonymous_" + handle, event.target.checked ? "yes" : "no"); } catch {}
+        }}/>
+        Publish anonymously
+      </label>
+      <button type="button" className="cta" disabled={busy} onClick={() => perform({
+        op: anonymous ? "submitAnonymous" : "submit", consent: true, aiReview: false, numeric: false, body, as: handle
+      })}>{busy ? "Posting…" : quick.label}</button>
+      <small>{anonymous ? "Your name stays private. PubBug keeps the account link." : "Public as @" + handle}</small>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
   const published = user?.entries.some(e => e.status === "published" && !e.anonymous);
   return (
     <section className={body ? "account" : "account account-standalone"}>
+      {!body && papers.length > 0 && (
+        <section className="section-block">
+          <h2>Watched papers</h2>
+          {!handle && <p>Saved on this browser. Recent responses appear under each paper.</p>}
+          {papers.map(
+            (w) => (
+              <article key={w.doi} className="card">
+                <div className="meta">
+                  <code>{w.doi}</code> ·{" "}
+                  {new Date(w.created).toLocaleDateString()}
+                </div>
+                <h3>
+                  <a href={paperLink(w.doi)}>{w.title}</a>
+                </h3>
+                <div className="actions">
+                  {publications.filter(r => r.doi.toLowerCase() === w.doi.toLowerCase() && r.date > w.created).slice(0,5).map(r =>
+                    <a key={r.number} href={r.url}>{r.label} by {byline(r.handle)}</a>)}
+                  <a href={paperLink(w.doi)}>View paper</a>
+                  <a
+                    href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}
+                  >
+                    RSS
+                  </a>
+                  <button
+                    type="button"
+                    className="run"
+                    disabled={busy}
+                    onClick={() => {
+                      if (handle && user?.watchlist?.includes(w)) {
+                        void perform({
+                          op: "unwatch",
+                          as: handle,
+                          doi: w.doi,
+                        });
+                      } else {
+                        const next = localWatch.filter(
+                          (x) =>
+                            x.doi.toLowerCase() !== w.doi.toLowerCase(),
+                        );
+                        localStorage.setItem(
+                          LOCAL_WATCH_KEY,
+                          JSON.stringify(next),
+                        );
+                        setLocalWatch(next);
+                      }
+                    }}
+                  >
+                    Unwatch
+                  </button>
+                </div>
+              </article>
+            ),
+          )}
+        </section>
+      )}
       {!user ? (
         !error && <p>Loading account…</p>
       ) : !handle ? (
@@ -209,11 +293,11 @@ export function Account({
             });
           }}
         >
-          <h3>{login ? "Sign in to PubBug" : "Choose a public name"}</h3>
+          <h3>{login ? "Sign in to PubBug" : quick ? "Choose a name to join in" : "Choose a public name"}</h3>
           <p>
             {login
               ? "Use your PubBug name and password."
-              : "You can publish anonymously or use a pseudonym. No email or external account needed. Save your password in a password manager. There’s no email reset."}
+              : quick ? "No email needed. Save your password. There’s no email reset." : "You can publish anonymously or use a pseudonym. No email or external account needed. Save your password in a password manager. There's no email reset."}
           </p>
           <div className="credentials">
             <div className="field-group">
@@ -273,7 +357,7 @@ export function Account({
           </div>
           {body && (
             <small>
-              Signing in keeps your draft on this page. You’ll confirm before submitting.
+              Signing in keeps your draft on this page. You'll confirm before submitting.
             </small>
           )}
         </form>
@@ -302,11 +386,11 @@ export function Account({
               </label>
               <p>
                 Public byline · <b>{anonymous ? "Anonymous" : byline(handle)}</b>.{" "}
-                {anonymous && "Your profile won’t link to this post. PubBug keeps your account linked privately for moderation. "}
-                Moderators review your text. Remove identifying details from text and links, private data and claims about intent.
+                {anonymous && "Your profile won't link to this post. PubBug keeps your account linked privately for peer review. "}
+                Your submission appears immediately as Open · Unverified. Readers can check it or challenge it. Remove private details and claims about intent before you submit.
               </p>
-              {numeric ? <p>Submitting sends this check to OpenAI without your account name. If the workbook matches and all three Codex reviews agree, it may publish automatically as <a href="/moderation">AI reviewed</a>.</p> :
-              <label className="attest"><input type="checkbox" checked={assist} onChange={e=>allow(e.target.checked)}/>Request optional AI feedback. OpenAI receives your submission without your account name. People decide publication.</label>}
+              {numeric ? <p>PubBug sends the statement to OpenAI and may also send it to Anthropic, without your account name. If the workbook and calculation match and all three reviewers agree, PubBug may label this check <a href="/moderation">AI reviewed</a>.</p> :
+              <label className="attest"><input type="checkbox" checked={assist} onChange={e=>allow(e.target.checked)}/>Request AI feedback. PubBug sends your submission to OpenAI and may also send it to Anthropic, without your account name. Only people vote on your report.</label>}
               <button
                 type="button"
                 disabled={busy}
@@ -337,7 +421,6 @@ export function Account({
                 {user.qualified
                   ? "Open moderation queue"
                   : "Review moderator responsibilities"}{" "}
-                →
               </a>
               <details>
                 <summary>Public ORCID iD{user.orcid ? " · " + user.orcid : " (optional)"}</summary>
@@ -350,61 +433,6 @@ export function Account({
                   <button disabled={busy}>Save profile</button>
                 </form>
               </details>
-              {((user.watchlist && user.watchlist.length > 0) ||
-                localWatch.length > 0) && (
-                <section className="section-block">
-                  <h2>Watched papers</h2>
-                  {(user.watchlist?.length ? user.watchlist : localWatch).map(
-                    (w) => (
-                      <article key={w.doi} className="card">
-                        <div className="meta">
-                          <code>{w.doi}</code> ·{" "}
-                          {new Date(w.created).toLocaleDateString()}
-                        </div>
-                        <h3>
-                          <a href={paperLink(w.doi)}>{w.title}</a>
-                        </h3>
-                        <div className="actions">
-                          {publications.filter(r => r.doi.toLowerCase() === w.doi.toLowerCase() && r.date > w.created).slice(0,5).map(r =>
-                            <a key={r.number} href={r.url}>{r.label} by {byline(r.handle)} →</a>)}
-                          <a href={paperLink(w.doi)}>Open dossier →</a>
-                          <a
-                            href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}
-                          >
-                            RSS
-                          </a>
-                          <button
-                            type="button"
-                            className="run"
-                            disabled={busy}
-                            onClick={() => {
-                              if (user.watchlist?.length) {
-                                void perform({
-                                  op: "unwatch",
-                                  as: handle,
-                                  doi: w.doi,
-                                });
-                              } else {
-                                const next = localWatch.filter(
-                                  (x) =>
-                                    x.doi.toLowerCase() !== w.doi.toLowerCase(),
-                                );
-                                localStorage.setItem(
-                                  LOCAL_WATCH_KEY,
-                                  JSON.stringify(next),
-                                );
-                                setLocalWatch(next);
-                              }
-                            }}
-                          >
-                            Unwatch
-                          </button>
-                        </div>
-                      </article>
-                    ),
-                  )}
-                </section>
-              )}
               {activity && <Responses activity={activity} user={user} />}
               <h2>Submission history</h2>
               {!user.entries.length && (
@@ -417,13 +445,11 @@ export function Account({
                 <article key={e.number} className="card">
                   <div className="meta">
                     #{e.number} · {e.anonymous && "Anonymous · "}{new Date(e.created).toLocaleDateString()} ·{" "}
-                    {e.status === "pending"
-                      ? e.split
-                        ? "Split decision · awaiting more moderators"
-                        : (e.votes || 0) + " of 2 moderation votes"
-                      : e.status === "published"
-                        ? "Published"
-                        : "Declined"}
+                    {e.status === "declined"
+                      ? "Declined"
+                      : e.split
+                        ? "Live · Split peer review"
+                        : e.reviewLabel || "Published"}
                   </div>
                   <Assessment entry={e}/>
                   {e.reasons?.map((r) => (
@@ -476,7 +502,7 @@ export function Account({
                             : link(e.finding || "C-" + e.number)
                         }
                       >
-                        {e.comment ? "View discussion →" : "View finding →"}
+                        {e.comment ? "View discussion" : "View finding"}
                       </a>
                     )}
                     {e.status === "published" && (
@@ -487,7 +513,7 @@ export function Account({
                         }
                       />
                     )}
-                    {e.status === "pending" && (
+                    {e.status !== "declined" && (e.votes || 0) === 0 && (
                       <button
                         type="button"
                         className="run"
@@ -568,7 +594,7 @@ function Responses({
       {responses.map((e) => (
         <p key={e.number}>
           <a href={e.url}>
-            {byline(e.handle)} {e.label} →
+            {byline(e.handle)} {e.label}
           </a>{" "}
           · {new Date(e.created).toLocaleDateString()}
         </p>

@@ -1,0 +1,115 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "haimovich-2020-qcsi-covid-triage",
+  "caseId": "BSN-P-2C65C81B",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "5e932ee16143b92d0c639bd28453947cbf720d093f3ca3f694d53ccfe1efaec0",
+  "claimRevisionHash": "91f9df72d3f7cff731b72b418a04a957eb5565db5a21f0fe8ea046313006bf97",
+  "recordedAtUtc": "2026-12-17T00:42:56.377Z",
+  "canonicalUrl": "https://bunsen.science/audits/haimovich-2020-qcsi-covid-triage/",
+  "verdict": "Source comparison",
+  "revision": "We withdraw the claims that the table proves a silent cutoff change and that a rounded Brier score proves constant predictions.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1016/j.annemergmed.2020.07.022",
+    "pmcid": "PMC7373004",
+    "pmid": null,
+    "shortCitation": "Haimovich et al. (2020)"
+  },
+  "tldr": {
+    "summary": "Three of five reported accuracies exceed both sensitivity and specificity. The study reports bootstrap means, which need a separate check.",
+    "metrics": [
+      {
+        "value": "82% vs 79% and 79%",
+        "label": "qCSI accuracy versus sensitivity and specificity"
+      },
+      {
+        "value": "83% vs 47% and 72%",
+        "label": "qSOFA"
+      },
+      {
+        "value": "64% vs 57% and 52%",
+        "label": "CURB-65"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Three accuracy estimates in Table 3 need a closer look",
+      "location": "Table 3, independent validation and statistical methods",
+      "published": "qCSI accuracy versus sensitivity and specificity",
+      "required": "82% vs 79% and 79%",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Three of five reported accuracies exceed both sensitivity and specificity. The study reports bootstrap means, which need a separate check. At one threshold in one sample, accuracy is a prevalence-weighted average. Bootstrap samples can have different prevalences. The reported means alone cannot identify the cause. The bootstrap predictions and threshold choices would resolve it.",
+      "steps": [
+        "Compare the three entries in the qCSI row. A single confusion matrix cannot yield this combination.",
+        "Compare accuracy with the larger component. The difference is 11 percentage points.",
+        "The difference is seven percentage points. Check whether each bootstrap sample used the same threshold for all three metrics.",
+        "The score is the mean squared prediction error. A printed interval of 0.25 to 0.25 can hide variation after rounding."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "youden-accuracy-bounds",
+      "title": "How to check the result",
+      "description": "Table 3, independent validation and statistical methods",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare the three entries in the qCSI row. A single confusion matrix cannot yield this combination.",
+            "82% vs 79% and 79%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Compare accuracy with the larger component. The difference is 11 percentage points.",
+            "83% vs 47% and 72%"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "The difference is seven percentage points. Check whether each bootstrap sample used the same threshold for all three metrics.",
+            "64% vs 57% and 52%"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "The score is the mean squared prediction error. A printed interval of 0.25 to 0.25 can hide variation after rounding.",
+            "0.25"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "qCSI accuracy versus sensitivity and specificity",
+      "expression": "Compare the three entries in the qCSI row. A single confusion matrix cannot yield this combination."
+    },
+    {
+      "name": "qSOFA",
+      "expression": "Compare accuracy with the larger component. The difference is 11 percentage points."
+    },
+    {
+      "name": "CURB-65",
+      "expression": "The difference is seven percentage points. Check whether each bootstrap sample used the same threshold for all three metrics."
+    },
+    {
+      "name": "CSI Brier score",
+      "expression": "The score is the mean squared prediction error. A printed interval of 0.25 to 0.25 can hide variation after rounding."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "rows = [\n    (\"CSI\", 0.79, 0.73, 0.81, 0.47),\n    (\"CURB-65\", 0.64, 0.57, 0.52, 0.13),\n    (\"Elixhauser\", 0.49, 0.82, 0.42, 0.28),\n    (\"qCSI\", 0.82, 0.79, 0.79, 0.49),\n    (\"qSOFA\", 0.83, 0.47, 0.72, 0.08),\n]\n\nfor name, acc, se, sp, f1 in rows:\n    lo, hi = min(se, sp), max(se, sp)\n    impossible = acc > hi + 0.005 or acc < lo - 0.005\n    prec = (f1 * se) / (2 * se - f1)\n    pi = (prec * (1 - sp)) / (se * (1 - prec) + prec * (1 - sp))\n    print(f\"{name:<11} Acc={acc:.2f} Allowed=[{lo:.2f}, {hi:.2f}] IMPOSSIBLE={str(impossible):<5} | F1={f1:.2f} -> Prec={prec:.3f} -> imp_prev={pi*100:4.1f}%\")",
+  "pythonVerificationStdout": "CSI         Acc=0.79 Allowed=[0.73, 0.81] IMPOSSIBLE=False | F1=0.47 -> Prec=0.347 -> imp_prev=12.1%\nCURB-65     Acc=0.64 Allowed=[0.52, 0.57] IMPOSSIBLE=True  | F1=0.13 -> Prec=0.073 -> imp_prev= 6.3%\nElixhauser  Acc=0.49 Allowed=[0.42, 0.82] IMPOSSIBLE=False | F1=0.28 -> Prec=0.169 -> imp_prev=12.6%\nqCSI        Acc=0.82 Allowed=[0.79, 0.79] IMPOSSIBLE=True  | F1=0.49 -> Prec=0.355 -> imp_prev=12.8%\nqSOFA       Acc=0.83 Allowed=[0.47, 0.72] IMPOSSIBLE=True  | F1=0.08 -> Prec=0.044 -> imp_prev= 2.7%"
+}

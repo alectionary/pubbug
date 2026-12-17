@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhou-2023-boruta-diabetes-ml",
+  "caseId": "BSN-P-CB35ABAB",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "5d66c7349112bc91a2bb06f2a1c9b40975573ea1cc24692f6207a28c9052a98f",
+  "claimRevisionHash": "9ba9ce5fb66f042413798f04fab00da27c70e05934e589c06e1bcc533222a2bc",
+  "recordedAtUtc": "2026-12-17T00:43:31.550Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhou-2023-boruta-diabetes-ml/",
+  "verdict": "Source comparison",
+  "revision": "We withdraw the claim that the table proves copying. We also treated a discrepancy between averages as proof of individual errors.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1186/s12859-023-05300-5",
+    "pmcid": "PMC10236811",
+    "pmid": null,
+    "shortCitation": "Zhou et al. (2023)"
+  },
+  "tldr": {
+    "summary": "The paper also reports 98.1% accuracy after selecting 514 correctly clustered records. The original data set contained 768 records.",
+    "metrics": [
+      {
+        "value": "6 / 6",
+        "label": "Baseline rows with F1 equal to accuracy"
+      },
+      {
+        "value": "0.438",
+        "label": "Random forest F1 from displayed inputs"
+      },
+      {
+        "value": "66.9%",
+        "label": "Fraction of original sample retained"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Six F1 scores equal the accuracy column in Table 7",
+      "location": "Equation 8, Table 7 and the stacking analysis",
+      "published": "Baseline rows with F1 equal to accuracy",
+      "required": "6 / 6",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The paper also reports 98.1% accuracy after selecting 514 correctly clustered records. The original data set contained 768 records. Averaging across folds or classes can change the relationship between the reported metrics. The evaluation on selected cases does not establish accuracy on all 768 records.",
+      "steps": [
+        "Compare accuracy and F1 for LR, KNN, SVM, NB, DT and RF.",
+        "Compute twice 0.386 times 0.505 divided by their sum. Table 7 prints 0.577. Under common averaging weights the mean F1 cannot exceed the harmonic mean of mean precision and recall.",
+        "Divide 514 by 768. Separate the initial preprocessing from the subsequent clustering selection."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "table7-acc-f1-copy",
+      "title": "How to check the result",
+      "description": "Equation 8, Table 7 and the stacking analysis",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare accuracy and F1 for LR, KNN, SVM, NB, DT and RF.",
+            "6 / 6"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Compute twice 0.386 times 0.505 divided by their sum. Table 7 prints 0.577. Under common averaging weights the mean F1 cannot exceed the harmonic mean of mean precision and recall.",
+            "0.438"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Divide 514 by 768. Separate the initial preprocessing from the subsequent clustering selection.",
+            "66.9%"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Baseline rows with F1 equal to accuracy",
+      "expression": "Compare accuracy and F1 for LR, KNN, SVM, NB, DT and RF."
+    },
+    {
+      "name": "Random forest F1 from displayed inputs",
+      "expression": "Compute twice 0.386 times 0.505 divided by their sum. Table 7 prints 0.577. Under common averaging weights the mean F1 cannot exceed the harmonic mean of mean precision and recall."
+    },
+    {
+      "name": "Fraction of original sample retained",
+      "expression": "Divide 514 by 768. Separate the initial preprocessing from the subsequent clustering selection."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "rows = [\n    (\"Tab7  LR\",       0.719, 0.615, 0.674, 0.719),\n    (\"Tab7  KNN\",      0.655, 0.546, 0.573, 0.655),\n    (\"Tab7  SVM\",      0.692, 0.579, 0.640, 0.692),\n    (\"Tab7  NB\",       0.659, 0.524, 0.614, 0.659),\n    (\"Tab7  DT\",       0.896, 0.871, 0.884, 0.896),\n    (\"Tab7  RF\",       0.577, 0.386, 0.505, 0.577),\n    (\"Tab10 My model\", 0.783, 0.687, 0.733, 0.741),\n    (\"Tab10 RF\",       0.692, 1.000, 0.538, 0.478),\n    (\"Tab10 LR\",       0.571, 0.383, 0.534, 0.533),\n    (\"Tab10 DT\",       0.632, 0.462, 0.592, 0.592),\n    (\"Tab10 KNN\",      0.683, 0.552, 0.645, 0.647),\n    (\"Tab11 REL\",      0.551, 0.381, 0.530, 0.520),\n    (\"Tab11 RF\",       0.553, 0.381, 0.530, 0.520),\n]\nprint(f\"{'Row':<16} {'Acc':>6} {'Prec':>6} {'Rec':>6} {'Pub F1':>7} {'Req F1':>7} {'Delta':>8}\")\nfor name, acc, p, r, f1 in rows:\n    req = 2 * p * r / (p + r)\n    print(f\"{name:<16} {acc:6.3f} {p:6.3f} {r:6.3f} {f1:7.3f} {req:7.3f} {f1 - req:+8.3f}\")",
+  "pythonVerificationStdout": "Row                 Acc   Prec    Rec  Pub F1  Req F1    Delta\nTab7  LR          0.719  0.615  0.674   0.719   0.643   +0.076\nTab7  KNN         0.655  0.546  0.573   0.655   0.559   +0.096\nTab7  SVM         0.692  0.579  0.640   0.692   0.608   +0.084\nTab7  NB          0.659  0.524  0.614   0.659   0.565   +0.094\nTab7  DT          0.896  0.871  0.884   0.896   0.877   +0.019\nTab7  RF          0.577  0.386  0.505   0.577   0.438   +0.139\nTab10 My model    0.783  0.687  0.733   0.741   0.709   +0.032\nTab10 RF          0.692  1.000  0.538   0.478   0.700   -0.222\nTab10 LR          0.571  0.383  0.534   0.533   0.446   +0.087\nTab10 DT          0.632  0.462  0.592   0.592   0.519   +0.073\nTab10 KNN         0.683  0.552  0.645   0.647   0.595   +0.052\nTab11 REL         0.551  0.381  0.530   0.520   0.443   +0.077\nTab11 RF          0.553  0.381  0.530   0.520   0.443   +0.077"
+}

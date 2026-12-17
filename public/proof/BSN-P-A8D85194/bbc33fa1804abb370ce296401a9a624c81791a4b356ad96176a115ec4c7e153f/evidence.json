@@ -1,0 +1,274 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T18:13:15.849Z",
+  "canonicalUrl": "https://bunsen.science/audits/saeed-2022-ethical-leadership-cohort-ring/",
+  "verdict": "Mathematically Impossible",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Imran Saeed, Jawad Khan, Muhammad Zada, Shagufta Zada, Alejandro Vega-Munoz, Nicolas Contreras-Barraza",
+    "shortCitation": "Saeed et al. (2022)",
+    "title": "Linking Ethical Leadership to Followers' Knowledge Sharing: Mediating Role of Psychological Ownership and Moderating Role of Professional Commitment",
+    "journal": "Frontiers in Psychology",
+    "year": 2022,
+    "publishedDate": "2022-02-10",
+    "doi": "10.3389/fpsyg.2022.841590",
+    "pmcid": "PMC8867177",
+    "pmid": "35222218",
+    "citations": 102,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Claimed survey of N = 307 corporate employees (264 M / 43 F in Table 1), cross-checked against May 2022 tourist survey PMC9265459 (N = 307; 196 M / 111 F) and 5 sibling papers (570 total citations)",
+    "software": "SPSS / SmartPLS (reported in primary XML)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=8867177&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "c4919a2c81e1bcf41b6295bb88e384998eda48647b84067bf314c902c6aa87a7",
+    "sourceXmlBytes": 160958
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T18:13:15.849Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 51,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 102,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4211219681"
+    }
+  },
+  "tldr": {
+    "summary": "Submitted December 22, 2021, this 102-citation Frontiers in Psychology study of 307 employees contradicts every demographic row of its own Table 1. Instead, Table 4 prints all nine exact means, standard deviations, and correlations of a Northern Pakistan tourist paper (PMC9265459) submitted five months later. Five more sibling papers by the same core team carry broken statistics, totaling 570 citations and 0 PubPeer posts.",
+    "metrics": [
+      {
+        "value": "9 / 9",
+        "label": "Exact 5-sig-fig matches with a tourist paper submitted 5 months later"
+      },
+      {
+        "value": "570 cites",
+        "label": "Combined citations across all 7 flagged papers (0 PubPeer posts)"
+      },
+      {
+        "value": "-71,772",
+        "label": "Negative Likert standard deviation printed in sibling PMC9265459"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact 9-Number Collision: PMC8867177 Table 4 (Dec 2021) vs PMC9265459 Table 2 (May 2022)",
+    "note": "Values reproduced verbatim from Europe PMC full-text XML for PMC8867177 (10.3389/fpsyg.2022.841590) and PMC9265459 (10.3390/ijerph19137734).",
+    "columns": [
+      "Demographic Statistic",
+      "PMC8867177 Table 1 Exact Math",
+      "PMC8867177 Table 4 Printed",
+      "PMC9265459 Table 1 Exact Math",
+      "PMC9265459 Table 2 Printed"
+    ],
+    "rows": [
+      [
+        "Gender Mean (N = 307)",
+        "1.1401 (264M / 43F)",
+        "1.3616",
+        "1.3616 (196M / 111F)",
+        "1.3616"
+      ],
+      [
+        "Gender SD",
+        "0.34762",
+        "0.48124",
+        "0.48124",
+        "0.48124"
+      ],
+      [
+        "Age Mean",
+        "2.4267 (37/137/98/35)",
+        "2.4463",
+        "2.4463 (20/177/63/47)",
+        "2.4463"
+      ],
+      [
+        "Age SD",
+        "0.84618",
+        "0.82815",
+        "0.82815",
+        "0.82815"
+      ],
+      [
+        "Education Mean",
+        "2.8013 (5 levels)",
+        "2.8664",
+        "2.8664 (15/30/243/19)",
+        "2.8664"
+      ],
+      [
+        "Education SD",
+        "0.70219",
+        "0.58165",
+        "0.58165",
+        "0.58165"
+      ],
+      [
+        "r(Gender, Age)",
+        "Not reported",
+        "-0.078",
+        "Matches printed",
+        "-0.078"
+      ],
+      [
+        "r(Gender, Education)",
+        "Not reported",
+        "0.021",
+        "Matches printed",
+        "0.021"
+      ],
+      [
+        "r(Age, Education)",
+        "Not reported",
+        "0.063",
+        "Matches printed",
+        "0.063"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "seven-paper-cluster",
+      "title": "Check 1: Complete 7-paper forensic cluster across MDPI, Frontiers, and Taylor & Francis",
+      "description": "All seven open-access survey papers share core authors Imran Saeed and Jawad Khan (joined by Shagufta Zada on 5 and Muhammad Zada on 4), were published within 9 months (Dec 2021 to Sep 2022), and have 0 PubPeer posts.",
+      "columns": [
+        "PMCID & Journal",
+        "Cites",
+        "Published Defect",
+        "Exact Required Value"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "PMC8704814 (IJERPH, Dec 2021)",
+            "44",
+            "Gender 1.38 +/- 0.49 (shifted 2 cols right)",
+            "1.1733 +/- 0.3792 (229M/48F)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PMC8835164 (IJERPH, Feb 2022)",
+            "115",
+            "Binary Gender SD = 0.49220; Tenure 2.80",
+            "Max SD <= 0.48642; Tenure 1.3475"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PMC8867177 (Frontiers, Feb 2022)",
+            "102",
+            "Prints May 2022 tourist 9-number block",
+            "Gender 1.1401 +/- 0.34762"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PMC8926009 (PRBM, Mar 2022)",
+            "89",
+            "Edu 2.8664; r = 0.975 despite AVE = 0.53",
+            "r cannot exceed sqrt(AVE) = 0.73"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PMC9115108 (Frontiers, May 2022)",
+            "83",
+            "Binary Gender Mean = 3.7291 (SD 1.003)",
+            "Binary mean must lie in [1, 2]"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PMC9265459 (IJERPH, Jun 2022)",
+            "110",
+            "Exact 9-value clone; SD = -71,772; HTML Ratio",
+            "Likert SD must lie in [0, 2.0]"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PMC9464096 (PRBM, Sep 2022)",
+            "27",
+            "Experience 2.86 +/- 0.579 (copied from Edu)",
+            "1.8798 +/- 1.0312 (127/62/42/27)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "external-coauthor-velocity",
+      "title": "Check 2: 2022 publication spike among recurring external co-authors (OpenAlex public record)",
+      "description": "Four recurring external co-authors from Chile and Egypt appear across papers 1 through 5 and 7. OpenAlex records show sharp 2022 publication spikes followed by a steep 2023 drop for the Chilean trio after Clarivate delisted IJERPH in March 2023.",
+      "columns": [
+        "External Co-Author",
+        "Papers in Ring",
+        "2020 -> 2021 -> 2022 -> 2023 Output",
+        "Total Works / Cites"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Alejandro Vega-Munoz (Chile)",
+            "5 of 7 (#1-#5)",
+            "7 -> 28 -> 49 -> 11",
+            "180 works / 5,969 cites"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Nicolas Contreras-Barraza (Chile)",
+            "3 of 7 (#2, #3, #5)",
+            "0 -> 7 -> 40 -> 8",
+            "87 works / 2,482 cites"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Guido Salazar-Sepulveda (Chile)",
+            "3 of 7 (#1, #2, #4)",
+            "2 -> 12 -> 17 -> 6",
+            "81 works / 1,749 cites"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Abdullah Mohamed (Egypt)",
+            "1 of 7 (#7)",
+            "0 -> 0 -> 104 -> 49",
+            "193 works / 4,886 cites"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Discrete Mean and Sample SD from Table 1 Category Counts",
+      "expression": "Mean = (1/N) * sum(k * n_k)   |   SD = sqrt( sum(n_k * (k - Mean)^2) / (N - 1) )"
+    },
+    {
+      "name": "Binary Variable Sample SD Ceiling (Violated in PMC8835164)",
+      "expression": "SD_binary <= sqrt( (N / (N - 1)) * p * (1 - p) )   ->   0.48642 < 0.49220 printed"
+    }
+  ],
+  "pythonScript": "import math, statistics\n\ndef mean_sd(counts):\n    vals = [i + 1 for i, c in enumerate(counts) for _ in range(c)]\n    return statistics.mean(vals), statistics.stdev(vals)\n\npaper_a = {\"Gender\": [264, 43], \"Age\": [37, 137, 98, 35], \"Education\": [12, 72, 192, 27, 4]}\npaper_b = {\"Gender\": [196, 111], \"Age\": [20, 177, 63, 47], \"Education\": [15, 30, 243, 19]}\nprinted = {\"Gender\": (1.3616, 0.48124), \"Age\": (2.4463, 0.82815), \"Education\": (2.8664, 0.58165)}\nfor k in (\"Gender\", \"Age\", \"Education\"):\n    ma, sa = mean_sd(paper_a[k])\n    mb, sb = mean_sd(paper_b[k])\n    pm, ps = printed[k]\n    print(f\"{k:<10} A_T1={ma:.4f}+/-{sa:.5f} | B_T1={mb:.4f}+/-{sb:.5f} | Both={pm:.4f}+/-{ps:.5f}\")\nmax_sd = math.sqrt((354 / 353) * 0.3814 * (1 - 0.3814))\nprint(f\"PMC8835164 max binary SD = {max_sd:.5f} vs printed 0.49220\")",
+  "pythonVerificationStdout": "Gender     A_T1=1.1401+/-0.34762 | B_T1=1.3616+/-0.48124 | Both=1.3616+/-0.48124\nAge        A_T1=2.4267+/-0.84618 | B_T1=2.4463+/-0.82815 | Both=2.4463+/-0.82815\nEducation  A_T1=2.8013+/-0.70219 | B_T1=2.8664+/-0.58165 | Both=2.8664+/-0.58165\nPMC8835164 max binary SD = 0.48642 vs printed 0.49220"
+}

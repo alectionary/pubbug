@@ -1,0 +1,160 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:03:19.725Z",
+  "canonicalUrl": "https://bunsen.science/audits/vlaar-2008-clot-aspiration/",
+  "verdict": "Medical reversal",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Vlaar et al.",
+    "shortCitation": "Vlaar et al. (2008)",
+    "title": "Cardiac death and reinfarction after 1 year in the Thrombus Aspiration during Percutaneous coronary intervention in Acute myocardial infarction Study (TAPAS): a 1-year follow-up study",
+    "journal": "The Lancet",
+    "year": 2008,
+    "publishedDate": "2008-06-07",
+    "doi": "10.1016/s0140-6736(08)60833-8",
+    "pmid": "18539223",
+    "citations": 952,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "TAPAS, 1,071 patients at one hospital",
+    "software": "Python 3",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:03:19.725Z",
+    "pubpeerPostsAtDiscovery": null,
+    "crossref": {
+      "citedByCount": 692,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 952,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2164823158"
+    }
+  },
+  "record": "The reversal is documented in US guidance. We found no linked correction to the TAPAS follow-up. The count calculation illustrates sensitivity and supplies no evidence of misconduct or a calculation error in TAPAS. We checked Crossref and OpenAlex on 13 December 2026. PubPeer coverage remains unverified. We make no priority claim.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1016/s0140-6736(08)60833-8"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/18539223/"
+    ],
+    [
+      "TASTE at one year",
+      "https://doi.org/10.1056/NEJMoa1405707"
+    ],
+    [
+      "TOTAL at one year",
+      "https://doi.org/10.1016/S0140-6736(15)00448-1"
+    ],
+    [
+      "2015 US guideline update, aspiration thrombectomy",
+      "https://doi.org/10.1016/j.jacc.2015.10.005"
+    ],
+    [
+      "2025 US acute coronary syndromes guideline",
+      "https://doi.org/10.1016/j.jacc.2024.11.009"
+    ]
+  ],
+  "sourceHashes": {
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=18539223&retmode=xml": "bc4941da8bb8058e408241e1787a56e001ae023a8e791b8a74588207ff6550ef",
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=5007127&retmode=xml": "25c85160e7de93c04c489308706d3dd93747fd18a5622ed389d7b955ac9495ab"
+  },
+  "tldr": {
+    "summary": "An early trial reported 17 fewer cardiac deaths with clot suction. Larger trials found no clear clinical benefit from routine use. In the largest trial, 60 patients had a stroke after assignment to suction compared with 36 in the control group.",
+    "metrics": [
+      {
+        "value": "19 vs 36",
+        "label": "Cardiac deaths in TAPAS"
+      },
+      {
+        "value": "395 vs 394",
+        "label": "Main outcome in TOTAL"
+      },
+      {
+        "value": "60 vs 36",
+        "label": "Strokes in TOTAL"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "TOTAL at one year",
+    "note": "The published stroke hazard ratio was 1.66 with a 95% confidence interval from 1.10 to 2.51. The primary outcome hazard ratio was 1.00 with an interval from 0.87 to 1.15.",
+    "columns": [
+      "Measure",
+      "Routine suction",
+      "Standard care"
+    ],
+    "rows": [
+      [
+        "Patients analyzed",
+        "5,035",
+        "5,029"
+      ],
+      [
+        "Main outcome",
+        "395",
+        "394"
+      ],
+      [
+        "Stroke",
+        "60",
+        "36"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "check",
+      "title": "How much would change the TAPAS count test?",
+      "description": "The published time-to-event P values were 0.020 and 0.009. We held group sizes fixed and changed one person at a time from no event to an event in the suction arm.",
+      "columns": [
+        "Outcome",
+        "Reported counts",
+        "Fisher P",
+        "First split above 0.05"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Cardiac death",
+            "19 vs 36",
+            "0.02594",
+            "21 vs 36"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Death from cardiac causes or nonfatal repeat heart attack",
+            "30 vs 53",
+            "0.01154",
+            "35 vs 53"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Fisher exact test",
+      "expression": "Sum probabilities of all tables with the same margins no more probable than the observed table."
+    },
+    {
+      "name": "Stroke difference per 1,000",
+      "expression": "1,000 × (60/5,035 − 36/5,029) = 4.76"
+    }
+  ],
+  "pythonScript": "from math import comb\ndef fisher(a,b):\n    s=a+b\n    mass=[comb(535,i)*comb(536,s-i) for i in range(s+1)]\n    return sum(x for x in mass if x<=mass[a])/sum(mass)\nfor a,b in [(19,36),(30,53)]:\n    for k in range(12):\n        p=fisher(a+k,b)\n        print(a+k,b,round(p,5))\n        if p>=.05: break\nfor a,n,b,m in [(19,535,36,536),(395,5035,394,5029),(60,5035,36,5029)]:\n    print(round(1000*(a/n-b/m),2))",
+  "pythonVerificationStdout": "19 36 0.02594\n20 36 0.03863\n21 36 0.05583\n30 53 0.01154\n31 53 0.01656\n32 53 0.02329\n33 53 0.03214\n34 53 0.04356\n35 53 0.05804\n-31.65\n0.11\n4.76"
+}

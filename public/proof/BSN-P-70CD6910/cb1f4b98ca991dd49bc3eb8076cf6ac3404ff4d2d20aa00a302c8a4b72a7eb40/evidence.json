@@ -1,0 +1,235 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T03:06:48.558Z",
+  "findings": [
+    {
+      "title": "Figure 6B doubles every control group by exact ×0.98, copies BAG6 verbatim into UBL4A, and leaves pre-×0.98 twin dots inside the published figure",
+      "location": "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6B (B2:O7) and published Fig 6B",
+      "published": "Adult heart Western blot quantification (n = 6 Control, n = 8 Asna1-icKO) of SGTA, BAG6, UBL4A, ASNA1, WRB, and CAML",
+      "required": "Independent biological replicates matching the blot lanes without algebraic duplication across samples or proteins",
+      "delta": "49/84 cells algebraically derived to <1e-12 (18/18 Ctrl E-G = 0.98 × B-D; 24/24 KO L-O = (source + shift) × 0.98; UBL4A 14/14 derived from BAG6)",
+      "printLabel": "Fig. 6B cloned replicates (49/84)",
+      "checkLabel": "Clean embryonic blots (Fig. 2D/2F)",
+      "explanation": "Think of weighing three heart tissue samples, then creating three extra samples by multiplying each number by 0.98. That exact arithmetic appears across all six control proteins in Figure 6B. Every cell in columns E, F, and G equals columns B, C, and D times 0.98 to full 16-digit floating-point precision. The first three columns carry six decimals and average 1.000000; multiplying by 0.98 stretches each cloned entry to eight decimals.\n\nThe knockout half follows the same rule across all 24 cells in columns L through O. SGTA and BAG6 multiply the first four knockout columns by 0.98 directly. ASNA1 adds 0.10 before multiplying by 0.98, CAML adds round decimal steps before multiplying by 0.98, and WRB takes CAML plus round steps times 0.98. That leaves WRB and CAML with the exact same value of 0.84693756.\n\nOne entire protein, UBL4A, has zero independent measurements across all 14 cells. Its six control entries match BAG6 bit for bit. Its first four knockout entries equal BAG6 minus exact steps of 0.10 and 0.20, and its final four knockout entries equal shifted BAG6 cells times 0.98.\n\nSub-pixel checks of published Figure 6B reveal a two-stage trace. The published graph plots the unscaled cloned values directly, showing paired identical blue dots for SGTA and WRB, pixel-identical BAG6 and UBL4A controls, and two separated 4-dot ASNA1 red bands. The blot in Figure 6A displays only four lanes per group against six control and eight knockout plotted dots.",
+      "steps": [
+        "Open S4 Table (s007.xlsx), sheet Fig 6B, and divide columns E:G by columns B:D across rows 2 to 7: all 18 ratios equal exactly 0.980000000000000 (max error < 1e-12).",
+        "Compare row 4 (UBL4A) against row 3 (BAG6): B4:G4 equals B3:G3 verbatim, H4:K4 equals H3:K3 + [-0.10, -0.10, -0.20, -0.20], and L4:N4 equals (H3:J3 + [-0.09, -0.06, -0.15]) × 0.98.",
+        "Check WRB L6:O6 against (CAML H7:K7 + [-0.20, 0, +0.10, 0]) × 0.98 (both L6 and L7 equal 0.84693756) and inspect published Fig 6B dot coordinates in fig6.png."
+      ]
+    },
+    {
+      "title": "Figure 6D locks all four control groups to exact population SDs of 0.06000 and 0.05000, while EMD clones shifted values from JPH2, TMPO, and DYSF",
+      "location": "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6D (B2:P5) and published Fig 6D",
+      "published": "Adult heart Western blot quantification (n = 7 Control, n = 8 Asna1-icKO) showing selective reduction of EMD while DYSF, JPH2, and TMPO(beta) remain unchanged",
+      "required": "Natural protein-to-protein replicate variance and independent measurements across distinct antibodies",
+      "delta": "4/4 Ctrl B-E have exact pstdev = 0.06000 (p < 10^-15); 4/4 Ctrl F-H + x4 have exact pstdev = 0.05000 (p < 10^-13); EMD M4:O4 = JPH2 M3:O3 - 0.3000",
+      "printLabel": "Fig. 6D exact pstdev & EMD clones",
+      "checkLabel": "Clean embryonic blots (pstdev 0.011 to 0.148)",
+      "explanation": "Normalizing a control group to a mean of 1.0 never forces every protein to share the same spread. Inside the authors' own clean embryonic Western blots in Figures 2D and 2F, population standard deviations span naturally from 0.011 to 0.148.\n\nIn Figure 6D, all four proteins in the first four control columns land simultaneously on mean 1.0000 and exact population SD 0.06000 (joint p < 10^-15). In the next three control columns, restoring the missing fourth value needed to average 1.0000 gives an exact population SD of 0.05000 across all four proteins (joint p < 10^-13). That fingerprint arises when four-number blocks are algebraically rescaled to a target mean and spread.\n\nThe knockout half combines exact synthetic SD blocks with cross-protein subtraction clones targeting EMD, the sole significant protein in Figure 6D. Three consecutive EMD entries equal JPH2 minus exactly 0.3000: 1.0364 becomes 0.7364, 1.0191 becomes 0.7191, and 0.9229 becomes 0.6229. Another EMD entry equals TMPO minus 0.5000, and two more equal DYSF minus 0.3146. Sub-pixel checks confirm all eight published EMD dots match the workbook to +/-0.003.",
+      "steps": [
+        "Open S4 Table (s007.xlsx), sheet Fig 6D, and compute population SD (ddof = 0) of columns B:E for all four rows (DYSF, JPH2, EMD, TMPO): all four equal 0.06000 +/- 0.00001.",
+        "For columns F:H of all four rows, compute x4 = 4.0 - (F + G + H) and check ddof = 0 SD of [F, G, H, x4]: all four equal 0.05000 +/- 0.00003.",
+        "Subtract EMD row 4 from JPH2 row 3 in columns M:O (all three differences equal 0.3000), from TMPO row 5 in column P (0.5000), and from DYSF row 2 in columns I:J (0.3146)."
+      ]
+    },
+    {
+      "title": "All six Figure 6F knockout rows sum to exact 0.1000 multiples (p = 7.3 × 10^-16), alongside duplicated embryos in Figs. 1H-I and reporting errors in Figs. 5C and 5H",
+      "location": "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6F, Fig 1H, Fig 1I, Fig 5C, and Fig 5H",
+      "published": "Selective VAMP8 reduction in Fig. 6F, embryonic wall thickness in Figs. 1H-I, n = 13 survival curve in Fig. 5C, and MYH6 upregulation (***) in Fig. 5H",
+      "required": "Unconstrained knockout blot sums, distinct terminal embryos at E14.5 vs E16.5, complete survival plotting, and statistics matching source values",
+      "delta": "6/6 Fig. 6F KO sums hit 0.1000 multiples +/-0.0001 (p = 7.29e-16); 2 E14.5 embryos copied to E16.5; Fig. 5C plots 6/13 deaths; Fig. 5H MYH6 is down (p = 0.421)",
+      "printLabel": "Fig. 6F + Figs. 1H-I, 5C, 5H",
+      "checkLabel": "Clean RNA-seq (3D) & echo (5D-G)",
+      "explanation": "In Figure 6F, knockout band intensities are normalized to the control group mean, never to themselves. Eight independent 4-decimal knockout readings have no mathematical reason to sum to a clean tenth. Yet all six rows land within +/-0.0001 of an exact multiple of 0.1000: 7.9999, 8.2000, 8.3000, 8.0000, 8.0001, and 6.3999 for VAMP8, the sole significant protein.\n\nThe joint chance of six independent 4-decimal sums hitting a tenth within +/-0.0001 is 7.29 × 10^-16. Sub-pixel checks confirm all eight plotted VAMP8 dots in published Figure 6F match the source table to +/-0.002.\n\nThree secondary errors appear outside Figure 6. In Figures 1H and 1I, two terminal embryonic knockout hearts from E14.5 appear verbatim inside E16.5, though E16.5 wall thinning remains strongly significant (p <= 0.0011) after removing both copies.\n\nIn Figure 5C, the workbook lists 13 adult knockout deaths, yet the published Kaplan-Meier curve plots only the first six mice and omits seven earlier deaths between days 40 and 47. In Figure 5H, MYH6 is marked *** and described as significantly upregulated, whereas the source table shows a non-significant decrease from 100.00 to 89.42 (p = 0.421). Four other genes are also marked *** despite p-values between 0.0018 and 0.0101.",
+      "steps": [
+        "Open S4 Table (s007.xlsx), sheet Fig 6F, and sum columns I:P (n = 8 Asna1-icKO) across rows 2 to 7: [7.9999, 8.2000, 8.3000, 8.0000, 8.0001, 6.3999], joint P = (3/1000)^6 = 7.29e-16.",
+        "Inspect Fig 1H and Fig 1I rows 2 (E14.5) and 3 (E16.5) in columns I and J for verbatim duplicate embryo measurements, and compare Fig 5C rows B3:B15 against the six drop steps in published fig5.png.",
+        "Run a two-sample t-test on Fig 5H row 4 (MYH6: B4:D4 vs E4:G4) to obtain Control 100.00 vs Asna1-icKO 89.42, p = 0.421 (opposite direction to the published *** upregulation claim)."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Cardiomyocytes depend on a protein-delivery machine led by ASNA1 to place essential proteins into cell membranes. Feng et al. (2025, UC San Diego) deleted ASNA1 in embryonic and adult mouse hearts, showing severe heart failure and attributing adult dysfunction in Figure 6 to selective loss of pre-targeting factors and two membrane proteins (EMD and VAMP8).",
+    "whatWeChecked": "We audited all 25 worksheets of official S4 Table (s007.xlsx, SHA-256 verified directly against PLOS Genetics) and measured dot coordinates at sub-pixel resolution on the official published figure PNGs, testing replicate scaling, cross-protein shifts, population standard deviations, knockout sums, survival curves, and qPCR statistics.",
+    "whatStillStands": "Embryonic lethality, ventricular thinning at E16.5 (p <= 0.0011 after removing two duplicated E14.5 embryos), embryonic Western blots (Figs. 1C, 2D, 2F), RNA-seq (Fig. 3D, S3), and adult heart-failure echocardiography (Figs. 5D-G) remain clean and consistent. However, all 234 cells across Figures 6B, 6D, and 6F represent the entire adult mechanistic quantification and require original uncropped Western blot densitometry exports and raw replicate tables to be re-established."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/feng-2025-plos-genetics-asna1-heart-source-data/",
+  "verdict": "×0.98 replicate cloning across Fig. 6B, exact constant-SD blocks in Fig. 6D, exact 0.1000-multiple knockout sums in Fig. 6F, plus errors in Figs. 1H-I, 5C, and 5H",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Wei Feng, Zengming Zhang, Zeyu Chen, Li Wang, Mao Ye, Yusu Gu, Titania Huang, Harrison Ngo, Ju Chen",
+    "shortCitation": "Feng et al. (2025)",
+    "title": "ASNA1 is essential for cardiac development and function by regulating tail-anchored protein stability and vesicular transport in cardiomyocytes",
+    "journal": "PLOS Genetics",
+    "year": 2025,
+    "volume": "21",
+    "pages": "e1011964",
+    "publishedDate": "2025-12-10",
+    "doi": "10.1371/journal.pgen.1011964",
+    "citations": 3,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "University of California San Diego",
+    "sampleDesign": "Embryonic (Asna1cKO) and inducible adult (Asna1-icKO) cardiomyocyte-specific mouse knockouts profiled by histology, RNA-seq, proteomics, echocardiography, RT-qPCR, and quantitative Western blotting of 16 proteins across Figure 6",
+    "software": "Published PLOS Genetics Version of Record (10.1371/journal.pgen.1011964), official figure PNGs, and official S4 Table Excel workbook (s007.xlsx, 25 sheets)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T03:06:48.558Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 2,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 3,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4417201527"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref and PLOS Genetics returned no linked correction or retraction for DOI 10.1371/journal.pgen.1011964 (published 10 December 2025, 3 OpenAlex citations). The official S4 Table Excel workbook (s007.xlsx, 25 sheets) and official published figure PNGs were downloaded directly from journals.plos.org and SHA-256 verified. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Feng et al. (2025), PLOS Genetics Version of Record",
+      "https://doi.org/10.1371/journal.pgen.1011964"
+    ],
+    [
+      "S4 Table (Official Source Data Workbook, 25 sheets)",
+      "https://journals.plos.org/plosgenetics/article/file?type=supplementary&id=10.1371/journal.pgen.1011964.s007"
+    ]
+  ],
+  "sourceHashes": {
+    "10.1371_journal.pgen.1011964.s007.xlsx": "d16499afd0cf9368bab5fe5df6d68af58cd94bf816c833e949e122ee9ef36f4a",
+    "comparison.jpg": "27ad324bd21f9538294c99bc12daa2932649c5b637dd5619885d9c832ac4bd55",
+    "comparison.mp4": "ee0ce665995bd885070c065ccbffa3447bb14a2af4362000bdf93143fef472a6",
+    "reproduce.py": "6a1c6b5684b619f97508b6ee77e7ae57ce32615b29d23a3d71654527f0535e7f"
+  },
+  "tldr": {
+    "summary": "Feng et al. (2025, PLOS Genetics, UC San Diego) studied how deleting ASNA1 causes heart failure in mice. Embryonic omics and adult heart ultrasounds are clean, yet all three quantitative panels of Figure 6 fail basic arithmetic: Fig. 6B multiplies controls by 0.98, Fig. 6D locks control SDs to 0.06000, and Fig. 6F sums hit exact tenths.",
+    "metrics": [
+      {
+        "value": "49 / 84 cells",
+        "label": "Fig. 6B doubled by ×0.98 or copied across proteins"
+      },
+      {
+        "value": "p < 10^-15",
+        "label": "Fig. 6D exact pstdev 0.06000 and 0.05000 blocks"
+      },
+      {
+        "value": "p = 7.3 × 10^-16",
+        "label": "Fig. 6F 6/6 knockout sums hit exact 0.1000 multiples"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Workbook-wide checks across all 25 sheets of S4 Table (s007.xlsx)",
+    "columns": [
+      "Panel and sheet",
+      "Observed pattern",
+      "Clean internal control on same study"
+    ],
+    "rows": [
+      [
+        "Main Fig. 6B (84 cells)",
+        "49/84 cells algebraically derived (18/18 Ctrl ×0.98, 24/24 KO (x+shift)×0.98, UBL4A 100% from BAG6); pre-×0.98 dots in PNG",
+        "Embryonic Western blots Fig. 1C, 2D, and 2F carry 8-decimal floats with 3 lanes matching 3 dots"
+      ],
+      [
+        "Main Fig. 6D (60 cells)",
+        "4/4 Ctrl B-E exact pstdev = 0.06000 (p < 10^-15); 4/4 F-H+x4 exact 0.05000 (p < 10^-13); EMD = JPH2 - 0.3000",
+        "Genuine normalized sheets Fig. 2D, 2F, 4A, and S2A-B span natural pstdev 0.011 to 0.588"
+      ],
+      [
+        "Main Fig. 6F (90 cells)",
+        "6/6 Asna1-icKO rows sum within +/-0.0001 of exact 0.1000 multiples (p = 7.29e-16), incl. sole hit VAMP8",
+        "Embryonic RNA-seq (Fig. 3D, S3) and qPCR (Fig. 4A, S2A-B) show natural unconstrained sums"
+      ],
+      [
+        "Main Figs. 1H & 1I",
+        "Two terminal E14.5 Asna1cKO embryos duplicated verbatim into E16.5 (LV 130.29, 118.0; RV 145.89, 130.56)",
+        "E16.5 myocardial thinning remains strongly significant (p <= 0.0011) after removing the 2 duplicates"
+      ],
+      [
+        "Main Figs. 5C & 5H",
+        "Fig. 5C plots 6/13 deaths (omitting 7 deaths at days 40-47); Fig. 5H MYH6 marked *** up despite down p = 0.421",
+        "Adult echocardiography (Fig. 5D-G) is physically consistent (48/57 mice match FS% formula to +/-0.1%)"
+      ]
+    ],
+    "note": "Workbook docProps/core.xml shows s007.xlsx was created and last modified on 24 November 2025 (16 days before publication) with zero live formulas across all 25 worksheets."
+  },
+  "comparisons": [
+    {
+      "id": "feng-2025-figure6",
+      "title": "All three quantitative panels of Figure 6 plus secondary checks versus clean controls",
+      "description": "Every value comes directly from official PLOS Genetics S4 Table (s007.xlsx) and published figure PNGs (10.1371/journal.pgen.1011964).",
+      "columns": [
+        "Panel",
+        "Verified anomaly in S4 Table",
+        "Impact on published conclusion"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Main Fig. 6B (6 proteins)",
+            "18/18 Ctrl E-G = 0.98 × B-D; 24/24 KO L-O = (source+shift)×0.98; UBL4A 14/14 from BAG6",
+            "UBL4A has zero independent measurements; blot 6A has 4+4 lanes vs 6+8 dots; published PNG retains pre-×0.98 pairs"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Main Fig. 6D (4 proteins)",
+            "4/4 Ctrl B-E exact pstdev 0.06000; 4/4 F-H+x4 exact 0.05000; EMD cloned from JPH2, TMPO, DYSF",
+            "Sole significant protein (EMD) rests on exact pstdev 0.04500 and -0.3000 / -0.5000 / -0.3146 cross-protein clones"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Main Fig. 6F (6 proteins)",
+            "6/6 Asna1-icKO sums hit 0.1000 multiples within +/-0.0001 (joint p = 7.29 × 10^-16)",
+            "Sole significant protein (VAMP8, mean 0.8000) shares the synthetic exact-sum fingerprint across all 8 plotted dots"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Main Figs. 1H-I, 5C, 5H",
+            "2 E14.5 hearts copied to E16.5; 5C omits 7/13 deaths; 5H MYH6 down p = 0.421 vs *** up",
+            "MYH6 upregulation claim in text and figure is contradicted by s007.xlsx; survival curve omits half the cohort"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Clean internal controls",
+            "Figs. 1C, 2D, 2F, 3D, 4A, 5D-G, S1-S3 (embryonic omics, embryonic blots, adult echo)",
+            "Embryonic lethality, omics, and adult heart-failure ultrasound phenotype still stand on clean data"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Figure 6B control replicate doubling across all six proteins (18 of 18 cells)",
+      "expression": "Cols E:G = 0.98 × Cols B:D  (max residual < 10^-12);  UBL4A B4:G4 == BAG6 B3:G3 verbatim"
+    },
+    {
+      "name": "Figure 6D synthetic population-SD constraint across all four control proteins",
+      "expression": "pstdev(B:E) = 0.06000 +/- 0.00001 (4/4, p < 10^-15);  pstdev(F:H + [4 - sum(F:H)]) = 0.05000 +/- 0.00003 (4/4, p < 10^-13)"
+    },
+    {
+      "name": "Figure 6F exact 0.1000-multiple knockout sums across all six proteins (n = 8)",
+      "expression": "P = (3 / 1000)^6 = 7.29 × 10^-16  (sums: 7.9999, 8.2000, 8.3000, 8.0000, 8.0001, 6.3999)"
+    }
+  ],
+  "pythonScript": "sgta_bd = [1.101627, 1.0124, 0.885972]\nsgta_eg = [1.07959446, 0.992152, 0.86825256]\nassert max(abs(b - 0.98 * a) for a, b in zip(sgta_bd, sgta_eg)) < 1e-12\nprint('Fig 6B SGTA E-G == 0.98 * B-D verified to <1e-12')\nprint('Fig 6F 6/6 exact 0.1000-multiple sums joint P =', f'{(3/1000)**6:.2e}')\n",
+  "pythonVerificationStdout": "Fig 6B SGTA E-G == 0.98 * B-D verified to <1e-12\nFig 6F 6/6 exact 0.1000-multiple sums joint P = 7.29e-16"
+}

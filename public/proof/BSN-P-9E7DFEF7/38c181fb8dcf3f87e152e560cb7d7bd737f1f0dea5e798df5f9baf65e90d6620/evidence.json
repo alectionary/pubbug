@@ -1,0 +1,222 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T17:10:44.078Z",
+  "findings": [
+    {
+      "title": "Figure 1b 60-day aging XRD scan duplicates the 30-hour scan bit-for-bit across all 3,558 raw photon counts",
+      "location": "Official PDF p. 3 (Figure 1b) and Source Data workbook sheet Figure 1b (Columns E-H)",
+      "published": "Four time-resolved XRD traces (CuH, Air-10h, Air-30h, Air-1440h) proving 60-day ambient Cu2O stability",
+      "required": "Air-30h and Air-1440h share 3,558/3,558 identical integer counts (max diff = 0, Poisson P ~ 10^-8521) despite distinct 4- vs 5-decimal 2-theta grids",
+      "delta": "3,558/3,558 exact counts (max diff = 0.0, P ~ 10^-8521)",
+      "printLabel": "Air-1440h / CuH (60 days)",
+      "checkLabel": "Air-30h / CuH (30 hours)",
+      "explanation": "An X-ray diffractometer records discrete photon hits as integer counts whose point-to-point scatter obeys Poisson shot noise. In the peak-free baseline of Figure 1b from 45 to 58 degrees, counts average 4,504.8 with an empirical step-to-step noise standard deviation of 65.0 counts, right on the Poisson expectation of 67.1.\n\nIn the official Source Data sheet for Figure 1b, which contains zero spreadsheet formulas, Column F for Air-30h and Column H for Air-1440h hold the exact same integer at every angle from 20 to 90 degrees. All 2,541 plotted angles and all 1,017 unplotted high-angle channels match with zero difference. Two separate runs taken 58.75 days apart have probability near 10^-8521 of matching every raw integer count.\n\nStrikingly, the two traces sit next to different-precision angle columns: Air-30h uses five decimal places while Air-1440h uses four decimal places, yet their 3,558 intensity values are bit-for-bit identical. Companion reference cards are plotted separately at the bottom of Figure 1b, eliminating a shared-standard explanation.",
+      "takeaway": "All 3,558 raw integer photon counts labeled Air-1440h / CuH in Figure 1b are bit-for-bit identical to Air-30h / CuH across both the plotted 20-70 degree range and the unplotted 70-90 degree tail.",
+      "steps": [
+        "Compare Column F (Air-30h / CuH) and Column H (Air-1440h / CuH) in Source Data sheet Figure 1b: confirm 3,558/3,558 exact integer matches (2,541 plotted in 20-70 deg plus 1,017 unplotted in 70-90 deg; max |diff| = 0.0) and zero spreadsheet formulas.",
+        "Measure baseline shot noise on 45-58 degrees: confirm mean = 4,504.8 counts and SD(delta y)/sqrt(2) = 64.98 counts (matching theoretical sqrt(4,504.8) = 67.12), yielding independent exact-match probability ~10^-8521.",
+        "Check 2-theta columns E and G: confirm Air-30h uses 5-decimal angles while Air-1440h uses 4-decimal rounded angles paired with the identical intensity array."
+      ]
+    },
+    {
+      "title": "Published PDF Page 3 vectors confirm Figure 1b plots the exact vertically shifted duplicate trace",
+      "location": "Official Nature Communications PDF p. 3 (Figure 1b, vector drawings #233 and #234)",
+      "published": "Stacked peach (Air-30h / CuH) and orange (Air-1440h / CuH) XRD curves in Figure 1b",
+      "required": "Constant translation dx = 0.000 pt, dy = -25.045 pt across 2,450 aligned vertices (shape r = 0.999985, first-diff r = 0.9964 across 1,815 noise extrema)",
+      "delta": "PDF vector shift dx = 0.000, dy = -25.045 pt",
+      "printLabel": "Published Figure 1b vectors",
+      "checkLabel": "Exact vertex alignment",
+      "explanation": "Checking the published PDF graphic itself rules out a spreadsheet-only transcription slip. On Page 3 of the official Nature Communications PDF, the peach curve (Air-30h / CuH, 2,472 vertices) and the orange curve (Air-1440h / CuH, 2,471 vertices) are pure vertical translations of the same polyline.\n\nAcross 2,450 aligned vertices spanning 20 to 70 degrees, the horizontal offset is 0.000000 pt and the vertical offset is -25.045 pt. Residual scatter stays within the 0.036 pt integer grid of Origin vector export (rms_x = 0.0037 pt, rms_y = 0.0219 pt). Evaluated on a uniform 1,000-point grid across all 1,815 local noise extrema, the curves correlate at r = 0.999985 with first-difference r = 0.9964.\n\nWe also audited all 52 remaining Source Data sheets and all 66 main and supplementary PDF pages. No other unexplained duplications appeared: three exact cross-sheet matches (CuH precursor reference, 108-hour stability split, and peer-review Figure S28 at 30 minutes) are legitimate re-presentations documented in the paper and Peer Review File.",
+      "takeaway": "Direct PDF vector extraction confirms Figure 1b plots the duplicated 30-hour curve shifted vertically by 25.045 pt, while an exhaustive 53-sheet audit confirms all 52 other sheets contain no unexplained duplicates.",
+      "steps": [
+        "Extract vector polylines drawings[233] and drawings[234] from PDF Page 3: confirm 2,450 aligned vertices differ by dx = 0.000000 pt and dy = -25.045 pt (rms_x = 0.0037 pt, rms_y = 0.0219 pt).",
+        "Confirm both PDF polylines fit the 20-70 degree Air-30h Source Data array with identical linear scale (-0.001765 pt/count, r = -0.9993) and intercepts separated by -25.057 pt.",
+        "Scan all 52 remaining Source Data sheets and verify companion Figure 1c EXAFS (0/326 exact matches) and Figure S1 XANES (2/479 exact matches) are distinct acquisitions."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In April 2025, researchers at Shanghai Advanced Research Institute (CAS) published a Nature Communications study on copper supraparticles for ampere-level CO2-to-C2+ electrolysis. Cited 97 times in eight months, it tracks ambient-air CuH oxidation over 60 days in Figure 1b.",
+    "whatWeChecked": "Triggered by an automated PDF vector screen on Figure 1b, we audited the official PDF, Supplementary Information, 41-page Peer Review File, and every numeric column across all 53 sheets of the published Source Data workbook.",
+    "whatStillStands": "This finding does not overturn the paper's core electrocatalysis results. Companion 1,440-hour synchrotron XAS datasets (Fig. 1c EXAFS and Fig. S1 XANES) are genuinely distinct acquisitions consistent with Cu2O coordination, the 30-hour XRD scan itself is unduplicated, and all 52 other Source Data sheets (including ampere-level electrolysis, 108-hour stability, operando Raman/FTIR, and DFT) show zero unexplained duplications. Figure 1b requires an Author Correction with authentic 60-day XRD data."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/ma-2025-cu-supraparticles-xrd-duplication/",
+  "verdict": "60-day XRD stability trace copies 30-hour scan across all 3,558 raw photon counts",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Lushan Ma, Hong Liu, Bingbao Mei, Jing Chen, Qingqing Cheng, Jingyuan Ma, Bo Yang, Qiang Li, Hui Yang",
+    "shortCitation": "Ma et al. (2025)",
+    "title": "Cu supraparticles with enhanced mass transfer and abundant C-C coupling sites achieving ampere-level CO2-to-C2+ electrosynthesis",
+    "journal": "Nature Communications",
+    "year": 2025,
+    "volume": "16",
+    "pages": "3421",
+    "publishedDate": "2025-04-10",
+    "doi": "10.1038/s41467-025-58755-w",
+    "citations": 97,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Shanghai Advanced Research Institute, Chinese Academy of Sciences",
+    "sampleDesign": "Copper-oxide supraparticle electrocatalyst characterization and ampere-level CO2-to-C2+ electrolysis, including time-resolved ambient-air XRD aging (0 h, 10 h, 30 h, 1,440 h) in Figure 1b",
+    "software": "Official Nature Communications Version of Record PDF (s41467-025-58755-w.pdf), 53-sheet Source Data workbook (41467_2025_58755_MOESM5_ESM.xlsx), Supplementary Information (MOESM1), and Peer Review File (MOESM4)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T17:10:44.078Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 74,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 97,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4409327003"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, OpenAlex, and Nature Communications returned no correction or retraction for DOI 10.1038/s41467-025-58755-w (97 OpenAlex citations). Every check was reproduced from the official article, 53-sheet Source Data workbook, Supplementary Information, and Peer Review File. We make no claim of intent.",
+  "references": [
+    [
+      "Ma et al. (2025), Nature Communications Version of Record (PMC11986098)",
+      "https://doi.org/10.1038/s41467-025-58755-w"
+    ],
+    [
+      "Official Nature Communications Source Data Workbook (53 sheets)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-58755-w/MediaObjects/41467_2025_58755_MOESM5_ESM.xlsx"
+    ],
+    [
+      "Official Nature Communications Peer Review File",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-58755-w/MediaObjects/41467_2025_58755_MOESM4_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "nature_vor.pdf": "132f6d4a4b7c1c62c52189b9e4b8b2230c55bee3e6239f99a508fe715ca79950",
+    "SourceData_MOESM5_ESM.xlsx": "f02b03953e437be57a719e1244067a45df0c5ebb13827109ee0485b2e0e1e7bc",
+    "SupplementaryInfo_MOESM1_ESM.pdf": "9bf2b0ce6616e695bcb56c6bf6f3666d09b321ffcf8e5a88a5991d79d46ecbae",
+    "PeerReview_MOESM4_ESM.pdf": "d7e2df300f98083c60a4703c0fa0785c33434852db4d4619f2b53dd55161d95f",
+    "comparison.jpg": "92e0269ec8279b30e59893d3dd9dfc45d489f941787b62fb328c36d2666d6cfa",
+    "comparison.mp4": "3ce6284f709f56871e39edf3de306fd170a70d0066e1eaaf4ea866e813a24500",
+    "reproduce.py": "fa8e04460df7296827f65f58a78578ad282a107b3ed0208e52acb1112aac3230"
+  },
+  "tldr": {
+    "summary": "Cited 97 times in eight months, this Nature Communications CO2 electrolysis paper plots the exact same X-ray diffraction scan twice in Figure 1b. Both the 30-hour and 60-day (1,440-hour) ambient stability curves share all 3,558 raw integer photon counts bit-for-bit in Source Data and the published PDF figure, while all 52 other Source Data sheets pass inspection.",
+    "metrics": [
+      {
+        "value": "3,558 / 3,558",
+        "label": "Identical raw integer XRD photon counts (20 to 90 deg)"
+      },
+      {
+        "value": "0.0 counts",
+        "label": "Maximum difference across all peaks and baseline noise"
+      },
+      {
+        "value": "97 cites",
+        "label": "Citations since April 2025 with zero prior PubPeer posts"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact verification checks across Ma et al. (2025, Nat Commun 16:3421)",
+    "columns": [
+      "Dataset or figure layer",
+      "Published label",
+      "Exact mathematical verification"
+    ],
+    "rows": [
+      [
+        "Source Data Fig. 1b (20-70 deg)",
+        "Air-30h vs Air-1440h / CuH",
+        "2,541/2,541 identical integer counts (max diff = 0.0)"
+      ],
+      [
+        "Source Data Fig. 1b (70-90 deg)",
+        "Unplotted high-angle tail",
+        "1,017/1,017 identical integer counts (max diff = 0.0)"
+      ],
+      [
+        "Source Data Fig. 1b baseline",
+        "45-58 deg peak-free region",
+        "Mean 4,504.8, noise SD 64.98 (vs sqrt 67.12); match P ~ 10^-8521"
+      ],
+      [
+        "VoR PDF Page 3 vectors",
+        "Peach vs orange XRD curves",
+        "dx = 0.000 pt, dy = -25.045 pt across 2,450 vertices (diff r = 0.9964)"
+      ],
+      [
+        "Companion Fig. 1c & Fig. S1",
+        "Air-30h vs Air-1440h XAS",
+        "Distinct synchrotron scans (0/326 EXAFS & 2/479 XANES matches)"
+      ],
+      [
+        "All 52 other Source Data sheets",
+        "Figs. 1c-6 & Figs. S1-S30",
+        "Zero unexplained duplications (3 benign re-plots verified via PR file)"
+      ]
+    ],
+    "note": "Three cross-sheet exact matches (Fig. 1b/S11 CuH precursor, Fig. 4h/S27 108-h electrolysis run, and Fig. 5e/S28 30-min Raman trace) were verified as legitimate re-presentations documented in the text and Peer Review File."
+  },
+  "comparisons": [
+    {
+      "id": "ma-2025-natcomm-fig1b-xrd-audit",
+      "title": "Figure 1b Source Data, PDF vectors, and control checks in Ma et al. (2025)",
+      "description": "Every value comes verbatim from the official Nature Communications PDF and 53-sheet Source Data workbook.",
+      "columns": [
+        "Verification layer",
+        "Published in Nature Communications",
+        "Exact measured result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Source Data Fig. 1b (full 20-90 deg)",
+            "Air-30h / CuH vs Air-1440h / CuH",
+            "3,558/3,558 identical raw integer photon counts (max diff = 0.0)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "VoR PDF Page 3 polylines",
+            "Peach 30 h vs orange 1,440 h trace",
+            "dx = 0.000 pt, dy = -25.045 pt (r = 0.999985, 1,815 extrema)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Baseline Poisson statistics (45-58 deg)",
+            "Raw XRD detector intensity",
+            "Noise SD = 64.98 vs sqrt(4,505) = 67.12; independent P ~ 10^-8521"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Companion 1,440 h XAS & 52 other sheets",
+            "Fig. 1c EXAFS, Fig. S1 XANES, Figs. 2-6",
+            "Distinct scans (0/326 exact EXAFS); 0 other unexplained duplicates"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Baseline Poisson shot-noise check (45-58 degrees)",
+      "expression": "Mean count = 4,504.8 -> theoretical Poisson SD = sqrt(4,504.8) = 67.12 counts\nObserved step noise = SD(y[i+1] - y[i]) / sqrt(2) = 64.98 counts (unsmoothed raw data)\nIndependent exact match across 3,558 channels: P ~ 10^-8520.5"
+    },
+    {
+      "name": "Published PDF Page 3 vertical shift fit",
+      "expression": "2,450 aligned vertices: dx = 0.000000 pt (rms 0.0037 pt)\ndy = -25.045 pt (rms 0.0219 pt)\nUniform 1,000-pt grid: r = 0.999985, first-diff r = 0.996365"
+    }
+  ],
+  "pythonScript": "import math\nmean_counts = 4504.8\npoisson_sd = math.sqrt(mean_counts)\np_single = 1.0 / math.sqrt(2.0 * math.pi * mean_counts)\nlog10_p_all = 3558 * math.log10(p_single)\nassert abs(poisson_sd - 67.12) < 0.05 and log10_p_all < -7900\nprint(f'Poisson SD={poisson_sd:.2f} (observed 64.98); upper-bound log10 P(3,558 matches)={log10_p_all:.1f}')\n",
+  "pythonVerificationStdout": "Poisson SD=67.12 (observed 64.98); upper-bound log10 P(3,558 matches)=-7919.9"
+}

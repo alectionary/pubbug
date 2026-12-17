@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Check,
   ChevronDown,
@@ -8,6 +8,7 @@ import {
   GitBranch,
   Import,
   Layers,
+  Link2,
   Play,
   Plus,
   ShieldAlert,
@@ -16,15 +17,19 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { buildAuditLink } from "@/lib/audit-links";
+import { BUNDLED_MODEL_MANIFEST, type ModelManifest } from "@/lib/model-manifest";
 import { calculate, type Draft } from "@/lib/proof";
+import { getRunStream, subscribeRunStream } from "@/lib/run-stream-store";
 import {
-  MODEL_OPTIONS,
+  CLI_PROVIDERS,
   PLAYBOOKS,
   PROVIDERS,
   PROVIDER_NAMES,
   findQuoteSpan,
   findingKey,
   getReviewDrafts,
+  isApiProvider,
   prompt as buildPrompt,
   type AuditRequest,
   type AuditThread,
@@ -37,8 +42,20 @@ import { Submit } from "../Submit";
 
 export type ActiveRun = AuditRequest & {
   log: string[];
-  streamText: string;
 };
+
+const EMPTY_STREAM = () => "";
+
+function LiveRunStream({ runId }: { runId: string }) {
+  const subscribe = useCallback(
+    (cb: () => void) => subscribeRunStream(runId, cb),
+    [runId],
+  );
+  const getSnapshot = useCallback(() => getRunStream(runId), [runId]);
+  const text = useSyncExternalStore(subscribe, getSnapshot, EMPTY_STREAM);
+  if (!text) return null;
+  return <pre className="studio-stream-preview">{text.slice(-1400)}</pre>;
+}
 
 function formatDuration(ms?: number) {
   if (!ms || ms < 100) return "";
@@ -97,6 +114,7 @@ export function ThreadView({
   onImportManualResponse,
   onJumpToQuote,
   onChallengeDraft,
+  manifest = BUNDLED_MODEL_MANIFEST,
 }: {
   session: Session;
   threads: AuditThread[];
@@ -128,12 +146,14 @@ export function ThreadView({
   onImportManualResponse: (rawText: string, mode: Review["mode"]) => void;
   onJumpToQuote: (quote: string) => void;
   onChallengeDraft: (draft: Draft, originProvider: Provider) => void;
+  manifest?: ModelManifest | undefined;
 }) {
   const [openDraftKey, setOpenDraftKey] = useState<string | null>(null);
   const [showModelMenu, setShowModelMenu] = useState(false);
   const [showManualImport, setShowManualImport] = useState(false);
   const [manualText, setManualText] = useState("");
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const modelMenuRef = useRef<HTMLDivElement>(null);
   const timelineEndRef = useRef<HTMLDivElement>(null);
 
@@ -194,6 +214,24 @@ export function ThreadView({
     })();
   }
 
+  function copyAuditLink() {
+    const url = buildAuditLink(location.origin, {
+      doi: session.doi || undefined,
+      playbook,
+      focus: attachedSelection || question || undefined,
+      provider,
+      model: model || undefined,
+      workflow: session.workflow,
+    });
+    void (async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2500);
+      } catch {}
+    })();
+  }
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
       e.preventDefault();
@@ -202,8 +240,9 @@ export function ThreadView({
     }
   }
 
+  const modelOptions = manifest.models[provider];
   const currentModelLabel =
-    MODEL_OPTIONS[provider].find((m) => m.value === model)?.label ||
+    modelOptions.find((m) => m.value === model)?.label ||
     model ||
     "CLI default";
 
@@ -263,6 +302,15 @@ export function ThreadView({
             <span>New thread</span>
           </button>
         </div>
+        <button
+          type="button"
+          className="chip-btn"
+          onClick={copyAuditLink}
+          title="Copy shareable audit link"
+        >
+          <Link2 size={12} />
+          <span>{copiedLink ? "Copied link" : "Copy link"}</span>
+        </button>
         {bothConnected && canParallel && (
           <button
             type="button"
@@ -291,7 +339,7 @@ export function ThreadView({
               </p>
               <div className="thread-empty-actions">
                 <button type="button" className="run" onClick={onOpenForensics}>
-                  {forensicCount > 0 ? `Inspect ${forensicCount} finding${forensicCount === 1 ? "" : "s"} →` : "Open Forensics & Paper →"}
+                  {forensicCount > 0 ? `Inspect ${forensicCount} finding${forensicCount === 1 ? "" : "s"}` : "Open Forensics & Paper"}
                 </button>
                 <button type="button" onClick={onSetup}>Set up Codex, Claude, or Antigravity</button>
                 <button type="button" className="run" onClick={copyManualPrompt}>
@@ -471,11 +519,7 @@ export function ThreadView({
                   <small key={entry.key}>{entry.line}</small>
                 ))}
               </div>
-              {run.streamText && (
-                <pre className="studio-stream-preview">
-                  {run.streamText.slice(-1400)}
-                </pre>
-              )}
+              <LiveRunStream runId={run.id} />
             </div>
           </article>
         ))}
@@ -487,8 +531,8 @@ export function ThreadView({
         {attachedSelection && (
           <div className="composer-attachment">
             <span>
-              Attached excerpt: “{attachedSelection.slice(0, 110)}
-              {attachedSelection.length > 110 ? "…" : ""}”
+              Attached excerpt: "{attachedSelection.slice(0, 110)}
+              {attachedSelection.length > 110 ? "…" : ""}"
             </span>
             <button
               type="button"
@@ -502,7 +546,7 @@ export function ThreadView({
         )}
 
         {connected && <div className="composer-playbooks">
-          {PLAYBOOKS.slice(0, 5).map((pb) => (
+          {PLAYBOOKS.slice(0, 7).map((pb) => (
             <button
               key={pb.id}
               type="button"
@@ -516,6 +560,74 @@ export function ThreadView({
             </button>
           ))}
         </div>}
+
+        {threadReviews.length === 0 && !question.trim() && (
+          <div className="composer-starters" aria-label="Suggested checks">
+            {(session.workflow === "presubmit"
+              ? [
+                  {
+                    label: "Check counts & N",
+                    prompt:
+                      "Check all percentages, counts, and sample N across Abstract, Methods, and Tables before submission.",
+                  },
+                  {
+                    label: "Check p-values & CIs",
+                    prompt:
+                      "Verify every reported test statistic and confidence interval and flag typos to fix before submission.",
+                  },
+                  {
+                    label: "Check tables vs text",
+                    prompt:
+                      "Cross-check table numbers against main text statements and highlight any drift or rounding issues.",
+                  },
+                ]
+              : session.workflow === "peer-review"
+                ? [
+                    {
+                      label: "Draft referee notes",
+                      prompt:
+                        "Check key quantitative claims, test benign explanations first, and list constructive referee questions.",
+                    },
+                    {
+                      label: "Check denominators",
+                      prompt:
+                        "Verify denominators, subgroup totals, and rounding across all reported tables.",
+                    },
+                    {
+                      label: "Test benign explanations",
+                      prompt:
+                        "Check whether any apparent numeric discrepancy can be explained by weighting, exclusions, or adjusted models.",
+                    },
+                  ]
+                : [
+                    {
+                      label: "Check stats & rounding",
+                      prompt:
+                        "Check reported statistics and percentages, and test benign explanations first.",
+                    },
+                    {
+                      label: "Track sample N",
+                      prompt:
+                        "Verify sample sizes and degrees of freedom across Abstract, Methods, and Results.",
+                    },
+                    {
+                      label: "Test benign explanations",
+                      prompt:
+                        "Search for benign explanations such as rounding, weighting, subgroup exclusions, or errata before flagging a discrepancy.",
+                    },
+                  ]
+            ).map((starter) => (
+              <button
+                key={starter.label}
+                type="button"
+                className="chip-btn"
+                onClick={() => onEditQuestion(starter.prompt)}
+              >
+                {starter.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="composer-input-wrap">
           {slashMatches.length > 0 && (
@@ -546,7 +658,11 @@ export function ThreadView({
             placeholder={
               threadReviews.length
                 ? "Ask a follow-up, paste a table row to check, or type / for playbooks… (⌘↵ to run)"
-                : "Optional audit focus (e.g. 'Check denominators in Table 2') or type / for playbooks…"
+                : session.workflow === "presubmit"
+                  ? "Optional pre-submission focus (e.g. 'Check Table 1 N and p-values before journal upload')…"
+                  : session.workflow === "peer-review"
+                    ? "Optional referee focus (e.g. 'Check primary endpoint stats and test benign explanations')…"
+                    : "Optional audit focus (e.g. 'Check denominators in Table 2') or type / for playbooks…"
             }
           />
         </div>
@@ -559,10 +675,19 @@ export function ThreadView({
               disabled={!connected}
               onChange={(e) => onPickProvider(e.target.value as Provider)}
             >
-              {PROVIDERS.map((key) => (
+              {PROVIDERS.filter(
+                (key) =>
+                  agents[key] ||
+                  key === provider ||
+                  (!isApiProvider(key) && key !== "acp"),
+              ).map((key) => (
                 <option key={key} value={key} disabled={!agents[key]}>
                   {PROVIDER_NAMES[key]}
-                  {agents[key] ? "" : " · disconnected"}
+                  {agents[key]
+                    ? ""
+                    : (CLI_PROVIDERS as readonly string[]).includes(key)
+                      ? " · disconnected"
+                      : " · not configured"}
                 </option>
               ))}
             </select>
@@ -581,7 +706,7 @@ export function ThreadView({
             </button>
             {showModelMenu && (
               <div className="model-menu">
-                {MODEL_OPTIONS[provider].map((opt) => (
+                {modelOptions.map((opt) => (
                   <button
                     key={opt.value || "default"}
                     type="button"

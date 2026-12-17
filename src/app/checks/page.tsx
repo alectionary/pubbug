@@ -1,34 +1,81 @@
 import { board } from "@/lib/checks";
+import { unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { Board } from "@/components/Board";
+import { JsonLd } from "@/components/JsonLd";
+import { SyncStatus } from "@/components/SurfaceChrome";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
-  title: "Open research checks",
+export const metadata = buildMetadata({
+  title: "Open checks in published papers",
   description:
-    "Pick a figure, table or calculation to check with the PubBug community.",
-};
+    "Browse open figure, spreadsheet, and math checks across Nature, Science, Cell, and medical journals on PubBug. Reproduce a discrepancy or post a benign explanation.",
+  path: "/checks",
+  ogImage: {
+    url: "/api/og/page-checks",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "Open Checks in Published Papers on PubBug",
+  },
+});
 
 export default async function Page() {
   const data = await community().catch(() => null);
   return (
-    <div className="narrow">
-      <a className="kicker" href="/start">
-        Try a guided audit →
-      </a>
-      <h1>Open research questions</h1>
-      <p className="page-lead">
-        Find a paper in your field. Check the original methods, source data and corrections. An explanation that resolves a concern is as useful as evidence of an error.
-      </p>
-      {!data && (
-        <p role="status" className="notice">
-          Community submissions and counts are temporarily unavailable.
-        </p>
-      )}
+    <div className="narrow-wide">
+      <JsonLd
+        data={[
+          collectionListJsonLd({
+            name: "Open Research Checks on PubBug",
+            description:
+              "Published figures, tables, spreadsheets, and calculations open for independent verification.",
+            path: "/checks",
+            items: unifiedCases(data).slice(0, 40).map((c) => ({
+              name: `${c.paperTitle} (${c.journal}, ${c.year})`,
+              path: c.canonicalPath,
+              description: c.question,
+            })),
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Open checks", path: "/checks" },
+          ]),
+        ]}
+      />
+      <div className="page-head">
+        <div>
+          <div className="eyebrow-row">
+            <a className="kicker" href="/start" style={{ marginBottom: 0 }}>
+              Try a 2-minute guided check
+            </a>
+            {!data && <SyncStatus state="static-ledger" />}
+          </div>
+          <h1>Find a case to review</h1>
+          <p className="page-lead" style={{ marginBottom: 0 }}>
+            Choose a question and check the original table, figure or source file. Open the case to share a reproduction or a challenge.
+          </p>
+        </div>
+        <div className="actions">
+          <a className="run" href="/cases">
+            Browse all cases
+          </a>
+          <a className="cta" href="/contribute">
+            Report a calculation
+          </a>
+        </div>
+      </div>
       <Board rows={board(data)} />
-      <div className="actions">
-        <a href="/contribute">Add a finding →</a>
-        <a href="/review">Moderate submissions</a>
+      <div className="tracker-footer-tools">
+        <span className="tracker-footer-label">Related</span>
+        <a href="/cases">All cases</a>
+        <a href="/missions">Review missions</a>
+        <a href="/review">Moderation queue</a>
         <a href="/api/checks">JSON for agents</a>
       </div>
     </div>

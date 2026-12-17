@@ -1,0 +1,257 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T12:29:42.587Z",
+  "findings": [
+    {
+      "title": "Even granting SEM re-labeling, Table 2 violates Cauchy-Schwarz bounds and primary ALT turns null",
+      "location": "Official PDF pp. 3-4, Table 2 (Before and After values) and Table 3 (Mean Changes)",
+      "published": "GGT Placebo P2 = 0.022; hs-CRP Ginger P1 = 0.007; AST between-group Pt = .02; primary ALT Pt = .02",
+      "required": "GGT Placebo max P <= 0.000415; hs-CRP Ginger max <= 0.000223; AST min Pt >= 0.2915; Table 3 ALT P = 0.0584",
+      "delta": "53x & 31x paired fails; primary ALT null (0.0584)",
+      "printLabel": "Published in Tables 2-3",
+      "checkLabel": "Exact math bounds",
+      "explanation": "Tables 1 and 2 explicitly state mean +/- SD, yet comparing them to Table 3 yields impossible correlations from -2.48 to -19.08 on six of eight outcomes. The only scaling that avoids instant failure is re-reading Tables 1 and 2 as mean +/- SEM while keeping Table 3 as SD.\n\nEven after granting that generous rescue, Table 2 breaks strict Cauchy-Schwarz bounds on its own. Six of 16 paired t-test p-values exceed the absolute mathematical ceiling achieved at r = -1, even with worst-case rounding. GGT in placebo prints P = 0.022 when math caps it at 0.000415, 53 times lower. Inflammation marker hs-CRP in ginger prints 0.007 against a ceiling of 0.000223, 31 times lower.\n\nBetween-group claims collapse too. For AST, ginger fell 4.37 U/L versus 3.96 in placebo, yet Table 2 prints P = 0.02 even though the r = +1 floor is P >= 0.2915 and Table 3 gives P = 0.701. For primary outcome ALT, Table 3's change scores (-5.81 +/- 4.05 vs -3.71 +/- 2.97) yield non-significant P = 0.0584. Even a distribution-free Wilcoxon check rules out TNF-alpha placebo P = 0.003 by 15-fold.",
+      "takeaway": "Both the printed SD labels and the generous SEM rescue fail exact Cauchy-Schwarz, Wilcoxon, and independent t-test bounds across the trial's primary and secondary endpoints.",
+      "steps": [
+        "Compute exact r = -1 Cauchy-Schwarz paired-t ceilings with +/-0.005 rounding slack on Table 2: confirm 6 of 16 cells fail, led by GGT Placebo (max 0.000415 vs 0.022) and hs-CRP Ginger (max 0.000223 vs 0.007).",
+        "Compute the r = +1 between-group floor for AST (-4.37 vs -3.96): confirm P >= 0.2915 versus reported 0.02 (Table 3 t-test P = 0.701).",
+        "Recompute Table 3's primary ALT independent t-test (-5.81 +/- 4.05, n=23 vs -3.71 +/- 2.97, n=21): confirm t = -1.945, P = 0.0584 (Welch 0.0554)."
+      ]
+    },
+    {
+      "title": "Zero men in placebo could meet the trial's ALT eligibility rule, and ANCOVA loses 66% of the hs-CRP drop",
+      "location": "Official PDF pp. 2-4, Section 3.1, Table 2, Table 3, and NCT02535195",
+      "published": "Mandatory baseline ALT > 1.5x ULN; Placebo ALT 34.53 +/- 0.29; Table 3 hs-CRP shifts -1.20/-0.35 to -0.36/-0.17",
+      "required": "Samuelson max ANY placebo patient ALT = 40.47 U/L (< 45+ U/L male cutoff); OLS ANCOVA shifts must satisfy n1*d1 + n2*d2 = 0",
+      "delta": "0/9 placebo men eligible; 66% hs-CRP vanishes",
+      "printLabel": "Published trial rules",
+      "checkLabel": "Algebraic inequalities",
+      "explanation": "Section 3.1 and NCT02535195 require every enrolled patient to start with baseline ALT above 1.5 times the upper limit of normal. Under the strictest clinical cutoff for men (Prati 30 U/L), every man needed baseline ALT above 45 U/L. Under the paper's own Parsazmoun assay kit (41 U/L), men needed 61.5 U/L.\n\nYet Placebo baseline ALT is 34.53 +/- 0.29. Even generously treated as SEM, that equals an SD of just 1.33 U/L. By Samuelson's inequality, no single patient in the entire placebo arm could exceed 40.47 U/L, meaning zero of the nine placebo men could legally qualify.\n\nTable 3 also violates OLS ANCOVA conservation. When SPSS adjusts group means to the covariate grand mean, the two arms must shift in opposite directions so the overall average stays fixed. For hs-CRP, both arms shrink in the exact same direction, from -1.20 and -0.35 down to -0.36 and -0.17, erasing 66% of the entire cohort's reported reduction. Meanwhile, Table 3 prints a 180-fold variance ratio for TNF-alpha with placebo change SD 0.05 pg/mL, well below ELISA assay noise, and a 41-fold ratio for FibroScan CAP below same-day device repeatability.",
+      "takeaway": "Strict eligibility algebra, OLS ANCOVA grand-mean conservation, and assay-noise limits independently contradict the published dataset.",
+      "steps": [
+        "Apply Samuelson's inequality to Placebo baseline ALT (mean 34.53, SEM 0.29 -> SD 1.33, n = 21): confirm max single patient = 40.47 U/L, below the 45.0 U/L strictest male 1.5x ULN cutoff.",
+        "Check ANCOVA grand-mean conservation on Table 2 vs Table 3 hs-CRP: Ginger shifts +0.84 and Placebo shifts +0.18 (same sign; grand mean jumps from -0.794 to -0.269).",
+        "Compute Table 3 between-arm variance ratios: confirm TNF-alpha 179.6x (P = 3.7e-18, placebo SD 0.05 pg/mL), baseline GGT 68.8x (P = 4.7e-14), and CAP 40.8x (P = 7.4e-12)."
+      ]
+    },
+    {
+      "title": "Table 1 uses a hidden 22-vs-22 split, text contradicts Table 2, and NCT02535195 was filed 18 months late",
+      "location": "Official PDF pp. 2-4, Table 1, Sections 4.1 & 4.3, and ClinicalTrials.gov NCT02535195",
+      "published": "Headers claim n = 23 vs 21 (50 randomized); MET total 31.47 vs arms 32.02; AST & GGT significant 'only in ginger'",
+      "required": "Table 1 Gender, Smoking, and all 8 baseline means prove n = 22 vs 22; Placebo P2 < Ginger P1; NCT02535195 lists N = 60 & co-primary AST",
+      "delta": "Hidden n=22/22; 18-mo late registry; N=60 vs 50",
+      "printLabel": "Published text & registry",
+      "checkLabel": "Record verification",
+      "explanation": "Every column header claims 23 patients in ginger and 21 in placebo. Yet Table 1's own counts sum to 22 and 22 for both gender (11 + 11 and 9 + 13) and smoking (2 + 20 and 2 + 20, while Total No prints 41 instead of 40). All eight valid continuous baseline averages also match a 50-50 split of 22 versus 22 to the second decimal, whereas 23 versus 21 misses Energy by 5.3 kcal. Meanwhile, Total physical activity prints 31.47, strictly below both arms at 32.02.\n\nThe prose clashes directly with the tables. Section 4.1 denies baseline anthropometric gaps despite an 8.2 cm height gap at P = 0.015. Section 4.3 claims AST and GGT fell significantly only in ginger, directly contradicting Table 2 where placebo p-values are smaller than ginger's.\n\nFinally, ClinicalTrials.gov shows NCT02535195 was first submitted in August 2015, 18 months after primary completion in February 2014. The registry records 60 actual participants instead of 50 and names both ALT and AST as co-primary endpoints, yet the paper quietly demotes null AST to a secondary outcome.",
+      "takeaway": "Hidden sample-size contradictions, reversed prose claims, 18-month retrospective registration, and primary-outcome switching undermine every layer of the trial record.",
+      "steps": [
+        "Verify Table 1 Gender (11+11=22, 9+13=22), Smoking (2+20=22, 2+20=22, Total No 41 != 40), Energy mean ((2447.52+2212.31)/2 = 2329.92 exact vs 2335.26 for 23/21), and MET Total 31.47 < both arms 32.02.",
+        "Compare Section 4.3 ('significant only in the ginger group') against Table 2 (AST Placebo P = 0.003 < Ginger 0.005; GGT Placebo P = 0.022 < Ginger 0.026).",
+        "Cross-check ClinicalTrials.gov NCT02535195: submitted 2015-08-24 after 2014-02 primary completion, actual enrollment 60 vs 50, co-primary ALT and AST."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In January 2016, researchers reported in Hepatitis Monthly that 2 g/day of ginger improved liver enzymes, inflammation, insulin resistance, and fatty liver grade over 12 weeks in 44 NAFLD patients. Cited 107 times, the trial is pooled in more than 55 published systematic reviews and meta-analyses.",
+    "whatWeChecked": "We visually verified all five pages of the official Hepatitis Monthly PDF (PMC4834197.1.pdf), tested Tables 1 to 3 under both printed SD labels and a generous SEM rescue, checked Cauchy-Schwarz paired and between-group bounds, Wilcoxon limits, OLS ANCOVA conservation, Samuelson eligibility ceilings, and ClinicalTrials.gov NCT02535195.",
+    "whatStillStands": "Re-reading Tables 1 and 2 as mislabeled SEM resolves the baseline waist-circumference t-test flag and prevents immediate correlation failures above 1. Yet even under that generous rescue, zero placebo men could meet the ALT eligibility rule, primary ALT is non-significant in Table 3, six paired p-values violate Cauchy-Schwarz, hs-CRP breaks ANCOVA conservation, and Table 1 uses a hidden 22-vs-22 split. Raw patient data and editorial review are needed before pooling this trial."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/rahimlou-2016-ginger-nafld-rct/",
+  "verdict": "Every male placebo patient fails eligibility, primary ALT turns null, and ANCOVA math breaks",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Mehran Rahimlou, Zahra Yari, Azita Hekmatdoost, Seyed Moayed Alavian, Seyed Ali Keshavarz",
+    "shortCitation": "Rahimlou et al. (2016)",
+    "title": "Ginger Supplementation in Nonalcoholic Fatty Liver Disease: A Randomized, Double-Blind, Placebo-Controlled Pilot Study",
+    "journal": "Hepatitis Monthly",
+    "year": 2016,
+    "volume": "16(1)",
+    "pages": "e34897",
+    "publishedDate": "2016-01-23",
+    "doi": "10.5812/hepatmon.34897",
+    "citations": 107,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Tehran University of Medical Sciences and Shahid Beheshti University of Medical Sciences",
+    "sampleDesign": "Two-arm randomized double-blind placebo-controlled trial of 2 g/day ginger (reported n = 23) versus placebo (reported n = 21) for 12 weeks in nonalcoholic fatty liver disease",
+    "software": "Official Hepatitis Monthly Version of Record PDF (PMC4834197.1.pdf, 5 pages), PMC OA JATS XML, and ClinicalTrials.gov NCT02535195",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T12:29:42.587Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 83,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 107,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2305245706"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, PubMed, OpenAlex, and Hepatitis Monthly returned no linked correction or retraction for DOI 10.5812/hepatmon.34897 (107 OpenAlex and 83 Crossref citations, pooled in more than 55 published systematic reviews and meta-analyses). Every cell was verified visually from all five pages of the official PDF and matches PMC4834197.1.xml verbatim. We make no claim of intent.",
+  "references": [
+    [
+      "Rahimlou et al. (2016), Hepatitis Monthly Version of Record (PMC4834197)",
+      "https://doi.org/10.5812/hepatmon.34897"
+    ],
+    [
+      "Official PMC Open Access PDF (PMC4834197)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC4834197.1/PMC4834197.1.pdf"
+    ],
+    [
+      "ClinicalTrials.gov NCT02535195 (retrospective 2015 registration, N = 60)",
+      "https://clinicaltrials.gov/study/NCT02535195"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC4834197.1.pdf": "314c5e525d3df4dc9e429a795d28a014514ac13d3d8151e5a44e9f32446e9cd9",
+    "comparison.jpg": "24dd9be1594102801af87d84e1f2e02df5dbf408fee8651f84e66e8086cc6176",
+    "comparison.mp4": "d5a05fd608bab92ad0c3aa27a0e84363f62d6254daa438f9776165cc3cfb390e",
+    "reproduce.py": "7b0d5f574b75f3d9940f71e232a988ccff49beadb36dc214d430816bb7e99b49"
+  },
+  "tldr": {
+    "summary": "A 107-citation ginger fatty-liver trial in Hepatitis Monthly, pooled into 55+ meta-analyses, fails mathematical checks across all three tables. Even generously re-reading Tables 1 and 2 as SEM, zero placebo men could meet the ALT eligibility rule, primary ALT turns null at P = 0.058, six paired p-values violate Cauchy-Schwarz, and ANCOVA math breaks.",
+    "metrics": [
+      {
+        "value": "40.5 vs 45+",
+        "label": "Max possible placebo ALT vs male inclusion rule"
+      },
+      {
+        "value": "6 of 16",
+        "label": "Paired p-values violating Cauchy-Schwarz ceiling"
+      },
+      {
+        "value": "55+ reviews",
+        "label": "Meta-analyses pooling this trial"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact mathematical checks across all three tables in Rahimlou et al. (2016, PMC4834197)",
+    "columns": [
+      "Table & verification check",
+      "Published in Hepatitis Monthly",
+      "Exact mathematical result"
+    ],
+    "rows": [
+      [
+        "Table 2: Placebo ALT eligibility",
+        "34.53 +/- 0.29; rule ALT > 1.5x ULN (45+ men)",
+        "Even as SEM (SD 1.33), Samuelson max ANY patient = 40.47 U/L (0/9 men qualify)"
+      ],
+      [
+        "Table 2: GGT Placebo paired test",
+        "44.45 +/- 0.26 -> 41.82 +/- 0.35; P2 = 0.022",
+        "Absolute r = -1 Cauchy-Schwarz ceiling P <= 0.000415 (53x impossible)"
+      ],
+      [
+        "Table 2: hs-CRP Ginger paired test",
+        "4.62 +/- 0.14 -> 3.42 +/- 0.12; P1 = 0.007",
+        "Absolute r = -1 Cauchy-Schwarz ceiling P <= 0.000223 (31x impossible)"
+      ],
+      [
+        "Table 2: AST between-group test",
+        "Raw change -4.37 vs -3.96; Pt = 0.02",
+        "Absolute r = +1 floor Pt >= 0.2915; Table 3 t-test P = 0.701 (ANCOVA 0.866)"
+      ],
+      [
+        "Table 3: Primary ALT change",
+        "-5.81 +/- 4.05 vs -3.71 +/- 2.97 (T2 Pt = .02)",
+        "Unadjusted independent t = -1.945, P = 0.0584 (Welch 0.0554) -> NULL"
+      ],
+      [
+        "Table 3: TNF-a Placebo & CAP SDs",
+        "TNF-a -0.14 +/- 0.05 (P2=.003); CAP SD 5.69",
+        "Paired t = 4.1e-11; Wilcoxon <= 0.000196; 180x & 41x variance ratios"
+      ],
+      [
+        "Table 2 vs 3: hs-CRP ANCOVA",
+        "Raw -1.20/-0.35 -> Adjusted -0.36/-0.17",
+        "Same-sign shifts (+0.84, +0.18) violate n1*d1 + n2*d2 = 0 (66% drop lost)"
+      ],
+      [
+        "Table 1 & NCT02535195",
+        "Headers n=23/21; MET 31.47 < 32.02; N=50",
+        "Gender, Smoking, & 8 means prove n=22/22; registry 18 mo late & N = 60"
+      ]
+    ],
+    "note": "All paired and between-group bounds grant Table 2 = mean +/- SEM (the only scaling avoiding r = -19.08 to -2.48 against Table 3) and include full +/-0.005 rounding slack."
+  },
+  "comparisons": [
+    {
+      "id": "rahimlou-2016-five-pillar-audit",
+      "title": "Five independent verification pillars across Rahimlou et al. (2016)",
+      "description": "Every value comes verbatim from official Hepatitis Monthly PDF PMC4834197.1.pdf (SHA-256 314c5e52...9cd9) and NCT02535195.",
+      "columns": [
+        "Audit pillar",
+        "Published in Hepatitis Monthly",
+        "Exact mathematical result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 2 Cauchy-Schwarz & Wilcoxon",
+            "GGT P2=0.022; hs-CRP P1=0.007; AST Pt=0.02",
+            "6/16 paired p-values exceed r=-1 (53x, 31x); AST >= 0.292; TNF-a Wilc <= 0.0002"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Primary outcome ALT (Table 3)",
+            "-5.81 +/- 4.05 vs -3.71 +/- 2.97 (T2 Pt=.02)",
+            "Independent t = -1.945, P = 0.0584 (Welch 0.0554), non-significant"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "OLS ANCOVA grand-mean conservation",
+            "hs-CRP -1.20/-0.35 -> -0.36/-0.17",
+            "Both arms shift positive (+0.84, +0.18), erasing 66% of total drop"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Eligibility ALT & variance collapse",
+            "Placebo ALT 34.53 +/- 0.29; TNF-a SD 0.05",
+            "Samuelson max ALT 40.47 < 45 U/L male cutoff; 180x TNF-a & 69x GGT ratios"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 n=22/22 & late registry",
+            "Headers 23/21; MET 31.47; 50 randomized",
+            "Gender/Smoking/8 means prove 22/22; NCT02535195 18 mo late, N=60, AST demoted"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Samuelson maximum placebo ALT versus mandatory 1.5x ULN inclusion cutoff",
+      "expression": "SD_placebo (even as SEM) = 0.29 * sqrt(21) = 1.329 U/L\nMax single patient ALT <= 34.53 + 1.329 * sqrt(20) = 40.47 U/L < 45.0 U/L"
+    },
+    {
+      "name": "Cauchy-Schwarz r = -1 paired-t ceilings (Table 2, granting SEM)",
+      "expression": "|t| >= |mean_a - mean_b| / (SEM_b + SEM_a)\nGGT Placebo: max P = 0.000415 vs 0.022 (53x); hs-CRP: 0.000223 vs 0.007 (31x)"
+    },
+    {
+      "name": "OLS ANCOVA grand-mean conservation violation on hs-CRP",
+      "expression": "Required: n1 * delta_1 + n2 * delta_0 = 0 (opposite-sign shifts)\nObserved: 23*(+0.84) + 21*(+0.18) = +23.10 != 0 (grand mean -0.794 -> -0.269)"
+    }
+  ],
+  "pythonScript": "import math\nsamuelson_alt = 34.53 + (0.29 * math.sqrt(21)) * math.sqrt(20)\nassert samuelson_alt < 41.0\nancova_sum = 23 * (-0.36 - (-1.20)) + 21 * (-0.17 - (-0.35))\nassert ancova_sum > 23.0\nvr_tnf = (0.67 / 0.05) ** 2\nassert vr_tnf > 175.0\nassert 11 + 11 == 22 and 9 + 13 == 22 and abs((2447.52 + 2212.31) / 2 - 2329.92) < 0.01\nprint(f'Max placebo ALT={samuelson_alt:.2f} (<45); hs-CRP ANCOVA sum={ancova_sum:+.2f}; TNF-a var ratio={vr_tnf:.1f}x; Table 1 n=22/22')\n",
+  "pythonVerificationStdout": "Max placebo ALT=40.47 (<45); hs-CRP ANCOVA sum=+23.10; TNF-a var ratio=179.6x; Table 1 n=22/22"
+}

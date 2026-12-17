@@ -14,6 +14,7 @@ import {
   type Draft,
 } from "@/lib/proof";
 import { sanitizeNeutralTone, type PreflightResult } from "@/lib/forensics/anti-fp";
+import { decodeDraftHandoff } from "@/lib/handoff";
 
 import { paperLink } from "@/lib/community";
 
@@ -77,10 +78,13 @@ export function Submit({
   initial?: Draft | undefined;
   persist?: boolean | undefined;
 }) {
-  const [d, set] = useState(initial),
+  const [d, set] = useState<Draft>(() => initial === blank
+    ? { ...initial, proof: { method: "percent", inputs: [NaN, NaN], reported: "", operator: "=" } }
+    : initial),
     [raw, edit] = useState(""),
     [error, warn] = useState(""),
     [dossierRedirect, setDossierRedirect] = useState(""),
+    [transferred, markTransferred] = useState(false),
     [restored, markRestored] = useState(false),
     [preflight, setPreflight] = useState<PreflightResult | null>(null),
     [preflightBusy, setPreflightBusy] = useState(false),
@@ -89,6 +93,31 @@ export function Submit({
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
+        if (initial === blank && location.hash === "#calculation") {
+          const key = "pubbug_calculation_transfer";
+          const item = sessionStorage.getItem(key);
+          history.replaceState(history.state, "", location.pathname + location.search);
+          if (!item) {
+            warn("This calculation is no longer available. Paste the result again to start a new report.");
+            return;
+          }
+          const draft = JSON.parse(item) as Draft;
+          if (draft?.proof && isProofMethod(draft.proof.method) && calculate(draft.proof).mismatch) {
+            set(draft);
+            markTransferred(true);
+            sessionStorage.removeItem(key);
+            return;
+          }
+        }
+        if (initial === blank && typeof location !== "undefined" && location.hash.startsWith("#draft=")) {
+          const fromHash = decodeDraftHandoff(location.hash);
+          history.replaceState(history.state, "", location.pathname + location.search);
+          if (fromHash) {
+            set(fromHash);
+            markRestored(true);
+            return;
+          }
+        }
         const resubmit = initial === blank && sessionStorage.getItem(RESUBMIT_KEY);
         if (resubmit) {
           sessionStorage.removeItem(RESUBMIT_KEY);
@@ -101,9 +130,9 @@ export function Submit({
         }
         if (persist && initial === blank) {
           const saved = sessionStorage.getItem(STORAGE_KEY);
-          if (saved) {
+          if (saved && saved !== JSON.stringify(blank)) {
             const parsed = JSON.parse(saved) as Draft;
-            if (parsed?.proof) {
+            if (parsed?.proof && (parsed.doi || parsed.location || parsed.excerpt || parsed.assumption)) {
               set(parsed);
               markRestored(true);
             }
@@ -115,11 +144,13 @@ export function Submit({
   }, [persist, initial]);
 
   useEffect(() => {
-    if (!persist) return;
+    if (!persist || transferred || (!d.doi && !d.location && !d.assumption && !d.excerpt && !d.proof.reported)) return;
+    const serialized = JSON.stringify(d);
+    if (serialized === JSON.stringify(blank)) return;
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+      sessionStorage.setItem(STORAGE_KEY, serialized);
     } catch {}
-  }, [d, persist]);
+  }, [d, persist, transferred]);
 
   const p = d.proof;
   const change = (patch: Partial<typeof p>) =>
@@ -291,6 +322,7 @@ export function Submit({
   return (
     <section className="panel">
       <h2>Build a reproducible report</h2>
+      {transferred && <p role="status">Your calculation is filled in. Check the original numbers, add the paper ID and tell readers where to find the result.</p>}
       {restored && (
         <p className="notice">
           Restored your saved draft.{" "}
@@ -301,7 +333,7 @@ export function Submit({
               set(blank);
               markRestored(false);
               try {
-                sessionStorage.removeItem(STORAGE_KEY);
+                if (!transferred) sessionStorage.removeItem(STORAGE_KEY);
               } catch {}
             }}
           >
@@ -309,20 +341,22 @@ export function Submit({
           </button>
         </p>
       )}
-      <details>
-        <summary>Import an agent’s JSON</summary>
-        <textarea
-          aria-label="Agent draft"
-          value={raw}
-          onChange={(e) => edit(e.target.value)}
-        />
-        <button onClick={load}>Load draft</button>
-        <p role="status">{error}</p>
-        {dossierRedirect && (
-          <a className="cta" href={dossierRedirect}>
-            Open prefilled Paper Dossier form →
-          </a>
-        )}
+      <details className="disclosure-clean">
+        <summary>Import an agent's JSON draft</summary>
+        <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+          <textarea
+            aria-label="Agent draft"
+            value={raw}
+            onChange={(e) => edit(e.target.value)}
+          />
+          <button onClick={load}>Load draft</button>
+          <p role="status">{error}</p>
+          {dossierRedirect && (
+            <a className="cta" href={dossierRedirect}>
+              Open prefilled Paper Dossier form
+            </a>
+          )}
+        </div>
       </details>
       <label>
         Calculation
@@ -393,14 +427,14 @@ export function Submit({
       </div>
       <small>
         Keep printed trailing zeros. For GRIM use one integer observation per
-        participant. For percentages use 0–100.{" "}
+        participant. For percentages use 0 to 100.{" "}
         {p.method === "accuracyRange" &&
-          "Use the same scale for all rates (0–1 or 0–100) and a single binary confusion matrix."}
+          "Use the same scale for all rates (0 to 1 or 0 to 100) and a single binary confusion matrix."}
         {p.method === "f1Bound" &&
           "Use fractions for all three metrics and the same weights across observations."}
       </small>
       <div className="output" data-state={calcState} role="status">
-        {calcMessage || calcError}
+        {p.reported ? calcMessage || calcError : "Enter the source numbers and the value printed in the paper."}
       </div>
       {(
         [
@@ -532,7 +566,7 @@ export function Submit({
           body={{ draft: normalizedDraft }}
           submitted={() => {
             try {
-              sessionStorage.removeItem(STORAGE_KEY);
+              if (!transferred) sessionStorage.removeItem(STORAGE_KEY);
             } catch {}
           }}
         />

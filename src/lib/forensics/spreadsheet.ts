@@ -723,9 +723,9 @@ export function analyzeSheets(
             r2: 1,
             secondDiffR: 1,
             maxResidual: 0,
-            summary: `${a.letter} (${a.header}) and ${b.letter} (${b.header}) match at parsed precision across ${xs.length} rows (${startRow}–${endRow}).`,
+            summary: `${a.letter} (${a.header}) and ${b.letter} (${b.header}) match at parsed precision across ${xs.length} rows (${startRow} to ${endRow}).`,
             excelFormula,
-            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, column ${a.letter} (${a.header}) and column ${b.letter} (${b.header}) agree at parsed precision at ${xs.length} points (check with Excel ${excelFormula}). Could the authors clarify whether these represent the same underlying export and whether separate original measurements are available?`,
+            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow} to ${endRow}, column ${a.letter} (${a.header}) and column ${b.letter} (${b.header}) agree at parsed precision at ${xs.length} points (check with Excel ${excelFormula}). Could the authors clarify whether these represent the same underlying export and whether separate original measurements are available?`,
           });
           continue;
         }
@@ -761,7 +761,7 @@ export function analyzeSheets(
             maxResidual: maxResid,
             summary: `${b.letter} (${b.header}) approximately follows ${a.letter} (${a.header}) ${sign} ${absShift} across ${xs.length} rows (max error ${maxResid.toExponential(2)}).`,
             excelFormula,
-            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, column ${b.letter} (${b.header}) approximately follows column ${a.letter} (${a.header}) ${sign} ${absShift} across all ${xs.length} rows (maximum residual ${maxResid.toExponential(2)}). Could the authors clarify whether a shared trace was shifted for plotting and whether distinct original measurements exist?`,
+            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow} to ${endRow}, column ${b.letter} (${b.header}) approximately follows column ${a.letter} (${a.header}) ${sign} ${absShift} across all ${xs.length} rows (maximum residual ${maxResid.toExponential(2)}). Could the authors clarify whether a shared trace was shifted for plotting and whether distinct original measurements exist?`,
           });
           continue;
         }
@@ -801,7 +801,7 @@ export function analyzeSheets(
             maxResidual: fit.maxResidual,
             summary: `${b.letter} (${b.header}) ≈ ${slopeStr} × ${a.letter} (${a.header})${intPart} across ${xs.length} rows (R² = ${fit.r2.toFixed(7)}, Δ² r = ${d2r.toFixed(6)}).`,
             excelFormula,
-            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, column ${b.letter} (${b.header}) approximately follows ${b.letter} ≈ ${slopeStr} × ${a.letter}${intPart} against ${a.letter} (${a.header}) across ${xs.length} points (R² = ${fit.r2.toFixed(7)}, second-difference correlation r = ${d2r.toFixed(6)}, max residual ${fit.maxResidual.toExponential(2)}). Could the authors clarify whether any normalization or scaling was applied and provide the original raw measurements?`,
+            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow} to ${endRow}, column ${b.letter} (${b.header}) approximately follows ${b.letter} ≈ ${slopeStr} × ${a.letter}${intPart} against ${a.letter} (${a.header}) across ${xs.length} points (R² = ${fit.r2.toFixed(7)}, second-difference correlation r = ${d2r.toFixed(6)}, max residual ${fit.maxResidual.toExponential(2)}). Could the authors clarify whether any normalization or scaling was applied and provide the original raw measurements?`,
           });
         }
       }
@@ -843,14 +843,14 @@ export function analyzeSheets(
       );
       if (shared.length < 5) continue;
       if (areaFor(jCol) !== areaFor(pCol)) {
-        notes.push(`${sheet.name} (${jCol.letter}/${pCol.letter}) — power comparison skipped because area units differ.`);
+        notes.push(`${sheet.name} (${jCol.letter}/${pCol.letter}): power comparison skipped because area units differ.`);
         continue;
       }
       const j = prefixFor(jCol, "A");
       const v = prefixFor(vCol, "V");
       const p = prefixFor(pCol, "W");
       if (j === undefined || v === undefined || p === undefined) {
-        notes.push(`${sheet.name} (${jCol.letter}/${vCol.letter}/${pCol.letter}) — power comparison skipped because the units were unclear.`);
+        notes.push(`${sheet.name} (${jCol.letter}/${vCol.letter}/${pCol.letter}): power comparison skipped because the units were unclear.`);
         continue;
       }
       const unitScale = Number("1e" + (j + v - p));
@@ -893,7 +893,7 @@ export function analyzeSheets(
             maxResidual: maxRel,
             summary: `${badCount} of ${ratios.length} rows deviate from P = J × V by >2% after unit scaling × ${unitScale} (up to ${(maxRel * 100).toFixed(1)}%).`,
             excelFormula,
-            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, ${badCount} of ${ratios.length} polarization points show reported power density (${pCol.letter}) departing from J × V (${jCol.letter} × ${vCol.letter} × ${unitScale}) by up to ${(maxRel * 100).toFixed(1)}%. Could the authors clarify the active area or calculation used for power density?`,
+            draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow} to ${endRow}, ${badCount} of ${ratios.length} polarization points show reported power density (${pCol.letter}) departing from J × V (${jCol.letter} × ${vCol.letter} × ${unitScale}) by up to ${(maxRel * 100).toFixed(1)}%. Could the authors clarify the active area or calculation used for power density?`,
           });
         }
       }
@@ -989,7 +989,7 @@ export function analyzeSheets(
                 maxResidual: maxRel,
                 summary: `${badCount} of ${used.length} load-sweep rows contradict P = I²R: median I ratio ${medI.toFixed(4)} implies P ratio ${expectedP.toFixed(4)}, vs reported ${medP.toFixed(4)} (up to ${(maxRel * 100).toFixed(1)}% mismatch).`,
                 excelFormula,
-                draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow}–${endRow}, ${badCount} of ${used.length} nonzero load-resistance rows contradict P = I²R between (${p1.j.letter}, ${p1.p.letter}) and (${p2.j.letter}, ${p2.p.letter})${areaFor(p1.j) ? " assuming equal active area" : ""}: median current ratio ${medI.toFixed(4)} requires a power ratio of ${expectedP.toFixed(4)}, whereas reported power density ratio is ${medP.toFixed(4)} (up to ${(maxRel * 100).toFixed(1)}% discrepancy). Could the authors clarify how power density and active area were computed from the load-sweep measurements?`,
+                draft: `In ${fileName}, sheet "${sheet.name}", rows ${startRow} to ${endRow}, ${badCount} of ${used.length} nonzero load-resistance rows contradict P = I²R between (${p1.j.letter}, ${p1.p.letter}) and (${p2.j.letter}, ${p2.p.letter})${areaFor(p1.j) ? " assuming equal active area" : ""}: median current ratio ${medI.toFixed(4)} requires a power ratio of ${expectedP.toFixed(4)}, whereas reported power density ratio is ${medP.toFixed(4)} (up to ${(maxRel * 100).toFixed(1)}% discrepancy). Could the authors clarify how power density and active area were computed from the load-sweep measurements?`,
               });
             }
           }

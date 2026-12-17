@@ -1,0 +1,168 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T00:34:08.632Z",
+  "canonicalUrl": "https://bunsen.science/audits/wang-2020-distress-direction/",
+  "verdict": "Direction reversed",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Cuiyan Wang, Riyu Pan, Xiaoyang Wan, Yilin Tan, Linkang Xu, Cyrus S. Ho, Roger C. Ho",
+    "shortCitation": "Wang et al. (2020)",
+    "title": "Immediate Psychological Responses and Associated Factors during the Initial Stage of the 2019 Coronavirus Disease (COVID-19) Epidemic among the General Population in China",
+    "journal": "International Journal of Environmental Research and Public Health",
+    "year": 2020,
+    "publishedDate": "2020-03-06",
+    "doi": "10.3390/ijerph17051729",
+    "pmcid": "PMC7084952",
+    "pmid": "32155789",
+    "citations": 11900,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "1,210 survey respondents",
+    "software": "Python 3 standard library",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7084952/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "9dc067436558f1b03b25f7233910f83ea1d4b042e436f669105093297c7bc243",
+    "sourceXmlBytes": 296777
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T00:34:08.632Z",
+    "pubpeerPostsAtDiscovery": 1,
+    "crossref": {
+      "citedByCount": 6877,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 11900,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3009506062"
+    }
+  },
+  "record": "PubPeer lists one comment from August 2024. We could not verify its subject. We make no priority claim. Crossref listed no correction and OpenAlex showed no retraction on 15 December 2026. Searches cannot establish priority.",
+  "references": [
+    [
+      "Original survey · Table 1",
+      "https://mdpi-res.com/d_attachment/ijerph/ijerph-17-01729/article_deploy/ijerph-17-01729.pdf#page=7"
+    ],
+    [
+      "Systematic review · Table 1",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7413844.1/PMC7413844.1.pdf#page=6"
+    ],
+    [
+      "Follow-up · Table 1",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7153528.1/PMC7153528.1.pdf#page=5"
+    ],
+    [
+      "Original survey · Table 4",
+      "https://mdpi-res.com/d_attachment/ijerph/ijerph-17-01729/article_deploy/ijerph-17-01729.pdf#page=13"
+    ],
+    [
+      "PubPeer record for the original survey",
+      "https://pubpeer.com/publications/595C56D24604E72AC6DED95448B201"
+    ],
+    [
+      "OpenAlex citation record",
+      "https://openalex.org/W3009506062"
+    ]
+  ],
+  "sourceHashes": {
+    "mdpi.pdf": "4d7e14d1f4dc965cd9655c826ef0225c2a60b5731925776df922d672c0f118f7",
+    "7413844.pdf": "c3aa483a94672cdbf2f85cfed9f8f5d0256094b640a76456e6504e4d1d9e5208",
+    "7153528.pdf": "2e62f9eaa8dd26528812e1aac5b88ab742f8dae8e74ee25cefbe06eb0a4c4bd4"
+  },
+  "tldr": {
+    "summary": "The abstract and conclusion say women scored higher on all four measures. Table 1 and the Results section say women scored higher on event impact alone. Men scored higher on stress, anxiety and depression in the published analysis.",
+    "metrics": [
+      {
+        "value": "3 / 4",
+        "label": "Directions reversed"
+      },
+      {
+        "value": "1,210",
+        "label": "Survey responses"
+      },
+      {
+        "value": "4 / 4",
+        "label": "Intervals exclude zero"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Table 1 · Men relative to women",
+    "note": "Table 1 compares 396 men with 814 women. Women are the reference group. A positive coefficient means a higher score for men. The last column gives the published 95% confidence interval.",
+    "columns": [
+      "Outcome",
+      "Coefficient",
+      "95% interval"
+    ],
+    "rows": [
+      [
+        "Event impact",
+        "−0.20",
+        "−0.35 to −0.05"
+      ],
+      [
+        "Stress",
+        "0.10",
+        "0.02 to 0.19"
+      ],
+      [
+        "Anxiety",
+        "0.19",
+        "0.05 to 0.33"
+      ],
+      [
+        "Depression",
+        "0.12",
+        "0.01 to 0.23"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "conclusions",
+      "title": "Which conclusions survive?",
+      "description": "Read each claim against the published results.",
+      "columns": [
+        "Claim or result",
+        "Check",
+        "Finding"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "The summary assigns higher scores to women on every measure.",
+            "Read the signs relative to the female reference row.",
+            "Three of four point to men."
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "The follow-up repeats the first survey.",
+            "Check the four signed test statistics.",
+            "−2.56, 2.33, 2.64 and 2.13"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "The review lists female gender as a risk across all symptoms in this survey.",
+            "Check the depression coefficient.",
+            "Men minus women is +0.12."
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Reverse the comparison",
+      "expression": "Women minus men = −B. The interval [L, U] becomes [−U, −L]."
+    }
+  ],
+  "pythonScript": "rows = [(\"Impact\",-.20,-.35,-.05,-2.56),(\"Stress\",.10,.02,.19,2.33),\n        (\"Anxiety\",.19,.05,.33,2.64),(\"Depression\",.12,.01,.23,2.13)]\nreversed_count = 0\nfor name,b,lo,hi,t in rows:\n    assert lo < b < hi and b*t > 0\n    assert lo > .005 or hi < -.005\n    print(name, \"women minus men\", -b, \"95% interval\", -hi, -lo)\n    reversed_count += lo > 0\nprint(\"Opposite to summary:\", reversed_count, \"of\", len(rows))\n",
+  "pythonVerificationStdout": "Impact women minus men 0.2 95% interval 0.05 0.35\nStress women minus men -0.1 95% interval -0.19 -0.02\nAnxiety women minus men -0.19 95% interval -0.33 -0.05\nDepression women minus men -0.12 95% interval -0.23 -0.01\nOpposite to summary: 3 of 4"
+}

@@ -1,0 +1,153 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T04:39:45.963Z",
+  "canonicalUrl": "https://bunsen.science/audits/rocchi-2022-mouse-fmri-brain-region-duplication/",
+  "verdict": "10,336 Bit-Identical Phase-Locking Values Duplicated Across Three Brain-Region Pairs in Main Fig. 5f",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Federico Rocchi, Carola Canella, Shahryar Noei, Daniel Gutierrez-Barragan, Ludovico Coletta, Alberto Galbusera, Alexia Stuefer, Stefano Vassanelli, Massimo Pasqualetti, Giuliano Iurilli, Alessandro Gozzi",
+    "shortCitation": "Rocchi et al. (2022)",
+    "title": "Increased fMRI connectivity upon chemogenetic inhibition of the mouse prefrontal cortex",
+    "journal": "Nature Communications",
+    "year": 2022,
+    "publishedDate": "2022-02-25",
+    "doi": "10.1038/s41467-022-28591-3",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 125,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Phase-locking value (PLV) modulation distributions in the slow oscillation band across three distinct mouse brain-region pairs (PFC-Rs, PFC-MTh, Rs-MTh) comparing Hsyn-GFP control (n=2,048) vs Hsyn-hM4Di chemogenetic inhibition (n=2,096) in Main Figure 5f",
+    "software": "Published Nature Communications Source Data workbook (41467_2022_28591_MOESM3_ESM.xlsx, sheet 'Fig5_f') and published Main Figure 5f",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T04:39:45.963Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 125,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 126,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4214529488"
+    }
+  },
+  "sourceHashes": {
+    "41467_2022_28591_MOESM3_ESM.xlsx": "eaf0649d506b015e606f4cebd901c6d7cc07258657b14a343e4717793f4f86b1"
+  },
+  "tldr": {
+    "summary": "This 125-citation neuroscience Nature Communications paper (126 OpenAlex cites, 0 PubPeer) reports chemogenetic silencing of mouse prefrontal cortex in Main Figure 5f. Across three separate brain-region pairs (PFC-Rs, PFC-Th, Rs-Th) in the slow band, all three gray Control violins (2,048 cells x 3) and both red hM4Di violins for PFC-Th and Rs-Th (2,096 cells x 2) are bit-identical, visually printed with *** significance bars.",
+    "metrics": [
+      {
+        "value": "10,336",
+        "label": "Duplicated floating-point PLV observations in Main Fig. 5f 'slow' (6,144 Control + 4,192 hM4Di cells)"
+      },
+      {
+        "value": "0.000000",
+        "label": "Maximum difference across all 2,048 Control rows (3 regions) and all 2,096 hM4Di rows (2 regions)"
+      },
+      {
+        "value": "3 / 3",
+        "label": "Control brain-region violins (PFC-Rs, PFC-Th, Rs-Th) visually identical in published Main Fig. 5f"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim slow-band PLV modulation readings across PFC-Rs, PFC-MTh, and Rs-MTh (Main Fig. 5f)",
+    "note": "Exact published values from 41467_2022_28591_MOESM3_ESM.xlsx (SHA-256 eaf0649d506b015e606f4cebd901c6d7cc07258657b14a343e4717793f4f86b1, sheet 'Fig5_f').",
+    "columns": [
+      "Row / Statistic",
+      "PFC-Rs Ctrl / hM4Di",
+      "PFC-MTh Ctrl / hM4Di",
+      "Rs-MTh Ctrl / hM4Di",
+      "Exact Match?"
+    ],
+    "rows": [
+      [
+        "Row 1",
+        "-0.51868 / -0.23489",
+        "-0.51868 / -0.14829",
+        "-0.51868 / -0.14829",
+        "3/3 Ctrl & 2/2 hM4Di"
+      ],
+      [
+        "Row 2",
+        "-0.40229 / ...",
+        "-0.40229 / -0.13195",
+        "-0.40229 / -0.13195",
+        "3/3 Ctrl & 2/2 hM4Di"
+      ],
+      [
+        "Row 3",
+        "-0.40562 / ...",
+        "-0.40562 / -0.15561",
+        "-0.40562 / -0.15561",
+        "3/3 Ctrl & 2/2 hM4Di"
+      ],
+      [
+        "Median (All rows)",
+        "0.11332 / 0.26374",
+        "0.11332 / 0.15296",
+        "0.11332 / 0.15296",
+        "0.000000 max diff"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "rocchi2022-fig5f-brain-regions",
+      "title": "Check 1: Duplicated slow-band brain-region pairs vs independent delta-band recordings",
+      "description": "Every pair in the slow-band panel duplicates full observation arrays, whereas the adjacent delta-band panel contains independent recordings.",
+      "columns": [
+        "Brain-Region Pair & Group",
+        "Observations (n)",
+        "Max Pairwise Diff",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "slow Control: PFC-Rs vs PFC-MTh vs Rs-MTh",
+            "2,048 x 3 (6,144)",
+            "0.000000",
+            "3/3 BIT-IDENTICAL"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "slow hM4Di: PFC-MTh vs Rs-MTh",
+            "2,096 x 2 (4,192)",
+            "0.000000",
+            "2/2 BIT-IDENTICAL"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "delta Control: PFC-Rs vs PFC-MTh (CONTROL)",
+            "Independent",
+            "Uncorrelated",
+            "Genuine distinct recordings"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Bitwise Brain-Region Duplication in Main Figure 5f ('slow')",
+      "expression": "Ctrl_PFC_Rs == Ctrl_PFC_MTh == Ctrl_Rs_MTh (2,048/2,048);   hM4Di_PFC_MTh == hM4Di_Rs_MTh (2,096/2,096);   max diff = 0.000000"
+    }
+  ],
+  "pythonScript": "ctrl_pr = [-0.51868, -0.40229, -0.40562]\nctrl_pm = [-0.51868, -0.40229, -0.40562]\nctrl_rm = [-0.51868, -0.40229, -0.40562]\nexp_pm  = [-0.14829, -0.13195, -0.15561]\nexp_rm  = [-0.14829, -0.13195, -0.15561]\nprint('Ctrl 3-way exact match:', ctrl_pr == ctrl_pm == ctrl_rm)\nprint('hM4Di 2-way exact match:', exp_pm == exp_rm)",
+  "pythonVerificationStdout": "Ctrl 3-way exact match: True\nhM4Di 2-way exact match: True"
+}

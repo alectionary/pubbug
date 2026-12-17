@@ -1,40 +1,153 @@
 import { byline } from "@/lib/community";
 import { records } from "@/lib/challenge";
 import { leads } from "@/lib/checks";
+import { findUnifiedCase, STATUS_LABELS } from "@/lib/ledger";
+import { calculators } from "@/lib/tools";
 import { ImageResponse } from "next/og";
+import { BRAND_MARK_B_PATH, BRAND_MARK_P_PATH } from "@/components/BrandMark";
 import { findCase } from "@/lib/registry";
 import { community } from "@/lib/store";
 import { methods } from "@/lib/proof";
+
+type CardSpec = {
+  id: string;
+  title: string;
+  journal: string;
+  year: number;
+};
+
+const staticCards: Record<string, CardSpec> = {
+  challenge: {
+    id: "Source data review",
+    title: "What explains the offset between these spectra?",
+    journal: "Figure 1G · Nature Communications",
+    year: 2024,
+  },
+  supplements: {
+    id: "100% browser-local",
+    title: "Screen source spreadsheets for PRNG seeds & cloned columns",
+    journal: "PubBug · .xlsx / .csv / .tsv",
+    year: 2026,
+  },
+  lab: {
+    id: "Forensic Lab",
+    title: "Inspect blots, spectra, source spreadsheets, math & ML code",
+    journal: "PubBug · Open Scientific Forensics",
+    year: 2026,
+  },
+  "tool-source-data-checker": {
+    id: "Source Data Forensics",
+    title: "Check .xlsx and .csv workbooks for cloned or shifted curves",
+    journal: "PubBug · Browser-local workbook screen",
+    year: 2026,
+  },
+  "page-audit": {
+    id: "Free Paper Checker",
+    title: "Scan p-values, GRIM means, percentages & references by DOI",
+    journal: "PubBug · DOI, PubMed & arXiv",
+    year: 2026,
+  },
+  "page-screen": {
+    id: "Reference Screener",
+    title: "Screen up to 100 DOIs, PMIDs or BibTeX entries for retractions",
+    journal: "PubBug · Zotero & RIS library audit",
+    year: 2026,
+  },
+  "page-studio": {
+    id: "Audit Studio",
+    title: "Verify PDFs, spreadsheets, figures & code locally with AI",
+    journal: "PubBug · Pre-submission & peer review",
+    year: 2026,
+  },
+  "page-tools": {
+    id: "Statistical Calculators",
+    title: "GRIM, p-value, 2×2 Fisher, F1, PPV/NPV & source data tools",
+    journal: "PubBug · Reproducible math in browser",
+    year: 2026,
+  },
+  "page-cases": {
+    id: "Investigation Ledger",
+    title: "Open scientific verification cases indexed by DOI & evidence",
+    journal: "PubBug · Post-publication peer review",
+    year: 2026,
+  },
+  "page-checks": {
+    id: "Open Research Checks",
+    title: "Inspect published figures, tables & source data with the community",
+    journal: "PubBug · Post-publication peer review",
+    year: 2026,
+  },
+  "page-agents": {
+    id: "MCP & CLI",
+    title: "Connect Claude Code, Codex, Cursor & Gemini to PubBug",
+    journal: "PubBug · Streamable HTTP & local stdio MCP",
+    year: 2026,
+  },
+  "page-extension": {
+    id: "Chrome Extension",
+    title: "See reproducible paper findings inline on PubMed & Google Scholar",
+    journal: "PubBug · 35+ journals · Local matching",
+    year: 2026,
+  },
+  "page-companion": {
+    id: "Desktop Companion",
+    title: "Run PubBug locally on Mac & Windows with zero-click pairing",
+    journal: "PubBug · Signed macOS & Windows CLI bridge",
+    year: 2026,
+  },
+  "page-notebook": {
+    id: "Private AI Pre-submission",
+    title: "Check your manuscript privately with AI before submitting",
+    journal: "PubBug · Your own AI key or zero-retention credits",
+    year: 2026,
+  },
+  "page-community": {
+    id: "Community Review",
+    title: "Verify or challenge published numerical findings with sources",
+    journal: "PubBug · Open post-publication review",
+    year: 2026,
+  },
+  "page-journal-club": {
+    id: "30-Minute Journal Club",
+    title: "Inspect Figure 1G spectra in pairs and publish a reproducible note",
+    journal: "PubBug · Teaching & lab sessions",
+    year: 2026,
+  },
+  "page-workbench": {
+    id: "Assumption Workbench",
+    title: "Edit published denominators and test how calculations shift",
+    journal: "PubBug · Interactive proof replay",
+    year: 2026,
+  },
+  "page-methodology": {
+    id: "Methodology & Calibration",
+    title: "Detector false-positive rates, severity rubric & review standards",
+    journal: "PubBug · Open scientific verification",
+    year: 2026,
+  },
+};
 
 export async function GET(
   _: Request,
   ctx: { params: Promise<{ id: string }> },
 ) {
   const id = (await ctx.params).id;
-  let record: { id: string; title: string; journal: string; year: number } | undefined =
-    findCase(id);
-  if (id === "challenge")
-    record = {
-      id: "Source data review",
-      title: "What explains the offset between these spectra?",
-      journal: "Figure 1G · Nature Communications",
-      year: 2024,
-    };
-  if (id === "supplements")
-    record = {
-      id: "100% browser-local",
-      title: "Screen source spreadsheets for PRNG seeds & cloned columns",
-      journal: "PubBug · .xlsx / .csv / .tsv",
-      year: 2026,
-    };
-  if (id === "lab")
-    record = {
-      id: "Forensic Lab",
-      title: "Inspect blots, spectra, source spreadsheets, math & ML code",
-      journal: "PubBug · Open Scientific Forensics",
-      year: 2026,
-    };
-  if (/^record-[1-9]\d{0,12}$/.test(id)) {
+  let record: CardSpec | undefined = findCase(id) ?? staticCards[id];
+
+  if (!record && id.startsWith("tool-")) {
+    const slug = id.slice(5);
+    const calc = calculators.find((t) => t.slug === slug);
+    if (calc) {
+      record = {
+        id: "Calculator · " + calc.label,
+        title: calc.title,
+        journal: "PubBug · Browser-local statistical check",
+        year: 2026,
+      };
+    }
+  }
+
+  if (!record && /^record-[1-9]\d{0,12}$/.test(id)) {
     const rec = records(await community()).find(
       (item) => item.entry.number === Number(id.slice(7)),
     );
@@ -46,14 +159,29 @@ export async function GET(
         year: new Date(rec.date).getUTCFullYear(),
       };
   }
-  const lead = leads.find((c) => c.slug === id);
-  if (lead)
-    record = {
-      id: "Open check · " + lead.group,
-      title: lead.question,
-      journal: lead.journal,
-      year: lead.year,
-    };
+
+  if (!record) {
+    const lead = leads.find((c) => c.slug === id);
+    if (lead)
+      record = {
+        id: "Open check · " + lead.group,
+        title: lead.question,
+        journal: lead.journal,
+        year: lead.year,
+      };
+  }
+
+  if (!record) {
+    const unified = findUnifiedCase(id);
+    if (unified)
+      record = {
+        id: unified.caseId + " · " + STATUS_LABELS[unified.status],
+        title: unified.title,
+        journal: unified.journal,
+        year: unified.year || 2026,
+      };
+  }
+
   if (!record && /^C-[1-9]\d{0,12}$/.test(id)) {
     const num = Number(id.slice(2));
     const entry = await community()
@@ -70,6 +198,7 @@ export async function GET(
       };
     }
   }
+
   if (!record) return new Response("Unknown finding", { status: 404 });
   return new ImageResponse(
     (
@@ -103,15 +232,16 @@ export async function GET(
               color: "#f6f5f1",
             }}
           >
-            <span
-              style={{
-                width: 14,
-                height: 14,
-                borderRadius: 999,
-                background: "#2f5cf0",
-                display: "flex",
-              }}
-            />
+            <svg
+              width="34"
+              height="34"
+              viewBox="0 0 100 100"
+              fill="#f6f5f1"
+              style={{ display: "flex" }}
+            >
+              <path d={BRAND_MARK_P_PATH} />
+              <path fillRule="evenodd" d={BRAND_MARK_B_PATH} />
+            </svg>
             <span>PubBug</span>
           </div>
           <div

@@ -17,10 +17,12 @@ trap 'kill "$server" "$store"; rm -f "$PUBBUG_DB" "$PUBBUG_DB-wal" "$PUBBUG_DB-s
 curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_API_URL/api/version"
 bash scripts/check-public.sh
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/header.cjs
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/ideas-browser.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/site.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/browser.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/first-audit.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/launch.cjs
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/comments.cjs
 kill "$store"
 wait "$store" || true
 rm -f "$PUBBUG_DB" "$PUBBUG_DB-wal" "$PUBBUG_DB-shm"

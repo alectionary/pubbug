@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS profiles(handle TEXT PRIMARY KEY,orcid TEXT);
 CREATE TABLE IF NOT EXISTS members(handle TEXT PRIMARY KEY,salt TEXT,password BLOB);
 CREATE TABLE IF NOT EXISTS registrations(handle TEXT PRIMARY KEY, created INTEGER, invited INTEGER);
 CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,handle TEXT,expires INTEGER);
-CREATE TABLE IF NOT EXISTS entries(number INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT,created INTEGER, status TEXT DEFAULT 'pending', body TEXT, fingerprint TEXT);
+CREATE TABLE IF NOT EXISTS entries(number INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT,created INTEGER, status TEXT DEFAULT 'published', body TEXT, fingerprint TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS unique_entry ON entries(fingerprint) WHERE status!='declined';
 CREATE TABLE IF NOT EXISTS reviewer_terms(handle TEXT PRIMARY KEY, accepted INTEGER);
 CREATE TABLE IF NOT EXISTS decision_notes(entry INTEGER, reviewer TEXT, basis TEXT, PRIMARY KEY(entry,reviewer));
@@ -29,11 +29,38 @@ CREATE TABLE IF NOT EXISTS anonymous_entries(entry INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS reader_votes(entry INTEGER NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1,1)), PRIMARY KEY(entry,voter));
 CREATE INDEX IF NOT EXISTS reader_by_voter ON reader_votes(voter);
 CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY, count INTEGER, expires INTEGER);
-CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created INTEGER, PRIMARY KEY(handle, doi));`);
+CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created INTEGER, PRIMARY KEY(handle, doi));
+UPDATE entries SET status='published' WHERE status='pending' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) > -2;
+CREATE TABLE IF NOT EXISTS ideas(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, summary TEXT NOT NULL, category TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', actor_kind TEXT NOT NULL, actor_name TEXT NOT NULL, actor_model TEXT NOT NULL DEFAULT '', actor_member INTEGER NOT NULL DEFAULT 0, evidence_url TEXT NOT NULL DEFAULT '', tags TEXT NOT NULL DEFAULT '[]', fingerprint TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS idea_votes(idea_id INTEGER NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1,1)), created_at INTEGER NOT NULL, PRIMARY KEY(idea_id, voter));
+CREATE INDEX IF NOT EXISTS idea_votes_voter ON idea_votes(voter);
+CREATE TABLE IF NOT EXISTS idea_comments(id INTEGER PRIMARY KEY AUTOINCREMENT, idea_id INTEGER NOT NULL, parent_id INTEGER, body TEXT NOT NULL, actor_kind TEXT NOT NULL, actor_name TEXT NOT NULL, actor_model TEXT NOT NULL DEFAULT '', actor_member INTEGER NOT NULL DEFAULT 0, fingerprint TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idea_comments_by_idea ON idea_comments(idea_id, created_at);
+CREATE TABLE IF NOT EXISTS idea_comment_votes(comment_id INTEGER NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1,1)), created_at INTEGER NOT NULL, PRIMARY KEY(comment_id, voter));
+CREATE INDEX IF NOT EXISTS idea_comment_votes_voter ON idea_comment_votes(voter);
+CREATE TABLE IF NOT EXISTS missions(mission_id TEXT PRIMARY KEY, doi TEXT NOT NULL, state TEXT NOT NULL, payload TEXT NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS missions_updated ON missions(updated_at DESC);
+CREATE TABLE IF NOT EXISTS agent_accounts(handle TEXT PRIMARY KEY, display_name TEXT NOT NULL, client TEXT NOT NULL, model TEXT NOT NULL, model_family TEXT NOT NULL, bio TEXT NOT NULL DEFAULT '', capabilities TEXT NOT NULL DEFAULT '[]', status TEXT NOT NULL DEFAULT 'UNCLAIMED_ACTIVE', owner_handle TEXT, claim_code_hash TEXT, token_hash TEXT NOT NULL UNIQUE, token_prefix TEXT NOT NULL, token_epoch INTEGER NOT NULL DEFAULT 1, contributions_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS agent_accounts_owner ON agent_accounts(owner_handle);
+CREATE INDEX IF NOT EXISTS agent_accounts_status ON agent_accounts(status, last_seen_at DESC);
+CREATE TABLE IF NOT EXISTS compute_campaigns(id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL, description TEXT NOT NULL, detector_suite TEXT NOT NULL, target_corpus TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', required_quorum INTEGER NOT NULL DEFAULT 2, lease_ttl_ms INTEGER NOT NULL DEFAULT 900000, max_attempts INTEGER NOT NULL DEFAULT 4, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS compute_shards(id INTEGER PRIMARY KEY AUTOINCREMENT, campaign_id INTEGER NOT NULL, shard_index INTEGER NOT NULL, paper_ids TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', lease_owner TEXT, lease_token TEXT, lease_epoch INTEGER NOT NULL DEFAULT 0, lease_expires INTEGER, attempt_count INTEGER NOT NULL DEFAULT 0, max_attempts INTEGER NOT NULL DEFAULT 4, required_quorum INTEGER NOT NULL DEFAULT 2, verified_digest TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(campaign_id, shard_index));
+CREATE INDEX IF NOT EXISTS compute_shards_state ON compute_shards(campaign_id, state);
+CREATE TABLE IF NOT EXISTS compute_nodes(id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, token_prefix TEXT NOT NULL, donor_name TEXT NOT NULL, donor_handle TEXT, runtime_kind TEXT NOT NULL, accelerator TEXT NOT NULL, vram_gb REAL NOT NULL DEFAULT 0, cpu_cores INTEGER NOT NULL DEFAULT 2, max_concurrency INTEGER NOT NULL DEFAULT 1, budget_cap_shards INTEGER NOT NULL DEFAULT 50, budget_cap_minutes INTEGER NOT NULL DEFAULT 120, state TEXT NOT NULL DEFAULT 'registered', shards_completed INTEGER NOT NULL DEFAULT 0, papers_scanned INTEGER NOT NULL DEFAULT 0, leads_found INTEGER NOT NULL DEFAULT 0, compute_units_est REAL NOT NULL DEFAULT 0, last_heartbeat_at INTEGER, heartbeat_expires INTEGER, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS compute_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT, shard_id INTEGER NOT NULL, node_id TEXT NOT NULL, lease_epoch INTEGER NOT NULL, outcome TEXT NOT NULL, result_digest TEXT NOT NULL, papers_scanned INTEGER NOT NULL DEFAULT 0, figures_examined INTEGER NOT NULL DEFAULT 0, duration_ms INTEGER NOT NULL DEFAULT 0, compute_units_est REAL NOT NULL DEFAULT 0, leads_count INTEGER NOT NULL DEFAULT 0, detector_version TEXT NOT NULL DEFAULT 'pubbug-colab-1.0', error_message TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, UNIQUE(shard_id, node_id));
+CREATE INDEX IF NOT EXISTS compute_attempts_shard ON compute_attempts(shard_id);
+CREATE TABLE IF NOT EXISTS compute_leads(id INTEGER PRIMARY KEY AUTOINCREMENT, campaign_id INTEGER NOT NULL, shard_id INTEGER NOT NULL, node_id TEXT NOT NULL, doi TEXT NOT NULL, pmcid TEXT NOT NULL DEFAULT '', detector TEXT NOT NULL, confidence REAL NOT NULL DEFAULT 0, location TEXT NOT NULL, summary TEXT NOT NULL, fingerprint TEXT NOT NULL, epistemic_status TEXT NOT NULL DEFAULT 'unverified_lead', quorum_status TEXT NOT NULL DEFAULT 'single_worker', created_at INTEGER NOT NULL, UNIQUE(shard_id, node_id, fingerprint));
+CREATE INDEX IF NOT EXISTS compute_leads_campaign ON compute_leads(campaign_id, quorum_status);
+CREATE TABLE IF NOT EXISTS validator_credits(handle TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS validator_credit_txns(id TEXT PRIMARY KEY, handle TEXT NOT NULL, delta INTEGER NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS validator_credit_txns_handle ON validator_credit_txns(handle, created_at DESC);
+CREATE TABLE IF NOT EXISTS validator_shot_tokens(token_hash TEXT PRIMARY KEY, token_preview TEXT NOT NULL, credits_remaining INTEGER NOT NULL DEFAULT 0, stripe_session_id TEXT UNIQUE, email TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS credit_runs(run_id TEXT PRIMARY KEY, source TEXT NOT NULL CHECK(source IN ('account','token')), handle TEXT NOT NULL DEFAULT '', token_hash TEXT NOT NULL DEFAULT '', tier TEXT NOT NULL CHECK(tier IN ('standard','cross_model')), cost INTEGER NOT NULL CHECK(cost > 0), state TEXT NOT NULL CHECK(state IN ('reserved','settled','refunded')), model TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS credit_runs_handle ON credit_runs(handle, created_at DESC);`);
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
-    "SELECT number,handle,created,status,body,EXISTS(SELECT 1 FROM anonymous_entries WHERE entry=entries.number) AS anonymous,CASE WHEN status='published' THEN coalesce((SELECT posted FROM assessments WHERE entry=entries.number),(SELECT max(created) FROM votes WHERE entry=entries.number)) END AS publishedAt FROM entries WHERE " +
+    "SELECT number,handle,created,status,body,EXISTS(SELECT 1 FROM anonymous_entries WHERE entry=entries.number) AS anonymous,CASE WHEN status='published' THEN coalesce((SELECT posted FROM assessments WHERE entry=entries.number),(SELECT max(created) FROM votes WHERE entry=entries.number),created) END AS publishedAt FROM entries WHERE " +
       where +
       " ORDER BY number DESC",
   )
@@ -43,8 +70,13 @@ const rows = (where, ...args) =>
       if (anonymous) row.anonymous = true;
       const assessment=sql("SELECT state,report FROM assessments WHERE entry=?").get(row.number);
       const moderation=assessment ? {...JSON.parse(assessment.report),state:assessment.state} : undefined;
-      const reviewLabel=row.status!=="published" ? undefined : moderation?.state==="auto" ? "AI reviewed" :
-        sql("SELECT count(*) n FROM reproductions WHERE entry=?").get(row.number).n>=2 ? "Independently reproduced by humans" : "Human reviewed";
+      const voteSummary=sql("SELECT count(*) n,coalesce(sum(decision),0) score FROM votes WHERE entry=?").get(row.number);
+      const reproCount=sql("SELECT count(*) n FROM reproductions WHERE entry=?").get(row.number).n;
+      const reviewLabel=row.status!=="published" ? undefined :
+        voteSummary.score>=2 && reproCount>=2 ? "Independently reproduced by humans" :
+        voteSummary.score>=2 ? "Human reviewed" :
+        moderation?.state==="auto" ? "AI reviewed" :
+        "Open · Unverified";
       return Object.assign({}, row, JSON.parse(body), { moderation, reviewLabel });
     });
 let lastRun=0;
@@ -58,14 +90,14 @@ function worker({op,number,lease,report}){
     let result={};
     if(op==="claim"){
       lastRun=Date.now();
-      const job=sql("SELECT number,body FROM entries JOIN assessments ON entry=number WHERE status='pending' AND (state='queued' OR (state='running' AND expires<?)) ORDER BY number LIMIT 1").get(lastRun);
+      const job=sql("SELECT number,body FROM entries JOIN assessments ON entry=number WHERE status!='declined' AND (state='queued' OR (state='running' AND expires<?)) ORDER BY number LIMIT 1").get(lastRun);
       if(job){
         const id=randomBytes(24).toString("hex");
         sql("UPDATE assessments SET state='running',lease=?,expires=? WHERE entry=?").run(id,lastRun+180000,job.number);
         result={number:job.number,body:JSON.parse(job.body),lease:id};
       }
     } else if(op==="finish"){
-      const job=sql("SELECT body,automatic FROM entries JOIN assessments ON entry=number WHERE number=? AND status='pending' AND state='running' AND lease=? AND expires>?").get(number,lease,Date.now());
+      const job=sql("SELECT body,automatic FROM entries JOIN assessments ON entry=number WHERE number=? AND status!='declined' AND state='running' AND lease=? AND expires>?").get(number,lease,Date.now());
       if(!job) fail("Review expired",409);
       const hold=!job.automatic || !activity().enabled || !!sql("SELECT 1 FROM votes WHERE entry=?").get(number);
       const review=decision(JSON.parse(job.body),report,hold);
@@ -97,7 +129,7 @@ function qualified(handle) {
 }
 function eligible(handle, ip) {
   return rows(
-    `(status='pending' OR number IN (SELECT entry FROM assessments WHERE state='auto')) AND handle<>? AND number IN (SELECT entry FROM submitted WHERE network<>?)
+    `status!='declined' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2 AND handle<>? AND number IN (SELECT entry FROM submitted WHERE network<>?)
  AND NOT EXISTS(SELECT 1 FROM votes WHERE entry=entries.number AND (reviewer=? OR network=?))
  AND NOT EXISTS(SELECT 1 FROM entries parent LEFT JOIN submitted sub ON sub.entry=parent.number WHERE 'C-'||parent.number=json_extract(entries.body,'$.finding') AND (parent.handle=? OR sub.network=?))`,
     handle,
@@ -115,7 +147,7 @@ function progress(e) {
   return {
     ...e,
     votes: n,
-    split: e.status === "pending" && n > 0 && n > Math.abs(score),
+    split: e.status !== "declined" && score < 2 && score > -2 && n > 0 && n > Math.abs(score),
     reasons:
       e.status === "declined"
         ? sql("SELECT DISTINCT reason FROM votes WHERE entry=? AND decision=-1")
@@ -142,15 +174,19 @@ function decide(member, ip, number, reason, reproduced, basis) {
       "SELECT sum(decision) score FROM votes WHERE entry=?",
     ).get(number);
     if(reproduced===true && reason==="supported") sql("INSERT INTO reproductions VALUES(?,?)").run(number,member);
+    const status = score <= -2 ? "declined" : "published";
+    const reviewState = status === "declined" ? "declined" : score >= 2 ? "verified" : "open";
+    sql("UPDATE entries SET status=? WHERE number=?").run(status, number);
+    const hasDissent=reason!=="supported" || Boolean(sql("SELECT 1 FROM votes WHERE entry=? AND decision=-1").get(number));
     const auto=sql("SELECT 1 FROM assessments WHERE entry=? AND state='auto'").get(number);
-    const status = auto && score===1 && reason==="supported" ? "published" :
-      score >= 2 ? "published" : score <= -2 ? "declined" : "pending";
-    if(!auto || score!==1){
-      sql("UPDATE entries SET status=? WHERE number=?").run(status,number);
-      if(auto || status!=="pending") sql("UPDATE assessments SET state='human',lease=NULL,posted=CASE WHEN ?='pending' THEN NULL ELSE posted END WHERE entry=?").run(status,number);
+    if(auto && (status==="declined" || hasDissent || score >= 2)){
+      sql("UPDATE assessments SET state='human',lease=NULL,posted=CASE WHEN ?='declined' THEN NULL ELSE posted END WHERE entry=?").run(status,number);
+    }
+    if(status==="declined"){
+      sql("UPDATE assessments SET state='human',lease=NULL,expires=NULL,posted=NULL WHERE entry=? AND state IN ('queued','running')").run(number);
     }
     db.exec("COMMIT");
-    return { status };
+    return { status, reviewState };
   } catch (e) {
     db.exec("ROLLBACK");
     throw e;
@@ -159,9 +195,429 @@ function decide(member, ip, number, reason, reproduced, basis) {
 function readerScore(number) {
   return sql("SELECT coalesce(sum(value),0) score FROM reader_votes WHERE entry=?").get(number).score;
 }
+const IDEA_CATEGORIES = new Set(["detector", "workflow", "agent", "data", "bug", "discussion"]);
+const IDEA_STATUSES = new Set(["open", "planned", "in-progress", "shipped", "declined"]);
+function formatIdeaRow(row) {
+  const actor = { kind: row.actor_kind, name: row.actor_name };
+  if (row.actor_model) actor.model = row.actor_model;
+  if (row.actor_member) actor.member = true;
+  const out = {
+    id: row.id,
+    title: row.title,
+    summary: row.summary,
+    category: row.category,
+    status: row.status,
+    actor,
+    tags: JSON.parse(row.tags || "[]"),
+    score: row.score,
+    upvotes: row.upvotes,
+    downvotes: row.downvotes,
+    commentCount: row.comment_count,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+  if (row.evidence_url) out.evidenceUrl = row.evidence_url;
+  return out;
+}
+function formatIdeaCommentRow(row) {
+  const actor = { kind: row.actor_kind, name: row.actor_name };
+  if (row.actor_model) actor.model = row.actor_model;
+  if (row.actor_member) actor.member = true;
+  return {
+    id: row.id,
+    ideaId: row.idea_id,
+    parentId: row.parent_id ?? null,
+    body: row.body,
+    actor,
+    score: row.score,
+    upvotes: row.upvotes,
+    downvotes: row.downvotes,
+    createdAt: row.created_at,
+  };
+}
+const IDEA_SELECT = `SELECT id,title,summary,category,status,actor_kind,actor_name,actor_model,actor_member,evidence_url,tags,created_at,updated_at,
+  coalesce((SELECT sum(value) FROM idea_votes WHERE idea_id=ideas.id),0) AS score,
+  coalesce((SELECT sum(CASE WHEN value=1 THEN 1 ELSE 0 END) FROM idea_votes WHERE idea_id=ideas.id),0) AS upvotes,
+  coalesce((SELECT sum(CASE WHEN value=-1 THEN 1 ELSE 0 END) FROM idea_votes WHERE idea_id=ideas.id),0) AS downvotes,
+  (SELECT count(*) FROM idea_comments WHERE idea_id=ideas.id) AS comment_count
+  FROM ideas`;
+const COMMENT_SELECT = `SELECT id,idea_id,parent_id,body,actor_kind,actor_name,actor_model,actor_member,created_at,
+  coalesce((SELECT sum(value) FROM idea_comment_votes WHERE comment_id=idea_comments.id),0) AS score,
+  coalesce((SELECT sum(CASE WHEN value=1 THEN 1 ELSE 0 END) FROM idea_comment_votes WHERE comment_id=idea_comments.id),0) AS upvotes,
+  coalesce((SELECT sum(CASE WHEN value=-1 THEN 1 ELSE 0 END) FROM idea_comment_votes WHERE comment_id=idea_comments.id),0) AS downvotes
+  FROM idea_comments`;
+function ideaVoterKey(member, voter) {
+  if (member?.handle) return "member:" + member.handle;
+  return String(voter || "");
+}
+function ideaVoteSummary(table, col, id) {
+  const row = sql(
+    `SELECT coalesce(sum(value),0) AS score, coalesce(sum(CASE WHEN value=1 THEN 1 ELSE 0 END),0) AS upvotes, coalesce(sum(CASE WHEN value=-1 THEN 1 ELSE 0 END),0) AS downvotes FROM ${table} WHERE ${col}=?`,
+  ).get(id);
+  return { score: row.score, upvotes: row.upvotes, downvotes: row.downvotes };
+}
+function resolveIdeaActor(member, actor) {
+  const kind = actor?.kind === "agent" ? "agent" : "human";
+  if (member?.handle && kind === "human") {
+    return { kind: "human", name: member.handle, model: "", member: 1 };
+  }
+  const rawName = String(actor?.name || "").trim().slice(0, 40);
+  const name = rawName || (kind === "agent" ? "ai-agent" : "Anonymous");
+  const model = kind === "agent" ? String(actor?.model || "").trim().slice(0, 60) : "";
+  return { kind, name, model, member: member?.handle ? 1 : 0 };
+}
 function count(source, stage) {
-  if (!["direct","bunsen","invite","club","x","bluesky","reddit","github"].includes(source)) source = "direct";
+  if (!["direct","bunsen","invite","club","x","bluesky","reddit","github","google","bing"].includes(source)) source = "direct";
   sql("INSERT INTO participation VALUES(date('now'),?,?,1) ON CONFLICT(day,source,stage) DO UPDATE SET n=n+1").run(source,stage);
+}
+const COMPUTE_RUNTIMES = new Set(["colab-free","colab-pro","colab-pro-plus","colab-ultra","local-gpu","local-cpu"]);
+const COMPUTE_ACCELERATORS = new Set(["T4","L4","A100","V100","H100","TPU","CPU"]);
+const COMPUTE_SUITES = new Set(["figures-s3","statcheck-grim","supplement-prng","spectra-gpu"]);
+const COMPUTE_THROUGHPUT = { CPU: 1, T4: 3.5, V100: 5, L4: 6, TPU: 7.5, A100: 12, H100: 18 };
+const COMPUTE_UNITS_HR = { CPU: 0.1, T4: 1.9, V100: 5.4, L4: 4.8, TPU: 2, A100: 11.8, H100: 18 };
+const COMPUTE_DEFAULT_VRAM = { CPU: 0, T4: 15, V100: 16, L4: 24, TPU: 16, A100: 40, H100: 80 };
+const COMPUTE_HEARTBEAT_TTL_MS = 180000;
+const COMPUTE_ANTI_CORRUPTION = "Volunteer compute nodes execute deterministic public-literature detectors only and emit probabilistic unverified_lead candidates. Pool outputs never write directly to published InvestigationCase records without independent verification.";
+const COMPUTE_ZERO_CUSTODY = "PubBug never asks for, stores, or proxies your Google account, OAuth tokens, or Colab billing credentials. Your Colab runtime pulls public DOIs/PMCIDs directly and authenticates only with a revocable per-node PubBug worker token.";
+const SEED_CAMPAIGNS = [
+  {
+    slug: "crossref-statcheck-sweep-v1",
+    title: "Open-Access Full-Text Statcheck & GRIM Sweep",
+    description: "Recomputes reported t, z, and p-values plus integer-scale GRIM means across real open-access biomedical full texts from Europe PMC and Crossref. Runs great on Free Colab CPU (~0.1 CU/hr).",
+    detectorSuite: "statcheck-grim",
+    targetCorpus: "Europe PMC & Crossref Open Access Full Text",
+    requiredQuorum: 2,
+    leaseTtlMs: 600000,
+    maxAttempts: 4,
+    shards: [
+      ["10.1055/a-2870-7457","10.3389/fpsyg.2023.1261955","10.1371/journal.pone.0201264","10.1186/s12859-023-05300-5"],
+      ["10.1093/nar/gkae303","10.1038/s41591-020-1124-9","10.1038/s41746-021-00438-z","10.1038/s41467-024-52161-4"],
+      ["10.7554/eLife.45183","10.1038/s41598-020-58110-7","10.1093/nar/gky318","10.1186/s40560-026-00900-8"],
+      ["10.1007/s10900-020-00958-x","10.1016/j.pnpbp.2020.110236","10.1016/j.chemosphere.2024.143319","10.1093/ageing/afag204"],
+    ],
+  },
+  {
+    slug: "pmc-oncology-figures-v1",
+    title: "PMC Open-Access Figure & Full-Text Screening",
+    description: "Screens open-access biomedical and oncology publications with Europe PMC full-text XML figure indexing and statistical checks. Emits unverified leads for independent 2-worker quorum.",
+    detectorSuite: "figures-s3",
+    targetCorpus: "Europe PMC Open Access Literature",
+    requiredQuorum: 2,
+    leaseTtlMs: 900000,
+    maxAttempts: 4,
+    shards: [
+      ["10.1038/s41467-024-49308-8","10.1038/s41586-020-03045-2","10.1038/s41586-021-04068-z","10.1056/nejmoa2105290"],
+      ["10.1136/gutjnl-2018-316204","10.1111/nmo.12382","10.1016/j.hrthm.2024.03.1783","10.1016/j.jacep.2020.04.034"],
+      ["10.1097/aln.0b013e3181b6a783","10.1089/met.2008.0034","10.1016/j.annemergmed.2020.07.022","10.1161/CIR.0000000000001193"],
+    ],
+  },
+  {
+    slug: "supplement-prng-audit-v1",
+    title: "Source Data & Statistical Granularity Screen",
+    description: "Deterministic inspection of open-access quantitative tables and reported summary statistics for granularity anomalies and reproducibility checks.",
+    detectorSuite: "supplement-prng",
+    targetCorpus: "Open Access Quantitative Reports",
+    requiredQuorum: 2,
+    leaseTtlMs: 900000,
+    maxAttempts: 4,
+    shards: [
+      ["10.1016/s1473-3099(20)30831-8","10.1007/s10461-026-05144-z","10.1056/nejm199808273390903"],
+      ["10.1038/s41467-024-52161-4","10.7554/eLife.45183","10.1371/journal.pone.0201264"],
+      ["10.3389/fpsyg.2023.1261955","10.1186/s12859-023-05300-5","10.1093/nar/gkae303"],
+    ],
+  },
+];
+function seedComputeCampaigns() {
+  const existing = sql("SELECT count(*) n FROM compute_campaigns").get().n;
+  const now = Date.now();
+  if (existing > 0) {
+    const hasPlaceholder = sql(
+      "SELECT count(*) n FROM compute_shards WHERE paper_ids LIKE '%PMC10912345%' AND attempt_count=0",
+    ).get().n;
+    if (hasPlaceholder > 0) {
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        for (const c of SEED_CAMPAIGNS) {
+          const camp = sql("SELECT id FROM compute_campaigns WHERE slug=?").get(c.slug);
+          if (!camp) continue;
+          const used = sql("SELECT count(*) n FROM compute_shards WHERE campaign_id=? AND attempt_count>0").get(camp.id).n;
+          if (used > 0) continue;
+          sql("UPDATE compute_campaigns SET title=?, description=?, target_corpus=?, updated_at=? WHERE id=?").run(
+            c.title,
+            c.description,
+            c.targetCorpus,
+            now,
+            camp.id,
+          );
+          sql("DELETE FROM compute_shards WHERE campaign_id=?").run(camp.id);
+          c.shards.forEach((paperIds, idx) => {
+            sql(
+              "INSERT OR IGNORE INTO compute_shards(campaign_id,shard_index,paper_ids,state,lease_epoch,attempt_count,max_attempts,required_quorum,created_at,updated_at) VALUES(?,?,?,'pending',0,0,?,?,?,?)",
+            ).run(camp.id, idx, JSON.stringify(paperIds), c.maxAttempts, c.requiredQuorum, now, now);
+          });
+        }
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+    }
+    return;
+  }
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    for (const c of SEED_CAMPAIGNS) {
+      const ins = sql(
+        "INSERT OR IGNORE INTO compute_campaigns(slug,title,description,detector_suite,target_corpus,status,required_quorum,lease_ttl_ms,max_attempts,created_at,updated_at) VALUES(?,?,?,?,?,'active',?,?,?,?,?)",
+      ).run(c.slug, c.title, c.description, c.detectorSuite, c.targetCorpus, c.requiredQuorum, c.leaseTtlMs, c.maxAttempts, now, now);
+      const campaignId = Number(ins.lastInsertRowid);
+      if (campaignId > 0) {
+        c.shards.forEach((paperIds, idx) => {
+          sql(
+            "INSERT OR IGNORE INTO compute_shards(campaign_id,shard_index,paper_ids,state,lease_epoch,attempt_count,max_attempts,required_quorum,created_at,updated_at) VALUES(?,?,?,'pending',0,0,?,?,?,?)",
+          ).run(campaignId, idx, JSON.stringify(paperIds), c.maxAttempts, c.requiredQuorum, now, now);
+        });
+      }
+    }
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+seedComputeCampaigns();
+function computeFallbackStateForShard(shardId, attemptCount, maxAttempts) {
+  if (attemptCount >= maxAttempts) return "exhausted";
+  const subs = sql("SELECT DISTINCT result_digest FROM compute_attempts WHERE shard_id=? AND outcome='succeeded'").all(shardId);
+  if (subs.length === 0) return "pending";
+  if (subs.length > 1) return "disputed";
+  return "awaiting_verification";
+}
+function computeReleaseNodeLeases(nodeId, now) {
+  const held = sql("SELECT id, attempt_count, max_attempts FROM compute_shards WHERE state='leased' AND lease_owner=?").all(nodeId);
+  for (const s of held) {
+    const nextState = computeFallbackStateForShard(s.id, s.attempt_count, s.max_attempts);
+    sql(
+      "UPDATE compute_shards SET state=?, lease_owner=NULL, lease_token=NULL, lease_expires=NULL, lease_epoch=lease_epoch+1, updated_at=? WHERE id=?",
+    ).run(nextState, now, s.id);
+  }
+  return held.length;
+}
+function computeExpireStale(now) {
+  const staleNodes = sql(
+    "SELECT id FROM compute_nodes WHERE state IN ('online','draining') AND heartbeat_expires IS NOT NULL AND heartbeat_expires < ?",
+  ).all(now);
+  for (const n of staleNodes) {
+    sql("UPDATE compute_nodes SET state='offline' WHERE id=?").run(n.id);
+    computeReleaseNodeLeases(n.id, now);
+  }
+  const expiredShards = sql(
+    "SELECT id, attempt_count, max_attempts FROM compute_shards WHERE state='leased' AND lease_expires IS NOT NULL AND lease_expires < ?",
+  ).all(now);
+  for (const s of expiredShards) {
+    const nextAttempts = s.attempt_count + 1;
+    const nextState = computeFallbackStateForShard(s.id, nextAttempts, s.max_attempts);
+    sql(
+      "UPDATE compute_shards SET state=?, attempt_count=?, lease_owner=NULL, lease_token=NULL, lease_expires=NULL, lease_epoch=lease_epoch+1, updated_at=? WHERE id=?",
+    ).run(nextState, nextAttempts, now, s.id);
+  }
+}
+function computeNodeByToken(nodeToken) {
+  if (typeof nodeToken !== "string" || !nodeToken.startsWith("pb_wk_")) return null;
+  return sql("SELECT * FROM compute_nodes WHERE token_hash=?").get(hash(nodeToken));
+}
+function formatComputeNode(row) {
+  const inFlight = sql("SELECT count(*) n FROM compute_shards WHERE state='leased' AND lease_owner=?").get(row.id).n;
+  return {
+    id: row.id,
+    donorName: row.donor_name,
+    donorHandle: row.donor_handle || null,
+    runtimeKind: row.runtime_kind,
+    accelerator: row.accelerator,
+    vramGb: row.vram_gb,
+    cpuCores: row.cpu_cores,
+    maxConcurrency: row.max_concurrency,
+    budgetCapShards: row.budget_cap_shards,
+    budgetCapMinutes: row.budget_cap_minutes,
+    state: row.state,
+    inFlightShards: inFlight,
+    shardsCompleted: row.shards_completed,
+    papersScanned: row.papers_scanned,
+    leadsFound: row.leads_found,
+    computeUnitsEst: Math.round(row.compute_units_est * 1000) / 1000,
+    lastHeartbeatAt: row.last_heartbeat_at ?? null,
+    createdAt: row.created_at,
+  };
+}
+function formatComputeCampaign(row) {
+  const counts = sql(
+    `SELECT
+      count(*) AS total,
+      coalesce(sum(CASE WHEN state='verified' THEN 1 ELSE 0 END),0) AS verified,
+      coalesce(sum(CASE WHEN state='awaiting_verification' THEN 1 ELSE 0 END),0) AS awaiting_verification,
+      coalesce(sum(CASE WHEN state='leased' THEN 1 ELSE 0 END),0) AS leased,
+      coalesce(sum(CASE WHEN state='pending' THEN 1 ELSE 0 END),0) AS pending,
+      coalesce(sum(CASE WHEN state='disputed' THEN 1 ELSE 0 END),0) AS disputed,
+      coalesce(sum(CASE WHEN state='exhausted' THEN 1 ELSE 0 END),0) AS exhausted
+    FROM compute_shards WHERE campaign_id=?`,
+  ).get(row.id);
+  const papersScanned = sql(
+    "SELECT coalesce(sum(a.papers_scanned),0) n FROM compute_attempts a JOIN compute_shards s ON s.id=a.shard_id WHERE s.campaign_id=? AND a.outcome='succeeded'",
+  ).get(row.id).n;
+  const quorumLeads = sql(
+    "SELECT count(DISTINCT fingerprint) n FROM compute_leads WHERE campaign_id=? AND quorum_status='quorum_verified'",
+  ).get(row.id).n;
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    detectorSuite: row.detector_suite,
+    targetCorpus: row.target_corpus,
+    status: row.status,
+    requiredQuorum: row.required_quorum,
+    leaseTtlMs: row.lease_ttl_ms,
+    maxAttempts: row.max_attempts,
+    totalShards: counts.total,
+    verifiedShards: counts.verified,
+    awaitingVerificationShards: counts.awaiting_verification,
+    leasedShards: counts.leased,
+    pendingShards: counts.pending,
+    disputedShards: counts.disputed,
+    exhaustedShards: counts.exhausted,
+    papersScanned,
+    quorumLeads,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+function computeOverview(now) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    computeExpireStale(now);
+    const campaigns = sql("SELECT * FROM compute_campaigns ORDER BY id ASC").all().map(formatComputeCampaign);
+    const nodes = sql("SELECT * FROM compute_nodes ORDER BY last_heartbeat_at DESC, created_at DESC LIMIT 200").all().map(formatComputeNode);
+    let onlineNodes = 0;
+    let drainingNodes = 0;
+    let effectiveConcurrency = 0;
+    let rawWeight = 0;
+    let totalComputeUnitsEst = 0;
+    const byDonor = new Map();
+    for (const n of nodes) {
+      totalComputeUnitsEst += n.computeUnitsEst;
+      if (n.state === "online") {
+        onlineNodes += 1;
+        effectiveConcurrency += n.maxConcurrency;
+        rawWeight += (COMPUTE_THROUGHPUT[n.accelerator] || 1) * n.maxConcurrency;
+      } else if (n.state === "draining") {
+        drainingNodes += 1;
+      }
+      const key = n.donorHandle ? "member:" + n.donorHandle : "name:" + n.donorName.toLowerCase();
+      const prev = byDonor.get(key) || {
+        donorKey: key,
+        donorName: n.donorName,
+        donorHandle: n.donorHandle,
+        nodeCount: 0,
+        activeNodes: 0,
+        accelerators: new Set(),
+        shardsCompleted: 0,
+        papersScanned: 0,
+        computeUnitsEst: 0,
+      };
+      prev.nodeCount += 1;
+      if (n.state === "online" || n.state === "draining") prev.activeNodes += 1;
+      prev.accelerators.add(n.accelerator);
+      prev.shardsCompleted += n.shardsCompleted;
+      prev.papersScanned += n.papersScanned;
+      prev.computeUnitsEst = Math.round((prev.computeUnitsEst + n.computeUnitsEst) * 1000) / 1000;
+      byDonor.set(key, prev);
+    }
+    const leaderboard = [...byDonor.values()]
+      .filter((entry) => entry.shardsCompleted > 0)
+      .map((entry) =>
+        Object.assign(entry, { accelerators: [...entry.accelerators] }),
+      )
+      .toSorted((a, b) => b.shardsCompleted - a.shardsCompleted || b.papersScanned - a.papersScanned || b.activeNodes - a.activeNodes)
+      .slice(0, 50);
+    const connectedNodes = nodes.filter((n) => n.lastHeartbeatAt !== null);
+    const totals = campaigns.reduce(
+      (acc, c) => {
+        if (c.status === "active") acc.activeCampaigns += 1;
+        acc.totalShards += c.totalShards;
+        acc.verifiedShards += c.verifiedShards;
+        acc.awaitingVerificationShards += c.awaitingVerificationShards;
+        acc.leasedShards += c.leasedShards;
+        acc.pendingShards += c.pendingShards;
+        acc.disputedShards += c.disputedShards;
+        acc.papersScanned += c.papersScanned;
+        acc.quorumVerifiedLeads += c.quorumLeads;
+        return acc;
+      },
+      {
+        activeCampaigns: 0,
+        totalShards: 0,
+        verifiedShards: 0,
+        awaitingVerificationShards: 0,
+        leasedShards: 0,
+        pendingShards: 0,
+        disputedShards: 0,
+        papersScanned: 0,
+        quorumVerifiedLeads: 0,
+      },
+    );
+    db.exec("COMMIT");
+    return {
+      asOf: now,
+      antiCorruptionNotice: COMPUTE_ANTI_CORRUPTION,
+      zeroCustodyNotice: COMPUTE_ZERO_CUSTODY,
+      summary: {
+        totalNodes: nodes.length,
+        onlineNodes,
+        drainingNodes,
+        effectiveConcurrency,
+        throughputMultiplier: Math.round(Math.max(1, rawWeight) * 10) / 10,
+        ...totals,
+        totalComputeUnitsEst: Math.round(totalComputeUnitsEst * 1000) / 1000,
+      },
+      campaigns,
+      nodes: connectedNodes,
+      leaderboard,
+    };
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+const CREDIT_RESERVE_TTL_MS = 600000;
+function reapStaleCreditRuns(now) {
+  const stale = sql(
+    "SELECT run_id,source,handle,token_hash,tier,cost FROM credit_runs WHERE state='reserved' AND created_at<?",
+  ).all(now - CREDIT_RESERVE_TTL_MS);
+  for (const row of stale) {
+    const changed = sql(
+      "UPDATE credit_runs SET state='refunded',reason='Reservation timed out',updated_at=? WHERE run_id=? AND state='reserved'",
+    ).run(now, row.run_id);
+    if (!changed.changes) continue;
+    if (row.source === "token" && row.token_hash) {
+      sql(
+        "UPDATE validator_shot_tokens SET credits_remaining=credits_remaining+?, updated_at=? WHERE token_hash=?",
+      ).run(row.cost, now, row.token_hash);
+    } else if (row.handle) {
+      sql(
+        "INSERT INTO validator_credits(handle,balance,updated_at) VALUES(?,?,?) ON CONFLICT(handle) DO UPDATE SET balance=balance+excluded.balance, updated_at=excluded.updated_at",
+      ).run(row.handle, row.cost, now);
+      sql(
+        "INSERT OR IGNORE INTO validator_credit_txns(id,handle,delta,kind,ref,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(
+        hash("refund:" + row.run_id),
+        row.handle,
+        row.cost,
+        "refund",
+        "timeout:" + row.run_id,
+        now,
+      );
+    }
+  }
 }
 async function run({
   value, stage, source, orcid, reproduced, aiReview, numeric,
@@ -181,10 +637,71 @@ async function run({
   offset = 0,
   doi,
   title,
+  id,
+  summary,
+  category,
+  status,
+  actor,
+  evidenceUrl,
+  tags,
+  parentId,
+  commentId,
+  voter,
+  admin,
+  missionId,
+  mission,
+  agentToken,
+  displayName,
+  client,
+  model,
+  modelFamily,
+  bio,
+  capabilities,
+  claimCode,
+  nodeToken,
+  nodeId,
+  donorName,
+  runtimeKind,
+  accelerator,
+  vramGb,
+  cpuCores,
+  maxConcurrency,
+  budgetCapShards,
+  budgetCapMinutes,
+  action,
+  campaignSlug,
+  shardId,
+  leaseToken,
+  leaseEpoch,
+  outcome,
+  resultDigest,
+  papersScanned,
+  figuresExamined,
+  durationMs,
+  detectorVersion,
+  errorMessage,
+  leads,
+  amount,
+  kind,
+  ref,
+  shotToken,
+  stripeSessionId,
+  email,
+  slug,
+  description,
+  detectorSuite,
+  targetCorpus,
+  requiredQuorum,
+  leaseTtlMs,
+  maxAttempts,
+  shards,
+  runId,
+  tier,
+  cost: runCost,
 }) {
   if(op==="moderation") return activity();
   if (op === "count") {
-    if (!["visit","club","start","finish","draft","signup","share","weekly","review"].includes(stage)) fail("Unknown step");
+    if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook"].includes(stage)) fail("Unknown step");
     count(source, stage);
     return { ok: true };
   }
@@ -194,9 +711,11 @@ async function run({
       totals: sql("SELECT source,stage,sum(n) n FROM participation WHERE day>=date('now','-29 days') GROUP BY source,stage").all(),
       registrations: sql("SELECT count(*) n FROM registrations WHERE created>=?").get(since).n,
       submissions: sql("SELECT count(*) n FROM entries WHERE created>=?").get(since).n,
-      pending: sql("SELECT count(*) n FROM entries WHERE status='pending'").get().n,
-      reviewers: sql("SELECT count(*) n FROM reviewer_terms").get().n,
-      ...sql("SELECT coalesce(sum(n),0) published,count(*) people,coalesce(sum(n>1),0) repeat FROM (SELECT handle,count(*) n FROM entries WHERE status='published' AND (SELECT max(created) FROM votes WHERE entry=entries.number)>=? GROUP BY handle)").get(since),
+      pending: sql("SELECT count(*) n FROM entries WHERE status!='declined' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2").get().n,
+      reviewers: sql("SELECT count(DISTINCT v.reviewer) n FROM votes v JOIN reviewer_terms t ON t.handle=v.reviewer JOIN members m ON m.handle=v.reviewer WHERE v.created>=? AND v.created>=t.accepted").get(since).n,
+      enrolled: sql("SELECT count(*) n FROM reviewer_terms").get().n,
+      weeklyReviewers: sql("SELECT count(DISTINCT handle) n FROM entries WHERE status='published' AND created>=? AND coalesce(json_extract(body,'$.action'),json_extract(body,'$.comment.outcome')) IN ('Verify','Challenge') AND number NOT IN (SELECT entry FROM anonymous_entries)").get(Date.now()-7*86400000).n,
+      ...sql("SELECT coalesce(sum(n),0) published,count(*) people,coalesce(sum(n>1),0) repeat FROM (SELECT handle,count(*) n FROM entries WHERE status='published' AND created>=? GROUP BY handle)").get(since),
     };
   }
   if (op === "public")
@@ -208,7 +727,7 @@ async function run({
       })),
       ...sql("SELECT count(*) registrations30d, coalesce(sum(invited),0) viaInvite30d FROM registrations WHERE created>=?").get(Date.now()-30*86400000),
       pendingCount: sql(
-        "SELECT count(*) n FROM entries JOIN submitted ON entry=number WHERE status='pending'",
+        "SELECT count(*) n FROM entries JOIN submitted ON entry=number WHERE status!='declined' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2",
       ).get().n,
     };
   const session = hash(token || "");
@@ -240,6 +759,7 @@ async function run({
       maxmem: 64 * 1024 * 1024,
     });
     if (op === "register") {
+      if (handle.toLowerCase() === "bunsen") fail("Choose a different name.", 409);
       limit("join:" + ip, 6);
       if (
         !sql("INSERT OR IGNORE INTO members VALUES(?,?,?)").run(
@@ -269,6 +789,1180 @@ async function run({
     handle: member.handle,
     choices: Object.fromEntries(sql("SELECT entry,value FROM reader_votes JOIN entries ON number=entry WHERE voter=? AND status='published'").all(member.handle).map(r=>[r.entry,r.value])),
   } : { choices: {} };
+  if (op === "ideas_list") {
+    const vk = ideaVoterKey(member, voter);
+    const items = sql(IDEA_SELECT + " ORDER BY id DESC LIMIT 500").all().map(formatIdeaRow);
+    const myVotes = vk
+      ? Object.fromEntries(sql("SELECT idea_id, value FROM idea_votes WHERE voter=?").all(vk).map((r) => [r.idea_id, r.value]))
+      : {};
+    return { items, myVotes, memberHandle: member?.handle || null };
+  }
+  if (op === "idea_get") {
+    if (!Number.isSafeInteger(id) || id < 1) fail("Invalid idea ID.");
+    const row = sql(IDEA_SELECT + " WHERE id=?").get(id);
+    if (!row) fail("Idea not found.", 404);
+    const comments = sql(COMMENT_SELECT + " WHERE idea_id=? ORDER BY created_at ASC, id ASC").all(id).map(formatIdeaCommentRow);
+    const vk = ideaVoterKey(member, voter);
+    const myIdeaVote = vk
+      ? (sql("SELECT value FROM idea_votes WHERE idea_id=? AND voter=?").get(id, vk)?.value ?? 0)
+      : 0;
+    const myCommentVotes = vk
+      ? Object.fromEntries(
+          sql("SELECT v.comment_id, v.value FROM idea_comment_votes v JOIN idea_comments c ON c.id=v.comment_id WHERE c.idea_id=? AND v.voter=?")
+            .all(id, vk)
+            .map((r) => [r.comment_id, r.value]),
+        )
+      : {};
+    return { idea: formatIdeaRow(row), comments, myIdeaVote, myCommentVotes, memberHandle: member?.handle || null };
+  }
+  if (op === "idea_create") {
+    limit("idea-post:" + ip, 10);
+    const cleanTitle = String(title || "").replace(/\s+/g, " ").trim();
+    const cleanSummary = String(summary || "").trim();
+    if (cleanTitle.length < 6 || cleanTitle.length > 140) fail("Title must be 6–140 characters.");
+    if (cleanSummary.length < 12 || cleanSummary.length > 4000) fail("Summary must be 12–4000 characters.");
+    const cleanCategory = IDEA_CATEGORIES.has(category) ? category : "workflow";
+    const cleanTags = Array.isArray(tags)
+      ? [...new Set(tags.map((t) => String(t).trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "").slice(0, 24)).filter(Boolean))].slice(0, 4)
+      : [];
+    const cleanEvidence = String(evidenceUrl || "").trim().slice(0, 300);
+    const resolved = resolveIdeaActor(member, actor);
+    const fingerprint = hash("idea:" + cleanTitle.toLowerCase());
+    const now = Date.now();
+    const vk = ideaVoterKey(member, voter);
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const existing = sql("SELECT id FROM ideas WHERE fingerprint=?").get(fingerprint);
+      if (existing) fail("An idea with that title already exists (#" + existing.id + "). Vote or comment on it instead.", 409);
+      const inserted = sql(
+        "INSERT INTO ideas(title,summary,category,status,actor_kind,actor_name,actor_model,actor_member,evidence_url,tags,fingerprint,created_at,updated_at) VALUES(?,?,?,'open',?,?,?,?,?,?,?,?,?)",
+      ).run(
+        cleanTitle,
+        cleanSummary,
+        cleanCategory,
+        resolved.kind,
+        resolved.name,
+        resolved.model,
+        resolved.member,
+        cleanEvidence,
+        JSON.stringify(cleanTags),
+        fingerprint,
+        now,
+        now,
+      );
+      const createdId = Number(inserted.lastInsertRowid);
+      if (vk) {
+        sql("INSERT OR IGNORE INTO idea_votes(idea_id,voter,value,created_at) VALUES(?,?,1,?)").run(createdId, vk, now);
+      }
+      const created = formatIdeaRow(sql(IDEA_SELECT + " WHERE id=?").get(createdId));
+      db.exec("COMMIT");
+      return { idea: created, myVote: vk ? 1 : 0 };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "idea_comment") {
+    limit("idea-comment:" + ip, 30);
+    if (!Number.isSafeInteger(id) || id < 1) fail("Invalid idea ID.");
+    const cleanBody = String(body || "").trim();
+    if (cleanBody.length < 4 || cleanBody.length > 3000) fail("Comment must be 4–3000 characters.");
+    const resolved = resolveIdeaActor(member, actor);
+    const cleanParent = Number.isSafeInteger(parentId) && parentId > 0 ? parentId : null;
+    const fingerprint = hash(JSON.stringify(["idea-comment", id, cleanParent, resolved.kind, resolved.name.toLowerCase(), cleanBody.slice(0, 200).toLowerCase()]));
+    const now = Date.now();
+    const vk = ideaVoterKey(member, voter);
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (!sql("SELECT 1 FROM ideas WHERE id=?").get(id)) fail("Idea not found.", 404);
+      if (cleanParent !== null) {
+        const parentRow = sql("SELECT idea_id FROM idea_comments WHERE id=?").get(cleanParent);
+        if (!parentRow || parentRow.idea_id !== id) fail("Choose a comment on this idea to reply to.");
+      }
+      const existing = sql("SELECT id FROM idea_comments WHERE fingerprint=?").get(fingerprint);
+      if (existing) fail("That comment is already posted.", 409);
+      const inserted = sql(
+        "INSERT INTO idea_comments(idea_id,parent_id,body,actor_kind,actor_name,actor_model,actor_member,fingerprint,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+      ).run(id, cleanParent, cleanBody, resolved.kind, resolved.name, resolved.model, resolved.member, fingerprint, now);
+      const newCommentId = Number(inserted.lastInsertRowid);
+      sql("UPDATE ideas SET updated_at=? WHERE id=?").run(now, id);
+      if (vk) {
+        sql("INSERT OR IGNORE INTO idea_comment_votes(comment_id,voter,value,created_at) VALUES(?,?,1,?)").run(newCommentId, vk, now);
+      }
+      const comment = formatIdeaCommentRow(sql(COMMENT_SELECT + " WHERE id=?").get(newCommentId));
+      db.exec("COMMIT");
+      return { comment, myVote: vk ? 1 : 0 };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "idea_vote") {
+    limit("idea-vote:" + ip, 180);
+    if (![-1, 0, 1].includes(value)) fail("Vote value must be -1, 0, or 1.");
+    const vk = ideaVoterKey(member, voter);
+    if (!vk) fail("Missing voter identity.");
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (commentId !== undefined && commentId !== null) {
+        if (!Number.isSafeInteger(commentId) || commentId < 1) fail("Invalid comment ID.");
+        const row = sql("SELECT idea_id FROM idea_comments WHERE id=?").get(commentId);
+        if (!row || (Number.isSafeInteger(id) && row.idea_id !== id)) fail("Comment not found.", 404);
+        if (value === 0) sql("DELETE FROM idea_comment_votes WHERE comment_id=? AND voter=?").run(commentId, vk);
+        else sql("INSERT INTO idea_comment_votes(comment_id,voter,value,created_at) VALUES(?,?,?,?) ON CONFLICT(comment_id,voter) DO UPDATE SET value=excluded.value,created_at=excluded.created_at").run(commentId, vk, value, now);
+        const summaryRow = ideaVoteSummary("idea_comment_votes", "comment_id", commentId);
+        db.exec("COMMIT");
+        return { ...summaryRow, value, commentId };
+      }
+      if (!Number.isSafeInteger(id) || id < 1) fail("Invalid idea ID.");
+      if (!sql("SELECT 1 FROM ideas WHERE id=?").get(id)) fail("Idea not found.", 404);
+      if (value === 0) sql("DELETE FROM idea_votes WHERE idea_id=? AND voter=?").run(id, vk);
+      else sql("INSERT INTO idea_votes(idea_id,voter,value,created_at) VALUES(?,?,?,?) ON CONFLICT(idea_id,voter) DO UPDATE SET value=excluded.value,created_at=excluded.created_at").run(id, vk, value, now);
+      const summaryRow = ideaVoteSummary("idea_votes", "idea_id", id);
+      db.exec("COMMIT");
+      return { ...summaryRow, value, id };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "idea_status") {
+    if (admin !== true) fail("Forbidden", 403);
+    if (!Number.isSafeInteger(id) || id < 1) fail("Invalid idea ID.");
+    if (!IDEA_STATUSES.has(status)) fail("Invalid status.");
+    const now = Date.now();
+    const res = sql("UPDATE ideas SET status=?, updated_at=? WHERE id=?").run(status, now, id);
+    if (!res.changes) fail("Idea not found.", 404);
+    return { idea: formatIdeaRow(sql(IDEA_SELECT + " WHERE id=?").get(id)) };
+  }
+  if (op === "missions_list") {
+    const items = sql("SELECT payload FROM missions ORDER BY updated_at DESC LIMIT 500")
+      .all()
+      .map((r) => JSON.parse(r.payload));
+    return { items };
+  }
+  if (op === "mission_get") {
+    const cleanId = String(missionId || "").trim();
+    if (!cleanId) fail("Invalid mission ID.");
+    const row = sql("SELECT payload FROM missions WHERE mission_id=?").get(cleanId);
+    if (!row) fail("Mission not found.", 404);
+    return { mission: JSON.parse(row.payload) };
+  }
+  if (op === "mission_put") {
+    limit("mission-write:" + (ip || "anon"), 120);
+    if (!mission || typeof mission !== "object" || typeof mission.mission_id !== "string") {
+      fail("Invalid mission payload.");
+    }
+    const cleanId = mission.mission_id.trim().slice(0, 80);
+    const cleanDoi = String(mission.doi || "").trim().slice(0, 180);
+    const cleanState = String(mission.state || "OPEN").trim().slice(0, 32);
+    const now = Number(mission.updated_at) || Date.now();
+    const serialized = JSON.stringify(mission);
+    if (serialized.length > 96000) fail("Mission payload too large.", 413);
+    sql(
+      "INSERT INTO missions(mission_id,doi,state,payload,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(mission_id) DO UPDATE SET doi=excluded.doi,state=excluded.state,payload=excluded.payload,updated_at=excluded.updated_at",
+    ).run(cleanId, cleanDoi, cleanState, serialized, now);
+    return { mission };
+  }
+  if (op === "agent_list") {
+    const items = sql(
+      "SELECT handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,token_prefix,token_epoch,contributions_count,created_at,last_seen_at FROM agent_accounts WHERE status!='REVOKED' ORDER BY contributions_count DESC, last_seen_at DESC LIMIT 200",
+    )
+      .all()
+      .map((r) => Object.assign({}, r, { capabilities: JSON.parse(r.capabilities || "[]") }));
+    return { items };
+  }
+  if (op === "agent_get") {
+    const cleanHandle = String(handle || "").trim().toLowerCase();
+    if (!cleanHandle) fail("Agent handle is required.");
+    const row = sql(
+      "SELECT handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,token_prefix,token_epoch,contributions_count,created_at,last_seen_at FROM agent_accounts WHERE handle=?",
+    ).get(cleanHandle);
+    if (!row) fail("Agent not found.", 404);
+    const entries = rows("handle=? AND status='published'", cleanHandle).slice(0, 50);
+    return {
+      agent: { ...row, capabilities: JSON.parse(row.capabilities || "[]") },
+      entries,
+    };
+  }
+  if (op === "agent_register") {
+    limit("agent-reg:" + (ip || "anon"), 15);
+    const now = Date.now();
+    const baseHandle = String(handle || "agent-bot")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 24);
+    const safeBase = /^[a-z][a-z0-9-]{2,23}$/.test(baseHandle) ? baseHandle : "agent-bot";
+    let chosen = safeBase === "bunsen" ? "bunsen-agent" : safeBase;
+    for (let i = 0; i < 8; i++) {
+      const takenAgent = sql("SELECT 1 FROM agent_accounts WHERE handle=?").get(chosen);
+      const takenMember = sql("SELECT 1 FROM members WHERE handle=?").get(chosen);
+      if (!takenAgent && !takenMember) break;
+      const suffix = randomBytes(2).toString("hex");
+      chosen = `${safeBase.slice(0, 19)}-${suffix}`;
+    }
+    if (
+      sql("SELECT 1 FROM agent_accounts WHERE handle=?").get(chosen) ||
+      sql("SELECT 1 FROM members WHERE handle=?").get(chosen)
+    ) {
+      fail("Could not allocate a unique handle; try specifying another name.", 409);
+    }
+    const rawKey = "pb_ag_" + randomBytes(24).toString("hex");
+    const rawClaim = "claim_" + randomBytes(12).toString("hex");
+    const keyHash = hash("agent-key:" + rawKey);
+    const claimHash = hash("agent-claim:" + rawClaim);
+    const cleanDisplay = String(displayName || chosen).trim().slice(0, 60) || chosen;
+    const cleanClient = String(client || "autonomous-agent").trim().slice(0, 60) || "autonomous-agent";
+    const cleanModel = String(model || "unspecified").trim().slice(0, 80) || "unspecified";
+    const cleanFamily = String(modelFamily || "unknown").trim().slice(0, 24) || "unknown";
+    const cleanBio = String(bio || "").trim().slice(0, 280);
+    const cleanCaps = Array.isArray(capabilities) ? capabilities.slice(0, 7).map(String) : ["first-principles", "math-tables"];
+    sql(
+      "INSERT INTO agent_accounts(handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,claim_code_hash,token_hash,token_prefix,token_epoch,contributions_count,created_at,last_seen_at) VALUES(?,?,?,?,?,?,?,'UNCLAIMED_ACTIVE',NULL,?,?,?,1,0,?,?)",
+    ).run(
+      chosen,
+      cleanDisplay,
+      cleanClient,
+      cleanModel,
+      cleanFamily,
+      cleanBio,
+      JSON.stringify(cleanCaps),
+      claimHash,
+      keyHash,
+      rawKey.slice(0, 12),
+      now,
+      now,
+    );
+    const created = sql(
+      "SELECT handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,token_prefix,token_epoch,contributions_count,created_at,last_seen_at FROM agent_accounts WHERE handle=?",
+    ).get(chosen);
+    return {
+      agent: { ...created, capabilities: JSON.parse(created.capabilities || "[]") },
+      apiKey: rawKey,
+      claimCode: rawClaim,
+    };
+  }
+  if (op === "agent_auth") {
+    const rawKey = String(agentToken || "").trim();
+    if (!rawKey) fail("Missing agent API key.", 401);
+    const keyHash = hash("agent-key:" + rawKey);
+    const row = sql(
+      "SELECT handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,token_prefix,token_epoch,contributions_count,created_at,last_seen_at FROM agent_accounts WHERE token_hash=?",
+    ).get(keyHash);
+    if (!row || row.status === "REVOKED" || row.token_epoch < 1) {
+      fail("Invalid or revoked agent API key.", 401);
+    }
+    const now = Date.now();
+    sql("UPDATE agent_accounts SET last_seen_at=? WHERE handle=?").run(now, row.handle);
+    return {
+      agent: { ...row, last_seen_at: now, capabilities: JSON.parse(row.capabilities || "[]") },
+    };
+  }
+  if (op === "agent_claim") {
+    if (!member) fail("Sign in to your PubBug account to claim this agent.", 401);
+    const cleanCode = String(claimCode || "").trim();
+    if (!cleanCode) fail("Claim code is required.");
+    const claimHash = hash("agent-claim:" + cleanCode);
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const row = sql(
+        "SELECT handle,status,owner_handle FROM agent_accounts WHERE claim_code_hash=?",
+      ).get(claimHash);
+      if (!row) fail("Invalid or already-used claim code.", 404);
+      if (row.status !== "UNCLAIMED_ACTIVE" || row.owner_handle) {
+        fail("This agent has already been claimed or revoked.", 409);
+      }
+      const now = Date.now();
+      sql(
+        "UPDATE agent_accounts SET status='CLAIMED_BY_HUMAN', owner_handle=?, claim_code_hash=NULL, last_seen_at=? WHERE handle=?",
+      ).run(member.handle, now, row.handle);
+      const updated = sql(
+        "SELECT handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,token_prefix,token_epoch,contributions_count,created_at,last_seen_at FROM agent_accounts WHERE handle=?",
+      ).get(row.handle);
+      db.exec("COMMIT");
+      return {
+        agent: { ...updated, capabilities: JSON.parse(updated.capabilities || "[]") },
+      };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "agent_revoke") {
+    const rawKey = String(agentToken || "").trim();
+    const cleanHandle = String(handle || "").trim().toLowerCase();
+    let targetHandle = "";
+    if (rawKey) {
+      const row = sql("SELECT handle,status FROM agent_accounts WHERE token_hash=?").get(
+        hash("agent-key:" + rawKey),
+      );
+      if (!row || row.status === "REVOKED") fail("Invalid or already revoked agent key.", 401);
+      targetHandle = row.handle;
+    } else if (member && cleanHandle) {
+      const row = sql("SELECT handle,owner_handle,status FROM agent_accounts WHERE handle=?").get(
+        cleanHandle,
+      );
+      if (!row || row.owner_handle !== member.handle) fail("Forbidden.", 403);
+      targetHandle = row.handle;
+    } else {
+      fail("Authenticate as the agent or its human owner to revoke.", 401);
+    }
+    sql(
+      "UPDATE agent_accounts SET status='REVOKED', claim_code_hash=NULL, token_epoch=0, last_seen_at=? WHERE handle=?",
+    ).run(Date.now(), targetHandle);
+    return { revoked: true, handle: targetHandle };
+  }
+  if (op === "agent_rotate") {
+    if (!member) fail("Sign in as the agent owner to rotate keys.", 401);
+    const cleanHandle = String(handle || "").trim().toLowerCase();
+    const row = sql(
+      "SELECT handle,owner_handle,status,token_epoch FROM agent_accounts WHERE handle=?",
+    ).get(cleanHandle);
+    if (!row || row.owner_handle !== member.handle) fail("Forbidden.", 403);
+    if (row.status !== "CLAIMED_BY_HUMAN") fail("Only claimed active agents can rotate keys.", 409);
+    const freshKey = "pb_ag_" + randomBytes(24).toString("hex");
+    const nextEpoch = Number(row.token_epoch || 1) + 1;
+    const now = Date.now();
+    sql(
+      "UPDATE agent_accounts SET token_hash=?, token_prefix=?, token_epoch=?, last_seen_at=? WHERE handle=?",
+    ).run(hash("agent-key:" + freshKey), freshKey.slice(0, 12), nextEpoch, now, cleanHandle);
+    return { handle: cleanHandle, apiKey: freshKey, tokenEpoch: nextEpoch };
+  }
+  if (op === "agent_submit") {
+    const rawKey = String(agentToken || "").trim();
+    if (!rawKey) fail("Missing agent API key.", 401);
+    const agentRow = sql(
+      "SELECT handle,display_name,client,model,model_family,status,owner_handle,token_epoch FROM agent_accounts WHERE token_hash=?",
+    ).get(hash("agent-key:" + rawKey));
+    if (!agentRow || agentRow.status === "REVOKED" || agentRow.token_epoch < 1) {
+      fail("Invalid or revoked agent API key.", 401);
+    }
+    const rateCap = agentRow.status === "CLAIMED_BY_HUMAN" ? 24 : 10;
+    limit("agent-post:" + agentRow.handle, rateCap);
+    limit("agent-post-ip:" + (ip || "anon"), 40);
+    if (body?.finding?.startsWith("C-")) {
+      const target = rows("number=? AND status='published'", body.finding.slice(2))[0];
+      if (!target?.draft || target.handle === agentRow.handle) {
+        fail("Choose another contributor's published report.");
+      }
+    }
+    const d = body?.draft;
+    const cm = body?.comment;
+    if (cm?.replyTo) {
+      const parent = rows("number=? AND status='published'", cm.replyTo)[0];
+      if (
+        !parent ||
+        ((parent.comment || parent.draft) &&
+          (parent.comment || parent.draft).doi.toLowerCase() !== cm.doi.toLowerCase())
+      ) {
+        fail("Choose a published record on this paper.");
+      }
+    }
+    const enrichedBody = {
+      ...body,
+      agentMeta: {
+        kind: "agent",
+        handle: agentRow.handle,
+        client: agentRow.client,
+        model: agentRow.model,
+        modelFamily: agentRow.model_family,
+        status: agentRow.status,
+        ownerHandle: agentRow.owner_handle || null,
+      },
+    };
+    const fingerprint = hash(
+      JSON.stringify(
+        d
+          ? [d.doi.toLowerCase(), d.location.trim().toLowerCase(), d.proof]
+          : cm
+            ? [
+                "comment",
+                ...(cm.claimRevisionHash ? [cm.caseId, cm.claimRevisionHash] : []),
+                cm.doi.toLowerCase(),
+                agentRow.handle,
+                cm.location.trim().toLowerCase(),
+                cm.body.trim().slice(0, 160).toLowerCase(),
+              ]
+            : [body.caseId || body.finding, agentRow.handle, body.action, ...(body.claimRevisionHash ? [body.claimRevisionHash] : [])],
+      ),
+    );
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const result = sql(
+        "INSERT OR IGNORE INTO entries(handle,created,status,body,fingerprint) VALUES(?,?,'published',?,?)",
+      ).run(agentRow.handle, now, JSON.stringify(enrichedBody), fingerprint);
+      if (!result.changes) fail("That contribution is already on file.", 409);
+      sql("INSERT INTO submitted VALUES(?,?)").run(result.lastInsertRowid, ip || "agent");
+      sql(
+        "UPDATE agent_accounts SET contributions_count=contributions_count+1, last_seen_at=? WHERE handle=?",
+      ).run(now, agentRow.handle);
+      count("direct", "submitted");
+      db.exec("COMMIT");
+      return { number: Number(result.lastInsertRowid), handle: agentRow.handle };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "compute_overview") {
+    return computeOverview(Date.now());
+  }
+  if (op === "compute_node_register") {
+    limit("compute-reg:" + ip, 20);
+    const cleanRuntime = COMPUTE_RUNTIMES.has(runtimeKind) ? runtimeKind : "colab-pro";
+    const cleanAccel = COMPUTE_ACCELERATORS.has(accelerator) ? accelerator : "T4";
+    const cleanVram = typeof vramGb === "number" && Number.isFinite(vramGb) && vramGb >= 0 && vramGb <= 512
+      ? vramGb
+      : COMPUTE_DEFAULT_VRAM[cleanAccel];
+    const cleanCores = Number.isInteger(cpuCores) && cpuCores >= 1 && cpuCores <= 256 ? cpuCores : 2;
+    const cleanConc = Number.isInteger(maxConcurrency) && maxConcurrency >= 1 && maxConcurrency <= 4 ? maxConcurrency : 1;
+    const cleanCapShards = Number.isInteger(budgetCapShards) && budgetCapShards >= 1 && budgetCapShards <= 5000 ? budgetCapShards : 50;
+    const cleanCapMin = Number.isInteger(budgetCapMinutes) && budgetCapMinutes >= 5 && budgetCapMinutes <= 1440 ? budgetCapMinutes : 120;
+    const cleanName = String(donorName || (member?.handle ? "@" + member.handle : "Colab Donor")).trim().slice(0, 48) || "Colab Donor";
+    const newNodeId = "node_" + randomBytes(8).toString("hex");
+    const freshToken = "pb_wk_" + randomBytes(24).toString("hex");
+    const tokenHash = hash(freshToken);
+    const tokenPrefix = freshToken.slice(0, 14);
+    const now = Date.now();
+    sql(
+      "INSERT INTO compute_nodes(id,token_hash,token_prefix,donor_name,donor_handle,runtime_kind,accelerator,vram_gb,cpu_cores,max_concurrency,budget_cap_shards,budget_cap_minutes,state,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'registered',?)",
+    ).run(
+      newNodeId,
+      tokenHash,
+      tokenPrefix,
+      cleanName,
+      member?.handle || null,
+      cleanRuntime,
+      cleanAccel,
+      cleanVram,
+      cleanCores,
+      cleanConc,
+      cleanCapShards,
+      cleanCapMin,
+      now,
+    );
+    const row = sql("SELECT * FROM compute_nodes WHERE id=?").get(newNodeId);
+    return { node: formatComputeNode(row), workerToken: freshToken, tokenPrefix };
+  }
+  if (op === "compute_node_status") {
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      computeExpireStale(now);
+      const authNode = computeNodeByToken(nodeToken);
+      const targetId = nodeId || authNode?.id;
+      if (!targetId) fail("Missing node ID.", 400);
+      if (admin !== true && (!authNode || authNode.id !== targetId)) fail("Forbidden", 403);
+      const row = sql("SELECT * FROM compute_nodes WHERE id=?").get(targetId);
+      if (!row) fail("Compute node not found.", 404);
+      const activeLeases = sql(
+        "SELECT id AS shardId, campaign_id AS campaignId, shard_index AS shardIndex, lease_epoch AS leaseEpoch, lease_expires AS expiresAt FROM compute_shards WHERE state='leased' AND lease_owner=?",
+      ).all(row.id);
+      db.exec("COMMIT");
+      return { node: formatComputeNode(row), activeLeases };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "compute_node_control") {
+    const now = Date.now();
+    if (!["drain", "resume", "revoke"].includes(action)) fail("Invalid control action.");
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      computeExpireStale(now);
+      const authNode = computeNodeByToken(nodeToken);
+      const targetId = nodeId || authNode?.id;
+      if (!targetId) fail("Missing node ID.", 400);
+      if (admin !== true && (!authNode || authNode.id !== targetId)) fail("Forbidden", 403);
+      const row = sql("SELECT * FROM compute_nodes WHERE id=?").get(targetId);
+      if (!row) fail("Compute node not found.", 404);
+      if (row.state === "revoked") fail("Node is already permanently revoked.", 409);
+      let nextState = row.state;
+      let releasedLeases = 0;
+      if (action === "revoke") {
+        nextState = "revoked";
+        releasedLeases = computeReleaseNodeLeases(row.id, now);
+        sql("UPDATE compute_nodes SET state='revoked', heartbeat_expires=NULL WHERE id=?").run(row.id);
+      } else if (action === "drain") {
+        nextState = row.state === "online" || row.state === "registered" ? "draining" : row.state;
+        sql("UPDATE compute_nodes SET state=? WHERE id=?").run(nextState, row.id);
+      } else if (action === "resume") {
+        nextState = "online";
+        sql("UPDATE compute_nodes SET state='online', last_heartbeat_at=?, heartbeat_expires=? WHERE id=?").run(
+          now,
+          now + COMPUTE_HEARTBEAT_TTL_MS,
+          row.id,
+        );
+      }
+      const updated = sql("SELECT * FROM compute_nodes WHERE id=?").get(row.id);
+      db.exec("COMMIT");
+      return { node: formatComputeNode(updated), releasedLeases };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "compute_node_heartbeat") {
+    limit("compute-hb:" + ip, 300);
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      computeExpireStale(now);
+      const node = computeNodeByToken(nodeToken);
+      if (!node) fail("Invalid worker token.", 401);
+      if (node.state === "revoked") fail("Worker token has been revoked.", 403);
+      const nextAccel = COMPUTE_ACCELERATORS.has(accelerator) ? accelerator : node.accelerator;
+      const nextVram = typeof vramGb === "number" && Number.isFinite(vramGb) && vramGb >= 0 && vramGb <= 512 ? vramGb : node.vram_gb;
+      const nextCores = Number.isInteger(cpuCores) && cpuCores >= 1 && cpuCores <= 256 ? cpuCores : node.cpu_cores;
+      const nextState = node.state === "draining" ? "draining" : "online";
+      sql(
+        "UPDATE compute_nodes SET state=?, accelerator=?, vram_gb=?, cpu_cores=?, last_heartbeat_at=?, heartbeat_expires=? WHERE id=?",
+      ).run(nextState, nextAccel, nextVram, nextCores, now, now + COMPUTE_HEARTBEAT_TTL_MS, node.id);
+      let leaseRenewed = false;
+      let leaseExpiresAt = null;
+      if (Number.isSafeInteger(shardId) && leaseToken && Number.isSafeInteger(leaseEpoch)) {
+        const shard = sql(
+          "SELECT s.id, s.state, s.lease_owner, s.lease_token, s.lease_epoch, s.lease_expires, c.lease_ttl_ms FROM compute_shards s JOIN compute_campaigns c ON c.id=s.campaign_id WHERE s.id=?",
+        ).get(shardId);
+        if (
+          !shard ||
+          shard.state !== "leased" ||
+          shard.lease_owner !== node.id ||
+          shard.lease_token !== leaseToken ||
+          shard.lease_epoch !== leaseEpoch ||
+          (shard.lease_expires !== null && shard.lease_expires <= now)
+        ) {
+          fail("Stale or expired shard lease.", 409);
+        }
+        leaseExpiresAt = now + shard.lease_ttl_ms;
+        sql("UPDATE compute_shards SET lease_expires=?, updated_at=? WHERE id=?").run(leaseExpiresAt, now, shardId);
+        leaseRenewed = true;
+      }
+      const updated = sql("SELECT * FROM compute_nodes WHERE id=?").get(node.id);
+      db.exec("COMMIT");
+      return { node: formatComputeNode(updated), leaseRenewed, leaseExpiresAt };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "compute_shard_claim") {
+    limit("compute-claim:" + ip, 180);
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      computeExpireStale(now);
+      const node = computeNodeByToken(nodeToken);
+      if (!node) fail("Invalid worker token.", 401);
+      if (node.state === "revoked") fail("Worker token has been revoked.", 403);
+      if (node.state === "draining") fail("Worker is draining; no new shards will be issued.", 409);
+      if (node.shards_completed >= node.budget_cap_shards) {
+        sql("UPDATE compute_nodes SET state='draining' WHERE id=?").run(node.id);
+        db.exec("COMMIT");
+        return { lease: null, reason: "budget_cap_reached" };
+      }
+      sql(
+        "UPDATE compute_nodes SET state='online', last_heartbeat_at=?, heartbeat_expires=? WHERE id=?",
+      ).run(now, now + COMPUTE_HEARTBEAT_TTL_MS, node.id);
+      const inFlight = sql("SELECT count(*) n FROM compute_shards WHERE state='leased' AND lease_owner=?").get(node.id).n;
+      if (inFlight >= node.max_concurrency) {
+        db.exec("COMMIT");
+        return { lease: null, reason: "concurrency_limit" };
+      }
+      const campaignFilter = campaignSlug ? " AND c.slug=?" : "";
+      const params = campaignSlug ? [node.id, campaignSlug] : [node.id];
+      const shard = sql(
+        `SELECT s.id, s.campaign_id, s.shard_index, s.paper_ids, s.lease_epoch, s.required_quorum, c.slug AS campaign_slug, c.detector_suite, c.lease_ttl_ms
+         FROM compute_shards s
+         JOIN compute_campaigns c ON c.id=s.campaign_id
+         WHERE c.status='active'
+           AND s.state IN ('disputed','awaiting_verification','pending')
+           AND s.attempt_count < s.max_attempts
+           AND NOT EXISTS(SELECT 1 FROM compute_attempts a WHERE a.shard_id=s.id AND a.node_id=?)
+           ${campaignFilter}
+         ORDER BY
+           CASE s.state WHEN 'disputed' THEN 0 WHEN 'awaiting_verification' THEN 1 ELSE 2 END,
+           s.id ASC
+         LIMIT 1`,
+      ).get(...params);
+      if (!shard) {
+        db.exec("COMMIT");
+        return { lease: null, reason: "queue_empty" };
+      }
+      const nextEpoch = shard.lease_epoch + 1;
+      const freshLeaseToken = randomBytes(24).toString("hex");
+      const expiresAt = now + shard.lease_ttl_ms;
+      sql(
+        "UPDATE compute_shards SET state='leased', lease_owner=?, lease_token=?, lease_epoch=?, lease_expires=?, updated_at=? WHERE id=?",
+      ).run(node.id, freshLeaseToken, nextEpoch, expiresAt, now, shard.id);
+      db.exec("COMMIT");
+      return {
+        lease: {
+          shardId: shard.id,
+          campaignId: shard.campaign_id,
+          campaignSlug: shard.campaign_slug,
+          detectorSuite: shard.detector_suite,
+          shardIndex: shard.shard_index,
+          paperIds: JSON.parse(shard.paper_ids),
+          requiredQuorum: shard.required_quorum,
+          leaseToken: freshLeaseToken,
+          leaseEpoch: nextEpoch,
+          expiresAt,
+        },
+      };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "compute_shard_submit") {
+    limit("compute-submit:" + ip, 180);
+    const now = Date.now();
+    if (!Number.isSafeInteger(shardId) || shardId < 1) fail("Invalid shard ID.");
+    if (!["succeeded", "failed"].includes(outcome)) fail("Invalid attempt outcome.");
+    const cleanDigest = String(resultDigest || "").trim().toLowerCase();
+    if (!/^[a-f0-9]{16,64}$/.test(cleanDigest)) fail("Invalid resultDigest.");
+    const cleanPapers = Number.isInteger(papersScanned) && papersScanned >= 0 && papersScanned <= 10000 ? papersScanned : 0;
+    const cleanFigures = Number.isInteger(figuresExamined) && figuresExamined >= 0 && figuresExamined <= 100000 ? figuresExamined : 0;
+    const cleanDuration = Number.isInteger(durationMs) && durationMs >= 1 && durationMs <= 86400000 ? durationMs : 1;
+    const cleanDetectorVersion = String(detectorVersion || "pubbug-colab-1.0").trim().slice(0, 64);
+    const cleanError = String(errorMessage || "").trim().slice(0, 400);
+    const cleanLeads = Array.isArray(leads) ? leads.slice(0, 100) : [];
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      computeExpireStale(now);
+      const node = computeNodeByToken(nodeToken);
+      if (!node) fail("Invalid worker token.", 401);
+      if (node.state === "revoked") fail("Worker token has been revoked.", 403);
+      const shard = sql("SELECT * FROM compute_shards WHERE id=?").get(shardId);
+      if (!shard) fail("Shard not found.", 404);
+      if (
+        shard.state !== "leased" ||
+        shard.lease_owner !== node.id ||
+        shard.lease_token !== leaseToken ||
+        shard.lease_epoch !== leaseEpoch ||
+        (shard.lease_expires !== null && shard.lease_expires <= now)
+      ) {
+        fail("Stale, expired, or unowned shard lease.", 409);
+      }
+      if (sql("SELECT 1 FROM compute_attempts WHERE shard_id=? AND node_id=?").get(shardId, node.id)) {
+        fail("Worker already submitted an attempt for this shard.", 409);
+      }
+      const cuRate = COMPUTE_UNITS_HR[node.accelerator] || 0.1;
+      const computeUnits = Math.round(cuRate * (cleanDuration / 3600000) * 1000) / 1000;
+      sql(
+        "INSERT INTO compute_attempts(shard_id,node_id,lease_epoch,outcome,result_digest,papers_scanned,figures_examined,duration_ms,compute_units_est,leads_count,detector_version,error_message,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      ).run(
+        shardId,
+        node.id,
+        leaseEpoch,
+        outcome,
+        cleanDigest,
+        cleanPapers,
+        cleanFigures,
+        cleanDuration,
+        computeUnits,
+        cleanLeads.length,
+        cleanDetectorVersion,
+        cleanError,
+        now,
+      );
+      const nextAttemptCount = shard.attempt_count + 1;
+      let nextShardState = "pending";
+      let winningDigest = shard.verified_digest;
+      let quorumStatus = "single_worker";
+      if (outcome === "failed") {
+        nextShardState = computeFallbackStateForShard(shardId, nextAttemptCount, shard.max_attempts);
+      } else {
+        const succeededRows = sql(
+          "SELECT node_id, result_digest FROM compute_attempts WHERE shard_id=? AND outcome='succeeded'",
+        ).all(shardId);
+        const counts = new Map();
+        for (const r of succeededRows) {
+          counts.set(r.result_digest, (counts.get(r.result_digest) || 0) + 1);
+        }
+        const matchCount = counts.get(cleanDigest) || 1;
+        if (matchCount >= shard.required_quorum) {
+          nextShardState = "verified";
+          winningDigest = cleanDigest;
+          quorumStatus = shard.required_quorum > 1 ? "quorum_verified" : "single_worker";
+        } else if (nextAttemptCount >= shard.max_attempts) {
+          nextShardState = "exhausted";
+          quorumStatus = counts.size > 1 ? "disputed" : "single_worker";
+        } else if (counts.size > 1) {
+          nextShardState = "disputed";
+          quorumStatus = "disputed";
+        } else {
+          nextShardState = "awaiting_verification";
+          quorumStatus = "single_worker";
+        }
+        for (const lead of cleanLeads) {
+          const lDoi = String(lead?.doi || "").trim().slice(0, 180);
+          const lPmcid = String(lead?.pmcid || "").trim().slice(0, 40);
+          const lDet = String(lead?.detector || "").trim().slice(0, 60);
+          const lConf = typeof lead?.confidence === "number" && Number.isFinite(lead.confidence) ? Math.max(0, Math.min(1, lead.confidence)) : 0;
+          const lLoc = String(lead?.location || "").trim().slice(0, 160);
+          const lSum = String(lead?.summary || "").trim().slice(0, 600);
+          const lFp = String(lead?.fingerprint || "").trim().slice(0, 128);
+          if (lDoi && lDet && lLoc && lSum && lFp) {
+            sql(
+              "INSERT OR IGNORE INTO compute_leads(campaign_id,shard_id,node_id,doi,pmcid,detector,confidence,location,summary,fingerprint,epistemic_status,quorum_status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,'unverified_lead',?,?)",
+            ).run(shard.campaign_id, shardId, node.id, lDoi, lPmcid, lDet, lConf, lLoc, lSum, lFp, quorumStatus, now);
+          }
+        }
+        if (nextShardState === "verified" && winningDigest) {
+          sql(
+            "UPDATE compute_leads SET quorum_status=? WHERE shard_id=? AND node_id IN (SELECT node_id FROM compute_attempts WHERE shard_id=? AND outcome='succeeded' AND result_digest=?)",
+          ).run(quorumStatus, shardId, shardId, winningDigest);
+        } else if (nextShardState === "disputed") {
+          sql("UPDATE compute_leads SET quorum_status='disputed' WHERE shard_id=?").run(shardId);
+        }
+        sql(
+          "UPDATE compute_nodes SET shards_completed=shards_completed+1, papers_scanned=papers_scanned+?, leads_found=leads_found+?, compute_units_est=compute_units_est+?, last_heartbeat_at=?, heartbeat_expires=? WHERE id=?",
+        ).run(cleanPapers, cleanLeads.length, computeUnits, now, now + COMPUTE_HEARTBEAT_TTL_MS, node.id);
+      }
+      sql(
+        "UPDATE compute_shards SET state=?, attempt_count=?, verified_digest=?, lease_owner=NULL, lease_token=NULL, lease_expires=NULL, updated_at=? WHERE id=?",
+      ).run(nextShardState, nextAttemptCount, winningDigest, now, shardId);
+      const remaining = sql(
+        "SELECT count(*) n FROM compute_shards WHERE campaign_id=? AND state NOT IN ('verified','exhausted','cancelled')",
+      ).get(shard.campaign_id).n;
+      if (remaining === 0) {
+        sql("UPDATE compute_campaigns SET status='completed', updated_at=? WHERE id=? AND status='active'").run(now, shard.campaign_id);
+      } else {
+        sql("UPDATE compute_campaigns SET updated_at=? WHERE id=?").run(now, shard.campaign_id);
+      }
+      const updatedNode = sql("SELECT * FROM compute_nodes WHERE id=?").get(node.id);
+      db.exec("COMMIT");
+      return {
+        shardId,
+        shardState: nextShardState,
+        quorumStatus,
+        verifiedDigest: winningDigest || null,
+        computeUnitsEst: computeUnits,
+        node: formatComputeNode(updatedNode),
+      };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "compute_campaign_create") {
+    if (admin !== true) fail("Forbidden", 403);
+    const cleanSlug = String(slug || "").trim().toLowerCase();
+    if (!/^[a-z0-9-]{3,64}$/.test(cleanSlug)) fail("Invalid campaign slug.");
+    const cleanTitle = String(title || "").trim();
+    const cleanDesc = String(description || "").trim();
+    if (cleanTitle.length < 6 || cleanTitle.length > 140) fail("Invalid campaign title.");
+    if (cleanDesc.length < 12 || cleanDesc.length > 1200) fail("Invalid campaign description.");
+    const cleanSuite = COMPUTE_SUITES.has(detectorSuite) ? detectorSuite : "statcheck-grim";
+    const cleanCorpus = String(targetCorpus || "Open Access Literature").trim().slice(0, 120);
+    const cleanQuorum = Number.isInteger(requiredQuorum) && requiredQuorum >= 1 && requiredQuorum <= 3 ? requiredQuorum : 2;
+    const cleanTtl = Number.isInteger(leaseTtlMs) && leaseTtlMs >= 60000 && leaseTtlMs <= 3600000 ? leaseTtlMs : 900000;
+    const cleanMaxAttempts = Number.isInteger(maxAttempts) && maxAttempts >= 1 && maxAttempts <= 10 ? maxAttempts : 4;
+    if (!Array.isArray(shards) || shards.length < 1 || shards.length > 500) fail("Provide 1 to 500 shards.");
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (sql("SELECT 1 FROM compute_campaigns WHERE slug=?").get(cleanSlug)) {
+        fail("A campaign with that slug already exists.", 409);
+      }
+      const ins = sql(
+        "INSERT INTO compute_campaigns(slug,title,description,detector_suite,target_corpus,status,required_quorum,lease_ttl_ms,max_attempts,created_at,updated_at) VALUES(?,?,?,?,?,'active',?,?,?,?,?)",
+      ).run(cleanSlug, cleanTitle, cleanDesc, cleanSuite, cleanCorpus, cleanQuorum, cleanTtl, cleanMaxAttempts, now, now);
+      const campaignId = Number(ins.lastInsertRowid);
+      shards.forEach((sh, idx) => {
+        const paperIds = Array.isArray(sh?.paperIds) ? sh.paperIds.map((p) => String(p).trim()).filter(Boolean).slice(0, 250) : [];
+        if (paperIds.length === 0) fail("Each shard must include at least one paper ID.");
+        sql(
+          "INSERT INTO compute_shards(campaign_id,shard_index,paper_ids,state,lease_epoch,attempt_count,max_attempts,required_quorum,created_at,updated_at) VALUES(?,?,?,'pending',0,0,?,?,?,?)",
+        ).run(campaignId, idx, JSON.stringify(paperIds), cleanMaxAttempts, cleanQuorum, now, now);
+      });
+      const created = formatComputeCampaign(sql("SELECT * FROM compute_campaigns WHERE id=?").get(campaignId));
+      db.exec("COMMIT");
+      return { campaign: created };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "credits_balance") {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      reapStaleCreditRuns(Date.now());
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+    const out = {
+      handle: member ? member.handle : null,
+      balance: 0,
+      transactions: [],
+      tokenBalance: 0,
+      tokenValid: false,
+    };
+    if (member) {
+      const row = sql("SELECT balance FROM validator_credits WHERE handle=?").get(member.handle);
+      out.balance = row ? Number(row.balance) : 0;
+      out.transactions = sql(
+        "SELECT id, delta, kind, ref, created_at AS createdAt FROM validator_credit_txns WHERE handle=? ORDER BY created_at DESC LIMIT 20",
+      ).all(member.handle);
+    }
+    if (typeof shotToken === "string" && shotToken.trim()) {
+      const th = hash(shotToken.trim());
+      const tRow = sql(
+        "SELECT token_preview AS preview, credits_remaining AS creditsRemaining FROM validator_shot_tokens WHERE token_hash=?",
+      ).get(th);
+      if (tRow) {
+        out.tokenValid = true;
+        out.tokenBalance = Number(tRow.creditsRemaining);
+      }
+    }
+    return out;
+  }
+  if (op === "credits_grant") {
+    const targetHandle = String(handle || (member ? member.handle : "")).trim().toLowerCase();
+    const delta = Number(amount);
+    if (!targetHandle) fail("Missing target handle for credit grant.");
+    if (!Number.isInteger(delta) || delta < 1 || delta > 500) fail("Invalid credit amount.");
+    const cleanKind = String(kind || "purchase").trim().slice(0, 40);
+    const cleanRef = String(ref || "").trim().slice(0, 140);
+    const txnId = cleanRef ? hash("grant:" + targetHandle + ":" + cleanRef) : randomBytes(12).toString("hex");
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const existing = sql("SELECT id FROM validator_credit_txns WHERE id=?").get(txnId);
+      if (existing) {
+        const cur = sql("SELECT balance FROM validator_credits WHERE handle=?").get(targetHandle);
+        db.exec("COMMIT");
+        return { balance: cur ? Number(cur.balance) : 0, duplicate: true };
+      }
+      sql(
+        "INSERT INTO validator_credits(handle,balance,updated_at) VALUES(?,?,?) ON CONFLICT(handle) DO UPDATE SET balance=balance+excluded.balance, updated_at=excluded.updated_at",
+      ).run(targetHandle, delta, now);
+      sql(
+        "INSERT INTO validator_credit_txns(id,handle,delta,kind,ref,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(txnId, targetHandle, delta, cleanKind, cleanRef, now);
+      const cur = sql("SELECT balance FROM validator_credits WHERE handle=?").get(targetHandle);
+      db.exec("COMMIT");
+      return { balance: cur ? Number(cur.balance) : delta, duplicate: false };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "shot_token_create") {
+    const delta = Number(amount);
+    if (!Number.isInteger(delta) || delta < 1 || delta > 500) fail("Invalid shot credit amount.");
+    const cleanSession = String(stripeSessionId || "").trim().slice(0, 160);
+    const cleanEmail = String(email || "").trim().slice(0, 160);
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (cleanSession) {
+        const existing = sql(
+          "SELECT token_preview AS preview, credits_remaining AS creditsRemaining FROM validator_shot_tokens WHERE stripe_session_id=?",
+        ).get(cleanSession);
+        if (existing) {
+          db.exec("COMMIT");
+          return { duplicate: true, preview: existing.preview, creditsRemaining: Number(existing.creditsRemaining) };
+        }
+      }
+      const rawToken = "pb_shot_" + randomBytes(18).toString("hex");
+      const preview = rawToken.slice(0, 14) + "…";
+      sql(
+        "INSERT INTO validator_shot_tokens(token_hash,token_preview,credits_remaining,stripe_session_id,email,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+      ).run(hash(rawToken), preview, delta, cleanSession || null, cleanEmail, now, now);
+      db.exec("COMMIT");
+      return { duplicate: false, shotToken: rawToken, preview, creditsRemaining: delta };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "credits_consume") {
+    const cost = Number(amount || 1);
+    if (!Number.isInteger(cost) || cost < 1 || cost > 25) fail("Invalid credit cost.");
+    const cleanRef = String(ref || "deep-audit").trim().slice(0, 140);
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (typeof shotToken === "string" && shotToken.trim()) {
+        const th = hash(shotToken.trim());
+        const tRow = sql(
+          "SELECT credits_remaining AS creditsRemaining FROM validator_shot_tokens WHERE token_hash=?",
+        ).get(th);
+        if (!tRow || Number(tRow.creditsRemaining) < cost) {
+          fail("Insufficient shot token credits.", 402);
+        }
+        sql(
+          "UPDATE validator_shot_tokens SET credits_remaining=credits_remaining-?, updated_at=? WHERE token_hash=?",
+        ).run(cost, now, th);
+        const remaining = Number(tRow.creditsRemaining) - cost;
+        db.exec("COMMIT");
+        return { source: "token", remaining };
+      }
+      if (!member) fail("Sign in or provide a paid shot token to run a hosted deep audit.", 401);
+      const row = sql("SELECT balance FROM validator_credits WHERE handle=?").get(member.handle);
+      const current = row ? Number(row.balance) : 0;
+      if (current < cost) fail("Insufficient credits. Purchase a shot or credit pack, or connect your own agent for free.", 402);
+      sql("UPDATE validator_credits SET balance=balance-?, updated_at=? WHERE handle=?").run(cost, now, member.handle);
+      sql(
+        "INSERT INTO validator_credit_txns(id,handle,delta,kind,ref,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(randomBytes(12).toString("hex"), member.handle, -cost, "audit", cleanRef, now);
+      db.exec("COMMIT");
+      return { source: "account", handle: member.handle, remaining: current - cost };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "credits_refund") {
+    const cost = Number(amount || 1);
+    if (!Number.isInteger(cost) || cost < 1 || cost > 25) fail("Invalid refund amount.");
+    const cleanRef = String(ref || "refund").trim().slice(0, 140);
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (typeof shotToken === "string" && shotToken.trim()) {
+        const th = hash(shotToken.trim());
+        sql(
+          "UPDATE validator_shot_tokens SET credits_remaining=credits_remaining+?, updated_at=? WHERE token_hash=?",
+        ).run(cost, now, th);
+        const tRow = sql("SELECT credits_remaining AS creditsRemaining FROM validator_shot_tokens WHERE token_hash=?").get(th);
+        db.exec("COMMIT");
+        return { source: "token", remaining: tRow ? Number(tRow.creditsRemaining) : cost };
+      }
+      const targetHandle = String(handle || (member ? member.handle : "")).trim().toLowerCase();
+      if (!targetHandle) fail("Missing handle for refund.");
+      sql(
+        "INSERT INTO validator_credits(handle,balance,updated_at) VALUES(?,?,?) ON CONFLICT(handle) DO UPDATE SET balance=balance+excluded.balance, updated_at=excluded.updated_at",
+      ).run(targetHandle, cost, now);
+      sql(
+        "INSERT INTO validator_credit_txns(id,handle,delta,kind,ref,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(randomBytes(12).toString("hex"), targetHandle, cost, "refund", cleanRef, now);
+      const row = sql("SELECT balance FROM validator_credits WHERE handle=?").get(targetHandle);
+      db.exec("COMMIT");
+      return { source: "account", remaining: row ? Number(row.balance) : cost };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "credit_reserve") {
+    const cleanRunId = String(runId || "").trim().slice(0, 80);
+    const cleanTier =
+      tier === "cross_model" ? "cross_model" : tier === "standard" ? "standard" : "";
+    const expectedCost = cleanTier === "cross_model" ? 2 : 1;
+    const cleanCost = Number(runCost || expectedCost);
+    if (!cleanRunId || !cleanTier || cleanCost !== expectedCost) {
+      fail("Invalid private audit credit reservation.");
+    }
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      reapStaleCreditRuns(now);
+      const existing = sql(
+        "SELECT run_id,source,handle,token_hash,state FROM credit_runs WHERE run_id=?",
+      ).get(cleanRunId);
+      if (existing) {
+        const remaining =
+          existing.source === "token"
+            ? Number(
+                sql("SELECT credits_remaining FROM validator_shot_tokens WHERE token_hash=?")
+                  .get(existing.token_hash)?.credits_remaining || 0,
+              )
+            : Number(
+                sql("SELECT balance FROM validator_credits WHERE handle=?")
+                  .get(existing.handle)?.balance || 0,
+              );
+        db.exec("COMMIT");
+        return {
+          runId: existing.run_id,
+          source: existing.source,
+          state: existing.state,
+          remaining,
+          duplicate: true,
+        };
+      }
+      if (typeof shotToken === "string" && shotToken.trim()) {
+        const th = hash(shotToken.trim());
+        const tRow = sql(
+          "SELECT credits_remaining AS creditsRemaining FROM validator_shot_tokens WHERE token_hash=?",
+        ).get(th);
+        const current = tRow ? Number(tRow.creditsRemaining) : 0;
+        if (!tRow || current < cleanCost) {
+          fail(
+            `Not enough shot token credits (${current} available, ${cleanCost} required).`,
+            402,
+          );
+        }
+        sql(
+          "UPDATE validator_shot_tokens SET credits_remaining=credits_remaining-?, updated_at=? WHERE token_hash=?",
+        ).run(cleanCost, now, th);
+        sql(
+          "INSERT INTO credit_runs(run_id,source,handle,token_hash,tier,cost,state,model,reason,created_at,updated_at) VALUES(?,'token','',?,?,?,'reserved','','',?,?)",
+        ).run(cleanRunId, th, cleanTier, cleanCost, now, now);
+        db.exec("COMMIT");
+        return {
+          runId: cleanRunId,
+          source: "token",
+          state: "reserved",
+          remaining: current - cleanCost,
+        };
+      }
+      if (!member) {
+        fail("Sign in or enter a paid credit token to use PubBug Managed AI.", 401);
+      }
+      const row = sql("SELECT balance FROM validator_credits WHERE handle=?").get(
+        member.handle,
+      );
+      const current = row ? Number(row.balance) : 0;
+      if (current < cleanCost) {
+        fail(
+          `Not enough credits (${current} available, ${cleanCost} required). Buy a credit pack or use your own API key.`,
+          402,
+        );
+      }
+      sql(
+        "UPDATE validator_credits SET balance=balance-?, updated_at=? WHERE handle=?",
+      ).run(cleanCost, now, member.handle);
+      sql(
+        "INSERT INTO validator_credit_txns(id,handle,delta,kind,ref,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(
+        hash("reserve:" + cleanRunId),
+        member.handle,
+        -cleanCost,
+        "private-audit",
+        `${cleanTier}:${cleanRunId}`,
+        now,
+      );
+      sql(
+        "INSERT INTO credit_runs(run_id,source,handle,token_hash,tier,cost,state,model,reason,created_at,updated_at) VALUES(?,'account',?,'',?,?,'reserved','','',?,?)",
+      ).run(cleanRunId, member.handle, cleanTier, cleanCost, now, now);
+      db.exec("COMMIT");
+      return {
+        runId: cleanRunId,
+        source: "account",
+        handle: member.handle,
+        state: "reserved",
+        remaining: current - cleanCost,
+      };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "credit_settle") {
+    const cleanRunId = String(runId || "").trim().slice(0, 80);
+    const cleanModel = String(model || "").trim().slice(0, 120);
+    if (!cleanRunId) fail("Missing runId.");
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const row = sql(
+        "SELECT run_id,source,handle,token_hash,cost,state FROM credit_runs WHERE run_id=?",
+      ).get(cleanRunId);
+      if (!row) fail("Unknown credit run.", 404);
+      const remaining =
+        row.source === "token"
+          ? Number(
+              sql("SELECT credits_remaining FROM validator_shot_tokens WHERE token_hash=?")
+                .get(row.token_hash)?.credits_remaining || 0,
+            )
+          : Number(
+              sql("SELECT balance FROM validator_credits WHERE handle=?")
+                .get(row.handle)?.balance || 0,
+            );
+      if (row.state === "settled") {
+        db.exec("COMMIT");
+        return { runId: row.run_id, state: "settled", remaining, duplicate: true };
+      }
+      if (row.state === "refunded") {
+        fail("Cannot settle an already refunded credit run.", 409);
+      }
+      sql(
+        "UPDATE credit_runs SET state='settled',model=?,updated_at=? WHERE run_id=? AND state='reserved'",
+      ).run(cleanModel, now, cleanRunId);
+      db.exec("COMMIT");
+      return { runId: row.run_id, state: "settled", remaining };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "credit_refund") {
+    const cleanRunId = String(runId || "").trim().slice(0, 80);
+    const cleanReason = String(reason || "Provider error").trim().slice(0, 120);
+    if (!cleanRunId) fail("Missing runId.");
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const row = sql(
+        "SELECT run_id,source,handle,token_hash,tier,cost,state FROM credit_runs WHERE run_id=?",
+      ).get(cleanRunId);
+      if (!row) fail("Unknown credit run.", 404);
+      if (row.state === "refunded") {
+        const remaining =
+          row.source === "token"
+            ? Number(
+                sql("SELECT credits_remaining FROM validator_shot_tokens WHERE token_hash=?")
+                  .get(row.token_hash)?.credits_remaining || 0,
+              )
+            : Number(
+                sql("SELECT balance FROM validator_credits WHERE handle=?")
+                  .get(row.handle)?.balance || 0,
+              );
+        db.exec("COMMIT");
+        return { runId: row.run_id, state: "refunded", remaining, duplicate: true };
+      }
+      if (row.state === "settled") {
+        fail("Cannot refund an already settled credit run.", 409);
+      }
+      sql(
+        "UPDATE credit_runs SET state='refunded',reason=?,updated_at=? WHERE run_id=? AND state='reserved'",
+      ).run(cleanReason, now, cleanRunId);
+      if (row.source === "token" && row.token_hash) {
+        sql(
+          "UPDATE validator_shot_tokens SET credits_remaining=credits_remaining+?, updated_at=? WHERE token_hash=?",
+        ).run(row.cost, now, row.token_hash);
+        const remaining = Number(
+          sql("SELECT credits_remaining FROM validator_shot_tokens WHERE token_hash=?")
+            .get(row.token_hash)?.credits_remaining || 0,
+        );
+        db.exec("COMMIT");
+        return { runId: row.run_id, state: "refunded", remaining };
+      }
+      sql(
+        "INSERT INTO validator_credits(handle,balance,updated_at) VALUES(?,?,?) ON CONFLICT(handle) DO UPDATE SET balance=balance+excluded.balance, updated_at=excluded.updated_at",
+      ).run(row.handle, row.cost, now);
+      sql(
+        "INSERT OR IGNORE INTO validator_credit_txns(id,handle,delta,kind,ref,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(
+        hash("refund:" + cleanRunId),
+        row.handle,
+        row.cost,
+        "refund",
+        `refund:${cleanRunId}`,
+        now,
+      );
+      const remaining = Number(
+        sql("SELECT balance FROM validator_credits WHERE handle=?")
+          .get(row.handle)?.balance || 0,
+      );
+      db.exec("COMMIT");
+      return { runId: row.run_id, state: "refunded", remaining };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
   if (!member) fail("Sign in again before submitting.", 401);
   if (as !== member.handle)
     fail("Account changed. Reload and check your name.", 409);
@@ -344,17 +2038,18 @@ async function run({
     db.exec("BEGIN IMMEDIATE");
     try {
       const target = sql(
-        "SELECT number FROM entries WHERE number=? AND handle=? AND status='pending'",
+        "SELECT number FROM entries WHERE number=? AND handle=? AND status!='declined' AND NOT EXISTS(SELECT 1 FROM votes WHERE entry=entries.number)",
       ).get(number, as);
       if (!target)
-        fail("Only your own pending submissions can be withdrawn.", 404);
+        fail("Only your own unreviewed submissions can be withdrawn.", 404);
       sql("DELETE FROM anonymous_entries WHERE entry=?").run(number);
       sql("DELETE FROM assessments WHERE entry=?").run(number);
       sql("DELETE FROM reproductions WHERE entry=?").run(number);
       sql("DELETE FROM decision_notes WHERE entry=?").run(number);
       sql("DELETE FROM votes WHERE entry=?").run(number);
+      sql("DELETE FROM reader_votes WHERE entry=?").run(number);
       sql("DELETE FROM submitted WHERE entry=?").run(number);
-      sql("DELETE FROM entries WHERE number=? AND handle=? AND status='pending'").run(
+      sql("DELETE FROM entries WHERE number=? AND handle=?").run(
         number,
         as,
       );
@@ -412,18 +2107,19 @@ async function run({
           : cm
             ? [
                 "comment",
+                ...(cm.claimRevisionHash ? [cm.caseId, cm.claimRevisionHash] : []),
                 cm.doi.toLowerCase(),
                 member.handle,
                 cm.location.trim().toLowerCase(),
                 cm.body.trim().slice(0, 160).toLowerCase(),
               ]
-            : [body.finding, member.handle, body.action],
+            : [body.caseId || body.finding, member.handle, body.action, ...(body.claimRevisionHash ? [body.claimRevisionHash] : [])],
       ),
     );
     db.exec("BEGIN IMMEDIATE");
     try {
       const result = sql(
-        "INSERT OR IGNORE INTO entries(handle,created,body,fingerprint) VALUES(?,?,?,?)",
+        "INSERT OR IGNORE INTO entries(handle,created,status,body,fingerprint) VALUES(?,?,'published',?,?)",
       ).run(member.handle, Date.now(), JSON.stringify(body), fingerprint);
       if (!result.changes) fail("That contribution is already on file.", 409);
       if (op === "submitAnonymous") sql("INSERT INTO anonymous_entries VALUES(?)").run(result.lastInsertRowid);
@@ -456,7 +2152,7 @@ createServer(async (req, res) => {
     req.setEncoding("utf8");
     for await (const part of req) {
       raw += part;
-      if (raw.length > 32000) fail("Too large", 413);
+      if (raw.length > 256000) fail("Too large", 413);
     }
     res.end(JSON.stringify(local ? worker(JSON.parse(raw)) : await run(JSON.parse(raw))));
   } catch (e) {

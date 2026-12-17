@@ -1,0 +1,193 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T17:19:54.453Z",
+  "canonicalUrl": "https://bunsen.science/audits/reddin-2026-immediate-orthostatic-hypotension/",
+  "verdict": "Mathematically Impossible",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Catriona Reddin, Robert Briggs, Silvin P. Knight, Rose-Anne Kenny (TILDA, Trinity College Dublin / University of Galway)",
+    "shortCitation": "Reddin et al. (2026)",
+    "title": "Does immediate orthostatic hypotension in adults have clinical implications for syncope and falls? An analysis of the Irish longitudinal study of ageing",
+    "journal": "Age and Ageing",
+    "year": 2026,
+    "publishedDate": "2026-07-01",
+    "doi": "10.1093/ageing/afag204",
+    "pmcid": "PMC13375103",
+    "citations": 1,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Prospective TILDA cohort (N = 4,596; 2,635 No OH, 953 Immediate OH, 1,008 OH; 273 with CVD) analyzed via multivariable logistic regression",
+    "software": "Multivariable logistic regression (software unspecified)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13375103&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "0e9799ccbe5856ec429017b066dae4ff61e45b7e185e782f98c0ccbff6dedb96",
+    "sourceXmlBytes": 75805
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T17:19:54.453Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 1,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7169058142"
+    }
+  },
+  "tldr": {
+    "summary": "In Table 2 of Reddin et al. (2026), the cardiovascular disease (CVD) subgroup reports an odds ratio of 2.24 (95% CI: 0.88-1.53) for immediate orthostatic hypotension, placing the point estimate 46% above its own upper confidence bound. Independently, Table 1 fixes the complete CVD stratum at n = 273 (154 No OH, 48 Immediate OH, 71 OH, zero missing), which imposes a universal logistic Fisher-information lower bound of SE >= 0.331 (CI ratio >= 3.65) for Immediate OH and SE >= 0.287 (CI ratio >= 3.08) for OH; both published CVD intervals (SE = 0.141 and 0.156) violate this bound by 1.8x-2.3x, and CVD OH (1.24, 0.91-1.68) is an exact duplicate of No hypertension OH directly above it. Separately, a single sentence in Results reports two incompatible sets of adjusted ORs for fracture.",
+    "metrics": [
+      {
+        "value": "2.24 vs 1.53",
+        "label": "Published OR sits 46% above its own upper 95% CI"
+      },
+      {
+        "value": "2.34x",
+        "label": "Below universal Cramér-Rao SE lower bound (0.141 vs 0.331)"
+      },
+      {
+        "value": "2 sets",
+        "label": "Contradictory fracture ORs printed in one Results sentence"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Published Table 1 CVD Counts and Table 2 Subgroup Estimates",
+    "note": "Values reproduced verbatim from Table 1 and Table 2 of Reddin et al. (2026), PMC13375103. Table 1 lists zero missing values for Cardiovascular Disease across all 4,596 participants.",
+    "columns": [
+      "Subgroup & OH Variant",
+      "Stratum Counts (n1 / n0)",
+      "Published OR (95% CI)",
+      "Implied SE(ln OR)"
+    ],
+    "rows": [
+      [
+        "No hypertension · Immediate OH",
+        "700 / 1,788",
+        "1.11 (0.80-1.53)",
+        "0.165"
+      ],
+      [
+        "No hypertension · OH",
+        "631 / 1,788",
+        "1.24 (0.91-1.68)",
+        "0.156"
+      ],
+      [
+        "Cardiovascular disease · Immediate OH",
+        "48 / 154",
+        "2.24 (0.88-1.53)",
+        "0.141"
+      ],
+      [
+        "Cardiovascular disease · OH",
+        "71 / 154",
+        "1.24 (0.91-1.68)",
+        "0.156"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "ci-containment-and-fisher-bound",
+      "title": "Check 1: Point-Estimate Containment and Universal Logistic Cramér-Rao Bound",
+      "description": "In any unpenalized logistic regression (stratified or with a subgroup interaction term), each Bernoulli observation contributes at most p(1-p) <= 1/4 to Fisher information. Therefore SE(ln OR) >= sqrt(4/n1 + 4/n0) and HI/LO >= exp(2 * 1.96 * SE_min) regardless of event rate or covariates. Both CVD rows violate this absolute lower bound, and CVD Immediate OH places OR = 2.24 outside [0.88, 1.53].",
+      "columns": [
+        "Table 2 Row",
+        "Published OR (95% CI)",
+        "Published SE (HI/LO)",
+        "Min Possible SE (HI/LO)",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "CVD · Immediate OH (48 vs 154)",
+            "2.24 (0.88-1.53)",
+            "0.141 (1.74x)",
+            "0.331 (3.65x)",
+            "OR outside CI & 2.34x too narrow"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "CVD · OH (71 vs 154)",
+            "1.24 (0.91-1.68)",
+            "0.156 (1.85x)",
+            "0.287 (3.08x)",
+            "1.84x too narrow & duplicate of No HTN"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "No HTN · Immediate OH (700 vs 1,788)",
+            "1.11 (0.80-1.53)",
+            "0.165 (1.91x)",
+            "0.089 (1.42x)",
+            "Consistent with n = 2,488"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "No HTN · OH (631 vs 1,788)",
+            "1.24 (0.91-1.68)",
+            "0.156 (1.85x)",
+            "0.093 (1.44x)",
+            "Consistent with n = 2,419"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "fracture-self-contradiction",
+      "title": "Check 2: Two Contradictory Fracture Results Inside One Results Sentence",
+      "description": "In the final paragraph of the Results section, a single sentence states: 'Neither immediate OH (adjusted OR 1.52; 95% CI, 0.99-2.31) nor OH (adjusted OR 1.00; 95% CI, 0.77-1.28) were significantly associated with fracture (OH: OR 0.96; 95% CI, 0.75-1.23, immediate OH: OR 1.12; 95% CI, 0.87-1.42).' The first Immediate OH estimate (1.52; 0.99-2.31) is copied verbatim from the Syncope outcome in the preceding paragraph.",
+      "columns": [
+        "Outcome & Exposure",
+        "First Half of Sentence",
+        "Second Half of Same Sentence",
+        "Origin / Conflict"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fracture · Immediate OH",
+            "OR 1.52 (0.99-2.31)",
+            "OR 1.12 (0.87-1.42)",
+            "1.52 (0.99-2.31) duplicated from Syncope"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fracture · Classical OH",
+            "OR 1.00 (0.77-1.28)",
+            "OR 0.96 (0.75-1.23)",
+            "Incompatible OR and 95% CI in same sentence"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Confidence Interval Containment & Geometric Mean (Wald Log-Scale)",
+      "expression": "LO <= OR <= HI   and   sqrt(LO * HI) ~= OR\nPublished CVD Immediate OH: 2.24 > 1.53 (sqrt(0.88 * 1.53) = 1.16)"
+    },
+    {
+      "name": "Universal Logistic Regression Fisher-Information Lower Bound",
+      "expression": "Since p_i * (1 - p_i) <= 1/4 for all p_i in [0, 1]:\nSE_min(ln OR) = sqrt(4 / n1 + 4 / n0)\n(HI / LO)_min = exp(2 * 1.959964 * SE_min)"
+    }
+  ],
+  "pythonScript": "import math\n\nz = 1.959963984540054\nrows = [\n    (\"CVD Immediate OH\", 48, 154, 2.24, 0.88, 1.53),\n    (\"CVD OH\", 71, 154, 1.24, 0.91, 1.68),\n    (\"No HTN Immediate OH\", 700, 1788, 1.11, 0.80, 1.53),\n    (\"No HTN OH\", 631, 1788, 1.24, 0.91, 1.68),\n]\nprint(f\"{'Subgroup':<22} {'OR':>5} {'In CI':>6} {'Pub SE':>7} {'Min SE':>7} {'Pub HI/LO':>10} {'Min HI/LO':>10}\")\nfor name, n1, n0, est, lo, hi in rows:\n    in_ci = lo <= est <= hi\n    pub_se = (math.log(hi) - math.log(lo)) / (2.0 * z)\n    min_se = math.sqrt(4.0 / n1 + 4.0 / n0)\n    pub_ratio = hi / lo\n    min_ratio = math.exp(2.0 * z * min_se)\n    print(f\"{name:<22} {est:5.2f} {str(in_ci):>6} {pub_se:7.3f} {min_se:7.3f} {pub_ratio:10.2f} {min_ratio:10.2f}\")",
+  "pythonVerificationStdout": "Subgroup                  OR  In CI  Pub SE  Min SE  Pub HI/LO  Min HI/LO\nCVD Immediate OH        2.24  False   0.141   0.331       1.74       3.65\nCVD OH                  1.24   True   0.156   0.287       1.85       3.08\nNo HTN Immediate OH     1.11   True   0.165   0.089       1.91       1.42\nNo HTN OH               1.24   True   0.156   0.093       1.85       1.44"
+}

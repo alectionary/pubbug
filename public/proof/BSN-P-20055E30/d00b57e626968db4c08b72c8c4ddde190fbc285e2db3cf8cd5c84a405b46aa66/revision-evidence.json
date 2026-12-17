@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "rofes-2014-eat10-vvst-dysphagia",
+  "caseId": "BSN-P-20055E30",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "2e2ab4b902af9fd6c6b47092eca7692afe49fc820c633ffb09d481d2c3c6855a",
+  "claimRevisionHash": "d00b57e626968db4c08b72c8c4ddde190fbc285e2db3cf8cd5c84a405b46aa66",
+  "recordedAtUtc": "2026-12-17T00:43:14.558Z",
+  "canonicalUrl": "https://bunsen.science/audits/rofes-2014-eat10-vvst-dysphagia/",
+  "verdict": "Source comparison",
+  "revision": "We withdraw the claim that the difference necessarily overstates accuracy for the intended population. Our original comparison assumed the study prevalence.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1111/nmo.12382",
+    "pmcid": "PMC4282313",
+    "pmid": null,
+    "shortCitation": "Rofes et al. (2014)"
+  },
+  "tldr": {
+    "summary": "The negative predictive value for dysphagia is about 45% using the cohort prevalence and rounded test characteristics. Table 2 gives 84.7%.",
+    "metrics": [
+      {
+        "value": "114 / 131",
+        "label": "Study prevalence"
+      },
+      {
+        "value": "About 45%",
+        "label": "Cohort-based negative predictive value"
+      },
+      {
+        "value": "About 50%",
+        "label": "Equivalent prevalence for 84.7%"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The EAT-10 predictive values depend on which population we use",
+      "location": "Table 2 and statistical methods",
+      "published": "Study prevalence",
+      "required": "114 / 131",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The negative predictive value for dysphagia is about 45% using the cohort prevalence and rounded test characteristics. Table 2 gives 84.7%. The authors discuss target populations with different prevalence. Readers need to know which prevalence underlies each estimate. The calculation does not change the measured sensitivity or specificity.",
+      "steps": [
+        "Use the 114 participants identified by videofluoroscopy among the 131 with images available.",
+        "Divide 0.82 times 17 by the sum of 0.82 times 17 and 0.15 times 114. The printed inputs are rounded.",
+        "With equal numbers of cases and noncases the same calculation gives 0.82 divided by 0.97, or 84.5%."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "eat10-fake-50-prev",
+      "title": "How to check the result",
+      "description": "Table 2 and statistical methods",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Use the 114 participants identified by videofluoroscopy among the 131 with images available.",
+            "114 / 131"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Divide 0.82 times 17 by the sum of 0.82 times 17 and 0.15 times 114. The printed inputs are rounded.",
+            "About 45%"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "With equal numbers of cases and noncases the same calculation gives 0.82 divided by 0.97, or 84.5%.",
+            "About 50%"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Study prevalence",
+      "expression": "Use the 114 participants identified by videofluoroscopy among the 131 with images available."
+    },
+    {
+      "name": "Cohort-based negative predictive value",
+      "expression": "Divide 0.82 times 17 by the sum of 0.82 times 17 and 0.15 times 114. The printed inputs are rounded."
+    },
+    {
+      "name": "Equivalent prevalence for 84.7%",
+      "expression": "With equal numbers of cases and noncases the same calculation gives 0.82 divided by 0.97, or 84.5%."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "prevs = {\"OD\": 114 / 131, \"Efficacy\": 99 / 131, \"Safety\": 106 / 131, \"Aspiration\": 24 / 131}\n\neat10 = [\n    (\"OD\", 0.85, 0.82, 0.828, 0.847, 4.72),\n    (\"Efficacy\", 0.88, 0.59, 0.684, 0.830, 2.15),\n    (\"Safety\", 0.87, 0.68, 0.731, 0.837, 3.13),\n    (\"Aspiration\", 0.83, 0.25, 0.525, 0.592, 1.11),\n]\nprint(\"=== Table 2: EAT-10 >= 3 ===\")\nfor name, se, sp, ppv, npv, lrp in eat10:\n    pi = prevs[name]\n    ppv_true = (se * pi) / (se * pi + (1 - sp) * (1 - pi))\n    npv_true = (sp * (1 - pi)) / (sp * (1 - pi) + (1 - se) * pi)\n    ppv_50 = se / (se + (1 - sp))\n    npv_50 = sp / (sp + (1 - se))\n    print(f\"{name:<11} pi={pi:.3f} | PPV pub={ppv:.3f} true={ppv_true:.3f} (50%={ppv_50:.3f}) | NPV pub={npv:.3f} true={npv_true:.3f} (50%={npv_50:.3f}) | LHR+ pub={lrp:.2f} exact={se/(1-sp):.2f}\")\n\nvvst = [\n    (\"OD\", 0.94, 0.88, 0.98, 0.70),\n    (\"Efficacy\", 0.79, 0.75, 0.93, 0.67),\n    (\"Safety\", 0.87, 0.81, 0.93, 0.46),\n    (\"Aspiration\", 0.91, 0.28, 0.21, 0.94),\n]\nprint(\"\\n=== Table 3: V-VST Bayes Rounding Bounds (+/-0.005) ===\")\nfor name, se, sp, ppv, npv in vvst:\n    p1_vals = [((ppv + a) * (1 - sp - b)) / ((se + c) * (1 - ppv - a) + (ppv + a) * (1 - sp - b)) for a in (-0.005, 0.005) for b in (-0.005, 0.005) for c in (-0.005, 0.005)]\n    p2_vals = [((sp + b) * (1 - npv - a)) / ((sp + b) * (1 - npv - a) + (npv + a) * (1 - se - c)) for a in (-0.005, 0.005) for b in (-0.005, 0.005) for c in (-0.005, 0.005)]\n    disjoint = max(p1_vals) < min(p2_vals) or max(p2_vals) < min(p1_vals)\n    print(f\"{name:<11} pi_ppv=[{min(p1_vals)*100:5.1f}%, {max(p1_vals)*100:5.1f}%] vs pi_npv=[{min(p2_vals)*100:5.1f}%, {max(p2_vals)*100:5.1f}%] | IMPOSSIBLE={disjoint}\")",
+  "pythonVerificationStdout": "=== Table 2: EAT-10 >= 3 ===\nOD          pi=0.870 | PPV pub=0.828 true=0.969 (50%=0.825) | NPV pub=0.847 true=0.449 (50%=0.845) | LHR+ pub=4.72 exact=4.72\nEfficacy    pi=0.756 | PPV pub=0.684 true=0.869 (50%=0.682) | NPV pub=0.830 true=0.614 (50%=0.831) | LHR+ pub=2.15 exact=2.15\nSafety      pi=0.809 | PPV pub=0.731 true=0.920 (50%=0.731) | NPV pub=0.837 true=0.552 (50%=0.840) | LHR+ pub=3.13 exact=2.72\nAspiration  pi=0.183 | PPV pub=0.525 true=0.199 (50%=0.525) | NPV pub=0.592 true=0.868 (50%=0.595) | LHR+ pub=1.11 exact=1.11\n\n=== Table 3: V-VST Bayes Rounding Bounds (+/-0.005) ===\nOD          pi_ppv=[ 82.6%,  89.8%] vs pi_npv=[ 84.9%,  87.6%] | IMPOSSIBLE=False\nEfficacy    pi_ppv=[ 79.2%,  82.4%] vs pi_npv=[ 62.5%,  65.0%] | IMPOSSIBLE=True\nSafety      pi_ppv=[ 72.3%,  76.4%] vs pi_npv=[ 87.3%,  88.6%] | IMPOSSIBLE=True\nAspiration  pi_ppv=[ 16.8%,  18.0%] vs pi_npv=[ 14.4%,  18.9%] | IMPOSSIBLE=False"
+}

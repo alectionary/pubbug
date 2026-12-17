@@ -1,0 +1,248 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T13:35:49.714Z",
+  "findings": [
+    {
+      "title": "17 of 20 Table 1 baseline p-values fail the paper's declared t-tests and chi-square tests",
+      "location": "Official PDF p. 893, Table 1 Baseline Characteristics (N = 30 vs N = 30), and Methods p. 894",
+      "published": "AUSCAN function P = 0.006; AUSCAN pain P = 0.008; NSAID intake 9/30 vs 8/30 P = 0.104; 17/20 rows mismatch",
+      "required": "Exact tests: AUSCAN function P = 0.288; AUSCAN pain P = 0.077; NSAIDs chi-square P = 0.775 (Fisher 1.000)",
+      "delta": "Up to 48x off; 17 of 20 rows fail",
+      "printLabel": "Printed in Table 1",
+      "checkLabel": "Declared t-test & chi-square",
+      "explanation": "Methods on page 894 explicitly state that t-tests and chi-square tests were used to compare continuous and dichotomous baseline variables between arms. Yet recomputing all 20 Table 1 rows across worst-case rounding bounds shows 17 of 20 printed p-values disagree with those tests.\n\nThe largest gaps hit core baseline symptom scores. AUSCAN function at 48.4 +/- 20.2 versus 54.1 +/- 21.0 prints P = 0.006, whereas both Student and Welch t-tests give P = 0.288, a 48-fold gap. AUSCAN pain at 20.4 +/- 9.0 versus 25.1 +/- 11.1 prints P = 0.008, whereas exact t-tests give non-significant P = 0.077.\n\nDichotomous rows fail just as starkly, ruling out nonparametric explanations. Analgesic and NSAID intake of 9/30 versus 8/30 prints P = 0.104, yet Pearson chi-square gives 0.775 and Fisher's exact test gives 1.000. All three thumb-base rows and four of five baseline joint-phase rows also fail exact chi-square checks, and 31/480 is printed as 6.4% instead of 6.5%.",
+      "takeaway": "Seventeen of 20 baseline p-values in Table 1 fail the paper's own declared t-tests and chi-square tests across every rounding bound, including a 48-fold error on AUSCAN function.",
+      "steps": [
+        "Recompute Student and Welch t-tests across full +/- 0.05 rounding bounds for all 10 continuous Table 1 rows (n = 30 vs 30): confirm 8 of 10 fail, led by AUSCAN function (P = 0.2884 vs 0.006) and AUSCAN pain (P = 0.0768 vs 0.008).",
+        "Confirm SD cannot be SEM: treating AUSCAN function 20.2 as SEM implies SD = 110.6 on a 0-90 scale, violating the Popoviciu ceiling of 45.0.",
+        "Recompute exact Pearson chi-square, Fisher, and logit Wald tests for all 10 categorical Table 1 rows: confirm 9 of 10 fail, including NSAID intake 9/30 vs 8/30 (chi-square P = 0.7745, Fisher 1.000 vs printed 0.104)."
+      ]
+    },
+    {
+      "title": "Table 2 prints an impossible odds ratio outside its own 95% confidence interval",
+      "location": "Official PDF p. 895, Table 2 Risk Factors for Erosive Progression",
+      "published": "PIP joint vs DIP joint multivariate GEE OR = 0.12 (95% CI 0.78 to 1.03), P = 0.790",
+      "required": "Log-scale midpoint of [0.78, 1.03] is OR = 0.896, whose exact Wald P = 0.1228",
+      "delta": "OR = 0.12 lies completely outside [0.78, 1.03]",
+      "printLabel": "Printed in Table 2",
+      "checkLabel": "Exact CI & Wald check",
+      "explanation": "In Table 2, the multivariate GEE model for radiographic progression prints the odds ratio for proximal versus distal finger joints as 0.12 alongside a 95% confidence interval of 0.78 to 1.03 and P = 0.790. Mathematically, a point estimate cannot sit below the lower limit of its own confidence interval.\n\nChecking the geometry of the printed interval reveals how the row broke. The geometric midpoint of 0.78 and 1.03 is 0.896, and the two-sided Wald p-value implied by that interval is 0.1228. That matches the 0.12 printed in the odds-ratio column, pointing to a column swap that left an impossible estimate in print.",
+      "takeaway": "Table 2 prints an impossible odds ratio of 0.12 outside its own 95% confidence interval of 0.78 to 1.03, whose implied Wald p-value is 0.123.",
+      "steps": [
+        "Inspect Table 2 row 'PIP joint vs DIP joint' in the official ARD PDF: confirm GEE OR = 0.12 (95% CI 0.78 to 1.03), P = 0.790.",
+        "Compute the log-scale midpoint exp((ln 0.78 + ln 1.03)/2) = 0.896 and Wald SE = (ln 1.03 - ln 0.78)/(2 * 1.96) = 0.0710 -> two-sided Wald P = 0.1228."
+      ]
+    },
+    {
+      "title": "Primary patient progression prints impossible P = 0.09, 6-month GUSS prints halved P, and Tables 3-4 break",
+      "location": "Official PDF pp. 894-896, Results text, Table 3, Table 4, and safety narrative",
+      "published": "12/30 vs 8/30 P = 0.09; 6-mo GUSS MD -20.0 SE 9.9 P = 0.022; Table 3 grip = 1.7 (2.7); Table 4 Hypertension 0 placebo vs 1 drug",
+      "required": "12/30 vs 8/30 chi-square P = 0.273 (Fisher 0.412); GUSS 2-sided Wald P = 0.0434 (1-sided 0.0217); text assigns withdrawal to placebo",
+      "delta": "Primary P 3x off; safety arm flipped",
+      "printLabel": "Printed Results & Tables 3-4",
+      "checkLabel": "Exact 2x2, Wald & PDF check",
+      "explanation": "Further discrepancies affect the primary patient endpoint, a headline subgroup, and both remaining tables. On pages 894 to 895, active erosive disease occurred in 12 of 30 placebo patients versus 8 of 30 adalimumab patients, printed with P = 0.09. Exact Pearson chi-square gives P = 0.273, Fisher's exact gives 0.412, and even one-sided chi-square gives 0.137.\n\nIn the swollen-joint subgroup, 6-month GUSS change prints a mean difference of -20.0 with SE 9.9 and P = 0.022. That z-score of -2.020 gives a two-sided Wald p-value of 0.0434, while one-sided Wald gives 0.0217, which rounds to 0.022. Two-sided testing still stays below 0.05.\n\nFinally, Table 3 leaves the palpable-effusion row blank and shifts numeric values onto Maximal grip strength in kilograms, while repeating the grip-strength header lower down. Table 4 also flips its column order relative to Tables 1 and 3 and lists Hypertension as 0 in Placebo and 1 in Adalimumab. That directly contradicts the safety paragraph stating that the sole patient who withdrew with vertigo and hypertension received placebo.",
+      "takeaway": "An impossible P = 0.09 on patient progression, a halved Wald p-value on 6-month GUSS, shifted rows in Table 3, and a flipped safety withdrawal arm in Table 4 span the remainder of the trial.",
+      "steps": [
+        "Test 12/30 vs 8/30 active-disease counts: confirm Pearson chi-square P = 0.2733, G-test 0.2721, Fisher 0.4118, and one-sided chi-square 0.1367 (none reproduces 0.09).",
+        "Compute Wald test for 6-month GUSS (MD = -20.0, SE = 9.9): confirm z = -2.0202, two-sided P = 0.0434 (rounding minimum 0.0418), and one-sided P = 0.0217 (matching printed 0.022).",
+        "Verify visually on PDF page 896 that Table 3 leaves effusions blank and shifts 1.7 (2.7) onto grip strength (kg), and that Table 4 assigns Hypertension to Adalimumab (0 vs 1) while the safety text assigns the sole vertigo/hypertension withdrawal to Placebo."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In 2012, Ghent University Hospital researchers reported in Annals of the Rheumatic Diseases a 12-month double-blind trial (N = 60) testing adalimumab against placebo in erosive hand osteoarthritis. Cited 238 times, the trial informs The Lancet reviews and the 2018 EULAR hand OA guidelines.",
+    "whatWeChecked": "We rendered and visually verified all nine pages of the official Version of Record PDF alongside PMC3371224 XML and NCT00296894, recomputing every Table 1 test across rounding bounds, Table 2 odds ratios and CIs, primary and subgroup endpoints, and Tables 3 and 4.",
+    "whatStillStands": "The paper's overall negative conclusion stands untouched: adalimumab did not significantly reduce overall erosive progression across all finger joints (15/429 versus 9/419, GEE P = 0.37) or improve clinical pain and function scores. In the exploratory swollen-joint subgroup, raw counts (9/62 versus 3/81, Fisher P = 0.031) and 6-month GUSS change (corrected two-sided Wald P = 0.043) remain below 0.05, and 2018 EULAR guidelines already do not recommend TNF blockade. However, pervasive statistical and table-integrity failures across all four tables require correction."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/verbruggen-2012-adalimumab-erosive-hand-oa-ard/",
+  "verdict": "All four tables fail math: 17/20 baseline p-values miss and Table 2 OR sits outside CI",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Gust Verbruggen, Ruth Wittoek, Bert Vander Cruyssen, Dirk Elewaut",
+    "shortCitation": "Verbruggen et al. (2012)",
+    "title": "Tumour necrosis factor blockade for the treatment of erosive osteoarthritis of the interphalangeal finger joints: a double blind, randomised trial on structure modification",
+    "journal": "Annals of the Rheumatic Diseases",
+    "year": 2012,
+    "volume": "71(6)",
+    "pages": "891-898",
+    "publishedDate": "2011-11-29",
+    "doi": "10.1136/ard.2011.149849",
+    "citations": 238,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Ghent University Hospital",
+    "sampleDesign": "Twelve-month double-blind randomized controlled trial (N = 60: 30 adalimumab, 30 placebo) evaluating subcutaneous TNF blockade for radiographic progression in erosive hand osteoarthritis (NCT00296894)",
+    "software": "Official Annals of the Rheumatic Diseases Version of Record PDF (PMC3371224), JATS XML, and ClinicalTrials.gov NCT00296894",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T13:35:49.714Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 185,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 238,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2135957139"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, PubMed, and OpenAlex returned no linked correction or retraction for DOI 10.1136/ard.2011.149849 (238 OpenAlex citations, including The Lancet and the 2018 EULAR Hand OA Guidelines). Every check was verified directly from the official Version of Record PDF, JATS XML, and NCT00296894. We make no claim of intent.",
+  "references": [
+    [
+      "Verbruggen et al. (2012), Annals of the Rheumatic Diseases Version of Record (PMC3371224)",
+      "https://doi.org/10.1136/ard.2011.149849"
+    ],
+    [
+      "ClinicalTrials.gov NCT00296894",
+      "https://clinicaltrials.gov/study/NCT00296894"
+    ]
+  ],
+  "sourceHashes": {
+    "ARD_10.1136_ard.2011.149849.pdf": "04acd8bc5b13419cc75efb2b606e6fcde80693896657cf11d74c47a4bd7d11d6",
+    "comparison.jpg": "f858314a630d16574f3975e970d951e0ae796b301905c6e4d9e1cad2dde9b6ad",
+    "comparison.mp4": "30b8eeb5acd99b509de4df8bd9dbbc2b41a859008f56bc48348889d435773047",
+    "reproduce.py": "abd86a677b3a02064bead880757b7ac814f8ad46fb411e08d5f0c2bf65cc7f01"
+  },
+  "tldr": {
+    "summary": "Cited 238 times including in The Lancet and 2018 EULAR guidelines, this adalimumab hand-arthritis trial breaks basic statistical checks across all four tables. Seventeen of 20 baseline p-values fail declared tests, Table 2 prints an odds ratio outside its 95% CI, primary patient progression prints P = 0.09 versus 0.273, and Table 4 flips a withdrawal arm.",
+    "metrics": [
+      {
+        "value": "17 / 20",
+        "label": "Table 1 rows failing declared t-test & chi-square"
+      },
+      {
+        "value": "Outside CI",
+        "label": "Table 2 prints OR = 0.12 for CI [0.78, 1.03]"
+      },
+      {
+        "value": "238 cites",
+        "label": "Cited by The Lancet & 2018 EULAR Guidelines"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact verification checks across Verbruggen et al. (2012, Ann Rheum Dis 71:891-898)",
+    "columns": [
+      "Table or text check",
+      "Published in ARD",
+      "Exact mathematical result"
+    ],
+    "rows": [
+      [
+        "Table 1: AUSCAN function (n=30/30)",
+        "48.4 +/- 20.2 vs 54.1 +/- 21.0, P = 0.006",
+        "Student/Welch t-test P = 0.2884 [0.279, 0.298] (48x off)"
+      ],
+      [
+        "Table 1: AUSCAN pain (n=30/30)",
+        "20.4 +/- 9.0 vs 25.1 +/- 11.1, P = 0.008",
+        "Student/Welch t-test P = 0.0768 [0.070, 0.085] (NS, 10x off)"
+      ],
+      [
+        "Table 1: Analgesics/NSAID intake",
+        "9/30 (30.0%) vs 8/30 (26.7%), P = 0.104",
+        "Pearson chi-square P = 0.7745; Fisher P = 1.000"
+      ],
+      [
+        "Table 1: Overall baseline table",
+        "20 rows under t-test & chi-square",
+        "17 of 20 rows fail full rounding bounds (8/10 cont, 9/10 cat)"
+      ],
+      [
+        "Table 2: PIP vs DIP joint GEE OR",
+        "OR = 0.12 (95% CI 0.78 to 1.03), P = 0.790",
+        "Point outside CI; log midpoint 0.896 -> exact Wald P = 0.1228"
+      ],
+      [
+        "Results: Patient active disease",
+        "12/30 (40.0%) vs 8/30 (26.7%), P = 0.09",
+        "Pearson chi-square P = 0.2733; Fisher 0.4118; 1-sided 0.1367"
+      ],
+      [
+        "Results: 6-mo GUSS swollen joints",
+        "MD -20.0, SE 9.9, P = 0.022 (GEE)",
+        "2-sided Wald P = 0.0434 (min 0.0418); 1-sided Wald P = 0.0217"
+      ],
+      [
+        "Tables 3 & 4: Layout & withdrawal",
+        "Grip = 1.7 (2.7); Table 4 HTN 0 vs 1",
+        "Effusion values shifted onto grip; text assigns withdrawal to placebo"
+      ]
+    ],
+    "note": "Overall negative trial conclusion (15/429 vs 9/419 joints, GEE P = 0.37) and exploratory swollen-joint raw counts (9/62 vs 3/81, Fisher P = 0.031) remain intact."
+  },
+  "comparisons": [
+    {
+      "id": "verbruggen-2012-four-table-audit",
+      "title": "Printed versus recomputed statistics across all four tables in Verbruggen et al. (2012)",
+      "description": "Every value comes verbatim from the official Annals of the Rheumatic Diseases PDF (PMC3371224).",
+      "columns": [
+        "Audit check",
+        "Published in ARD",
+        "Exact recomputation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 1: AUSCAN function & pain",
+            "P = 0.006 and P = 0.008",
+            "Exact t-tests: P = 0.288 (48x off) and P = 0.077 (NS)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1: NSAID intake (9/30 vs 8/30)",
+            "P = 0.104 (17/20 Table 1 fail)",
+            "Pearson chi-square P = 0.775; Fisher P = 1.000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2: PIP vs DIP joint GEE",
+            "OR = 0.12 (0.78 to 1.03), P = 0.790",
+            "0.12 outside CI; midpoint 0.896 gives Wald P = 0.123"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Results: Patient active disease & GUSS",
+            "12/30 vs 8/30 P = 0.09; GUSS P = 0.022",
+            "Chi-square P = 0.273 (Fisher 0.412); 2-sided Wald P = 0.0434"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tables 3 & 4: Alignment & safety",
+            "Effusion blank; HTN Placebo 0, Drug 1",
+            "Effusion shifted onto grip (kg); text says withdrawal was Placebo"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Table 2 PIP vs DIP joint CI midpoint and Wald p-value",
+      "expression": "Printed: GEE OR = 0.12 (95% CI 0.78 to 1.03), P = 0.790\nGeometric midpoint = exp((ln 0.78 + ln 1.03) / 2) = 0.896\nWald SE = (ln 1.03 - ln 0.78) / 3.92 = 0.0710 -> two-sided P = 0.1228"
+    },
+    {
+      "name": "Primary patient progression (12/30 vs 8/30) and 6-month GUSS Wald check",
+      "expression": "Active disease 12/30 vs 8/30: Pearson chi-square = 1.200 -> P = 0.2733 (vs 0.09)\n6-month GUSS: z = -20.0 / 9.9 = -2.0202 -> 2-sided P = 0.0434, 1-sided P = 0.0217"
+    }
+  ],
+  "pythonScript": "import math\nor_mid = math.exp(0.5 * (math.log(0.78) + math.log(1.03)))\nse_or = (math.log(1.03) - math.log(0.78)) / (2.0 * 1.959964)\nz_or = abs(math.log(or_mid)) / se_or\np_or = math.erfc(z_or / math.sqrt(2.0))\nt_auscan = (48.4 - 54.1) / math.sqrt((20.2**2 + 21.0**2) / 30.0)\nz_guss = 20.0 / 9.9\np_guss_2s = math.erfc(z_guss / math.sqrt(2.0))\nassert 0.12 < 0.78 and abs(p_or - 0.123) < 0.003 and abs(p_guss_2s - 0.0434) < 0.001\nprint(f'Table 2 midpoint OR={or_mid:.3f} (Wald P={p_or:.4f} vs printed OR 0.12); AUSCAN t={t_auscan:.3f} (P=0.288 vs 0.006); GUSS 2-sided P={p_guss_2s:.4f} (1-sided {p_guss_2s/2:.4f})')\n",
+  "pythonVerificationStdout": "Table 2 midpoint OR=0.896 (Wald P=0.1228 vs printed OR 0.12); AUSCAN t=-1.071 (P=0.288 vs 0.006); GUSS 2-sided P=0.0434 (1-sided 0.0217)"
+}

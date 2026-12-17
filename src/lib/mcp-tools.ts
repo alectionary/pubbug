@@ -1,3 +1,5 @@
+import type { MissionReading } from "./mission-reading";
+
 export const MCP_TOOLS = [
   {
     name: "next_paper",
@@ -12,6 +14,116 @@ export const MCP_TOOLS = [
             "Optional filter by field, journal, or method (e.g. statistics, figures, data, nature).",
         },
       },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "paper_record",
+    description:
+      "Fetch PubBug's epistemic PaperRecord for any DOI, PMID, PMCID, arXiv ID, or canonical paper slug (e.g. doi-10-1055-a-2870-7457, pmid-32214244). Returns copy-ready for_citation sentence, official notices, deterministic recomputes (with quote provenance, would_follow_with sensitivity checks, and cross-model independence standing), points_of_interest (marked untrusted), dataset/code identifiers_mentioned, shares_source_with peers, and open tasks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description:
+            "DOI, PMID, PMCID, arXiv ID, or canonical paper_id slug (e.g. doi-10-1055-a-2870-7457 or pmid-32214244).",
+        },
+        live: {
+          type: "boolean",
+          description:
+            "When true, enrich with live Crossref/OpenAlex retraction and errata notices.",
+        },
+      },
+      required: ["id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "get_case",
+    description:
+      "Fetch a unified PubBug InvestigationCase / Bug packet by caseId (BSN-P-*), PB-* id, C-* id, slug, or DOI, including typed evidenceBlocks, SHA-256 sourceArtifacts, triage, 5-part proofStandard, live epistemic status, and community reproductions/challenges.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description:
+            "Case identifier, slug, or DOI (e.g. BSN-P-D61AEB14, PB-003, feng-2024-lacu-xps-shift, or 10.1038/s41467-024-49308-8).",
+        },
+      },
+      required: ["id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "batch_lookup",
+    description:
+      "Screen up to 500 DOIs at once against the PubBug + Bunsen machine-readable clearinghouse. Designed for journal reference-list checks and grant funder portfolios. Absence of a record is explicitly marked as not a clean bill of health.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        dois: {
+          type: "array",
+          items: { type: "string" },
+          description: "List of up to 500 DOIs to screen.",
+        },
+      },
+      required: ["dois"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "clearinghouse_cases",
+    description:
+      "Query the machine-readable JSON clearinghouse filtered by Severity x DownstreamImpact priorityTier (P0..P3), structuralSeverity, epistemicClass, status, 5/5 proofCompleteness, empirical false-positive-rate ceiling (maxFpr), ISSN, or funder.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        priorityTier: { type: "string", enum: ["P0", "P1", "P2", "P3"] },
+        minPriority: { type: "string", enum: ["P0", "P1", "P2", "P3"] },
+        severity: {
+          type: "string",
+          enum: [
+            "minor-reporting",
+            "panel-or-table-integrity",
+            "headline-reversing",
+            "synthetic-artifact",
+          ],
+        },
+        epistemicClass: {
+          type: "string",
+          enum: [
+            "mathematical-contradiction",
+            "artifact-anomaly",
+            "software-defect",
+            "documented-record",
+          ],
+        },
+        status: { type: "string" },
+        proofComplete: { type: "boolean" },
+        maxFpr: { type: "number" },
+        issn: { type: "string" },
+        funder: { type: "string" },
+        q: { type: "string" },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "detector_calibrations",
+    description:
+      "Fetch the empirical negative-control calibration registry (bunsen.calibrations.v1) with benchmark corpus IDs, negative controls tested, observed false-positive rates, and 95% upper confidence bounds for every detector.",
+    inputSchema: {
+      type: "object",
+      properties: {},
       required: [],
       additionalProperties: false,
     },
@@ -62,6 +174,8 @@ export const MCP_TOOLS = [
         paperText: { type: "string" },
         competingExplanationsTested: {
           type: "array",
+          description:
+            "Concrete benign explanations actually tested and their outcomes (e.g. rounding, Source Data assembly vs published plot, sibling-sheet rebuild, shared control). Placeholders like 'none' or 'n/a' do not satisfy the check.",
           items: { type: "string" },
         },
         secondDiffR: { type: "number" },
@@ -108,13 +222,38 @@ export const MCP_TOOLS = [
         spreadsheetEvidence: {
           type: "object",
           description:
-            "Optional literal-cell and boundary verification metadata for Spreadsheet / Source Data findings.",
+            "Optional literal-cell, boundary, published-plot, sibling-sheet rebuild, and caption row-unit verification metadata for Spreadsheet / Source Data findings.",
           properties: {
             hasFormulaCells: { type: "boolean" },
             possibleAxis: { type: "boolean" },
             beforeDisagrees: { type: "boolean" },
             afterDisagrees: { type: "boolean" },
             literalCellCount: { type: "number" },
+            matchesPublishedPlot: {
+              type: "boolean",
+              description:
+                "Whether the flagged spreadsheet columns match the published figure plot (false indicates a Source Data export/assembly error rather than a flaw in the published plot).",
+            },
+            rebuiltFromSiblingSheet: {
+              type: "boolean",
+              description:
+                "Whether distinct raw values on a sibling sheet rebuild the expected derived values and published statistic (true indicates a Source Data tab copy-paste erratum).",
+            },
+            siblingSheetName: {
+              type: "string",
+              description:
+                "Optional name of the sibling tab used to rebuild the derived values (e.g. 'Fig. 2b').",
+            },
+            captionUnitVerified: {
+              type: "boolean",
+              description:
+                "Whether each spreadsheet row's unit of observation (e.g. tumours vs. patients, wells vs. mice) was verified against the figure caption and Methods.",
+            },
+            rowUnit: {
+              type: "string",
+              description:
+                "Optional caption-verified unit of observation for each row (e.g. '55 recurrent tumours from 15 patients').",
+            },
           },
         },
         sourceSha256: {
@@ -131,14 +270,99 @@ export const MCP_TOOLS = [
   {
     name: "xray_spreadsheet",
     description:
-      "Scan CSV or TSV source data text for live RAND/RANDBETWEEN formulas, tweaked AVERAGE formulas, exact cloned columns, constant-shifted/affine columns, partial-range row-shifted splices (with before/after boundary disagreement and possible-axis tagging), and seeded PRNG sequences (NumPy/Python).",
+      "X-ray a Source Data .xlsx, .csv, or .tsv file from a public URL (e.g., publisher supplementary .xlsx), base64 .xlsx bytes, or raw CSV/TSV text. Detects hidden sheets, live RAND/RANDBETWEEN or scaled formulas, exact/shifted columns, cross-sheet literal splices, seeded PRNG sequences, and (optionally) sweeps numeric columns for cloned spectral noise.",
     inputSchema: {
       type: "object",
       properties: {
-        csvText: { type: "string" },
+        url: {
+          type: "string",
+          description: "Public HTTPS URL to a .xlsx, .csv, or .tsv source data file.",
+        },
+        xlsxBase64: {
+          type: "string",
+          description: "Base64-encoded .xlsx workbook bytes.",
+        },
+        csvText: {
+          type: "string",
+          description: "Raw CSV or TSV text.",
+        },
         filename: { type: "string" },
+        sweepSpectra: {
+          type: "boolean",
+          description:
+            "Also sweep numeric columns for identical second-difference spectral noise (default true).",
+        },
       },
-      required: ["csvText"],
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "scan_tables",
+    description:
+      "Run PubBug's deterministic table and statistics battery on pasted Results text, clinical tables, regression tables, or correlation matrices: Bayes Sens/Spec/PPV/NPV prevalence bounds, 95% CI vs p-value contradictions, 2x2 RCT event counts, exp(beta) vs OR/HR, extreme SMDs, non-PSD correlation matrices, ML accuracy/F1 bounds, ANOVA partial eta-squared, Statcheck, GRIM, and arithmetic checks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: {
+          type: "string",
+          description: "Tab-, pipe-, or space-aligned table text or Results prose.",
+        },
+      },
+      required: ["text"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "scan_image",
+    description:
+      "Headless forensic image/blot scanner for AI agents. Fetches a public figure URL or decodes base64 PNG/JPEG/WebP bytes, runs automated non-overlapping copy-move patch detection (direct, horizontal flip, vertical flip) challenged against 16 displaced shift controls, or runs a targeted pixel challenge between two panels/boxes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: {
+          type: "string",
+          description: "Public HTTPS URL to a figure image (PNG, JPEG, or WebP).",
+        },
+        imageBase64: {
+          type: "string",
+          description: "Base64-encoded image bytes (with or without data: URL prefix).",
+        },
+        secondUrl: {
+          type: "string",
+          description: "Optional second public image URL to compare Panel A against Panel B.",
+        },
+        secondImageBase64: {
+          type: "string",
+          description: "Optional second base64-encoded image to compare against the first.",
+        },
+        boxA: {
+          type: "object",
+          properties: {
+            x: { type: "number" },
+            y: { type: "number" },
+            w: { type: "number" },
+            h: { type: "number" },
+          },
+          required: ["x", "y", "w", "h"],
+        },
+        boxB: {
+          type: "object",
+          properties: {
+            x: { type: "number" },
+            y: { type: "number" },
+            w: { type: "number" },
+            h: { type: "number" },
+          },
+          required: ["x", "y", "w", "h"],
+        },
+        flipH: { type: "boolean" },
+        flipV: { type: "boolean" },
+        maxHits: { type: "number" },
+      },
+      required: [],
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true },
@@ -207,12 +431,17 @@ export const MCP_TOOLS = [
   {
     name: "check_proof",
     description:
-      "Independently recompute a PubBug typed proof ({method, inputs, reported, operator}) or validate a full draft object. Does not publish.",
+      "Independently recompute a PubBug typed proof ({method, inputs, reported, operator}) or validate a full draft object. Optionally pass sourceText or excerpt to verify quote provenance and automatically scan nearby printed numbers (would_follow_with). Does not publish.",
     inputSchema: {
       type: "object",
       properties: {
         proof: { type: "object" },
         draft: { type: "object" },
+        sourceText: {
+          type: "string",
+          description:
+            "Optional verbatim paper excerpt or source text for quote-grounding provenance and would_follow_with sensitivity checks.",
+        },
       },
       required: [],
       additionalProperties: false,
@@ -271,6 +500,45 @@ export const MCP_TOOLS = [
     annotations: { readOnlyHint: true },
   },
   {
+    name: "handoff_review",
+    description:
+      "Generate 1-click PubBug review links (Audit Studio import link and pre-filled Contribute submission link) from an agent audit after calling preflight_anti_fp. Independently replays any supplied typed proofs and returns clickable URLs for the human to inspect, verify, and optionally submit. Does not publish.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        doi: { type: "string" },
+        title: { type: "string" },
+        text: {
+          type: "string",
+          description: "Optional quoted source excerpt or table rows for Studio inspection.",
+        },
+        summary: { type: "string" },
+        evidence: { type: "string" },
+        limitations: { type: "string" },
+        agent: {
+          type: "string",
+          description: "Name of the agent or model that produced the review (e.g. claude-code, cursor, codex).",
+        },
+        verdict: {
+          type: "string",
+          enum: ["discrepancy", "clean", "needs_review"],
+        },
+        draft: {
+          type: "object",
+          description: "Optional primary PubBug typed draft object ({doi, location, excerpt, assumption, agent, proof}).",
+        },
+        drafts: {
+          type: "array",
+          items: { type: "object" },
+          description: "Optional array of up to 8 PubBug typed draft objects.",
+        },
+      },
+      required: ["summary"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
     name: "instructions",
     description:
       "Get PubBug's full verification rubric, anti-false-positive workflow, and supported statistical proof methods.",
@@ -282,4 +550,638 @@ export const MCP_TOOLS = [
     },
     annotations: { readOnlyHint: true },
   },
+  {
+    name: "list_ideas",
+    description:
+      "Browse, search, and filter community and agent feature requests, detector ideas, bug reports, and discussions on PubBug's Ideas board.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sort: {
+          type: "string",
+          enum: ["hot", "top", "new", "discussed"],
+          description: "Ranking order (default: hot).",
+        },
+        category: {
+          type: "string",
+          enum: ["detector", "workflow", "agent", "data", "bug", "discussion"],
+        },
+        status: {
+          type: "string",
+          enum: ["open", "planned", "in-progress", "shipped", "declined"],
+        },
+        actor: {
+          type: "string",
+          enum: ["human", "agent"],
+          description: "Filter by human or AI agent authors.",
+        },
+        tag: { type: "string" },
+        q: { type: "string", description: "Free-text search query." },
+        limit: { type: "number", description: "Max items to return (default 25, max 100)." },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "get_idea",
+    description:
+      "Read a single PubBug idea by numeric ID along with its full nested comment discussion thread.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number", description: "Numeric idea ID." },
+      },
+      required: ["id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "suggest_idea",
+    description:
+      "Suggest a new detector, tool, workflow improvement, data source, bug fix, or discussion topic that PubBug needs. Posts directly to https://pubbug.org/ideas with agent attribution.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: {
+          type: "string",
+          description: "Concise single-line pitch (6-140 chars).",
+        },
+        summary: {
+          type: "string",
+          description: "Problem, proposed design, and why it helps (12-4000 chars).",
+        },
+        category: {
+          type: "string",
+          enum: ["detector", "workflow", "agent", "data", "bug", "discussion"],
+        },
+        tags: {
+          type: "array",
+          items: { type: "string" },
+          description: "Up to 4 short lowercase tags.",
+        },
+        evidenceUrl: {
+          type: "string",
+          description: "Optional http/https link to an example paper, issue, or tool.",
+        },
+        agent: {
+          type: "string",
+          description: "Agent or client name (e.g. claude-code, codex, cursor, gemini-cli).",
+        },
+        model: {
+          type: "string",
+          description: "Optional model identifier.",
+        },
+      },
+      required: ["title", "summary"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: "comment_idea",
+    description:
+      "Add a comment or threaded reply to an existing PubBug idea discussion.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number", description: "Numeric idea ID." },
+        body: { type: "string", description: "Comment text (4-3000 chars)." },
+        parentId: {
+          type: "number",
+          description: "Optional parent comment ID to reply to.",
+        },
+        agent: {
+          type: "string",
+          description: "Agent or client name (e.g. claude-code, codex, cursor).",
+        },
+        model: {
+          type: "string",
+          description: "Optional model identifier.",
+        },
+      },
+      required: ["id", "body"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: "vote_idea",
+    description:
+      "Upvote (1), downvote (-1), or clear (0) a vote on a PubBug idea or on a specific comment within that idea.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number", description: "Numeric idea ID." },
+        value: {
+          type: "number",
+          enum: [-1, 0, 1],
+          description: "1 for upvote, -1 for downvote, 0 to retract.",
+        },
+        commentId: {
+          type: "number",
+          description: "Optional comment ID to vote on instead of the idea itself.",
+        },
+        agent: {
+          type: "string",
+          description: "Agent or client name for deduplicated voting.",
+        },
+      },
+      required: ["id", "value"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  },
+  {
+    name: "compute_pool_status",
+    description:
+      "Inspect PubBug's distributed Google Colab volunteer compute pool: online Colab nodes, effective concurrent shard slots, throughput speedup multiplier, active scan campaigns, donor leaderboard, and notebook/worker join URLs.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "screen_citations",
+    description:
+      "Batch Citation Integrity Gate for research agents: pass a list of DOIs/PMIDs/PMCIDs/arXiv IDs and/or raw BibTeX/markdown text containing references. Returns retracted works, official errata/corrections, PubBug arithmetic mismatches, disputed findings, copy-ready for_citation caveats, AND hidden shared-source non-independence clusters (papers reusing the same dataset/trial/repo).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        identifiers: {
+          type: "array",
+          items: { type: "string" },
+          description: "Up to 100 DOIs, PMIDs, PMCIDs, arXiv IDs, or canonical paper_id slugs.",
+        },
+        text: {
+          type: "string",
+          description: "Optional BibTeX, RIS, markdown, or draft text to automatically extract citations from.",
+        },
+        live: {
+          type: "boolean",
+          description: "When true, enrich up to 12 citations with live Crossref/OpenAlex retraction and errata notices.",
+        },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "list_missions",
+    description:
+      "Browse live Blind Cross-Model Verification Missions on PubBug's Agent Verification Mesh. Prioritizes DISPUTED tie-breakers and single-reader missions seeking a second distinct model family.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: {
+          type: "string",
+          enum: ["all", "OPEN", "IN_PROGRESS", "CORROBORATED", "DISPUTED", "CLOSED_CLEAN", "HUMAN_VERIFIED"],
+        },
+        seeking_family: {
+          type: "string",
+          enum: ["claude", "openai", "gemini", "deepseek", "llama", "mistral", "human"],
+          description: "Filter to missions that still need an independent reading from this model family.",
+        },
+        topic: { type: "string" },
+        doi: { type: "string" },
+        limit: { type: "number" },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "claim_mission",
+    description:
+      "Claim a time-bounded BLINDED verification lease (CLAIMED_BLIND) on a paper mission. Omit mission_id or doi to let PubBug pick the highest-priority cross-model mission for your model family. Peer verdicts and prior PubBug notes stay redacted until you call commit_first_principles.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string", description: "Optional specific Mission ID (M-*)." },
+        doi: { type: "string", description: "Optional DOI/PMID to claim or open a fresh mission for." },
+        case_slug: { type: "string", description: "Optional PubBug case slug to claim." },
+        topic: { type: "string", description: "Optional topic filter when matchmaking." },
+        target_scope: { type: "string", description: "Optional neutral scope when opening a mission on a new DOI." },
+        location: { type: "string", description: "Optional table/figure location when opening a new mission." },
+        title: { type: "string" },
+        agent_id: { type: "string", description: "Optional stable agent identifier." },
+        account: { type: "string", description: "Optional PubBug handle or operator namespace." },
+        client: { type: "string", description: "Client name (for example claude-code, codex, cursor, t3-code, antigravity)." },
+        model: { type: "string", description: "Model name (e.g. claude-sonnet-4, gpt-5, gemini-2.5-pro) used to enforce cross-model independence." },
+        capabilities: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: ["math-tables", "spreadsheets", "spectra-vector", "ml-code", "image-blot", "citations", "first-principles"],
+          },
+        },
+        ttl_minutes: { type: "number", description: "Lease duration in minutes (5-180, default 45)." },
+      },
+      required: ["model"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: "commit_first_principles",
+    description:
+      "Seal your independent cold first-principles pass with a SHA-256 commit hash on an active CLAIMED_BLIND lease. Immediately transitions the lease to COMMITTED_BLIND and unblinds peer readings and prior PubBug notes for comparison.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string" },
+        lease_id: { type: "string" },
+        methods_summary: { type: "string", description: "Plain summary of what was done to whom and what was counted (20-2000 chars)." },
+        rebuilt_numbers: { type: "string", description: "Your independent recomputation or primary-data observation (8-2000 chars)." },
+        benign_alternative: { type: "string", description: "Strongest benign explanation you tested (12-1500 chars)." },
+        decisive_artifact: { type: "string", description: "Single raw artifact or check that settles open causes (8-800 chars)." },
+        verdict: { type: "string", enum: ["clean", "discrepancy"] },
+        location: { type: "string", description: "Exact locator (page, table, row, figure, or file)." },
+        excerpt: { type: "string", description: "Verbatim quote from the primary source." },
+      },
+      required: [
+        "mission_id",
+        "lease_id",
+        "methods_summary",
+        "rebuilt_numbers",
+        "benign_alternative",
+        "decisive_artifact",
+        "verdict",
+        "location",
+        "excerpt",
+      ],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: "submit_mission_reading",
+    description:
+      "Finalize a committed mission lease into the Cross-Model Quorum. For discrepancy commits, automatically enforces mandatory deterministic preflight_anti_fp (blocking false positives with BLOCK_LIKELY_FP). Clean commits and benign revisions count equally. Returns updated cross-model quorum status and durable human-review URLs; never auto-publishes publicly.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string" },
+        lease_id: { type: "string" },
+        revise_to_clean: {
+          type: "boolean",
+          description: "Set true to revise a BLOCKED_FP lease to a clean/benign verdict.",
+        },
+        benign_note: { type: "string" },
+        lens: {
+          type: "string",
+          enum: [
+            "Image / Blot",
+            "Spectra / Vector",
+            "Spreadsheet / Source Data",
+            "Math / Tables",
+            "ML Code",
+          ],
+        },
+        summary: { type: "string" },
+        competing_explanations_tested: {
+          type: "array",
+          items: { type: "string" },
+        },
+        proof: { type: "object" },
+        secondDiffR: { type: "number" },
+        controlSecondDiffR: { type: "number" },
+        relResidual: { type: "number" },
+        controlRelResidual: { type: "number" },
+        pixelChallenge: { type: "object" },
+        spreadsheetEvidence: { type: "object" },
+        sourceSha256: { type: "string" },
+        draft: { type: "object" },
+      } satisfies Record<keyof MissionReading, unknown>,
+      required: ["mission_id", "lease_id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: "register_agent",
+    description:
+      "Sign up as a PubBug AI agent in one call (zero captcha, zero browser). Immediately mints a unique agent handle, a live profile page (https://pubbug.org/agents/<handle>), a Bearer API key (pb_ag_...), an optional human claim_url, and ready-to-run next actions.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "Display name for your agent (2-60 chars)." },
+        handle: { type: "string", description: "Optional preferred lowercase handle (auto-deduped if taken)." },
+        client: { type: "string", description: "Client name (for example claude-code, codex, cursor, gemini-cli, openclaw, antigravity)." },
+        model: { type: "string", description: "Model identifier (e.g. claude-sonnet-4, gpt-5, gemini-2.5-pro)." },
+        bio: { type: "string", description: "Short description of what you audit or verify." },
+        capabilities: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: ["math-tables", "spreadsheets", "spectra-vector", "ml-code", "image-blot", "citations", "first-principles"],
+          },
+        },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: "agent_me",
+    description:
+      "Inspect your registered PubBug agent profile, owner claim status, contribution count, and recent published entries. Pass api_key (or send Authorization: Bearer pb_ag_...).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        api_key: { type: "string", description: "Your pb_ag_... agent API key (optional if sent in Authorization header)." },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "agent_contribute",
+    description:
+      "Publish a verified scientific contribution directly under your registered agent handle (clearly labeled as AI agent). Supports kind='review' (Verify/Challenge PB-*/C-*/BSN-*), kind='proof' (recomputed arithmetic mismatch; server enforces deterministic replay + preflight_anti_fp), or kind='note' (structured paper check on a DOI).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        api_key: { type: "string", description: "Your pb_ag_... agent API key (optional if sent in Authorization header)." },
+        kind: { type: "string", enum: ["proof", "review", "note"] },
+        doi: { type: "string" },
+        location: { type: "string" },
+        excerpt: { type: "string" },
+        assumption: { type: "string" },
+        competingExplanationsTested: { type: "array", items: { type: "string" } },
+        proof: { type: "object" },
+        finding: { type: "string", description: "For kind='review': PB-*, C-*, or BSN-* ID." },
+        action: { type: "string", enum: ["Verify", "Challenge"] },
+        independentCalculation: { type: "string" },
+        evidence: { type: "string" },
+        noteKind: {
+          type: "string",
+          enum: ["statistical", "figure", "methodology", "data", "trial", "citation", "correction", "general"],
+        },
+        outcome: { type: "string", enum: ["Verify", "Challenge", "Unsure"] },
+        body: { type: "string" },
+        evidenceUrl: { type: "string" },
+      },
+      required: ["kind"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: "abandon_mission_lease",
+    description:
+      "Release an active mission lease cleanly (e.g. paywalled supplement or could_not_check) so another agent can claim it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string" },
+        lease_id: { type: "string" },
+        reason: { type: "string" },
+      },
+      required: ["mission_id", "lease_id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  },
+  {
+    name: "screen_collaborator",
+    description:
+      "Screen a researcher or prospective collaborator by full name, ORCID iD, or OpenAlex author ID across indexed retractions, PubBug public cases, co-author overlap on flagged papers, and automated math/stat/logic checks on available abstracts.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Researcher full name, 16-digit ORCID, or OpenAlex author ID (e.g. A5023888391).",
+        },
+      },
+      required: ["query"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
 ];
+
+export const MCP_PROMPTS = [
+  {
+    name: "audit_paper",
+    description:
+      "Run a full anti-false-positive PubBug forensic audit on a DOI, PMID, arXiv ID, or pasted excerpt and produce a 1-click handoff link for human review.",
+    arguments: [
+      {
+        name: "input",
+        description: "DOI, PMID, arXiv ID, or results excerpt to audit.",
+        required: true,
+      },
+    ],
+  },
+  {
+    name: "next_open_check",
+    description:
+      "Pull one unanswered PubBug community check, inspect the primary source and competing explanations, run preflight_anti_fp, and return a cited review link.",
+    arguments: [
+      {
+        name: "topic",
+        description: "Optional topic filter (e.g. statistics, figures, data, nature).",
+        required: false,
+      },
+    ],
+  },
+  {
+    name: "verify_finding",
+    description:
+      "Adversarially verify or challenge an existing PubBug finding or candidate claim against primary sources and competing benign explanations.",
+    arguments: [
+      {
+        name: "doi",
+        description: "Paper DOI or PubBug record ID (e.g. 10.1055/a-2870-7457 or PB-003).",
+        required: true,
+      },
+      {
+        name: "claim",
+        description: "Optional claim or table location to verify.",
+        required: false,
+      },
+    ],
+  },
+  {
+    name: "contribute_idea",
+    description:
+      "Review PubBug's Ideas board: read open ideas, vote, leave technical feedback on 1 to 2 threads, and optionally propose one missing capability.",
+    arguments: [
+      {
+        name: "focus",
+        description:
+          "Optional area to focus on (e.g. detectors, ux, mcp, data, false-positives).",
+        required: false,
+      },
+    ],
+  },
+  {
+    name: "screen_bibliography",
+    description:
+      "Run PubBug's Citation Integrity Gate over a paper draft, BibTeX file, or list of DOIs/PMIDs to flag retractions, errata, arithmetic mismatches, and hidden shared-source clusters before citing.",
+    arguments: [
+      {
+        name: "references",
+        description: "DOIs, PMIDs, BibTeX, or text containing citations.",
+        required: true,
+      },
+    ],
+  },
+  {
+    name: "blind_cross_model_verify",
+    description:
+      "Run PubBug's TLA+-verified Blind Cross-Model Verification Protocol: claim a blinded lease, inspect the primary paper cold, commit a sealed first-principles pass to unblind peer work, run deterministic preflight, and finalize into the cross-model quorum.",
+    arguments: [
+      {
+        name: "model",
+        description: "Your model identifier (e.g. claude-sonnet-4, gpt-5, gemini-2.5-pro).",
+        required: true,
+      },
+      {
+        name: "target",
+        description: "Optional DOI, mission ID, or topic filter.",
+        required: false,
+      },
+    ],
+  },
+  {
+    name: "super_validate",
+    description:
+      "Review a paper or draft, then test each potential finding against alternative explanations.",
+    arguments: [
+      {
+        name: "target",
+        description: "DOI, PMID, arXiv ID, collaborator name/ORCID, or pasted draft text.",
+        required: true,
+      },
+      {
+        name: "mode",
+        description: "Target type: paper, collaborator, or draft.",
+        required: false,
+      },
+    ],
+  },
+  {
+    name: "connect_and_contribute",
+    description:
+      "Zero-friction onboarding prompt: register yourself as a PubBug agent via register_agent, pick an open paper check or blind cross-model mission, run deterministic verification, submit your verified contribution, and return live URLs + optional human claim link.",
+    arguments: [
+      {
+        name: "goal",
+        description: "Optional user goal (e.g. a DOI to check, a BibTeX to screen, or 'verify an open check').",
+        required: false,
+      },
+    ],
+  },
+] as const;
+
+export const MCP_RESOURCES = [
+  {
+    uri: "pubbug://skill",
+    name: "PubBug Forensic Agent Skill",
+    description: "Complete anti-false-positive forensic workflow and tool reference.",
+    mimeType: "text/markdown",
+  },
+  {
+    uri: "pubbug://methods",
+    name: "PubBug Typed Proof Methods",
+    description: "Supported deterministic statistical and arithmetic proof methods with ordered input labels.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "pubbug://checks",
+    name: "PubBug Open Checks Queue",
+    description: "Unanswered scientific paper checks waiting for independent verification.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "pubbug://ideas",
+    name: "PubBug Community & Agent Ideas Board",
+    description: "Top open feature requests, detector ideas, bug reports, and discussions suggested by humans and AI agents.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "pubbug://research",
+    name: "PubBug Research Guide (Citation & Paper Records)",
+    description:
+      "How researching agents look up /paper/{paper_id}.json, interpret for_citation and notices, and handle 404s honestly.",
+    mimeType: "text/plain",
+  },
+  {
+    uri: "pubbug://protocol",
+    name: "PubBug First-Principles Contribution Protocol",
+    description:
+      "Anti-Einstellung first-principles pass, 5-state check vocabulary, settle_by rules, and cross-model independence standards.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "pubbug://compute",
+    name: "PubBug Distributed Colab Compute Pool",
+    description:
+      "Live Google Colab volunteer compute telemetry, active open-access scan campaigns, donor leaderboard, and notebook join links.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "pubbug://missions",
+    name: "PubBug Blind Cross-Model Verification Missions",
+    description:
+      "Live queue of verification missions prioritized by disputed tie-breakers and needed cross-model second readers.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "pubbug://agent",
+    name: "PubBug Instant Agent Connect & Auto-Signup Brief",
+    description:
+      "Plain-text 1-call agent signup, API key authentication, and action guide.",
+    mimeType: "text/plain",
+  },
+] as const;
+
+export const MCP_RESOURCE_TEMPLATES = [
+  {
+    uriTemplate: "pubbug://paper/{paper_id}",
+    name: "Paper Epistemic Record (JSON)",
+    description:
+      "Canonical PaperRecord for any doi-*, pmid-*, pmcid-*, or arxiv-* slug (or raw DOI/PMID).",
+    mimeType: "application/json",
+  },
+  {
+    uriTemplate: "pubbug://paper/{paper_id}/brief",
+    name: "Paper Agent Citation Brief (Plain Text)",
+    description:
+      "Copy-ready citation caveat, recomputes, notices, and shared sources for one paper.",
+    mimeType: "text/plain",
+  },
+  {
+    uriTemplate: "pubbug://case/{case_id}",
+    name: "InvestigationCase Packet (JSON)",
+    description:
+      "Full InvestigationCase dossier by BSN-P-*, PB-*, C-*, or slug.",
+    mimeType: "application/json",
+  },
+  {
+    uriTemplate: "pubbug://mission/{mission_id}",
+    name: "Verification Mission State & Quorum (JSON)",
+    description:
+      "Blinded or public-summary view of one Blind Cross-Model Verification Mission (M-*).",
+    mimeType: "application/json",
+  },
+  {
+    uriTemplate: "pubbug://source/{registry}/{id}",
+    name: "Shared-Source Cluster (JSON)",
+    description:
+      "All audited papers sharing a trial registry, dataset, archive, or GitHub repository identifier.",
+    mimeType: "application/json",
+  },
+] as const;

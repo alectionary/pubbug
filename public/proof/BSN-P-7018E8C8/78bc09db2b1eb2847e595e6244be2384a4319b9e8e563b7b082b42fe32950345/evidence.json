@@ -1,0 +1,248 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T12:37:12.838Z",
+  "findings": [
+    {
+      "title": "Two impossible Table 3 chi-squared values conceal severe baseline cohabitation and disability imbalances",
+      "location": "Official PDF p. 11, Table 3 (Baseline Characteristics) and Section 3.1",
+      "published": "Cohabitating 38 (44.2%) vs 69 (81.2%), chi-sq = 1.84, P = 0.39; Disability in process 30 (36.0%) vs 54 (64.0%), chi-sq = 1.13, P = 0.29",
+      "required": "Exact 2x2 Pearson chi-squared = 23.49 (P = 1.25e-6) and 13.08 (P = 0.0003); combined Table 3 P = 6.6e-6",
+      "delta": "Chi-sq off 12.8x & 11.6x; severe imbalance",
+      "printLabel": "Published in Table 3",
+      "checkLabel": "Exact 2x2 & collapsing bound",
+      "explanation": "Table 3 claims both randomized arms were balanced on every baseline trait. Yet 69 of 85 usual-care patients, or 81.2%, lived with someone compared with only 38 of 84 NAT-FM patients, or 44.2%. Table 3 prints chi-squared = 1.84 and P = 0.39. The exact 2x2 test gives chi-squared = 23.49 and P = 1.25e-6.\n\nClinically more serious, 54 of 85 control patients were actively seeking disability accreditation versus 30 of 84 active patients in an unblinded self-report pain trial. That is 63.5% versus 35.7%. Table 3 prints chi-squared = 1.13 and P = 0.29 against exact chi-squared = 13.08 and P = 0.0003.\n\nSection 3.1 prose confirms both totals at 63% accompanied and 50% pursuing disability, ruling out simple typos. Multi-row tables cannot rescue either statistic because the Pearson collapsing theorem forces any larger table containing those splits to have chi-squared at least 23.49 and 13.08. Marital status at P = 0.022 and polypharmacy at P = 0.033 are concealed too.",
+      "takeaway": "Exact 2x2 tests and the chi-squared collapsing theorem prove Table 3 conceals major baseline randomization failure.",
+      "steps": [
+        "Recompute Pearson 2x2 chi-squared and Fisher exact for Cohabitating (38/84 vs 69/85): confirm chi-squared = 23.49, P = 1.25e-6 (Fisher 1.33e-6) versus printed 1.84, P = 0.39.",
+        "Recompute Disability in process (30/84 vs 54/85): confirm chi-squared = 13.08, P = 2.99e-4 (Fisher 3.87e-4) versus printed 1.13, P = 0.29.",
+        "Verify Fisher combined test across all 14 Table 3 variables: confirm chi-squared(28) = 73.19, P = 6.60e-6."
+      ]
+    },
+    {
+      "title": "Tables 4 and 5 double-inflate every Cohen's d by 1.58x to 1.75x and print an impossible d = 5.62 for pain",
+      "location": "Official PDF pp. 12-14, Tables 4 and 5, and Sections 2.6 & 3.3",
+      "published": "VAS Pain d = 5.62; FIQR d = 1.83; HADS Anxiety d = 1.59; HADS Depression d = 1.45; TSK d = 2.20",
+      "required": "True post-treatment d: VAS Pain 0.99 (Morris 1.16); FIQR 1.03 (1.29); HADS-A 0.57; HADS-D 0.72; TSK 1.59",
+      "delta": "5.68x pain error; 1.75x mean inflation",
+      "printLabel": "Published Cohen's d",
+      "checkLabel": "Exact Morris & post d",
+      "explanation": "Section 2.6 states that effect sizes used Morris baseline-SD Cohen d. Recomputing all 29 significant cells across Tables 4 and 5 shows none match Morris. Instead, all 15 non-pain post-treatment outcomes match the mixed-model t-statistic scaled by an extra square root of 2, combining covariate shrinkage with an extraneous multiplier.\n\nThat formula inflates reported effect sizes by an average of 57.6% over Morris baseline-SD d and 75.5% over raw post-treatment d. Primary FIQR prints d = 1.83 against true post d = 1.03 and Morris 1.29. HADS Anxiety prints 1.59 against 0.57, and HADS Depression prints 1.45 against 0.72.\n\nFor post-treatment VAS Pain, both Table 4 and Section 3.3 text print d = 5.62. Raw means of 5.05 versus 7.05 yield true post d = 0.99 and Morris d = 1.16, a 5.68-fold inflation that distorts downstream meta-analyses.",
+      "takeaway": "Every reported effect size across Tables 4 and 5 is inflated by a faulty formula, topped by an impossible d = 5.62 for pain.",
+      "steps": [
+        "Compute unadjusted post-treatment Cohen's d and Morris baseline-SD d for all 29 significant cells in Tables 4 and 5: confirm 1.75x and 1.58x mean inflation.",
+        "Check post-treatment VAS Pain (5.05 +/- 2.13 vs 7.05 +/- 1.91): confirm true post d = 0.99 and Morris d = 1.16 versus printed d = 5.62 (5.68x off).",
+        "Verify the exact artifact formula |t_LMM| * sqrt(2 * (1/74 + 1/85)) across all 15 non-pain post-treatment rows: confirm agreement within +/-0.08."
+      ]
+    },
+    {
+      "title": "Section 3.5 NNT, Table S1, and Table 6 expose 22% to 40% hidden missing data absent from CONSORT",
+      "location": "Official PDF pp. 4, 15-17, Figure 1, Section 3.5, Table 6, Table S1, and NCT04190771",
+      "published": "Figure 1 claims 74 active and 85 control completers (10 dropouts, 5.9%); NNT = 3 (66.7% vs 20.0%)",
+      "required": "38/66.7% and 15/20.0% uniquely pin n = 57 vs 75 (37 missing, 22%); Table S1 & Table 6 pin N = 101 to 108 (36% to 40% missing)",
+      "delta": "37 to 68 missing patients hidden",
+      "printLabel": "Published CONSORT & NNT",
+      "checkLabel": "Exact denominator inversion",
+      "explanation": "CONSORT Figure 1 reports 10 dropouts in NAT-FM and zero dropouts in usual care, implying 94.1% completion across 169 patients. Section 3.5 then reports clinical response as 38 patients at 66.7% in NAT-FM versus 15 at 20.0% in control, with ARR 46.7% and NNT = 3.\n\nThose exact counts and percentages uniquely pin denominators of 57 in NAT-FM and 75 in control, or 132 total. That exposes 27 missing active patients and 10 missing control patients, 37 missing overall. The very next sentence silently switches back to dividing by 74 for deterioration rates. True intention-to-treat ARR drops to 27.6%, raising NNT to 4.\n\nSupplementary Table S1 significance thresholds independently pin N between 103 and 106, impossible inside the claimed active arm of at most 84. Table 6 mediation R-squared identities also pin N at 101 to 108 and expose an arithmetic clash on HADS-D where a2 prints 5.40 while the indirect product uses 7.50. Meanwhile, NCT04190771 was filed retrospectively as double-blind despite an unblinded single-therapist design.",
+      "takeaway": "Exact denominator inversion across NNT, Table S1, and Table 6 reveals 22% to 40% missing data concealed by CONSORT Figure 1.",
+      "steps": [
+        "Invert Section 3.5 NNT percentages (38 / 0.667 = 57.0; 15 / 0.200 = 75.0) and verify exact ARR 46.7% (95% CI 31.4 to 61.9): confirm 37 missing patients versus 10 in Figure 1.",
+        "Compute exact critical r thresholds for Table S1 (0.19 ns, 0.20*, 0.32**) and Table 6 R^2 = t^2 / (t^2 + df): confirm N = 101 to 108 (36% to 40% missing).",
+        "Cross-check Table 6 HADS-D path a2 (5.40 printed vs 7.50 used in Boot a2*b2 = -1.17) and NCT04190771 retrospective submission (2019-12-05 vs 2019-09-01 start)."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In October 2020, researchers reported in Journal of Clinical Medicine a pragmatic randomized trial (NAT-FM, N = 169) combining pain neuroscience education, exercise, psychological support, and nature exposure for fibromyalgia. Cited 116 times, the trial is cited in at least ten systematic reviews including Lancet Planetary Health (2023).",
+    "whatWeChecked": "We visually verified all 24 pages of the official PDF (PMC7603188.1.pdf), Supplementary Table S1, and ClinicalTrials.gov NCT04190771, recomputing every Table 3 baseline test, all 29 significant Cohen's d effect sizes in Tables 4 and 5, Section 3.5 NNT denominators, and Table 6 mediation paths.",
+    "whatStillStands": "Table 4's linear mixed-model B estimates, 95% confidence intervals, and t-statistics are internally self-consistent, and unadjusted post-treatment FIQR means (50.69 vs 69.18) still yield a raw d of 1.03, so this audit does not establish that the raw treatment difference is zero. However, baseline randomization balance, all reported effect-size magnitudes, CONSORT attrition, NNT, and mediation claims fail mathematical verification and require correction."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/serrat-2020-nat-fm-fibromyalgia-rct/",
+  "verdict": "Baseline tests hide an 81% vs 44% split, pain prints d = 5.62, and 37 dropouts vanish",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Mayte Serrat, Míriam Almirall, Marta Musté, Juan P. Sanabria-Mazo, Albert Feliu-Soler, Jorge L. Méndez-Ulrich, Juan V. Luciano, Antoni Sanz",
+    "shortCitation": "Serrat et al. (2020)",
+    "title": "Effectiveness of a Multicomponent Treatment for Fibromyalgia Based on Pain Neuroscience Education, Exercise Therapy, Psychological Support, and Nature Exposure (NAT-FM): A Pragmatic Randomized Controlled Trial",
+    "journal": "Journal of Clinical Medicine",
+    "year": 2020,
+    "volume": "9(10)",
+    "pages": "3348",
+    "publishedDate": "2020-10-18",
+    "doi": "10.3390/jcm9103348",
+    "citations": 116,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Vall d'Hebron Hospital Universitari and Universitat Autònoma de Barcelona",
+    "sampleDesign": "Two-arm pragmatic randomized trial of NAT-FM multicomponent nature therapy plus usual care (n = 84) versus usual care alone (n = 85) in 169 fibromyalgia patients",
+    "software": "Official MDPI VoR PDF (PMC7603188.1.pdf, 24 pages), Supplementary PDF (jcm-09-03348-s001.pdf), JATS XML, and NCT04190771",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T12:37:12.838Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 84,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 116,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3092823827"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, PubMed, OpenAlex, and MDPI returned no linked correction or retraction for DOI 10.3390/jcm9103348 (116 OpenAlex and 84 Crossref citations, including 10 or more systematic reviews such as Lancet Planetary Health 2023). Every value was visually verified from rendered official PDF pages and Table S1. We make no claim of intent.",
+  "references": [
+    [
+      "Serrat et al. (2020), Journal of Clinical Medicine Version of Record (PMC7603188)",
+      "https://doi.org/10.3390/jcm9103348"
+    ],
+    [
+      "Official PMC Open Access PDF (PMC7603188)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7603188.1/PMC7603188.1.pdf"
+    ],
+    [
+      "ClinicalTrials.gov NCT04190771",
+      "https://clinicaltrials.gov/study/NCT04190771"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7603188.1.pdf": "7e9190d26f511afd1d8c93abc433094d30e48689a9f82b429672710b7111d2b4",
+    "comparison.jpg": "8393b60cfed610170cb639225ef5468eaf2293454a393398f2e2858ce731c4ab",
+    "comparison.mp4": "4ce99083455751aa348767a16e170bf6fce694b88fa78f7c2a3ad6d9da97a483",
+    "reproduce.py": "22cb76b872e098540050175f12fe69d6e3fb26c66b278fa18f300eb2e0caedc1"
+  },
+  "tldr": {
+    "summary": "A 116-citation fibromyalgia nature-therapy trial in Journal of Clinical Medicine hides severe baseline imbalances behind impossible chi-squared values, inflates every Cohen's d effect size (including an impossible d = 5.62 for pain), and conceals 22% to 40% missing data behind a 5.9% CONSORT dropout figure.",
+    "metrics": [
+      {
+        "value": "23.49 vs 1.84",
+        "label": "True vs printed chi-squared on 81% vs 44%"
+      },
+      {
+        "value": "5.62 vs 0.99",
+        "label": "Printed vs true post-treatment pain Cohen's d"
+      },
+      {
+        "value": "37 vs 10",
+        "label": "Missing patients implied by NNT vs CONSORT"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact mathematical checks across Serrat et al. (2020, Journal of Clinical Medicine 9:3348)",
+    "columns": [
+      "Table & verification check",
+      "Published in Journal of Clinical Medicine",
+      "Exact mathematical result"
+    ],
+    "rows": [
+      [
+        "Table 3: Cohabitating (38/84 vs 69/85)",
+        "44.2% vs 81.2%; chi-sq = 1.84, P = 0.39",
+        "Exact chi-sq = 23.49, P = 1.25e-6 (Fisher 1.33e-6)"
+      ],
+      [
+        "Table 3: Disability claim (30/84 vs 54/85)",
+        "36.0% vs 64.0%; chi-sq = 1.13, P = 0.29",
+        "Exact chi-sq = 13.08, P = 2.99e-4 (Fisher 3.87e-4)"
+      ],
+      [
+        "Table 3: Combined 14-variable balance",
+        "All baseline tests reported P > 0.08",
+        "Fisher combined chi-sq(28) = 73.19, P = 6.60e-6"
+      ],
+      [
+        "Table 4 & text: VAS Pain Cohen's d",
+        "Post-treatment d = 5.62",
+        "Raw post d = 0.99; Morris baseline-SD d = 1.16 (5.68x off)"
+      ],
+      [
+        "Tables 4-5: All 29 significant d cells",
+        "Claimed Morris baseline-SD Cohen's d",
+        "Inflated 1.58x over Morris & 1.75x over post d (extra sqrt(2))"
+      ],
+      [
+        "Figure 1 vs Section 3.5 NNT",
+        "10 dropouts (n = 74 vs 85); NNT = 3",
+        "NNT pins n = 57 vs 75 (37 missing, 22%); ITT NNT = 4"
+      ],
+      [
+        "Table S1 & Table 6 mediation sample",
+        "Claimed active arm (n <= 84) / N = 159",
+        "Critical r & R^2 algebra pin N = 101 to 108 (36% to 40% missing)"
+      ]
+    ],
+    "note": "Every value was verified against PMC7603188.1.pdf (24 pages), jcm-09-03348-s001.pdf, and ClinicalTrials.gov NCT04190771."
+  },
+  "comparisons": [
+    {
+      "id": "serrat-2020-balance-effect-attrition",
+      "title": "Baseline imbalance, Cohen's d inflation, and hidden attrition in Serrat et al. (2020)",
+      "description": "Every value comes verbatim from PMC7603188.1.pdf (SHA-256 7e9190d2...d2b4) and Table S1.",
+      "columns": [
+        "Audit check",
+        "Published in paper",
+        "Exact recomputation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Cohabitating baseline balance",
+            "38/84 vs 69/85; chi-sq 1.84, P = 0.39",
+            "Exact chi-sq 23.49, P = 1.25e-6 (any R x 2 >= 23.49)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Disability accreditation baseline",
+            "30/84 vs 54/85; chi-sq 1.13, P = 0.29",
+            "Exact chi-sq 13.08, P = 2.99e-4 (nearly 2x in control)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "VAS Pain post-treatment Cohen's d",
+            "d = 5.62 (Table 4 and Section 3.3)",
+            "Raw post d = 0.99; Morris d = 1.16 (5.68x impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "All 29 significant Cohen's d cells",
+            "FIQR 1.83; HADS-A 1.59; HADS-D 1.45",
+            "Raw post: FIQR 1.03; HADS-A 0.57; HADS-D 0.72 (1.75x)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Hidden attrition (NNT, S1, Table 6)",
+            "CONSORT Fig. 1: 10 dropouts (5.9%)",
+            "NNT pins 37 missing (22%); Table S1/6 pin N = 101 to 108"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact 2x2 Pearson chi-squared & collapsing bound (Table 3)",
+      "expression": "Cohabitating (38/84 vs 69/85): chi2 = 23.49, P = 1.25e-6 (vs 1.84, P = 0.39)\nDisability claim (30/84 vs 54/85): chi2 = 13.08, P = 2.99e-4 (vs 1.13, P = 0.29)"
+    },
+    {
+      "name": "Effect-size inflation artifact & NNT denominator inversion",
+      "expression": "Printed d matches |t_LMM| * sqrt(2 * (1/74 + 1/85)); VAS Pain true d = 0.99 vs 5.62\nNNT 38 (66.7%) vs 15 (20.0%) -> n1 = 57, n2 = 75 (37 missing vs 10 in Fig. 1)"
+    }
+  ],
+  "pythonScript": "import math\ndef chi2_2x2(a, n1, c, n2):\n    b, d = n1 - a, n2 - c\n    N = n1 + n2\n    return N * (a * d - b * c) ** 2 / ((a + b) * (c + d) * (a + c) * (b + d))\nc1 = chi2_2x2(38, 84, 69, 85)\nc2 = chi2_2x2(30, 84, 54, 85)\nassert c1 > 23.4 and c2 > 13.0\nsd_p = math.sqrt((73 * 2.13 ** 2 + 84 * 1.91 ** 2) / 157)\nd_pain = (7.05 - 5.05) / sd_p\nassert 0.95 < d_pain < 1.05\nassert round(38 / 0.667) == 57 and round(15 / 0.200) == 75 and (169 - 57 - 75) == 37\nprint(f'chi2={c1:.2f} (vs 1.84), {c2:.2f} (vs 1.13); VAS Pain d={d_pain:.2f} (vs 5.62); NNT missing=37')\n",
+  "pythonVerificationStdout": "chi2=23.49 (vs 1.84), 13.08 (vs 1.13); VAS Pain d=0.99 (vs 5.62); NNT missing=37"
+}

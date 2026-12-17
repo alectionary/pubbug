@@ -8,7 +8,6 @@ export default function Error({
 }) {
   return (
     <div className="not-found-box" role="alert">
-      <span className="kicker">Unexpected error</span>
       <h1>Something went wrong loading this view</h1>
       <p>
         Try reloading the view. If the problem persists, the community service

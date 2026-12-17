@@ -292,7 +292,7 @@ export function ProofBundleModal({
         >
           <MessageSquare size={15} />
           {validDoi
-            ? "Post to Paper Dossier →"
+            ? "Post to Paper Dossier"
             : "Enter DOI above to post on PubBug"}
         </button>
         {(effectiveBundle.proof || effectiveBundle.lens === "Math / Tables") && (
@@ -301,7 +301,7 @@ export function ProofBundleModal({
             className="run"
             onClick={openMathProofSubmit}
           >
-            Submit executable math proof →
+            Submit executable math proof
           </button>
         )}
         {validDoi && (

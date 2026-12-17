@@ -1,0 +1,218 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T17:20:50.210Z",
+  "canonicalUrl": "https://bunsen.science/audits/boyd-2026-troponin-t-crrt/",
+  "verdict": "Mathematically Impossible",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Sean Boyd, Sabina Mason, Sean Griffin, Britto Pereppadan, Stephen Moyles, Krishna Reddy, Colm Keane, Eoin Begley, Evelyn Deasy, Maria Donnelly, Julio Chevarria, Deirdre M. D'Arcy, Yvelynne P. Kelly (Trinity College Dublin / Tallaght University Hospital)",
+    "shortCitation": "Boyd et al. (2026)",
+    "title": "Troponin T clearance via continuous renal replacement therapies in the ICU",
+    "journal": "Journal of Intensive Care",
+    "year": 2026,
+    "publishedDate": "2026-07-07",
+    "doi": "10.1186/s40560-026-00900-8",
+    "pmcid": "PMC13501787",
+    "citations": 1,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Single-centre prospective ICU cohort (N = 40 patients across 42 CRRT episodes; 96 paired samples across CVVHDF, CVVHD, CVVH)",
+    "software": "R (lme4, lmerTest)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13501787&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "69e1111a4b6ff2bf67eb8bf986fa7660995b10834856cc68b329c16ff3b69071",
+    "sourceXmlBytes": 105565
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T17:20:50.210Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 1,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7167508438"
+    }
+  },
+  "tldr": {
+    "summary": "Boyd et al. (2026) contain five verifiable mathematical and reporting errors confirmed on both NCBI PMC XML and the live BioMed Central article. Equations (1) and (4) define hourly clearances KE and KT in mL/kg/h using TEV = QE x 24 (the 24-hour effluent volume in mL) without dividing by 24, inflating both formulas by 24x compared to Table 4's actual hourly outputs. In Table 1's CVVHD (n = 14) column, CKD (5/14 = 38%) and vasopressor support (9/14 = 69%) were divided by 13 instead of 14, contradicting 28-day mortality (5/14 = 36%) four rows below. Results states 44% overall mortality even though Table 1 sums to 16/40 = 40.0% (and 44% is impossible for both N = 40 and N = 42), both Tables 1 and 2 mislabel g/dL haemoglobin as g/L (10x off), and the Outcomes text reports 17% vs 14% vs 12% (p = 0.008) against Table 4 and Abstract's 15.5% vs 14.7% vs 10.1% (p = 0.002).",
+    "metrics": [
+      {
+        "value": "24x",
+        "label": "Dimensional error in published Equations (1) and (4)"
+      },
+      {
+        "value": "10x",
+        "label": "Haemoglobin values and normal ranges mislabeled g/L vs g/dL"
+      },
+      {
+        "value": "5",
+        "label": "Independent formula, arithmetic, and reporting errors"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Published Table 1 CVVHD (n = 14) Counts, Mortality, and Haemoglobin Rows",
+    "note": "Values reproduced verbatim from Table 1 and Table 2 of Boyd et al. (2026), PMC13501787 and jintensivecare.biomedcentral.com/articles/10.1186/s40560-026-00900-8.",
+    "columns": [
+      "Row (Table 1)",
+      "CVVHDF (n = 13)",
+      "CVVHD (n = 14)",
+      "CVVH (n = 13)"
+    ],
+    "rows": [
+      [
+        "CKD, n/total (%)",
+        "3/13 (23%)",
+        "5/14 (38%)",
+        "2/13 (15%)"
+      ],
+      [
+        "Vasopressor support on ICU admission",
+        "11/13 (85%)",
+        "9/14 (69%)",
+        "12/13 (92%)"
+      ],
+      [
+        "28-day mortality (n, %)",
+        "7 (54%)",
+        "5 (36%)",
+        "4 (31%)"
+      ],
+      [
+        "Haemoglobin, g/L (normal M 13.2-16.6 g/L)",
+        "9.9 [8.2-10.7]",
+        "10.1 [8.3-12.1]",
+        "11.1 [8.8-14.0]"
+      ],
+      [
+        "Samples per patient: 1 / 2 / 3 samples",
+        "4 / 4 / 5 (sum = 27)",
+        "4 / 3 / 7 (sum = 31)",
+        "3 / 3 / 7 (sum = 30)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "formula-and-arithmetic-checks",
+      "title": "Check 1: Dimensional Analysis, Table 1 Arithmetic, and Unachievable Mortality",
+      "description": "Equations (1) and (4) substitute 24-hour volume TEV = QE x 24 into an hourly clearance formula (unlike Equation 5, which uses hourly QE). Table 1 divides two n = 14 cells by 13 while dividing other cells in the same column by 14, and Results reports an overall mortality rate (44%) that contradicts Table 1 (16/40 = 40.0%) and cannot occur for any integer count out of N = 40 or N = 42.",
+      "columns": [
+        "Checked Item",
+        "Published",
+        "Required / Exact",
+        "Discrepancy",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Eq (1) & Eq (4) · KE and KT",
+            "TEV * (...) / W (mL/kg/h)",
+            "TEV = QE * 24 => mL/kg/24h",
+            "Missing / 24 (24x high)",
+            "Dimensionally invalid"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 · CVVHD CKD",
+            "5/14 (38%)",
+            "5/14 = 35.7% (rounds to 36%)",
+            "Used n = 13 (5/13 = 38.5%)",
+            "Arithmetic error"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 · CVVHD Vasopressors",
+            "9/14 (69%)",
+            "9/14 = 64.3% (rounds to 64%)",
+            "Used n = 13 (9/13 = 69.2%)",
+            "Arithmetic error"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Results · Overall mortality",
+            "44%",
+            "16/40 = 40.0% (Table 1 sum)",
+            "44% impossible for N=40 or 42",
+            "Impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tables 1 & 2 · Haemoglobin",
+            "9.2-11.1 g/L (ref 13.2-16.6 g/L)",
+            "g/dL (SI: 92-111 g/L; ref 132-166)",
+            "10x unit error (lethal if g/L)",
+            "Unit error"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "outcome-and-sample-contradictions",
+      "title": "Check 2: Conflicting Secondary Outcome Results and Sample-Count Totals",
+      "description": "The Outcomes prose reports different medians and a different p-value for the paper's statistically significant secondary outcome than its own Abstract, Discussion, and Table 4 (where 100 / Serum:Effluent ratio matches Table 4's 10.1%, 14.7%, and 15.5%). In addition, the sample-per-patient distribution at the bottom of Table 1 sums to 88 samples (27 + 31 + 30) rather than the 96 samples (33 + 32 + 31) analyzed in Tables 2-4, with CVVHDF alone jumping from 27 to 33.",
+      "columns": [
+        "Metric",
+        "Outcomes Text",
+        "Abstract / Discussion / Table 4",
+        "Conflict"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "% Troponin T cleared (CVVH / CVVHD / CVVHDF)",
+            "17% vs 14% vs 12%",
+            "15.5% (16%) vs 14.7% (15%) vs 10.1% (10%)",
+            "All three group medians differ"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Secondary outcome p-value",
+            "p = 0.008",
+            "p = 0.002",
+            "4x p-value discrepancy"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Total sample counts across arms",
+            "Table 1 sum: 27 + 31 + 30 = 88",
+            "Tables 2-4 headers: 33 + 32 + 31 = 96",
+            "8-sample deficit (even 2 repeat episodes <= +6)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Published Equation (4) vs. Hourly Dimensional Identity",
+      "expression": "Published Eq (3): TEV = QE (mL/h) * 24  [units: mL/24h]\nPublished Eq (4): KT = TEV * (ET/ST) / W  [actual units: mL/kg/24h = 24 * mL/kg/h]\nRequired hourly:  KT = QE * (ET/ST) / W = (TEV / 24) * (ET/ST) / W  [mL/kg/h]"
+    },
+    {
+      "name": "Table 1 CVVHD Percentages and Overall Mortality",
+      "expression": "5 / 14 = 35.71% (not 38%; 5 / 13 = 38.46%)\n9 / 14 = 64.29% (not 69%; 9 / 13 = 69.23%)\n(7 + 5 + 4) / 40 = 16 / 40 = 40.0% (not 44%)"
+    }
+  ],
+  "pythonScript": "for arm, qe, w, pct, pub_kt in [\n    (\"CVVHDF\", 2200.0, 72.5, 10.1, 2.8),\n    (\"CVVHD\",  2000.0, 87.0, 14.7, 2.5),\n    (\"CVVH\",   1600.0, 80.0, 15.5, 2.5),\n]:\n    eq4_literal = (qe * 24.0) * (pct / 100.0) / w\n    hourly = qe * (pct / 100.0) / w\n    print(f\"{arm:<6} Eq4(TEV)={eq4_literal:6.2f} mL/kg/24h | Hourly(QE)={hourly:4.2f} | Pub KT={pub_kt:.1f} mL/kg/h\")\n\nprint(f\"CKD: 5/14 = {5/14*100:.2f}% (pub 38%, 5/13 = {5/13*100:.2f}%)\")\nprint(f\"Vasopressor: 9/14 = {9/14*100:.2f}% (pub 69%, 9/13 = {9/13*100:.2f}%)\")\nprint(f\"28-day mortality: (7+5+4)/40 = {(7+5+4)/40*100:.1f}% vs pub 44%\")\nprint(\"44% achievable for N=40:\", any(round(100*k/40) == 44 for k in range(41)))\nprint(\"44% achievable for N=42:\", any(round(100*k/42) == 44 for k in range(43)))\nsamples_t1 = (4*1 + 4*2 + 5*3) + (4*1 + 3*2 + 7*3) + (3*1 + 3*2 + 7*3)\nprint(f\"Table 1 sample sum: {samples_t1} vs Tables 2-4 total: {33+32+31}\")",
+  "pythonVerificationStdout": "CVVHDF Eq4(TEV)= 73.56 mL/kg/24h | Hourly(QE)=3.06 | Pub KT=2.8 mL/kg/h\nCVVHD  Eq4(TEV)= 81.10 mL/kg/24h | Hourly(QE)=3.38 | Pub KT=2.5 mL/kg/h\nCVVH   Eq4(TEV)= 74.40 mL/kg/24h | Hourly(QE)=3.10 | Pub KT=2.5 mL/kg/h\nCKD: 5/14 = 35.71% (pub 38%, 5/13 = 38.46%)\nVasopressor: 9/14 = 64.29% (pub 69%, 9/13 = 69.23%)\n28-day mortality: (7+5+4)/40 = 40.0% vs pub 44%\n44% achievable for N=40: False\n44% achievable for N=42: False\nTable 1 sample sum: 88 vs Tables 2-4 total: 96"
+}

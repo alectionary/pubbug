@@ -1,0 +1,117 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "li-2023-perovskite-hbp-tga-duplication",
+  "caseId": "BSN-P-3C08FE51",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "9a78f76a4614f6fd2bf743e916fca18644e6e4bdd3f040652f3e4519cb9d73cb",
+  "claimRevisionHash": "19ee85234412fab5125a88aea9598ae31dbb5209e7f3ba769478ec4958b101ae",
+  "recordedAtUtc": "2026-12-17T00:43:04.446Z",
+  "canonicalUrl": "https://bunsen.science/audits/li-2023-perovskite-hbp-tga-duplication/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We now report the numeric comparison separately from other columns and a one-row shift. The workbook alone cannot establish the acquisition history.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-023-41931-1",
+    "pmcid": "PMC10576085",
+    "pmid": "37833324",
+    "shortCitation": "Li et al. (2023)"
+  },
+  "tldr": {
+    "summary": "Columns F and J contain the same 4,651 weight values. G and K contain the same 4,651 derivative values. The headers name BDA-HBPs and HDA-HBPs.",
+    "metrics": [
+      {
+        "value": "4,651 / 4,651",
+        "label": "F and J, matching rows"
+      },
+      {
+        "value": "4,651 / 4,651",
+        "label": "Derivative values"
+      },
+      {
+        "value": "4 / 4,651",
+        "label": "F and B, matching rows"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two sample labels share 9,302 thermal analysis values in Figure S6",
+      "location": "Figure S6, rows 3 to 4653",
+      "published": "F and J, matching rows",
+      "required": "4,651 / 4,651",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Columns F and J contain the same 4,651 weight values. G and K contain the same 4,651 derivative values. The headers name BDA-HBPs and HDA-HBPs. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare F and J in rows 3 to 4653 using the stored numbers.",
+        "Repeat the comparison for G and K. The two comparisons cover 9,302 pairs.",
+        "As a comparison, count matches between F and B in those same rows.",
+        "Compare F4 through F4653 with J3 through J4652. Count equal numbers."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "suppfig6-tga-dtg-clone",
+      "title": "How to check the result",
+      "description": "Figure S6, rows 3 to 4653",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare F and J in rows 3 to 4653 using the stored numbers.",
+            "4,651 / 4,651"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Repeat the comparison for G and K. The two comparisons cover 9,302 pairs.",
+            "4,651 / 4,651"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "As a comparison, count matches between F and B in those same rows.",
+            "4 / 4,651"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compare F4 through F4653 with J3 through J4652. Count equal numbers.",
+            "2,681 / 4,650"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "F and J, matching rows",
+      "expression": "Compare F and J in rows 3 to 4653 using the stored numbers."
+    },
+    {
+      "name": "Derivative values",
+      "expression": "Repeat the comparison for G and K. The two comparisons cover 9,302 pairs."
+    },
+    {
+      "name": "F and B, matching rows",
+      "expression": "As a comparison, count matches between F and B in those same rows."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "Compare F4 through F4653 with J3 through J4652. Count equal numbers."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2023_41931_MOESM6_ESM.xlsx": "246a0f1a5de857bfc0621fd7af44178cbac77c9ffbd04803ce759baa72527e27"
+  },
+  "pythonScript": "rows = [\n    (25.000, 100.0000, 100.0000, -0.00459, -0.00459),\n    (27.167, 99.9888, 99.9888, 0.00513, 0.00513),\n    (303.500, 94.9972, 94.9972, -0.21740, -0.21740),\n    (379.167, 46.4386, 46.4386, -1.22959, -1.22959),\n]\nfor t, wb, wh, db, dh in rows:\n    print(f'T={t:7.3f} C | dW={abs(wh-wb):.6f} | dDTG={abs(dh-db):.6f}')",
+  "pythonVerificationStdout": "T= 25.000 C | dW=0.000000 | dDTG=0.000000\nT= 27.167 C | dW=0.000000 | dDTG=0.000000\nT=303.500 C | dW=0.000000 | dDTG=0.000000\nT=379.167 C | dW=0.000000 | dDTG=0.000000"
+}

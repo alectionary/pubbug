@@ -1,26 +1,73 @@
 import { calculators } from "@/lib/tools";
 import { SourceDataChecker } from "@/components/SourceDataChecker";
+import { PrivacyBadge } from "@/components/SurfaceChrome";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  webApplicationJsonLd,
+} from "@/lib/seo";
 import checksData from "../../../../data/checks.json";
 
-export const metadata = {
-  title: "Source Data Forensics Checker",
+export const metadata = buildMetadata({
+  title: "Source data forensics checker (.xlsx, .csv, .tsv)",
   description:
-    "Screen a published .xlsx, .csv, or .tsv Source Data workbook in your browser for exact duplicate columns, constant offsets, affine-scaled noisy curves, and power density discrepancies.",
-  alternates: { canonical: "/tools/source-data-checker" },
-  openGraph: {
-    title: "Source Data Forensics Checker · PubBug",
-    description:
-      "Drop a supported workbook to scan locally for identical columns, constant shifts, and linear curve scaling.",
-    url: "/tools/source-data-checker",
+    "Screen published .xlsx, .csv, or .tsv Source Data workbooks locally in your browser for duplicate columns, constant offsets, affine-scaled curves, and P = J × V errors.",
+  path: "/tools/source-data-checker",
+  ogTitle: "Source Data Forensics Checker · PubBug",
+  ogDescription:
+    "Drop a supported workbook to scan locally for identical columns, constant shifts, and linear curve scaling.",
+  ogImage: {
+    url: "/api/og/tool-source-data-checker",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "Source Data Forensics Checker on PubBug",
   },
-};
+});
 
 export default function Page() {
   return (
     <div className="narrow">
-      <div className="tool-links">
+      <JsonLd
+        data={[
+          webApplicationJsonLd({
+            name: "PubBug Source Data Forensics Checker",
+            description:
+              "Browser-local forensics checker for published .xlsx, .csv, and .tsv Source Data workbooks.",
+            path: "/tools/source-data-checker",
+            featureList: [
+              "Exact duplicate column detection",
+              "Approximate constant offset detection",
+              "Affine-scaled noisy curve screening",
+              "Fuel-cell power density (P = J × V) verification",
+            ],
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Tools", path: "/tools" },
+            { name: "Source Data Checker", path: "/tools/source-data-checker" },
+          ]),
+        ]}
+      />
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/tools">Tools</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Source Data Forensics</span>
+      </nav>
+      <div className="eyebrow-row">
+        <PrivacyBadge boundary="local-browser" />
+        <span className="pill">Up to 50,000 rows × 200 cols</span>
+      </div>
+      <h1>Source data forensics checker</h1>
+      <p className="page-lead">
+        Drop a published <code>.xlsx</code>, <code>.csv</code>, or{" "}
+        <code>.tsv</code> Source Data file to detect duplicate columns, constant offsets, affine-scaled noisy curves, and fuel-cell{" "}
+        <code>P = J × V</code> mismatches locally in your browser.
+      </p>
+      <div className="tool-links" aria-label="Switch tool">
         <a aria-current="page" href="/tools/source-data-checker">
-          Source Data checker
+          Source Data
         </a>
         {calculators.map((c) => (
           <a key={c.slug} href={"/tools/" + c.slug}>
@@ -28,16 +75,6 @@ export default function Page() {
           </a>
         ))}
       </div>
-      <h1>Source Data Forensics Checker</h1>
-      <p>
-        Drop a published <code>.xlsx</code>, <code>.csv</code>, or{" "}
-        <code>.tsv</code> Source Data file to check for identical columns under
-        different labels, approximate offsets, affine-scaled noisy curves
-        (filtered by second-difference correlation), and fuel-cell{" "}
-        <code>P = J × V</code> mismatches. Everything runs locally in your
-        browser.
-      </p>
-      <p>Each sheet supports up to 50,000 rows and 200 columns. The checker shows up to 60 flags. It uses stored numeric values at browser precision and does not recalculate formulas. Large files can take longer. A screen with no flags cannot rule out errors.</p>
       <SourceDataChecker />
       <h2>What this checks</h2>
       <ul>
@@ -60,6 +97,7 @@ export default function Page() {
           with at least five deviations above 2% and a maximum below 200%. Only the first recognized column set is checked. Confirm matching area units and the current sign. The calculation skips nonpositive power and products below 0.000001 in the reported power units.
         </li>
       </ul>
+      <p><a href="/outcomes#workbooks">Run a comparison from a published workbook</a> or <a href="/tools/duplicate-spectrum-checker">compare two spectra</a>.</p>
       <h2>What to check before reporting</h2>
       <p>
         Matching columns can reflect shared reference baselines, deliberate
@@ -71,10 +109,10 @@ export default function Page() {
         <small>Live open checks</small>
         <h3>
           <a href="/checks">
-            Browse {checksData.length} open Source Data &amp; paper checks →
+            Browse {checksData.length} open Source Data &amp; paper checks
           </a>
         </h3>
-        <a href="/checks">Review published source data →</a>
+        <a href="/checks">Review published source data</a>
       </article>
     </div>
   );

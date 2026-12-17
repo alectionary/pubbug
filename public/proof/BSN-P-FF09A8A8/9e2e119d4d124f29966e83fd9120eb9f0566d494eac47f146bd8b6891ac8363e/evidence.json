@@ -1,0 +1,190 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T00:43:56.555Z",
+  "canonicalUrl": "https://bunsen.science/audits/huang-2021-oer-isotope-effect-scaling/",
+  "verdict": "Scalar-Scaled Heavy-Water Isotope Curve",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Zhen-Feng Huang, Shibo Xi, Jiajia Song, Shuo Dou, Xiaogang Li, Yonghua Du, Caozheng Diao, Zhichuan J. Xu, Xin Wang",
+    "shortCitation": "Huang et al. (2021)",
+    "title": "Tuning of lattice oxygen reactivity and scaling relation to construct better oxygen evolution electrocatalyst",
+    "journal": "Nature Communications",
+    "year": 2021,
+    "publishedDate": "2021-06-28",
+    "doi": "10.1038/s41467-021-24182-w",
+    "pmid": "34183651",
+    "pmcid": "PMC8238955",
+    "citations": 446,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Linear sweep voltammetry (LSV) H/D kinetic isotope effect (KIE) measurements in 1.0 M KOH-H2O vs. KOH-D2O on NaMn3O7 (Supp. Fig. 23a, 127 potential steps) and Na2Mn3O7 (Supp. Fig. 23b, 176 potential steps from 1.300 to 1.650 V vs. RHE)",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2021_24182_MOESM3_ESM.xlsx, sheets 'Supplementary Fig. 23a' and 'Supplementary Fig. 23b') and Supplementary Information PDF (MOESM1, p. 28)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8238955/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "26d3c9a48f831896b06b5893e31dc585ff8d094bf863bf7e04b1a8f13eefbba6",
+    "sourceXmlBytes": 112020
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T00:43:56.555Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 446,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 507,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3173979433"
+    }
+  },
+  "sourceHashes": {
+    "41467_2021_24182_MOESM3_ESM.xlsx": "38322a3cb53e4d79bbaba89b90a185e44e56e2b8ff4c420862e4c0a9d31217b7"
+  },
+  "tldr": {
+    "summary": "This 446-citation Nature Communications paper reports a heavy-water kinetic isotope effect (KIE = 1.10) on Na2Mn3O7 in Supplementary Figure 23b. In Nature's published Source Data workbook, all 176 KOH-D2O points equal KOH-H2O divided by 1.10, including all 46 negative baseline points below oxygen evolution onset, making the published Tafel slopes (61.2 vs. 64.5 mV/dec) mathematically impossible.",
+    "metrics": [
+      {
+        "value": "176 / 176",
+        "label": "LSV potential points in Supp. Fig. 23b where KOH-D2O equals KOH-H2O / 1.10 (max error 1.0e-5)"
+      },
+      {
+        "value": "46 / 46",
+        "label": "Negative capacitive baseline points (1.30-1.39 V) locked at ratio 1.099993 to 1.100003"
+      },
+      {
+        "value": "61.2 vs 64.5",
+        "label": "Published Tafel slopes (mV/dec) that cannot arise from iD = iH / 1.10 (actual diff <= 0.002)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim rows from Supplementary Fig. 23b (Na2Mn3O7, cols C-F)",
+    "note": "Exact published values from 41467_2021_24182_MOESM3_ESM.xlsx (SHA-256 38322a3cb53e4d79bbaba89b90a185e44e56e2b8ff4c420862e4c0a9d31217b7). Both negative non-Faradaic baseline rows (1.300-1.306 V) and active OER rows (1.580-1.650 V) obey iH / iD = 1.10000.",
+    "columns": [
+      "E (V vs RHE)",
+      "KOH-H2O (col D)",
+      "KOH-D2O (col F)",
+      "Ratio iH / iD",
+      "iH minus 1.10 * iD"
+    ],
+    "rows": [
+      [
+        "1.300 V (baseline)",
+        "-0.0000263479",
+        "-0.0000239526",
+        "1.100002",
+        "-0.00000000004"
+      ],
+      [
+        "1.302 V (baseline)",
+        "-0.0000240460",
+        "-0.0000218600",
+        "1.100000",
+        "0.00000000000"
+      ],
+      [
+        "1.304 V (baseline)",
+        "-0.0000216720",
+        "-0.0000197018",
+        "1.100001",
+        "-0.00000000002"
+      ],
+      [
+        "1.306 V (baseline)",
+        "-0.0000192320",
+        "-0.0000174837",
+        "1.099996",
+        "+0.00000000007"
+      ],
+      [
+        "1.580 V (OER)",
+        "0.09567",
+        "0.08697",
+        "1.100034",
+        "+0.000003"
+      ],
+      [
+        "1.620 V (OER)",
+        "0.49101",
+        "0.44637",
+        "1.100007",
+        "+0.000003"
+      ],
+      [
+        "1.650 V (OER)",
+        "1.11906",
+        "1.01733",
+        "1.099997",
+        "-0.000003"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "supp-fig23-a-vs-b",
+      "title": "Check 1: Supplementary Fig. 23b (Na2Mn3O7) vs. genuine Panel 23a (NaMn3O7)",
+      "description": "Side-by-side statistical comparison of the two H/D isotope panels in the exact same Excel workbook.",
+      "columns": [
+        "Metric",
+        "Supp. Fig. 23a (NaMn3O7, REAL)",
+        "Supp. Fig. 23b (Na2Mn3O7, SCALED)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Linear R2 (iH vs iD)",
+            "0.996789",
+            "0.9999999999"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Second-difference correlation (d2 r)",
+            "+0.79848",
+            "+0.99993424"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Capacitive baseline ratio iH / iD",
+            "0.0096 to 18,169 (independent)",
+            "1.099993 to 1.100003 (46/46 pts)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Max residual |iH minus 1.10 * iD|",
+            "0.75235 mA cm-2",
+            "0.000010 mA cm-2 (rounding only)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tafel slope gap |bD minus bH| (1.56-1.64 V)",
+            "28.7 mV/dec (printed: 36.4 vs 65.1)",
+            "0.001 mV/dec (printed: 61.2 vs 64.5!)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Heavy-Water Scaling Law (Supp. Fig. 23b, all 176 rows)",
+      "expression": "i_D2O(E) = round(i_H2O(E) / 1.10, 5) for E in [1.300 V, 1.650 V]"
+    },
+    {
+      "name": "Tafel Slope Invariance Under Constant Scaling",
+      "expression": "i_D = i_H / k  =>  log10(i_D) = log10(i_H) - log10(k)  =>  b_D = dE/d(log10 i_D) == b_H identically"
+    }
+  ],
+  "pythonScript": "import math\n\nbase_rows = [\n    (1.300, -2.63479e-5, -2.39526e-5),\n    (1.302, -2.40460e-5, -2.18600e-5),\n    (1.304, -2.16720e-5, -1.97018e-5),\n    (1.306, -1.92320e-5, -1.74837e-5),\n]\nprint('Baseline ratios (no OER):')\nfor v, h, d in base_rows:\n    print(f'  {v:.3f} V: iH/iD = {h/d:.6f}, err = {abs(h - 1.1*d):.2e}')\n\noer_rows = [(1.580, 0.09567, 0.08697), (1.620, 0.49101, 0.44637), (1.650, 1.11906, 1.01733)]\nb_h = (oer_rows[-1][0] - oer_rows[0][0]) / (math.log10(oer_rows[-1][1]) - math.log10(oer_rows[0][1])) * 1000\nb_d = (oer_rows[-1][0] - oer_rows[0][0]) / (math.log10(oer_rows[-1][2]) - math.log10(oer_rows[0][2])) * 1000\nprint(f'Tafel slope H2O = {b_h:.3f} mV/dec, D2O = {b_d:.3f} mV/dec (diff = {b_d - b_h:+.4f})')",
+  "pythonVerificationStdout": "Baseline ratios (no OER):\n  1.300 V: iH/iD = 1.100002, err = 4.00e-11\n  1.302 V: iH/iD = 1.100000, err = 3.39e-21\n  1.304 V: iH/iD = 1.100001, err = 2.00e-11\n  1.306 V: iH/iD = 1.099996, err = 7.00e-11\nTafel slope H2O = 65.538 mV/dec, D2O = 65.537 mV/dec (diff = -0.0009)"
+}
