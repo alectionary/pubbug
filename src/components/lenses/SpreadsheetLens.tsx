@@ -98,85 +98,97 @@ export function SpreadsheetLens({
 
   return (
     <div className="lens-panel">
-      <div className="lens-toolbar">
-        <label className="file-btn">
-          <FileSpreadsheet size={15} />
-          {busy ? "Scanning…" : "Open .xlsx or .csv source data"}
-          <input
-            type="file"
-            accept=".xlsx,.csv,.tsv,.txt"
-            hidden
-            onChange={(e) => {
-              void handleFile(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        <button type="button" className="run" onClick={loadSample}>
-          Load sample source data
-        </button>
-        {report && (report.anomalies.length > 0 || prngHits.length > 0) && (
-          <button
-            type="button"
-            className="run"
-            onClick={() => {
-              const firstPartial = report.partialMatches?.[0];
-              onPackageProof({
-                lens: "Spreadsheet / Source Data",
-                location: `${report.filename} (${report.anomalies[0]?.location || prngHits[0]?.sheet || "Source Data"})`,
-                summary: `Automated workbook X-ray of ${report.filename} identified ${report.anomalies.length} structural/numeric anomalies (${report.summary.partialReuseCount || 0} partial/cross-sheet splice(s)) and ${prngHits.length} PRNG sequence match(es) across ${report.summary.sheetCount} worksheet(s).`,
-                observations: [
-                  ...prngHits.map(
-                    (h) =>
-                      `${h.sheet} · ${h.column}: matches ${h.familyLabel} seed=${h.seed} (${h.count} rows, r=${h.r.toFixed(6)}, replay: ${h.reproCommand})`,
-                  ),
-                  ...report.anomalies
-                    .slice(0, 8)
-                    .map((a) => `${a.location}: ${a.title} - ${a.detail}`),
-                ],
-                caveats: [
-                  "Verify whether cloned columns, partial splices, or seeded draws represent a disclosed simulation, shared coordinate axis, or standard reference curve in the Methods.",
-                  "Inspect original supplementary archive directly from the publisher page.",
-                ],
-                contextChecks: [],
-                sourceName: report.filename,
-                spreadsheetEvidence: firstPartial
-                  ? {
-                      hasFormulaCells: false,
-                      possibleAxis: firstPartial.possibleAxis,
-                      beforeDisagrees: firstPartial.beforeDisagrees,
-                      afterDisagrees: firstPartial.afterDisagrees,
-                      literalCellCount: firstPartial.n,
-                    }
-                  : undefined,
-              });
-            }}
-          >
-            <FileCheck2 size={15} />
-            Package proof
-          </button>
-        )}
-      </div>
-
       {error && <p role="alert">{error}</p>}
 
       {!report ? (
-        <div className="lens-empty">
+        <section className="card lens-empty-stage">
+          <div className="lens-empty-icon">
+            <FileSpreadsheet size={22} aria-hidden="true" />
+          </div>
+          <h2>X-ray Source Data .xlsx and .csv workbooks</h2>
           <p>
-            Drop a publisher Source Data <code>.xlsx</code> workbook or{" "}
-            <code>.csv</code> file (or pull one straight from a Google Drive
-            folder) to automatically expose hidden/veryHidden tabs, live{" "}
-            <code>=RAND()</code>/<code>=RANDBETWEEN()</code> formulas, tweaked
-            averages, exact/shifted columns, and cross-sheet or row-shifted
-            partial literal splices with boundary disagreement checks.
+            Expose hidden sheets, live <code>=RAND()</code> or scaled formulas, duplicated columns, and cross-sheet literal splices locally.
           </p>
+          <div className="lens-empty-actions">
+            <label className="file-btn">
+              <FileSpreadsheet size={15} aria-hidden="true" />
+              {busy ? "Scanning…" : "Open .xlsx or .csv"}
+              <input
+                type="file"
+                accept=".xlsx,.csv,.tsv,.txt"
+                hidden
+                onChange={(e) => {
+                  void handleFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <button type="button" className="run" onClick={loadSample}>
+              Try sample workbook
+            </button>
+          </div>
           <small>
-            100% local in-browser X-ray. Your unpublished spreadsheets never
-            leave your computer.
+            Runs 100% in your browser. Unpublished spreadsheets never leave your computer.
           </small>
-        </div>
+        </section>
       ) : (
         <>
+          <div className="lens-toolbar">
+            <label className="file-btn">
+              <FileSpreadsheet size={15} aria-hidden="true" />
+              {busy ? "Scanning…" : "Open another workbook"}
+              <input
+                type="file"
+                accept=".xlsx,.csv,.tsv,.txt"
+                hidden
+                onChange={(e) => {
+                  void handleFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {(report.anomalies.length > 0 || prngHits.length > 0) && (
+              <button
+                type="button"
+                className="run"
+                onClick={() => {
+                  const firstPartial = report.partialMatches?.[0];
+                  onPackageProof({
+                    lens: "Spreadsheet / Source Data",
+                    location: `${report.filename} (${report.anomalies[0]?.location || prngHits[0]?.sheet || "Source Data"})`,
+                    summary: `Automated workbook X-ray of ${report.filename} identified ${report.anomalies.length} structural/numeric anomalies (${report.summary.partialReuseCount || 0} partial/cross-sheet splice(s)) and ${prngHits.length} PRNG sequence match(es) across ${report.summary.sheetCount} worksheet(s).`,
+                    observations: [
+                      ...prngHits.map(
+                        (h) =>
+                          `${h.sheet} · ${h.column}: matches ${h.familyLabel} seed=${h.seed} (${h.count} rows, r=${h.r.toFixed(6)}, replay: ${h.reproCommand})`,
+                      ),
+                      ...report.anomalies
+                        .slice(0, 8)
+                        .map((a) => `${a.location}: ${a.title} - ${a.detail}`),
+                    ],
+                    caveats: [
+                      "Verify whether cloned columns, partial splices, or seeded draws represent a disclosed simulation, shared coordinate axis, or standard reference curve in the Methods.",
+                      "Inspect original supplementary archive directly from the publisher page.",
+                    ],
+                    contextChecks: [],
+                    sourceName: report.filename,
+                    spreadsheetEvidence: firstPartial
+                      ? {
+                          hasFormulaCells: false,
+                          possibleAxis: firstPartial.possibleAxis,
+                          beforeDisagrees: firstPartial.beforeDisagrees,
+                          afterDisagrees: firstPartial.afterDisagrees,
+                          literalCellCount: firstPartial.n,
+                        }
+                      : undefined,
+                  });
+                }}
+              >
+                <FileCheck2 size={15} aria-hidden="true" />
+                Package proof
+              </button>
+            )}
+          </div>
           <div className="stats-strip">
             <div className="stat-box">
               <strong>{report.summary.sheetCount}</strong>

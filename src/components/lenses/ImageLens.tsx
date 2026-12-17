@@ -654,33 +654,62 @@ export function ImageLens({
 
   return (
     <div className="lens-panel">
-      <div className="lens-toolbar">
-        <label className="file-btn">
-          <ImageIcon size={15} />
-          Add figure images
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(e) => {
-              handleUpload(e.target.files);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        <button type="button" className="run" onClick={loadSampleBlot}>
-          Load sample Western blot
-        </button>
-        {assetA && (
-          <>
+      {!assetA ? (
+        <section className="card lens-empty-stage">
+          <div className="lens-empty-icon">
+            <ImageIcon size={22} aria-hidden="true" />
+          </div>
+          <h2>Compare Western blots, gels, and micrographs</h2>
+          <p>
+            Inspect panels side by side or with Blink, Overlay, Pixel diff, Gamma boost, and Copy-Move scan.
+          </p>
+          <div className="lens-empty-actions">
+            <label className="file-btn">
+              <ImageIcon size={15} aria-hidden="true" />
+              Upload figures
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={(e) => {
+                  handleUpload(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <button type="button" className="run" onClick={loadSampleBlot}>
+              Try sample Western blot
+            </button>
+          </div>
+          <small>
+            Or drop PNG, JPG, or a full PDF anywhere on this page to extract its figure pages locally.
+          </small>
+        </section>
+      ) : (
+        <>
+          <div className="lens-toolbar">
+            <label className="file-btn">
+              <ImageIcon size={15} aria-hidden="true" />
+              Add figures
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={(e) => {
+                  handleUpload(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
             <button
               type="button"
               className="run"
               disabled={scanning}
               onClick={runAutoCopyMove}
             >
-              <ScanSearch size={15} />
+              <ScanSearch size={15} aria-hidden="true" />
               {scanning ? "Scanning patches…" : "Auto-scan copy-move"}
             </button>
             <button
@@ -688,11 +717,11 @@ export function ImageLens({
               className="run"
               onClick={runAlignedPairChallenge}
             >
-              <ShieldCheck size={15} />
+              <ShieldCheck size={15} aria-hidden="true" />
               Challenge A vs B pixels
             </button>
             <button type="button" className="run" onClick={exportPng}>
-              <Download size={15} />
+              <Download size={15} aria-hidden="true" />
               Export PNG
             </button>
             <button
@@ -743,58 +772,41 @@ export function ImageLens({
                 });
               }}
             >
-              <FileCheck2 size={15} />
+              <FileCheck2 size={15} aria-hidden="true" />
               Package proof
             </button>
-          </>
-        )}
-      </div>
-
-      {!assetA ? (
-        <div className="lens-empty">
-          <p>
-            Drop a PDF above to auto-render its figure pages, upload PNG/JPG
-            blots or micrographs, or click <strong>Load sample Western blot</strong>{" "}
-            to try Blink, Overlay, Difference, Gamma-Boost, and Copy-Move scan.
-          </p>
-          <small>
-            Normal vs. impossible: Shared loading controls are legitimate when
-            explicitly disclosed in the caption; unexplained duplicated bands or
-            identical background noise patches across distinct experiments merit
-            clarification.
-          </small>
-        </div>
-      ) : (
-        <>
-          <div className="lens-controls-grid">
-            <label>
-              Panel A
-              <select
-                value={assetA.id}
-                onChange={(e) => {
-                  setIdA(e.target.value);
-                  setHits([]);
-                  setScanDone(false);
-                }}
-              >
-                {allAssets.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Panel B (compared / transformed)
-              <select value={assetB?.id || ""} onChange={(e) => setIdB(e.target.value)}>
-                {allAssets.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
+          {allAssets.length > 1 && (
+            <div className="lens-controls-grid">
+              <label>
+                Panel A
+                <select
+                  value={assetA.id}
+                  onChange={(e) => {
+                    setIdA(e.target.value);
+                    setHits([]);
+                    setScanDone(false);
+                  }}
+                >
+                  {allAssets.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Panel B (compared / transformed)
+                <select value={assetB?.id || ""} onChange={(e) => setIdB(e.target.value)}>
+                  {allAssets.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
 
           <div className="filter-pills" role="group" aria-label="Inspection mode">
             {(
@@ -815,6 +827,10 @@ export function ImageLens({
                 {label}
               </button>
             ))}
+          </div>
+
+          <div className="lens-stage">
+            <canvas ref={canvasRef} className="lens-canvas" />
           </div>
 
           <div className="lens-sliders">
@@ -941,10 +957,6 @@ export function ImageLens({
             >
               Reset adjustments
             </button>
-          </div>
-
-          <div className="lens-stage">
-            <canvas ref={canvasRef} className="lens-canvas" />
           </div>
 
           {pairChallenge && (

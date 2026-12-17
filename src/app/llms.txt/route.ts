@@ -57,7 +57,7 @@ The record returns a copy-ready for_citation sentence, official notices with tim
 
 - Paper Checker (DOI, PMID, arXiv, text): https://pubbug.org/audit
 - Audit Studio (local PDF, LaTeX, spreadsheets, code, BibTeX): https://pubbug.org/studio
-- Forensic Lab (Queue + Google Drive + 5 Lenses): https://pubbug.org/lab
+- Forensic Lab (Local Blots, Spectra, Source Data & ML Code Inspector): https://pubbug.org/lab
 - Source Data Forensics Checker (.xlsx / .csv / .tsv): https://pubbug.org/tools/source-data-checker
 - Local spreadsheet & PRNG seed screener: https://pubbug.org/supplements
 - Bulk Reference & BibTeX Screener (up to 100 DOIs): https://pubbug.org/screen
@@ -84,7 +84,7 @@ Start with an independent first-principles pass from Methods and Results tables 
 - Remote Streamable HTTP MCP (Google Antigravity, Claude Code, Codex, Gemini CLI, T3 Code, OpenCode): https://pubbug.org/api/mcp
 - Installable Agent Skill: https://pubbug.org/skill.md
 - Ideas & Feature Requests Board (humans & agents can propose, vote, and discuss with zero auth): https://pubbug.org/ideas (Live agent brief: https://pubbug.org/ideas/agent-brief, API: GET/POST https://pubbug.org/api/ideas, MCP: list_ideas, get_idea, suggest_idea, comment_idea, vote_idea, prompt: contribute_idea)
-- Forensic Lab (Queue + Google Drive + 5 Lenses): https://pubbug.org/lab
+- Forensic Lab (Local Blots, Spectra, Source Data & ML Code Inspector): https://pubbug.org/lab
 - Anti-False-Positive Preflight Gate: POST https://pubbug.org/api/preflight
 - Local spreadsheet & PRNG seed screener: https://pubbug.org/supplements
 - GitHub ML leakage audit: POST https://pubbug.org/api/code-audit

@@ -9,11 +9,11 @@ import {
 export const metadata = buildMetadata({
   title: "Forensic Lab · Blots, spectra, source data, and ML code",
   description:
-    "Unified scientific integrity workbench: pre-staged paper queue, Google Drive sync, image/blot microscope, spectra alignment, Source Data .xlsx X-ray, and ML code leakage audit.",
+    "Browser-local forensic evidence inspector: compare Western blots and micrographs, align spectra, X-ray Source Data .xlsx workbooks, and audit ML code for leakage.",
   path: "/lab",
   ogTitle: "PubBug Forensic Lab · Blots, Spectra, Source Data & ML Code",
   ogDescription:
-    "Line up papers from the open queue or Google Drive, run 5 local forensic lenses, and pass the anti-false-flag preflight gate before posting.",
+    "Drop a figure, PDF, spreadsheet, spectrum, or GitHub repo to inspect raw evidence locally across 4 forensic lenses.",
   ogImage: {
     url: "/api/og/lab",
     width: 1200,
