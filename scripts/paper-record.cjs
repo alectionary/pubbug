@@ -10,16 +10,53 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       page.setDefaultTimeout(45000);
       const fit = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), page.url());
       const search = page.getByRole("searchbox", { name: "Find a paper" });
+      const local = base.startsWith("http://127.0.0.1:");
+      const stages = [];
+      if (local) {
+        await page.addInitScript(() => Object.defineProperty(navigator,"webdriver",{get:()=>false}));
+        page.on("response",response => {
+          if (response.url().endsWith("/api/participation") && response.status() === 204) {
+            const event = response.request().postDataJSON();
+            assert.deepEqual(Object.keys(event).toSorted(), ["source","stage"]);
+            stages.push(event.stage);
+          }
+        });
+      }
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
+      const first = page.getByRole("region",{name:"Findings"}).locator("article").first();
+      assert.match(await first.innerText(), /black plastic/);
+      assert.equal(await first.locator("button,.math-check").count(),0);
+      await first.locator("h3 a").click();
+      await page.waitForURL(/PB-001$/,{waitUntil:"networkidle"});
+      await page.locator(".case-body").getByText(/actual exposure/).scrollIntoViewIfNeeded();
+      if (local) {
+        await page.getByRole("button",{name:"I need more context"}).click();
+        await page.getByText("Thanks for the feedback.").waitFor();
+      }
+      await page.getByRole("link",{name:"Share your review",exact:true}).click();
+      await page.waitForURL(/PB-001#verify/);
+      await page.getByLabel("Independent calculation").fill("7000 times 60 = 420000");
+      const ready = local && page.waitForResponse(response => response.url().endsWith("/api/participation") && response.request().postDataJSON().stage === "ready");
+      await page.getByLabel("Source and assumptions").fill("Reference dose for a 60 kg adult.");
+      if (ready) assert.equal((await ready).status(),204);
+      await fit();
+      if (local) for (const stage of ["feed","opened","finding","story_end","unclear","review_open","writing","ready"])
+        assert.equal(stages.filter(s => s === stage).length,1,stage + " in " + stages);
+      await page.goto(base,{waitUntil:"networkidle"});
+      await page.getByRole("button", {name:"All papers",exact:true}).click();
       await page.getByRole("button", {name:"Several cases"}).click();
       await search.fill("https://doi.org/10.1016/S1473-3099(20)30831-8");
       await page.locator("#papers a").filter({hasText:/2 cases/}).waitFor();
       await page.getByRole("button", { name: "Open paper", exact: true }).waitFor();
       await search.press("Enter");
+      await page.waitForURL(/\/paper\//,{waitUntil:"networkidle"});
+      await page.locator("#cases").waitFor();
       await page.locator("#cases article").first().waitFor();
       assert.equal(await page.locator("#cases > article").count(), 2);
       await fit();
+      await page.waitForLoadState("networkidle");
+      if (local) assert.ok(stages.includes("paper_open"));
       await page.locator('#cases h3 a[href="/cases/PB-007"]').click();
       await page.locator(".case-back").click();
       await page.locator("#cases article:target").waitFor();

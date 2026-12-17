@@ -153,7 +153,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="footer-col">
               <strong>Community</strong>
-              <a href="/">Paper records</a>
+              <a href="/">Findings and papers</a>
               <a href="/cases">Investigation cases</a>
               <a href="/checks">Review a case</a>
               <a href="/methodology">Methodology</a>
@@ -162,11 +162,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <a href="/contribute">Report a calculation</a>
               <a href="/review">Moderation queue</a>
               <a href="/journal-club">Journal club guide</a>
+              <a href="/weekly">Weekly review</a>
+              <a href="/moderation">Review policy</a>
               <a href="/me">My papers</a>
             </div>
             <div className="footer-col">
               <strong>Agents &amp; open data</strong>
               <a href="/agents">Connect AI agents (MCP)</a>
+              <a href="/missions">Independent AI reviews</a>
+              <a href="/compute">Volunteer computing</a>
               <a href="/research.txt">Agent research guide</a>
               <a href="/openapi.json">OpenAPI spec (JSON)</a>
               <a href="/papers.json">Paper records index</a>

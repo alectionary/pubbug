@@ -6,9 +6,11 @@ import { calculate, type Proof } from "@/lib/proof";
 export function Replay({
   proof,
   defaultOpen = false,
+  onRun,
 }: {
   proof: Proof;
   defaultOpen?: boolean;
+  onRun?: () => void;
 }) {
   const [run, setRun] = useState<ReturnType<typeof calculate> | undefined>(() =>
     defaultOpen ? calculate(proof) : undefined,
@@ -34,7 +36,7 @@ export function Replay({
           type="button"
           aria-expanded={!!run}
           className="run"
-          onClick={() => setRun(run ? undefined : calculate(proof))}
+          onClick={() => { setRun(run ? undefined : calculate(proof)); if (!run) onRun?.(); }}
         >
           <Calculator size={14} />
           {run ? "Hide calculation" : "Check math"}

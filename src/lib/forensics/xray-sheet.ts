@@ -39,7 +39,10 @@ export interface SpreadsheetAnomaly {
     | "constant_ratio"
     | "constant_row_shares"
     | "keyboard_digit_run"
-    | "fixed_triplet_ratios";
+    | "fixed_triplet_ratios"
+    | "simplex_mixture"
+    | "constant_group_sd"
+    | "exact_sum_modulus";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   sheet: string;
   location: string;
@@ -170,6 +173,123 @@ export function isBenignSdSemPair(
     }
   }
   return false;
+}
+
+const METADATA_FOOTER_ROW_RE =
+  /\b(?:lloq|uloq|plate\s+lod|lowest\s+quantifiable|upper\s+limit|lower\s+limit|missing\s+data\s+freq|assay\s+warning|normalization|limit\s+of\s+detection|limit\s+of\s+quantification)\b/i;
+
+function isMetadataFooterRow(sheet: ParsedSheet, r: number): boolean {
+  const row = sheet.rows[r];
+  if (!row) return false;
+  for (let c = 0; c < Math.min(3, row.length); c++) {
+    const val = row[c]?.value?.trim();
+    if (val && METADATA_FOOTER_ROW_RE.test(val)) return true;
+  }
+  return false;
+}
+
+function isNormalizedSiblingPair(
+  a: { col: number; header: string },
+  b: { col: number; header: string },
+): boolean {
+  if (Math.abs(b.col - a.col) !== 1) return false;
+  const normRe = /\bnormali[zs]ed\b/i;
+  const aNorm = normRe.test(a.header);
+  const bNorm = normRe.test(b.header);
+  if (aNorm === bNorm) return false;
+  const prefA = a.header.includes("·")
+    ? a.header.split("·")[0]?.trim().toLowerCase()
+    : "";
+  const prefB = b.header.includes("·")
+    ? b.header.split("·")[0]?.trim().toLowerCase()
+    : "";
+  if (prefA && prefB) return prefA === prefB;
+  return true;
+}
+
+function solve3x3(A: number[][], rhs: number[]): number[] | null {
+  const M: number[][] = [
+    [A[0]?.[0] ?? 0, A[0]?.[1] ?? 0, A[0]?.[2] ?? 0, rhs[0] ?? 0],
+    [A[1]?.[0] ?? 0, A[1]?.[1] ?? 0, A[1]?.[2] ?? 0, rhs[1] ?? 0],
+    [A[2]?.[0] ?? 0, A[2]?.[1] ?? 0, A[2]?.[2] ?? 0, rhs[2] ?? 0],
+  ];
+  for (let col = 0; col < 3; col++) {
+    let piv = col;
+    for (let r = col + 1; r < 3; r++) {
+      if (Math.abs(M[r]?.[col] ?? 0) > Math.abs(M[piv]?.[col] ?? 0)) piv = r;
+    }
+    const pivVal = M[piv]?.[col] ?? 0;
+    if (Math.abs(pivVal) < 1e-12) return null;
+    if (piv !== col) {
+      const colRow = M[col];
+      const pivRow = M[piv];
+      if (!colRow || !pivRow) return null;
+      M[col] = pivRow;
+      M[piv] = colRow;
+    }
+    const pivotRow = M[col];
+    if (!pivotRow) return null;
+    for (let r = col + 1; r < 3; r++) {
+      const targetRow = M[r];
+      if (!targetRow) return null;
+      const fac = (targetRow[col] ?? 0) / (pivotRow[col] ?? 1);
+      for (let j = col; j < 4; j++) {
+        targetRow[j] = (targetRow[j] ?? 0) - fac * (pivotRow[j] ?? 0);
+      }
+    }
+  }
+  const w = [0, 0, 0];
+  for (let i = 2; i >= 0; i--) {
+    let sum = M[i]?.[3] ?? 0;
+    for (let j = i + 1; j < 3; j++) sum -= (M[i]?.[j] ?? 0) * (w[j] ?? 0);
+    w[i] = sum / (M[i]?.[i] ?? 1);
+  }
+  return w.every((v) => Number.isFinite(v)) ? w : null;
+}
+
+function fit3Basis(
+  y: number[],
+  basis: [number[], number[], number[]],
+): { w: number[]; r2: number } | null {
+  const m = y.length;
+  if (m < 6) return null;
+  const A: number[][] = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
+  const rhs = [0, 0, 0];
+  for (let i = 0; i < 3; i++) {
+    const bi = basis[i];
+    const rowA = A[i];
+    if (!bi || !rowA) return null;
+    for (let j = 0; j < 3; j++) {
+      const bj = basis[j];
+      if (!bj) return null;
+      let s = 0;
+      for (let k = 0; k < m; k++) s += (bi[k] ?? 0) * (bj[k] ?? 0);
+      rowA[j] = s;
+    }
+    let ry = 0;
+    for (let k = 0; k < m; k++) ry += (bi[k] ?? 0) * (y[k] ?? 0);
+    rhs[i] = ry;
+  }
+  const w = solve3x3(A, rhs);
+  if (!w) return null;
+  const meanY = y.reduce((s, v) => s + v, 0) / m;
+  let ssTot = 0;
+  let ssRes = 0;
+  for (let k = 0; k < m; k++) {
+    const yk = y[k] ?? 0;
+    const pred =
+      (w[0] ?? 0) * (basis[0][k] ?? 0) +
+      (w[1] ?? 0) * (basis[1][k] ?? 0) +
+      (w[2] ?? 0) * (basis[2][k] ?? 0);
+    ssTot += (yk - meanY) * (yk - meanY);
+    ssRes += (yk - pred) * (yk - pred);
+  }
+  if (ssTot <= 1e-12) return null;
+  return { w, r2: 1 - ssRes / ssTot };
 }
 
 function longestContiguousRun(rows: number[]): number[] {
@@ -427,8 +547,6 @@ function parseWorksheet(
     rows.push(rowCells);
   }
 
-  // Propagate merged group-header spans (rows 0–5, <= 6 cols) and sparse horizontal
-  // group headers above numeric data so replicate columns retain their group label.
   const headerGrid: string[][] = Array.from(
     { length: Math.min(6, maxRow) },
     (_, r) =>
@@ -761,6 +879,10 @@ function analyzeSheets(
         runVals = [];
       };
       for (let r = 0; r < sheet.rowCount; r++) {
+        if (isMetadataFooterRow(sheet, r)) {
+          flushRun();
+          continue;
+        }
         const cell = sheet.rows[r]?.[c];
         if (cell && cell.num !== null) {
           rIdx.push(r);
@@ -927,7 +1049,41 @@ function analyzeSheets(
           denY += dy * dy;
         }
         const r = denX > 0 && denY > 0 ? num / Math.sqrt(denX * denY) : 0;
-        if (Math.abs(r) > 0.99995 && xs.length >= 10) {
+        if (
+          Math.abs(r) > 0.99995 &&
+          xs.length >= 10 &&
+          !isNormalizedSiblingPair(a, b)
+        ) {
+          let maxLevIdx = 0;
+          let maxLev = -1;
+          for (let k = 0; k < xs.length; k++) {
+            const dx = (xs[k] ?? 0) - meanX;
+            const dy = (ys[k] ?? 0) - meanY;
+            const lev = (dx * dx) / denX + (dy * dy) / denY;
+            if (lev > maxLev) {
+              maxLev = lev;
+              maxLevIdx = k;
+            }
+          }
+          let rLoo = r;
+          if (xs.length >= 11) {
+            const nLoo = xs.length - 1;
+            const mxLoo = (meanX * xs.length - (xs[maxLevIdx] ?? 0)) / nLoo;
+            const myLoo = (meanY * ys.length - (ys[maxLevIdx] ?? 0)) / nLoo;
+            let numL = 0;
+            let dxL = 0;
+            let dyL = 0;
+            for (let k = 0; k < xs.length; k++) {
+              if (k === maxLevIdx) continue;
+              const u = (xs[k] ?? 0) - mxLoo;
+              const v = (ys[k] ?? 0) - myLoo;
+              numL += u * v;
+              dxL += u * u;
+              dyL += v * v;
+            }
+            rLoo = dxL > 0 && dyL > 0 ? numL / Math.sqrt(dxL * dyL) : 0;
+          }
+          if (Math.abs(rLoo) <= 0.99) continue;
           const d2x: number[] = [];
           const d2y: number[] = [];
           for (let k = 1; k < xs.length - 1; k++) {
@@ -1145,6 +1301,7 @@ function analyzeSheets(
       for (let j = i + 1; j < numericCols.length; j++) {
         const b = numericCols[j];
         if (!b || Math.abs(b.col - a.col) > 6) continue;
+        if (isNormalizedSiblingPair(a, b)) continue;
         if (coveredShareCols.has(a.col) && coveredShareCols.has(b.col)) continue;
         if (fullColumnCloneKeys.has(`${sheet.name}:${a.letter}:${b.letter}`)) continue;
         if (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) continue;
@@ -1262,8 +1419,6 @@ function analyzeSheets(
       }
     }
 
-    // Detect sequential keyboard-run adjacent digits in high-precision literal columns
-    // (binomial test against the 18.0% uniform |d_{i+1} - d_i| = 1 null).
     for (const col of literalCols) {
       if (isPhysicalAxisHeader(col.header)) continue;
       let hiPrecCount = 0;
@@ -1310,19 +1465,17 @@ function analyzeSheets(
         anomalies.push({
           id: `kbd-run-${sheet.name}-${col.letter}`,
           kind: "keyboard_digit_run",
-          severity: zScore >= 5.5 ? "CRITICAL" : "HIGH",
+          severity: "MEDIUM",
           sheet: sheet.name,
           location: `${sheet.name}!${col.letter}:${col.letter}`,
-          title: `Excess sequential adjacent digits in ${col.header} (${(adjRate * 100).toFixed(1)}% vs 18.0% null, z = +${zScore.toFixed(2)})`,
-          detail: `Column ${col.letter} ("${col.header}") has ${adj1Pairs}/${totalPairs} adjacent digit pairs differing by 1 (${(adjRate * 100).toFixed(1)}%, z = +${zScore.toFixed(2)} vs 18.0% uniform null) across ${hiPrecCount} high-precision literal cells, with ${longRunCells} cells containing ≥5-digit sequential runs (e.g. ${runSampleVals.join(", ")}).`,
+          title: `Excess sequential adjacent digits in ${col.header} (${(adjRate * 100).toFixed(1)}%)`,
+          detail: `Column ${col.letter} ("${col.header}") has ${adj1Pairs}/${totalPairs} adjacent digit pairs differing by 1 (${(adjRate * 100).toFixed(1)}%) across ${hiPrecCount} high-precision literal cells, with ${longRunCells} cells containing ≥5-digit sequential runs (e.g. ${runSampleVals.join(", ")}).`,
           cells: flaggedCells,
           meta: { literalOnly: true },
         });
       }
     }
 
-    // Detect repeating fixed-ratio replicate triplets across contiguous 3-column literal blocks
-    // (e.g. symmetric multiplier templates applied around replicate 1 across many conditions).
     for (let start = 0; start + 2 < literalCols.length; start++) {
       const c1 = literalCols[start];
       const c2 = literalCols[start + 1];
@@ -1421,7 +1574,7 @@ function analyzeSheets(
         anomalies.push({
           id: `triplet-ratio-${sheet.name}-${c1.letter}-${c3.letter}`,
           kind: "fixed_triplet_ratios",
-          severity: coverage >= 0.7 && top3Matched >= 12 ? "CRITICAL" : "HIGH",
+          severity: "MEDIUM",
           sheet: sheet.name,
           location: `${sheet.name}!${c1.letter}:${c3.letter}`,
           title: `Repeating fixed-ratio replicate triplets (${top3Matched}/${validRows.length} rows match top ${top3.length} templates)`,
@@ -1433,8 +1586,326 @@ function analyzeSheets(
       }
     }
 
-    // Emit exact cloned-column anomalies with within-group replicate vs. cross-condition
-    // severity calibration and deduplicated group n / mean-shift direction-of-effect metrics.
+    const rowSdEntries: Array<{
+      r: number;
+      sd: number;
+      sdKey: string;
+      mean: number;
+      refs: string[];
+    }> = [];
+    const rowSumModEntries: Array<{
+      r: number;
+      sum: number;
+      dist: number;
+      refs: string[];
+    }> = [];
+    let eligibleSumModRows = 0;
+
+    if (sheet.rowCount <= 120) {
+      for (let r = 1; r < sheet.rowCount; r++) {
+        if (isMetadataFooterRow(sheet, r)) continue;
+        const row = sheet.rows[r];
+        if (!row) continue;
+        const litNums: Array<{ col: number; val: number; ref: string }> = [];
+        for (let c = 1; c < row.length; c++) {
+          const cell = row[c];
+          if (cell && cell.num !== null && !cell.formula) {
+            litNums.push({ col: c, val: cell.num, ref: cell.ref });
+          }
+        }
+        if (litNums.length >= 4) {
+          const first4 = litNums.slice(0, 4);
+          const hasHighPrec = first4.some(
+            (x) => Math.abs(x.val * 100 - Math.round(x.val * 100)) > 1e-4,
+          );
+          if (hasHighPrec) {
+            const m4 = first4.reduce((s, x) => s + x.val, 0) / 4;
+            const sd4 = Math.sqrt(
+              first4.reduce((s, x) => s + (x.val - m4) * (x.val - m4), 0) / 4,
+            );
+            if (sd4 > 0.001) {
+              rowSdEntries.push({
+                r,
+                sd: sd4,
+                sdKey: sd4.toFixed(4),
+                mean: m4,
+                refs: first4.map((x) => x.ref),
+              });
+            }
+          }
+        }
+        if (litNums.length >= 12) {
+          const tail8 = litNums.slice(-8);
+          const hasHighPrec = tail8.some(
+            (x) => Math.abs(x.val * 100 - Math.round(x.val * 100)) > 1e-4,
+          );
+          if (hasHighPrec) {
+            eligibleSumModRows++;
+            const s8 = tail8.reduce((s, x) => s + x.val, 0);
+            const dist = Math.abs(s8 * 10 - Math.round(s8 * 10));
+            if (dist <= 0.002) {
+              rowSumModEntries.push({
+                r,
+                sum: s8,
+                dist,
+                refs: tail8.map((x) => x.ref),
+              });
+            }
+          }
+        }
+      }
+    }
+
+    if (rowSdEntries.length >= 3 && rowSdEntries.length <= 20) {
+      const byKey = new Map<string, typeof rowSdEntries>();
+      for (const e of rowSdEntries) {
+        const list = byKey.get(e.sdKey) ?? [];
+        list.push(e);
+        byKey.set(e.sdKey, list);
+      }
+      for (const [sdKey, grp] of byKey.entries()) {
+        if (grp.length < 3) continue;
+        const sds = grp.map((x) => x.sd);
+        const spread = Math.max(...sds) - Math.min(...sds);
+        if (spread < 5e-5) {
+          const refs = grp.flatMap((x) => x.refs).slice(0, 40);
+          for (const ref of refs) {
+            cellLookup.get(ref)?.flags.push("constant_group_sd");
+          }
+          anomalies.push({
+            id: `const-sd-${sheet.name}-${sdKey}`,
+            kind: "constant_group_sd",
+            severity: "MEDIUM",
+            sheet: sheet.name,
+            location: `${sheet.name}!rows ${grp.map((x) => x.r + 1).join(",")}`,
+            title: `Similar population SD for the first four values (${sdKey}) across ${grp.length}/${rowSdEntries.length} rows`,
+            detail: `${grp.length} of ${rowSdEntries.length} rows have a population SD for their first four numeric literals near ${sdKey} (spread ${spread.toExponential(2)}; means ${grp.map((x) => x.mean.toFixed(4)).join(", ")}). Check whether these columns represent replicates and whether normalization explains the pattern.`,
+            cells: refs,
+            meta: { literalOnly: true },
+          });
+          break;
+        }
+      }
+    }
+
+    if (
+      rowSumModEntries.length >= 4 &&
+      eligibleSumModRows > 0 &&
+      rowSumModEntries.length / eligibleSumModRows >= 0.75
+    ) {
+      const refs = rowSumModEntries.flatMap((x) => x.refs).slice(0, 48);
+      for (const ref of refs) {
+        cellLookup.get(ref)?.flags.push("exact_sum_modulus");
+      }
+      anomalies.push({
+        id: `sum-mod-${sheet.name}`,
+        kind: "exact_sum_modulus",
+        severity: "MEDIUM",
+        sheet: sheet.name,
+        location: `${sheet.name}!rows ${rowSumModEntries.map((x) => x.r + 1).join(",")}`,
+        title: `Sums near multiples of 0.1 across ${rowSumModEntries.length}/${eligibleSumModRows} rows`,
+        detail: `${rowSumModEntries.length} of ${eligibleSumModRows} eligible rows have a sum within 0.0002 of a multiple of 0.1 for their last eight numeric literals (${rowSumModEntries.map((x) => x.sum.toFixed(4)).join(", ")}). Check the column definitions, rounding and normalization before interpreting this pattern.`,
+        cells: refs,
+        meta: { literalOnly: true },
+      });
+    }
+
+    if (sheet.rowCount >= 10 && sheet.colCount >= 12 && sheet.rowCount <= 400) {
+      const prefixGroups = new Map<
+        string,
+        Array<{ r: number; label: string }>
+      >();
+      for (let r = 1; r < sheet.rowCount; r++) {
+        if (isMetadataFooterRow(sheet, r)) continue;
+        const row = sheet.rows[r];
+        if (!row) continue;
+        const rawLabel =
+          (row[0]?.num === null && row[0]?.value.trim()) ||
+          (row[1]?.num === null && row[1]?.value.trim()) ||
+          "";
+        if (!rawLabel || rawLabel.length > 48) continue;
+        const prefix = rawLabel
+          .replace(/[-_\s#]*\d+\s*$/, "")
+          .trim()
+          .toLowerCase();
+        if (prefix.length < 2) continue;
+        const grp = prefixGroups.get(prefix) ?? [];
+        grp.push({ r, label: rawLabel });
+        prefixGroups.set(prefix, grp);
+      }
+
+      for (const [prefix, entries] of prefixGroups.entries()) {
+        if (entries.length < 8 || entries.length > 60) continue;
+        const featureCols: number[] = [];
+        for (let c = 1; c < sheet.colCount; c++) {
+          const vals: number[] = [];
+          let ok = true;
+          for (const e of entries) {
+            const cell = sheet.rows[e.r]?.[c];
+            if (!cell || cell.num === null || cell.formula) {
+              ok = false;
+              break;
+            }
+            vals.push(cell.num);
+          }
+          if (!ok) continue;
+          const uniq = new Set(vals.map((v) => v.toFixed(5))).size;
+          if (uniq >= Math.min(6, Math.floor(entries.length * 0.6))) {
+            featureCols.push(c);
+          }
+        }
+        if (featureCols.length < 10) continue;
+
+        const rawMatrix = entries.map((e) =>
+          featureCols.map((c) => sheet.rows[e.r]?.[c]?.num ?? 0),
+        );
+        const colScales = featureCols.map((_, j) => {
+          const mx = Math.max(...rawMatrix.map((row) => Math.abs(row[j] ?? 0)));
+          return mx > 1e-12 ? mx : 1;
+        });
+        const normMatrix = rawMatrix.map((row) =>
+          row.map((v, j) => v / (colScales[j] ?? 1)),
+        );
+
+        const nRows = entries.length;
+        const candidateBases: Array<[number, number, number]> = [
+          [nRows - 3, nRows - 2, nRows - 1],
+          [0, 1, 2],
+        ];
+        const dist2 = (i: number, j: number) => {
+          const a = normMatrix[i];
+          const b = normMatrix[j];
+          if (!a || !b) return 0;
+          let s = 0;
+          for (let k = 0; k < a.length; k++) {
+            const d = (a[k] ?? 0) - (b[k] ?? 0);
+            s += d * d;
+          }
+          return s;
+        };
+        let v1 = 0;
+        let v2 = 1;
+        let bestD = -1;
+        for (let i = 0; i < nRows; i++) {
+          for (let j = i + 1; j < nRows; j++) {
+            const d = dist2(i, j);
+            if (d > bestD) {
+              bestD = d;
+              v1 = i;
+              v2 = j;
+            }
+          }
+        }
+        let v3 = 0;
+        let bestMinD = -1;
+        for (let i = 0; i < nRows; i++) {
+          if (i === v1 || i === v2) continue;
+          const md = Math.min(dist2(i, v1), dist2(i, v2));
+          if (md > bestMinD) {
+            bestMinD = md;
+            v3 = i;
+          }
+        }
+        candidateBases.push([v1, v2, v3]);
+
+        let bestHit: {
+          basisIdx: [number, number, number];
+          mixedIdx: number[];
+          medNormR2: number;
+          minRawR2: number;
+          minWSum: number;
+          maxWSum: number;
+        } | null = null;
+
+        for (const basisIdx of candidateBases) {
+          const [b0, b1, b2] = basisIdx;
+          const bSet = new Set(basisIdx);
+          const r0 = rawMatrix[b0];
+          const r1 = rawMatrix[b1];
+          const r2 = rawMatrix[b2];
+          const n0 = normMatrix[b0];
+          const n1 = normMatrix[b1];
+          const n2 = normMatrix[b2];
+          if (!r0 || !r1 || !r2 || !n0 || !n1 || !n2) continue;
+          const rawBasis: [number[], number[], number[]] = [r0, r1, r2];
+          const normBasis: [number[], number[], number[]] = [n0, n1, n2];
+          const mixedIdx: number[] = [];
+          const normR2s: number[] = [];
+          const rawR2s: number[] = [];
+          const wSums: number[] = [];
+          for (let i = 0; i < nRows; i++) {
+            if (bSet.has(i)) continue;
+            const rawRow = rawMatrix[i];
+            const normRow = normMatrix[i];
+            if (!rawRow || !normRow) continue;
+            const rawFit = fit3Basis(rawRow, rawBasis);
+            const normFit = fit3Basis(normRow, normBasis);
+            if (!rawFit || !normFit) continue;
+            const wSum = normFit.w.reduce((s, v) => s + v, 0);
+            const minW = Math.min(...normFit.w);
+            const maxW = Math.max(...normFit.w);
+            if (
+              rawFit.r2 >= 0.985 &&
+              normFit.r2 >= 0.78 &&
+              minW >= -0.06 &&
+              wSum >= 0.85 &&
+              wSum <= 1.15 &&
+              maxW < 0.95
+            ) {
+              mixedIdx.push(i);
+              normR2s.push(normFit.r2);
+              rawR2s.push(rawFit.r2);
+              wSums.push(wSum);
+            }
+          }
+          if (mixedIdx.length >= 5 && mixedIdx.length >= Math.floor((nRows - 3) * 0.7)) {
+            const sortedNorm = [...normR2s].toSorted((x, y) => x - y);
+            const medNormR2 = sortedNorm[Math.floor(sortedNorm.length / 2)] ?? 0;
+            if (!bestHit || mixedIdx.length > bestHit.mixedIdx.length || medNormR2 > bestHit.medNormR2) {
+              bestHit = {
+                basisIdx,
+                mixedIdx,
+                medNormR2,
+                minRawR2: Math.min(...rawR2s),
+                minWSum: Math.min(...wSums),
+                maxWSum: Math.max(...wSums),
+              };
+            }
+          }
+        }
+
+        if (bestHit) {
+          const basisLabels = bestHit.basisIdx.map(
+            (idx) => entries[idx]?.label ?? `Row ${idx + 1}`,
+          );
+          const flaggedRefs = bestHit.mixedIdx
+            .slice(0, 12)
+            .flatMap((idx) => {
+              const rowNum = (entries[idx]?.r ?? 0) + 1;
+              return featureCols
+                .slice(0, 4)
+                .map((c) => `${indexToCol(c)}${rowNum}`);
+            });
+          for (const ref of flaggedRefs) {
+            cellLookup.get(ref)?.flags.push("simplex_mixture");
+          }
+          const firstLbl = entries[0]?.label ?? "Row 1";
+          const lastLbl = entries[entries.length - 1]?.label ?? `Row ${nRows}`;
+          anomalies.push({
+            id: `simplex-${sheet.name}-${prefix.replace(/[^a-z0-9]+/g, "-")}`,
+            kind: "simplex_mixture",
+            severity: "CRITICAL",
+            sheet: sheet.name,
+            location: `${sheet.name}!${firstLbl}..${lastLbl}`,
+            title: `Convex 3-sample linear mixture (${bestHit.mixedIdx.length}/${nRows} "${prefix}" rows lie in 2-simplex)`,
+            detail: `${bestHit.mixedIdx.length} of ${nRows} "${prefix}" samples across ${featureCols.length} literal features are non-negative convex combinations of [${basisLabels.join(", ")}] (uncentered R² ≥ ${bestHit.minRawR2.toFixed(4)}, median per-feature normalized R² = ${bestHit.medNormR2.toFixed(4)}, weight sums ${bestHit.minWSum.toFixed(2)}–${bestHit.maxWSum.toFixed(2)}). Check whether pooled or linearly mixed aliquots reduced effective independent n to 3.`,
+            cells: flaggedRefs,
+            meta: { literalOnly: true },
+          });
+        }
+      }
+    }
+
     const dupColSetByGroup = new Map<string, Set<number>>();
     for (const cl of sheetExactClones) {
       const hA = cl.a.header.trim();

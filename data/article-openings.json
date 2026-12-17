@@ -1,8 +1,8 @@
 {
   "PB-001": {
     "revision": null,
-    "title": "A missing zero changed the reference dose tenfold",
-    "lead": "The paper multiplied 7,000 nanograms per kilogram per day by 60 kilograms. That gives 420,000 nanograms per day. The original comparison used 42,000. The error affects the benchmark used to interpret exposure."
+    "title": "How a missing zero changed a study of black plastic",
+    "lead": "Researchers studying flame retardants in household items compared an estimated exposure with a reference dose. They used 42,000 nanograms a day for a 60 kg adult. The calculation gives 420,000. The authors corrected the comparison."
   },
   "BSN-P-4531041C": {
     "revision": "9ea39f96328f18f593ea37b5d94389b84bfcc4c6c5114b59ef888d5898c8e36c",
@@ -11,13 +11,13 @@
   },
   "BSN-P-C26CAE38": {
     "revision": "857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088",
-    "title": "Can 99.7% represent a count out of 52 patients?",
-    "lead": "The authors report that 99.7% of the 52 patients who had general anesthesia felt little or no discomfort. Count each patient once and the two highest possible rates are 98.1% and 100%."
+    "title": "How many patients felt comfortable during an endoscopy?",
+    "lead": "Researchers compared two ways to keep patients comfortable during an endoscopy. They reported that 99.7% of 52 patients under general anesthesia felt little or no discomfort. That percentage is impossible if each patient answered once and every answer carried equal weight."
   },
   "BSN-P-A2AF22C3": {
     "revision": "66cebe970f77b5cc07e899f01f43a52a073aac8890e8aaa93e0b01e64064aecc",
-    "title": "Two answers add up to 402 for a group of 302 workers",
-    "lead": "The table lists 234 part-time workers as likely to get vaccinated and 168 as unlikely. Together they exceed the group total by 100. The percentages offer a way to check which entry may be wrong."
+    "title": "A vaccine survey lists 402 answers from 302 part-time workers",
+    "lead": "A US survey asked whether people were likely to get vaccinated against COVID-19. Among part-time workers, the table lists 234 likely and 168 unlikely. The extra 100 answers cast doubt on that breakdown. The overall survey totals still add up."
   },
   "BSN-P-4FD2F3EA": {
     "revision": "63e3a40955050f650aee95b41cdd9ad747018557c82c73dd324bbd31d5964f7b",
@@ -31,8 +31,8 @@
   },
   "BSN-P-D58EA847": {
     "revision": "8caf3f54796beb339b311a7192051112a0f04851caee9962cebb22989ff7a6b0",
-    "title": "The four placebo groups add up to one case. The table lists five.",
-    "lead": "Table 5 lists 0, 0, 1 and 0 placebo recipients with grade 3 adverse events. The total column lists five. The counts conflict if each group and the total count people in the same time period."
+    "title": "A vaccine trial gives two counts for the same placebo groups",
+    "lead": "In a COVID-19 vaccine trial, researchers tracked severe adverse events in the first 28 days. The four placebo groups in Table 5 add up to one person, but the total says five. To interpret the comparison, we need to know whether the table counts people or events."
   },
   "BSN-P-FB5D757A": {
     "revision": "1fd156d786d1da4d6448b29e065f284d710ccab021b6abd9fb3673219f40aa54",

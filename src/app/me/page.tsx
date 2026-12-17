@@ -26,6 +26,7 @@ export default function Page() {
       <p className="page-lead">
         Watch a paper to see new responses here. Sign in to follow your reports and see who has checked your work.
       </p>
+      <p><a href="/?following=1">See case, topic and journal updates saved on this browser →</a></p>
       <Account />
       <div className="tracker-footer-tools" style={{ marginTop: 18 }}>
         <span className="tracker-footer-label">Work without signing in</span>

@@ -5,7 +5,7 @@ import { findUnifiedCase, STATUS_LABELS } from "@/lib/ledger";
 import { calculators } from "@/lib/tools";
 import { ImageResponse } from "next/og";
 import { BRAND_MARK_B_PATH, BRAND_MARK_P_PATH } from "@/components/BrandMark";
-import { findCase } from "@/lib/registry";
+import { caseReading } from "@/lib/domain/case-reading";
 import { community } from "@/lib/store";
 import { methods } from "@/lib/proof";
 
@@ -132,7 +132,14 @@ export async function GET(
   ctx: { params: Promise<{ id: string }> },
 ) {
   const id = (await ctx.params).id;
-  let record: CardSpec | undefined = findCase(id) ?? staticCards[id];
+  const candidate = staticCards[id] ? undefined : findUnifiedCase(id);
+  const reading = candidate && caseReading(candidate);
+  let record: CardSpec | undefined = candidate && reading ? {
+    id: STATUS_LABELS[candidate.baseStatus],
+    title: reading.title,
+    journal: candidate.journal,
+    year: candidate.year
+  } : staticCards[id];
 
   if (!record && id.startsWith("tool-")) {
     const slug = id.slice(5);
@@ -168,17 +175,6 @@ export async function GET(
         title: lead.question,
         journal: lead.journal,
         year: lead.year,
-      };
-  }
-
-  if (!record) {
-    const unified = findUnifiedCase(id);
-    if (unified)
-      record = {
-        id: unified.caseId + " · " + STATUS_LABELS[unified.status],
-        title: unified.title,
-        journal: unified.journal,
-        year: unified.year || 2026,
       };
   }
 
@@ -254,21 +250,24 @@ export async function GET(
               borderRadius: 999,
             }}
           >
-            {record.id}
+            {reading ? "Original record · " + record.id : record.id}
           </div>
         </div>
         <div
           style={{
             display: "flex",
-            fontSize: 58,
+            fontSize: record.title.length > 86 ? 40 : 52,
             fontWeight: 600,
             lineHeight: 1.12,
             letterSpacing: "-0.03em",
             color: "#f6f5f1",
           }}
         >
-          {record.title}
+          {record.title.length > 142 ? record.title.slice(0,138).replace(/\s+\S*$/,"")+"…" : record.title}
         </div>
+        {reading && <div style={{display:"flex",fontSize:26,lineHeight:1.26,color:"#d8e2ff"}}>
+          {reading.lead.length <= 194 ? reading.lead : "Check the source, repeat the calculation and test another explanation."}
+        </div>}
         <div
           style={{
             display: "flex",
@@ -276,12 +275,12 @@ export async function GET(
             alignItems: "center",
             borderTop: "1px solid #252936",
             paddingTop: 24,
-            fontSize: 26,
+            fontSize: 22,
             color: "#a9a8a0",
           }}
         >
-          <div style={{ display: "flex" }}>{`${record.journal} · ${record.year}`}</div>
-          <div style={{ display: "flex", color: "#8cabff" }}>pubbug.org</div>
+          <div style={{ display: "flex" }}>{`${record.journal.slice(0,46)} · ${record.year || ""}`}</div>
+          <div style={{ display: "flex", color: "#8cabff" }}>{reading ? "Check the evidence · pubbug.org" : "pubbug.org"}</div>
         </div>
       </div>
     ),

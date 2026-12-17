@@ -31,3 +31,12 @@ Comments and replies about a **paper**. Only assessments tied to a specific **ca
 **Paper matching** associates a paper with cases through identifiers of primary or companion works. Each case slug appears once.
 
 **Triage preset** is a named filter in the case directory. The cited preset requires at least 100 citations. An explicit triage count, including zero, takes precedence over the primary work’s count.
+
+**Explanation**
+The reader’s account of what a **paper** studied, what a **finding** changes and what remains uncertain. A correction can resolve one **case** while other questions remain open.
+
+**Reader feedback**
+A response about the clarity of an **explanation** or access to the source. It carries no weight in a **case** decision.
+
+**Review**
+A contributor’s account of their own **check**, tied to the relevant **case** and evidence. Publication alone establishes neither agreement nor independence.
