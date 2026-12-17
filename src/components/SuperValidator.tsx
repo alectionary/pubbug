@@ -39,7 +39,6 @@ import { screenJatsXml } from "@/lib/domain/preflight-gate";
 import { parseReferenceFile } from "@/lib/forensics/bibtex";
 import { readPages } from "@/app/notebook/check";
 import {
-  CREDIT_PACKS,
   summarizeDeterministicSignals,
   type SuperValidationInput,
 } from "@/lib/validator";
