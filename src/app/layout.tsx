@@ -5,7 +5,8 @@ import { Nav } from "@/components/Nav";
 import { JsonLd } from "@/components/JsonLd";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { Bug, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import { repo } from "@/lib/proof";
 import {
   DEFAULT_OG_IMAGE,
@@ -94,7 +95,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="footer-grid">
             <div className="footer-brand">
               <a className="brand" href="/">
-                <Bug size={18} strokeWidth={2.3} aria-hidden="true" />
+                <BrandMark size={22} />
                 <span>PubBug</span>
               </a>
               <p>

@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { Bug, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import { repo } from "@/lib/proof";
 
 function isActive(pathname: string, href: string) {
@@ -64,7 +65,7 @@ export function Nav() {
   return (
     <nav aria-label="Primary">
       <a className="brand" href="/" aria-current={pathname === "/" ? "page" : undefined}>
-        <Bug size={18} strokeWidth={2.2} aria-hidden="true" />
+        <BrandMark size={22} />
         <span>PubBug</span>
       </a>
       {navLink("/checks", "Open bugs")}

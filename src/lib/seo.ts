@@ -4,7 +4,7 @@ export const SITE_URL = "https://pubbug.org";
 export const SITE_NAME = "PubBug";
 
 export const DEFAULT_OG_IMAGE = {
-  url: "/og.jpg?v=badde13d",
+  url: "/og.jpg?v=6afe6ab9",
   width: 1200,
   height: 630,
   type: "image/jpeg",
