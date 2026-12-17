@@ -35173,6 +35173,229 @@
         "sha256": "28f81605ffa48152dd705ab67406007fe28ec5a5248e0c84d43363d012e36d77"
       },
       "history": []
+    },
+    {
+      "caseId": "BSN-P-993C07CA",
+      "type": "paper",
+      "slug": "rein-2022-personalized-nutrition-t2dm-bmc-medicine",
+      "publicSlug": "rein-2022-personalized-nutrition-t2dm-bmc-medicine",
+      "canonicalUrl": "https://bunsen.science/audits/rein-2022-personalized-nutrition-t2dm-bmc-medicine/",
+      "aliases": [
+        "/audits/rein-2022-personalized-nutrition-t2dm-bmc-medicine/"
+      ],
+      "doi": "10.1186/s12916-022-02254-y",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s12916-022-02254-y",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Rein et al. (2022)",
+          "title": "Effects of personalized diets by prediction of glycemic responses on glycemic control and metabolic health in newly diagnosed T2DM: a randomized dietary intervention pilot trial",
+          "journal": "BMC Medicine",
+          "year": 2022,
+          "citations": 187,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Figure 4 plots minus-baseline as HOMA-IR change and the Abstract drops non-responders",
+      "summary": "Pooled into 17 systematic reviews, this Weizmann Institute personalized-diet trial contains a 4.2-fold HOMA-IR plotting error, responder-only Abstract averages, and multiple p-value mismatches. PDF vectors show Figure 4 plots minus-baseline as 6-month change, primary HbA1c is P = 0.0054 rather than < 0.001, and Fasting Insulin loses significance in Figure 4.",
+      "claimRevisionHash": "f8a3c4a1ef5105679066209ae27eab28d9681282ecfffc97894d05d1f2565814",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Figure 4 HOMA-IR minus-baseline vector correlation (n = 16)",
+            "Primary 6-month HbA1c exact one-sample t-test (n = 16)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 187,
+          "citationsPerYear": 37.4
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.332,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Figure 4 plots minus-baseline as HOMA-IR change and the Abstract drops non-responders",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (187 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/rein-2022-personalized-nutrition-t2dm-bmc-medicine/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "BMC_Medicine_10.1186_s12916-022-02254-y.pdf",
+              "artifactSha256": "bc3b7c9c12f4db4f15373c1ca13374d26e5f6ab514109c8b6718f3d2fec5b457",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 8-9, Figure 4 PDF vector streams, Figure S4C, and Main Text",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 4"
+            },
+            {
+              "artifactName": "BMC_Medicine_10.1186_s12916-022-02254-y.pdf",
+              "artifactSha256": "bc3b7c9c12f4db4f15373c1ca13374d26e5f6ab514109c8b6718f3d2fec5b457",
+              "artifactType": "jats-xml",
+              "location": "Abstract p. 2 and Supplementary File 3 raw crossover participant table (n = 23)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "BMC_Medicine_10.1186_s12916-022-02254-y.pdf",
+              "artifactSha256": "bc3b7c9c12f4db4f15373c1ca13374d26e5f6ab514109c8b6718f3d2fec5b457",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 2, 5, 8-10, Table 1, Figure 4, Figure 5D, Supplementary File 1, and NCT01892956",
+              "sheet": null,
+              "cellRange": "NCT01892956",
+              "tableRef": "Table 1",
+              "figurePanel": "Figure 4"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "On the full 23-patient raw dataset including every non-responder, the 2-week crossover still favors the personalized diet on PPGR, Time above 140 mg/dl, and Mean glucose (confounded by a 21.9% versus 46.0% carbohydrate shift). Uncontrolled 6-month improvements remain directionally significant at P < 0.05 for HbA1c (P = 0.0054), FPG, weight, and true reconstructed HOMA-IR (-1.19, P = 0.011), and all eight non-lipid Table 1 rows pool cleanly. However, Figure 4's 4.2-fold HOMA-IR bug, responder-only Abstract averages, impossible p-values, Fasting Insulin reversal, and Table 1/S1/S2 errors require formal correction.",
+          "whatStillStands": "On the full 23-patient raw dataset including every non-responder, the 2-week crossover still favors the personalized diet on PPGR, Time above 140 mg/dl, and Mean glucose (confounded by a 21.9% versus 46.0% carbohydrate shift). Uncontrolled 6-month improvements remain directionally significant at P < 0.05 for HbA1c (P = 0.0054), FPG, weight, and true reconstructed HOMA-IR (-1.19, P = 0.011), and all eight non-lipid Table 1 rows pool cleanly. However, Figure 4's 4.2-fold HOMA-IR bug, responder-only Abstract averages, impossible p-values, Fasting Insulin reversal, and Table 1/S1/S2 errors require formal correction.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Figure 4 plots minus-baseline as HOMA-IR change and the Abstract drops non-responders",
+        "location": "Official PDF pp. 8-9, Figure 4 PDF vector streams, Figure S4C, and Main Text; Abstract p. 2 and Supplementary File 3 raw crossover participant table (n = 23); Official PDF pp. 2, 5, 8-10, Table 1, Figure 4, Figure 5D, Supplementary File 1, and NCT01892956",
+        "whatStillStands": "On the full 23-patient raw dataset including every non-responder, the 2-week crossover still favors the personalized diet on PPGR, Time above 140 mg/dl, and Mean glucose (confounded by a 21.9% versus 46.0% carbohydrate shift). Uncontrolled 6-month improvements remain directionally significant at P < 0.05 for HbA1c (P = 0.0054), FPG, weight, and true reconstructed HOMA-IR (-1.19, P = 0.011), and all eight non-lipid Table 1 rows pool cleanly. However, Figure 4's 4.2-fold HOMA-IR bug, responder-only Abstract averages, impossible p-values, Fasting Insulin reversal, and Table 1/S1/S2 errors require formal correction.",
+        "sourceArtifacts": [
+          {
+            "name": "BMC_Medicine_10.1186_s12916-022-02254-y.pdf",
+            "url": null,
+            "sha256": "bc3b7c9c12f4db4f15373c1ca13374d26e5f6ab514109c8b6718f3d2fec5b457"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "c7047a9fc8d2a4062dfb78336790080016d5a99277469b10f3466dbbb647c48e"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "9438569420c5ee499a6982d47807d27089d155a407da7f4e8a090518b9c3b45c"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "299499d9dfaca1eeb450aca62da2b433a242802c6c4af7aa743e8e5bd633313e"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-993C07CA/f8a3c4a1ef5105679066209ae27eab28d9681282ecfffc97894d05d1f2565814/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-993C07CA/f8a3c4a1ef5105679066209ae27eab28d9681282ecfffc97894d05d1f2565814/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "136620ca74125f3582fb4ad142211d6642397ce9cbaa5966bb3dda8c9508ad0d",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-993C07CA/f8a3c4a1ef5105679066209ae27eab28d9681282ecfffc97894d05d1f2565814/proof.zip",
+        "sha256": "76bdc35e3f1f20f98ef1949352f00b582372329300f71a6e80596c732c45a317"
+      },
+      "history": []
     }
   ]
 }
