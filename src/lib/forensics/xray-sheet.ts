@@ -662,11 +662,50 @@ function analyzeSheets(
         const uniq = new Set(vals.map((v) => v.toFixed(6))).size;
         const diffs = vals.slice(1).map((v, i) => v - (vals[i] ?? 0));
         const firstDiff = diffs[0];
-        const isMonotonicGrid =
+        const exactUniformGrid =
           diffs.length >= 5 &&
           firstDiff !== undefined &&
           diffs.every((d) => Math.abs(d - firstDiff) < 1e-6);
-        if (uniq >= 5 && !isMonotonicGrid) {
+        let roundedLinearAxis = false;
+        if (!exactUniformGrid && vals.length >= 10) {
+          const nonDec = diffs.every((d) => d >= -1e-9);
+          const nonInc = diffs.every((d) => d <= 1e-9);
+          if (nonDec || nonInc) {
+            const nPts = vals.length;
+            const mx = (nPts - 1) / 2;
+            const my = vals.reduce((s, v) => s + v, 0) / nPts;
+            let numI = 0;
+            let denI = 0;
+            let denV = 0;
+            for (let k = 0; k < nPts; k++) {
+              const di = k - mx;
+              const dv = (vals[k] ?? 0) - my;
+              numI += di * dv;
+              denI += di * di;
+              denV += dv * dv;
+            }
+            const linR = denI > 0 && denV > 0 ? numI / Math.sqrt(denI * denV) : 0;
+            if (Math.abs(linR) > 0.99999) {
+              const sl = numI / denI;
+              const ic = my - sl * mx;
+              let maxRes = 0;
+              let minV = vals[0] ?? 0;
+              let maxV = vals[0] ?? 0;
+              for (let k = 0; k < nPts; k++) {
+                const v = vals[k] ?? 0;
+                if (v < minV) minV = v;
+                if (v > maxV) maxV = v;
+                const res = Math.abs(v - (sl * k + ic));
+                if (res > maxRes) maxRes = res;
+              }
+              const spanV = maxV - minV;
+              if (spanV > 1e-9 && maxRes / spanV < 5e-4) {
+                roundedLinearAxis = true;
+              }
+            }
+          }
+        }
+        if (uniq >= 5 && !exactUniformGrid && !roundedLinearAxis) {
           numericCols.push({
             col: c,
             letter: indexToCol(c),
@@ -792,23 +831,51 @@ function analyzeSheets(
             den2y += uy * uy;
           }
           const r2 = den2x > 1e-12 && den2y > 1e-12 ? num2 / Math.sqrt(den2x * den2y) : 0;
-          if (
+          const slope = num / denX;
+          const intercept = meanY - slope * meanX;
+          let maxAffineRes = 0;
+          let minY = ys[0] ?? 0;
+          let maxY = ys[0] ?? 0;
+          let xNonDec = true;
+          let xNonInc = true;
+          for (let k = 0; k < xs.length; k++) {
+            const xk = xs[k] ?? 0;
+            const yk = ys[k] ?? 0;
+            if (yk < minY) minY = yk;
+            if (yk > maxY) maxY = yk;
+            const res = Math.abs(yk - (slope * xk + intercept));
+            if (res > maxAffineRes) maxAffineRes = res;
+            if (k > 0) {
+              const prevX = xs[k - 1] ?? 0;
+              if (xk < prevX - 1e-9) xNonDec = false;
+              if (xk > prevX + 1e-9) xNonInc = false;
+            }
+          }
+          const ySpan = maxY - minY;
+          const relMaxResidual = ySpan > 1e-12 ? maxAffineRes / ySpan : 1;
+          const noisyMatch =
             signChanges >= Math.max(3, Math.floor(d2x.length * 0.25)) &&
-            Math.abs(r2) > 0.9
-          ) {
-            const slope = num / denX;
-            const intercept = meanY - slope * meanX;
+            Math.abs(r2) > 0.9;
+          const oversampledExactMatch =
+            !xNonDec &&
+            !xNonInc &&
+            signChanges >= Math.max(3, Math.floor(d2x.length * 0.05)) &&
+            Math.abs(r2) > 0.995 &&
+            relMaxResidual < 1e-3;
+          if (noisyMatch || oversampledExactMatch) {
+            const isExactLock =
+              Math.abs(r2) > 0.999 && relMaxResidual < 1e-4 && xs.length >= 20;
             for (const ref of flaggedCells) {
               cellLookup.get(ref)?.flags.push("shifted_column");
             }
             anomalies.push({
               id: `affine-${sheet.name}-${a.letter}-${b.letter}`,
               kind: "shifted_column",
-              severity: "HIGH",
+              severity: isExactLock ? "CRITICAL" : "HIGH",
               sheet: sheet.name,
               location: `${sheet.name}!${a.letter}:${a.letter} & ${b.letter}:${b.letter}`,
               title: `Affine-scaled noisy column pair (r = ${r.toFixed(6)}, r₂ = ${r2.toFixed(4)})`,
-              detail: `Column ${b.letter} ("${b.header}") tracks ${slope.toFixed(4)} × ${a.letter} + ${intercept.toFixed(4)} across ${xs.length} rows with raw r = ${r.toFixed(6)} and 2nd-difference noise correlation r₂ = ${r2.toFixed(4)}.`,
+              detail: `Column ${b.letter} ("${b.header}") tracks ${slope.toFixed(4)} × ${a.letter} + ${intercept.toFixed(4)} across ${xs.length} rows with raw r = ${r.toFixed(6)}, 2nd-difference noise correlation r₂ = ${r2.toFixed(4)}, and relMaxResidual = ${relMaxResidual.toExponential(2)}.`,
               cells: flaggedCells,
             });
           }

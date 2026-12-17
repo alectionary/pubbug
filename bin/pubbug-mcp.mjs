@@ -350,8 +350,8 @@ async function runLocalTool(name, args) {
         .map((sheet) => {
           if (sheet.colCount < 3 || sheet.rowCount < 8) return null;
           const csvLines = sheet.rows
-            .slice(0, 600)
-            .map((r) => r.map((c) => c.value).join(","))
+            .slice(0, 2000)
+            .map((r) => r.map((c) => c.value.replace(/,/g, ";")).join(","))
             .join("\n");
           const curves = spectraMod.parseCsvCurves(csvLines, `${filePath}:${sheet.name}`);
           if (curves.length < 2) return null;
@@ -409,8 +409,8 @@ async function runLocalTool(name, args) {
         .map((sheet) => {
           if (sheet.colCount < 3 || sheet.rowCount < 8) return null;
           const csvLines = sheet.rows
-            .slice(0, 800)
-            .map((r) => r.map((c) => c.value).join(","))
+            .slice(0, 2000)
+            .map((r) => r.map((c) => c.value.replace(/,/g, ";")).join(","))
             .join("\n");
           const curves = spectraMod.parseCsvCurves(csvLines, `${filePath}:${sheet.name}`);
           if (curves.length < 2) return null;
