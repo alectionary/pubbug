@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { TraceOverlay } from "./TraceOverlay";
 import { count } from "@/lib/participation";
 import { compareRows, type Trace } from "@/lib/traces";
 
@@ -23,15 +24,17 @@ export function TraceReplay({ trace }: {trace: Trace}) {
     {!active ? <button className="run" onClick={()=>{show(true); count("replay");}}>Run comparison</button> : <>
       <div className="actions">
         {trace.pairs.length>1 && <label>Columns <select value={pair} onChange={e=>{select(e.target.value);seek(0);}}>{trace.pairs.map(p=><option key={p}>{p}</option>)}</select></label>}
-        <button className="cta" aria-pressed={shift===1} onClick={()=>{if(!shift) count("control"); move(shift?0:1);seek(0);}}>{shift?"Restore alignment":"Shift "+x+" by one row"}</button>
+        <button className="cta" aria-pressed={shift===1} onClick={()=>{if(!shift) count("control"); move(shift?0:1);seek(0);}}>{shift?"Restore alignment":"Shift "+x+" by one "+(trace.pdf?"vertex":"row")}</button>
       </div>
       <p aria-live="polite"><strong>{rows.filter(r=>r.matches).length} of {rows.length} pairs match{Number(trace.limit)?" within tolerance":""}.</strong> Largest difference {peak.toPrecision(4)}. {shift?"Control comparison excludes the final row.":"Shift one column to test whether alignment matters."}</p>
-      <svg viewBox="0 0 600 78" role="img" aria-label="Absolute differences by row, scaled to the largest difference">
+      <TraceOverlay key={pair+shift} trace={trace} pair={pair} shift={shift}/>
+      <p>Absolute difference by {trace.pdf?"vertex":"row"} · 0 to {peak.toPrecision(4)}</p>
+      <svg style={{width:"100%"}} viewBox="0 0 600 78" role="img" aria-label="Absolute differences by row, scaled to the largest difference">
         <path d="M0 70H600" stroke="currentColor" opacity=".3"/>
         <polyline stroke="currentColor" fill="none" strokeWidth="2" points={rows.map((r,i)=>[i*598/(rows.length-1)+1,70-r.difference/(peak||1)*62].join(",")).join(" ")}/>
         <line x1={index*598/(rows.length-1)+1} x2={index*598/(rows.length-1)+1} y1="0" y2="78" stroke="#dc6835" strokeWidth="3"/>
       </svg>
-      <label>Inspect a row<input style={{width:"100%"}} type="range" min="0" max={rows.length-1} value={index} onChange={e=>seek(Number(e.target.value))}/></label>
+      <label>Inspect a {trace.pdf?"vertex":"row"}<input style={{width:"100%"}} type="range" min="0" max={rows.length-1} value={index} onChange={e=>seek(Number(e.target.value))}/></label>
       {point && <p><code>{x}{point.row+shift} = {point.source}</code> · <code>{y}{point.row} = {point.raw}</code> · Difference {point.difference}</p>}
       <p>A match describes the selected numbers. It cannot establish why they match or whether a conclusion changes.</p>
       <a href="#review">Report an independent check or challenge ↓</a>
