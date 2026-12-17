@@ -29,22 +29,28 @@ try{
   const submit=(aiReview,numeric=true)=>user("submit",{consent:true,aiReview,numeric,body});
   const first=await submit(false);
   assert.deepEqual(await claim(),{});
+  const published=async()=> (await send({op:"public"})).entries;
+  assert.equal((await published()).length,1);
+  assert.equal((await published())[0].reviewLabel,"Open · Unverified");
   await user("withdraw",first);
+  assert.equal((await published()).length,0);
   await submit(true);
   const stale=await claim();
   await user("withdraw",{number:stale.number});
   await finish(stale,409);
   const manual=await submit(true,false);
   assert.equal((await finish(await claim())).state,"human");
+  assert.equal((await published())[0].reviewLabel,"Open · Unverified");
   await user("withdraw",manual);
   await user("profile",{orcid:"0000-0002-1825-0097"});
   const {number}=await user("submitAnonymous",{consent:true,aiReview:true,numeric:true,body});
+  assert.equal((await published()).length,1);
+  assert.equal((await published())[0].reviewLabel,"Open · Unverified");
   const live=await claim();
   assert.deepEqual(Object.keys(live).toSorted(),["body","lease","number"]);
   assert.deepEqual(await claim(),{});
   assert.equal((await finish(live)).state,"auto");
   await finish(live,409);
-  const published=async()=> (await send({op:"public"})).entries;
   assert.equal((await published())[0].reviewLabel,"AI reviewed");
   assert.equal((await user("me")).entries[0].votes,0);
   for(const name of ["one","two","three","four"]){
@@ -55,7 +61,7 @@ try{
     assert.equal(item.number,number);
     assert.ok(!item.moderation && !item.handle && !item.reviewLabel);
     await vote("decide",{number,basis:"Compared source sheet rows 2–52",independent:true,reproduced:true,reason:name==="one"?"math":"supported"});
-    if(name==="one") assert.equal((await published()).length,0);
+    if(name==="one") assert.equal((await published())[0].reviewLabel,"Open · Unverified");
   }
   assert.equal((await published())[0].reviewLabel,"Independently reproduced by humans");
   assert.equal((await send({op:"moderation"})).enabled,false);
@@ -74,5 +80,5 @@ try{
   assert.equal((await user("me")).entries[0].votes,4);
   await next("submit",{consent:true,aiReview:true,numeric:true,body});
   assert.equal((await finish(await claim())).state,"human");
-  console.log("Opt-in, proof, dissent, withdrawal, blind human review, handover passed");
+  console.log("Immediate visibility, AI upgrade, dissent, withdrawal, peer promotion, handover passed");
 }finally{child.kill();}

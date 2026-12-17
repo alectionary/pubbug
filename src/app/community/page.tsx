@@ -1,6 +1,7 @@
 import { Queue } from "@/components/Queue";
 import { community } from "@/lib/store";
 import { reviewQueue } from "@/lib/registry";
+import { findUnifiedCase } from "@/lib/ledger";
 import { JsonLd } from "@/components/JsonLd";
 import {
   breadcrumbJsonLd,
@@ -40,7 +41,7 @@ export default async function Page() {
             path: "/community",
             items: order.slice(0, 30).map((c) => ({
               name: c.title,
-              path: "/pcve/" + c.id,
+              path: findUnifiedCase(c.id, data)?.canonicalPath ?? "/bug/" + c.id,
               description: c.question,
             })),
           }),

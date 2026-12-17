@@ -126,7 +126,7 @@ export function Guided({
             />
           </label>
           <small>
-            Two moderator approvals publish this anonymously or under your chosen name. No email required.
+            Publishes immediately as Open · Unverified under your chosen name or anonymously. Peers can verify, challenge, or remove unsupported claims. No email required.
           </small>
           <p role="status">
             {comment.excerpt.length < 4 ? "Add source values or a passage (at least 4 characters)." :

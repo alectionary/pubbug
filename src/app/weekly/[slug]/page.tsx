@@ -2,6 +2,7 @@ import { byline } from "@/lib/community";
 import { notFound } from "next/navigation";
 import { first, scheduled, currentWeek, workbook7 } from "@/lib/weekly";
 import { leads } from "@/lib/checks";
+import { findUnifiedCase } from "@/lib/ledger";
 import { Independent } from "@/components/Independent";
 import { Invite } from "@/components/Invite";
 import { community } from "@/lib/store";
@@ -18,6 +19,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const c = leads.find((row) => row.slug === slug);
+  const unified = findUnifiedCase(slug);
   if (!c) {
     return buildMetadata({
       title: "Independent paper check",
@@ -31,7 +33,7 @@ export async function generateMetadata({ params }: Props) {
     title: `Weekly review: ${c.question}`,
     description: checkSeoDescription(c),
     path: "/weekly/" + slug,
-    canonical: "/checks/" + slug,
+    canonical: unified?.canonicalPath ?? "/bug/" + slug,
     ogTitle: c.question,
     ogDescription: checkSeoDescription(c),
     ogImage: {
@@ -49,6 +51,7 @@ export default async function Page({ params }: Props) {
   const week = currentWeek();
   const c = leads.find(row => row.slug === slug);
   if (!c) notFound();
+  const unified = findUnifiedCase(slug);
   const data = await community().catch(() => null);
   const responses = data && records(data).filter(r => r.key === slug);
   const title = c.question;
@@ -66,7 +69,7 @@ export default async function Page({ params }: Props) {
     <div className="actions">
       <Invite question={title} url={"https://pubbug.org/weekly/" + slug} />
       <WatchButton doi={c.doi} title={c.title}/>
-      <a href={"/checks/" + slug}>Full discussion →</a>
+      <a href={unified?.canonicalPath ?? "/bug/" + slug}>Full discussion →</a>
     </div>
     {week>0 && <h2>Previous reviews</h2>}
     <p>Each Monday at 00:00 UTC, <a href="/weekly">the featured paper</a> changes. Share this page to keep the same question.</p>

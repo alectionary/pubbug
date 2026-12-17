@@ -33,6 +33,7 @@ import {
 import { encodeDraftHandoff, encodeStudioImport } from "@/lib/handoff";
 import { MCP_PROMPTS, MCP_RESOURCES, MCP_TOOLS } from "@/lib/mcp-tools";
 import { byDoi, items as curatedItems } from "@/lib/registry";
+import { casesByDoi, findUnifiedCase, toInvestigationPacket } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { board } from "@/lib/checks";
 import { records } from "@/lib/challenge";
@@ -131,8 +132,17 @@ async function runTool(
       });
     }
     const picked = available[Math.floor(Math.random() * available.length)];
+    if (!picked) {
+      return ok({
+        task: null,
+        message: "No unanswered match for that topic. Omit topic or try another filter.",
+      });
+    }
+    const pickedKey = "slug" in picked ? picked.slug : picked.id;
+    const unified = findUnifiedCase(pickedKey, comm);
     return ok({
       task: picked,
+      case: unified ? toInvestigationPacket(unified) : null,
       remainingInTopic: available.length,
       workflow: [
         "1. Call audit_paper on the DOI and fetch primary OA full text, Source Data, rendered PDF figures, and (for whole-figure checks) OA HTML figure assets.",
@@ -141,6 +151,21 @@ async function runTool(
         "4. Call preflight_anti_fp (passing sibling control metrics when checking spectra) before presenting any discrepancy to the human.",
       ],
     });
+  }
+
+  if (name === "get_case") {
+    const rawId = String(args.id || "").trim();
+    if (!rawId) return fail("get_case requires a non-empty id or DOI.");
+    const comm = await community().catch(() => null);
+    const direct = findUnifiedCase(rawId, comm);
+    if (direct) {
+      return ok({ case: toInvestigationPacket(direct) });
+    }
+    const byPaper = casesByDoi(rawId, comm);
+    if (byPaper.length > 0) {
+      return ok({ count: byPaper.length, cases: byPaper.map(toInvestigationPacket) });
+    }
+    return fail("No unified case found for " + rawId);
   }
 
   if (name === "audit_paper") {

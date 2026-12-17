@@ -18,6 +18,24 @@ export const MCP_TOOLS = [
     annotations: { readOnlyHint: true },
   },
   {
+    name: "get_case",
+    description:
+      "Fetch a unified PubBug InvestigationCase / Bug packet by caseId (BSN-P-*), PB-* id, C-* id, slug, or DOI, including typed evidenceBlocks, SHA-256 sourceArtifacts, live epistemic status, and community reproductions/challenges.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description:
+            "Case identifier, slug, or DOI (e.g. BSN-P-D61AEB14, PB-003, feng-2024-lacu-xps-shift, or 10.1038/s41467-024-49308-8).",
+        },
+      },
+      required: ["id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
     name: "audit_paper",
     description:
       "Run PubBug's full deterministic forensic battery on a DOI, PMID, arXiv ID, or public excerpt: Statcheck, GRIM, ML accuracy/F1 bounds, ANOVA partial eta-squared, OR/HR log-CI asymmetry, Carlisle RCT baseline uniformity, clinical diagnostic Bayes (Sens/Spec/PPV/NPV/LR+), 2x2 RCT counts vs p/RR/OR, exp(beta) vs OR/HR, extreme SMD, non-PSD correlation matrices & triangle inequality, retracted references, Crossref errata, honest coverage reporting, and Auto-Context benign-explanation guardrails.",

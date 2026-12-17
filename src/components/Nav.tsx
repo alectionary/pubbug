@@ -67,7 +67,7 @@ export function Nav() {
         <Bug size={18} strokeWidth={2.2} aria-hidden="true" />
         <span>PubBug</span>
       </a>
-      {navLink("/checks", "Open checks")}
+      {navLink("/checks", "Open bugs")}
       {navLink("/lab", "Forensic Lab")}
       {navLink("/tools", "Tools")}
       {navLink("/agents", "Agents & MCP")}
@@ -91,8 +91,8 @@ export function Nav() {
           </div>
           <div className="nav-section">
             <strong>Public record</strong>
-            {navLink("/#findings", "Verified findings", "")}
-            {navLink("/checks", "Open checks", "mobile-only")}
+            {navLink("/#findings", "All open bugs", "")}
+            {navLink("/checks", "Open bugs", "mobile-only")}
             {navLink("/community", "Community", "")}
             {navLink("/contribute", "Report a finding", "")}
             {navLink("/review", "Review submissions", "")}

@@ -6,6 +6,7 @@ import { getErrorMessage } from "@/lib/guards";
 import { records } from "@/lib/challenge";
 import { community, store, type StorePayload } from "@/lib/store";
 import { leads } from "@/lib/checks";
+import { findUnifiedCase, STATIC_CASES } from "@/lib/ledger";
 import { findCase, items } from "@/lib/registry";
 import {
   normalizeIdentifier,
@@ -118,7 +119,7 @@ const command = z.union([
         }),
       }),
       z.object({
-        finding: text.regex(/^(PB-\d+|C-[1-9]\d{0,12})$/),
+        finding: text.regex(/^(PB-\d+|C-[1-9]\d{0,12}|BSN-[PS]-[A-Z0-9]{6,12})$/),
         action: z.enum(["Verify", "Challenge"]),
         independentCalculation: review,
         evidence: review,
@@ -230,6 +231,11 @@ async function request(req: NextRequest) {
             (c) =>
               c.doi.toLowerCase() === cm.doi.toLowerCase() &&
               c.location === cm.location,
+          ) &&
+          !STATIC_CASES.some(
+            (c) =>
+              c.doi.toLowerCase() === cm.doi.toLowerCase() &&
+              c.location === cm.location,
           )
         )
           return fail("Choose an open check and its original source location.");
@@ -264,8 +270,10 @@ async function request(req: NextRequest) {
           body: { comment: meta ? { ...cm, meta } : cm },
         };
       } else if (
-        input.body.finding.startsWith("PB-") &&
-        !findCase(input.body.finding)
+        (input.body.finding.startsWith("PB-") &&
+          !findCase(input.body.finding)) ||
+        (input.body.finding.startsWith("BSN-") &&
+          !findUnifiedCase(input.body.finding))
       )
         return fail("Unknown finding.");
     }

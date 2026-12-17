@@ -1088,5 +1088,159 @@
     "title": "Autophagic Schwann cells promote perineural invasion mediated by the NGF/ATG7 paracrine pathway in pancreatic cancer",
     "journal": "Journal of Experimental & Clinical Cancer Research",
     "year": 2022
+  },
+  {
+    "slug": "ayoub-2026-clinical-llm-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: Three sex totals for one cohort and constant offsets across five metrics?",
+    "steps": "A 28-citation Communications Medicine paper benchmarked medical AI on 50 hospital cases. You cannot score 89% accuracy on 3 patients (2/3 is 67%, 3/3 is 100%). Three published records of the same 50 patients report conflicting sex ratios (25/25, 19/31, 27/23), and five NLP metrics move in exact flat steps across 26 specialties. The conceptual prompting pipeline does not depend on the disputed tables, and the hallucination summary in Main Fig. 4 (MOESM7) shows no internal arithmetic conflict. However, every main empirical benchmark, specialty breakdown, human rating table, and hospital cohort summary contains unresolved arithmetic or cross-file contradictions. Raw patient records, model outputs, and scoring logs are required to verify the reported performance. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "Supplementary Fig. 4b (MOESM1 p. 5) and Source Data 4 (MOESM6, sheet Fig. 7 (b)); Main text Dataset description, Supplem",
+    "doi": "10.1038/s43856-025-01348-x",
+    "title": "Structured clinical approach to enable large language models to be used for improved clinical diagnosis and explainable reasoning",
+    "journal": "Communications Medicine",
+    "year": 2026
+  },
+  {
+    "slug": "bahn-2023-cdk4-e2f3-muscle-source-data",
+    "group": "Statistics",
+    "question": "Can you verify whether this holds: 0.987654, 47.2% adjacent-key walks, and two hand clusters across 19 JCI sheets vs clean Fig. 9C?",
+    "steps": "In this JCI study (IF 15.9), 19 main Source Data sheets across 8 assays hold literal number-row runs like 0.987654 and 1.098712. Digits step to adjacent keys 47.2% of the time (expected 18.0%, p = 3.2e-297) and switch hot keys at Fig. 4, while human biopsy qPCR in Fig. 9C of the same file is uniform (p = 0.825). Metabolic phenotyping panels in Fig. 1 (including Fig. 1O RER, p = 0.223), Fig. 2A (p = 0.486), mouse body weights in Fig. 5K to 5M, RNA-seq datasets in Figs. 2F and 6C, and the NIDDK human vastus lateralis biopsy cohort in Fig. 9C (p = 0.825) show no digit-clustering anomalies. Raw qPCR Ct exports, luminometer files, and bench logs for the 19 mouse mechanistic sheets would resolve these entries. We make no claim of intent. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "0.987654, 47.2% adjacent-key walks, and two hand clusters across 19 JCI sheets vs clean Fig. 9C",
+    "doi": "10.1172/JCI162479",
+    "title": "CDK4-E2F3 signals enhance oxidative skeletal muscle fiber numbers and function to affect myogenesis and metabolism",
+    "journal": "Journal of Clinical Investigation",
+    "year": 2023
+  },
+  {
+    "slug": "li-2025-transgenerational-hormesis-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: 24 cloned 29-30 worm fluorescence columns across 7 figures in Redox Biology?",
+    "steps": "A Redox Biology study claimed mitochondrial stress resistance passes across C. elegans generations via histone marks. Real cohorts of 30 separate worms scatter randomly (control EXP.1 vs EXP.2 r = -0.037). In Elsevier's published Excel file (0 formulas on affected sheets), 24 columns across 7 figures scale linearly from another experiment by exact factors including 1.10x, 1.32x, /1.45, 0.68x, and 3.5x minus 7. Kaplan-Meier lifespan survival tables (Figs. 1A-G, 2A-B, 3A-B, 4A-B) and qPCR/ChIP assays were not flagged for column-scaling duplication. Original uncropped fluorescence micrographs and raw ImageJ quantification tables from the authors are needed to verify the hsp-6p::GFP inheritance experiments in Figs. 2D-E, 3D, 3E, 4D-E, S6D, S7D, and S8D. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "Main Fig. 2D-E (mmc3.xlsx, sheet Fig. 2D-E, 0 formulas); Main Fig. 3D and Fig. 3E (mmc3.xlsx, sheets Fig. 3D and Fig. 3E",
+    "doi": "10.1016/j.redox.2025.103598",
+    "title": "Transgenerational inheritance of mitochondrial hormetic oxidative stress mediated by histone H3K4me3 and H3K27me3 modifications",
+    "journal": "Redox Biology",
+    "year": 2025
+  },
+  {
+    "slug": "luo-2025-pil13-rice-drought-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: Integer-shifted drought data, Fig. 6H midpoints, and 7 sheets on keys 2 to 6?",
+    "steps": "A Communications Biology study claimed gene PIL13 improves drought water-use efficiency in rice and soybean. In Nature's Source Data (0 formulas in Fig. 4D), all 30 Day 10 and Day 20 cells shift earlier columns by exact integers keeping all five decimals, Fig. 6H hits 10/10 exact midpoints, and 7 sheets cluster 82% to 96% on keys {2,3,4,5,6}. Clean molecular and physiological sheets in the same workbooks (including Fig. 5B-C and Fig. 6C, both p = 0.74 on trailing digits) show normal uniform digit distributions. Raw LI-6800 gas-exchange instrument exports and primary qPCR/LUC-REN files from the authors are needed to verify Figs. 4D, 5D-G, 6H, S5C-D, S6, S8C-E, and S17B-D. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "Main Fig. 4D (MOESM3, sheet Fig. 4D, cells B4:G13, 0 formulas); Main Fig. 6H (MOESM3, sheet Fig. 6H, cells B3:D12); Main",
+    "doi": "10.1038/s42003-025-08605-8",
+    "title": "The phytochrome-interacting factor PIL13 boosts water use efficiency under fluctuating light and drought resilience in rice and soybean",
+    "journal": "Communications Biology",
+    "year": 2025
+  },
+  {
+    "slug": "maurya-2023-ppef-topoisomerase-source-data",
+    "group": "Statistics",
+    "question": "Can you verify whether this holds: 232 live =H3*0.9/=H3*1.2 formulas, 432-cell 1.6x Fig. 5C clone, and scaled Fig. 4B microscopy?",
+    "steps": "In this Communications Biology antibiotic study, 232 live dragged Excel formulas (=H3*0.9, =H3*1.2) remain inside Nature's published Fig. 5A workbook where the caption claims three independent experiments. All 232 Fig. 5A triplets, all 108 Fig. 5B triplets, all 432 Fig. 5C paired efflux cells (PPEF = 1.6 x BPVF), and 400 Fig. 4B microscopy cells reduce to fixed constants. Molecular dynamics trajectories (MOESM3, Fig. 1), in vitro enzyme assays (MOESM4 and MOESM5, Figs. 2 and 3), time-kill and resistance curves (Fig. 4f to 4i), biofilm assays (Fig. 5d and 5e), and mouse PK/infection workbooks (MOESM8, Fig. 6) show normal independent structure. Raw plate-reader fluorescence exports and original ImageJ measurement tables for Figs. 4b and 5a to 5c would be required to evaluate the uptake, efflux, and filamentation claims. We make no claim of intent. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "232 live =H3*0.9/=H3*1.2 formulas, 432-cell 1.6x Fig. 5C clone, and scaled Fig. 4B microscopy",
+    "doi": "10.1038/s42003-023-04412-1",
+    "title": "Unraveling topoisomerase IA gate dynamics in presence of PPEF and its preclinical evaluation against multidrug-resistant pathogens",
+    "journal": "Communications Biology",
+    "year": 2023
+  },
+  {
+    "slug": "mukherjee-2024-trf2-il1r1-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: 85% five-digit clustering, 24-cell ChIP clones, and a Fig. 3G mismatch?",
+    "steps": "A cited eLife cancer study linked telomere protein TRF2 to tumor inflammation. Real lab decimals spread evenly across 0 to 9. Across 11 Excel sheets here, 85.2% of digits fall on five keys (3, 4, 7, 8, 9) while 9 clean sheets sit at 49.7%. Two 24-cell ChIP blocks differ only by integers, and Fig. 3G gives P = 0.125 vs 0.016. The high-throughput and observational datasets (HT1080 RNA-seq supp1, TRF2 ChIP-seq supp2, 94-patient TNBC telomere qPCR supp3/Fig. 7A, TCGA BRCA tables supp4 and supp5, and 9 clean experimental sheets including 1A to 1F, 4A to 4D, 5F, 7D, and 7H) show normal digit distributions and no workbook cloning. However, the affected sheets cover core mechanistic experiments in Figs. 2, 3, 5, 6, and 8F; primary qPCR, ChIP, and organoid exports are needed to verify those results. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "Sheets S1G, 2A, 2C, S2B, S2C, 3D, 3E, 3F, 3G, S4D, S5B (plus partial 6A, S6B, 8F); Fig. 1-fig supp 2H (S1H, E2:G9 vs K2:",
+    "doi": "10.7554/eLife.95106",
+    "title": "Telomere length sensitive regulation of interleukin receptor 1 type 1 (IL1R1) by the shelterin protein TRF2 modulates immune signalling in the tumour microenvironment",
+    "journal": "eLife",
+    "year": 2024
+  },
+  {
+    "slug": "nguyen-2021-iapp-amyloid-spectra-source-data",
+    "group": "Statistics",
+    "question": "Can you verify whether this holds: 36/63 sheets copy spectra, cell survival, and cell rupture via keyboard runs and exact integers?",
+    "steps": "A 34-citation Communications Biology study claimed a single mutation (N21Q) turns diabetes peptide IAPP into toxic, membrane-rupturing, transmissible fibrils. In Nature's published Excel file (63 sheets, 0 formulas), 36 sheets across 6 of 7 main figures are built from copied curves and wells: jagged blank-scan static repeats verbatim at 0.87654323x (err 4.8e-9), 21/21 oligomer cell-survival wells equal monomers minus exact 20–60 (keeping all 5 decimals), Main Fig. 6b cell-rupture timepoints lift by identical factors across both groups, and the Fig. S7 freeze-dry control validating Fig. 3 NMR scales Fig. 1c cell survival by 0.98765435x. ATR-FTIR spectra (Fig. 2d), X-ray diffraction profiles (Fig. 2h), ThT/FlAsH plate-reader kinetics (Fig. 4a–b), Fig. 1c fresh dose-response viability (though copied into Fig. S7b), Fig. 7e viability, and non-workbook imaging/ssNMR panels (TEM/AFM, confocal, Fig. 3 NMR — though Fig. 3 relies on the fabricated Fig. S7b–d freeze-drying control) were not flagged by constant-ratio or integer-shift cloning. Raw spectrometer and plate-reader instrument export files would resolve these 36 sheets. We make no claim of intent. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "36/63 sheets copy spectra, cell survival, and cell rupture via keyboard runs and exact integers",
+    "doi": "10.1038/s42003-021-02466-7",
+    "title": "Identification of transmissible proteotoxic oligomer-like fibrils that expand conformational diversity of amyloid assemblies",
+    "journal": "Communications Biology",
+    "year": 2021
+  },
+  {
+    "slug": "smith-2021-galectin9-bcell-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: Live =P47*0.973 formulas, 14/16 inflated sheets, WT-shifted KO curve, and r=1.0 assay clones?",
+    "steps": "Smith et al. (2021, eLife) claimed Galectin-9 sets the B-cell activation threshold in autoimmunity. In the published Excel file, live formulas (=P47*0.973) expand 3 mice to 10 across all eight main figures, Fig. 1F shifts WT data down four doses to create the knockout curve, and Fig. 2C scales linearly from Fig. 2B (r = 1.000000). Panels without replicate-multiplier chains or assay clones in this workbook include Fig. 1-fig supp 1B (Nur77-eGFP), Fig. 3I to 3K (autoantibody ELISAs), Fig. 4B, 4F, 4G, and 4K, Fig. 5D, 5I, 5K, and 5M, Fig. 7M to 7P, and longitudinal lupus curves in Fig. 8A and 8B. Because every core mechanistic pillar across Figs. 1 through 8 relies on inflated replicates, shifted dose rows, or linear assay clones, raw flow-cytometry FCS files, TIRF microscopy exports, and unedited bench sheets are needed to verify the study's conclusions. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "elife-64557-data1-v1.xlsx: 14 of 16 sheets (all 8 main figures and 6 of 8 supplements); elife-64557-data1-v1.xlsx: Figur",
+    "doi": "10.7554/eLife.64557",
+    "title": "Galectin-9 regulates the threshold of B cell activation and autoimmunity",
+    "journal": "eLife",
+    "year": 2021
+  },
+  {
+    "slug": "xu-2022-hip-fracture-delirium-rct",
+    "group": "Statistics",
+    "question": "Can you verify whether this holds: Delirium 2/35 vs 6/33 is p = 0.145 (not P < 0.05); Table 1 fails SD, SEM, and Bhatia-Davis?",
+    "steps": "This randomized trial in elderly hip-fracture patients headlines that spinal morphine reduced postoperative delirium (2/35 vs 6/33, printed P < 0.05). Every 2x2 test fails by more than twofold (Fisher p = 0.1445, chi-square p = 0.1108). Although Table 2 shows SEM was mislabeled as SD, Table 1's MMSE violates the Bhatia-Davis ceiling under SEM and BMI fails under both SD and SEM. If Table 2 values are read as mean +/- SEM rather than the printed mean +/- SD, all 12 pain (VAS), comfort (BCS), and delirium-severity (DRS-r98) significance flags in Table 2 align with standard t-tests. However, the headline categorical delirium claim (Table 3) is non-significant under every 2x2 test, and de-identified patient-level trial data are needed to resolve both Table 1 baseline imbalances and the SD/SEM labeling discrepancies. We make no claim of intent. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "Delirium 2/35 vs 6/33 is p = 0.145 (not P < 0.05); Table 1 fails SD, SEM, and Bhatia-Davis",
+    "doi": "10.1186/s12871-022-01677-7",
+    "title": "Comparison of low-dose morphine intrathecal analgesia and sufentanil PCIA in elderly patients with hip fracture undergoing single spinal anesthesia: a randomized clinical trial",
+    "journal": "BMC Anesthesiology",
+    "year": 2022
+  },
+  {
+    "slug": "yang-2024-crop-rotation-soil-carbon-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: Fixed 67/13/15/5% soil depth shares and exact 3.00% SDs in Nature Communications?",
+    "steps": "A 647-citation Nature Communications study claimed crop rotation cut net greenhouse gas emissions by 88%. In Nature's Source Data file, all 48 soil carbon depth values split identically into 67%, 13%, 15%, and 5% across every crop and year, all 12 Fig. 3e error bars equal 3.00% of the mean, and Fig. 3f shrinks sequestration uncertainty 7x to 21x. Direct N2O and CH4 chamber flux sheets (Fig. 3a-c), indirect GHG budgets (Fig. 3d), and soil health and microbial sheets (Fig. 5a-d, Supplementary Figs. S3 and S4) contain real replicate spread and live =STDEV() formulas. Raw 2016 and 2022 CNS elemental analyzer outputs, per-plot gravimetric bulk density logs, and raw 2018 plot harvest weights from the authors are needed to verify the soil carbon gains and headline 88% net GHG reduction. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "Main Fig. 3e (MOESM5, sheet Figure 3e, cells C4:F9 and L4:S9, 0 formulas); Main Fig. 3e (MOESM5, sheet Figure 3e, cells ",
+    "doi": "10.1038/s41467-023-44464-9",
+    "title": "Diversifying crop rotation increases food production, reduces net greenhouse gas emissions and improves soil health",
+    "journal": "Nature Communications",
+    "year": 2024
+  },
+  {
+    "slug": "yang-2024-mecp2-quiescence-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: 0.6x scaled Fig. 2I, split-sheet Fig. 6D clones, and mRNA-to-blot reuse?",
+    "steps": "In Yang et al. (2024, eLife), all 18 Fig. 2I rescue qPCR cells equal 0.6 x Fig. 2E, Fig. 6D Replicates 1 to 3 are uniform (p = 0.526) while Replicates 4 to 5 fail at p = 2.79e-20 with 10 exact cross-gene duplicates, mRNA decimal tails recur in Western blots, and 24 of 24 Fig. S3P blot entries are exact multiples of 3. Excel sheets for Fig. 4 (4A, 4D, 4E, 4H, S4A, S4B), Fig. 5 (5C, 5F, 5G, 5J), Figs. S2C, S2H to S2J, S3D, 7D, 7E, and the unpadded Replicates 1 to 3 subset of Fig. 6D show uniform digit distributions and no workbook cloning; external sequencing and mass-spectrometry deposits (GSE227723, GSE227727, PXD042085) were not audited here. Because the affected sheets span five of seven main figures (Figs. 1, 2, 3, 6, and 7) and four supplements, primary instrument exports are needed to verify the paper's conclusions. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "elife-89912-fig2-data1-v1.xlsx (Figs. 2E, 2I, 2A, 2D, 2H, 2L) and fig2-figsupp1 (Fig. S2F); elife-89912-fig6-data1-v1.xl",
+    "doi": "10.7554/eLife.89912",
+    "title": "Mecp2 fine-tunes quiescence exit by targeting nuclear receptors",
+    "journal": "eLife",
+    "year": 2024
+  },
+  {
+    "slug": "yang-2024-mir802-adipose-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: 513/573 exact blot formulas, scaled KO mice, and collapsing HOMA-IR?",
+    "steps": "Yang et al. (2024, eLife) claimed blocking miR-802 protects obese mice from diabetes. Real lab repeats wobble. Here, 513 of 573 blot triplets obey exact formulas to 11 decimals (Rep2 = 1.03 x Rep1 minus 342), Fig. 3 knockout mice scale from Fig. 2 sick mice, cytokines read 0.34567, and HOMA-IR drops 3.5-fold. Western blot densitometry in Figs. 5B, 5C, 5D, and 5F (data2-v2.xls) and experimental tables in Figs. 2E to 2H, 3H, 3I, 4H, 5E, 5G, and 7s1A to 7s1B (data1-v2.xlsx) do not exhibit the affine formula, cohort-scaling, or digit-clustering patterns. Because the remaining figures cover the core human correlations, gain-of-function and loss-of-function mouse phenotypes, TRAF3 rescue, NF-kB signaling, and SREBP1 regulation, raw instrument exports and uncropped blot densitometry files are needed to verify the study's conclusions. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "elife-99162-data2-v2.xls: Figs. 5H (22/24), 5s1B-D (36/36), 6A-J (330/330), 6s1B-D (54/54), 7B-I (71/71); elife-99162-da",
+    "doi": "10.7554/eLife.99162",
+    "title": "Adipocyte microRNA-802 promotes adipose tissue inflammation and insulin resistance by modulating macrophages in obesity",
+    "journal": "eLife",
+    "year": 2024
+  },
+  {
+    "slug": "zeng-2025-ferroelectric-capacitor-fatigue-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: All four fatigue loops past 50k copy earlier loops in Nature Communications?",
+    "steps": "A 118-citation Nature Communications study claimed a ceramic capacitor survived 1,000,000 cycles without degrading. In Nature's Source Data (0 formulas), every fatigue loop past 50,000 cycles shares all 401 electric-field points identically with an earlier cycle (max diff 0.00000 vs 0.10 kV/cm on genuine early runs) while scaling polarization flat, and four curves in Figs. 3b, 3h, and 4k follow flat multipliers. Early fatigue sweeps (1 through 50,000 cycles, which show normal 0.094 to 0.123 kV/cm E-field jitter), XRD/TEM structural characterization, and lower-field dielectric curves are not flagged by this check. Original ferroelectric tester and RLC discharge export files from the authors are needed to verify the 100,000 to 1,000,000 cycle endurance and peak 670 and 300 kV/cm performance claims. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "Main Fig. 4l (MOESM4, sheet Figure 4, cols BH:BW, rows 4:404, 0 formulas); Main Fig. 4k and 4l (MOESM4, sheet Figure 4, ",
+    "doi": "10.1038/s41467-025-57139-4",
+    "title": "Polymorphic relaxor phase and defect dipole polarization co-reinforced capacitor energy storage in temperature-monitorable high-entropy ferroelectrics",
+    "journal": "Nature Communications",
+    "year": 2025
+  },
+  {
+    "slug": "zhou-2025-micelle-sirna-source-data",
+    "group": "Data",
+    "question": "Can you verify whether this holds: Fixed ratios across four figures and a 59% LNP corona sum gap?",
+    "steps": "A 51-citation Nature Communications study claimed its nanoparticle beat standard LNPs. Real lab repeats scatter. Here, all 85 rival mouse weights equal 0.99x the authors' drug over 83 days, 65 of 70 flow triplets use three fixed ratios, all 54 protein-corona tubes follow 1.02x and 0.98x, and Fig. 7f sums the wrong tubes by 59%. Nanoparticle characterization (Fig. 2d-f), in vitro targeting and silencing (Fig. 4), anti-PEG IgM ELISA curves (Fig. S8), and the other Fig. 5 fibrosis endpoints (Masson collagen Fig. 5d, IHC Fig. 5f/5h, serum TNF-alpha, ALT, AST Fig. 5i-k, and Western blot densitometry Fig. 5o-p) show natural biological variation and no workbook scaling artifacts. Primary instrument exports and raw plate/FlowJo/qPCR files are needed to verify the affected experiments in Figs. 3g, 5m, 5q-r, 6e-f, 6i-l, and 7c-f. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "Main Fig. 7c-f (MOESM7, sheet Fig. 7, cells C2:K19 and C22:E24); Main Fig. 6e-f (MOESM7, sheet Fig. 6, cells C3:K31); Ma",
+    "doi": "10.1038/s41467-024-55721-w",
+    "title": "Ionizable polymeric micelles (IPMs) for efficient siRNA delivery",
+    "journal": "Nature Communications",
+    "year": 2025
   }
 ]

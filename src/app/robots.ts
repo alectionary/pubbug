@@ -11,6 +11,7 @@ export default function robots(): MetadataRoute.Robots {
           "/review",
           "/api/account",
           "/api/audit",
+          "/api/cases",
           "/api/challenge",
           "/api/check",
           "/api/code-audit",

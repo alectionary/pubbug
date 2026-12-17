@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nonIndexedApiRoutes = [
   "/api/account",
   "/api/audit",
+  "/api/cases",
+  "/api/cases/:path*",
   "/api/challenge",
   "/api/check",
   "/api/checks",

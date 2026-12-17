@@ -1,4 +1,5 @@
-import { board, leads } from "@/lib/checks";
+import { board } from "@/lib/checks";
+import { unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { Board } from "@/components/Board";
 import { JsonLd } from "@/components/JsonLd";
@@ -35,9 +36,9 @@ export default async function Page() {
             description:
               "Published figures, tables, spreadsheets, and calculations open for independent verification.",
             path: "/checks",
-            items: leads.slice(0, 40).map((c) => ({
-              name: `${c.title} (${c.journal}, ${c.year})`,
-              path: "/checks/" + c.slug,
+            items: unifiedCases(data).slice(0, 40).map((c) => ({
+              name: `${c.paperTitle} (${c.journal}, ${c.year})`,
+              path: c.canonicalPath,
               description: c.question,
             })),
           }),

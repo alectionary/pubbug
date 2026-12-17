@@ -1,7 +1,6 @@
 import type { MetadataRoute } from "next";
-import { leads } from "@/lib/checks";
 import { calculators } from "@/lib/tools";
-import { items } from "@/lib/registry";
+import { unifiedCases } from "@/lib/ledger";
 import { paperLink } from "@/lib/community";
 import { community } from "@/lib/store";
 import { records } from "@/lib/challenge";
@@ -67,14 +66,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     push("/tools/" + tool.slug, 0.85, "monthly", now);
   }
 
-  for (const finding of items) {
-    push("/pcve/" + finding.id, 0.8, "weekly");
-  }
-
-  for (const check of leads) {
-    push("/checks/" + check.slug, 0.8, "weekly");
-  }
-
   const doiByKey = new Map<string, string>();
   const addDoi = (raw: string | undefined) => {
     if (!raw) return;
@@ -84,19 +75,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (!doiByKey.has(key)) doiByKey.set(key, norm);
   };
 
-  for (const finding of items) addDoi(finding.doi);
-  for (const check of leads) addDoi(check.doi);
+  for (const item of unifiedCases(live)) {
+    push(item.canonicalPath, item.origin === "community" ? 0.75 : 0.8, "weekly");
+    addDoi(item.doi);
+  }
 
   if (live) {
-    for (const entry of live.queue) {
-      addDoi(entry.draft.doi);
-      push(
-        "/pcve/C-" + entry.number,
-        0.75,
-        "weekly",
-        new Date(entry.publishedAt ?? entry.created),
-      );
-    }
     for (const entry of live.comments) {
       addDoi(entry.comment.doi);
     }

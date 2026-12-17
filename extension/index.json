@@ -1356,5 +1356,159 @@
     "title": "Do the genetic and drug tests show different fields of migrating pancreatic cancer cells?",
     "corrected": false,
     "kind": "check"
+  },
+  {
+    "id": "CHK-ayoub-2026-clinical-llm-source-data",
+    "doi": "10.1038/s43856-025-01348-x",
+    "paperTitle": "Structured clinical approach to enable large language models to be used for improved clinical diagnosis and explainable reasoning",
+    "keys": [
+      "10.1038/s43856-025-01348-x"
+    ],
+    "title": "Can you verify whether this holds: Three sex totals for one cohort and constant offsets across five metrics?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-bahn-2023-cdk4-e2f3-muscle-source-data",
+    "doi": "10.1172/JCI162479",
+    "paperTitle": "CDK4-E2F3 signals enhance oxidative skeletal muscle fiber numbers and function to affect myogenesis and metabolism",
+    "keys": [
+      "10.1172/jci162479"
+    ],
+    "title": "Can you verify whether this holds: 0.987654, 47.2% adjacent-key walks, and two hand clusters across 19 JCI sheets vs clean Fig. 9C?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-li-2025-transgenerational-hormesis-source-data",
+    "doi": "10.1016/j.redox.2025.103598",
+    "paperTitle": "Transgenerational inheritance of mitochondrial hormetic oxidative stress mediated by histone H3K4me3 and H3K27me3 modifications",
+    "keys": [
+      "10.1016/j.redox.2025.103598"
+    ],
+    "title": "Can you verify whether this holds: 24 cloned 29-30 worm fluorescence columns across 7 figures in Redox Biology?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-luo-2025-pil13-rice-drought-source-data",
+    "doi": "10.1038/s42003-025-08605-8",
+    "paperTitle": "The phytochrome-interacting factor PIL13 boosts water use efficiency under fluctuating light and drought resilience in rice and soybean",
+    "keys": [
+      "10.1038/s42003-025-08605-8"
+    ],
+    "title": "Can you verify whether this holds: Integer-shifted drought data, Fig. 6H midpoints, and 7 sheets on keys 2 to 6?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-maurya-2023-ppef-topoisomerase-source-data",
+    "doi": "10.1038/s42003-023-04412-1",
+    "paperTitle": "Unraveling topoisomerase IA gate dynamics in presence of PPEF and its preclinical evaluation against multidrug-resistant pathogens",
+    "keys": [
+      "10.1038/s42003-023-04412-1"
+    ],
+    "title": "Can you verify whether this holds: 232 live =H3*0.9/=H3*1.2 formulas, 432-cell 1.6x Fig. 5C clone, and scaled Fig. 4B microscopy?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-mukherjee-2024-trf2-il1r1-source-data",
+    "doi": "10.7554/eLife.95106",
+    "paperTitle": "Telomere length sensitive regulation of interleukin receptor 1 type 1 (IL1R1) by the shelterin protein TRF2 modulates immune signalling in the tumour microenvironment",
+    "keys": [
+      "10.7554/elife.95106"
+    ],
+    "title": "Can you verify whether this holds: 85% five-digit clustering, 24-cell ChIP clones, and a Fig. 3G mismatch?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-nguyen-2021-iapp-amyloid-spectra-source-data",
+    "doi": "10.1038/s42003-021-02466-7",
+    "paperTitle": "Identification of transmissible proteotoxic oligomer-like fibrils that expand conformational diversity of amyloid assemblies",
+    "keys": [
+      "10.1038/s42003-021-02466-7"
+    ],
+    "title": "Can you verify whether this holds: 36/63 sheets copy spectra, cell survival, and cell rupture via keyboard runs and exact integers?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-smith-2021-galectin9-bcell-source-data",
+    "doi": "10.7554/eLife.64557",
+    "paperTitle": "Galectin-9 regulates the threshold of B cell activation and autoimmunity",
+    "keys": [
+      "10.7554/elife.64557"
+    ],
+    "title": "Can you verify whether this holds: Live =P47*0.973 formulas, 14/16 inflated sheets, WT-shifted KO curve, and r=1.0 assay clones?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-xu-2022-hip-fracture-delirium-rct",
+    "doi": "10.1186/s12871-022-01677-7",
+    "paperTitle": "Comparison of low-dose morphine intrathecal analgesia and sufentanil PCIA in elderly patients with hip fracture undergoing single spinal anesthesia: a randomized clinical trial",
+    "keys": [
+      "10.1186/s12871-022-01677-7"
+    ],
+    "title": "Can you verify whether this holds: Delirium 2/35 vs 6/33 is p = 0.145 (not P < 0.05); Table 1 fails SD, SEM, and Bhatia-Davis?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yang-2024-crop-rotation-soil-carbon-source-data",
+    "doi": "10.1038/s41467-023-44464-9",
+    "paperTitle": "Diversifying crop rotation increases food production, reduces net greenhouse gas emissions and improves soil health",
+    "keys": [
+      "10.1038/s41467-023-44464-9"
+    ],
+    "title": "Can you verify whether this holds: Fixed 67/13/15/5% soil depth shares and exact 3.00% SDs in Nature Communications?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yang-2024-mecp2-quiescence-source-data",
+    "doi": "10.7554/eLife.89912",
+    "paperTitle": "Mecp2 fine-tunes quiescence exit by targeting nuclear receptors",
+    "keys": [
+      "10.7554/elife.89912"
+    ],
+    "title": "Can you verify whether this holds: 0.6x scaled Fig. 2I, split-sheet Fig. 6D clones, and mRNA-to-blot reuse?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yang-2024-mir802-adipose-source-data",
+    "doi": "10.7554/eLife.99162",
+    "paperTitle": "Adipocyte microRNA-802 promotes adipose tissue inflammation and insulin resistance by modulating macrophages in obesity",
+    "keys": [
+      "10.7554/elife.99162"
+    ],
+    "title": "Can you verify whether this holds: 513/573 exact blot formulas, scaled KO mice, and collapsing HOMA-IR?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zeng-2025-ferroelectric-capacitor-fatigue-source-data",
+    "doi": "10.1038/s41467-025-57139-4",
+    "paperTitle": "Polymorphic relaxor phase and defect dipole polarization co-reinforced capacitor energy storage in temperature-monitorable high-entropy ferroelectrics",
+    "keys": [
+      "10.1038/s41467-025-57139-4"
+    ],
+    "title": "Can you verify whether this holds: All four fatigue loops past 50k copy earlier loops in Nature Communications?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhou-2025-micelle-sirna-source-data",
+    "doi": "10.1038/s41467-024-55721-w",
+    "paperTitle": "Ionizable polymeric micelles (IPMs) for efficient siRNA delivery",
+    "keys": [
+      "10.1038/s41467-024-55721-w"
+    ],
+    "title": "Can you verify whether this holds: Fixed ratios across four figures and a 59% LNP corona sum gap?",
+    "corrected": false,
+    "kind": "check"
   }
 ]
