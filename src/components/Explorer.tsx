@@ -1,7 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { ReaderVote } from "./ReaderVote";
-import { Replay } from "./Replay";
 import { SuperValidator } from "./SuperValidator";
 import {
   EVIDENCE_LABELS,
@@ -270,6 +269,7 @@ export function Explorer() {
   }, [allCases, group, journalFilter, statusFilter, q, sortBy]);
 
   const matchingComments = useMemo(() => {
+    if (group !== "comments" && !q && !journalFilter) return [];
     if (group !== "all" && group !== "comments") return [];
     if (statusFilter !== "all") return [];
     return comments.filter(({ comment, handle, number }) => {
@@ -466,6 +466,12 @@ export function Explorer() {
             {visibleCases.map((c) => {
               const isCommunityProof =
                 c.origin === "community" && c.slug.startsWith("C-");
+              const statusLabel =
+                c.status === "reproduced" && c.reproductions > 1
+                  ? `${SHORT_STATUS[c.status]} · ${c.reproductions}`
+                  : c.status === "disputed" && c.challenges > 1
+                    ? `${SHORT_STATUS[c.status]} · ${c.challenges}`
+                    : SHORT_STATUS[c.status];
               return (
                 <article
                   key={c.caseId + "-" + c.slug}
@@ -481,11 +487,9 @@ export function Explorer() {
                       <a href={c.canonicalPath}>{c.title}</a>
                     </h3>
                     <div className="tracker-meta">
-                      <span className="tracker-id">{c.pbId || c.caseId}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>
+                      <span className="tracker-journal">
                         {c.journal}
-                        {c.year > 0 ? ` (${c.year})` : ""}
+                        {c.year > 0 ? ` · ${c.year}` : ""}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>
@@ -494,30 +498,28 @@ export function Explorer() {
                             c.evidenceBlocks[0]?.kind || "methods_text"
                           ]}
                       </span>
+                      {c.pbId && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="tracker-id">{c.pbId}</span>
+                        </>
+                      )}
                       {c.origin === "community" && (
                         <>
                           <span aria-hidden="true">·</span>
                           <span>{c.handle ? `@${c.handle}` : "Anonymous"}</span>
                         </>
                       )}
-                      {c.reproductions > 0 && (
-                        <span className="tracker-signal tracker-signal-ok">
-                          {c.reproductions} reproduced
-                        </span>
-                      )}
-                      {c.challenges > 0 && (
-                        <span className="tracker-signal tracker-signal-warn">
-                          {c.challenges} challenged
-                        </span>
-                      )}
                       {c.commentCount > 0 && (
-                        <span className="tracker-signal">
-                          {c.commentCount} note{c.commentCount === 1 ? "" : "s"}
-                        </span>
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            {c.commentCount} note{c.commentCount === 1 ? "" : "s"}
+                          </span>
+                        </>
                       )}
                     </div>
                   </div>
-                  {c.proof && <Replay proof={c.proof} />}
                   {isCommunityProof && (
                     <div className="tracker-control">
                       <ReaderVote
@@ -529,7 +531,7 @@ export function Explorer() {
                   <span
                     className={statusPillClass(c.status) + " tracker-status"}
                   >
-                    {SHORT_STATUS[c.status]}
+                    {statusLabel}
                   </span>
                   <ArrowRight
                     size={14}

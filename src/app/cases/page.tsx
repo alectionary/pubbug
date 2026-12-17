@@ -133,14 +133,18 @@ export default async function Page() {
                   <a href={c.canonicalPath}>{c.title}</a>
                 </h3>
                 <div className="tracker-meta">
-                  <span className="tracker-id">{c.pbId || c.caseId}</span>
-                  <span aria-hidden="true">·</span>
                   <span>
                     {c.journal}
-                    {c.year > 0 ? ` (${c.year})` : ""}
+                    {c.year > 0 ? ` · ${c.year}` : ""}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>{EPISTEMIC_LABELS[c.epistemicClass]}</span>
+                  {c.pbId && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="tracker-id">{c.pbId}</span>
+                    </>
+                  )}
                 </div>
               </div>
               <span className={statusPillClass(c.status) + " tracker-status"}>
