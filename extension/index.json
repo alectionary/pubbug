@@ -1510,5 +1510,115 @@
     "title": "Can you verify whether this holds: Fixed ratios across four figures and a 59% LNP corona sum gap?",
     "corrected": false,
     "kind": "check"
+  },
+  {
+    "id": "CHK-ali-2016-nmnat2-hsp90-tau-source-data",
+    "doi": "10.1371/journal.pbio.1002472",
+    "paperTitle": "NMNAT2:HSP90 Complex Mediates Proteostasis in Proteinopathies",
+    "keys": [
+      "10.1371/journal.pbio.1002472"
+    ],
+    "title": "Can you verify whether this holds: Literal 0.112345 and 0.0987643 runs, 15-decimal numpad patterns, and cloned blocks span Figures 3D, 4F, 5B, 6A-B, and S3-S10?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-cherif-2020-senolytic-disc-sasp-source-data",
+    "doi": "10.7554/eLife.54693",
+    "paperTitle": "Senotherapeutic drugs for human intervertebral disc degeneration and low back pain",
+    "keys": [
+      "10.7554/elife.54693"
+    ],
+    "title": "Can you verify whether this holds: IL-6/IL-8 read 654.321789654321 and 102 keyboard-typed cells fill missing donors in Figs. 3 and 5?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-dave-2021-tcmscs-growth-curve-source-data",
+    "doi": "10.7554/eLife.67449",
+    "paperTitle": "A novel mechanosensitive channel controls osmoregulation, differentiation, and infectivity in Trypanosoma cruzi",
+    "keys": [
+      "10.7554/elife.67449"
+    ],
+    "title": "Can you verify whether this holds: 42 live =S4*1.35 formulas fill Days 5 and 6 while Cas9 control is labeled TcMscS KD?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-feng-2025-plos-genetics-asna1-heart-source-data",
+    "doi": "10.1371/journal.pgen.1011964",
+    "paperTitle": "ASNA1 is essential for cardiac development and function by regulating tail-anchored protein stability and vesicular transport in cardiomyocytes",
+    "keys": [
+      "10.1371/journal.pgen.1011964"
+    ],
+    "title": "Can you verify whether this holds: All 18 Fig. 6B controls double by ×0.98, UBL4A copies BAG6 verbatim, and Figs. 6D/6F hit exact synthetic constraints?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-li-2026-plos-biology-lysosome-source-data",
+    "doi": "10.1371/journal.pbio.3004016",
+    "paperTitle": "Pathogen subversion of neuro-epidermal signaling impairs lysosomal function to disrupt collagen homeostasis in Caenorhabditis elegans",
+    "keys": [
+      "10.1371/journal.pbio.3004016"
+    ],
+    "title": "Can you verify whether this holds: 58 of 60 Fig. 2E control sizes cycle 1.23456 and 1.98765, and row-102 runs flip Fig. 7C?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-tan-2018-hat1-drought-source-data",
+    "doi": "10.1371/journal.pgen.1007336",
+    "paperTitle": "Transcription factor HAT1 is a substrate of SnRK2.3 kinase and negatively regulates ABA synthesis and signaling in Arabidopsis responding to drought",
+    "keys": [
+      "10.1371/journal.pgen.1007336"
+    ],
+    "title": "Can you verify whether this holds: Live Excel formulas synthesize qPCR replicates and ELISA ODs backwards while Fig. 3B clones leaf water loss across transgenic lines?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhang-2019-rapamycin-trpml1-source-data",
+    "doi": "10.1371/journal.pbio.3000252",
+    "paperTitle": "Rapamycin directly activates lysosomal mucolipin TRP channels independent of mTOR",
+    "keys": [
+      "10.1371/journal.pbio.3000252"
+    ],
+    "title": "Can you verify whether this holds: 868 of 880 bottom-half cells across Fig. 4B-G and S4E clone the top 20 cells via one fixed multiplier template, including 15-digit ImageJ edits?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-van-doremalen-2021-intranasal-chadox1-swab-source-data",
+    "doi": "10.1126/scitranslmed.abh0755",
+    "paperTitle": "Intranasal ChAdOx1 nCoV-19/AZD1222 vaccination reduces viral shedding after SARS-CoV-2 D614G challenge in preclinical models",
+    "keys": [
+      "10.1126/scitranslmed.abh0755"
+    ],
+    "title": "Can you verify whether this holds: An accidental x214.29 formula drag overwrote 3 of 7 days in Figure 1D and Figure 1E?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhang-2026-covid-chemokine-plasma-mixing-source-data",
+    "doi": "10.1371/journal.ppat.1014814",
+    "paperTitle": "Broadly diminished proinflammatory chemokine receptor expression on blood mononuclear cells in severe COVID-19",
+    "keys": [
+      "10.1371/journal.ppat.1014814"
+    ],
+    "title": "Can you verify whether this holds: Ten plasma controls are 3-donor linear mixtures, collapsing Figure 5 from 8/33 to 0/33 hits?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zhang-2021-sgb-sah-brain-injury-rct",
+    "doi": "10.1186/s12871-020-01215-3",
+    "paperTitle": "Effects of stellate ganglion block on early brain injury in patients with subarachnoid hemorrhage: a randomised control trial",
+    "keys": [
+      "10.1186/s12871-020-01215-3"
+    ],
+    "title": "Can you verify whether this holds: Headline recovery and paralysis claims turn non-significant and randomization stops at 100?",
+    "corrected": false,
+    "kind": "check"
   }
 ]
