@@ -34501,6 +34501,678 @@
         "sha256": "cb2521f1c96f2d98d3c23e0401230f32639e2716a0924ea72f1a03b6f5fbafe1"
       },
       "history": []
+    },
+    {
+      "caseId": "BSN-P-2680D016",
+      "type": "paper",
+      "slug": "doaei-2021-omega3-covid19-icu-rct",
+      "publicSlug": "doaei-2021-omega3-covid19-icu-rct",
+      "canonicalUrl": "https://bunsen.science/audits/doaei-2021-omega3-covid19-icu-rct/",
+      "aliases": [
+        "/audits/doaei-2021-omega3-covid19-icu-rct/"
+      ],
+      "doi": "10.1186/s12967-021-02795-5",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s12967-021-02795-5",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Doaei et al. (2021)",
+          "title": "The effect of omega-3 fatty acid supplementation on clinical and biochemical parameters of critically ill patients with COVID-19: a randomized clinical trial",
+          "journal": "Journal of Translational Medicine",
+          "year": 2021,
+          "citations": 215,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "22 of 25 Table 1 control lab rows duplicate Table 2 omega-3 after rows, and 14 early deaths were dropped",
+      "summary": "In this 215-citation ICU COVID-19 trial of omega-3 fatty acids, 22 of 25 baseline control biomarkers in Table 1 are character-for-character copies of the post-treatment omega-3 column in Table 2. Meanwhile, the paper excludes 14 early deaths as lost to follow-up, prints conflicting 1-month survival counts (5 vs 6), and reverses the direction of base excess and lymphocyte results in the text.",
+      "claimRevisionHash": "59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Pooled-variance ANCOVA SE ratio proving column overwrite direction",
+            "Table 1 hematocrit p-value failure under both SD and SE",
+            "1-month survival percentage & exact Fisher test"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 215,
+          "citationsPerYear": 35.8
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.351,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "22 of 25 Table 1 control lab rows duplicate Table 2 omega-3 after rows, and 14 early deaths were dropped",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (215 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/doaei-2021-omega3-covid19-icu-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC8006115.2.pdf",
+              "artifactSha256": "5f1e2100b6b79931bd36ea5f5d4a2837024a4e590d4a8ff6ade63349d4f29b5e",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 5-6 (Table 1 Controls n = 73 vs Table 2 Intervention group After)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC8006115.2.pdf",
+              "artifactSha256": "5f1e2100b6b79931bd36ea5f5d4a2837024a4e590d4a8ff6ade63349d4f29b5e",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 3-5 (Methods, Results text, Fig. 1 CONSORT flowchart, Table 1)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": "Fig. 1"
+            },
+            {
+              "artifactName": "PMC8006115.2.pdf",
+              "artifactSha256": "5f1e2100b6b79931bd36ea5f5d4a2837024a4e590d4a8ff6ade63349d4f29b5e",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 4-6 (Results ABG & CBC sections, Table 1, Table 2)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The 1:2 trial design was pre-registered in May 2020 and raw ICU records could still clarify post-treatment labs. What fails is Table 1's entire control lab column (22/25 copied from Table 2), the conflicting survival and death counts, and inverted text claims.",
+          "whatStillStands": "The 1:2 trial design was pre-registered in May 2020 and raw ICU records could still clarify post-treatment labs. What fails is Table 1's entire control lab column (22/25 copied from Table 2), the conflicting survival and death counts, and inverted text claims.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "22 of 25 Table 1 control lab rows duplicate Table 2 omega-3 after rows, and 14 early deaths were dropped",
+        "location": "Official PDF pp. 5-6 (Table 1 Controls n = 73 vs Table 2 Intervention group After); Official PDF pp. 3-5 (Methods, Results text, Fig. 1 CONSORT flowchart, Table 1); Official PDF pp. 4-6 (Results ABG & CBC sections, Table 1, Table 2)",
+        "whatStillStands": "The 1:2 trial design was pre-registered in May 2020 and raw ICU records could still clarify post-treatment labs. What fails is Table 1's entire control lab column (22/25 copied from Table 2), the conflicting survival and death counts, and inverted text claims.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC8006115.2.pdf",
+            "url": null,
+            "sha256": "5f1e2100b6b79931bd36ea5f5d4a2837024a4e590d4a8ff6ade63349d4f29b5e"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "291d730c89433860e327307bdbb5dbf79be8b3470eb4cdbbd3e39613721e8023"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "b7384f7ac664585f062dd679607ea92b71b2c9e77b841a444a24376f051efd7f"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "4fc912aa3e00d34ff201a585a61bc7dc7c7eab625fb80e390832735507bd7217"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-2680D016/59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-2680D016/59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": false,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "acceptable",
+        "editorialHash": "c6baa6f79bfcbafbb75cbb48b2028a2da8d012044f50ba577b40a76c64403998",
+        "blockers": 0,
+        "warnings": 16,
+        "beatsPassed": 6,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": false,
+          "breathableParagraphs": false,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-2680D016/59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133/proof.zip",
+        "sha256": "d90d637c3fecc5f02779b09feb253b2070151e8c1dbe6fc7a448f46e63f8ea23"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-23B39DAC",
+      "type": "paper",
+      "slug": "majeed-2016-lactospore-ibs-probiotic-rct",
+      "publicSlug": "majeed-2016-lactospore-ibs-probiotic-rct",
+      "canonicalUrl": "https://bunsen.science/audits/majeed-2016-lactospore-ibs-probiotic-rct/",
+      "aliases": [
+        "/audits/majeed-2016-lactospore-ibs-probiotic-rct/"
+      ],
+      "doi": "10.1186/s12937-016-0140-6",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s12937-016-0140-6",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Majeed et al. (2016)",
+          "title": "Bacillus coagulans MTCC 5856 supplementation in the management of diarrhea predominant Irritable Bowel Syndrome: a double blind randomized placebo controlled pilot clinical study",
+          "journal": "Nutrition Journal",
+          "year": 2016,
+          "citations": 123,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "11 of 20 primary cells violate the 0-6 Bhatia-Davis ceiling, all 5 final p-values fail, and WBCs sum to 90%",
+      "summary": "In this 123-citation LactoSpore IBS clinical trial cited by the 2024 World Gastroenterology Organisation Global Guidelines, 11 of 20 primary symptom cells in Table 4 break the mathematical ceiling of the 0-6 Bovenschen scale, all 5 final p-values diverge by 6x to 16.9 million-fold, Table 3 white blood cells sum to 90 percent with diabetic-range fasting glucose, and Sabinsa employees who filed patents on the trial declared zero competing interests.",
+      "claimRevisionHash": "38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Bhatia-Davis bounded-scale SD ceiling on Bloating Baseline Active (5.88 +/- 0.93 SE, n = 18)",
+            "Table 4 Stool frequency Final Visit two-sample t-test (n = 17 vs 18)",
+            "Table 3 Final LDL Cholesterol under both SD and SE (n = 14 vs 17)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 123,
+          "citationsPerYear": 11.2
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.158,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "11 of 20 primary cells violate the 0-6 Bhatia-Davis ceiling, all 5 final p-values fail, and WBCs sum to 90%",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (123 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/majeed-2016-lactospore-ibs-probiotic-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC4769834.1.pdf",
+              "artifactSha256": "7e13f5129d6012be7a8a4112044dd6adb2d6ee4e7ea233d046ff48e78fa9e165",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 4, 7, 8, 10 (Methods, Table 4, Fig. 2b, Reference 16)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 4",
+              "figurePanel": "Fig. 2b"
+            },
+            {
+              "artifactName": "PMC4769834.1.pdf",
+              "artifactSha256": "7e13f5129d6012be7a8a4112044dd6adb2d6ee4e7ea233d046ff48e78fa9e165",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 7-8 (Table 4 and Fig. 2a-b)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 4",
+              "figurePanel": "Fig. 2a-b"
+            },
+            {
+              "artifactName": "PMC4769834.1.pdf",
+              "artifactSha256": "7e13f5129d6012be7a8a4112044dd6adb2d6ee4e7ea233d046ff48e78fa9e165",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 1, 6, 7, 9 (Abstract, Table 3 Safety labs, Safety text, Competing interests, Acknowledgements)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Baseline Table 1 demographics pass routine checks and some tiny Table 3 SDs could be a 100x decimal shift. What fails are the mathematically impossible Table 4 symptom spreads and p-values, the 90 percent WBC differential, out-of-range glucose, significant LDL shift, and undisclosed commercial COI.",
+          "whatStillStands": "Baseline Table 1 demographics pass routine checks and some tiny Table 3 SDs could be a 100x decimal shift. What fails are the mathematically impossible Table 4 symptom spreads and p-values, the 90 percent WBC differential, out-of-range glucose, significant LDL shift, and undisclosed commercial COI.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "11 of 20 primary cells violate the 0-6 Bhatia-Davis ceiling, all 5 final p-values fail, and WBCs sum to 90%",
+        "location": "Official PDF pp. 4, 7, 8, 10 (Methods, Table 4, Fig. 2b, Reference 16); Official PDF pp. 7-8 (Table 4 and Fig. 2a-b); Official PDF pp. 1, 6, 7, 9 (Abstract, Table 3 Safety labs, Safety text, Competing interests, Acknowledgements)",
+        "whatStillStands": "Baseline Table 1 demographics pass routine checks and some tiny Table 3 SDs could be a 100x decimal shift. What fails are the mathematically impossible Table 4 symptom spreads and p-values, the 90 percent WBC differential, out-of-range glucose, significant LDL shift, and undisclosed commercial COI.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC4769834.1.pdf",
+            "url": null,
+            "sha256": "7e13f5129d6012be7a8a4112044dd6adb2d6ee4e7ea233d046ff48e78fa9e165"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "55442a12e8623ad55a6f5b1feaa713a85c992a3845b1d273e786f77b431a766b"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "2879ee2f1c1fddf382666c143f4e26cf26a6521d24df9d3b784f27983aa557c5"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "326d82f5a000a413849e3090d1d765f22a8476fecd38c3da3eb1aefde467eb90"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-23B39DAC/38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-23B39DAC/38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": false,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "acceptable",
+        "editorialHash": "205acf087cd303e054836945633d8861258486a6d304f1c8acc9cb31c490fdf6",
+        "blockers": 0,
+        "warnings": 27,
+        "beatsPassed": 6,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": false,
+          "breathableParagraphs": false,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-23B39DAC/38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84/proof.zip",
+        "sha256": "048a0d05ed5d6ba9621488e5c91b81aabdf25290ee793ebbfded9ae7bcd7f0d3"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-94ECB4CB",
+      "type": "paper",
+      "slug": "sangouni-2022-curcumin-coq10-mets-rct",
+      "publicSlug": "sangouni-2022-curcumin-coq10-mets-rct",
+      "canonicalUrl": "https://bunsen.science/audits/sangouni-2022-curcumin-coq10-mets-rct/",
+      "aliases": [
+        "/audits/sangouni-2022-curcumin-coq10-mets-rct/"
+      ],
+      "doi": "10.1186/s12937-022-00816-7",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s12937-022-00816-7",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Sangouni et al. (2022)",
+          "title": "Effects of curcumin and/or coenzyme Q10 supplementation on metabolic control in subjects with metabolic syndrome: a randomized clinical trial",
+          "journal": "Nutrition Journal",
+          "year": 2022,
+          "citations": 61,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Triglycerides breach the triangle inequality (r = +1.292), TG CQ P = 0.01 is really 0.14, and FPG CP P = 0.40 is 0.02",
+      "summary": "In this 61-citation four-arm metabolic syndrome trial of curcumin and CoQ10, Table 3's triglyceride change SD in the CoQ10 arm violates the mathematical triangle inequality with an impossible correlation of r = +1.292 regardless of SD or SEM. Across Tables 1, 3, and 4, paired t-tests flip both significance and null conclusions, subtraction fails on fasting glucose, and baseline ANOVA p-values hide significant SBP and LDL imbalances.",
+      "claimRevisionHash": "162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Scale-invariant Cauchy-Schwarz correlation on Table 3 TG QP (n = 22)",
+            "Exact paired t-tests on Table 3 TG CQ and FPG CP (df = 21)",
+            "One-way baseline ANOVA on SBP and LDL-c (4 arms, n = 22 each, df = 3, 84)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 61,
+          "citationsPerYear": 12.2
+        },
+        "priorityTier": "P0",
+        "impactTier": "bounded",
+        "impactRank": 1.053,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Triglycerides breach the triangle inequality (r = +1.292), TG CQ P = 0.01 is really 0.14, and FPG CP P = 0.40 is 0.02",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (61 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/sangouni-2022-curcumin-coq10-mets-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC9528102.1.pdf",
+              "artifactSha256": "68eda2deea18cc65cfa1430f067c61b162bb5690f2a96461c1e7aaf7233c6b90",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 6 (Table 3: Metabolic syndrome components, TG QP group, n = 22)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC9528102.1.pdf",
+              "artifactSha256": "68eda2deea18cc65cfa1430f067c61b162bb5690f2a96461c1e7aaf7233c6b90",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 6-7 (Table 3 TG & FPG, Table 4 Weight, n = 22 per arm)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC9528102.1.pdf",
+              "artifactSha256": "68eda2deea18cc65cfa1430f067c61b162bb5690f2a96461c1e7aaf7233c6b90",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 1, 2, 4, 6, 7 (Abstract, Study Design, Table 1, Table 3, Table 4)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The trial was prospectively registered and curcumin-only lipid change scores are internally P < 0.001 if raw data confirm them. What fails are the mathematically impossible QP triglyceride spread (r = +1.292), flipped within-group p-values, arithmetic error, and hidden baseline SBP/LDL imbalances.",
+          "whatStillStands": "The trial was prospectively registered and curcumin-only lipid change scores are internally P < 0.001 if raw data confirm them. What fails are the mathematically impossible QP triglyceride spread (r = +1.292), flipped within-group p-values, arithmetic error, and hidden baseline SBP/LDL imbalances.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Triglycerides breach the triangle inequality (r = +1.292), TG CQ P = 0.01 is really 0.14, and FPG CP P = 0.40 is 0.02",
+        "location": "Official PDF p. 6 (Table 3: Metabolic syndrome components, TG QP group, n = 22); Official PDF pp. 6-7 (Table 3 TG & FPG, Table 4 Weight, n = 22 per arm); Official PDF pp. 1, 2, 4, 6, 7 (Abstract, Study Design, Table 1, Table 3, Table 4)",
+        "whatStillStands": "The trial was prospectively registered and curcumin-only lipid change scores are internally P < 0.001 if raw data confirm them. What fails are the mathematically impossible QP triglyceride spread (r = +1.292), flipped within-group p-values, arithmetic error, and hidden baseline SBP/LDL imbalances.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC9528102.1.pdf",
+            "url": null,
+            "sha256": "68eda2deea18cc65cfa1430f067c61b162bb5690f2a96461c1e7aaf7233c6b90"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "0e724724c5bb45c59ee0ad4c7c29a8e941d9798a3af58a53136ac0fc5b844a05"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "fe351f1208f690af0ee447fe411a5cacacade9ab14e822b5b3fbc79339e54252"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "ce18c4b6bade343488b808984459d1509592bfb37b9ee2a40df38fcbbb59b8e5"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-94ECB4CB/162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-94ECB4CB/162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": false,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "acceptable",
+        "editorialHash": "e6a4dfcd5d552032dd93144d98cd91b899587842915429cb0fbd8ada8e9bc812",
+        "blockers": 0,
+        "warnings": 14,
+        "beatsPassed": 6,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": false,
+          "breathableParagraphs": false,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-94ECB4CB/162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1/proof.zip",
+        "sha256": "28f81605ffa48152dd705ab67406007fe28ec5a5248e0c84d43363d012e36d77"
+      },
+      "history": []
     }
   ]
 }

@@ -1,0 +1,257 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T12:56:31.522Z",
+  "findings": [
+    {
+      "title": "22 of 25 baseline control biomarkers in Table 1 are verbatim duplicates of post-treatment omega-3 values in Table 2",
+      "location": "Official PDF pp. 5-6 (Table 1 Controls n = 73 vs Table 2 Intervention group After)",
+      "published": "22 biomarkers identical to two decimals in Table 1 Controls and Table 2 Intervention After",
+      "required": "Pooled-SE ratio sqrt(73/28) = 1.615 proves Table 2 Intervention (n = 28) overwrote Table 1 Controls",
+      "delta": "22/25 baseline control biomarkers overwritten with post-treatment arm",
+      "printLabel": "Published in Tables 1 & 2",
+      "checkLabel": "Exact column & SE-ratio proof",
+      "explanation": "Compare the Controls (n = 73) column of Table 1 on page 5 against the Intervention group After column of Table 2 on page 6. Across 22 of 25 clinical and laboratory biomarkers, both the mean and the parenthetical dispersion match character for character to two decimal places: blood glucose 152.41 (8.71), sodium 139.32 (1.74), potassium 4.00 (0.1), BUN 35.17 (4.10), creatinine 1.29 (0.24), albumin 3.35 (0.39), hematocrit 29.65 (0.66), calcium 7.65 (0.12), phosphorus 3.33 (0.19), MAP 74.42 (1.74), arterial pH 7.30 (0.01), PO2 67.72 (3.97), PCO2 43.53 (2.03), HCO3 22.00 (1.19), base excess -3.59 (1.05), WBC 20.47 (3.83), neutrophils 86.76 (0.94), monocytes 1.67 (0.28), GCS 7.90 (0.20), hemoglobin 9.50 (0.26), platelets 187.91 (16.18), and PTT 43.07 (2.52).\n\nThe dispersion ratios settle which direction the copy went. Table 2 prints repeated-measures ANCOVA standard errors where 18 of 22 biomarkers have Intervention-to-Control SE ratios tightly clustered around sqrt(73/28) = 1.615. That mathematical ratio belongs to an n = 28 intervention arm compared with an n = 73 control arm.\n\nBecause those exact n = 28 post-treatment standard errors appear verbatim inside Table 1's Controls (n = 73) column alongside a footnote claiming Data are mean (SD), the true baseline control laboratory values are missing from the paper. Unsurprisingly, Table 1's printed baseline p-values fail completely against its own cells: hematocrit 31.88 (0.61) versus 29.65 (0.66) prints P = 0.59, whereas two-sample t-tests give P = 2.42e-29 under SD and P = 0.0148 even under SE.",
+      "takeaway": "The baseline control laboratory column in Table 1 was overwritten with post-treatment omega-3 estimates, erasing baseline control comparisons across 22 biomarkers.",
+      "steps": [
+        "Match all 25 laboratory rows in Table 1 Controls (p. 5) against Table 2 Intervention group After (p. 6): confirm 22 exact string duplicates on both mean and dispersion.",
+        "Divide Table 2 Intervention SE by Control SE across those 22 rows: confirm 18 cluster tightly around sqrt(73/28) = 1.615, proving the column comes from the n = 28 post-treatment arm.",
+        "Recompute Table 1 hematocrit (31.88 [0.61] vs 29.65 [0.66], n = 28 vs 73): confirm true P = 2.42e-29 (SD) and P = 0.0148 (SE) versus printed P = 0.59."
+      ]
+    },
+    {
+      "title": "Headline 1-month survival contradicts its own counts, percentages, p-values, and excluded early deaths",
+      "location": "Official PDF pp. 3-5 (Methods, Results text, Fig. 1 CONSORT flowchart, Table 1)",
+      "published": "Text p. 4: n = 6 (21%) vs n = 2 (3%), P = 0.003; Table 1: 5 (21%) vs 2 (3%), P = 0.005",
+      "required": "5/28 = 17.86% (Fisher P = 0.0167); Fig. 1 excludes 7/42 vs 7/86 early deaths; p. 3 claims 7 vs 20 deaths",
+      "delta": "Conflicting survivor counts (5 vs 6) & death exclusions (14 vs 27)",
+      "printLabel": "Published in paper",
+      "checkLabel": "Exact survival & CONSORT check",
+      "explanation": "The trial's headline clinical claim is that omega-3 sharply improved 1-month survival in critically ill COVID-19 patients. Yet the paper cannot agree on how many patients survived or how many died.\n\nOn page 4, the Results text reports that 21 percent (n = 6) of omega-3 patients survived 1 month versus 3 percent (n = 2) of controls at P = 0.003. Directly underneath in Table 1 on page 5, the same row prints 5 (21) versus 2 (3) at P = 0.005. Out of n = 28 analyzed omega-3 patients, 5 divided by 28 is 17.86 percent, not 21 percent, and yields two-sided Fisher exact P = 0.0167 rather than 0.005 or 0.003.\n\nWorse, mortality accounting breaks down before day 14. Figure 1 on page 4 shows that 14 patients died during the 14-day intervention and were excluded from analysis as lost to follow-up: 7 of 42 (16.7 percent) in omega-3 versus 7 of 86 (8.1 percent) in control, double the early mortality rate in the omega-3 arm. Meanwhile, the Results text on page 3 states that 7 treatment patients and 20 controls died during the intervention period, which would leave 35 treatment and 66 control patients rather than the analyzed 28 and 73.",
+      "takeaway": "Excluding early ICU deaths before computing 1-month survival, while reporting conflicting survivor counts (5 vs 6) and death tolls (14 vs 27), invalidates the headline survival result.",
+      "steps": [
+        "Compare page 4 Results text (n = 6 [21%] vs n = 2 [3%], P = 0.003) against page 5 Table 1 (5 [21%] vs 2 [3%], P = 0.005): confirm 5/28 = 17.86% and Fisher P = 0.0167.",
+        "Compare page 3 Patient characteristics (7 treatment + 20 control died) against page 4 Fig. 1 (7 treatment + 7 control died, plus 7 and 6 no enteral feeding): confirm 42 - 7 = 35 and 86 - 20 = 66 contradict n = 28 and n = 73.",
+        "Check intention-to-treat survival including the 14 excluded deaths: 5/42 = 11.9% vs 2/86 = 2.3% (Fisher P = 0.038), with double the early death exclusion rate in omega-3 (16.7% vs 8.1%)."
+      ]
+    },
+    {
+      "title": "Results prose reverses the direction of base excess and lymphocytes while Table 2 splices baseline cells",
+      "location": "Official PDF pp. 4-6 (Results ABG & CBC sections, Table 1, Table 2)",
+      "published": "Be higher (-4.97 vs -3.59, P = 0.01); Lymphocyte increased (11.59 vs 11.80, P = 0.05)",
+      "required": "Be quotes Table 1 baseline where omega-3 was worse; 11.59 < 11.80 and splices T1 mean + T1 SE",
+      "delta": "Inverted direction claims & spliced mean/SE cell",
+      "printLabel": "Published narrative",
+      "checkLabel": "Actual table values",
+      "explanation": "Two of the paper's key mechanistic outcomes reverse direction between prose and tables. On page 4, the Results text reports that after 14 days base excess was significantly higher in the intervention group, quoting -4.97 versus -3.59 at F = 23.01, P = 0.01. Those numbers are not from Table 2's post-intervention row (-3.59 vs -7.09); they are Table 1's baseline row where the omega-3 group was actually more acidotic than controls.\n\nOn page 6, the CBC subsection claims that the lymphocyte count increased in the omega-3 group compared to controls, citing 11.59 versus 11.80 at F = 4.08, P = 0.05. Even numerically, 11.59 is lower than 11.80. Inspection of Table 1 explains where 11.59 (0.81) in Table 2 came from: Table 1 prints Intervention baseline lymphocytes as 11.59 (0.55) and Control baseline as 13.26 (0.81). Table 2 combines the Intervention baseline mean (11.59) with the Control baseline dispersion (0.81).\n\nBasic data hygiene fails across Table 1 as well: height is printed in meters with SDs of 7.28 m and 6.42 m, blood glucose/BUN/creatinine are printed in mg/mL (100x clinical mg/dL), leukocyte differentials are labeled 10^6/L while summing to 100.0 percent, and underlying-disease percentages in controls print 28 (40 percent) and 41 (60.2 percent) out of n = 73 (sum 69).",
+      "takeaway": "Prose outcome claims cite baseline or lower values as post-treatment gains, reinforcing that the tables cannot be trusted without raw patient-level verification.",
+      "steps": [
+        "Verify page 4 ABG text ('Be -4.97 vs -3.59, F = 23.01, P = 0.01') against Table 1 baseline Be (-4.97 vs -3.59) and Table 2 post-intervention Be (-3.59 vs -7.09).",
+        "Verify page 6 CBC text ('lymphocyte count increased ... 11.59 vs 11.80, F = 4.08, P = 0.05') and trace Table 2's 11.59 (0.81) to Table 1's Intervention mean 11.59 and Control dispersion 0.81.",
+        "Verify Table 1 unit and denominator errors: Height 1.67 (7.28) m, Blood group counts 26/28 and 70/73, Underlying disease 28 (40%) + 41 (60.2%) = 69/73."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Early in the COVID-19 pandemic, clinicians tested anti-inflammatory nutrients like omega-3 fatty acids in ICU patients on ventilators. Doaei et al. randomized 128 critically ill patients in Rasht, Iran and reported dramatic survival and blood-gas improvements, earning 215 citations.",
+    "whatWeChecked": "We audited all nine pages of the official Journal of Translational Medicine PDF and JATS XML, cross-checking every cell of Table 1 against Table 2, recomputing pooled SE ratios, baseline tests, 1-month survival rates, and CONSORT mortality counts.",
+    "whatStillStands": "The 1:2 trial design was pre-registered in May 2020 and raw ICU records could still clarify post-treatment labs. What fails is Table 1's entire control lab column (22/25 copied from Table 2), the conflicting survival and death counts, and inverted text claims."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/doaei-2021-omega3-covid19-icu-rct/",
+  "verdict": "22 of 25 baseline control lab rows duplicate post-treatment omega-3 rows",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Saeid Doaei, Somayeh Gholami, Samira Rastgoo, Maryam Gholamalizadeh, Fatemeh Bourbour, Seyedeh Elaheh Bagheri, Forough Samipoor, Mohammad Esmail Akbari, Mahdi Shadnoush, Fereshteh Ghorat, Seyed Alireza Mosavi Jarrahi, Narjes Ashouri Mirsadeghi, Azadeh Hajipour, Parvin Joola, Alireza Moslem, Mark O. Goodarzi",
+    "shortCitation": "Doaei et al. (2021)",
+    "title": "The effect of omega-3 fatty acid supplementation on clinical and biochemical parameters of critically ill patients with COVID-19: a randomized clinical trial",
+    "journal": "Journal of Translational Medicine",
+    "year": 2021,
+    "volume": "19",
+    "pages": "128",
+    "publishedDate": "2021-03-29",
+    "doi": "10.1186/s12967-021-02795-5",
+    "citations": 215,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Guilan University of Medical Sciences and Sabzevar University of Medical Sciences",
+    "sampleDesign": "Single-center 1:2 randomized ICU clinical trial comparing 1,000 mg daily enteral omega-3 fatty acids (42 randomized, 28 analyzed) versus standard enteral formula (86 randomized, 73 analyzed) for 14 days in critically ill COVID-19 patients",
+    "software": "Official Journal of Translational Medicine Version of Record PDF (PMC8006115.2.pdf, 9 pages) and JATS XML",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T12:56:31.522Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 165,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 215,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3144639604"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, OpenAlex, and Journal of Translational Medicine returned no correction or retraction for DOI 10.1186/s12967-021-02795-5 (215 OpenAlex citations). Every table cell, flowchart count, and text statistic was verified directly from the official 9-page PDF. We make no claim of intent.",
+  "references": [
+    [
+      "Doaei et al. (2021), Journal of Translational Medicine Version of Record (PMC8006115)",
+      "https://doi.org/10.1186/s12967-021-02795-5"
+    ],
+    [
+      "Official PMC Open Access PDF (PMC8006115)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC8006115.2/PMC8006115.2.pdf"
+    ],
+    [
+      "Iranian Registry of Clinical Trials (IRCT20151226025699N3)",
+      "https://en.irct.ir/trial/48213"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC8006115.2.pdf": "5f1e2100b6b79931bd36ea5f5d4a2837024a4e590d4a8ff6ade63349d4f29b5e",
+    "comparison.jpg": "291d730c89433860e327307bdbb5dbf79be8b3470eb4cdbbd3e39613721e8023",
+    "comparison.mp4": "b7384f7ac664585f062dd679607ea92b71b2c9e77b841a444a24376f051efd7f",
+    "reproduce.py": "4fc912aa3e00d34ff201a585a61bc7dc7c7eab625fb80e390832735507bd7217"
+  },
+  "tldr": {
+    "summary": "In this 215-citation ICU COVID-19 trial of omega-3 fatty acids, 22 of 25 baseline control biomarkers in Table 1 are character-for-character copies of the post-treatment omega-3 column in Table 2. Meanwhile, the paper excludes 14 early deaths as lost to follow-up, prints conflicting 1-month survival counts (5 vs 6), and reverses the direction of base excess and lymphocyte results in the text.",
+    "metrics": [
+      {
+        "value": "22 of 25",
+        "label": "Baseline control rows copied from Table 2"
+      },
+      {
+        "value": "5 vs 6",
+        "label": "Table 1 vs text 1-month survivors"
+      },
+      {
+        "value": "14 deaths",
+        "label": "Excluded as lost to follow-up before survival"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Sample of the 22 verbatim Table 1 Controls vs Table 2 Intervention After duplicates in Doaei et al. (2021)",
+    "columns": [
+      "Biomarker",
+      "Table 1 Controls (n = 73)",
+      "Table 2 Interv. After (n = 28) & Control After (n = 73)"
+    ],
+    "rows": [
+      [
+        "Blood glucose",
+        "152.41 (8.71)",
+        "Interv: 152.41 (8.71) | Ctrl: 142.27 (5.35) | SE ratio 1.628"
+      ],
+      [
+        "Sodium (Na)",
+        "139.32 (1.74)",
+        "Interv: 139.32 (1.74) | Ctrl: 140.99 (1.08) | SE ratio 1.611"
+      ],
+      [
+        "BUN",
+        "35.17 (4.10)",
+        "Interv: 35.17 (4.10) | Ctrl: 43.19 (2.50) | SE ratio 1.640"
+      ],
+      [
+        "Creatinine (Cr)",
+        "1.29 (0.24)",
+        "Interv: 1.29 (0.24) | Ctrl: 1.68 (0.15) | SE ratio 1.600"
+      ],
+      [
+        "Hematocrit (Hct)",
+        "29.65 (0.66), P = 0.59",
+        "Interv: 29.65 (0.66) | Ctrl: 29.84 (0.43) | T1 p_SD 2.4e-29"
+      ],
+      [
+        "HCO3",
+        "22.00 (1.19)",
+        "Interv: 22.00 (1.19) | Ctrl: 18.17 (0.73) | SE ratio 1.630"
+      ],
+      [
+        "Base excess (Be)",
+        "-3.59 (1.05)",
+        "Interv: -3.59 (1.05) | Ctrl: -7.09 (0.65) | SE ratio 1.615"
+      ],
+      [
+        "WBC / Platelets",
+        "20.47 (3.83) / 187.91 (16.18)",
+        "Interv: 20.47 (3.83) / 187.91 (16.18) | ratios 1.630 / 1.670"
+      ]
+    ],
+    "note": "In total, 22 of 25 laboratory rows in Table 1 Controls (n = 73) match Table 2 Intervention After (n = 28) to two decimal places. Expected pooled-variance SE ratio sqrt(73/28) = 1.615."
+  },
+  "comparisons": [
+    {
+      "id": "doaei-2021-table-copy-audit",
+      "title": "Published claims vs exact verification in Doaei et al. (2021)",
+      "description": "All values come verbatim from official Journal of Translational Medicine PDF PMC8006115.2.pdf (SHA-256 5f1e2100...9b5e).",
+      "columns": [
+        "Audit check",
+        "Published in J Transl Med",
+        "Exact forensic result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 1 Controls vs Table 2 Interv. After",
+            "Presented as distinct baseline control & 14-day omega-3 columns",
+            "22/25 biomarkers character-for-character identical; 18 SE ratios match sqrt(73/28) = 1.615"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1-month survival rate",
+            "Text p. 4: 6 (21%) vs 2 (3%), P=0.003; T1: 5 (21%) vs 2 (3%), P=0.005",
+            "5/28 = 17.86% (Fisher P = 0.0167); 14 early deaths excluded as lost to follow-up"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Intervention death exclusions",
+            "Text p. 3: 7 treatment + 20 control died; Fig. 1: 7 + 7 died",
+            "42-7=35 and 86-20=66 contradict n=28 and n=73; Fig. 1 excludes 16.7% vs 8.1% deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Base excess & Lymphocytes prose",
+            "Be higher (-4.97 vs -3.59); Lymphocytes increased (11.59 vs 11.80)",
+            "Be quotes baseline where omega-3 was worse; 11.59 < 11.80 and splices T1 mean + SE"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Trial registration & raw ICU data",
+            "IRCT20151226025699N3 registered 2020-05-20",
+            "Underlying patient-level ICU sheets were not published and require independent audit"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Pooled-variance ANCOVA SE ratio proving column overwrite direction",
+      "expression": "SE(n = 28) / SE(n = 73) = sqrt(73 / 28) = 1.6147\nObserved Table 2 ratios: Glucose 8.71/5.35 = 1.628, BUN 4.10/2.50 = 1.640, HCO3 1.19/0.73 = 1.630\nExact n = 28 Table 2 values appear verbatim in Table 1 Controls (n = 73)"
+    },
+    {
+      "name": "Table 1 hematocrit p-value failure under both SD and SE",
+      "expression": "Hct: 31.88 (0.61) [n = 28] vs 29.65 (0.66) [n = 73], printed P = 0.59\nTwo-sample t (SD) = 15.51, P = 2.42e-29 | Two-sample t (SE) = 2.48, P = 0.0148"
+    },
+    {
+      "name": "1-month survival percentage & exact Fisher test",
+      "expression": "Table 1 prints 5 (21%) vs 2 (3%), P = 0.005 on n = 28 vs n = 73\nExact rate: 5 / 28 = 17.86% (not 21%); Fisher exact P = 0.0167 (chi2 P = 0.0074)\nITT including 14 early deaths: 5 / 42 (11.9%) vs 2 / 86 (2.3%)"
+    }
+  ],
+  "pythonScript": "import math\nn1, n2 = 28, 73\nexp_ratio = math.sqrt(n2 / n1)\npairs = [('Glucose',8.71,5.35),('Na',1.74,1.08),('BUN',4.10,2.50),('Cr',0.24,0.15),('HCO3',1.19,0.73),('Be',1.05,0.65),('WBC',3.83,2.35),('Plt',16.18,9.69)]\nfor k, s1, s2 in pairs:\n    print(f'{k:8s}: Table 2 SE ratio = {s1/s2:.3f} (expected sqrt(73/28) = {exp_ratio:.3f})')\nprint(f'Table 1 survival 5/28 = {100*5/28:.2f}% (printed 21%); ITT 5/42 = {100*5/42:.2f}% vs 2/86 = {100*2/86:.2f}%')\n",
+  "pythonVerificationStdout": "Glucose : Table 2 SE ratio = 1.628 (expected sqrt(73/28) = 1.615)\nNa      : Table 2 SE ratio = 1.611 (expected sqrt(73/28) = 1.615)\nBUN     : Table 2 SE ratio = 1.640 (expected sqrt(73/28) = 1.615)\nCr      : Table 2 SE ratio = 1.600 (expected sqrt(73/28) = 1.615)\nHCO3    : Table 2 SE ratio = 1.630 (expected sqrt(73/28) = 1.615)\nBe      : Table 2 SE ratio = 1.615 (expected sqrt(73/28) = 1.615)\nWBC     : Table 2 SE ratio = 1.630 (expected sqrt(73/28) = 1.615)\nPlt     : Table 2 SE ratio = 1.670 (expected sqrt(73/28) = 1.615)\nTable 1 survival 5/28 = 17.86% (printed 21%); ITT 5/42 = 11.90% vs 2/86 = 2.33%"
+}
