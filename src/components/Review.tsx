@@ -179,7 +179,7 @@ export function Review({
           />
         ) : (
           <p>
-            Include your calculation and source before sharing. Explain the assumptions behind your conclusion.
+            Enter at least 8 characters in each box for your calculation and source.
           </p>
         )}
       </details>

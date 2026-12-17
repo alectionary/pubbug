@@ -325,7 +325,6 @@ export default async function Page({ params }: Props) {
           <span aria-hidden="true" style={{display:"block",height:1}}/>
         </article>
           <div className="case-primary-actions">
-            <a href="#verify">Share your review</a>
             {comments && <a className="run" href="#discussion">Comments ({comments.length})</a>}
             <a
               className="run"
@@ -339,6 +338,7 @@ export default async function Page({ params }: Props) {
             <a className="cta" href={trace ? "#replay" : c.proof ? "#calculation" : "#repeat"}>
               See the evidence
             </a>
+            <a href="#verify">Share your review</a>
           </div>
         <Feedback/>
         <div className="case-citation">
@@ -909,6 +909,7 @@ export default async function Page({ params }: Props) {
           <section id="verify" className="card case-verify-card">
             <p><a href={guidedSource} target="_blank" rel="noreferrer">Open the source ↗</a> · {c.location}</p>
             <h2 id="review">Share your review</h2>
+            <p>Draft here. You’ll need a PubBug account to publish. You can hide your name from readers.</p>
             <p className="question case-question">{c.question}</p>
             {reviewers.length > 0 && (
               <div className="actions">Reviewed by {reviewers.map((handle) => (
