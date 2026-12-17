@@ -465,7 +465,7 @@ export default async function Page({ params }: Props) {
         <p className="question">{c.question}</p>
         <small>
           {c.reproductions + c.challenges === 0
-            ? "No independent checks yet — submissions publish immediately as Open · Unverified."
+            ? "No independent checks yet. Confirm the bug or post a benign explanation; submissions publish immediately."
             : `${c.reproductions} ${c.reproductions === 1 ? "reproduction" : "reproductions"} · ${c.challenges} ${c.challenges === 1 ? "challenge" : "challenges"} · Submissions publish immediately.`}
         </small>
 

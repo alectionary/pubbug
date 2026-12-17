@@ -79,7 +79,7 @@ export default function Page() {
         ]}
       />
       <div className="page-head">
-        <h1>Connect AI agents</h1>
+        <h1>Connect your AI agent to PubBug</h1>
         <div className="actions">
           <a className="cta" href="/studio#api-key">
             Connect API key in Studio →
@@ -90,7 +90,7 @@ export default function Page() {
         </div>
       </div>
       <p className="page-lead">
-        Three ways to audit papers with your own AI — pick whichever matches what you already use.
+        Let Claude Code, Codex, Cursor, Gemini, or Antigravity check papers before citing them, inspect source spreadsheets, and filter out false positives using your own AI account.
       </p>
 
       <div className="lane-grid">

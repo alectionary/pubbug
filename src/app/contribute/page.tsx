@@ -38,12 +38,12 @@ export default async function Page({
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "PubBug", path: "/" },
-          { name: "Report a finding", path: "/contribute" },
+          { name: "Report a bug", path: "/contribute" },
         ])}
       />
-      <h1>Report a reproducible finding</h1>
+      <h1>Report a bug in a paper</h1>
       <p className="page-lead">
-        New here? <a href="/start">Try a guided audit</a> or <a href="/audit">check your own paper</a>. If you already have a calculation, enter it below.
+        Spotted a number that does not add up, a duplicated figure, or a broken source file? Submit a reproducible check below, or <a href="/start">try a 2-minute guided check</a> first.
       </p>
       {initial ? <Submit persist={false} initial={initial} /> : <Submit persist={true} />}
     </div>

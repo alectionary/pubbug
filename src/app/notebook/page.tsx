@@ -69,8 +69,8 @@ export default function Page() {
 
   return <div className="narrow manuscript">
     <span className="pill"><LockKeyhole size={14}/> Private · Browser only</span>
-    <h1>Check your manuscript</h1>
-    <p className="page-lead">See what PubBug might flag before you submit. Your paper and notes stay in this tab. PubBug doesn’t upload them, save them to your account or send them to AI tools.</p>
+    <h1>Check your manuscript privately</h1>
+    <p className="page-lead">Catch arithmetic slips, impossible p-values, and stat mismatches before reviewers do. Your PDF and notes stay in this tab, never uploaded, saved, or sent to AI.</p>
     <article className="card">
       <label className="studio-drop">
         <FileText size={20}/> Choose a PDF to check · up to 30 MB

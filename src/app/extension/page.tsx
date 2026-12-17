@@ -11,7 +11,7 @@ import {
 export const metadata = buildMetadata({
   title: "Chrome Extension for PubMed, Google Scholar & Journals",
   description:
-    "See reproducible findings and post-publication comments inline on Google Scholar, PubMed, Europe PMC, arXiv, and 35+ journal sites. Matching runs locally.",
+    "See reported paper bugs inline while browsing Google Scholar, PubMed, Europe PMC, arXiv, and 35+ journal sites. Matching runs locally.",
   path: "/extension",
   ogImage: {
     url: "/api/og/page-extension",
@@ -43,12 +43,11 @@ export default function Page() {
           ]),
         ]}
       />
-      <h1>See findings &amp; discussions while you read</h1>
+      <h1>See paper bugs right on PubMed and Google Scholar</h1>
       <p>
-        PubBug marks papers inline on Google Scholar and PubMed search results
-        and displays a clean alert on matching articles across 35+ journal
-        sites. Open the executable calculation, read post-publication comments,
-        or jump straight into automated checks.
+        Flagged papers show a quiet inline alert on Google Scholar, PubMed,
+        arXiv, and 35+ journal sites. Open the exact calculation, read peer
+        verification notes, or run a fresh check on any article you are reading.
       </p>
       <div className="actions">
         <a className="cta" href="/pubbug-extension.zip" download>

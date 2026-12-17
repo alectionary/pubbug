@@ -51,9 +51,9 @@ export default async function Page() {
           ]),
         ]}
       />
-      <h1>Community review</h1>
+      <h1>Community verification</h1>
       <p className="page-lead">
-        Recalculate a result, challenge an assumption or add a source. Published reviews can appear anonymously or under your chosen name.
+        Every reported bug needs independent second eyes. Re-run a calculation, post a benign explanation, or add a primary source under your handle or anonymously.
       </p>
       {!data && <p role="status" className="notice">Live responses and moderation counts are unavailable. You can still explore the curated findings.</p>}
       <div className="actions">

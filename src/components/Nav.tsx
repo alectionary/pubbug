@@ -80,10 +80,10 @@ export function Nav() {
         </summary>
         <div className="nav-menu-panel">
           <div className="nav-section">
-            <strong>Scientist workflows</strong>
+            <strong>Check a paper</strong>
             {navLink("/studio?mode=presubmit", "Pre-submission self-check", "")}
             {navLink("/studio?mode=peer-review", "Peer review co-pilot", "")}
-            {navLink("/notebook", "Private manuscript notebook", "")}
+            {navLink("/notebook", "Private manuscript check", "")}
             {navLink("/lab", "Forensic Lab", "mobile-only")}
             {navLink("/tools", "All tools", "mobile-only")}
             {navLink("/audit", "Quick paper scan", "")}
@@ -92,12 +92,12 @@ export function Nav() {
             {navLink("/tools#calculators", "Statistical calculators", "")}
           </div>
           <div className="nav-section">
-            <strong>Public record</strong>
+            <strong>Public bug tracker</strong>
             {navLink("/#findings", "All open bugs", "")}
             {navLink("/checks", "Open bugs", "mobile-only")}
             {navLink("/community", "Community", "")}
             {navLink("/ideas", "Ideas & roadmap", "mobile-only")}
-            {navLink("/contribute", "Report a finding", "")}
+            {navLink("/contribute", "Report a bug", "")}
             {navLink("/review", "Review submissions", "")}
             {navLink("/journal-club", "Journal club", "")}
             {navLink("/me", "My work", "")}
