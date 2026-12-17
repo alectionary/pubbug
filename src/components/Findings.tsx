@@ -1,4 +1,6 @@
 "use client";
+import { Follow, ShareFinding } from "./Investigation";
+import type { Proof } from "@/lib/proof";
 import { useEffect, useState } from "react";
 import { count, progress, recordEvent } from "@/lib/participation";
 import { paperLink } from "@/lib/community";
@@ -7,6 +9,9 @@ import styles from "./PaperRecord.module.css";
 export type Finding = {
   title: string; lead: string; path: string; paper: string; doi: string;
   journal: string; year: number;
+  group:string; open:boolean; proof?:Proof | undefined; slug:string; target:string;
+  location:string; question:string; source:string; version:string;
+  revision?:string | undefined; reviews:number; challenges:number; comments:number;
   status: string; id: string; response?: string | undefined;
 };
 
@@ -66,18 +71,28 @@ export function Feedback() {
 export function Findings({items, live}: {items: Finding[]; live: boolean}) {
   const [limit, setLimit] = useState(10);
   useEffect(() => { count("feed"); }, []);
+  const [view,setView] = useState("Featured");
+  const visible = items.filter(x=>view==="Featured" || (view==="Open questions" ? x.open : view==="Responses & revisions" ? x.response || x.revision : x.challenges || x.reviews));
   return <section className={styles.stream} aria-label="Findings">
     <div className={styles.bar}><h2>Findings</h2><a href="/cases">Browse cases</a></div>
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
-    {items.slice(0,limit).map(item => <article key={item.path} className={styles.story}>
+    <div className={styles.filters}>{["Featured","Open questions","Responses & revisions","Reader reviews"].map(name=><button key={name} aria-pressed={view===name} onClick={()=>{setView(name);setLimit(10);}}>{name}</button>)}</div>
+    {!visible.length && <p>No findings in this view right now.</p>}
+    {visible.slice(0,limit).map(item => <article key={item.path} className={styles.story}>
       <div className={styles.byline}>{[item.journal,item.year || null].filter(Boolean).join(" · ")}<span>{item.status}</span></div>
       <h3><a href={item.path}>{item.title}</a></h3>
       {item.lead && item.lead !== item.title && <p>{item.lead}</p>}
       {item.response && <p><b>Author response</b> {item.response}</p>}
+      {item.revision && view==="Responses & revisions" && <p><b>What changed</b> {item.revision}</p>}
+      {live && !!(item.reviews || item.challenges) && <p><a href={item.path+"#review"}>{item.reviews} reproductions · {item.challenges} challenges</a></p>}
       <a className={styles.read} href={item.path} aria-label={"Read the finding · " + item.title}>Read the finding →</a>
       <a className={styles.citation} href={paperLink(item.doi)}>{item.paper}</a>
+      <details className={styles.more}><summary>Investigate, follow or share</summary>
+        <a href={item.path+item.target}>Check the evidence</a> · <a href={item.path+"#verify"}>Verify or challenge</a> · <a href={"/studio?check="+encodeURIComponent(item.slug)+"#load"}>Investigate with AI</a>
+        <Follow item={item} items={items}/><ShareFinding item={item}/>
+      </details>
     </article>)}
-    {items.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
+    {visible.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
     <div className={styles.shortcuts}><a href="/start">Try a guided check</a><a href="/checks">Find a question to investigate</a></div>
   </section>;
 }

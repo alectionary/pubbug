@@ -8,6 +8,14 @@ export function Inbox() {
   useEffect(() => {
     if (location.pathname === "/notebook") return;
     track("visit");
+    if (!navigator.webdriver && navigator.doNotTrack !== "1") {
+      try {
+        const today = new Date().toISOString().slice(0,10);
+        const first = localStorage.getItem("pubbug:first-day");
+        if (!first) localStorage.setItem("pubbug:first-day",today);
+        else if (first < today) track("return_day");
+      } catch {}
+    }
     if (location.pathname.startsWith("/weekly/")) track("weekly");
     if (location.pathname === "/journal-club") track("club");
     if (location.pathname === "/review") track("review");

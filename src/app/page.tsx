@@ -1,3 +1,5 @@
+import { subscription } from "@/lib/domain/investigations";
+import { traceFor } from "@/lib/trace-index";
 import { caseReading } from "@/lib/domain/case-reading";
 import { community } from "@/lib/store";
 import { redirect } from "next/navigation";
@@ -7,7 +9,7 @@ import { STATUS_LABELS, unifiedCases } from "@/lib/ledger";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "PubBug · Check a paper and review the evidence",
+  title: "PubBug · Does the science hold up?",
   absoluteTitle: true,
   description:
     "Find a paper, repeat a calculation and see what other readers found. Share your result or explain why you got a different answer.",
@@ -29,9 +31,13 @@ export default async function Page({ searchParams }: {
   const picks = ["PB-001", "PB-004", "PB-003", "PB-007"];
   const rank = (id: string) => picks.includes(id) ? picks.indexOf(id) : picks.length;
   const findings = cases.map(c => ({
-    ...caseReading(c), path: c.canonicalPath, paper: c.paperTitle, doi: c.doi,
-    journal: c.journal, year: c.year, status: !snapshot && c.status === "open" ? "Review unavailable" : STATUS_LABELS[c.status],
-    id: c.pbId || c.caseId, response: c.response
+    ...caseReading(c), ...subscription(c), paper: c.paperTitle,
+    year: c.year, status: !snapshot && c.status === "open" ? "Review unavailable" : STATUS_LABELS[c.status],
+    id: c.pbId || c.caseId, response: c.response, revision: c.revisionNote,
+    open: c.status === "open" && !c.corrected, proof: c.proof, slug: c.slug,
+    reviews: c.reproductions, challenges: c.challenges, comments: c.commentCount,
+    target: traceFor(c) ? "#replay" : c.proof ? "#calculation" : "#repeat",
+    source: c.source, location: c.location, question: c.question,
   })).toSorted((a,b) => rank(a.id) - rank(b.id) || b.year - a.year);
-  return <PaperDirectory findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
+  return <PaperDirectory following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }

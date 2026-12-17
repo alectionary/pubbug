@@ -189,3 +189,6 @@
   .directory .finder p {font-size:15px}
   .story {padding:20px 0}
 }
+.more {margin-top:12px;font-size:14px;line-height:1.6}
+.more > summary {cursor:pointer;color:var(--accent);padding:6px 0}
+.stream .filters {flex-wrap:wrap;display:flex}

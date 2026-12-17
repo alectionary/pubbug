@@ -12,7 +12,8 @@ import "./case-brief.css";
 import { Guided } from "@/components/Guided";
 import { ImageCompare } from "@/components/ImageCompare";
 import { InlineWorkbench } from "@/components/InlineWorkbench";
-import { Invite } from "@/components/Invite";
+import { Follow, ShareFinding } from "@/components/Investigation";
+import { subscription } from "@/lib/domain/investigations";
 import { JsonLd } from "@/components/JsonLd";
 import { NumericCheck } from "@/components/NumericCheck";
 import { PaperThread } from "@/components/PaperThread";
@@ -340,6 +341,8 @@ export default async function Page({ params }: Props) {
             </a>
             <a href="#verify">Share your review</a>
           </div>
+        <Follow item={subscription(c)} items={allCases.filter(x=>x.group===c.group || x.journal===c.journal || x.doi===c.doi).map(subscription)}/>
+        <ShareFinding item={{path:c.canonicalPath,title:reading.title,slug:c.slug}}/>
         <Feedback/>
         <div className="case-citation">
           <a className="case-paper-link" href={paperLink(c.doi)}>
@@ -981,7 +984,6 @@ export default async function Page({ params }: Props) {
           <div className="card case-rail-card">
             <span className="case-section-label">Share &amp; records</span>
             <div className="case-tool-buttons">
-              <Invite question={c.question} url={c.canonicalUrl + "#repeat"} />
               <Copy label="Copy journal club exercise" value={[
                 c.paperTitle, c.question, "Source: " + guidedSource, "Find: " + c.location,
                 "Work independently for ten minutes. Record the source values, your result and one explanation that might change it. Compare notes before reading the original method.",

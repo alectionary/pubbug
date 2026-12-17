@@ -1,4 +1,5 @@
 "use client";
+import { Following, Investigation } from "./Investigation";
 import { Findings, type Finding } from "./Findings";
 import { count } from "@/lib/participation";
 import { useState } from "react";
@@ -7,7 +8,7 @@ import { paperIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
 import { paperLink } from "@/lib/community";
 import styles from "./PaperRecord.module.css";
 
-export function PaperDirectory({ findings, rows, initial, live }: { findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
+export function PaperDirectory({ following, findings, rows, initial, live }: { following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
   const [query, setQuery] = useState(initial);
   const [filter, setFilter] = useState("All papers");
   const [limit, setLimit] = useState(12);
@@ -33,8 +34,9 @@ export function PaperDirectory({ findings, rows, initial, live }: { findings: Fi
   return (
     <div className={styles.directory}>
       <section className={styles.finder}>
-        <h1>What readers found in research papers</h1>
-        <p>Read what changed, what’s still uncertain and how to check the original study.</p>
+        <h1>Does the science hold up?</h1>
+        <p>Explore surprising findings in published research. Check the evidence yourself or investigate with your AI.</p>
+        <Investigation items={findings} live={live}/>
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (query.trim()) count(results.length ? "paper_search" : "no_match");
@@ -49,9 +51,10 @@ export function PaperDirectory({ findings, rows, initial, live }: { findings: Fi
         <div className={styles.shortcuts}>
           <button type="button" onClick={() => {reset(); setBrowse(true);}}>All papers</button>
           <a href="/validate?mode=pdf">I have a PDF</a>
+          <a href="/?following=1">Following</a><a href="/outcomes">What changed</a>
         </div>
       </section>
-      {!query.trim() && !browse ? <Findings items={findings} live={live}/> : <>
+      {!query.trim() && !browse ? following ? <Following items={findings} live={live}/> : <Findings items={findings} live={live}/> : <>
       <button className="run" onClick={reset}>← Back to findings</button>
       <section id="papers" tabIndex={-1} aria-label="Paper records">
         <div className={styles.bar}>

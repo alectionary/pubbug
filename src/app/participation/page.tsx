@@ -1,5 +1,6 @@
 import { traceFor } from "@/lib/trace-index";
-import { store } from "@/lib/store";
+import { newReviewCoverage } from "@/lib/domain/investigations";
+import { community, store } from "@/lib/store";
 import { channels, stages } from "@/lib/participation";
 import {
   EPISTEMIC_LABELS,
@@ -38,6 +39,8 @@ export default async function Page() {
       })
     : null;
 
+  const snapshot = await community().catch(()=>null);
+  const coverage = snapshot && newReviewCoverage(unifiedCases(snapshot),snapshot,Date.now());
   const cases = unifiedCases(null);
   const uniquePapers = new Set(cases.map((c) => c.doi.toLowerCase())).size;
   const uniqueJournals = new Set(cases.map((c) => c.journal).filter(Boolean)).size;
@@ -67,6 +70,7 @@ export default async function Page() {
     "Feedback · source inaccessible", "Feedback · unclear check", "Feedback · too technical", "Feedback · clear",
     "Submitted matching search", "Submitted unmatched search", "Reached the end of the explanation",
     "Typed a search", "Viewed a paper after searching", "Opened evidence or source", "Chose to review",
+    "Picked an investigation", "Chose an AI agent", "Followed updates", "Visited on a later UTC day in this browser",
     "Accounts created",
     "Submissions received",
   ];
@@ -186,6 +190,8 @@ export default async function Page() {
       </div>
 
       {live && <section id="journey" className="card">
+        <h2>New reviewers this week</h2>
+        {coverage ? <p><strong>{coverage.first}</strong> cases received a verification or challenge as a named reader’s first public contribution to that case revision in the last seven days. <strong>{coverage.reviewed}</strong> of those cases have a human-reviewed contribution from that group. We exclude anonymous entries, declared author replies and the original reporting account. Account names alone can’t establish independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
         <h2>Reader activity over 30 days</h2>
         <p>Each step requires the previous one in the same tab, referral category and UTC day. Reading and reviewing are separate paths. Reaching the end means it appeared on screen. Leaving after reading can be a successful visit. Each row stands alone. Readers can type directly in a visible form without clicking a review link. A tab can span several papers. These estimates include visits still in progress and can miss events.</p>
         <div className="worksheet" style={{overflowX:"auto"}}><table>
