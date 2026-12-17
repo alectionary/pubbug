@@ -31,6 +31,13 @@ const { chromium } = require("playwright");
       assert.match(await page.evaluate(() => navigator.clipboard.readText()), /37\.5/);
       assert.ok(!requests.some(r => r.includes("75.0%") || r.includes("/api/audit")));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const blotUrl="http://127.0.0.1:3974/tools/western-blot-duplication-checker";
+      const serverPage=await page.request.get(blotUrl);
+      assert.equal(serverPage.status(),200);
+      assert.doesNotMatch(await serverPage.text(),/<button[^>]*>Try sample Western blot/);
+      await page.goto(blotUrl,{waitUntil:"domcontentloaded"});
+      await click("Try sample Western blot");
+      await page.locator("canvas.lens-canvas").waitFor();
       await page.close();
       console.log("Local replay, private Studio handoff, pin and selective export passed at", width);
     }

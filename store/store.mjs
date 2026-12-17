@@ -712,7 +712,7 @@ async function run({
       registrations: sql("SELECT count(*) n FROM registrations WHERE created>=?").get(since).n,
       submissions: sql("SELECT count(*) n FROM entries WHERE created>=?").get(since).n,
       pending: sql("SELECT count(*) n FROM entries WHERE status!='declined' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2").get().n,
-      reviewers: sql("SELECT count(DISTINCT reviewer) n FROM votes WHERE created>=?").get(since).n,
+      reviewers: sql("SELECT count(DISTINCT v.reviewer) n FROM votes v JOIN reviewer_terms t ON t.handle=v.reviewer JOIN members m ON m.handle=v.reviewer WHERE v.created>=? AND v.created>=t.accepted").get(since).n,
       enrolled: sql("SELECT count(*) n FROM reviewer_terms").get().n,
       weeklyReviewers: sql("SELECT count(DISTINCT handle) n FROM entries WHERE status='published' AND created>=? AND coalesce(json_extract(body,'$.action'),json_extract(body,'$.comment.outcome')) IN ('Verify','Challenge') AND number NOT IN (SELECT entry FROM anonymous_entries)").get(Date.now()-7*86400000).n,
       ...sql("SELECT coalesce(sum(n),0) published,count(*) people,coalesce(sum(n>1),0) repeat FROM (SELECT handle,count(*) n FROM entries WHERE status='published' AND created>=? GROUP BY handle)").get(since),

@@ -683,7 +683,7 @@ export function ImageLens({
             </button>
           </div>
           <small>
-            Or drop PNG, JPG, or a full PDF anywhere on this page to extract its figure pages locally.
+            Upload PNG or JPEG panels. For full PDF pages, open the <a href="/lab?lens=images">Forensic Lab</a>.
           </small>
         </section>
       ) : (
