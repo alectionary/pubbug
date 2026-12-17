@@ -1264,8 +1264,6 @@ function analyzeSheets(
       }
     }
 
-    // Row-level constant population SD (e.g. standardized 4-replicate control blocks)
-    // and exact 0.1-multiple replicate sums across multi-replicate literal rows.
     const rowSdEntries: Array<{
       r: number;
       sd: number;
@@ -1355,11 +1353,11 @@ function analyzeSheets(
           anomalies.push({
             id: `const-sd-${sheet.name}-${sdKey}`,
             kind: "constant_group_sd",
-            severity: "CRITICAL",
+            severity: "MEDIUM",
             sheet: sheet.name,
             location: `${sheet.name}!rows ${grp.map((x) => x.r + 1).join(",")}`,
-            title: `Identical 4-replicate population SD (${sdKey}) across ${grp.length}/${rowSdEntries.length} rows`,
-            detail: `${grp.length} of ${rowSdEntries.length} multi-replicate literal rows share the exact 4-replicate population SD = ${sdKey} (spread ${spread.toExponential(2)}; means ${grp.map((x) => x.mean.toFixed(4)).join(", ")}). Check whether standardized synthetic dispersion replaced independent replicate measurements.`,
+            title: `Similar population SD for the first four values (${sdKey}) across ${grp.length}/${rowSdEntries.length} rows`,
+            detail: `${grp.length} of ${rowSdEntries.length} rows have a population SD for their first four numeric literals near ${sdKey} (spread ${spread.toExponential(2)}; means ${grp.map((x) => x.mean.toFixed(4)).join(", ")}). Check whether these columns represent replicates and whether normalization explains the pattern.`,
             cells: refs,
             meta: { literalOnly: true },
           });
@@ -1377,15 +1375,14 @@ function analyzeSheets(
       for (const ref of refs) {
         cellLookup.get(ref)?.flags.push("exact_sum_modulus");
       }
-      const chanceP = Math.pow(0.004, rowSumModEntries.length);
       anomalies.push({
         id: `sum-mod-${sheet.name}`,
         kind: "exact_sum_modulus",
-        severity: "CRITICAL",
+        severity: "MEDIUM",
         sheet: sheet.name,
         location: `${sheet.name}!rows ${rowSumModEntries.map((x) => x.r + 1).join(",")}`,
-        title: `Exact 0.1-multiple replicate sums across ${rowSumModEntries.length}/${eligibleSumModRows} rows`,
-        detail: `${rowSumModEntries.length} of ${eligibleSumModRows} high-precision 8-replicate rows sum to exact multiples of 0.1 within ±0.0002 (${rowSumModEntries.map((x) => x.sum.toFixed(4)).join(", ")}; chance p ≈ ${chanceP.toExponential(2)}). Check whether replicate values were constrained to fixed group means.`,
+        title: `Sums near multiples of 0.1 across ${rowSumModEntries.length}/${eligibleSumModRows} rows`,
+        detail: `${rowSumModEntries.length} of ${eligibleSumModRows} eligible rows have a sum within 0.0002 of a multiple of 0.1 for their last eight numeric literals (${rowSumModEntries.map((x) => x.sum.toFixed(4)).join(", ")}). Check the column definitions, rounding and normalization before interpreting this pattern.`,
         cells: refs,
         meta: { literalOnly: true },
       });
