@@ -1346,5 +1346,45 @@
       "The unit of analysis matters elsewhere in the trial. A patient can have several affected finger joints. Counting people whose arthritis progressed and counting joints that worsened therefore answer different questions. For the patient counts, the calculation gives a p-value of 0.273, compared with 0.09 in the paper.",
       "Neither value establishes a clear difference between groups. The overall analysis of finger joints also found no clear reduction in progression. The separate observation about joints that were already swollen remains a question for further study."
     ]
+  },
+  "BSN-P-675948CF": {
+    "revision": "3aa12add46a1b03014082e9613b1be153a05556e125a3e685c7b561ddf769b6e",
+    "paragraphs": [
+      "A catalyst that holds its structure can produce peaks at the same angles both times. The counts also capture smaller fluctuations between peaks. Subtract the readings in the source file angle by angle and even those fluctuations cancel out.",
+      "A different pattern appears in Figure 4b. Each of the 40 error bars equals five percent of the corresponding value. A fixed allowance can illustrate a measurement tolerance. Readers would need the individual runs to know how much the results varied when the experiment was repeated.",
+      "The audit found distinct scans elsewhere, including the blue trace in Figure 5d and the green trace in Figure 5f. The original scan identifiers would help separate the evidence for each catalyst and clarify which measurements support the stability claim."
+    ]
+  },
+  "BSN-P-C30F7EC6": {
+    "revision": "6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d",
+    "paragraphs": [
+      "The labels CE and OCR identify the two chambers. Follow the electron spin resonance signal across the drawing and compare the height of the lines at each position. The agreement extends through the weak signal on either side of the main features.",
+      "Figure 5C raises a related question about the electrodes after the experiment. The diffraction traces for the anode and cathode have very similar background fluctuations, with a correlation of 0.996. That is a close resemblance. Only the first comparison gives an exact match.",
+      "The original instrument files could show how much of each signal came from a separate acquisition. The researchers also measured hydrogen peroxide by other methods, including titration. Those measurements stand separately from the two figures."
+    ]
+  },
+  "BSN-P-0BAEC76E": {
+    "revision": "8d9323b481131c00efcfbc2c374ff582cb9120cd288a7baf82505b478eb1b315",
+    "paragraphs": [
+      "The distinction matters because a reader relying on the abstract could draw the opposite conclusion about a side effect. Figure 4 also switches the trial groups. The first step in resolving the conflict is to follow the same treatment assignment from enrolment through each symptom report.",
+      "The hair loss row in Table 2 poses a different problem. It lists grade 3 even though the cited grading scale for hair loss stops at grade 2. The symptom forms and the coding instructions could show which category the authors intended.",
+      "Some comparisons can be recovered from the printed values. The reported time spent on education averages 22.2 minutes a day in one group and 5.5 in the other. That difference describes time spent using the material. It cannot settle the disagreement about symptoms."
+    ]
+  },
+  "BSN-P-9E7DFEF7": {
+    "revision": "38c181fb8dcf3f87e152e560cb7d7bd737f1f0dea5e798df5f9baf65e90d6620",
+    "paragraphs": [
+      "If the material stayed stable, its main diffraction peaks could remain in place for weeks. The file allows a much closer check. Pair the counts at each angle and subtract. Every difference is zero, even where the signal fluctuates between peaks.",
+      "The same pattern appears in the published drawing. To tell which time point the curve represents, readers need the acquisition dates on the original scans. A second export of one scan would add no information about the intervening weeks.",
+      "Other measurements at 60 days provide separate evidence. The X-ray absorption data in Figures 1c and S1 contain distinct readings consistent with copper oxide. The repeated diffraction curve limits one comparison of stability without settling how well the material performed during electrolysis."
+    ]
+  },
+  "BSN-P-98FF0E94": {
+    "revision": "3975fd85e75fe68865fcb40da61840f020160b1592bb8e8bcc308a6db6f5257a",
+    "paragraphs": [
+      "The arthritis classification depends on two measurements. How much did a patient’s disease activity score fall, and how much disease activity remained at follow-up? A large improvement can still leave someone above the limit for a good response.",
+      "Applying both requirements to the 29 patients labelled good responders leaves 17 who qualify. The other 12 may have improved. The discrepancy concerns which category describes that improvement.",
+      "The six-month blood sugar comparison uses a different outcome, HbA1c. After accounting for the starting value, steroid use and duration of diabetes, the estimated difference still favours anakinra by about one percentage point."
+    ]
   }
 }

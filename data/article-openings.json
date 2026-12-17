@@ -838,5 +838,30 @@
     "revision": "740c36058da2afd5d27dab103c8be9da0d4d1695dc1c48c84ba406981c9f8d8f",
     "title": "One hand arthritis estimate falls outside its own confidence interval",
     "lead": "Table 2 of the adalimumab trial gives an odds ratio of 0.12 beside a 95% confidence interval from 0.78 to 1.03. The estimate suggests a large reduction in odds. The interval includes equal odds."
+  },
+  "BSN-P-675948CF": {
+    "revision": "3aa12add46a1b03014082e9613b1be153a05556e125a3e685c7b561ddf769b6e",
+    "title": "Before and after the reaction, 7,346 X-ray counts agree",
+    "lead": "The researchers used X-rays to see whether their catalysts retained their structure during a reaction. Two scans labelled before and after the reaction share the same sequence of 7,346 photon counts."
+  },
+  "BSN-P-C30F7EC6": {
+    "revision": "6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d",
+    "title": "Two chambers share a single plotted signal",
+    "lead": "Figure 3B of a hydrogen peroxide study shows measurements from a water-based chamber and an organic chamber. All 1,025 points used to draw their two curves coincide."
+  },
+  "BSN-P-0BAEC76E": {
+    "revision": "8d9323b481131c00efcfbc2c374ff582cb9120cd288a7baf82505b478eb1b315",
+    "title": "Two parts of a breast cancer trial disagree about nausea",
+    "lead": "A study tested a mobile game for people receiving breast cancer treatment. Following the group labels from the results table to the abstract reverses which group reported more nausea."
+  },
+  "BSN-P-9E7DFEF7": {
+    "revision": "38c181fb8dcf3f87e152e560cb7d7bd737f1f0dea5e798df5f9baf65e90d6620",
+    "title": "The 30-hour and 60-day curves share every photon count",
+    "lead": "Figure 1b follows a copper material exposed to air. The spreadsheet gives the same 3,558 X-ray readings at 30 hours and at 1,440 hours, or 60 days."
+  },
+  "BSN-P-98FF0E94": {
+    "revision": "3975fd85e75fe68865fcb40da61840f020160b1592bb8e8bcc308a6db6f5257a",
+    "title": "Twelve of 29 patients labelled good responders fall short of the trial criteria",
+    "lead": "The TRACK trial measured both arthritis and blood sugar in people with rheumatoid arthritis and diabetes. Rechecking the patient records changes the count of good arthritis responses. The main blood sugar result holds up."
   }
 }
