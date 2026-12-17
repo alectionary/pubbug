@@ -114,7 +114,7 @@ const command = z.union([
           ]),
           location: text.min(2).max(120),
           excerpt: text.max(500).default(""),
-          body: text.min(12).max(2000),
+          body: text.min(1).max(2000),
           evidenceUrl: text.max(300).optional(),
           replyTo: z.number().int().positive().optional(),
           authorDeclared: z.boolean().optional(),

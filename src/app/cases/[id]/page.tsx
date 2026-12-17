@@ -308,6 +308,7 @@ export default async function Page({ params }: Props) {
             )}
           </div>
           <div className="case-primary-actions">
+            {comments && <a className="run" href="#discussion">Comments ({comments.length})</a>}
             <a
               className="run"
               href={c.source}
@@ -817,7 +818,7 @@ export default async function Page({ params }: Props) {
 
           {comments ? (
             <PaperThread
-              {...(c.origin === "community" ? {} : { scope })}
+              {...(c.origin === "community" ? { recordNumber: Number(c.slug.slice(2)) } : { scope })}
               doi={c.doi}
               initialComments={comments}
               startAt={c.location}

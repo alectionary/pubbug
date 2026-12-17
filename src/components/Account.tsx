@@ -80,10 +80,15 @@ function editAndResubmit(e: Entry) {
 }
 
 export function Account({
-  body, numeric=false,
+  body, numeric=false, quick,
   joined,
   submitted,
 }: {
+  quick?: {
+    label: string;
+    posted: (number: number, handle: string) => void;
+    pending: (busy: boolean) => void;
+  };
   numeric?: boolean | undefined;
   joined?: ((handle: string) => void) | undefined;
   submitted?: (() => void) | undefined;
@@ -146,18 +151,21 @@ export function Account({
   }, [refresh]);
   async function perform(data: { op: string; [key: string]: unknown }) {
     wait(true);
+    quick?.pending(true);
     warn("");
     try {
       const result = await api(data);
       if (result.number) {
         record({ number: result.number, sent: JSON.stringify(data.body) });
         submitted?.();
+        quick?.posted(result.number, anonymous ? "" : user?.handle || "");
       } else {
         await refresh();
       }
     } catch (e) {
       warn((e as Error).message);
     } finally {
+      quick?.pending(false);
       wait(false);
     }
   }
@@ -196,6 +204,22 @@ export function Account({
   const publications = activity?.updates || [];
   const saved = user?.watchlist ?? [];
   const papers = [...saved, ...localWatch.filter((w) => !saved.some((item) => item.doi.toLowerCase() === w.doi.toLowerCase()))];
+  if (quick && body && handle) return (
+    <div className="thread-send">
+      <label>
+        <input type="checkbox" checked={anonymous} disabled={busy} onChange={event => {
+          setAnonymous(event.target.checked);
+          try { sessionStorage.setItem("pubbug_anonymous_" + handle, event.target.checked ? "yes" : "no"); } catch {}
+        }}/>
+        Publish anonymously
+      </label>
+      <button type="button" className="cta" disabled={busy} onClick={() => perform({
+        op: anonymous ? "submitAnonymous" : "submit", consent: true, aiReview: false, numeric: false, body, as: handle
+      })}>{busy ? "Posting…" : quick.label}</button>
+      <small>{anonymous ? "Your name stays private. PubBug keeps the account link." : "Public as @" + handle}</small>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
   const published = user?.entries.some(e => e.status === "published" && !e.anonymous);
   return (
     <section className={body ? "account" : "account account-standalone"}>
@@ -269,11 +293,11 @@ export function Account({
             });
           }}
         >
-          <h3>{login ? "Sign in to PubBug" : "Choose a public name"}</h3>
+          <h3>{login ? "Sign in to PubBug" : quick ? "Choose a name to join in" : "Choose a public name"}</h3>
           <p>
             {login
               ? "Use your PubBug name and password."
-              : "You can publish anonymously or use a pseudonym. No email or external account needed. Save your password in a password manager. There's no email reset."}
+              : quick ? "No email needed. Save your password. There’s no email reset." : "You can publish anonymously or use a pseudonym. No email or external account needed. Save your password in a password manager. There's no email reset."}
           </p>
           <div className="credentials">
             <div className="field-group">

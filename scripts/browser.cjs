@@ -168,20 +168,22 @@ async function main() {
             "https://pubbug.org/cases/liu-2024-bivo4-esr-lsv-scaling",
           ),
         );
-        assert.match(
-          await page.getByLabel("Paper location").inputValue(),
-          /Figure 3 ESR and Supplementary Figure 16 current/,
-        );
-        await page
-          .getByLabel("Observation, evidence or response")
-          .fill("Isolated check of aligned rows for browser test " + width);
+        await page.locator(".case-primary-actions a[href='#discussion']").click();
+        const discussion = page.locator("#discussion");
+        const editor = discussion.getByLabel("Add a comment");
+        await editor.fill("Isolated check of aligned rows for browser test " + width);
+        assert.equal(await discussion.getByLabel("Paper location").count(), 0);
+        await discussion.getByText("Add source or details").click();
+        assert.match(await discussion.getByLabel("Paper location").inputValue(), /Figure 3 ESR and Supplementary Figure 16 current/);
+        await discussion.getByText("Hide details").click();
         await page.getByLabel("PubBug name").fill("researcher-" + width);
         await page
           .getByLabel("Password", { exact: true })
           .fill("only-for-isolated-test");
         await page.getByRole("button", { name: "Create account" }).click();
         await page.getByLabel("Publish anonymously").check();
-        await page.getByRole("button", { name: "Submit comment" }).click();
+        await discussion.getByRole("button", { name: "Comment", exact: true }).click();
+        await discussion.getByText("Isolated check of aligned rows for browser test " + width).waitFor();
         const receipt = await page.getByText(/Published #\d+/).innerText();
         await consensus.publish(Number(receipt.match(/#(\d+)/)[1]));
         await page.reload({ waitUntil: "networkidle" });
