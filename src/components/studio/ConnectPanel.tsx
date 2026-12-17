@@ -9,6 +9,11 @@ import {
   type ByokConfig,
   type ByokProvider,
 } from "@/lib/byok";
+import {
+  BUNDLED_MODEL_MANIFEST,
+  resolveCliCompatibility,
+  type ModelManifest,
+} from "@/lib/model-manifest";
 import { CLI_PROVIDERS, PROVIDER_NAMES, type CliProvider, type Provider } from "@/lib/studio";
 import { Copy } from "../Submit";
 
@@ -16,6 +21,7 @@ export type CliDiagnostic = {
   ready: boolean;
   installed: boolean;
   authMethod?: string | undefined;
+  version?: string | undefined;
   detail: string;
 };
 
@@ -34,6 +40,7 @@ export function ConnectPanel({
   onPairWithCode,
   onSaveByok,
   onRemoveByok,
+  manifest = BUNDLED_MODEL_MANIFEST,
 }: {
   initialTab?: ConnectTab | undefined;
   initialAgent?: Provider | undefined;
@@ -47,6 +54,7 @@ export function ConnectPanel({
   onPairWithCode: (code: string) => Promise<string | null>;
   onSaveByok: (config: ByokConfig) => void;
   onRemoveByok: (provider: ByokProvider) => void;
+  manifest?: ModelManifest | undefined;
 }) {
   const [tab, setTab] = useState<ConnectTab>(initialTab);
   const [pairCode, setPairCode] = useState("");
@@ -258,16 +266,50 @@ export function ConnectPanel({
                 {CLI_PROVIDERS.map((cli) => {
                   const diag = cliDiagnostics[cli];
                   if (!diag) return null;
+                  if (cli === "acp" && !diag.installed && !diag.ready) return null;
+                  const compat = diag.version
+                    ? resolveCliCompatibility(manifest, cli, diag.version)
+                    : null;
+                  const showCompat =
+                    compat &&
+                    (compat.status === "broken" ||
+                      compat.status === "unsupported" ||
+                      compat.status === "graceful");
                   return (
                     <li key={cli}>
                       <span className={diag.ready ? "pill pill-verified" : "pill pill-muted"}>
                         {PROVIDER_NAMES[cli]} · {diag.ready ? "Ready" : diag.installed ? "Needs login" : "Not installed"}
                       </span>
-                      <small>{diag.detail}</small>
+                      <small>
+                        {diag.version ? `v${diag.version} · ` : ""}
+                        {diag.detail}
+                      </small>
+                      {showCompat && (
+                        <>
+                          <span
+                            className={
+                              compat.status === "graceful"
+                                ? "pill pill-challenge"
+                                : "pill pill-retracted"
+                            }
+                          >
+                            {compat.status === "graceful"
+                              ? "Update recommended"
+                              : "Update required"}
+                            {compat.recommendedRange ? ` (${compat.recommendedRange})` : ""}
+                          </span>
+                          {compat.message && <small>{compat.message}</small>}
+                        </>
+                      )}
                     </li>
                   );
                 })}
               </ul>
+              {!cliDiagnostics.acp?.installed && !cliDiagnostics.acp?.ready && (
+                <small style={{ marginTop: 8, fontWeight: 400 }}>
+                  Set <code>PUBBUG_ACP_CMD</code> before starting Companion to connect any ACP-compatible local agent.
+                </small>
+              )}
             </div>
           )}
 

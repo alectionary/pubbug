@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Check,
   ChevronDown,
@@ -8,6 +8,7 @@ import {
   GitBranch,
   Import,
   Layers,
+  Link2,
   Play,
   Plus,
   ShieldAlert,
@@ -16,10 +17,12 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { buildAuditLink } from "@/lib/audit-links";
+import { BUNDLED_MODEL_MANIFEST, type ModelManifest } from "@/lib/model-manifest";
 import { calculate, type Draft } from "@/lib/proof";
+import { getRunStream, subscribeRunStream } from "@/lib/run-stream-store";
 import {
   CLI_PROVIDERS,
-  MODEL_OPTIONS,
   PLAYBOOKS,
   PROVIDERS,
   PROVIDER_NAMES,
@@ -39,8 +42,17 @@ import { Submit } from "../Submit";
 
 export type ActiveRun = AuditRequest & {
   log: string[];
-  streamText: string;
 };
+
+function LiveRunStream({ runId }: { runId: string }) {
+  const text = useSyncExternalStore(
+    (cb) => subscribeRunStream(runId, cb),
+    () => getRunStream(runId),
+    () => "",
+  );
+  if (!text) return null;
+  return <pre className="studio-stream-preview">{text.slice(-1400)}</pre>;
+}
 
 function formatDuration(ms?: number) {
   if (!ms || ms < 100) return "";
@@ -99,6 +111,7 @@ export function ThreadView({
   onImportManualResponse,
   onJumpToQuote,
   onChallengeDraft,
+  manifest = BUNDLED_MODEL_MANIFEST,
 }: {
   session: Session;
   threads: AuditThread[];
@@ -130,12 +143,14 @@ export function ThreadView({
   onImportManualResponse: (rawText: string, mode: Review["mode"]) => void;
   onJumpToQuote: (quote: string) => void;
   onChallengeDraft: (draft: Draft, originProvider: Provider) => void;
+  manifest?: ModelManifest | undefined;
 }) {
   const [openDraftKey, setOpenDraftKey] = useState<string | null>(null);
   const [showModelMenu, setShowModelMenu] = useState(false);
   const [showManualImport, setShowManualImport] = useState(false);
   const [manualText, setManualText] = useState("");
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const modelMenuRef = useRef<HTMLDivElement>(null);
   const timelineEndRef = useRef<HTMLDivElement>(null);
 
@@ -196,6 +211,24 @@ export function ThreadView({
     })();
   }
 
+  function copyAuditLink() {
+    const url = buildAuditLink(location.origin, {
+      doi: session.doi || undefined,
+      playbook,
+      focus: attachedSelection || question || undefined,
+      provider,
+      model: model || undefined,
+      workflow: session.workflow,
+    });
+    void (async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2500);
+      } catch {}
+    })();
+  }
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
       e.preventDefault();
@@ -204,8 +237,9 @@ export function ThreadView({
     }
   }
 
+  const modelOptions = manifest.models[provider];
   const currentModelLabel =
-    MODEL_OPTIONS[provider].find((m) => m.value === model)?.label ||
+    modelOptions.find((m) => m.value === model)?.label ||
     model ||
     "CLI default";
 
@@ -265,6 +299,15 @@ export function ThreadView({
             <span>New thread</span>
           </button>
         </div>
+        <button
+          type="button"
+          className="chip-btn"
+          onClick={copyAuditLink}
+          title="Copy shareable audit link"
+        >
+          <Link2 size={12} />
+          <span>{copiedLink ? "Copied link" : "Copy link"}</span>
+        </button>
         {bothConnected && canParallel && (
           <button
             type="button"
@@ -473,11 +516,7 @@ export function ThreadView({
                   <small key={entry.key}>{entry.line}</small>
                 ))}
               </div>
-              {run.streamText && (
-                <pre className="studio-stream-preview">
-                  {run.streamText.slice(-1400)}
-                </pre>
-              )}
+              <LiveRunStream runId={run.id} />
             </div>
           </article>
         ))}
@@ -634,7 +673,10 @@ export function ThreadView({
               onChange={(e) => onPickProvider(e.target.value as Provider)}
             >
               {PROVIDERS.filter(
-                (key) => agents[key] || !isApiProvider(key) || key === provider,
+                (key) =>
+                  agents[key] ||
+                  key === provider ||
+                  (!isApiProvider(key) && key !== "acp"),
               ).map((key) => (
                 <option key={key} value={key} disabled={!agents[key]}>
                   {PROVIDER_NAMES[key]}
@@ -661,7 +703,7 @@ export function ThreadView({
             </button>
             {showModelMenu && (
               <div className="model-menu">
-                {MODEL_OPTIONS[provider].map((opt) => (
+                {modelOptions.map((opt) => (
                   <button
                     key={opt.value || "default"}
                     type="button"

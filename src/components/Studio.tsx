@@ -15,6 +15,13 @@ import {
   Upload,
 } from "lucide-react";
 import { normalizeIdentifier, type Draft } from "@/lib/proof";
+import { parseAuditLink, scrubInvisibleUnicode } from "@/lib/audit-links";
+import {
+  BUNDLED_MODEL_MANIFEST,
+  selectNewerManifest,
+  type ModelManifest,
+} from "@/lib/model-manifest";
+import { appendRunStream, clearRunStream } from "@/lib/run-stream-store";
 import { PrivacyBadge } from "./SurfaceChrome";
 import {
   API_PROVIDERS,
@@ -84,12 +91,14 @@ import {
 } from "./studio/CommandPalette";
 
 const bridge = "http://127.0.0.1:3976";
+const COMPANION_SESSION_KEY = "pubbug-companion-session";
 const offlineCli: Record<CliProvider, boolean> = {
   codex: false,
   claude: false,
   agy: false,
   gemini: false,
   opencode: false,
+  acp: false,
 };
 const initialModels: Record<Provider, string> = {
   codex: "",
@@ -97,12 +106,48 @@ const initialModels: Record<Provider, string> = {
   agy: "",
   gemini: "",
   opencode: "",
+  acp: "",
   openai: "gpt-5.4",
   anthropic: "claude-sonnet-4-6",
   "gemini-api": "gemini-2.5-pro",
   openrouter: "anthropic/claude-sonnet-4.6",
   custom: "qwen2.5:14b",
 };
+
+function readCompanionSession(): string | null {
+  try {
+    const value = sessionStorage.getItem(COMPANION_SESSION_KEY);
+    return value ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveCompanionSession(token: string | null) {
+  try {
+    if (token) sessionStorage.setItem(COMPANION_SESSION_KEY, token);
+    else sessionStorage.removeItem(COMPANION_SESSION_KEY);
+  } catch {}
+}
+
+function formatCompanionError(ev: {
+  code?: string | undefined;
+  message?: string | undefined;
+  retryAfter?: string | undefined;
+}): string {
+  if (ev.code === "usage_limit") {
+    const base = ev.retryAfter
+      ? `Provider usage limit reached (retry after ${ev.retryAfter})`
+      : "Provider usage limit reached";
+    return ev.message ? `${base}: ${ev.message}` : base;
+  }
+  if (ev.code === "cli_incompatible") {
+    return ev.message
+      ? `Update your local CLI to run this audit: ${ev.message}`
+      : "Update your local CLI to a supported version and try again.";
+  }
+  return ev.message || "Agent run failed.";
+}
 
 export function Studio({
   assignment,
@@ -117,12 +162,14 @@ export function Studio({
   const companion = useRef<Window | null>(null);
   const bridgeSessionRef = useRef<string | null>(null);
   const bridgeTransportRef = useRef<"none" | "popup" | "http">("none");
+  const canRunAttachRef = useRef(false);
   const runAbortsRef = useRef<Map<string, AbortController>>(new Map());
   const runsRef = useRef<Map<string, ActiveRun>>(new Map());
   const sessionsRef = useRef<Session[]>([]);
   const [saves, setSaves] = useState<Record<string, "saving" | "saved" | "failed">>({});
   const [deleting, setDeleting] = useState(false);
 
+  const [manifest, setManifest] = useState<ModelManifest>(BUNDLED_MODEL_MANIFEST);
   const [windows, setWindows] = useState(false);
   const [cliAgents, setCliAgents] = useState<Record<CliProvider, boolean>>(offlineCli);
   const [cliDiagnostics, setCliDiagnostics] = useState<Partial<Record<CliProvider, CliDiagnostic>>>({});
@@ -189,6 +236,23 @@ export function Studio({
   }, []);
 
   useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/manifest");
+        if (!res.ok) return;
+        const remote: unknown = await res.json();
+        if (active && remote) {
+          setManifest(selectNewerManifest(BUNDLED_MODEL_MANIFEST, remote));
+        }
+      } catch {}
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -238,6 +302,7 @@ export function Studio({
       agy: cliAgents.agy,
       gemini: cliAgents.gemini,
       opencode: cliAgents.opencode,
+      acp: cliAgents.acp,
       openai: Boolean(byokConfigs.openai),
       anthropic: Boolean(byokConfigs.anthropic),
       "gemini-api": Boolean(byokConfigs["gemini-api"]),
@@ -424,7 +489,155 @@ export function Studio({
     let cancelled = false;
     const aborts = runAbortsRef.current;
     const action = location.hash;
-    const q = new URLSearchParams(location.search).get("q") || "";
+    const auditLink = parseAuditLink(location.search);
+    const linkParams = auditLink.params;
+    const linkQuery = linkParams.doi || linkParams.q || "";
+    const pairMatch = action.match(/^#pair=(\d{6})$/);
+
+    function finishRunSuccess(id: string, text: string) {
+      const active = runsRef.current.get(id);
+      if (!active) return;
+      runsRef.current.delete(id);
+      runAbortsRef.current.delete(id);
+      clearRunStream(id);
+      syncRunsState();
+      const latestSession = sessionsRef.current.find(
+        (s) => s.id === active.sessionId,
+      );
+      if (!latestSession) return;
+      const reviewItem = parseReview(
+        text,
+        active.provider,
+        active.mode,
+        active.question,
+        latestSession,
+        {
+          threadId: active.threadId,
+          playbook: active.playbook,
+          ...(active.model ? { model: active.model } : {}),
+          durationMs: Date.now() - active.startedAt,
+          ...(active.selection !== undefined ? { selection: active.selection } : {}),
+        },
+      );
+      const existingThreads = ensureThreads(latestSession);
+      const nextRequests = latestSession.requests?.filter(r => r.id !== active.id);
+      const nextSession: Session = {
+        ...latestSession,
+        threads: existingThreads,
+        ...(nextRequests !== undefined ? { requests: nextRequests } : {}),
+        reviews: [...latestSession.reviews, reviewItem],
+      };
+      mountBridgeRef.current?.persistSession(nextSession);
+      warn("");
+    }
+
+    function finishRunError(id: string, message: string) {
+      const active = runsRef.current.get(id);
+      if (!active) return;
+      runsRef.current.delete(id);
+      runAbortsRef.current.delete(id);
+      clearRunStream(id);
+      syncRunsState();
+      const request = sessionsRef.current
+        .find((s) => s.id === active.sessionId)
+        ?.requests?.find((r) => r.id === id);
+      if (request) mountBridgeRef.current?.saveRequest({ ...request, error: message });
+      warn(message);
+    }
+
+    function pushRunProgress(id: string, message: string) {
+      const active = runsRef.current.get(id);
+      if (!active) return;
+      const last = active.log.at(-1);
+      if (last !== message) {
+        active.log = [...active.log, message];
+        syncRunsState();
+      }
+    }
+
+    function pushRunDelta(id: string, chunk: string) {
+      if (!runsRef.current.has(id)) return;
+      appendRunStream(id, chunk);
+    }
+
+    async function attachSavedRun(sessionToken: string, request: AuditRequest) {
+      if (cancelled || runsRef.current.has(request.id)) return;
+      const runObj: ActiveRun = {
+        ...request,
+        log: [
+          `${PROVIDER_NAMES[request.provider]}${request.model ? " (" + request.model + ")" : ""} · ${request.mode}`,
+          "Reattached to local companion run",
+        ],
+      };
+      clearRunStream(request.id);
+      runsRef.current.set(request.id, runObj);
+      syncRunsState();
+      const ctrl = new AbortController();
+      runAbortsRef.current.set(request.id, ctrl);
+      try {
+        const response = await fetch(bridge + "/runs/attach", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-PubBug-Session": sessionToken,
+          },
+          body: JSON.stringify({ id: request.id, fromIndex: 0 }),
+          signal: ctrl.signal,
+        });
+        if (!response.ok || !response.body) {
+          if (response.status === 403) saveCompanionSession(null);
+          throw Error(
+            response.status === 404
+              ? "Run is no longer available on the local companion."
+              : `Local companion returned HTTP ${response.status}.`,
+          );
+        }
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = "";
+        let settled = false;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += value;
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+          for (const line of lines) {
+            if (!line.trim()) continue;
+            const ev = JSON.parse(line) as {
+              kind?: string;
+              code?: string;
+              retryAfter?: string;
+              message?: string;
+              text?: string;
+            };
+            if (ev.kind === "progress" && ev.message) pushRunProgress(request.id, ev.message);
+            else if (ev.kind === "delta" && typeof ev.text === "string") pushRunDelta(request.id, ev.text);
+            else if (ev.kind === "error") {
+              settled = true;
+              finishRunError(request.id, formatCompanionError(ev));
+            } else if (ev.kind === "result" && typeof ev.text === "string") {
+              settled = true;
+              finishRunSuccess(request.id, ev.text);
+            }
+          }
+        }
+        if (!settled && !cancelled) {
+          finishRunError(request.id, "Companion stream ended before returning a report.");
+        }
+      } catch (err) {
+        if (!cancelled) {
+          finishRunError(
+            request.id,
+            ctrl.signal.aborted
+              ? "Stopped"
+              : err instanceof Error
+                ? err.message
+                : "Connection lost. Reconnect the local companion.",
+          );
+        }
+      }
+    }
+
     const initTimer = setTimeout(() => {
       if (cancelled) return;
       const bridgeApi = mountBridgeRef.current;
@@ -442,11 +655,33 @@ export function Studio({
           return next;
         });
         const firstByok = API_PROVIDERS.find((k) => Boolean(savedByok[k]));
-        if (firstByok && !bridgeApi.initialAgent) {
+        if (firstByok && !bridgeApi.initialAgent && !linkParams.provider) {
           pick(firstByok);
         }
       }
-      if (q && !bridgeApi.assignment) edit(q);
+      if (linkQuery && !bridgeApi.assignment) edit(linkQuery);
+      if (linkParams.workflow) {
+        setWorkflowMode(linkParams.workflow);
+        if (!linkParams.playbook) {
+          const wfDefault = WORKFLOW_MODES.find((w) => w.id === linkParams.workflow)?.defaultPlaybook;
+          if (wfDefault) setPlaybook(wfDefault);
+        }
+      }
+      if (linkParams.playbook) setPlaybook(linkParams.playbook);
+      if (linkParams.provider) {
+        pick(linkParams.provider);
+        if (linkParams.model) {
+          const lp = linkParams.provider;
+          const lm = linkParams.model;
+          setModelByProvider((prev) => ({ ...prev, [lp]: lm }));
+        }
+      }
+      if (linkParams.focus) ask(linkParams.focus);
+      if (auditLink.strippedCount > 0) {
+        warn(
+          `Stripped ${auditLink.strippedCount} hidden Unicode character(s) (${auditLink.strippedKinds.join(", ")}) from the audit link. Review the text before running.`,
+        );
+      }
       if (action === "#setup") {
         setConnectTab("companion");
         setShowSetup(true);
@@ -455,7 +690,6 @@ export function Studio({
         setConnectTab("api");
         setShowSetup(true);
       }
-      const pairMatch = action.match(/^#pair=(\d{6})$/);
       if (pairMatch?.[1]) {
         const autoCode = pairMatch[1];
         history.replaceState(history.state, "", location.pathname + location.search);
@@ -533,7 +767,7 @@ export function Studio({
       }
       if (!bridgeApi.assignment && ["#figure1g", "#demo", "#pdf", "#passage", "#load"].includes(action)) {
         history.replaceState(history.state, "", location.pathname);
-        if (action === "#load" && q) void bridgeApi.load(undefined, q);
+        if (action === "#load" && linkQuery) void bridgeApi.load(undefined, linkQuery);
         if (action === "#demo" || action === "#figure1g") void bridgeApi.openWorkbook();
         if (action === "#passage") {
           try {
@@ -574,7 +808,7 @@ export function Studio({
       }
     }, 0);
 
-    void (async () => {
+    const libraryReady = (async () => {
       try {
         const stored = await loadLibrary();
         if (cancelled) return;
@@ -596,70 +830,91 @@ export function Studio({
       }
     })();
 
-    function finishRunSuccess(id: string, text: string) {
-      const active = runsRef.current.get(id);
-      if (!active) return;
-      runsRef.current.delete(id);
-      runAbortsRef.current.delete(id);
-      syncRunsState();
-      const latestSession = sessionsRef.current.find(
-        (s) => s.id === active.sessionId,
-      );
-      if (!latestSession) return;
-      const reviewItem = parseReview(
-        text,
-        active.provider,
-        active.mode,
-        active.question,
-        latestSession,
-        {
-          threadId: active.threadId,
-          playbook: active.playbook,
-          ...(active.model ? { model: active.model } : {}),
-          durationMs: Date.now() - active.startedAt,
-          ...(active.selection !== undefined ? { selection: active.selection } : {}),
-        },
-      );
-      const existingThreads = ensureThreads(latestSession);
-      const nextRequests = latestSession.requests?.filter(r => r.id !== active.id);
-      const nextSession: Session = {
-        ...latestSession,
-        threads: existingThreads,
-        ...(nextRequests !== undefined ? { requests: nextRequests } : {}),
-        reviews: [...latestSession.reviews, reviewItem],
-      };
-      mountBridgeRef.current?.persistSession(nextSession);
-      warn("");
-    }
-
-    function finishRunError(id: string, message: string) {
-      const active = runsRef.current.get(id);
-      if (!active) return;
-      runsRef.current.delete(id);
-      runAbortsRef.current.delete(id);
-      syncRunsState();
-      const request = sessionsRef.current
-        .find((s) => s.id === active.sessionId)
-        ?.requests?.find((r) => r.id === id);
-      if (request) mountBridgeRef.current?.saveRequest({ ...request, error: message });
-      warn(message);
-    }
-
-    function pushRunProgress(id: string, message: string) {
-      const active = runsRef.current.get(id);
-      if (!active) return;
-      const last = active.log.at(-1);
-      if (last !== message) {
-        active.log = [...active.log, message];
-        syncRunsState();
-      }
-    }
-
-    function pushRunDelta(id: string, chunk: string) {
-      const active = runsRef.current.get(id);
-      if (!active) return;
-      active.streamText += chunk;
-      syncRunsState();
+    const savedSessionToken = !pairMatch ? readCompanionSession() : null;
+    if (savedSessionToken) {
+      void (async () => {
+        try {
+          const healthRes = await fetch(bridge + "/health", {
+            mode: "cors",
+            signal: AbortSignal.timeout(1200),
+          });
+          if (cancelled || !healthRes.ok) return;
+          const statusRes = await fetch(bridge + "/status", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-PubBug-Session": savedSessionToken,
+            },
+            body: "{}",
+            signal: AbortSignal.timeout(12000),
+          });
+          if (cancelled) return;
+          if (statusRes.status === 403) {
+            saveCompanionSession(null);
+            return;
+          }
+          if (!statusRes.ok) return;
+          const data = (await statusRes.json()) as {
+            codex?: boolean;
+            claude?: boolean;
+            agy?: boolean;
+            gemini?: boolean;
+            opencode?: boolean;
+            acp?: boolean;
+            diagnostics?: Partial<Record<CliProvider, CliDiagnostic>>;
+            version?: number;
+            capabilities?: { parallel?: boolean; runAttach?: boolean };
+          };
+          if (cancelled) return;
+          const nextProviders: Record<CliProvider, boolean> = {
+            codex: Boolean(data.codex),
+            claude: Boolean(data.claude),
+            agy: Boolean(data.agy),
+            gemini: Boolean(data.gemini),
+            opencode: Boolean(data.opencode),
+            acp: Boolean(data.acp),
+          };
+          bridgeSessionRef.current = savedSessionToken;
+          bridgeTransportRef.current = "http";
+          canRunAttachRef.current = Boolean(data.capabilities?.runAttach);
+          setCompanionOnline(true);
+          if (typeof data.version === "number") setCompanionVersion(data.version);
+          if (data.diagnostics) setCliDiagnostics(data.diagnostics);
+          setCliAgents(nextProviders);
+          setCanParallelCli(Boolean(data.capabilities?.parallel));
+          const firstConnected = CLI_PROVIDERS.find((k) => nextProviders[k]);
+          if (firstConnected) {
+            pick((previous) => {
+              if (linkParams.provider) return previous;
+              if (isApiProvider(previous)) return previous;
+              return nextProviders[previous] ? previous : firstConnected;
+            });
+          }
+          if (data.capabilities?.runAttach) {
+            await libraryReady;
+            if (cancelled) return;
+            const runsRes = await fetch(bridge + "/runs", {
+              headers: { "X-PubBug-Session": savedSessionToken },
+              signal: AbortSignal.timeout(5000),
+            });
+            if (cancelled || !runsRes.ok) return;
+            const runsPayload = (await runsRes.json()) as {
+              runs?: { id: string; status: string }[];
+            };
+            const companionRuns = new Map(
+              (runsPayload.runs || []).map((r) => [r.id, r]),
+            );
+            for (const s of sessionsRef.current) {
+              for (const req of s.requests || []) {
+                const match = companionRuns.get(req.id);
+                if (!match) continue;
+                if (req.error && match.status !== "running") continue;
+                void attachSavedRun(savedSessionToken, req);
+              }
+            }
+          }
+        } catch {}
+      })();
     }
 
     function receive(event: MessageEvent) {
@@ -672,6 +927,7 @@ export function Studio({
           agy: Boolean(data.providers?.agy),
           gemini: Boolean(data.providers?.gemini),
           opencode: Boolean(data.providers?.opencode),
+          acp: Boolean(data.providers?.acp),
         };
         if (data.diagnostics && typeof data.diagnostics === "object") {
           setCliDiagnostics(data.diagnostics as Partial<Record<CliProvider, CliDiagnostic>>);
@@ -679,9 +935,13 @@ export function Studio({
         if (data.transport === "http" && typeof data.sessionToken === "string" && data.sessionToken) {
           bridgeSessionRef.current = data.sessionToken;
           bridgeTransportRef.current = "http";
+          canRunAttachRef.current = Boolean(data.capabilities?.runAttach);
+          saveCompanionSession(data.sessionToken);
         } else {
           bridgeSessionRef.current = null;
           bridgeTransportRef.current = "popup";
+          canRunAttachRef.current = false;
+          saveCompanionSession(null);
         }
         setCompanionOnline(true);
         if (typeof data.version === "number") setCompanionVersion(data.version);
@@ -720,7 +980,7 @@ export function Studio({
         return;
       }
       if (data.kind === "error") {
-        finishRunError(data.id, data.message);
+        finishRunError(data.id, formatCompanionError(data));
         return;
       }
       if (data.kind === "result") {
@@ -734,9 +994,11 @@ export function Studio({
         pair(false);
         if (bridgeTransportRef.current === "popup") {
           bridgeTransportRef.current = "none";
+          canRunAttachRef.current = false;
           setCliAgents(offlineCli);
           setCanParallelCli(false);
           if (runsRef.current.size > 0) {
+            for (const runId of runsRef.current.keys()) clearRunStream(runId);
             runsRef.current.clear();
             syncRunsState();
             warn("Companion disconnected. Reconnect to retry.");
@@ -760,6 +1022,7 @@ export function Studio({
     if (!active) return;
     runsRef.current.delete(id);
     runAbortsRef.current.delete(id);
+    clearRunStream(id);
     syncRunsState();
     const latestSession = sessionsRef.current.find((s) => s.id === active.sessionId);
     if (!latestSession) return;
@@ -794,6 +1057,7 @@ export function Studio({
     if (!active) return;
     runsRef.current.delete(id);
     runAbortsRef.current.delete(id);
+    clearRunStream(id);
     syncRunsState();
     const request = sessionsRef.current
       .find((s) => s.id === active.sessionId)
@@ -812,10 +1076,8 @@ export function Studio({
   }
 
   function pushClientDelta(id: string, chunk: string) {
-    const active = runsRef.current.get(id);
-    if (!active) return;
-    active.streamText += chunk;
-    syncRunsState();
+    if (!runsRef.current.has(id)) return;
+    appendRunStream(id, chunk);
   }
 
   async function probeCompanion(): Promise<{ online: boolean; version: number | null }> {
@@ -863,9 +1125,10 @@ export function Studio({
         agy?: boolean;
         gemini?: boolean;
         opencode?: boolean;
+        acp?: boolean;
         diagnostics?: Partial<Record<CliProvider, CliDiagnostic>>;
         version?: number;
-        capabilities?: { parallel?: boolean };
+        capabilities?: { parallel?: boolean; runAttach?: boolean };
       };
       if (!res.ok || !data.sessionToken) {
         return data.error || "Invalid pairing code. Check the 6-digit code in PubBug Companion or Terminal.";
@@ -876,9 +1139,12 @@ export function Studio({
         agy: Boolean(data.agy),
         gemini: Boolean(data.gemini),
         opencode: Boolean(data.opencode),
+        acp: Boolean(data.acp),
       };
       bridgeSessionRef.current = data.sessionToken;
       bridgeTransportRef.current = "http";
+      canRunAttachRef.current = Boolean(data.capabilities?.runAttach);
+      saveCompanionSession(data.sessionToken);
       setCompanionOnline(true);
       if (typeof data.version === "number") setCompanionVersion(data.version);
       if (data.diagnostics) setCliDiagnostics(data.diagnostics);
@@ -931,11 +1197,14 @@ export function Studio({
     warn("");
     for (const ctrl of runAbortsRef.current.values()) ctrl.abort();
     runAbortsRef.current.clear();
+    for (const runId of runsRef.current.keys()) clearRunStream(runId);
     runsRef.current.clear();
     syncRunsState();
     companion.current?.close();
     bridgeSessionRef.current = null;
     bridgeTransportRef.current = "none";
+    canRunAttachRef.current = false;
+    saveCompanionSession(null);
     setCliAgents(offlineCli);
     setCanParallelCli(false);
     void (async () => {
@@ -1141,19 +1410,28 @@ export function Studio({
   }
 
   function loadPasted(source = pasteText) {
-    const clean = source.trim().slice(0, 150000);
+    const scrubbedText = scrubInvisibleUnicode(source);
+    const scrubbedTitle = scrubInvisibleUnicode(pasteTitle);
+    const clean = scrubbedText.text.trim().slice(0, 150000);
     if (!clean) {
       warn("Paste a result or table first.");
       return;
     }
     const doiMatch = clean.match(/\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/);
     createSessionFromPaper({
-      title: pasteTitle.trim() || "Pasted Manuscript Excerpt",
+      title: scrubbedTitle.text.trim() || "Pasted Manuscript Excerpt",
       doi: doiMatch?.[1] ? doiMatch[1].replace(/[.,;)]+$/, "") : "",
       text: clean.slice(0, 150000),
-      coverage: `Pasted text (${clean.length.toLocaleString()} characters).${source.trim().length > clean.length ? " Partial text." : ""}`,
+      coverage: `Pasted text (${clean.length.toLocaleString()} characters).${scrubbedText.text.trim().length > clean.length ? " Partial text." : ""}`,
       existing: [],
     });
+    const totalStripped = scrubbedText.strippedCount + scrubbedTitle.strippedCount;
+    if (totalStripped > 0) {
+      const kinds = [...new Set([...scrubbedText.kinds, ...scrubbedTitle.kinds])];
+      warn(
+        `Stripped ${totalStripped} hidden Unicode character(s) (${kinds.join(", ")}) from pasted text. Review the text before running.`,
+      );
+    }
     if (!connected) {
       setShowInspector(true);
       setMobilePane("inspector");
@@ -1307,12 +1585,12 @@ export function Studio({
       log: [
         `${PROVIDER_NAMES[targetProvider]}${targetModel ? " (" + targetModel + ")" : ""} · ${mode}`,
       ],
-      streamText: "",
     };
     if (mode !== "Blind review" && opts?.question === undefined) {
       ask("");
       setAttachedSelection("");
     }
+    clearRunStream(id);
     runsRef.current.set(id, runObj);
     syncRunsState();
     warn("");
@@ -1365,10 +1643,14 @@ export function Studio({
               provider: targetProvider,
               model: targetModel || undefined,
               prompt: text,
+              ...(canRunAttachRef.current || (companionVersion !== null && companionVersion >= 4)
+                ? { keepAliveOnDisconnect: true }
+                : {}),
             }),
             signal: ctrl.signal,
           });
           if (!response.ok || !response.body) {
+            if (response.status === 403) saveCompanionSession(null);
             throw Error(
               response.status === 403
                 ? "Local companion session expired. Reconnect or re-pair."
@@ -1388,6 +1670,8 @@ export function Studio({
               if (!line.trim()) continue;
               const ev = JSON.parse(line) as {
                 kind?: string;
+                code?: string;
+                retryAfter?: string;
                 message?: string;
                 text?: string;
               };
@@ -1395,7 +1679,7 @@ export function Studio({
               else if (ev.kind === "delta" && typeof ev.text === "string") pushClientDelta(id, ev.text);
               else if (ev.kind === "error") {
                 settled = true;
-                finishClientRunError(id, ev.message || "Agent run failed.");
+                finishClientRunError(id, formatCompanionError(ev));
               } else if (ev.kind === "result" && typeof ev.text === "string") {
                 settled = true;
                 finishClientRunSuccess(id, ev.text);
@@ -1740,6 +2024,7 @@ export function Studio({
       onPairWithCode={pairWithCode}
       onSaveByok={handleSaveByok}
       onRemoveByok={handleRemoveByok}
+      manifest={manifest}
     />
   );
 
@@ -2395,6 +2680,7 @@ export function Studio({
                   onImportManualResponse={importManualResponse}
                   onJumpToQuote={handleJumpToQuote}
                   onChallengeDraft={handleChallengeDraft}
+                  manifest={manifest}
                 />
               </div>
 

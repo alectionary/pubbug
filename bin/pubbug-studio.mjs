@@ -21,7 +21,10 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
-const host = "127.0.0.1:3976";
+const rawPort = Number(process.env.PUBBUG_COMPANION_PORT);
+const port =
+  Number.isInteger(rawPort) && rawPort > 0 && rawPort <= 65535 ? rawPort : 3976;
+const host = "127.0.0.1:" + port;
 const site = process.argv.includes("--dev")
   ? "http://127.0.0.1:3974"
   : "https://pubbug.org";
@@ -446,18 +449,10 @@ function gracefulKill(child, onBeforeTerm) {
   child.once("close", () => clearTimeout(killTimer));
 }
 
+const noop = () => {};
+
 function probeVersion(executable) {
   return new Promise((resolve) => {
-    let stdout = "";
-    let stderr = "";
-    let settled = false;
-    let versionTimer;
-    const finish = (value) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(versionTimer);
-      resolve(value);
-    };
     let child;
     try {
       child = spawn(executable, ["--version"], {
@@ -469,11 +464,23 @@ function probeVersion(executable) {
       resolve(undefined);
       return;
     }
-    versionTimer = setTimeout(() => {
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    const versionTimer = setTimeout(() => {
       gracefulKill(child);
-      finish(parseSemver(stdout + " " + stderr));
+      if (!settled) {
+        settled = true;
+        resolve(parseSemver(stdout + " " + stderr));
+      }
     }, 3000);
     versionTimer.unref();
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(versionTimer);
+      resolve(value);
+    };
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
     child.stdout.on("data", (chunk) => {
@@ -1145,16 +1152,31 @@ async function runAcp(prompt, _model, runId, _res, recordEvent, jobState) {
     pending.clear();
   };
 
+  let cancelTimer;
+  let cancelSent = false;
+  const childClosed = new Promise((resolve) => {
+    child.once("close", () => resolve());
+    child.once("error", () => resolve());
+  });
+
   const stopChild = () => {
-    gracefulKill(child, () => {
-      if (sessionId) {
+    if (sessionId && child.exitCode === null && !child.killed) {
+      if (!cancelSent) {
+        cancelSent = true;
         writeRpc({
           jsonrpc: "2.0",
           method: "session/cancel",
           params: { sessionId },
         });
+        cancelTimer = setTimeout(() => {
+          gracefulKill(child);
+        }, 250);
+        cancelTimer.unref();
+        child.once("close", () => clearTimeout(cancelTimer));
       }
-    });
+    } else {
+      gracefulKill(child);
+    }
     rejectAllPending(new Error(jobState.timedOut ? "Timeout" : "Stopped"));
   };
   jobState.setStop(stopChild);
@@ -1303,7 +1325,12 @@ async function runAcp(prompt, _model, runId, _res, recordEvent, jobState) {
     try {
       child.stdin.end();
     } catch {}
-    gracefulKill(child);
+    if (cancelSent) {
+      await childClosed;
+    } else {
+      gracefulKill(child);
+    }
+    if (cancelTimer) clearTimeout(cancelTimer);
     await rm(cwd, { recursive: true, force: true });
   }
 }
@@ -1322,7 +1349,7 @@ async function run(provider, prompt, model, runRecord, res, keepAliveOnDisconnec
     recordEvent({ kind: "phase", phase });
     if (message) recordEvent({ kind: "progress", message });
   };
-  let activeStop = () => {};
+  let activeStop = noop;
   const jobState = {
     stopped: false,
     timedOut: false,
@@ -1834,7 +1861,7 @@ function isMainEntry() {
 }
 
 if (isMainEntry()) {
-  createCompanionServer().listen(3976, "127.0.0.1", () => {
+  createCompanionServer().listen(port, "127.0.0.1", () => {
     const autoUrl = site + "/studio#pair=" + pairCode;
     console.log(
       "Open " +

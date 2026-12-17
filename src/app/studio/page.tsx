@@ -53,6 +53,7 @@ export default async function Page({ searchParams }: {
       agent === "agy" ||
       agent === "gemini" ||
       agent === "opencode" ||
+      agent === "acp" ||
       agent === "openai" ||
       agent === "anthropic" ||
       agent === "gemini-api" ||

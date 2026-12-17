@@ -13,9 +13,10 @@ import { runStatCheck, runStatCheckSummary } from "./forensics/statcheck";
 import { runGrimScan, runGrimSummary } from "./forensics/grim";
 import { runPhraseScan } from "./forensics/phrases";
 import type { CrossrefUpdate, RetractedReference } from "./forensics/paper-fetch";
+import { BUNDLED_MODEL_MANIFEST } from "./model-manifest";
 import type { Assignment } from "./assignment";
 
-export type CliProvider = "codex" | "claude" | "agy" | "gemini" | "opencode";
+export type CliProvider = "codex" | "claude" | "agy" | "gemini" | "opencode" | "acp";
 export type ApiProvider = "openai" | "anthropic" | "gemini-api" | "openrouter" | "custom";
 export type Provider = CliProvider | ApiProvider;
 
@@ -25,6 +26,7 @@ export const CLI_PROVIDERS: readonly CliProvider[] = [
   "agy",
   "gemini",
   "opencode",
+  "acp",
 ];
 
 export const API_PROVIDERS: readonly ApiProvider[] = [
@@ -50,6 +52,7 @@ export const PROVIDER_NAMES: Record<Provider, string> = {
   agy: "Antigravity",
   gemini: "Gemini CLI",
   opencode: "OpenCode",
+  acp: "ACP Agent",
   openai: "OpenAI API",
   anthropic: "Anthropic API",
   "gemini-api": "Gemini API",
@@ -63,6 +66,7 @@ export const PROVIDER_SHORT: Record<Provider, string> = {
   agy: "Antigravity",
   gemini: "Gemini",
   opencode: "OpenCode",
+  acp: "ACP",
   openai: "OpenAI",
   anthropic: "Anthropic",
   "gemini-api": "Gemini API",
@@ -240,63 +244,8 @@ export const PLAYBOOKS: Playbook[] = [
   },
 ];
 
-export const MODEL_OPTIONS: Record<Provider, { value: string; label: string }[]> = {
-  codex: [
-    { value: "", label: "CLI default" },
-    { value: "gpt-5.4", label: "gpt-5.4" },
-    { value: "gpt-5.3-codex", label: "gpt-5.3-codex" },
-    { value: "o3", label: "o3" },
-  ],
-  claude: [
-    { value: "", label: "CLI default" },
-    { value: "claude-opus-4-6", label: "Opus 4.6" },
-    { value: "claude-sonnet-4-6", label: "Sonnet 4.6" },
-    { value: "sonnet", label: "sonnet (alias)" },
-    { value: "opus", label: "opus (alias)" },
-  ],
-  agy: [
-    { value: "", label: "CLI default" },
-    { value: "gemini-4-hydrogen-medium", label: "Gemini 4 Hydrogen (Medium)" },
-    { value: "gemini-4-carbon-high", label: "Gemini 4 Carbon (High · paid)" },
-    { value: "gemini-4-neon-high", label: "Gemini 4 Neon (High · paid)" },
-  ],
-  gemini: [
-    { value: "", label: "CLI default" },
-    { value: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
-    { value: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
-  ],
-  opencode: [
-    { value: "", label: "CLI default" },
-    { value: "anthropic/claude-sonnet-4-6", label: "Claude Sonnet 4.6" },
-    { value: "openai/gpt-5.4", label: "GPT-5.4" },
-  ],
-  openai: [
-    { value: "gpt-5.4", label: "gpt-5.4" },
-    { value: "gpt-4.1", label: "gpt-4.1" },
-    { value: "o3", label: "o3" },
-    { value: "gpt-4o", label: "gpt-4o" },
-  ],
-  anthropic: [
-    { value: "claude-sonnet-4-6", label: "Claude Sonnet 4.6" },
-    { value: "claude-opus-4-6", label: "Claude Opus 4.6" },
-    { value: "claude-haiku-4-5-20251001", label: "Claude Haiku 4.5" },
-  ],
-  "gemini-api": [
-    { value: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
-    { value: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
-  ],
-  openrouter: [
-    { value: "anthropic/claude-sonnet-4.6", label: "Claude Sonnet 4.6" },
-    { value: "openai/gpt-5.4", label: "GPT-5.4" },
-    { value: "google/gemini-2.5-pro", label: "Gemini 2.5 Pro" },
-    { value: "deepseek/deepseek-r1", label: "DeepSeek R1" },
-  ],
-  custom: [
-    { value: "qwen2.5:14b", label: "qwen2.5:14b" },
-    { value: "llama3.3", label: "llama3.3" },
-    { value: "deepseek-r1:14b", label: "deepseek-r1:14b" },
-  ],
-};
+export const MODEL_OPTIONS: Record<Provider, { value: string; label: string }[]> =
+  BUNDLED_MODEL_MANIFEST.models;
 
 export type Paper = {
   title: string;
@@ -462,6 +411,180 @@ export function reviewsForThread(session: Session, threadId: string): Review[] {
   return session.reviews.filter((r) => (r.threadId || firstId) === threadId);
 }
 
+export const PORTABLE_HANDOFF_BUDGET_CHARS = 18000;
+
+export type PortableHandoffEntry = {
+  provider: Provider;
+  model?: string | undefined;
+  mode: Review["mode"];
+  summary: string;
+  evidence: string;
+  limitations: string;
+  drafts: Draft[];
+};
+
+function trimProse(text: string, maxChars: number): string {
+  if (maxChars <= 0 || !text) return "";
+  if (text.length <= maxChars) return text;
+  if (maxChars === 1) return text.slice(0, 1);
+  return text.slice(0, maxChars - 1).trimEnd() + "…";
+}
+
+function fitProseField(
+  entries: PortableHandoffEntry[],
+  entry: PortableHandoffEntry,
+  field: "summary" | "evidence" | "limitations",
+  rawText: string,
+  budgetChars: number,
+  maxFieldChars: number,
+): void {
+  const trimmed = rawText.trim();
+  if (!trimmed || maxFieldChars <= 0) return;
+  const capped = trimProse(trimmed, maxFieldChars);
+  entry[field] = capped;
+  if (JSON.stringify(entries).length <= budgetChars) return;
+  entry[field] = "";
+  let lo = 0;
+  let hi = Math.min(trimmed.length, maxFieldChars);
+  let best = "";
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const candidate = trimProse(trimmed, mid);
+    entry[field] = candidate;
+    if (JSON.stringify(entries).length <= budgetChars) {
+      best = candidate;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  entry[field] = best;
+}
+
+export function buildPortableHandoff(
+  previous: Review[],
+  budgetChars = PORTABLE_HANDOFF_BUDGET_CHARS,
+): PortableHandoffEntry[] {
+  if (!previous.length || budgetChars < 2) return [];
+  const recentStart = Math.max(0, previous.length - 4);
+  const selectedByIndex = new Map<number, PortableHandoffEntry>();
+
+  const orderedEntries = (): PortableHandoffEntry[] =>
+    [...selectedByIndex.entries()]
+      .toSorted((a, b) => a[0] - b[0])
+      .map(([, entry]) => entry);
+
+  const makeShell = (review: Review): PortableHandoffEntry => ({
+    provider: review.provider,
+    ...(review.model ? { model: review.model } : {}),
+    mode: review.mode,
+    summary: "",
+    evidence: "",
+    limitations: "",
+    drafts: [],
+  });
+
+  for (let idx = previous.length - 1; idx >= 0; idx -= 1) {
+    const review = previous[idx];
+    if (!review) continue;
+    const reviewDrafts = getReviewDrafts(review);
+    if (reviewDrafts.length === 0) continue;
+    const entry = makeShell(review);
+    selectedByIndex.set(idx, entry);
+    for (const draft of reviewDrafts) {
+      entry.drafts.push(draft);
+      if (JSON.stringify(orderedEntries()).length > budgetChars) {
+        entry.drafts.pop();
+      }
+    }
+    if (entry.drafts.length === 0) {
+      selectedByIndex.delete(idx);
+    }
+  }
+
+  for (let idx = previous.length - 1; idx >= recentStart; idx -= 1) {
+    if (selectedByIndex.has(idx)) continue;
+    const review = previous[idx];
+    if (!review) continue;
+    const entry = makeShell(review);
+    selectedByIndex.set(idx, entry);
+    if (JSON.stringify(orderedEntries()).length > budgetChars) {
+      selectedByIndex.delete(idx);
+    }
+  }
+
+  const entries = orderedEntries();
+  if (entries.length === 0) return [];
+
+  const recentIndices: number[] = [];
+  for (let idx = previous.length - 1; idx >= recentStart; idx -= 1) {
+    if (selectedByIndex.has(idx)) recentIndices.push(idx);
+  }
+  const proseIndices =
+    recentIndices.length > 0
+      ? recentIndices
+      : [...selectedByIndex.keys()].toSorted((a, b) => b - a);
+
+  const fieldOrder: readonly ("summary" | "evidence" | "limitations")[] = [
+    "summary",
+    "evidence",
+    "limitations",
+  ];
+  const fieldShareWeight: Record<"summary" | "evidence" | "limitations", number> = {
+    summary: 0.4,
+    evidence: 0.45,
+    limitations: 0.15,
+  };
+
+  for (const field of fieldOrder) {
+    const remainingTotal = Math.max(0, budgetChars - JSON.stringify(entries).length);
+    if (remainingTotal <= 0) break;
+    const sharePerReview = Math.max(
+      80,
+      Math.floor(
+        (remainingTotal * (field === "limitations" ? 1 : fieldShareWeight[field])) /
+          Math.max(1, proseIndices.length),
+      ),
+    );
+    for (const idx of proseIndices) {
+      const review = previous[idx];
+      const entry = selectedByIndex.get(idx);
+      if (!review || !entry) continue;
+      const remaining = Math.max(0, budgetChars - JSON.stringify(entries).length);
+      if (remaining <= 0) break;
+      fitProseField(
+        entries,
+        entry,
+        field,
+        review[field],
+        budgetChars,
+        Math.min(review[field].length, sharePerReview),
+      );
+    }
+  }
+
+  for (const field of fieldOrder) {
+    for (const idx of proseIndices) {
+      const review = previous[idx];
+      const entry = selectedByIndex.get(idx);
+      if (!review || !entry) continue;
+      if (entry[field].length >= review[field].trim().length) continue;
+      const remaining = Math.max(0, budgetChars - JSON.stringify(entries).length);
+      if (remaining <= 2) break;
+      fitProseField(
+        entries,
+        entry,
+        field,
+        review[field],
+        budgetChars,
+        review[field].length,
+      );
+    }
+  }
+
+  return entries;
+}
+
 export function prompt(
   paper: Paper & { workflow?: WorkflowMode | undefined; dossierSummary?: string | undefined },
   mode: Review["mode"],
@@ -493,14 +616,7 @@ export function prompt(
     text: paper.text,
     prior:
       mode === "Challenge" || mode === "Follow-up"
-        ? previous.slice(-3).map((r) => ({
-            provider: r.provider,
-            mode: r.mode,
-            summary: r.summary,
-            evidence: r.evidence,
-            limitations: r.limitations,
-            drafts: getReviewDrafts(r),
-          }))
+        ? buildPortableHandoff(previous)
         : [],
   };
   if (options?.selection?.trim()) {
@@ -1045,6 +1161,7 @@ const providerSchema = z.enum([
   "agy",
   "gemini",
   "opencode",
+  "acp",
   "openai",
   "anthropic",
   "gemini-api",
