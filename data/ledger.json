@@ -31270,6 +31270,227 @@
         "sha256": "659ec0f2ae8190543f8d5e6d64011192ab669a9faee05a91380b633216fa90af"
       },
       "history": []
+    },
+    {
+      "caseId": "BSN-P-44A8E8AF",
+      "type": "paper",
+      "slug": "gong-2020-lma-thyroid-sore-throat-rct",
+      "publicSlug": "gong-2020-lma-thyroid-sore-throat-rct",
+      "canonicalUrl": "https://bunsen.science/audits/gong-2020-lma-thyroid-sore-throat-rct/",
+      "aliases": [
+        "/audits/gong-2020-lma-thyroid-sore-throat-rct/"
+      ],
+      "doi": "10.1186/s12871-020-0932-2",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s12871-020-0932-2",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Gong et al. (2020)",
+          "title": "Laryngeal mask airway reduces incidence of post-operative sore throat after thyroid surgery compared with endotracheal tube: a single-blinded randomized controlled trial",
+          "journal": "BMC Anesthesiology",
+          "year": 2020,
+          "citations": 51,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Recomputing Table 2 flips 1-hour and 24-hour sore throat incidence to non-significant",
+      "summary": "A 51-citation BMC Anesthesiology trial claimed a laryngeal mask airway cuts postoperative sore throat after thyroid surgery. Recomputing Table 2 from the printed counts flips both peak sore-throat endpoints to non-significant under every standard two-sided test: 1-hour incidence moves from P < 0.001 to Fisher P = 0.086, and 24-hour incidence moves from P = 0.012 to 0.289.",
+      "claimRevisionHash": "6d67fcf837380e51af1524563fe065532912f27e0410602389341b584b3bd3a6",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Table 2 Sore throat PO 1 h (31/45 vs 22/45) & PO 24 h (23/45 vs 17/45)",
+            "Scale-invariant proof on Numbness PO 24 h (44 zeros + one x > 0 vs 45 zeros)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 2,
+          "totalCitations": 51,
+          "citationsPerYear": 7.3
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.279,
+        "impactOutcome": "reverses-headline",
+        "coreOverturn": true,
+        "impactNote": "Both peak postoperative sore-throat primary endpoints flip non-significant in a 51-citation randomized thyroid-surgery trial",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (51 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/gong-2020-lma-thyroid-sore-throat-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC6961403.1.pdf",
+              "artifactSha256": "124a1e0d12ac2fde9bf2dcf09216bac62e79f206c9cb6682227309eb08441027",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 4, Table 2 (Postoperative laryngopharyngeal symptoms; n = 45 ETT vs n = 45 LMA)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC6961403.1.pdf",
+              "artifactSha256": "124a1e0d12ac2fde9bf2dcf09216bac62e79f206c9cb6682227309eb08441027",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 4, Table 2 (Sore throat, Hoarseness, and Numbness at PO 1 h, 24 h, and 48 h)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC6961403.1.pdf",
+              "artifactSha256": "124a1e0d12ac2fde9bf2dcf09216bac62e79f206c9cb6682227309eb08441027",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 3-4, Methods, Table 2 (Numbness PO 24 h), and Table 3 (VAS severity)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "overturn_kill_gate",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 24,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.11735,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "reverses-headline",
+          "counterfactualSummary": "Recomputing Table 2 (n = 45 vs 45) turns both peak sore throat incidence claims non-significant under all 10 standard two-sided tests (PO 1 h P < 0.001 -> Fisher 0.0859; PO 24 h P = 0.012 -> Fisher 0.2888), while secondary outcomes (hoarseness, buckling) and Table 3 VAS severity stay intact.",
+          "whatStillStands": "Sore throat incidence at 48 hours remains unadjusted-significant (Fisher P = 0.0389; 0.117 after 3-way Bonferroni), and Table 3 sore throat severity at 1 hour (0.006) and 48 hours (0.017) stays consistent. Secondary outcomes of hoarseness (Fisher 1.1e-6, 0.011, 0.026) and extubation buckling (P < 1e-8), plus Table 1 baseline checks and prospective trial registration, remain intact. Citing meta-analyses that pooled raw event counts rather than Table 2's p-values are unaffected numerically.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": true,
+          "scope": "isolated-paper",
+          "firstAuthorPapersChecked": 10,
+          "firstAuthorMatches": 1,
+          "seniorAuthorPapersChecked": 15,
+          "seniorAuthorMatches": 1,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 5,
+          "total": 5,
+          "complete": true,
+          "missing": []
+        }
+      },
+      "investigationPacket": {
+        "question": "Recomputing Table 2 flips 1-hour and 24-hour sore throat incidence to non-significant",
+        "location": "Official PDF p. 4, Table 2 (Postoperative laryngopharyngeal symptoms; n = 45 ETT vs n = 45 LMA); Official PDF p. 4, Table 2 (Sore throat, Hoarseness, and Numbness at PO 1 h, 24 h, and 48 h); Official PDF pp. 3-4, Methods, Table 2 (Numbness PO 24 h), and Table 3 (VAS severity)",
+        "whatStillStands": "Sore throat incidence at 48 hours remains unadjusted-significant (Fisher P = 0.0389; 0.117 after 3-way Bonferroni), and Table 3 sore throat severity at 1 hour (0.006) and 48 hours (0.017) stays consistent. Secondary outcomes of hoarseness (Fisher 1.1e-6, 0.011, 0.026) and extubation buckling (P < 1e-8), plus Table 1 baseline checks and prospective trial registration, remain intact. Citing meta-analyses that pooled raw event counts rather than Table 2's p-values are unaffected numerically.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC6961403.1.pdf",
+            "url": null,
+            "sha256": "124a1e0d12ac2fde9bf2dcf09216bac62e79f206c9cb6682227309eb08441027"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "01510d7dee57ea49d5b1bf670688794b899e3c2ae052627b30214310efbfb4a1"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "2bdd85f44713eed77a4ed86e8b85d36e4d207a394d84470bc4cff573f8f0a8d6"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "2a76d8f46b90a985ec633b396095049a44dffc7a2bb7b77a6d1b0b1f2714559a"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-44A8E8AF/6d67fcf837380e51af1524563fe065532912f27e0410602389341b584b3bd3a6/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-44A8E8AF/6d67fcf837380e51af1524563fe065532912f27e0410602389341b584b3bd3a6/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": true,
+        "xEligible": true
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "c05f15747e70a5c0aa0f35f13807df2e947541d7f78e9d5d95a87d5b8b2f8958",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-44A8E8AF/6d67fcf837380e51af1524563fe065532912f27e0410602389341b584b3bd3a6/proof.zip",
+        "sha256": "3b3e8a4e64494278dcc48c2ebd004e175895aa72a2f7209e27e81089000cbe7e"
+      },
+      "history": []
     }
   ]
 }
