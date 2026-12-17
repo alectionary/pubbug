@@ -1,3 +1,4 @@
+import { appliesTo } from "../review-scope";
 import { z } from "zod";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 import { normalizeIdentifier, type Draft } from "../proof";
@@ -989,7 +990,7 @@ export function seedMissionsFromCases(
     }
 
     for (const r of comm?.reviews || []) {
-      if (r.finding !== c.pbId && r.finding !== c.caseId && r.finding !== c.slug) continue;
+      if (!appliesTo(c, r)) continue;
       const acct = r.handle || "anonymous";
       const fam = classifyModelFamily(r.agent || "human");
       const verdict: MissionVerdict = r.action === "Verify" ? "discrepancy" : "clean";

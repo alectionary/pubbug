@@ -1,0 +1,223 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:47:40.971Z",
+  "canonicalUrl": "https://bunsen.science/audits/simental-mendia-2008-tyg-index/",
+  "verdict": "Impossible Bayes Predictive Values",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Luis E. Simental-Mendia, Martha Rodriguez-Moran, Fernando Guerrero-Romero",
+    "shortCitation": "Simental-Mendia et al. (2008)",
+    "title": "The Product of Fasting Glucose and Triglycerides As Surrogate for Identifying Insulin Resistance in Apparently Healthy Subjects",
+    "journal": "Metabolic Syndrome and Related Disorders",
+    "year": 2008,
+    "publishedDate": "2008-12-01",
+    "doi": "10.1089/met.2008.0034",
+    "pmcid": "PMID19067533",
+    "citations": 2710,
+    "citationSource": "OpenAlex (plus 563 citations in downstream review PMC7085845 repeating the row)",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Population-based cross-sectional diagnostic study of 748 apparently healthy adults (241 with HOMA-IR-defined insulin resistance, 32.2%; 507 without, 67.8%) evaluating TyG index cutoff Ln 4.65",
+    "software": "ROC scatter-plot diagnostic accuracy and predictive value calculations",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:47:40.971Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 2370,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 2710,
+      "isRetracted": false,
+      "id": "https://openalex.org/W1967999753"
+    }
+  },
+  "tldr": {
+    "summary": "The 2008 paper that introduced the triglyceride-glucose (TyG) index (2,710 citations) reports 84.0% sensitivity, 45.0% specificity, 81.1% PPV, 84.8% NPV, and 60.5% probability of disease given a positive test in 748 adults (32.2% insulin resistance). PPV and probability of disease given a positive test are identical, and Bayes' theorem fixes both at 42.1%.",
+    "metrics": [
+      {
+        "value": "+39.0 pp",
+        "label": "PPV inflation (81.1% claimed vs 42.1% required)"
+      },
+      {
+        "value": "57.9%",
+        "label": "Actual false-positive rate among positive TyG screens"
+      },
+      {
+        "value": "40.2 pp",
+        "label": "Internal Bayes prevalence contradiction (73.8% vs 33.5%)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Diagnostic Metrics in Simental-Mendia et al. (2008) Abstract vs. Exact Cohort Math",
+    "note": "Values quoted verbatim from PubMed PMID 19067533 (Metabolic Syndrome and Related Disorders, 2008, 6(4):299-304). Cohort: N = 748, insulin resistance n = 241 (32.2%), non-IR n = 507 (67.8%).",
+    "columns": [
+      "Metric (TyG cutoff Ln 4.65)",
+      "Published in Abstract",
+      "Exact from 241 / 748 Cohort",
+      "Error / Diagnosis"
+    ],
+    "rows": [
+      [
+        "Sensitivity",
+        "84.0%",
+        "83.82% (202/241) or 84.23% (203/241)",
+        "Consistent"
+      ],
+      [
+        "Specificity",
+        "45.0%",
+        "44.97% (228/507)",
+        "Consistent"
+      ],
+      [
+        "Positive Predictive Value (PPV)",
+        "81.1%",
+        "42.06% (202/481 = 42.00%, 203/482 = 42.12%)",
+        "+39.0 pp IMPOSSIBLE"
+      ],
+      [
+        "Probability of disease given positive test",
+        "60.5%",
+        "42.06% (identical to PPV)",
+        "+18.4 pp (used 50% prior: 0.84/1.39 = 60.43%)"
+      ],
+      [
+        "Negative Predictive Value (NPV)",
+        "84.8%",
+        "85.54% (228/267 = 85.39%)",
+        "Consistent within ~0.7 pp"
+      ],
+      [
+        "Positive Likelihood Ratio (LR+)",
+        "Not stated (1.5 in PMC7085845)",
+        "1.53 (0.840 / 0.550)",
+        "Weak rule-in test"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "integer-2x2-search",
+      "title": "Check 1: Exhaustive search over all integer 2x2 tables matching N = 748, D+ = 241, Sens = 84.0%, Spec = 45.0%",
+      "description": "Even allowing +/-0.25 pp rounding tolerance around 84.0% sensitivity and 45.0% specificity, every valid 2x2 table places PPV between 41.91% and 42.20%.",
+      "columns": [
+        "TP / FN (D+ = 241)",
+        "TN / FP (D- = 507)",
+        "Exact Sens / Spec",
+        "Exact PPV",
+        "Published PPV",
+        "Exact NPV"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "202 / 39",
+            "228 / 279",
+            "83.82% / 44.97%",
+            "42.00%",
+            "81.1% (+39.1 pp)",
+            "85.39%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "203 / 38",
+            "228 / 279",
+            "84.23% / 44.97%",
+            "42.12%",
+            "81.1% (+39.0 pp)",
+            "85.71%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "202 / 39",
+            "229 / 278",
+            "83.82% / 45.17%",
+            "42.08%",
+            "81.1% (+39.0 pp)",
+            "85.45%"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "203 / 38",
+            "227 / 280",
+            "84.23% / 44.77%",
+            "42.03%",
+            "81.1% (+39.1 pp)",
+            "85.66%"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "bayes-inversion",
+      "title": "Check 2: Prevalence-free Bayes' theorem contradiction",
+      "description": "Solving Bayes' theorem independently from PPV and NPV yields two mutually exclusive disease prevalences separated by 40.23 percentage points.",
+      "columns": [
+        "Equation",
+        "Inputs",
+        "Implied Disease Prevalence",
+        "Stated Cohort Prevalence",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "From published PPV = 81.1%",
+            "Sens 84.0%, Spec 45.0%",
+            "73.75%",
+            "32.22% (241/748)",
+            "Contradicts cohort by +41.5 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "From published NPV = 84.8%",
+            "Sens 84.0%, Spec 45.0%",
+            "33.52%",
+            "32.22% (241/748)",
+            "Matches cohort (~1.3 pp)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "From published P(D+|T+) = 60.5%",
+            "Sens 84.0%, Spec 45.0%",
+            "50.07%",
+            "32.22% (241/748)",
+            "Assumed equal 50/50 prior odds"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Bayes' Theorem for PPV and Post-Test Probability",
+      "expression": "PPV = P(D+ | T+) = (Sens * pi) / (Sens * pi + (1 - Spec) * (1 - pi))\nAt Sens = 0.840, Spec = 0.450, pi = 241/748 = 0.3222:\nPPV = (0.840 * 0.3222) / (0.840 * 0.3222 + 0.550 * 0.6778) = 42.06%"
+    },
+    {
+      "name": "Prevalence Inversion from PPV and NPV",
+      "expression": "pi_PPV = [PPV * (1 - Spec)] / [Sens * (1 - PPV) + PPV * (1 - Spec)] = 73.75%\npi_NPV = [Spec * (1 - NPV)] / [(1 - Sens) * NPV + Spec * (1 - NPV)] = 33.52%\nGap = 40.23 percentage points"
+    }
+  ],
+  "pythonScript": "n_total = 748\nd_pos = 241\nd_neg = n_total - d_pos\npi = d_pos / n_total\nsens = 0.840\nspec = 0.450\npub_ppv = 0.811\npub_npv = 0.848\npub_post = 0.605\n\nexact_ppv = (sens * pi) / (sens * pi + (1.0 - spec) * (1.0 - pi))\nexact_npv = (spec * (1.0 - pi)) / (spec * (1.0 - pi) + (1.0 - sens) * pi)\nprior_50_post = sens / (sens + (1.0 - spec))\n\npi_ppv = (pub_ppv * (1.0 - spec)) / (sens * (1.0 - pub_ppv) + pub_ppv * (1.0 - spec))\npi_npv = (spec * (1.0 - pub_npv)) / ((1.0 - sens) * pub_npv + spec * (1.0 - pub_npv))\npi_post = (pub_post * (1.0 - spec)) / (sens * (1.0 - pub_post) + pub_post * (1.0 - spec))\n\nprint(f\"Cohort prevalence: {d_pos}/{n_total} = {pi*100:.2f}%\")\nprint(f\"Exact PPV = P(D+|T+): {exact_ppv*100:.2f}% (published PPV: {pub_ppv*100:.1f}%, diff: +{(pub_ppv-exact_ppv)*100:.2f} pp)\")\nprint(f\"50%-prior post-test prob: {prior_50_post*100:.2f}% (published P(D+|T+): {pub_post*100:.1f}%, diff: +{(pub_post-exact_ppv)*100:.2f} pp)\")\nprint(f\"Exact NPV: {exact_npv*100:.2f}% (published NPV: {pub_npv*100:.1f}%)\")\nprint(f\"Implied prevalence from PPV 81.1%: {pi_ppv*100:.2f}%\")\nprint(f\"Implied prevalence from NPV 84.8%: {pi_npv*100:.2f}% (gap: {(pi_ppv-pi_npv)*100:.2f} pp)\")\nprint(f\"Implied prevalence from 60.5%: {pi_post*100:.2f}%\")\n\nprint(\"\\nAll integer 2x2 tables within +/-0.25 pp of Sens=84.0% and Spec=45.0%:\")\nfor tp in range(195, 210):\n    if abs(100.0 * tp / d_pos - 84.0) <= 0.25:\n        for tn in range(220, 236):\n            if abs(100.0 * tn / d_neg - 45.0) <= 0.25:\n                fn = d_pos - tp\n                fp = d_neg - tn\n                ppv = 100.0 * tp / (tp + fp)\n                npv = 100.0 * tn / (tn + fn)\n                print(f\"  TP={tp} FN={fn} TN={tn} FP={fp} -> PPV={ppv:.2f}%, NPV={npv:.2f}%\")",
+  "pythonVerificationStdout": "Cohort prevalence: 241/748 = 32.22%\nExact PPV = P(D+|T+): 42.06% (published PPV: 81.1%, diff: +39.04 pp)\n50%-prior post-test prob: 60.43% (published P(D+|T+): 60.5%, diff: +18.44 pp)\nExact NPV: 85.54% (published NPV: 84.8%)\nImplied prevalence from PPV 81.1%: 73.75%\nImplied prevalence from NPV 84.8%: 33.52% (gap: 40.23 pp)\nImplied prevalence from 60.5%: 50.07%\n\nAll integer 2x2 tables within +/-0.25 pp of Sens=84.0% and Spec=45.0%:\n  TP=202 FN=39 TN=227 FP=280 -> PPV=41.91%, NPV=85.34%\n  TP=202 FN=39 TN=228 FP=279 -> PPV=42.00%, NPV=85.39%\n  TP=202 FN=39 TN=229 FP=278 -> PPV=42.08%, NPV=85.45%\n  TP=203 FN=38 TN=227 FP=280 -> PPV=42.03%, NPV=85.66%\n  TP=203 FN=38 TN=228 FP=279 -> PPV=42.12%, NPV=85.71%\n  TP=203 FN=38 TN=229 FP=278 -> PPV=42.20%, NPV=85.77%"
+}

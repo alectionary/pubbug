@@ -1,0 +1,244 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T00:56:04.691Z",
+  "canonicalUrl": "https://bunsen.science/audits/maschalidi-2022-slc7a11-efferocytosis-duplication/",
+  "verdict": "Repeated measurement columns",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Sophia Maschalidi, Parul Mehrotra, Burcu N. Keceli, Hannah K. L. De Cleene, Kim Lecomte, Renee Van der Cruyssen, Pauline Janssen, Jonathan Pinney, Geert van Loo, Dirk Elewaut, Ann Massie, Esther Hoste, Kodi S. Ravichandran",
+    "shortCitation": "Maschalidi et al. (2022)",
+    "title": "Targeting SLC7A11 improves efferocytosis by dendritic cells and wound healing in diabetes",
+    "journal": "Nature",
+    "year": 2022,
+    "publishedDate": "2022-05-25",
+    "doi": "10.1038/s41586-022-04754-6",
+    "pmcid": null,
+    "pmid": "35614212",
+    "citations": 338,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Live-cell imaging integrated fluorescence intensity time-series of dendritic cell efferocytosis across 27 timepoints (0 to 19.5 h) in Figure 1h and 17 hourly timepoints (0 to 16 h) in Extended Data Figure 6b",
+    "software": "Published Nature Source Data Excel workbooks (41586_2022_4754_MOESM4_ESM.xlsx and 41586_2022_4754_MOESM13_ESM.xlsx)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T00:56:04.691Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 338,
+      "updateTo": null,
+      "updatedBy": [
+        {
+          "DOI": "10.1038/s41586-022-05101-5",
+          "type": "correction",
+          "label": "Correction",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2022,
+                7,
+                27
+              ]
+            ],
+            "date-time": "2022-07-27T00:00:00Z",
+            "timestamp": 1658880000000
+          }
+        }
+      ]
+    },
+    "openalex": {
+      "citedByCount": 367,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4281483912"
+    }
+  },
+  "references": [
+    [
+      "Figure 1 legend",
+      "https://www.nature.com/articles/s41586-022-04754-6/figures/1"
+    ],
+    [
+      "Extended Data Figure 6 legend",
+      "https://www.nature.com/articles/s41586-022-04754-6/figures/10"
+    ],
+    [
+      "Figure 1 source data (.xlsx)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-022-04754-6/MediaObjects/41586_2022_4754_MOESM4_ESM.xlsx"
+    ],
+    [
+      "Extended Data Figure 6 source data (.xlsx)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-022-04754-6/MediaObjects/41586_2022_4754_MOESM13_ESM.xlsx"
+    ],
+    [
+      "July 2022 correction to Figure 3a",
+      "https://doi.org/10.1038/s41586-022-05101-5"
+    ]
+  ],
+  "sourceHashes": {
+    "41586_2022_4754_MOESM4_ESM.xlsx": "c89a7c0ef72937e0952c3a459884b324beac91e042364b1287f95ac6121f2a91",
+    "41586_2022_4754_MOESM13_ESM.xlsx": "9370875d7c3b2b0847a0af5b0e97d6df8f1143c95967faf6b9401ad5df23c2d2"
+  },
+  "tldr": {
+    "summary": "In Figure 1h, each of seven control traces appears twice. In Extended Data Figure 6b, two groups with different labels share a complete trace. We can verify the matches in the spreadsheets. We cannot tell whether they affected the published graphs.",
+    "metrics": [
+      {
+        "value": "7 of 14",
+        "label": "Distinct control traces in Figure 1h"
+      },
+      {
+        "value": "17 of 17",
+        "label": "Hourly values that match across two groups in Extended Data Figure 6b"
+      },
+      {
+        "value": "206",
+        "label": "Equal pairs of readings across both files"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Eight matching pairs in the two workbooks",
+    "note": "Exact published values from Nature Source Data workbooks MOESM4 (SHA-256 c89a7c0ef72937e0952c3a459884b324beac91e042364b1287f95ac6121f2a91) and MOESM13 (SHA-256 9370875d7c3b2b0847a0af5b0e97d6df8f1143c95967faf6b9401ad5df23c2d2).",
+    "columns": [
+      "Figure & Group",
+      "Column A of pair",
+      "Column B of pair",
+      "Matched Rows",
+      "t = 0 h Value",
+      "Final Timepoint Value"
+    ],
+    "rows": [
+      [
+        "Fig. 1h · WT CytoD #1",
+        "Col S",
+        "Col W",
+        "27 / 27 (0.0 diff)",
+        "15,732.80",
+        "9,732.431 (19.5 h)"
+      ],
+      [
+        "Fig. 1h · WT CytoD #2",
+        "Col T",
+        "Col X",
+        "27 / 27 (0.0 diff)",
+        "13,679.62",
+        "11,747.33 (19.5 h)"
+      ],
+      [
+        "Fig. 1h · WT CytoD #3",
+        "Col U",
+        "Col Y",
+        "27 / 27 (0.0 diff)",
+        "14,450.43",
+        "10,505.51 (19.5 h)"
+      ],
+      [
+        "Fig. 1h · WT CytoD #4",
+        "Col V",
+        "Col Z",
+        "27 / 27 (0.0 diff)",
+        "15,491.81",
+        "8,575.281 (19.5 h)"
+      ],
+      [
+        "Fig. 1h · KO CytoD #1",
+        "Col AA",
+        "Col AD",
+        "27 / 27 (0.0 diff)",
+        "20,652.15",
+        "21,271.42 (19.5 h)"
+      ],
+      [
+        "Fig. 1h · KO CytoD #2",
+        "Col AB",
+        "Col AE",
+        "27 / 27 (0.0 diff)",
+        "15,886.05",
+        "9,587.184 (19.5 h)"
+      ],
+      [
+        "Fig. 1h · KO CytoD #3",
+        "Col AC",
+        "Col AF",
+        "27 / 27 (0.0 diff)",
+        "11,838.95",
+        "14,097.80 (19.5 h)"
+      ],
+      [
+        "ED Fig. 6b · Control and Pygl",
+        "Col N (Ctrl + Erastin)",
+        "Col Q (Pygl + Erastin)",
+        "17 / 17 (0.0 diff)",
+        "49,971.82",
+        "189,197.0 (16.0 h)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "slc7a11-duplication-impact",
+      "title": "What changes if repeated values count twice?",
+      "description": "These calculations illustrate how column selection affects the results. The published analysis files were unavailable.",
+      "columns": [
+        "Panel and group",
+        "All columns",
+        "Comparison set",
+        "Calculated difference"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 1h · Slc7a11 WT CytoD",
+            "8 (cols S-Z)",
+            "4 (cols S-V)",
+            "Standard error 34.5% lower with 8 columns"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 1h · Slc7a11 KO CytoD",
+            "6 (cols AA-AF)",
+            "3 (cols AA-AC)",
+            "Standard error 36.8% lower with 6 columns"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "ED Fig. 6b · Pygl siRNA + Erastin",
+            "4 (cols O-R)",
+            "3 (cols O, P, R)",
+            "Mean 20.3% higher with Q at 16 hours"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 1h · Slc7a11 WT & KO (no CytoD)",
+            "8 WT, 8 KO",
+            "8 WT, 8 KO",
+            "All traces distinct within each group"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Standard error ratio if every trace counts twice",
+      "expression": "SEM(2n) / SEM(n) = sqrt((n - 1) / (2n - 1)) = 0.6547 for n = 4 and 0.6325 for n = 3"
+    },
+    {
+      "name": "Exact Cross-Group Identity in Extended Data Fig. 6b",
+      "expression": "max_{t=0..16 h} |Col_N(t) - Col_Q(t)| = 0.000000 across all 17 hourly measurements"
+    }
+  ],
+  "pythonScript": "import hashlib, sys, zipfile\nimport xml.etree.ElementTree as ET\nfrom decimal import Decimal\nfrom pathlib import Path\nfrom statistics import mean, stdev\n\ndef read(path, digest, sheet):\n    if hashlib.sha256(Path(path).read_bytes()).hexdigest() != digest:\n        raise SystemExit(f\"Unexpected version of {path}\")\n    with zipfile.ZipFile(path) as book:\n        root = ET.fromstring(book.read(f\"xl/worksheets/sheet{sheet}.xml\"))\n    return {c.get(\"r\"): Decimal(c.findtext(\"{*}v\")) for c in root.findall(\".//{*}c\")\n            if c.get(\"t\", \"n\") == \"n\" and c.findtext(\"{*}v\")}\n\nif len(sys.argv) == 3:\n    a = read(sys.argv[1], \"c89a7c0ef72937e0952c3a459884b324beac91e042364b1287f95ac6121f2a91\", 6)\n    b = read(sys.argv[2], \"9370875d7c3b2b0847a0af5b0e97d6df8f1143c95967faf6b9401ad5df23c2d2\", 1)\n    pairs = \"SW TX UY VZ\".split() + [(\"AA\",\"AD\"), (\"AB\",\"AE\"), (\"AC\",\"AF\")]\n    for data, x, y, n in [(a,x,y,27) for x,y in pairs] + [(b,\"N\",\"Q\",17)]:\n        matches = sum(data[x+str(i)] == data[y+str(i)] for i in range(3,n+3))\n        print(x, y, matches, \"of\", n, \"equal\")\n        if matches != n:\n            raise SystemExit(\"Mismatch\")\n    values = [float(b[c+\"19\"]) for c in \"OPQR\"]\nelif len(sys.argv) == 1:\n    print(\"Summary only. Pass MOESM4 and MOESM13 files in that order to check all 206 pairs.\")\n    values = [116628.8, 76699.68, 189197, 120170.5]\nelse:\n    raise SystemExit(\"Expected two workbook paths or no arguments\")\nfor n in (4,3):\n    print(\"SEM ratio if each trace counts twice\", ((n-1)/(2*n-1))**0.5)\nfor label, xs in [(\"O to R\",values), (\"Without Q\",values[:2]+values[3:])]:\n    print(label, \"16 h mean\", round(mean(xs),1), \"SEM\", round(stdev(xs)/len(xs)**0.5,1))",
+  "pythonVerificationStdout": "Summary only. Pass MOESM4 and MOESM13 files in that order to check all 206 pairs.\nSEM ratio if each trace counts twice 0.6546536707079771\nSEM ratio if each trace counts twice 0.6324555320336759\nO to R 16 h mean 125674.0 SEM 23355.5\nWithout Q 16 h mean 104499.7 SEM 13937.5"
+}

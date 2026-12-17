@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "ryu-2023-nature-energy-cathode-li1s-xps-scaling",
+  "caseId": "BSN-P-837CF85B",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "70f6d5a864fc261f1402ce3623969da3d19bc24a9ab2d8d61dcd590c72b85a1d",
+  "claimRevisionHash": "f328c626fd948040e7865deec1e599567d7a7da2229cdca3441376109501914e",
+  "recordedAtUtc": "2026-12-17T00:43:17.201Z",
+  "canonicalUrl": "https://bunsen.science/audits/ryu-2023-nature-energy-cathode-li1s-xps-scaling/",
+  "verdict": "Source comparison",
+  "revision": "The scale factor is approximate. The maximum absolute difference between S and 1.1 times T is about 0.000005. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41560-023-01403-8",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Ryu et al. (2023)"
+  },
+  "tldr": {
+    "summary": "Multiply column T by 1.1 and compare it with column S. The largest difference across 90 readings is about 0.000005.",
+    "metrics": [
+      {
+        "value": "≈ 5e-06",
+        "label": "Largest absolute difference"
+      },
+      {
+        "value": "2 / 90",
+        "label": "Exact before rounding"
+      },
+      {
+        "value": "≈ 573.843",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two lithium spectra in Figure 2c align closely after scaling by 1.10",
+      "location": "Figure 2c, columns T and S, rows 5 to 94",
+      "published": "Largest absolute difference",
+      "required": "≈ 5e-06",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Multiply column T by 1.1 and compare it with column S. The largest difference across 90 readings is about 0.000005. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare S with 1.10 times T in rows 5 to 94. Take absolute differences using the stored decimals. Check row 41.",
+        "Count zero differences before rounding either side of the comparison.",
+        "As a control, pair T5 with S6 and continue down to T93 with S94. Repeat the calculation and take the largest absolute difference."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "ryu2023-li1s-clones-vs-real",
+      "title": "How to check the result",
+      "description": "Figure 2c, columns T and S, rows 5 to 94",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare S with 1.10 times T in rows 5 to 94. Take absolute differences using the stored decimals. Check row 41.",
+            "≈ 5e-06"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Count zero differences before rounding either side of the comparison.",
+            "2 / 90"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "As a control, pair T5 with S6 and continue down to T93 with S94. Repeat the calculation and take the largest absolute difference.",
+            "≈ 573.843"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Largest absolute difference",
+      "expression": "Compare S with 1.10 times T in rows 5 to 94. Take absolute differences using the stored decimals. Check row 41."
+    },
+    {
+      "name": "Exact before rounding",
+      "expression": "Count zero differences before rounding either side of the comparison."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "As a control, pair T5 with S6 and continue down to T93 with S94. Repeat the calculation and take the largest absolute difference."
+    }
+  ],
+  "sourceHashes": {
+    "41560_2023_1403_MOESM4_ESM.xlsx": "00ac50186c94682b5322489d4ec4c30079ff75d51b73986ed0258709a9396609"
+  },
+  "pythonScript": "rows = [\n    (50.98, 136.05383, 123.68530),\n    (52.98, 140.13261, 127.39328),\n    (54.18, 1632.41387, 1484.01261),\n    (55.18, 1432.78826, 1302.53478),\n    (56.98, -10.05984, -9.14531),\n    (59.88, 4373.91989, 3976.29081),\n]\nfor be, y18, y19 in rows:\n    print(f'BE={be:5.2f} eV | col18={y18:10.5f} | col19={y19:10.5f} | ratio={y18/y19:.7f} | err={y18 - 1.1*y19:+.6f}')",
+  "pythonVerificationStdout": "BE=50.98 eV | col18= 136.05383 | col19= 123.68530 | ratio=1.1000000 | err=+0.000000\nBE=52.98 eV | col18= 140.13261 | col19= 127.39328 | ratio=1.1000000 | err=+0.000002\nBE=54.18 eV | col18=1632.41387 | col19=1484.01261 | ratio=1.1000000 | err=-0.000001\nBE=55.18 eV | col18=1432.78826 | col19=1302.53478 | ratio=1.1000000 | err=+0.000002\nBE=56.98 eV | col18= -10.05984 | col19=  -9.14531 | ratio=1.0999999 | err=+0.000001\nBE=59.88 eV | col18=4373.91989 | col19=3976.29081 | ratio=1.1000000 | err=-0.000001"
+}

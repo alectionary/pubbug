@@ -1,0 +1,169 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T02:13:09.556Z",
+  "canonicalUrl": "https://bunsen.science/audits/liu-2022-metal-transfer-raman-cu-pt-clone/",
+  "verdict": "Bit-Identical Raman Spectra Across Two Distinct Metals (Cu and Pt)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Guanyu Liu, Ziao Tian, Zhenyu Yang, Zhongying Xue, Miao Zhang, Xudong Hu, Yang Wang, Yuekun Yang, Paul K. Chu, Yongfeng Mei, Lei Liao, Weida Hu, Zengfeng Di",
+    "shortCitation": "Liu et al. (2022)",
+    "title": "Graphene-assisted metal transfer printing for wafer-scale integration of metal electrodes and two-dimensional materials",
+    "journal": "Nature Electronics",
+    "year": 2022,
+    "publishedDate": "2022-05-23",
+    "doi": "10.1038/s41928-022-00764-4",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 190,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Raman scattering spectra (1,009 Raman shift steps from 1,200 to 2,800 cm-1) of graphene/Ge surfaces after transfer-release of six different metals (Cu, Ag, Au, Pt, Ti, Ni) in Supplementary Fig. 8b",
+    "software": "Published Nature Electronics Source Data Excel workbook (41928_2022_764_MOESM2_ESM.xlsx, sheet 'Fig.S8') and Supplementary Information PDF (MOESM1, p. 12)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T02:13:09.556Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 190,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 199,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4281384143"
+    }
+  },
+  "sourceHashes": {
+    "41928_2022_764_MOESM2_ESM.xlsx": "b10a30cc2eda1e462a1376ea010560c1034e44f986e0bbd41fe4c71de6dfbcf6"
+  },
+  "tldr": {
+    "summary": "This 190-citation Nature Electronics paper claims graphene-assisted transfer printing of six metals (Cu, Ag, Au, Pt, Ti, Ni) introduces zero D-band defects in Supplementary Figure 8b. In Nature's Excel workbook and published figure, the entire 1,009-pixel Raman spectrum of transferred platinum (Pt) is bit-for-bit identical to copper (Cu) down to every random CCD noise spike.",
+    "metrics": [
+      {
+        "value": "1,009 / 1,009",
+        "label": "Raman shift channels (1,200 to 2,800 cm-1) identical between transferred Cu and Pt"
+      },
+      {
+        "value": "0.000000",
+        "label": "Maximum intensity difference across all 1,009 channels (including random noise spikes)"
+      },
+      {
+        "value": "1.00000000",
+        "label": "Second-difference CCD noise correlation between Cu and Pt vs. near-zero on Ag, Au, Ti, and Ni"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Raman intensities for Cu and Pt in Supplementary Fig. 8b (sheet 'Fig.S8')",
+    "note": "Exact published values from 41928_2022_764_MOESM2_ESM.xlsx (SHA-256 b10a30cc2eda1e462a1376ea010560c1034e44f986e0bbd41fe4c71de6dfbcf6). Every single one of the 1,009 rows matches to 0.00000000.",
+    "columns": [
+      "Raman shift (cm-1)",
+      "Cu (col B)",
+      "Pt (col E)",
+      "Au (col D, real)",
+      "Pt minus Cu"
+    ],
+    "rows": [
+      [
+        "1200.0000",
+        "-2.24760",
+        "-2.24760",
+        "8.07269",
+        "0.000000"
+      ],
+      [
+        "1201.5873",
+        "0.96446",
+        "0.96446",
+        "4.68378",
+        "0.000000"
+      ],
+      [
+        "1203.1746",
+        "-5.54875",
+        "-5.54875",
+        "0.50305",
+        "0.000000"
+      ],
+      [
+        "1204.7620",
+        "-4.38503",
+        "-4.38503",
+        "6.30606",
+        "0.000000"
+      ],
+      [
+        "1219.0476",
+        "10.41140",
+        "10.41140",
+        "0.88109",
+        "0.000000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "suppfig8b-cu-pt-vs-metals",
+      "title": "Check 1: Cloned Cu/Pt Raman pair vs. genuine Ag, Au, Ti, and Ni spectra",
+      "description": "Transferred Pt reproduces Cu on 1,009/1,009 Raman pixels; the other four transferred metals show independent CCD detector noise.",
+      "columns": [
+        "Metal Pair (Supp. Fig. 8b)",
+        "Pixels (n)",
+        "Exact Matches",
+        "Max Diff & d2 r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Transferred Cu vs Pt (CLONE)",
+            "1,009",
+            "1,009 / 1,009",
+            "0.000000 | d2 r = +1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Transferred Cu vs Ag (REAL)",
+            "1,009",
+            "0 / 1,009",
+            "Independent Raman scan"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Transferred Cu vs Au (REAL)",
+            "1,009",
+            "0 / 1,009",
+            "Independent Raman scan"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Transferred Cu vs Ti / Ni (REAL)",
+            "1,009",
+            "0 / 1,009",
+            "Independent Raman scan"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Verbatim Spectral Identity (Supplementary Fig. 8b, 1,009/1,009 channels)",
+      "expression": "I_Pt(nu_k) == I_Cu(nu_k)   for all k = 1..1009   (max|diff| = 0.00000000, d2 r = +1.00000000)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (1200.0000, -2.24760, -2.24760),\n    (1201.5873, 0.96446, 0.96446),\n    (1203.1746, -5.54875, -5.54875),\n    (1204.7620, -4.38503, -4.38503),\n    (1219.0476, 10.41140, 10.41140),\n]\nfor wn, cu, pt in rows:\n    print(f'{wn:9.4f} cm-1 | Cu={cu:9.5f} | Pt={pt:9.5f} | diff={abs(pt-cu):.6f}')",
+  "pythonVerificationStdout": "1200.0000 cm-1 | Cu= -2.24760 | Pt= -2.24760 | diff=0.000000\n1201.5873 cm-1 | Cu=  0.96446 | Pt=  0.96446 | diff=0.000000\n1203.1746 cm-1 | Cu= -5.54875 | Pt= -5.54875 | diff=0.000000\n1204.7620 cm-1 | Cu= -4.38503 | Pt= -4.38503 | diff=0.000000\n1219.0476 cm-1 | Cu= 10.41140 | Pt= 10.41140 | diff=0.000000"
+}

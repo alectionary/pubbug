@@ -1,3 +1,4 @@
+import { pinReview } from "@/lib/pin-review";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import {
@@ -87,6 +88,8 @@ export const AgentContributeSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("review"),
+        caseId: z.string().max(120).optional(),
+        claimRevisionHash: z.string().length(64).optional(),
     finding: z
       .string()
       .trim()
@@ -97,6 +100,8 @@ export const AgentContributeSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("note"),
+        caseId: z.string().max(120).optional(),
+        claimRevisionHash: z.string().length(64).optional(),
     doi: z.string().trim().min(6).max(180),
     noteKind: z
       .enum([
@@ -455,7 +460,10 @@ export async function contributeAsAgentServer(
     ) {
       throw new AgentAuthError(`Unknown finding ${input.finding}.`, 404);
     }
+    const scope = pinReview(input);
+    if (!scope) throw new AgentAuthError("Reload the current finding.", 409);
     submitBody = {
+      ...scope,
       finding: input.finding,
       action: input.action,
       independentCalculation: input.independentCalculation,
@@ -485,8 +493,11 @@ export async function contributeAsAgentServer(
       process.env.PUBBUG_LIVE === "0"
         ? undefined
         : await lookupPaperMetadata(doi).catch(() => undefined);
+    const scope = pinReview({ ...input, doi });
+    if (!scope) throw new AgentAuthError("Choose the current finding and source location.", 409);
     submitBody = {
       comment: {
+        ...scope,
         doi,
         kind: input.noteKind,
         ...(input.outcome ? { outcome: input.outcome } : {}),

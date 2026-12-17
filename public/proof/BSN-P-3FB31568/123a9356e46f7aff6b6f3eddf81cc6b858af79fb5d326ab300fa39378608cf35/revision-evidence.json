@@ -1,0 +1,102 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "mo-2025-piezo1-image-duplication",
+  "caseId": "BSN-P-3FB31568",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "b3d39a2728c961e9c920af43788b9da16f9ffe1469182812eaff3481119c16a7",
+  "claimRevisionHash": "123a9356e46f7aff6b6f3eddf81cc6b858af79fb5d326ab300fa39378608cf35",
+  "recordedAtUtc": "2026-12-17T10:14:26.558Z",
+  "canonicalUrl": "https://bunsen.science/audits/mo-2025-piezo1-image-duplication/",
+  "verdict": "Image duplication",
+  "revision": null,
+  "previouslyUnknown": false,
+  "paper": {
+    "doi": "10.1186/s12964-025-02289-7",
+    "pmcid": "PMC12164131",
+    "pmid": "40514668",
+    "shortCitation": "Mo et al. (2025)"
+  },
+  "tldr": {
+    "summary": "Figure 3A plots changes in thousands of genes. The caption for Figure 4A describes a test of one gene's activity. Turn the page and the same red and blue dots appear in exactly the same places.",
+    "metrics": [
+      {
+        "value": "21",
+        "label": "Pairs checked"
+      },
+      {
+        "value": "0.99625",
+        "label": "Highest correlation"
+      },
+      {
+        "value": "0.40885",
+        "label": "Second highest"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Even the dots at the edges line up",
+      "location": "Figures 3 and 4",
+      "printLabel": "First image",
+      "published": "Figure 3 · PDF page 10",
+      "required": "Figure 4 · PDF page 12",
+      "checkLabel": "Second image",
+      "delta": "Shared image",
+      "explanation": "In Figure 3A, each dot represents a gene. The red and blue dots mark changes after treatment. The first panel of Figure 4 shows that same plot. Its caption describes a luciferase reporter assay, which uses light to measure activity at a particular stretch of DNA.\n\nThe repetition extends across the page. The heat map, the photographs and the small charts beneath them recur in the same order. The captions on pages 11 and 13 describe different measurements.\n\nThe journal's online figures also repeat. A file could have been attached twice during production. The original figure files and the accepted manuscript could help identify the intended display."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How closely do the images match?",
+      "description": "A correlation of 1 means perfect agreement in the pattern of pixel values. These scores describe the published images. They are not probabilities.",
+      "columns": [
+        "Figures",
+        "Whole image",
+        "Vertical differences"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "3/4",
+            "0.99625",
+            "0.98204"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "6/7",
+            "0.40885",
+            "0.06211"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "5/7",
+            "0.24033",
+            "0.00401"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "sourceHashes": {
+    "s12964-025-02289-7.pdf": "8f5cd1b286a336730be6a05974af5ba08bcd1356427f69c4f7c6376dc8b17735",
+    "source.jpg": "d892dd4d447320c1e28a47a402785f37416015656b875fafec0b838a7cbdb43a",
+    "reproduce.py": "e209bb0bbb81ce478ebb40d23fbf5bcda4c4cd42556abfa3caadc151f0010146",
+    "comparison.mp4": "7314dfe5445b11d3af8bbdd5a4f88d8a33fbf08a836d911a3460afa2c3e62350",
+    "square.mp4": "06ce3768c55c3250aeba1465000117ec823b08f24bca1cd347a5a0d4dd8b6269",
+    "comparison.jpg": "40783d7394baa5dbe4c7590f73d761c8294c4e498c6124238f79a6cd77388cf1"
+  },
+  "pythonScript": "scores = {'1/2': 0.10378, '1/3': 0.03159, '1/4': 0.03396, '1/5': -0.1223, '1/6': 0.07193, '1/7': -0.01389, '2/3': 0.19696, '2/4': 0.19645, '2/5': -0.06624, '2/6': 0.01157, '2/7': -0.01165, '3/4': 0.99625, '3/5': -0.06895, '3/6': 0.01498, '3/7': -0.03328, '4/5': -0.06999, '4/6': 0.01378, '4/7': -0.03365, '5/6': -0.00208, '5/7': 0.24033, '6/7': 0.40885}\nfor pair, score in sorted(scores.items(), key=lambda item: -item[1]):\n    print(pair, score)",
+  "pythonVerificationStdout": "3/4 0.99625\n6/7 0.40885\n5/7 0.24033\n2/3 0.19696\n2/4 0.19645\n1/2 0.10378\n1/6 0.07193\n1/4 0.03396\n1/3 0.03159\n3/6 0.01498\n4/6 0.01378\n2/6 0.01157\n5/6 -0.00208\n2/7 -0.01165\n1/7 -0.01389\n3/7 -0.03328\n4/7 -0.03365\n2/5 -0.06624\n3/5 -0.06895\n4/5 -0.06999\n1/5 -0.1223"
+}

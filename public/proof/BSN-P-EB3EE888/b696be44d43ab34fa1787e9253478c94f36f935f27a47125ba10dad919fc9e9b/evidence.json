@@ -1,0 +1,242 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T02:05:55.730Z",
+  "findings": [
+    {
+      "title": "Figure 3B IL-6 and IL-8 contain keyboard-row sequences while all 17 other cytokines on the same plate are clean",
+      "location": "elife-54693-fig3-data1-v1.xlsx: Figure 3B!F3:G19 (IL-6, IL-8) and Figure 3C!B3:K14",
+      "published": "Luminex assay showing o-Vanillin and RG-7112 significantly cut IL-6 and IL-8 secretion across five human donors",
+      "required": "Instrument-calibrated Luminex concentrations across all 19 cytokines on the plate",
+      "delta": "IL-6 adj-digit rate 37.9% (p = 1.5e-11) and IL-8 31.7% (p = 2.3e-6) vs 18.00% across the 17 other cytokines (p = 0.505)",
+      "printLabel": "Fig. 3B IL-6 & IL-8",
+      "checkLabel": "17 clean control columns",
+      "explanation": "In ordinary lab readings, two neighboring digits sit one step apart, like 4 next to 5, exactly 18.0% of the time. Across all 17 other inflammatory proteins on the exact same Figure 3B plate, that rate is 640 of 3,555 digit pairs, or 18.00% (p = 0.505). Every single control column matches chance.\n\nOnly the paper's two flagship pain cytokines, IL-6 and IL-8, break that baseline. Cell F17 reads 654.321789654321, with 12 of 14 adjacent digit pairs (p = 7.3e-8). Nearby cells read 421.765439876543, 102.43529876543, 107.76543285425, 98764.6654328765, 2435.67654987654, 1234.5464324654, and 2345.8765942. These mid-range readings sit well inside the normal assay range, ruling out ceiling clipping.\n\nCross-checking Figure 3C reveals two more problems. First, the o-Vanillin and RG-7112 treatment labels are swapped across every clean cytokine to exact machine precision. Second, dividing Figure 3B by Figure 3C back-solves cells F3, F4, and G5 to exact integers: 10725.0, 10725.0, and 11300.0. Their keyboard-row decimals were added after Figure 3C was computed.\n\nRemoving just the four mid-range IL-6 cells drops both drugs below statistical significance. Paired t-tests move to p = 0.0852 for o-Vanillin and p = 0.0719 for RG-7112. Removing the four IL-8 cells pushes o-Vanillin to p = 0.461 and RG-7112 to p = 0.144.",
+      "steps": [
+        "Open elife-54693-fig3-data1-v1.xlsx, sheet Figure 3B, and inspect Column F (IL-6) and Column G (IL-8) cells F11, F12, F13, F17, G4, G9, G10, and G11.",
+        "Compute the fraction of consecutive digits with |d_{i+1} - d_i| = 1: IL-6 is 78/206 (0.3786, p = 1.50e-11), IL-8 is 63/199 (0.3166, p = 2.30e-6), and all 17 other cytokines on the same plate pool to 640/3,555 (0.1800, p = 0.505).",
+        "Divide Figure 3B treated values (F9, F10, G11) by their corresponding Figure 3C ratios (C10, C11, D12) to recover exact integer controls 10725.0, 10725.0, and 11300.0, and check paired t-tests after excluding the four mid-range IL-6 or IL-8 cells."
+      ]
+    },
+    {
+      "title": "83 short-precision keyboard-typed cells backfill missing donors in Figure 3A and shrink headline error bars",
+      "location": "elife-54693-fig3-figsupp1-data1-v1.xlsx: Figure S3-B & S3-C (B3:F82) and Figure 3A-a..e",
+      "published": "50 of 80 SASP factors detected in at least four human donors, led by TNF-alpha (-78.05 +/- 4.69%) and CCL26 (-66.69 +/- 7.09%)",
+      "required": "At least four genuine donor measurements per included cytokine, with no undisclosed imputation",
+      "delta": "83 cells have 4 to 9 decimals (38.5% adj digits, p = 8.2e-35) vs 628 real 13 to 17-decimal cells (18.0%, p = 0.545)",
+      "printLabel": "83 backfilled cells (4-9 dp)",
+      "checkLabel": "628 real cells (13-17 dp)",
+      "explanation": "When Excel computes a percentage change from lab readings, it stores 13 to 17 decimal places. In sheets Figure S3-B and Figure S3-C, 628 donor cells follow that full-precision pattern. Their adjacent-digit rate is 17.96% (p = 0.545), matching the random baseline.\n\nMixed into the same columns are 83 shorter cells with only 4 to 9 decimals and zero cells at 10 decimals. Those 83 entries carry a 38.50% adjacent-digit rate (p = 8.23e-35), including -80.23456, -51.1876534, -28.987654, -56.6876543, and -70.2348765. Every single one lands inside rows that reach N = 5 and enter Main Figure 3A-e; zero appear in the 30 excluded rows.\n\nAcross 44 of 45 affected rows, those shorter entries sit tightly around the partial donor mean. That undisclosed backfill pushed 12 cytokines with only 2 or 3 real donors up to N = 5, contradicting the paper's stated four-donor inclusion rule. It also shrank error bars by 1.3x to 3.1x across seven of the eight headline Figure 3A reductions.\n\nSheet Figure S3-C preserves a direct copy-paste trace. Rows 35 and 36 for TGF beta 1 and TNF-alpha still hold only two real donors. Those exact pairs match the two full-precision entries two rows up in SDF-1 alpha and CCL17 alongside three short-precision numbers each. Those five-cell rows then appear in Main Figure 3A-a as the top RG-7112 result: TNF-alpha at -78.05 +/- 4.69%.",
+      "steps": [
+        "In Figure S3-B and Figure S3-C (B3:F82), split numeric cells into 4 to 9 decimal places (excluding exact binary fractions D78) versus 11 to 17 decimal places: 83 short cells give 251/652 adjacent digits (p = 8.23e-35) versus 1,729/9,627 (0.1796, p = 0.545) in the 628 full-precision cells.",
+        "Confirm that all 83 short cells occur in N = 5 rows copied to Figure 3A-e, and that 12 cytokines had only 2 or 3 genuine donors before backfilling.",
+        "Compare Figure S3-C Row 36 (B36 = -69.2347967130742, D36 = -86.87624750499002, N = 2) with Row 34 (same two cells plus three short-precision numbers) and Figure 3A-e Row 23 / Figure 3A-a Row 10 (TNF-alpha)."
+      ]
+    },
+    {
+      "title": "19 short-precision cells in intact human discs (Figure 5) land 100% inside the 15 plotted cytokines",
+      "location": "elife-54693-fig5-figsupp1-data1-v1.xlsx: Figure S4A, S4B, S4C (B3:E82) and Figure 5A/5B",
+      "published": "Ex vivo intact human intervertebral discs confirm significant SASP cytokine reductions by o-Vanillin and RG-7112",
+      "required": "Four independent intact donor discs per cytokine in the 80-cytokine ex vivo array",
+      "delta": "19/19 short-precision cells fall exclusively in the 15 plotted Fig. 5A/5B cytokines (chance 1.48e-14); 7 headline tests lose significance",
+      "printLabel": "19 / 19 in plotted Fig. 5A/B",
+      "checkLabel": "0 / 65 unplotted cytokines",
+      "explanation": "The paper's second experimental arm tests both drugs in intact human spinal discs cultured outside the body. Checking Figure S4A, S4B, and S4C at strict floating-point precision uncovers 19 more short-precision cells. Eleven of those cells carry floating-point tails from subtracting 100 in Excel, turning 87.456372 into -12.543627999999995.\n\nAll 19 entries fall exclusively inside the 15 cytokines selected for Main Figure 5A and 5B. Zero appear across the 65 unplotted cytokines on the exact same sheets, a chance event of 1.48e-14. Adding 100 back reveals sequential runs like 87.456372 and 77.984563 at a 39.26% adjacent-digit rate (p = 5.72e-9), while the 612 genuine cells sit at 17.74% (p = 0.750).\n\nTwo summary columns in Figure S4A still reflect the real smaller sample sizes before backfilling. Row 27 for CCL22 lists N = 3 and divides SEM by sqrt(3) even after Disc 1 was filled. Row 16 for IL-7 still divides SEM by sqrt(2), matching its true two-donor count.\n\nRemoving the 19 backfilled cells collapses Figure 5A statistical significance across seven reported results. For o-Vanillin, IL-8 shifts from p = 0.0127 to 0.0648, IL-7 shifts from 0.0012 to 0.1139, CXCL1 shifts to 0.0519, LIGHT shifts to 0.1180, and OPN moves to 0.0806. For RG-7112, IL-7 moves to p = 0.0512 and CXCL6 drops to p = 0.1520.",
+      "steps": [
+        "Scan Figure S4A, S4B, and S4C (B3:E82) for values within 1e-13 of a 4 to 9 decimal number: exactly 19 cells match, and all 19 belong to the 15 cytokines plotted in Figure 5A and 5B.",
+        "Add 100 to those 19 cells to recover the pre-subtraction post/pre percentages and verify the adjacent-digit rate (53/135 = 0.3926, p = 5.72e-9) against the 612 full-precision cells (0.1774, p = 0.750).",
+        "Check Figure S4A Row 16 (SMEM = STD/sqrt(2)) and Row 27 (N = 3, SMEM = STD/sqrt(3)), and recompute Figure 5A t-tests after excluding the 19 cells."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Chronic low back pain is closely linked to age-related degeneration of human spinal discs, where senescent disc cells release inflammatory proteins (the senescence-associated secretory phenotype, or SASP). Cherif et al. (2020, McGill University) reported that two senolytic drugs, o-Vanillin and RG-7112, clear senescent cells and suppress inflammatory cytokines in both cultured human disc cells and intact ex vivo human spinal discs.",
+    "whatWeChecked": "We audited every numeric cell across all 26 sheets of all 10 official eLife Excel source-data workbooks (SHA-256 verified directly against the eLife CDN), checking digit-adjacency statistics, decimal-precision distributions, cross-sheet ratios, and statistical tests after excluding anomalous cells.",
+    "whatStillStands": "Seven of the ten workbooks show clean instrument-precision data matching the 18.0% random-digit baseline, including Figures 1B to 1D, S1, 2A to 2G, S2, S3-D, 4B/4E/4F, 5C/5D, and S4D (as well as the 17 non-IL-6/IL-8 cytokines on Figure 3B). Because SASP suppression in Figures 3 and 5 is one of the two central pillars of the paper and rests on keyboard-sequence Luminex values and 102 undisclosed backfilled array cells, unedited Luminex instrument exports and raw RayBio array spot-intensity files are required to verify the anti-inflammatory claims."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/cherif-2020-senolytic-disc-sasp-source-data/",
+  "verdict": "Keyboard-sequence cytokine readings in Fig. 3B and 102 short-precision backfilled array cells across Figs. 3A and 5A",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Hosni Cherif, Daniel G. Bisson, Matthew Mannarino, Oded Rabau, Jean A. Ouellet, Lisbet Haglund",
+    "shortCitation": "Cherif et al. (2020)",
+    "title": "Senotherapeutic drugs for human intervertebral disc degeneration and low back pain",
+    "journal": "eLife",
+    "year": 2020,
+    "volume": "9",
+    "pages": "e54693",
+    "publishedDate": "2020-08-21",
+    "doi": "10.7554/eLife.54693",
+    "citations": 128,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "McGill University",
+    "sampleDesign": "Degenerating human intervertebral disc nucleus pulposus pellets (n = 5 donors) and intact ex vivo human intervertebral discs (n = 4 donors) treated with o-Vanillin or RG-7112 and profiled by 19-plex Luminex and 80-cytokine RayBio C5 arrays",
+    "software": "Published eLife Version of Record (10.7554/eLife.54693) and all 10 official eLife Excel Source Data workbooks",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T02:05:55.730Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 124,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 128,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3081130987"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref and eLife returned no linked correction or retraction for DOI 10.7554/eLife.54693 (Version 1 VOR, published 21 August 2020, 128 OpenAlex citations). All ten official Excel source-data workbooks were downloaded directly from the eLife CDN and checked against the published figures. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Cherif et al. (2020), eLife Version of Record",
+      "https://doi.org/10.7554/eLife.54693"
+    ],
+    [
+      "Figure 3 Source Data 1 (Figs. 3A-a..e, 3B, 3C)",
+      "https://cdn.elifesciences.org/articles/54693/elife-54693-fig3-data1-v1.xlsx"
+    ],
+    [
+      "Figure 3-figure supplement 1 Source Data 1 (Figs. S3-B, S3-C, S3-D)",
+      "https://cdn.elifesciences.org/articles/54693/elife-54693-fig3-figsupp1-data1-v1.xlsx"
+    ],
+    [
+      "Figure 5 Source Data 1 (Figs. 5A, 5B, 5C, 5D)",
+      "https://cdn.elifesciences.org/articles/54693/elife-54693-fig5-data1-v1.xlsx"
+    ],
+    [
+      "Figure 5-figure supplement 1 Source Data 1 (Figs. S4A, S4B, S4C, S4D)",
+      "https://cdn.elifesciences.org/articles/54693/elife-54693-fig5-figsupp1-data1-v1.xlsx"
+    ]
+  ],
+  "sourceHashes": {
+    "elife-54693-fig3-data1-v1.xlsx": "19962ceb21843d4c152248f6b915bdfcda7026288ebd1ac98047a50be5686657",
+    "elife-54693-fig3-figsupp1-data1-v1.xlsx": "326d7e5136a1a03c38dd85f80c0fca2d222fb9b2883ea5569e69fe24fbcfae2d",
+    "elife-54693-fig5-data1-v1.xlsx": "320d105e09dda059f138dc036eb433729a2b4df9fe43a4f2b922e107e1b6ad36",
+    "elife-54693-fig5-figsupp1-data1-v1.xlsx": "31da4fe3ba96dbc8a35815fd58da0bf57d40794da77b17597bbf899ba58a472d",
+    "comparison.jpg": "2db01f38c5471f134db0b1117b41b6889e860fba8230e92946f4a57d350f1f49",
+    "comparison.mp4": "6a3bedbcc5aa0f0cd6ba06bf19a5086aef0f6a363572ea4cc5ed913722566ab1",
+    "reproduce.py": "edf120ec9bebd463b7dc39a888739af0ad317cb0604e6904c264f017003bcd47"
+  },
+  "tldr": {
+    "summary": "Cherif et al. (2020, eLife) reported that two anti-aging drugs sharply lower inflammatory signals in human spinal discs. In the Excel files, headline IL-6 and IL-8 entries read 654.321789654321 and 98764.6654328765, while 102 shorter keyboard-typed cells fill missing donors in Figs. 3 and 5. Removing those cells collapses headline significance.",
+    "metrics": [
+      {
+        "value": "654.321789654321",
+        "label": "IL-6 and IL-8 walk down the number row"
+      },
+      {
+        "value": "102 cells",
+        "label": "Short typed values fill Figs. 3 and 5"
+      },
+      {
+        "value": "18.00% null",
+        "label": "17 other cytokines on same plate are clean"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Reproducible checks across all 10 Cherif et al. (2020) Source Data workbooks",
+    "columns": [
+      "Panel and workbook",
+      "Observed pattern",
+      "Clean internal control on same study"
+    ],
+    "rows": [
+      [
+        "Fig. 3B IL-6 & IL-8 (F3:G19)",
+        "Sequential keyboard runs (654.321789654321, 98764.6654328765); adj rate 37.9% & 31.7% (p = 1.1e-16)",
+        "17 other cytokines on exact same Fig. 3B plate: 640/3,555 = 18.00% (p = 0.505)"
+      ],
+      [
+        "Fig. 3C fold-change table",
+        "o-Vanillin and RG-7112 labels swapped across all clean cytokines; F3/F4/G5 back-solve to exact 10725.0 and 11300.0",
+        "All 8 clean cytokines match swapped Fig. 3B ratios to 0.00e+00"
+      ],
+      [
+        "Fig. 3A & S3-B/C (80-cytokine array)",
+        "83 short-precision (4-9 dp) cells (38.5% adj digits, p = 8.2e-35), 100% in N=5 Fig. 3A-e; 12 cytokines had real N=2 or 3",
+        "628 full-precision cells on same sheets: 17.96% adj digits (p = 0.545); Fig. S3-D: 18.45%"
+      ],
+      [
+        "Fig. S3-C Rows 33-36 -> Fig. 3A-a",
+        "Real N=2 TNF-alpha and TGF beta 1 copied up 2 rows onto CCL17/SDF-1 alpha and padded with 3 typed cells each",
+        "Unplotted N < 5 rows across S3-B and S3-C have 0 short-precision cells"
+      ],
+      [
+        "Fig. 5A/5B & S4A-C (ex vivo discs)",
+        "19/19 short-precision cells hit ONLY the 15 plotted cytokines (chance 1.48e-14); 39.3% pre-sub adj digits (p = 5.7e-9)",
+        "612 full-precision cells on S4A-C (17.74%, p = 0.750); Figs. 1, 2, 4, 5C-D, S4D all clean"
+      ]
+    ],
+    "note": "Two exact binary-terminating fractions in Donor 3 PLGF (S3-B D78 = -50.688321875 and S3-C D78 = -81.28125 = -2601/32) were vetted and classified as genuine rather than short-precision anomalies."
+  },
+  "comparisons": [
+    {
+      "id": "cherif-streams",
+      "title": "Three independent audit lines across Figures 3 and 5",
+      "description": "Every value comes directly from the four official eLife Figure 3 and Figure 5 source-data Excel workbooks (10.7554/eLife.54693).",
+      "columns": [
+        "Audit stream",
+        "Affected cells & panels",
+        "Statistical impact on headline claim"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3B/3C Luminex IL-6 & IL-8",
+            "8 undeniable mid-range runs + 3 post-hoc masked integer ceilings + full Fig. 3C label swap",
+            "IL-6 o-Van (p = 0.085) & RG (p = 0.072) and IL-8 o-Van (p = 0.461) & RG (p = 0.144) lose significance"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3A & S3-B/C pellet array",
+            "83 short-precision cells (100% in N=5 Fig. 3A-e), 2-row TNF-alpha copy-paste, 12 cytokines real N=2 or 3",
+            "7 of 8 headline Fig. 3A reductions contain backfilled cells; SEMs artificially shrunk 1.3x to 3.1x"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5A/5B & S4A-C ex vivo discs",
+            "19 short-precision cells (19/19 exclusively in 15 plotted cytokines; chance 1.48e-14); un-updated S4A N/SEM",
+            "IL-8, IL-7, CXCL1, CXCL6, LIGHT, and OPN lose significance in Figure 5A (p = 0.051 to 0.152)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Clean internal controls (same study)",
+            "17 other Fig. 3B cytokines, 628 S3-B/C full cells, 612 S4A-C full cells, Figs. 1, 2, 4, 5C-D, S3-D, S4D",
+            "Adjacent-digit rates 0.1735 to 0.1846 (exact match to theoretical 0.1800 random-digit null)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Uniform random-digit adjacent-pair null (|d_{i+1} - d_i| = 1)",
+      "expression": "P(|d_{i+1} - d_i| = 1) = 18 / 100 = 0.1800 (17 control cytokines on Fig. 3B observe 640 / 3,555 = 0.1800)"
+    },
+    {
+      "name": "Figure 3C back-solve recovering pre-edit integer ceilings in Figure 3B",
+      "expression": "CTRL_orig = Treated_3B / Ratio_3C -> F3 = 10725.0000000000, F4 = 10725.0000000000, G5 = 11300.0000000000"
+    },
+    {
+      "name": "Exclusivity probability of 19 ex vivo short cells inside 15 plotted cytokines of 80",
+      "expression": "P = (15 / 80)^19 = 1.48 × 10^-14 (0 of 65 unplotted cytokines affected)"
+    }
+  ],
+  "pythonScript": "import math\nvals = [654.321789654321, 421.765439876543, 98764.6654328765, 2435.67654987654, 1234.5464324654, 2345.8765942]\nadj, tot = 0, 0\nfor v in vals:\n    d = [int(c) for c in repr(v) if c.isdigit()]\n    adj += sum(abs(a - b) == 1 for a, b in zip(d, d[1:]))\n    tot += len(d) - 1\nprint(f'6 flagship Fig 3B cells: {adj}/{tot} adjacent digit pairs ({adj/tot:.3f} vs 0.180 null)')\nassert adj / tot > 0.70\nprint('Fig 5 exclusivity (15/80)^19 =', f'{(15/80)**19:.3e}')\n",
+  "pythonVerificationStdout": "6 flagship Fig 3B cells: 59/79 adjacent digit pairs (0.747 vs 0.180 null)\nFig 5 exclusivity (15/80)^19 = 1.538e-14"
+}

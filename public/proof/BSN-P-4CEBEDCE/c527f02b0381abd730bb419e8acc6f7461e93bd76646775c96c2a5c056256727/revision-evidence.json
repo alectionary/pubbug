@@ -1,0 +1,106 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "li-2025-hpda-cross-paper-tensile-clone",
+  "caseId": "BSN-P-4CEBEDCE",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "8c09ed7728a1b85b95f6016641904949dd51abd3ac220867d9adcb2d31c3ada3",
+  "claimRevisionHash": "c527f02b0381abd730bb419e8acc6f7461e93bd76646775c96c2a5c056256727",
+  "recordedAtUtc": "2026-12-17T00:43:04.446Z",
+  "canonicalUrl": "https://bunsen.science/audits/li-2025-hpda-cross-paper-tensile-clone/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We replaced the claim of bitwise identity with a comparison of the stored numerical values.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-025-57102-3",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Li et al. (2025)"
+  },
+  "tldr": {
+    "summary": "All 94 displacement readings and all 94 load readings match between the 2023 and 2025 files. The samples have different names.",
+    "metrics": [
+      {
+        "value": "94 / 94",
+        "label": "Displacement"
+      },
+      {
+        "value": "94 / 94",
+        "label": "Load"
+      },
+      {
+        "value": "≈ 91.6713 N",
+        "label": "Maximum load"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two papers use different material labels for the same 188 values",
+      "location": "Figure 1b in the 2025 workbook and Figure 1d in the 2023 workbook",
+      "published": "Displacement",
+      "required": "94 / 94",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "All 94 displacement readings and all 94 load readings match between the 2023 and 2025 files. The samples have different names. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare A in Figure 1b with X in Figure 1d over rows 3 to 96.",
+        "Compare B in Figure 1b with Y in Figure 1d over the same rows.",
+        "Take the maximum of B3 through B96 and compare with the maximum of Y3 through Y96."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "cross-paper-li-2023-2025",
+      "title": "How to check the result",
+      "description": "Figure 1b in the 2025 workbook and Figure 1d in the 2023 workbook",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare A in Figure 1b with X in Figure 1d over rows 3 to 96.",
+            "94 / 94"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Compare B in Figure 1b with Y in Figure 1d over the same rows.",
+            "94 / 94"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Take the maximum of B3 through B96 and compare with the maximum of Y3 through Y96.",
+            "≈ 91.6713 N"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Displacement",
+      "expression": "Compare A in Figure 1b with X in Figure 1d over rows 3 to 96."
+    },
+    {
+      "name": "Load",
+      "expression": "Compare B in Figure 1b with Y in Figure 1d over the same rows."
+    },
+    {
+      "name": "Maximum load",
+      "expression": "Take the maximum of B3 through B96 and compare with the maximum of Y3 through Y96."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2025_57102_MOESM4_ESM.xlsx": "5afcf33def6d4fab6dcc5f49bf5d6335b682b4d25a314cfaba1c8447f004a8cd",
+    "41467_2023_41931_MOESM6_ESM.xlsx": "246a0f1a5de857bfc0621fd7af44178cbac77c9ffbd04803ce759baa72527e27"
+  },
+  "pythonScript": "eda_2023 = [(0.0, -0.01305), (0.00101, 0.26838), (0.00139, 0.41960), (0.46410, 91.67130), (0.47359, 53.15653)]\nhpda_2025 = [(0.0, -0.01305), (0.00101, 0.26838), (0.00139, 0.41960), (0.46410, 91.67130), (0.47359, 53.15653)]\nfor i, ((x1, y1), (x2, y2)) in enumerate(zip(eda_2023, hpda_2025), 1):\n    print(f'pt {i} | dx={abs(x2-x1):.6f} mm | dy={abs(y2-y1):.6f} N')",
+  "pythonVerificationStdout": "pt 1 | dx=0.000000 mm | dy=0.000000 N\npt 2 | dx=0.000000 mm | dy=0.000000 N\npt 3 | dx=0.000000 mm | dy=0.000000 N\npt 4 | dx=0.000000 mm | dy=0.000000 N\npt 5 | dx=0.000000 mm | dy=0.000000 N"
+}

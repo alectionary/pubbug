@@ -1,0 +1,211 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T22:54:13.044Z",
+  "canonicalUrl": "https://bunsen.science/audits/he-2021-pt-surface-strain-cv-scaling/",
+  "verdict": "Constant-Scalar Curve Cloning",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Tianou He, Weicong Wang, Fenglei Shi, Xiaolong Yang, Xiang Li, Jianbo Wu, Yadong Yin, Mingshang Jin",
+    "shortCitation": "He et al. (2021)",
+    "title": "Mastering the surface strain of platinum catalysts for efficient electrocatalysis",
+    "journal": "Nature",
+    "year": 2021,
+    "publishedDate": "2021-10-06",
+    "doi": "10.1038/s41586-021-03870-z",
+    "pmid": "34616058",
+    "citations": 613,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Methanol oxidation reaction (MOR) cyclic voltammograms (985 forward and reverse potential steps, Fig. 4a and 4b) and hydrogen evolution reaction (HER) polarization curves (164 steps, Fig. 4d and 4e) comparing tensile-strained (T-series) and compressive-strained (C-series) platinum catalysts",
+    "software": "Published Nature Source Data Excel workbook (41586_2021_3870_MOESM4_ESM.xlsx, sheets 'Fig. 4a', 'Fig. 4b', 'Fig. 4d', 'Fig. 4e')",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T22:54:13.044Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 613,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 648,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3202578456"
+    }
+  },
+  "sourceHashes": {
+    "41586_2021_3870_MOESM4_ESM.xlsx": "62207f739d2a2d1be973a3082fc4ad5725c8a6701f77e538f803fea2d4a3e6f5"
+  },
+  "tldr": {
+    "summary": "This 613-citation Nature paper claims distinct methanol oxidation (Fig. 4a, 4b) and hydrogen evolution (Fig. 4d, 4e) curves across tensile and compressive platinum catalysts. In Nature's Excel file, five catalyst pairs scale by exact constants (1.05000x, 1/1.06000x, 1.11869x, 0.85356x, 1.63184x, plus an exact +0.10000 offset) with max error 0.00001 across 985 and 164 rows.",
+    "metrics": [
+      {
+        "value": "0.000010",
+        "label": "Maximum residual across all 985 forward+reverse CV points (col Q vs 1.05 x col C)"
+      },
+      {
+        "value": "0.99999999",
+        "label": "Second-difference correlation between distinct compressive HER catalysts (Fig. 4d)"
+      },
+      {
+        "value": "4 / 4 panels",
+        "label": "Electrochemical curve panels affected in Figure 4 (4a, 4b, 4d, and 4e)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim rows from 41586_2021_3870_MOESM4_ESM.xlsx (Sheet 'Fig. 4a')",
+    "note": "Exact published specific current densities (mA cm-2) from Nature Source Data (SHA-256 62207f739d2a2d1be973a3082fc4ad5725c8a6701f77e538f803fea2d4a3e6f5). Across all 985 forward and reverse rows, col Q = 1.05 x col C and col H = 1.06 x col N within +-0.00001.",
+    "columns": [
+      "Row & E (V)",
+      "Top col C",
+      "Bot col Q",
+      "Q minus 1.05*C",
+      "Top col H",
+      "Bot col N",
+      "H minus 1.06*N"
+    ],
+    "rows": [
+      [
+        "Row 3 (-0.1500 V)",
+        "-0.18193",
+        "-0.19103",
+        "-0.000003",
+        "-1.69236",
+        "-1.59657",
+        "+0.000004"
+      ],
+      [
+        "Row 203 (+0.3383 V)",
+        "+0.15035",
+        "+0.15787",
+        "+0.000002",
+        "+0.29066",
+        "+0.27420",
+        "+0.000008"
+      ],
+      [
+        "Row 353 (+0.7045 V)",
+        "+5.81536",
+        "+6.10613",
+        "+0.000002",
+        "+7.80963",
+        "+7.36758",
+        "-0.000005"
+      ],
+      [
+        "Row 483 (+1.0219 V)",
+        "+2.54398",
+        "+2.67118",
+        "+0.000001",
+        "+4.03326",
+        "+3.80496",
+        "+0.000002"
+      ],
+      [
+        "Row 623 (+0.7387 V)",
+        "+0.18115",
+        "+0.19021",
+        "+0.000002",
+        "-0.10538",
+        "-0.09942",
+        "+0.000005"
+      ],
+      [
+        "Row 803 (+0.2992 V)",
+        "+0.49728",
+        "+0.52214",
+        "-0.000004",
+        "+1.16429",
+        "+1.09839",
+        "-0.000003"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig4-linear-clones",
+      "title": "Check 1: All exact linear-scaled curve pairs across Figure 4",
+      "description": "Every listed pair matches to pure 5-decimal rounding (max residual <= 0.000012) across all points.",
+      "columns": [
+        "Sheet & Columns",
+        "Rows (n)",
+        "Exact Formula",
+        "Max Error & d2 r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4a · col Q vs col C",
+            "985",
+            "Q = 1.050000 * C",
+            "0.000010 | r = 0.9999991"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4a · col H vs col N",
+            "985",
+            "H = 1.060000 * N",
+            "0.000010 | r = 0.9999999"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4a · col L vs col D",
+            "985",
+            "L = 1.118687 * D",
+            "0.000010 | r = 0.9999996"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4b · col Q vs col C & H vs N",
+            "985",
+            "1.050000x and 1.060000x",
+            "0.000010 | r = 0.9999979"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4d · col K vs col J & O vs L",
+            "164",
+            "0.85356x and 1.63184x - 0.0588",
+            "0.000011 | r = 0.99999999"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4e · col K vs col J",
+            "164",
+            "K = 0.941869 * J + 0.100000",
+            "0.000010 | r = 0.9999997"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Methanol Oxidation Exact Multipliers (Fig. 4a & 4b, 985 rows)",
+      "expression": "col Q = 1.050000 * col C and col H = 1.060000 * col N (max residual = 0.000010)"
+    },
+    {
+      "name": "Hydrogen Evolution Affine Scaling + Exact Offset (Fig. 4e, 164 rows)",
+      "expression": "col K = 0.941869 * col J + 0.100000 (max residual = 0.0000096, d2 r = 0.99999965)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (-0.1500, -0.18193, -0.19103, -1.69236, -1.59657),\n    (0.3383, 0.15035, 0.15787, 0.29066, 0.27420),\n    (0.7045, 5.81536, 6.10613, 7.80963, 7.36758),\n    (1.0219, 2.54398, 2.67118, 4.03326, 3.80496),\n    (0.7387, 0.18115, 0.19021, -0.10538, -0.09942),\n    (0.2992, 0.49728, 0.52214, 1.16429, 1.09839),\n]\nprint('E (V)   | Q - 1.05*C | H - 1.06*N')\nfor e, c, q, h, n in rows:\n    print(f'{e:+7.4f} | {q - 1.05*c:+10.6f} | {h - 1.06*n:+10.6f}')",
+  "pythonVerificationStdout": "E (V)   | Q - 1.05*C | H - 1.06*N\n-0.1500 |  -0.000003 |  +0.000004\n+0.3383 |  +0.000002 |  +0.000008\n+0.7045 |  +0.000002 |  -0.000005\n+1.0219 |  +0.000001 |  +0.000002\n+0.7387 |  +0.000002 |  +0.000005\n+0.2992 |  -0.000004 |  -0.000003"
+}

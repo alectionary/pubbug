@@ -1,0 +1,252 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T00:41:16.575Z",
+  "imageComparison": {
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8809009.1/PMC8809009.1.pdf#page=11",
+    "sources": [
+      {
+        "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8809009.1/13046_2021_2198_MOESM3_ESM.jpg",
+        "sha256": "f47d8485efef704d3ffe8beeb71a8ad734f03b12349a5ebd144abe84e368ce03"
+      },
+      {
+        "url": "https://media.springernature.com/full/springer-static/image/art%3A10.1186%2Fs13046-021-02198-w/MediaObjects/13046_2021_2198_Fig3_HTML.png",
+        "sha256": "2e6f75123f101f1cbd41cf567188ee28672d712d93592c6168c03f561a4e84ac"
+      },
+      {
+        "url": "https://media.springernature.com/full/springer-static/image/art%3A10.1186%2Fs13046-021-02198-w/MediaObjects/13046_2021_2198_Fig5_HTML.png",
+        "sha256": "a19eb0fd90f2bea2f4036103dcee3441f091b9c14fd5d6f85b3cee55c5cd47b7"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The same blue clusters appear in the genetic test and the drug test",
+      "location": "BxPC-3 · Figure 3I, page 11, and Figure 5B, page 15",
+      "printLabel": "Reduced gene activity in Schwann cells",
+      "published": "3I · RSC96 shATG7",
+      "checkLabel": "Drug given to cancer cells",
+      "required": "5B · RO",
+      "explanation": "In Figure 3I, the team reduced the activity of the ATG7 gene in Schwann cells below the cancer cells. The paper labels those Schwann cells RSC96 shATG7. In Figure 5B, the team gave the cancer cells a drug called RO that blocks nerve growth factor. The concentration was 1 µM. The lower chamber held liquid with 10% serum.",
+      "steps": [
+        "Find the third image in the top row of 3I and the second in the top row of 5B.",
+        "Resize the first picture to match the second. Look past the black arrows.",
+        "Compare the blue cluster left of centre and the gaps around it."
+      ],
+      "takeaway": "These photos cannot show the two migration results independently. Figures 3K and 5C report the cell counts.",
+      "figure": {
+        "alt": "BxPC-3 migration. The black arrows point to different places in Figures 3I and 5B. The blue clusters line up after resizing.",
+        "caption": "BxPC-3 migration. The black arrows point to different places in Figures 3I and 5B. The blue clusters line up after resizing.",
+        "file": "pair-1.png"
+      },
+      "delta": "Aligned r = 0.91"
+    },
+    {
+      "title": "Two photos of Schwann cells share a strip along their edges",
+      "location": "Supplementary Figure S3E · Rows one and two",
+      "printLabel": "Control cells in liquid from PANC-1 cells",
+      "published": "Row 1, column 5 · sham / PANC-1 CM",
+      "checkLabel": "Schwann cells with less ATG7 activity, BxPC-3 medium",
+      "required": "Row 2, column 3 · shATG7 / BxPC-3 CM",
+      "explanation": "The first photo shows control Schwann cells, labelled sham. The second shows Schwann cells with reduced ATG7 activity, labelled shATG7. The letters CM mean conditioned medium, the liquid in which cancer cells grew. The first group received liquid from PANC-1 cells. The second received liquid from BxPC-3 cells.",
+      "steps": [
+        "Find the right edge of the fifth picture in the top row.",
+        "Compare it with the left edge of the third picture in the second row.",
+        "Follow the long blue branches and gaps down both strips."
+      ],
+      "takeaway": "The strip overlaps even though both the Schwann cell treatment and the source of the liquid differ. The match covers only part of each photo.",
+      "figure": {
+        "alt": "Schwann cells in S3E. Left, the right edge of sham with PANC-1 medium. Right, the left edge of shATG7 with BxPC-3 medium.",
+        "caption": "Schwann cells in S3E. Left, the right edge of sham with PANC-1 medium. Right, the left edge of shATG7 with BxPC-3 medium.",
+        "file": "pair-2.png"
+      },
+      "delta": "Aligned r = 0.97"
+    }
+  ],
+  "context": {
+    "about": "The paper asks how pancreatic cancer spreads along nerves. Schwann cells wrap around nerves. The researchers tested how cancer cells moved when they reduced the activity of a gene in Schwann cells or gave the cancer cells a drug that blocks nerve growth factor.",
+    "whatWeChecked": "In Figures 3I and 5B, the moving cells are pancreatic cancer cells called BxPC-3. In Supplementary Figure S3E, the moving cells are Schwann cells. The cancer cell names there tell readers which cells grew in the liquid used for each test.",
+    "whatStillStands": "The animal studies and biochemical tests provide separate evidence. The article does not include the original photos and count sheets for each repeat. To check the counts, we need to match each original photo to its well, treatment and count sheet."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2022-pancreatic-migration/",
+  "verdict": "Figure advisory",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Wunai Zhang, Rui He, Wenbin Yang, Yan Zhang, Qinggong Yuan, Jixin Wang, Yang Liu, Shuo Chen, Simei Zhang, Weifan Zhang, Zeen Zhu, Jing Zhang, Zheng Wang, Junhui Li",
+    "shortCitation": "Zhang et al. (2022)",
+    "title": "Autophagic Schwann cells promote perineural invasion mediated by the NGF/ATG7 paracrine pathway in pancreatic cancer",
+    "journal": "Journal of Experimental & Clinical Cancer Research",
+    "year": 2022,
+    "publishedDate": "2022-02-02",
+    "doi": "10.1186/s13046-021-02198-w",
+    "pmid": "35109895",
+    "pmcid": "PMC8809009",
+    "citations": 117,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "BxPC-3 migration and Schwann cells, S3E",
+    "software": "OpenCV, NumPy and Pillow",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8809009/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "36b0023fcb16cf160eb6cab092c56dd2dcc025d8b09dfed14cb74c7a03453e3c",
+    "sourceXmlBytes": 202915
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T00:41:16.575Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 104,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 117,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4221112199"
+    }
+  },
+  "record": "On 16 December 2026 we found no correction or retraction for this article on Springer, Crossref or PubMed. We could not verify the full PubPeer discussion history. On 15 December, Crossref listed 104 citations and OpenAlex listed 117. The two services count different sets of papers.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1186/s13046-021-02198-w"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/35109895/"
+    ],
+    [
+      "Article XML",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC8809009.1/PMC8809009.1.xml"
+    ],
+    [
+      "Figure 3, PDF page 11",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC8809009.1/PMC8809009.1.pdf#page=11"
+    ],
+    [
+      "Figure 5, PDF page 15",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC8809009.1/PMC8809009.1.pdf#page=15"
+    ],
+    [
+      "Additional file 3, original JPEG",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC8809009.1/13046_2021_2198_MOESM3_ESM.jpg"
+    ],
+    [
+      "Publisher Figure 3 PNG",
+      "https://media.springernature.com/full/springer-static/image/art%3A10.1186%2Fs13046-021-02198-w/MediaObjects/13046_2021_2198_Fig3_HTML.png"
+    ],
+    [
+      "Publisher Figure 5 PNG",
+      "https://media.springernature.com/full/springer-static/image/art%3A10.1186%2Fs13046-021-02198-w/MediaObjects/13046_2021_2198_Fig5_HTML.png"
+    ],
+    [
+      "Crossref record",
+      "https://api.crossref.org/works/10.1186/s13046-021-02198-w"
+    ],
+    [
+      "Image licence, CC BY 4.0",
+      "https://creativecommons.org/licenses/by/4.0/"
+    ]
+  ],
+  "sourceHashes": {
+    "13046_2021_2198_MOESM3_ESM.jpg": "f47d8485efef704d3ffe8beeb71a8ad734f03b12349a5ebd144abe84e368ce03",
+    "13046_2021_2198_Fig3_HTML.png": "2e6f75123f101f1cbd41cf567188ee28672d712d93592c6168c03f561a4e84ac",
+    "13046_2021_2198_Fig5_HTML.png": "a19eb0fd90f2bea2f4036103dcee3441f091b9c14fd5d6f85b3cee55c5cd47b7",
+    "comparison.jpg": "03f01342149710ee22b0ce798e88f8d3e7a95faa1aa7885ca72f3fe5e6a67bba",
+    "comparison.mp4": "af1a9308cccd3d9f032eca1f35ac67add4ff7b2f604f2a8d34e8481dde4ea103",
+    "pair-1.png": "b48dc34c13dc7ab41d78aaa2d2e1b2c51e96b249e650c31f8e4247e0657b5d7e",
+    "pair-2.png": "ec7183121711c379171cd17e009cd260a53b89530241c416bddb3735677842fe",
+    "reproduce.py": "d8a8441a1b9fdff62e7dd1322a039ef3492870ba1430b75f9c60401c3c426b47"
+  },
+  "tldr": {
+    "summary": "Zhang and colleagues tested how pancreatic cancer cells move. A genetic test and a drug test show the same cell clusters, so the photos cannot show each result independently. In Supplementary Figure S3E, two photos of cells that surround nerves share a strip despite different labels.",
+    "metrics": [
+      {
+        "value": "2",
+        "label": "Pairs of overlapping images"
+      },
+      {
+        "value": "0.911722",
+        "label": "BxPC-3 migration correlation"
+      },
+      {
+        "value": "0.968445",
+        "label": "Schwann cells, S3E correlation"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What happens when one image moves?",
+    "note": "We moved the fitted image in four directions and measured the remaining overlap each time. The neighbour check uses the same alignment on a nearby panel. These are checks on selected regions. They give no probability of a chance match across the paper.",
+    "columns": [
+      "Pair",
+      "Shift in pixels",
+      "Right",
+      "Left",
+      "Down",
+      "Up"
+    ],
+    "rows": [
+      [
+        "BxPC-3 migration",
+        "12",
+        "-0.002458",
+        "-0.012881",
+        "-0.029558",
+        "-0.011048"
+      ],
+      [
+        "Schwann cells, S3E",
+        "89",
+        "0.087586",
+        "0.032459",
+        "0.094829",
+        "0.080453"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "correlation",
+      "title": "How closely do the patterns match?",
+      "description": "We measured how closely the light and dark patterns match after lining up the photos. The score is a correlation, written as r. A score of 1 means a perfect match in brightness patterns. The pixel totals describe the shared area after resizing. They do not measure the number of cells or experiments.",
+      "columns": [
+        "Pair",
+        "Pixels",
+        "Aligned r",
+        "Largest shifted |r|",
+        "Neighbour r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "BxPC-3 migration",
+            "27,048",
+            "0.911722",
+            "0.029558",
+            "-0.001747"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Schwann cells, S3E",
+            "389,696",
+            "0.968445",
+            "0.094829",
+            "0.085560"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Pearson correlation of aligned grayscale values",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = [('BxPC-3 migration', 0.911722, [-0.002458, -0.012881, -0.029558, -0.011048]), ('Schwann cells, S3E', 0.968445, [0.087586, 0.032459, 0.094829, 0.080453])]\nfor label, aligned, shifted in scores:\n    print(label, f\"aligned r = {aligned:.6f}, largest shifted |r| = {max(map(abs, shifted)):.6f}\")",
+  "pythonVerificationStdout": "BxPC-3 migration aligned r = 0.911722, largest shifted |r| = 0.029558\nSchwann cells, S3E aligned r = 0.968445, largest shifted |r| = 0.094829"
+}

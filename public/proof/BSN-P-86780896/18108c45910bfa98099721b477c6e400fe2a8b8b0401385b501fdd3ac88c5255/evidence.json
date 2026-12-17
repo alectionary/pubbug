@@ -1,0 +1,284 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T03:06:41.710Z",
+  "findings": [
+    {
+      "title": "58 of 60 Figure 2E control cell diameters repeat a 12-number keyboard sequence five times and appear dot-for-dot in the published plot",
+      "location": "10.1371/journal.pbio.3004016.s027.xlsx: Fig 2E (B3:B62 vs C3:C62) and published Fig 2E",
+      "published": "Confocal measurements of 60 control (OP50) and 60 infected (PA14) lysosomes showing pathogen-induced swelling (mean 1.45 vs 3.34 um)",
+      "required": "60 independent confocal diameter measurements per group across 10 worms",
+      "delta": "58/60 OP50 cells cycle 12 keyboard-row prefixes five times (P <= 4.39e-135, cyclic P = 10^-184) while all 60 PA14 cells are clean 6-decimal readings",
+      "printLabel": "Fig. 2E OP50 (B3:B60)",
+      "checkLabel": "Clean PA14 control (C3:C62)",
+      "explanation": "Picture measuring 60 tiny spheres under a microscope. Real confocal software exports irregular six-decimal readings like 2.324462 and 5.197656. Every single one of the 60 infected PA14 measurements in column C looks exactly like that.\n\nRight next door in the OP50 control column, the first 12 rows walk straight across a keyboard number row. They read 1.23456, 1.98765, 1.54321, 1.6789, 1.4321, 1.17654, 1.12345, 1.56789, 1.34567, 1.78901, 1.45678, and 1.19012.\n\nRows 15 through 60 repeat those exact 12 four-decimal stems four more times, changing only the fifth decimal digit. Cycle 2 uses 9 or 5, cycle 3 uses 7 or 3, cycle 4 uses 8 or 4, and cycle 5 ends every entry in 2. That leaves row 60 identical to row 14 at 1.19012. Only the final two rows carry six-decimal microscope precision.\n\nThe official published Figure 2E image proves those numbers entered the paper directly. Instead of a natural scatter cloud, the OP50 dots form flat horizontal shelves: four dots at 1.9876, five at 1.7890, and five at 1.6789. The chance of 46 follow-on measurements hitting the same 12 four-decimal stems is below 4.39 × 10^-135.",
+      "steps": [
+        "Open S1 Data (10.1371/journal.pbio.3004016.s027.xlsx), sheet Fig 2E, and inspect column B (B3:B62) beside column C (C3:C62).",
+        "Verify that B3:B14 contains 12 consecutive keyboard runs and that all 46 cells in B15:B60 repeat the exact same 12 four-decimal stems in cyclic order, with B60 equal to B14 (1.19012), while B61:B62 and all 60 PA14 cells carry six-decimal confocal precision.",
+        "Compare the 12 horizontal shelves in column B against the official published PLOS Biology Figure 2E PNG (four dots at 1.9876; five dots at 1.7890 and 1.6789; bar height 1.45 +/- 0.25 um)."
+      ]
+    },
+    {
+      "title": "At row 102 of Main Figure 7C, all four groups drop precision and 46 of 51 rescue cells become eight-digit keyboard runs, flipping the published p-value",
+      "location": "10.1371/journal.pbio.3004016.s027.xlsx: Fig 7C (B3:E152, H3:K152, N2:N6) and published Fig 7C",
+      "published": "Epistasis test (n = 150 per group) showing nsif-1;elt-3 returns lysosomal pH to WT levels (Tukey p = 0.2215, ns)",
+      "required": "150 independent lysosomal fluorescence measurements per group without backfilled entries",
+      "delta": "46/51 cells in E102:E152 contain 5 to 10-digit keyboard runs (P = 7.17e-115); removing rows 102 to 152 flips nsif-1;elt-3 vs WT from p = 0.2215 (ns) to p = 0.0114 (*)",
+      "printLabel": "Fig. 7C rows 102 to 152 (204 cells)",
+      "checkLabel": "Rows 3 to 101 real data (n = 99)",
+      "explanation": "Figure 7C is the paper's centerpiece rescue test, designed to show that deleting a second gene returns impaired lysosomes to normal. Across the first 99 measurements, all four groups hold consistent 9 to 11-decimal fluorescence values exported from imaging software.\n\nAt exact row 102, all four columns change precision at once across the final 51 rows, adding 204 shorter cells. Wild-type drops to 2 to 4 decimals. The other three groups drop to 8 decimals, and the nsif-1 mean jumps 134% from 14.36 to 33.59.\n\nInside the double-mutant rescue column, 46 of those 51 entries are plain keyboard walks: 34.56789012, 56.78901234, 11.23456789, 49.87654321, 54.32109876, 12.3456789, and 9.87654321 (P = 7.17 × 10^-115). Row 103 reads 19.28374651, an alternating finger pattern that also appears verbatim inside Supplementary Figure S15C.\n\nOne-way ANOVA with Tukey HSD on the padded 150-row sheet reproduces the published Figure 7C p-values to all four decimals, including 0.0025 for elt-3 and 0.2215 for the rescue group. Five of the top six nsif-1 dots and seven of the top eight WT dots in published Figure 7C come from rows 102 to 152.\n\nRemoving those 51 rows flips the published rescue comparison against wild-type from non-significant (p = 0.2215) to statistically significant at p = 0.0114 by Tukey HSD and p = 0.0078 by Mann-Whitney U. The unpadded 99-row subset still separates the double mutant from nsif-1 alone (p < 10^-15).",
+      "steps": [
+        "Open S1 Data (s027.xlsx), sheet Fig 7C, and compare decimal lengths in rows 3 to 101 against rows 102 to 152 across columns B, C, D, and E.",
+        "Count cells in E102:E152 containing at least five consecutive ascending or descending digits: 46 of 51 cells match (P = 7.17e-115), and E103 reads 19.28374651.",
+        "Run one-way ANOVA with Tukey HSD on H3:K152 (n = 150) to reproduce published p = 0.0025 and p = 0.2215, then re-run on the unpadded n = 99 rows (H3:K101) to obtain Tukey p = 0.0114 and Mann-Whitney U p = 0.0078 for nsif-1;elt-3 vs WT."
+      ]
+    },
+    {
+      "title": "All 186 third technical replicates in S15C qPCR drop the machine's 32-bit float signature, while Fig. 3C and S22E show uniform padding and plot mismatch",
+      "location": "10.1371/journal.pbio.3004016.s028.xlsx (S15C Fig, S22E Fig) and s027.xlsx (Fig 3C)",
+      "published": "31-gene RT-qPCR validation in triplicates (S15C), n = 150 screen in Fig. 3C, and n = 60 diameter epistasis in S22E",
+      "required": "Instrument-exported qPCR triplicates and unpadded microscopy measurements matching published plots",
+      "delta": "S15C Tech-3 is 0/186 binary32 vs 284/372 in Tech 1&2 (Fisher p = 4.05e-80); Fig. 3C R52:152 kurtosis = -1.24/-1.17; S22E gives p = 0.975 vs printed <0.0001",
+      "printLabel": "S15C, Fig. 3C, & S22E",
+      "checkLabel": "Clean Fig. 1D qPCR (94.4% float32)",
+      "explanation": "Three more sheets across both source workbooks break from real instrument output.\n\nStandard qPCR machines export cycle-threshold readings as 32-bit floats. In the authors' clean control qPCR sheet for Figure 1D, 85 of 90 cells match exact 32-bit float precision across all three technical replicates. In S15C, the first two technical replicates match that 32-bit format in 284 of 372 cells, and the actin-1 control matches in 5 of 6 third replicates.\n\nAcross all 31 target lysosome genes in S15C, however, 0 of 186 third-replicate cells match 32-bit float format (Fisher exact p = 4.05 × 10^-80). Instead, 105 cells share identical 6 to 11-digit alternating tails like ...12837465192, ...21938475612, and ...1928374651. That last string is the exact sequence sitting in Figure 7C row 103. Row 7 for lipl-4 also carries exact constant shifts of 0.60, 0.72, and 0.07 to 13 decimal places.\n\nIn Main Figure 3C, the first 50 measurements per group are exact 9 to 10-decimal ImageJ fractions. At row 52, both groups switch for 100 rows to 4-decimal numbers whose excess kurtosis collapses to flat uniform randomness at -1.240 and -1.171. Published Figure 3C plots the padded mean of 0.555 rather than the unpadded mean of 0.437, though the unpadded 50-row subset still trends in the same direction.\n\nFinally, Supplementary Figure S22E supplies a 240-cell 4-decimal table that contradicts its own published graph. The sheet gives WT = 1.96 versus nsif-1 = 1.93 (Tukey p = 0.975), yet reports P < 0.0001 on the same tab. Its maximum values of 4.67 and 3.97 um fall more than 4 um below the published S22E dots reaching 8.9 um.",
+      "steps": [
+        "In S2 Data (s028.xlsx), sheet S15C Fig (rows 3 to 33), test IEEE-754 binary32 exactness across Tech 1&2 (284/372) versus Tech 3 (0/186, Fisher p = 4.05e-80), and compare against actin-1 Tech 3 (5/6) and clean control sheet Fig 1D (85/90 = 94.4%).",
+        "Inspect the repeated trailing digit strings in S15C Tech 3 (including ...1928374651 matching Fig 7C E103) and check lipl-4 row 7 differences (E7 - H7 = 0.60, E7 - I7 = 0.72, Q7 - R7 = 0.07).",
+        "In s027.xlsx Fig 3C, compute excess kurtosis of rows 52/53 to 152 (-1.240 and -1.171); in s028.xlsx S22E Fig, run Tukey HSD on B3:E62 (WT vs nsif-1 p = 0.975) against cell C65 (<0.0001)."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Cells rely on tiny acidic compartments called lysosomes to break down waste and maintain tissue structure. Li et al. (2026, Yunnan University) studied how Pseudomonas aeruginosa bacteria disrupt a nerve-to-skin signal (NSIF-1 and ELT-3) in Caenorhabditis elegans worms to weaken lysosomes and damage collagen.",
+    "whatWeChecked": "We audited all 76 sheets of S1 Data and S2 Data plus S1 to S4 Tables downloaded directly from PLOS Biology (SHA-256 verified), checking sequential digit runs, IEEE-754 32-bit float precision, uniform-distribution kurtosis, ANOVA and Mann-Whitney statistics, and pixel-level alignment against the official published figure PNGs.",
+    "whatStillStands": "Mass spectrometry (S1 Table), RNA-seq (S2 Table), enrichment (S3 Table), Fig. 1D qPCR, Fig. 2E PA14, and most other supplementary sheets show genuine instrument precision, and the surviving unpadded subsets in Fig. 3C (n = 50) and Fig. 7C (n = 99) still trend in the same biological direction. However, because nearly 900 anomalous cells span five figures across all three pillars of the paper's mechanism and directly enter the published plots and statistics, raw microscope images and unedited qPCR instrument exports are needed to re-establish the quantitative claims."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/li-2026-plos-biology-lysosome-source-data/",
+  "verdict": "Cyclic 1.23456 keyboard entries in Fig. 2E, row-102 keyboard runs flipping Fig. 7C, and 186 non-instrument qPCR replicates across five PLOS Biology figures",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Qian Li, Yating Liu, Hanyi Chen, Weilie Xiao, Bin Qi",
+    "shortCitation": "Li et al. (2026)",
+    "title": "Pathogen subversion of neuro-epidermal signaling impairs lysosomal function to disrupt collagen homeostasis in Caenorhabditis elegans",
+    "journal": "PLOS Biology",
+    "year": 2026,
+    "volume": "24",
+    "pages": "e3004016",
+    "publishedDate": "2026-09-22",
+    "doi": "10.1371/journal.pbio.3004016",
+    "citations": 0,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Yunnan University",
+    "sampleDesign": "Caenorhabditis elegans epidermal lysosome diameter (n = 60 per group), NUC-1::pHTomato lysosomal acidification (n = 150 per group), and 31-gene lysosome RT-qPCR validation comparing OP50, Pseudomonas aeruginosa PA14, nsif-1, and elt-3 mutants",
+    "software": "Published PLOS Biology Version of Record (10.1371/journal.pbio.3004016), official figure PNGs, and all 6 official Excel supplementary workbooks (S1 Data through S4 Table)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T03:06:41.710Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": [
+        {
+          "DOI": "10.1371/journal.pbio.3004016",
+          "type": "new_version",
+          "label": "New version",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2026,
+                10,
+                8
+              ]
+            ],
+            "date-time": "2026-10-08T00:00:00Z",
+            "timestamp": 1791417600000
+          }
+        }
+      ],
+      "updatedBy": [
+        {
+          "DOI": "10.1371/journal.pbio.3004016",
+          "type": "new_version",
+          "label": "New version",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2026,
+                10,
+                8
+              ]
+            ],
+            "date-time": "2026-10-08T00:00:00Z",
+            "timestamp": 1791417600000
+          }
+        }
+      ]
+    },
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7214041768"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref and PLOS Biology returned no linked correction or retraction for DOI 10.1371/journal.pbio.3004016 (published 22 September 2026). All six official Excel supplementary workbooks and published figure images were downloaded directly from journals.plos.org and SHA-256 verified. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Li et al. (2026), PLOS Biology Version of Record",
+      "https://doi.org/10.1371/journal.pbio.3004016"
+    ],
+    [
+      "S1 Data (Main Figures Source Data, 39 sheets)",
+      "https://journals.plos.org/plosbiology/article/file?type=supplementary&id=10.1371/journal.pbio.3004016.s027"
+    ],
+    [
+      "S2 Data (Supplementary Figures Source Data, 37 sheets)",
+      "https://journals.plos.org/plosbiology/article/file?type=supplementary&id=10.1371/journal.pbio.3004016.s028"
+    ]
+  ],
+  "sourceHashes": {
+    "10.1371_journal.pbio.3004016.s027.xlsx": "72d70cb7749d9424988dcb5fe98c7a6573d8e64c0a630bdae41aa0c0f0d573c0",
+    "10.1371_journal.pbio.3004016.s028.xlsx": "929f01bf9c5d078f43c443c67f22d86ed8d765a028a00fc46e99c9d18ae31257",
+    "comparison.jpg": "4dbaaa02cbd866664609b6d60a477ad482d8088cd7e3e9a88c4cf013b25b6e45",
+    "comparison.mp4": "3ab75d8cd6e9ba753310427a222bbc13e98a47494e055666c1125a735d9e19bc",
+    "reproduce.py": "433bb12332dfb2c0b0ff6a14cc3b6786355ab6dbb43b43376da35419e5fcca42"
+  },
+  "tldr": {
+    "summary": "Li et al. (2026, PLOS Biology) studied how bacteria weaken cellular waste sacs in roundworms. Across five published figures, nearly 900 spreadsheet entries depart from lab output: 58 of 60 control sizes cycle 1.23456 and 1.98765, row-102 keyboard runs flip the rescue test, and 186 third qPCR replicates drop machine float format.",
+    "metrics": [
+      {
+        "value": "58 / 60 cells",
+        "label": "Fig. 2E controls repeat 1.23456 and 1.98765"
+      },
+      {
+        "value": "p = 0.22 -> 0.011",
+        "label": "Fig. 7C rescue flips after removing row 102+"
+      },
+      {
+        "value": "0 / 186 float32",
+        "label": "S15C third replicates drop machine format"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Workbook-wide checks across all 76 sheets of S1 Data and S2 Data plus S1 to S4 Tables",
+    "columns": [
+      "Panel and workbook",
+      "Observed pattern",
+      "Clean internal control on same study"
+    ],
+    "rows": [
+      [
+        "Main Fig. 2E (s027.xlsx)",
+        "58/60 OP50 cells cycle 12 keyboard-row prefixes five times (P <= 4.39e-135); visible flat dot shelves in published PNG",
+        "All 60 PA14 cells on exact same sheet plus B61:B62 have clean 6-decimal confocal precision"
+      ],
+      [
+        "Main Fig. 7C (s027.xlsx)",
+        "Simultaneous 4-column precision drop at Row 102 (204 cells); 46/51 E102:E152 keyboard runs (P = 7.17e-115); flips p = 0.2215 to 0.0114",
+        "Rows 3 to 101 (n = 99) across all 4 columns have genuine 9 to 11-decimal fluorescence values"
+      ],
+      [
+        "Supp S15C Fig (s028.xlsx)",
+        "0/186 Tech-3 cells match binary32 format (p = 4.05e-80); 105 shared alternating tails incl. ...1928374651; lipl-4 exact shifts",
+        "Tech 1&2 (284/372), actin-1 Tech 3 (5/6), and Fig. 1D qPCR (85/90 = 94.4%) match binary32 format"
+      ],
+      [
+        "Main Fig. 3C (s027.xlsx)",
+        "200 four-decimal values after Row 51/52 collapse to uniform kurtosis (-1.240, -1.171); published mean 0.555 vs real 0.437",
+        "Rows 3 to 51/52 (46/50 per group) are exact 9 to 10-decimal ImageJ rational ROI fractions"
+      ],
+      [
+        "Supp S22E Fig (s028.xlsx)",
+        "240-cell 4-decimal sheet gives WT vs nsif-1 p = 0.975 while cell C65 claims <0.0001; maxima miss published plot by >4 um",
+        "S1-S4 Tables (s023-s026.xlsx), Fig. 2D, Fig. 5, Fig. 6, Fig. 7A/B/E/G, and Fig. 8 are clean"
+      ]
+    ],
+    "note": "Isolated 098765432 and 901234567 decimals in Fig. 2G, S6B Fig, and S18A Fig were vetted and explicitly excluded as benign ImageJ 1/81 (9x9 pixel ROI) rational fractions."
+  },
+  "comparisons": [
+    {
+      "id": "li-2026-five-figures",
+      "title": "Five affected figures across S1 Data and S2 Data versus clean controls",
+      "description": "Every value comes directly from official PLOS Biology supplementary workbooks s027.xlsx and s028.xlsx and official figure PNGs (10.1371/journal.pbio.3004016).",
+      "columns": [
+        "Figure and sheet",
+        "Verified anomaly in source workbook",
+        "Direct impact on published figure and statistics"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Main Fig. 2E (s027.xlsx)",
+            "58/60 OP50 cells cycle 1.23456 and 1.98765 five times (P <= 4.39e-135)",
+            "Published OP50 bar (1.45 +/- 0.25 um) plots exact horizontal 4-dot and 5-dot tiers; only n = 2 real controls remain"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Main Fig. 7C (s027.xlsx)",
+            "204 cells backfilled at Row 102; 46/51 rescue cells are 8-dec keyboard runs + E103 = 19.28374651",
+            "Reproduces published Tukey p = 0.2215 (ns) on n = 150; removing rows 102 to 152 flips nsif-1;elt-3 vs WT to p = 0.0114 (*)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supp S15C Fig (s028.xlsx)",
+            "0/186 Tech-3 cells match binary32 (p = 4.05e-80); 105 shared keyboard tails incl. ...1928374651",
+            "Published S15C plots all 9 points per bar including all 3 non-instrument Tech-3 replicates per condition"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Main Fig. 3C (s027.xlsx)",
+            "200 four-decimal rows after Row 51/52 have uniform excess kurtosis (-1.240, -1.171)",
+            "Published Fig. 3C plots padded nsif-1 mean 0.555 +/- 0.245 instead of unpadded n = 50 mean 0.437 +/- 0.163"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supp S22E Fig (s028.xlsx)",
+            "240-cell 4-decimal table gives WT 1.96 vs nsif-1 1.93 (Tukey p = 0.975) with uniform kurtosis -1.317",
+            "Contradicts sheet C65 (<0.0001) and published S22E plot maxima (8.6 to 8.9 um vs sheet 4.67 and 3.97 um)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Clean internal controls",
+            "Fig. 1D qPCR (94.4% binary32), Fig. 2E PA14 (60/60 6-dec), s023-s026.xlsx, Fig. 2G/S6B/S18A (1/81 ROI)",
+            "Establishes the lab's genuine instrument output formats and confirms the remaining sheets are uncompromised"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Figure 2E four-decimal prefix repetition bound (46 follow-on cells hitting 12 stems)",
+      "expression": "P <= (12 / 10,000)^46 = 4.39 × 10^-135  (exact cyclic order: 10^-184)"
+    },
+    {
+      "name": "Figure 7C rescue comparison reversal (nsif-1;elt-3 vs WT, one-way ANOVA Tukey HSD)",
+      "expression": "Padded n = 150: p = 0.2215 (published ns)  ->  Unpadded n = 99 (R3:R101): p = 0.0114 (*)  [MWU p = 0.0078]"
+    },
+    {
+      "name": "S15C qPCR IEEE-754 binary32 machine-export test (Tech 1&2 vs Tech 3 across 31 genes)",
+      "expression": "Tech 1&2: 284 / 372 (76.3%) vs Tech 3: 0 / 186 (0.0%)  ->  Fisher exact p = 4.05 × 10^-80"
+    }
+  ],
+  "pythonScript": "op50_cycle1 = [1.23456, 1.98765, 1.54321, 1.6789, 1.4321, 1.17654, 1.12345, 1.56789, 1.34567, 1.78901, 1.45678, 1.19012]\nop50_cycle5 = [1.23452, 1.98762, 1.54322, 1.67892, 1.43212, 1.17652, 1.12342, 1.56782, 1.34562, 1.78902, 1.45672, 1.19012]\nassert all(f'{a:.5f}'[:6] == f'{b:.5f}'[:6] for a, b in zip(op50_cycle1, op50_cycle5))\nassert op50_cycle1[-1] == op50_cycle5[-1]\nprint('All 12 four-decimal stems match Cycle 1 -> Cycle 5; prefix bound P <=', f'{(12/10000)**46:.2e}')\n",
+  "pythonVerificationStdout": "All 12 four-decimal stems match Cycle 1 -> Cycle 5; prefix bound P <= 4.39e-135"
+}

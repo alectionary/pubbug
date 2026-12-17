@@ -1,0 +1,198 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T17:09:06.168Z",
+  "imageComparison": {
+    "labels": [
+      "6A · Group 1",
+      "6E · Group 5"
+    ],
+    "size": [
+      650,
+      250
+    ],
+    "views": [
+      [
+        0,
+        0,
+        325,
+        250
+      ],
+      [
+        325,
+        0,
+        325,
+        250
+      ]
+    ],
+    "url": "https://link.springer.com/content/pdf/10.1186/s13287-022-03119-0.pdf#page=14",
+    "caption": "Day zero crops from the journal PDF. The original panel letters and group numbers sit above these crops. The heading over each image gives its label.",
+    "resized": true
+  },
+  "findings": [
+    {
+      "title": "The speckles stay in place when the group changes",
+      "location": "Figure 6A and 6E",
+      "printLabel": "First label",
+      "published": "6A · Group 1",
+      "required": "6E · Group 5",
+      "checkLabel": "Second label",
+      "delta": "Same baseline image",
+      "explanation": "Rats in the same position can have similar outlines. We looked for a closer match in the fine pattern of colours between the legs. The caption on page 13 assigns A through E to five different groups before the procedure.\n\nMoving A down 311 pixels aligns it with E. We chose the position using the upper part of each scan, then checked a separate strip lower down. Even the changes in colour from one pixel to the next line up. Shifting that strip by ten pixels in any of four directions drops the correlation to 0.252 or less.\n\nA scan could have been selected twice while the figure was assembled. The original scan files and the animal identifiers could show which baseline image belongs with each group."
+    }
+  ],
+  "context": {
+    "about": "Researchers used a laser Doppler scanner to measure blood flow in rats. Figure 6 compares five groups before the procedure and again one, seven and fourteen days later.",
+    "whatWeChecked": "We extracted the image on page 14 of the journal PDF and compared all ten pairs of baseline scans. We also checked the smaller version in PubMed Central. Both show the same overlap.",
+    "whatStillStands": "Readers cannot compare independent baseline scans for these two groups. We did not check the individual measurements behind the bars in 6F. The overlap says nothing about the treatment effect at day 14."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/yeh-2022-doppler-image-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Jui-Po Yeh, Pei-Hsun Sung, John Y. Chiang, Chi-Ruei Huang, Yi-Ling Chen, Jui-Pin Lai, Jiunn-Jye Sheu",
+    "shortCitation": "Yeh et al. (2022)",
+    "title": "Rejuvenated endothelial progenitor cells through overexpression of cellular prion protein effectively salvaged the critical limb ischemia in rats with preexisting chronic kidney disease",
+    "journal": "Stem Cell Research & Therapy",
+    "year": 2022,
+    "publishedDate": "2022-09-02",
+    "doi": "10.1186/s13287-022-03119-0",
+    "pmid": "36056416",
+    "pmcid": "PMC9440498",
+    "citations": 7,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Figure 6 · Five groups at baseline",
+    "software": "PyMuPDF and NumPy",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=9440498&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "a35a0827f6ec5949946400d93ed340286785494635bba837b8b6ed1847e2e6d0",
+    "sourceXmlBytes": 127141
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T17:09:06.168Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 3,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 7,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4294542433"
+    }
+  },
+  "record": "On 15 December 2026 a DOI search returned no PubPeer entries. Crossref listed no linked update and OpenAlex did not flag a retraction. These checks can miss earlier reports. The images do not establish intent.",
+  "references": [
+    [
+      "Figure 6 caption",
+      "https://link.springer.com/content/pdf/10.1186/s13287-022-03119-0.pdf#page=13"
+    ],
+    [
+      "Original scans in Figure 6",
+      "https://link.springer.com/content/pdf/10.1186/s13287-022-03119-0.pdf#page=14"
+    ],
+    [
+      "Archived Figure 6",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC9440498/#Fig6"
+    ],
+    [
+      "Article",
+      "https://doi.org/10.1186/s13287-022-03119-0"
+    ]
+  ],
+  "sourceHashes": {
+    "s13287-022-03119-0.pdf": "2e7b22f71ca03a0ef911b8f9f6cb3d6397b4c555d77c5a34790c35740186dad6",
+    "comparison.jpg": "272a06de4f0f24a0c0887ce0afa7c1a094b226bd2f1fc14470e87581d14aee26",
+    "comparison.mp4": "09a654bb3d60b7799820dfe9ea6948ceeba04b646129e676059dce9f450642e6",
+    "reproduce.py": "ce9ab3389a10a3636edd50a399e9996dd43d666434deed14fd2eebed07eef715",
+    "source.jpg": "bbbad2edd8f53302f07c473349c61bbbafcac566655213a04766678efa66d686",
+    "square.mp4": "68ee69e52170ad66f1e8501122a5f1fd76e9a1cbb73fc89b38f74883b3ec43c8"
+  },
+  "tldr": {
+    "summary": "Look between the hind legs in Figure 6A. The small red islands and scattered blue dots reappear in 6E. One scan is labelled group 1 and the other group 5. Both are from before the procedure.",
+    "metrics": [
+      {
+        "value": "5",
+        "label": "Baseline scans"
+      },
+      {
+        "value": "10",
+        "label": "Pairs checked"
+      },
+      {
+        "value": "0.9765",
+        "label": "A and E correlation"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What happens when the scans move apart?",
+    "columns": [
+      "A against E",
+      "Correlation"
+    ],
+    "rows": [
+      [
+        "Upper area used for alignment",
+        "0.9719"
+      ],
+      [
+        "Separate lower area",
+        "0.9765"
+      ],
+      [
+        "Best of four shifted positions",
+        "0.2512"
+      ]
+    ],
+    "note": "The lower area measures 260 by 118 pixels. Each control moves the second crop ten pixels left, right, up or down."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "Do other pairs match as closely?",
+      "description": "These are the three highest correlations in the lower strip. We used the green channel of the published colour image. The last column compares changes between adjacent pixels. A score of 1 means perfect agreement in the pattern.",
+      "columns": [
+        "Panel pair",
+        "Lower strip",
+        "Fine detail"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "AE",
+            "0.9765",
+            "0.9464"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "BC",
+            "0.2877",
+            "0.0527"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "CD",
+            "0.1862",
+            "-0.0056"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'AB': 0.0752, 'AC': 0.0975, 'AD': 0.1264, 'AE': 0.9765, 'BC': 0.2877, 'BD': 0.1554, 'BE': 0.0569, 'CD': 0.1862, 'CE': 0.0868, 'DE': 0.1286}\nfor pair, score in sorted(scores.items(), key=lambda item: -item[1]):\n    print(pair, score)",
+  "pythonVerificationStdout": "AE 0.9765\nBC 0.2877\nCD 0.1862\nBD 0.1554\nDE 0.1286\nAD 0.1264\nAC 0.0975\nCE 0.0868\nAB 0.0752\nBE 0.0569"
+}

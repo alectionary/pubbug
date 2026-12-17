@@ -1,0 +1,195 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T20:30:12.620Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2023-ni-carbon-nitride-raman/",
+  "verdict": "Synthetic Grafted Peak",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Xu Zhang, Hui Su, Peixin Cui, Yongyong Cao, Zhenyuan Teng, Qitao Zhang, Yang Wang, Yibo Feng, Ran Feng, Jixiang Hou, Xiyuan Zhou, Peijie Ma, Hanwen Hu, Kaiwen Wang, Cong Wang, Liyong Gan, Yunxuan Zhao, Qinghua Liu, Tierui Zhang, Kun Zheng",
+    "shortCitation": "Zhang et al. (2023)",
+    "title": "Developing Ni single-atom sites in carbon nitride for efficient photocatalytic H2O2 production",
+    "journal": "Nature Communications",
+    "year": 2023,
+    "publishedDate": "2023-11-06",
+    "doi": "10.1038/s41467-023-42887-y",
+    "pmcid": "PMC10628073",
+    "pmid": "37932292",
+    "citations": 596,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Five time-resolved in-situ Raman spectra (0, 5, 10, 15, and 20 min illumination, 620 to 1120 cm-1) in published PDF Figure 5h tracking the claimed 855 cm-1 Ni-OOH reaction intermediate",
+    "software": "Published Nature Communications PDF vector drawing paths (s41467-023-42887-y.pdf, page 7, Fig. 5h)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10628073/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "634ea1068fc9c47d881b03887adfb33d14fcde15c9a9c27e0d7d813576c379db",
+    "sourceXmlBytes": 148757
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T20:30:12.620Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 515,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 596,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4388414868"
+    }
+  },
+  "sourceHashes": {
+    "s41467-023-42887-y.pdf": "0ff6bddc84a0de8aba366c2a02f01fcadc743f79ef126acf7c34f48782e00b2d"
+  },
+  "tldr": {
+    "summary": "This 596-citation Nature Communications paper cites a growing 855 cm-1 Raman peak in Figure 5h as proof of the key Ni-OOH intermediate. Extracting the exact vector curves from the published PDF reveals that 15 min clones the 10 min scan's random detector noise on both wings (r = +0.99980), subtracting to a flat zero baseline except for one grafted peak.",
+    "metrics": [
+      {
+        "value": "r = +0.99980",
+        "label": "First-difference noise correlation on 620-800 cm-1 wing"
+      },
+      {
+        "value": "r = +0.99958",
+        "label": "First-difference noise correlation on 910-1120 cm-1 wing"
+      },
+      {
+        "value": "406 / 406",
+        "label": "Exact PDF vector x-vertices shared between 10 min and 15 min"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Raw PDF vector coordinates from Page 7, Fig. 5h (10 min vs 15 min)",
+    "note": "Extracted directly from s41467-023-42887-y.pdf (SHA-256 0ff6bddc84a0de8aba366c2a02f01fcadc743f79ef126acf7c34f48782e00b2d). Outside the 855 cm-1 band, dY stays flat near -42.40 pt while inside the band it jumps by +5.44 pt.",
+    "columns": [
+      "Raman Shift (cm-1)",
+      "PDF X (pt)",
+      "10 min Y (pt)",
+      "15 min Y (pt)",
+      "dY (pt)",
+      "Residual vs -42.40 pt"
+    ],
+    "rows": [
+      [
+        "639.0 (Left wing)",
+        "399.903",
+        "493.883",
+        "451.034",
+        "-42.849",
+        "+0.446"
+      ],
+      [
+        "676.6 (Left wing)",
+        "410.459",
+        "493.973",
+        "451.837",
+        "-42.136",
+        "-0.267"
+      ],
+      [
+        "732.7 (Left peak)",
+        "426.220",
+        "469.291",
+        "426.650",
+        "-42.641",
+        "+0.238"
+      ],
+      [
+        "860.9 (Grafted peak)",
+        "462.230",
+        "487.847",
+        "440.002",
+        "-47.845",
+        "+5.442"
+      ],
+      [
+        "884.9 (Shoulder)",
+        "468.950",
+        "492.248",
+        "449.844",
+        "-42.404",
+        "+0.001"
+      ],
+      [
+        "1015.5 (Right peak)",
+        "505.616",
+        "481.602",
+        "439.407",
+        "-42.195",
+        "-0.208"
+      ],
+      [
+        "1073.6 (Right wing)",
+        "521.941",
+        "492.545",
+        "450.499",
+        "-42.046",
+        "-0.357"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig5h-vector-noise-check",
+      "title": "Check 1: First-difference noise correlation across Fig. 5h Raman wings",
+      "description": "Comparing adjacent first differences (y[i+1] - y[i]) isolates high-frequency detector noise from broad spectral shape. Two real Raman acquisitions cannot correlate at r = +0.9998.",
+      "columns": [
+        "Region in Fig. 5h",
+        "10 min vs 15 min",
+        "0 min vs 10 min (real pair)",
+        "Verdict"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Left wing (620 to 800 cm-1)",
+            "r = +0.99980",
+            "r = +0.31669 (shared peak slope)",
+            "Cloned high-freq noise"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Right wing (910 to 1120 cm-1)",
+            "r = +0.99958",
+            "Uncorrelated baseline jitter",
+            "Cloned high-freq noise"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Exact PDF x-vertex overlap",
+            "406 / 406 vertices match",
+            "Distinct vertex count",
+            "Copied vector path"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Peak residual at 855-861 cm-1",
+            "+5.59 pt smooth bump (wing SD 0.37 pt)",
+            "Broad noise everywhere",
+            "Single grafted peak"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "First-Difference Wing Noise Correlation (620-800 cm-1 and 910-1120 cm-1)",
+      "expression": "corr(diff(y_10min), diff(y_15min)) = +0.99980 (left wing), +0.99958 (right wing)"
+    },
+    {
+      "name": "Wing-Subtracted Peak Isolation",
+      "expression": "Residual(x) = -(y_15min(x) - y_10min(x) + 42.403 pt) ~ 0 outside 835-885 cm-1, +5.59 pt peak at 855 cm-1"
+    }
+  ],
+  "pythonScript": "pts = [\n    (639.0, 493.883, 451.034),\n    (676.6, 493.973, 451.837),\n    (732.7, 469.291, 426.650),\n    (860.9, 487.847, 440.002),\n    (884.9, 492.248, 449.844),\n    (1015.5, 481.602, 439.407),\n    (1073.6, 492.545, 450.499),\n]\nbase = -42.403\nprint('Shift(cm-1) | 10m Y   | 15m Y   | dY      | Residual')\nfor cm, y10, y15 in pts:\n    dy = y15 - y10\n    print(f'{cm:11.1f} | {y10:7.3f} | {y15:7.3f} | {dy:+7.3f} | {-(dy - base):+7.3f}')",
+  "pythonVerificationStdout": "Shift(cm-1) | 10m Y   | 15m Y   | dY      | Residual\n      639.0 | 493.883 | 451.034 | -42.849 |  +0.446\n      676.6 | 493.973 | 451.837 | -42.136 |  -0.267\n      732.7 | 469.291 | 426.650 | -42.641 |  +0.238\n      860.9 | 487.847 | 440.002 | -47.845 |  +5.442\n      884.9 | 492.248 | 449.844 | -42.404 |  +0.001\n     1015.5 | 481.602 | 439.407 | -42.195 |  -0.208\n     1073.6 | 492.545 | 450.499 | -42.046 |  -0.357"
+}

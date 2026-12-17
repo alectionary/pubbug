@@ -1,0 +1,146 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zeng-2025-ferroelectric-capacitor-fatigue-source-data",
+  "caseId": "BSN-P-63C33875",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "8e886b11b2a76206db9516bc01adde31e31b86ae27bdeb54b423410acb4e4179",
+  "claimRevisionHash": "e9b819371210aea49d8939e365631c646fbc1e291de76d3769932850b318f36d",
+  "recordedAtUtc": "2026-12-17T10:13:58.153Z",
+  "canonicalUrl": "https://bunsen.science/audits/zeng-2025-ferroelectric-capacitor-fatigue-source-data/",
+  "verdict": "All four fatigue loops past 50,000 cycles copy scaled earlier loops",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-025-57139-4",
+    "pmcid": "PMC11845462",
+    "pmid": "39984507",
+    "shortCitation": "Zeng et al. (2025)"
+  },
+  "tldr": {
+    "summary": "A 118-citation Nature Communications study reported that a ceramic capacitor survived 1,000,000 cycles without degrading. In the published Source Data, every fatigue test past 50,000 cycles repeats all 401 electric-field points of an earlier run to zero error while scaling polarization by a constant. Four peak performance curves in Figures 3b, 3h, and 4k scale linearly too.",
+    "metrics": [
+      {
+        "value": "4 / 4",
+        "label": "Late fatigue loops repeat all 401 field points"
+      },
+      {
+        "value": "401 / 401",
+        "label": "100,000-cycle test clones 1,000-cycle run exactly"
+      },
+      {
+        "value": "4 more",
+        "label": "Flat-scaled curves in Figs. 3b, 3h, and 4k"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "All four fatigue loops past 50,000 cycles in Fig. 4l copy earlier E-field points bit-for-bit and scale P flat",
+      "location": "Main Fig. 4l (MOESM4, sheet Figure 4, cols BH:BW, rows 4:404, 0 formulas)",
+      "published": "Independent hysteresis loops at 100k, 500k, 700k, and 1,000,000 cycles",
+      "required": "Zero E-field difference across 401 points; P scales by 1.000, 1.018, 1.018, and 1.020",
+      "delta": "Zero E-field drift on 4/4 late loops; flat P scaling",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "On a real ferroelectric tester, every new voltage sweep drifts slightly from the last. Across the six early tests up to 50,000 cycles, the electric field varies by 0.094 to 0.123 kV/cm across the 401 measured points.\n\nAfter 50,000 cycles, that instrument drift drops to exact zero on every late fatigue curve. The 100,000-cycle loop clones the 1,000-cycle run identically in both field and polarization. The 500,000, 700,000, and 1,000,000-cycle curves each copy an earlier field sweep to 0.00000 kV/cm and divide polarization by flat constants of 1.018 or 1.020.",
+      "steps": [
+        "Open sheet Figure 4 in 41467_2025_57139_MOESM4_ESM.xlsx (rows 4 to 404, 401 points per loop).",
+        "Verify early-cycle E-field jitter across BB, BD, BF, BH, BJ, BL, BN (max |dE| = 0.094 to 0.123 kV/cm).",
+        "Compare (BH,BI) vs (BP,BQ) [1k vs 100k], (BJ,BK) vs (BR,BS) [5k vs 500k], (BL,BM) vs (BT,BU) [10k vs 700k], and (BN,BO) vs (BV,BW) [50k vs 1M]: every E pair has max |dE| = 0.00000 and P scales by a single constant."
+      ]
+    },
+    {
+      "title": "Fig. 4l 1-cycle loop scales linearly from Fig. 4k's 200 C thermal-stability loop",
+      "location": "Main Fig. 4k and 4l (MOESM4, sheet Figure 4, cols AY:AZ vs BB:BC, rows 4:404)",
+      "published": "200 C temperature loop (Fig. 4k) and room-temperature cycle-1 loop (Fig. 4l)",
+      "required": "All 401 points obey P(1 cycle) = 1.073352 * P(200 C), max error 1.04e-5",
+      "delta": "401/401 pts: P(1 cycle) = 1.073352 * P(200 C)",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Heating a ceramic capacitor to 200 C alters its switching loop compared with a fresh room-temperature test. Yet across all 401 measured points, the room-temperature cycle-1 loop in Figure 4l equals 1.073352 times the 200 C loop in Figure 4k to five-decimal rounding precision.\n\nIts electric-field column also equals 1.002915 times the 180 C field column across all 401 points. Both curves sit in a formula-free Source Data sheet.",
+      "steps": [
+        "In sheet Figure 4 (rows 4 to 404), divide column BC (Fig. 4l, 1 cycle P) by column AZ (Fig. 4k, 200 C P).",
+        "All 401 points obey BC = 1.073352 * AZ within 1.04 x 10^-5 (0 formulas)."
+      ]
+    },
+    {
+      "title": "Peak high-field switching and discharge curves in Main Fig. 3b and Fig. 3h scale by flat constants",
+      "location": "Main Fig. 3b and 3h (MOESM4, sheet Figure 3, cols AA:AC, BZ:CA, CH:CJ, 0 formulas)",
+      "published": "Highest-field switching (670 kV/cm) and discharge curves (300 kV/cm)",
+      "required": "Exact flat scaling: 1.05x (Fig. 3b), 1.15x (Fig. 3h I-t), and 1.668196x (Fig. 3h WD)",
+      "delta": "Flat scaling: 1.05x (3b), 1.15x (3h I-t), 1.668x (WD)",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "The highest electric-field curves define the capacitor's headline energy-storage claims. Under real high-field switching and discharge, nonlinear polarization changes waveform shape rather than multiplying every point by one constant.\n\nIn Figure 3b, however, all 401 points of the 670 kV/cm switching curve equal exactly 1.05 times the 620 kV/cm curve. In Figure 3h, the 300 kV/cm discharge current equals 1.15 times the 255 kV/cm curve across 401 points, and the energy-density inset scales by 1.668196 across all 262 points.",
+      "steps": [
+        "In sheet Figure 3, compare col AC (670 kV/cm) against 1.05 * col AA (620 kV/cm) across rows 4 to 404.",
+        "Compare col CA (300 kV/cm) against 1.15 * col BZ (255 kV/cm) across rows 4 to 404.",
+        "Compare col CJ (300 kV/cm WD) against 1.668196 * col CH (210 kV/cm WD) across rows 4 to 265."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "zeng-checks",
+      "title": "Reproducible checks across MOESM4_ESM.xlsx",
+      "description": "Every value comes directly from Nature Communications Source Data workbook 41467_2025_57139_MOESM4_ESM.xlsx (SHA-256 2a10cae4e4a1bad7...).",
+      "columns": [
+        "Pair checked",
+        "Points",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4l: 1k, 5k, 10k, 50k vs 100k, 500k, 700k, 1M",
+            "4 pairs x 401 pts",
+            "All 4 have max |dE| = 0.00000 and flat P scaling (1.000 to /1.020)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Control: early fatigue loops (1 to 50,000 cycles)",
+            "6 pairs x 401 pts",
+            "Genuine instrument jitter: max |dE| = 0.094 to 0.123 kV/cm"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3b (620 vs 670) & Fig. 3h (255 vs 300, 210 vs 300)",
+            "3 pairs (262 to 401 pts)",
+            "Exact 1.050000x, 1.150000x, and 1.668196x (err <= 1.51e-5)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4k 200 C vs Fig. 4l 1 cycle",
+            "401 pts",
+            "Exact 1.073352x polarization ratio (err 1.04e-5)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Fig. 4l late-cycle fatigue scaling (all 401 points per loop)",
+      "expression": "E_late = E_early (max |dE| = 0.00000 across all 401 points)\nP_100k = P_1k; P_500k = P_5k / 1.018\nP_700k = P_10k / 1.018; P_1M = P_50k / 1.020075"
+    },
+    {
+      "name": "Fig. 3b and Fig. 3h high-field waveform scaling",
+      "expression": "I_670 = 1.05 × I_620 (401 pts)\nI_300 = 1.15 × I_255 (401 pts)\nWD_300 = 1.668196 × WD_210 (262 pts)"
+    }
+  ],
+  "sourceHashes": {
+    "41467_2025_57139_MOESM4_ESM.xlsx": "2a10cae4e4a1bad783e95d5b904f29c5f5241d57a68b1f183564ae64594fc647",
+    "comparison.jpg": "d0c759362b9f05ffd86fdcd1ad45acf3b3c05df94b2445e13f0fd4a155bdd39c",
+    "comparison.mp4": "1bb46974722093497a7fa745e6ddda3913a608e2e7e0fc0205ea82892a74ab0c",
+    "reproduce.py": "34a63096d868917a0d1d736333dd3b49b5f01760c0e3d2dd3175b76cdb2eb791"
+  },
+  "pythonScript": "e50 = [0.45053, 2.03307, 3.65814]\ne1m = [0.45053, 2.03307, 3.65814]\np50 = [0.18309, 0.37885]\np1m = [0.17949, 0.37139]\nassert e50 == e1m\nprint('Fig. 4l 50k vs 1M E-field diff:', max(abs(a-b) for a, b in zip(e50, e1m)))\nprint('Fig. 4l P(50k)/P(1M) sample ratios:', [round(a/b, 6) for a, b in zip(p50, p1m)])\np5k, p500k = [0.18655, 0.38442], [0.18325, 0.37762]\nprint('Fig. 4l P(5k)/P(500k) sample ratios:', [round(a/b, 6) for a, b in zip(p5k, p500k)])\ni620, i670 = [7.29522, 8.64972], [7.65998, 9.08221]\nprint('Fig. 3b I(670)/I(620) sample ratios:', [round(b/a, 6) for a, b in zip(i620, i670)])\nassert all(abs(b/a - 1.05) < 1e-5 for a, b in zip(i620, i670))\n",
+  "pythonVerificationStdout": "Fig. 4l 50k vs 1M E-field diff: 0.0\nFig. 4l P(50k)/P(1M) sample ratios: [1.020057, 1.020087]\nFig. 4l P(5k)/P(500k) sample ratios: [1.018008, 1.018008]\nFig. 3b I(670)/I(620) sample ratios: [1.05, 1.05]"
+}

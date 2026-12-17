@@ -1,0 +1,174 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "yang-2024-crop-rotation-soil-carbon-source-data",
+  "caseId": "BSN-P-E1513471",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "ef7159e4f3d320da02a4a141853aa7c55728f98c934230519ccfdd4f2e66acae",
+  "claimRevisionHash": "07903f5f7d2822eabbd82eb736cdca402ff1eab1b869cd2b3a25415b2b2f7ac4",
+  "recordedAtUtc": "2026-12-17T10:13:55.254Z",
+  "canonicalUrl": "https://bunsen.science/audits/yang-2024-crop-rotation-soil-carbon-source-data/",
+  "verdict": "Fixed 67/13/15/5% soil depth shares and exact 3.00% SDs across Fig. 3e-f",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-023-44464-9",
+    "pmcid": "PMC10764956",
+    "pmid": "38172570",
+    "shortCitation": "Yang et al. (2024)"
+  },
+  "tldr": {
+    "summary": "A 647-citation Nature Communications study reported that crop rotation cut net greenhouse gas emissions by 88%. In the published Source Data, all 48 soil carbon depth values split identically into 67%, 13%, 15%, and 5% across every crop and year. All 12 error bars equal 3.00% of the mean, shrinking sequestration uncertainty 7x to 21x.",
+    "metrics": [
+      {
+        "value": "48 / 48",
+        "label": "Soil depth values split 67/13/15/5% identically"
+      },
+      {
+        "value": "12 / 12",
+        "label": "Error bars frozen at exact 3.00% of mean"
+      },
+      {
+        "value": "7x to 21x",
+        "label": "Sequestration error bars narrower than math allows"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "All 48 soil-depth carbon values in Fig. 3e split into exact 67%, 13%, 15%, and 5% layers",
+      "location": "Main Fig. 3e (MOESM5, sheet Figure 3e, cells C4:F9 and L4:S9, 0 formulas)",
+      "published": "Auger cores across 6 depths measured by CNS analyzer and bulk density",
+      "required": "All 48 cells split into exact [5, 15, 13, 67]% of 0-90 cm total (err < 8.5e-8)",
+      "delta": "48/48 cells split [5, 15, 13, 67]% exact (err < 8.5e-8)",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Shallow legumes and deep-rooted wheat do not store carbon at identical soil depths, especially across six years of crop rotation. The paper's methods describe taking auger cores down to 90 cm and measuring carbon and bulk density separately in every layer.\n\nIn the published data for Figure 3e, however, all 48 depth cells across six rotations in 2016 and 2022 split into the exact same four slices of the total: 67%, 13%, 15%, and 5%. Every value matches those fixed ratios within one part in ten million, so even the six-year carbon gain mirrors one rigid template.",
+      "steps": [
+        "Open sheet Figure 3e in 41467_2023_44464_MOESM5_ESM.xlsx (cells C4:C9 for 2016 AVE, E4:E9 for 2022 AVE, L4:S9 for depth layers).",
+        "Divide each depth cell by its corresponding 0-90 cm total for all six rotations in 2016 and 2022.",
+        "Every one of the 48 cells yields 0.050000, 0.150000, 0.130000, or 0.670000 within 8.5 x 10^-8."
+      ]
+    },
+    {
+      "title": "All 12 Fig. 3e standard deviations equal exact 3.000% of the mean and generate the printed P-values",
+      "location": "Main Fig. 3e (MOESM5, sheet Figure 3e, cells C4:H9)",
+      "published": "Caption: SD of whole-profile sums of three replicates; ** P = 0.005 & 0.002",
+      "required": "All 12 SDs equal exact 3.000% of the mean; t(4) reproduces P = 0.005 and 0.002",
+      "delta": "12/12 SDs equal 3.000% of mean; reproduces P = 0.002",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "The Figure 3 caption defines the error bars as the standard deviation of three field replicates. Yet the Source Data sheet lists no plot replicates, and all 12 standard deviations equal exactly 3.00% of their mean to five decimal places.\n\nRunning two-sample t-tests on those fixed 3.00% error bars reproduces the paper's printed significance values, including p = 0.005 for SpWM and p = 0.002 for PWM and SWM. By contrast, clean sheets in the same workbook with live standard-deviation formulas scatter naturally from 0.23% to 28.09%.",
+      "steps": [
+        "Divide D4:D9 by C4:C9 (2016) and F4:F9 by E4:E9 (2022) in sheet Figure 3e; all 12 ratios equal 0.030000.",
+        "Run a two-sample t-test (n = 3 per year, df = 4) using AVE and STD for SpWM, PWM, SWM, and WM.",
+        "Compare against the 42 live =STDEV() cells in sheet Figure 5a-d (CV 0.23% to 5.72%)."
+      ]
+    },
+    {
+      "title": "Fig. 3f applies 3.000% directly to the 6-year difference, shrinking sequestration SDs 7x to 21x",
+      "location": "Main Fig. 3f (MOESM5, sheet Figure 3f, cells E4:H9)",
+      "published": "Annual soil carbon sequestration SD = 0.08 to 0.22 t CO2-eq; letters a to f",
+      "required": "Propagated SD is 1.60 to 1.69 t CO2-eq (7.4x to 21.0x wider); SmWM flips sign",
+      "delta": "4/6 SDs equal 3.00% of diff (7.4x to 21x too narrow)",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "explanation": "Annual carbon sequestration drives the abstract's headline 88% drop in net greenhouse gas emissions. Subtracting two noisy soil totals measured six years apart widens uncertainty to roughly 1.60 to 1.69 tonnes of CO2 equivalent per hectare per year.\n\nInstead, Figure 3f sets each error bar to 3.00% of the six-year difference itself. That shortcut narrows sequestration uncertainty by 7.4x to 21.0x and separates all six crop rotations into distinct significance groups. In the SmWM row, the value also flips sign to +1.78122 beside a hand-typed negative error bar.",
+      "steps": [
+        "In sheet Figure 3f, divide F4:F7 by E4:E7; all four ratios equal 0.030000.",
+        "Propagate the Fig. 3e SDs via sqrt(SD_2016^2 + SD_2022^2) * 44 / 72 to obtain 1.60 to 1.69 t CO2-eq ha^-1 yr^-1.",
+        "Inspect row 8 (SmWM): E8 is positive (+1.78122), F8 is -0.06, and H8 contains =B8+C8-E8."
+      ]
+    },
+    {
+      "title": "Five of six 2018 summer maize rotations in Fig. 2d contain an exact arithmetic midpoint replicate",
+      "location": "Main Fig. 2d-f (MOESM5, sheet Figure 2d-f, cells B6:G12)",
+      "published": "Three independent replicate field plots per crop rotation in 2018 harvests",
+      "required": "5/6 maize and 2/6 wheat 2018 triplets hit exact mid = (min+max)/2 to 1e-15",
+      "delta": "5/6 maize & 2/6 wheat triplets hit exact midpoints",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Three independent field plots harvested in the same season do not land on exact arithmetic midpoints. Yet in the 2018 harvest data, five of six summer maize rotations and two of six winter wheat rotations place one plot at the exact midpoint of the other two to machine precision.\n\nThose exact midpoints carry straight into the paper's economic benefit and protein yield totals. By contrast, the 2020 summer maize and 2022 winter wheat sheets in the same workbook contain zero exact midpoints.",
+      "steps": [
+        "In sheet Figure 2d-f, read the three 2018 summer maize yields in rows 10 to 12 across columns B to G.",
+        "Sort each triplet and compute |middle-(min+max)/2|; five of six rotations equal zero within 10^-15.",
+        "Repeat for 2018 winter wheat (rows 6 to 8); SpWM and SmWM also hit exact midpoints."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "yang-checks",
+      "title": "Reproducible checks across MOESM5_ESM.xlsx",
+      "description": "Every value comes directly from Nature Communications Source Data workbook 41467_2023_44464_MOESM5_ESM.xlsx (SHA-256 5af5d83e23d2af63...).",
+      "columns": [
+        "Check",
+        "Scope",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3e soil depth profile shares (2016 & 2022)",
+            "6 rotations x 2 years x 4 depths (48 cells)",
+            "All 48 = [5, 15, 13, 67]% of total (max err 8.5e-8)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3e whole-profile SD / Mean (CV)",
+            "6 rotations x 2 years (12 pairs, 0 formulas)",
+            "All 12 = 3.0000% (reproduces printed P=0.005 & P=0.002)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3f soil carbon sequestration SD",
+            "WM, SpWM, PWM, SWM (4 of 6 rotations)",
+            "3.0000% of difference (7.4x to 21.0x below error propagation)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2d 2018 summer maize & winter wheat yields",
+            "12 three-plot triplets",
+            "5/6 maize & 2/6 wheat have exact (a+b)/2 midpoint (<1e-15)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Clean controls in same file (Fig. 5a-d & Supp. S3)",
+            "125 live =STDEV() formulas",
+            "Normal biological CV spread (0.23% to 28.09%)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Fig. 3e fixed 3.000% standard deviation (all 12 columns)",
+      "expression": "STD = 0.030000 × AVE across all 12 columns\nReproduces t(4) = 5.61 (P=0.005), 7.84 (P=0.002), 7.19 (P=0.002)"
+    },
+    {
+      "name": "Fig. 3e fixed soil depth shares (all 48 cells)",
+      "expression": "[70-90, 50-70, 30-50, 0-30 cm] = [0.05, 0.15, 0.13, 0.67] × Total_0_90cm"
+    },
+    {
+      "name": "Fig. 3f sequestration error propagation vs published 3% SD",
+      "expression": "SD_prop = sqrt(SD_2016^2 + SD_2022^2) × 44 / 72\nPropagated: 1.60 to 1.69 vs published 0.08 to 0.22 t CO2-eq"
+    }
+  ],
+  "sourceHashes": {
+    "41467_2023_44464_MOESM5_ESM.xlsx": "5af5d83e23d2af63ed786ffbebe8b91173323cb406d97f6e180ff8056f435a67",
+    "comparison.jpg": "ee303fe7f7bb7aa2a0d30a7ab391a5a2373b34b329e6df47d84960ef901afe89",
+    "comparison.mp4": "e02c4d4a78a77d49ac303dbfd683fcdbcab60aa12973c962e362c5bdc8d9f70a",
+    "reproduce.py": "a66a7595d98ce40a16608983f98d5bd79e639dfb180086936268aab47cdec1da"
+  },
+  "pythonScript": "import math\nrows_3e = [\n    ('WM',   59.55633, 1.78669, 63.71553, 1.91147, [2.97782, 8.93345, 7.74232, 39.90274], 'NS'),\n    ('SpWM', 58.60812, 1.75824, 67.27722, 2.01832, [2.93041, 8.79122, 7.61906, 39.26744], 'P=0.005'),\n    ('PWM',  57.01074, 1.71032, 69.17513, 2.07525, [2.85054, 8.55161, 7.41140, 38.19720], 'P=0.002'),\n    ('SWM',  59.19270, 1.77578, 70.66785, 2.12004, [2.95964, 8.87891, 7.69505, 39.65911], 'P=0.002'),\n]\ndef p_df4(t):\n    x = abs(t)\n    return 1.0 - (x * (x * x + 6.0)) / ((x * x + 4.0) ** 1.5)\nfor rot, a16, s16, a22, s22, d16, pr in rows_3e:\n    cv16, cv22 = s16 / a16, s22 / a22\n    shares = [round(v / a16, 4) for v in d16]\n    t = (a22 - a16) / math.sqrt((s16**2 + s22**2) / 3.0)\n    p = p_df4(t)\n    print(f'{rot:4s}: CV16={cv16:.6f}, CV22={cv22:.6f}, shares={shares}, t(4)={t:.3f}, p={p:.5f} (printed {pr})')\n    assert abs(cv16 - 0.03) < 1e-5 and abs(cv22 - 0.03) < 1e-5 and shares == [0.05, 0.15, 0.13, 0.67]\nprint('Fig. 3f WM seq SD ratio:', round(-0.07625 / -2.54173, 6), '| propagated SD:', round(math.sqrt(1.78669**2 + 1.91147**2) * 44 / 72, 2))\n",
+  "pythonVerificationStdout": "WM  : CV16=0.030000, CV22=0.030000, shares=[0.05, 0.15, 0.13, 0.67], t(4)=2.753, p=0.05120 (printed NS)\nSpWM: CV16=0.030000, CV22=0.030000, shares=[0.05, 0.15, 0.13, 0.67], t(4)=5.610, p=0.00496 (printed P=0.005)\nPWM : CV16=0.030000, CV22=0.030000, shares=[0.05, 0.15, 0.13, 0.67], t(4)=7.835, p=0.00143 (printed P=0.002)\nSWM : CV16=0.030000, CV22=0.030000, shares=[0.05, 0.15, 0.13, 0.67], t(4)=7.187, p=0.00199 (printed P=0.002)\nFig. 3f WM seq SD ratio: 0.029999 | propagated SD: 1.6"
+}

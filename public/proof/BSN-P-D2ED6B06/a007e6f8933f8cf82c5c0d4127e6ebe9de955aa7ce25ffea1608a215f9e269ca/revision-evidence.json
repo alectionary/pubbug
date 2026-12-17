@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "joglar-2024-acc-aha-afib-charge-af",
+  "caseId": "BSN-P-D2ED6B06",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "3547f3afed6eaee72f683ac3d8d4a1bdade12acd1e0a44956b3591e39b378fe0",
+  "claimRevisionHash": "a007e6f8933f8cf82c5c0d4127e6ebe9de955aa7ce25ffea1608a215f9e269ca",
+  "recordedAtUtc": "2026-12-17T00:43:00.393Z",
+  "canonicalUrl": "https://bunsen.science/audits/joglar-2024-acc-aha-afib-charge-af/",
+  "verdict": "Source comparison",
+  "revision": "The earlier 59% change came from one constructed example. We withdraw any implication of a measured change in patient risk or clinical practice.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1161/CIR.0000000000001193",
+    "pmcid": "PMC11095842",
+    "pmid": null,
+    "shortCitation": "Joglar et al. (2023/2024)"
+  },
+  "tldr": {
+    "summary": "Both guideline versions print 1.27 with an interval of 1.64 to 2.48. The original model gives that interval for heart failure.",
+    "metrics": [
+      {
+        "value": "1.27",
+        "label": "Printed diabetes hazard ratio"
+      },
+      {
+        "value": "2.02",
+        "label": "Original heart failure estimate"
+      },
+      {
+        "value": "Two versions",
+        "label": "Printed centering terms"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The diabetes estimate falls outside its printed interval in the CHARGE-AF table",
+      "location": "Table 6 in PMC11095842 and PMC11104284, original model in PMC3647274",
+      "published": "Printed diabetes hazard ratio",
+      "required": "1.27",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Both guideline versions print 1.27 with an interval of 1.64 to 2.48. The original model gives that interval for heart failure. This check concerns the published tables. It does not show which calculator or model a clinician used.",
+      "steps": [
+        "Compare 1.27 with the lower limit of 1.64. The original simple model reports 1.10 to 1.46 for diabetes.",
+        "Read the heart failure row in the original simple model. Its limits are 1.64 and 2.48. Table 6 omits that row and the antihypertensive medication row.",
+        "Compare the formula below Table 6 in the two archives. One prints 124411305 and the other 12.4411305. The latter is the centering term for the augmented model."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "spliced-rows",
+      "title": "How to check the result",
+      "description": "Table 6 in PMC11095842 and PMC11104284, original model in PMC3647274",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare 1.27 with the lower limit of 1.64. The original simple model reports 1.10 to 1.46 for diabetes.",
+            "1.27"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Read the heart failure row in the original simple model. Its limits are 1.64 and 2.48. Table 6 omits that row and the antihypertensive medication row.",
+            "2.02"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compare the formula below Table 6 in the two archives. One prints 124411305 and the other 12.4411305. The latter is the centering term for the augmented model.",
+            "Two versions"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Printed diabetes hazard ratio",
+      "expression": "Compare 1.27 with the lower limit of 1.64. The original simple model reports 1.10 to 1.46 for diabetes."
+    },
+    {
+      "name": "Original heart failure estimate",
+      "expression": "Read the heart failure row in the original simple model. Its limits are 1.64 and 2.48. Table 6 omits that row and the antihypertensive medication row."
+    },
+    {
+      "name": "Printed centering terms",
+      "expression": "Compare the formula below Table 6 in the two archives. One prints 124411305 and the other 12.4411305. The latter is the centering term for the augmented model."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "import math\n\nfor name, beta, se, pub_hr, lo, hi in [\n    (\"Smoking\", 0.359, 0.063, 1.42, 1.25, 1.60),\n    (\"Diabetes\", 0.237, 0.073, 1.27, 1.64, 2.48),\n]:\n    exact_hr = math.exp(beta)\n    exact_lo = math.exp(beta - 1.959964 * se)\n    exact_hi = math.exp(beta + 1.959964 * se)\n    outside = pub_hr < lo or pub_hr > hi\n    print(f\"{name}: pub={pub_hr:.2f} ({lo:.2f}-{hi:.2f}) | exact={exact_hr:.2f} ({exact_lo:.2f}-{exact_hi:.2f}) | outside_ci={outside}\")\n\ndef risk_5yr(age, white, height_cm, weight_kg, sbp, dbp, smoke, htn_med, dm, hf, mi, mode):\n    lp = (\n        0.508 * (age / 5.0)\n        + 0.465 * white\n        + 0.248 * (height_cm / 10.0)\n        + 0.115 * (weight_kg / 15.0)\n        + 0.197 * (sbp / 20.0)\n        - 0.101 * (dbp / 10.0)\n        + 0.359 * smoke\n        + 0.237 * dm\n        + 0.496 * mi\n    )\n    if mode == \"true\":\n        return 1.0 - 0.9718412736 ** math.exp(lp + 0.349 * htn_med + 0.701 * hf - 12.5815600)\n    if mode == \"jacc\":\n        return 1.0 - 0.9718412736 ** math.exp(lp - 12.4411305)\n    return 1.0 - 0.9718412736 ** math.exp(lp - 124411305)\n\npatients = [\n    (\"65yo White M, HF + BP meds\", dict(age=65, white=1, height_cm=175, weight_kg=85, sbp=135, dbp=80, smoke=0, htn_med=1, dm=0, hf=1, mi=0)),\n    (\"70yo Black F, HF + BP meds + DM\", dict(age=70, white=0, height_cm=165, weight_kg=80, sbp=145, dbp=85, smoke=0, htn_med=1, dm=1, hf=1, mi=0)),\n    (\"70yo White M, HF + BP meds + DM\", dict(age=70, white=1, height_cm=175, weight_kg=85, sbp=140, dbp=80, smoke=0, htn_med=1, dm=1, hf=1, mi=0)),\n    (\"65yo White M, no HF, no BP meds\", dict(age=65, white=1, height_cm=175, weight_kg=85, sbp=125, dbp=75, smoke=0, htn_med=0, dm=0, hf=0, mi=0)),\n]\nprint(\"\\n5-year incident AF risk:\")\nfor label, kw in patients:\n    r_true = 100.0 * risk_5yr(**kw, mode=\"true\")\n    r_jacc = 100.0 * risk_5yr(**kw, mode=\"jacc\")\n    r_circ = 100.0 * risk_5yr(**kw, mode=\"circ\")\n    print(f\"  {label:<34} True={r_true:5.2f}% | JACC={r_jacc:5.2f}% ({r_jacc/r_true:.2f}x) | Circ={r_circ:5.2f}%\")",
+  "pythonVerificationStdout": "Smoking: pub=1.42 (1.25-1.60) | exact=1.43 (1.27-1.62) | outside_ci=False\nDiabetes: pub=1.27 (1.64-2.48) | exact=1.27 (1.10-1.46) | outside_ci=True\n\n5-year incident AF risk:\n  65yo White M, HF + BP meds         True= 7.84% | JACC= 3.24% (0.41x) | Circ= 0.00%\n  70yo Black F, HF + BP meds + DM    True= 8.16% | JACC= 3.37% (0.41x) | Circ= 0.00%\n  70yo White M, HF + BP meds + DM    True=16.54% | JACC= 7.02% (0.42x) | Circ= 0.00%\n  65yo White M, no HF, no BP meds    True= 2.69% | JACC= 3.09% (1.15x) | Circ= 0.00%"
+}

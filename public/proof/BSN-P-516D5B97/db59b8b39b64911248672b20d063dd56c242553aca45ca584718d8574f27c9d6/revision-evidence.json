@@ -1,0 +1,139 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "bahn-2023-cdk4-e2f3-muscle-source-data",
+  "caseId": "BSN-P-516D5B97",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "90f7b1538a5c8c1794c6188b798b725fe1551636ebbcb7831cc3c20d12d4a27a",
+  "claimRevisionHash": "db59b8b39b64911248672b20d063dd56c242553aca45ca584718d8574f27c9d6",
+  "recordedAtUtc": "2026-12-17T10:13:40.967Z",
+  "canonicalUrl": "https://bunsen.science/audits/bahn-2023-cdk4-e2f3-muscle-source-data/",
+  "verdict": "Number-row runs (0.987654) and two key clusters span 19 JCI sheets",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1172/JCI162479",
+    "pmcid": "PMC10313363",
+    "pmid": "37395281",
+    "shortCitation": "Bahn et al. (2023)"
+  },
+  "tldr": {
+    "summary": "A Journal of Clinical Investigation muscle study published 19 main Source Data sheets across eight assays containing literal keyboard runs such as 0.987654 and 1.098712. Decimal pairs step to adjacent keys 47.2% of the time (expected 18.0%) and switch hot keys at Figure 4. Human biopsy qPCR in Figure 9C of the same file is uniform.",
+    "metrics": [
+      {
+        "label": "Affected main sheets",
+        "value": "19 sheets",
+        "detail": "656 cells across 8 unrelated instruments; 0 Excel formulas"
+      },
+      {
+        "label": "Adjacent keyboard steps",
+        "value": "47.2% vs 18.0%",
+        "detail": "1,437 of 3,042 decimal pairs step by +/-1 (p = 3.15e-297)"
+      },
+      {
+        "label": "Digit uniformity test",
+        "value": "2 key clusters",
+        "detail": "3,042 tail digits (chi-sq 734.8, p < 1e-150), flipping hot keys at Fig. 4"
+      },
+      {
+        "label": "Same-file clean control",
+        "value": "Uniform (Fig. 9C)",
+        "detail": "Human biopsy qPCR (609 tail digits, chi2 = 5.1, p = 0.825) is flat"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Verbatim number-row runs appear across 19 main sheets and 8 unrelated lab instruments",
+      "published": "Independent experimental values in Figs. 2B-C, 2L, 3F-I, 3L, 4C-G, 4I, 5A-B, 5G-H, 7A",
+      "required": "Literal runs: 0.987654, 1.098712, 0.9123454, 0.54321, 14.789283, 3.23434",
+      "delta": "Literal keyboard runs span 19 sheets across 8 assays",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "impact": "Affects the mouse mechanistic core linking CDK4-E2F3 to oxidative muscle fibers",
+      "explanation": "Real laboratory instruments do not print consecutive number-row runs across unrelated assays. Yet the journal's formula-free Supporting Data workbook contains entries such as 0.987654 and 1.098712, alongside 0.9123454 and 0.54321 across separate mouse panels.\n\nIdentical multi-decimal tails also repeat across distinct samples, including 1.098723 three times in Figure 4E. These runs span 19 main sheets and eight different assay types: qPCR, ChIP-qPCR, luciferase, ATP, mtDNA, citrate synthase, fiber counts, and fat mass."
+    },
+    {
+      "title": "Two plain-English fingerprints separate keyboard mashing from real instrument output",
+      "published": "Unbiased decimal tails from physical measurements",
+      "required": "47.2% adjacent-key steps vs 18.0% chance; favored keys flip at Fig. 4",
+      "delta": "47.2% adjacent-key steps and mid-paper hand shift",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "impact": "Rules out qPCR normalization, rounding, or instrument export artifacts",
+      "explanation": "In genuine decimal measurements, two neighboring digits sit next to each other on a keyboard only 18.0% of the time. Across these 19 sheets, 1,437 of 3,042 decimal pairs (47.2%) step directly to an adjacent key.\n\nThe favored keys also flip cleanly mid-paper. Figures 2B through 3L hammer left-side keys 1, 2, 4, 5, and 6, while Figures 4C through 7A abruptly switch to keys 7, 8, 9, 2, and 3. No laboratory instrument changes which digits it favors between Figure 3 and Figure 4."
+    },
+    {
+      "title": "Human biopsy qPCR in Fig. 9C of the exact same workbook is completely uniform",
+      "published": "Mouse qPCR and human biopsy qPCR (Fig. 9C) share one workbook and assay",
+      "required": "19 mouse sheets cluster strongly while Fig. 9C (609 digits) is uniform",
+      "delta": "Same-file Fig. 9C control is uniform (21.2% adjacent)",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "impact": "Directly refutes any claim that qPCR normalization creates digit clustering",
+      "explanation": "If qPCR math or Excel formatting caused trailing-digit clustering, every qPCR sheet would show the same bias. Instead, the human muscle biopsy qPCR sheet in Figure 9C of the exact same workbook distributes 609 trailing digits almost evenly from 0 to 9.\n\nCounts stay between 50 and 67 per digit (p = 0.825), and adjacent-key steps sit near chance at 21.2%. Figures 2A, 1O, and 1K pass cleanly too, while Figure 1C was excluded because its long tails come from standard floating-point subtraction."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "bahn-checks",
+      "title": "Verbatim keyboard-row entries across eight assay types",
+      "description": "Cells verified directly from JCI162479.sdval.xlsx (DOI 10.1172/jci162479ds2).",
+      "columns": [
+        "Sheet & cell",
+        "Assay type",
+        "Stored literal value (0 formulas in workbook)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4F ! C6 & C18",
+            "MEF qPCR",
+            "0.987654 and 0.34567823"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4D ! C7 & Fig. 4E ! F5, F6, F9",
+            "Pgc-1a & E2F3 qPCR",
+            "1.098712; exact repeat 1.098723 in three separate cells"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2L ! K11 & Fig. 3L ! C15",
+            "Regeneration & C2C12 qPCR",
+            "0.9123454 and 0.54321"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4I ! F5, Fig. 5H ! C6, Fig. 7A ! C11",
+            "ChIP-qPCR, ATP, ob/ob qPCR",
+            "14.789283, 3.23434, and 0.9987653277"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Expected adjacent-key step rate for uniform random decimal digits (0 to 9)",
+      "expression": "P(|d[i+1] - d[i]| = 1) = 18 / 100 = 18.0%\nObserved across 19 JCI sheets: 1,437 / 3,042 = 47.2%"
+    },
+    {
+      "name": "Pearson chi-square for trailing decimal digits (df = 9)",
+      "expression": "chi2 = sum((O_d - N/10)^2 / (N/10))\n734.8 across 19 suspect sheets vs 5.1 in Fig. 9C control"
+    }
+  ],
+  "sourceHashes": {
+    "comparison.jpg": "e35ac9ba6f60167fe048b0c42f81d03f23398f54b1222169a5a50c1b8dac33d5",
+    "comparison.mp4": "a6927593fc2dd2d823675b9d567603bc247d243bba5e8cf4838a7d04dc753b1a",
+    "reproduce.py": "d377450c2ae61bfbfbf11ed3aee69e238bcaa02f6e4d5736806ed0f96562c5ba"
+  },
+  "pythonScript": "samples = ['0.987654', '1.098712', '0.9123454', '0.54321', '14.789283', '3.23434', '0.9987653277']\nadj = pairs = 0\nfor s in samples:\n    frac = s.split('.')[1]\n    for a, b in zip(frac, frac[1:]):\n        pairs += 1\n        if abs(int(a) - int(b)) == 1:\n            adj += 1\nprint(f'Sample adjacent-key steps: {adj}/{pairs} ({100*adj/pairs:.1f}% vs 18.0% random)')\nfig9c = [66, 63, 65, 56, 65, 55, 65, 57, 50, 67]\nexp = sum(fig9c) / 10.0\nchi2 = sum((c - exp) ** 2 / exp for c in fig9c)\nprint(f'Clean Fig 9C human biopsy qPCR: n={sum(fig9c)}, chi2={chi2:.2f} (uniform)')\nassert adj / pairs > 0.70 and chi2 < 6.0\n",
+  "pythonVerificationStdout": "Sample adjacent-key steps: 28/38 (73.7% vs 18.0% random)\nClean Fig 9C human biopsy qPCR: n=609, chi2=5.11 (uniform)"
+}

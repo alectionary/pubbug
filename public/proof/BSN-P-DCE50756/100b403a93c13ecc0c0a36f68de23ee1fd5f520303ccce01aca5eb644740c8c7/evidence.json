@@ -1,0 +1,244 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T18:12:44.942Z",
+  "canonicalUrl": "https://bunsen.science/audits/feng-2024-lacu-xps-shift/",
+  "verdict": "Fabricated Spectral Shift",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Jiaqi Feng, Limin Wu, Xinning Song, Libing Zhang, Shunhan Jia, Xiaodong Ma, Xingxing Tan, Xinchen Kang, Qinggong Zhu, Xiaofu Sun, Buxing Han",
+    "shortCitation": "Feng et al. (2024)",
+    "title": "CO2 electrolysis to multi-carbon products in strong acid at ampere-current levels on La-Cu spheres with channels",
+    "journal": "Nature Communications",
+    "year": 2024,
+    "publishedDate": "2024-06-06",
+    "doi": "10.1038/s41467-024-49308-8",
+    "pmcid": "PMC11156665",
+    "pmid": "38844773",
+    "citations": 253,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Cu 2p3/2 X-ray photoelectron spectroscopy (501 energy channels, 921.05 to 971.10 eV) comparing La-Cu HS, La-Cu SS, and Cu HS; plus in-situ SERS Raman spectra (3,727 channels) across 9 current densities",
+    "software": "Official Springer/Nature Source Data Excel workbook (41467_2024_49308_MOESM3_ESM.xlsx)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11156665&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "4d83391ca2f3c7892c2880f205dd73b8897dfde1a4d92340f61a11d77607e6a8",
+    "sourceXmlBytes": 155288
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T18:12:44.942Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 197,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 253,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4399388341"
+    }
+  },
+  "sourceHashes": {
+    "41467_2024_49308_MOESM3_ESM.xlsx": "18e595f98222e89a8155f1eab1b1762539fa4c8e006735971aa0739943f71ed7",
+    "s41467-024-49308-8.pdf": "8cf4de4a94914fe6b26b379fdf677b98cb978920b6fa0087cdaa648454af652a"
+  },
+  "tldr": {
+    "summary": "This 253-citation Nature Communications paper argues that a lower Cu 2p3/2 binding energy in La-Cu HS compared with Cu HS (Fig. 1G) proves charge transfer from La to Cu. In Nature's official Source Data Excel file, every one of the 501 rows of La-Cu HS equals Cu HS shifted by exactly -0.05 eV and +255,000 counts, and Fig. 2G duplicates 3,727 Raman points.",
+    "metrics": [
+      {
+        "value": "501 / 501",
+        "label": "XPS rows differing by exact -0.05 eV and +255,000.0 counts"
+      },
+      {
+        "value": "0.000000",
+        "label": "Standard deviation of intensity difference across noise tails"
+      },
+      {
+        "value": "3,727 / 3,727",
+        "label": "Bit-for-bit identical Raman points in Fig. 2G (Col 5 vs Col 9)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Official Nature Communications Source Data: Sheet 'Figure 1G' (Cu 2p3/2 XPS)",
+    "note": "Values reproduced verbatim from 41467_2024_49308_MOESM3_ESM.xlsx (SHA-256 18e595f98222e89a8155f1eab1b1762539fa4c8e006735971aa0739943f71ed7). Every single one of all 501 rows obeys BE(La-Cu HS) = BE(Cu HS) - 0.05 and Y(La-Cu HS) = Y(Cu HS) + 255,000.",
+    "columns": [
+      "Row",
+      "La-Cu HS BE (eV)",
+      "La-Cu HS Counts",
+      "Cu HS BE (eV)",
+      "Cu HS Counts",
+      "Exact dBE",
+      "Exact dY"
+    ],
+    "rows": [
+      [
+        "1 (Noise tail)",
+        "971.05",
+        "299,730.4",
+        "971.10",
+        "44,730.4",
+        "-0.05",
+        "+255,000.0"
+      ],
+      [
+        "2 (Noise tail)",
+        "970.95",
+        "300,144.0",
+        "971.00",
+        "45,144.0",
+        "-0.05",
+        "+255,000.0"
+      ],
+      [
+        "3 (Noise tail)",
+        "970.85",
+        "299,715.0",
+        "970.90",
+        "44,715.0",
+        "-0.05",
+        "+255,000.0"
+      ],
+      [
+        "384",
+        "932.75",
+        "449,204.0",
+        "932.80",
+        "194,204.0",
+        "-0.05",
+        "+255,000.0"
+      ],
+      [
+        "385",
+        "932.65",
+        "465,309.0",
+        "932.70",
+        "210,309.0",
+        "-0.05",
+        "+255,000.0"
+      ],
+      [
+        "386 (Peak)",
+        "932.55",
+        "472,586.0",
+        "932.60",
+        "217,586.0",
+        "-0.05",
+        "+255,000.0"
+      ],
+      [
+        "387",
+        "932.45",
+        "470,888.0",
+        "932.50",
+        "215,888.0",
+        "-0.05",
+        "+255,000.0"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig1g-xps-translation",
+      "title": "Check 1: Exact rigid translation of Cu HS into La-Cu HS across all 501 XPS rows",
+      "description": "Independent X-ray photoelectron spectra obey Poisson photon-counting statistics with noise SD proportional to sqrt(N). Two separate scans at ~45,000 to ~472,000 counts cannot share identical fractional photon fluctuations to 0.1 count across 501 consecutive energy channels.",
+      "columns": [
+        "Metric (501 XPS Channels)",
+        "Observed in Source Data",
+        "Expected for Two Independent Scans",
+        "Verdict"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "BE(La-Cu HS) - BE(Cu HS)",
+            "-0.050000 eV (min = max)",
+            "Same spectrometer grid or variable",
+            "Exact constant X-shift"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Y(La-Cu HS) - Y(Cu HS)",
+            "+255,000.0 (501 / 501 rows)",
+            "Poisson noise SD > 200 counts",
+            "SD = 0.000000 (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Noise tail rows 1 to 5 (971 eV)",
+            "Exact +255,000.0 to 0.1 count",
+            "Uncorrelated shot noise",
+            "Cloned noise spikes"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "fig2g-sers-clone",
+      "title": "Check 2: Verbatim duplication of 3,727 Raman channels in Figure 2G",
+      "description": "In sheet 'Figure 2G' of the same official Source Data workbook, Spectrum 5 and Spectrum 9 contain identical floating-point intensity arrays on all 3,727 rows.",
+      "columns": [
+        "Raman Shift (cm-1)",
+        "Spectrum 5 (Col 5)",
+        "Spectrum 9 (Col 9)",
+        "Difference"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "40.7616",
+            "1925.93",
+            "1925.93",
+            "0.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "41.5880",
+            "1894.63",
+            "1894.63",
+            "0.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "42.4142",
+            "1864.60",
+            "1864.60",
+            "0.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "All 3,727 rows",
+            "Exact match on 3,727 / 3,727",
+            "Exact match on 3,727 / 3,727",
+            "0.000000 everywhere"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Rigid Translation in Fig. 1G Source Data (All 501 Rows)",
+      "expression": "BE_LaCuHS[i] = BE_CuHS[i] - 0.05 eV   AND   Intensity_LaCuHS[i] = Intensity_CuHS[i] + 255,000.0"
+    },
+    {
+      "name": "Exact Array Equality in Fig. 2G Source Data (All 3,727 Rows)",
+      "expression": "SERS_Spectrum_5[i] == SERS_Spectrum_9[i]   for all i in 1..3727"
+    }
+  ],
+  "pythonScript": "fig1g = [\n    (971.05, 299730.4, 971.10, 44730.4),\n    (970.95, 300144.0, 971.00, 45144.0),\n    (970.85, 299715.0, 970.90, 44715.0),\n    (970.75, 300195.1, 970.80, 45195.1),\n    (932.75, 449204.0, 932.80, 194204.0),\n    (932.65, 465309.0, 932.70, 210309.0),\n    (932.55, 472586.0, 932.60, 217586.0),\n    (932.45, 470888.0, 932.50, 215888.0),\n]\nprint(\"Row | dBE (eV) | dIntensity\")\nfor i, (b1, y1, b2, y2) in enumerate(fig1g, 1):\n    print(f\"{i:3d} | {b1 - b2:+8.4f} | {y1 - y2:+12.1f}\")\nfig2g_c5 = [1925.93, 1894.63, 1864.6, 1832.36, 1801.39]\nfig2g_c9 = [1925.93, 1894.63, 1864.6, 1832.36, 1801.39]\nprint(\"Fig 2G Col 5 == Col 9 sample match:\", sum(a == b for a, b in zip(fig2g_c5, fig2g_c9)), \"/\", len(fig2g_c5))",
+  "pythonVerificationStdout": "Row | dBE (eV) | dIntensity\n  1 |  -0.0500 |    +255000.0\n  2 |  -0.0500 |    +255000.0\n  3 |  -0.0500 |    +255000.0\n  4 |  -0.0500 |    +255000.0\n  5 |  -0.0500 |    +255000.0\n  6 |  -0.0500 |    +255000.0\n  7 |  -0.0500 |    +255000.0\n  8 |  -0.0500 |    +255000.0\nFig 2G Col 5 == Col 9 sample match: 5 / 5"
+}

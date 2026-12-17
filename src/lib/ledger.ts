@@ -1,6 +1,7 @@
+import { appliesTo } from "./review-scope";
 import rawLedger from "../../data/ledger.json";
-import { leads } from "./leads";
-import { source as doiSource, type CommentData, type publicData } from "./community";
+import { leads } from "./checks";
+import { source as doiSource, type publicData } from "./community";
 import {
   deriveCaseImpact,
   type CaseImpactSummary,
@@ -193,7 +194,13 @@ export type InvestigationPacket = {
   evidenceUrl?: string | null | undefined;
 };
 
+type Correspondence = { status: string; office: string | null; eventCount: number; lastEventDate: string | null };
+type Publication = { discoveredAt: string | null; archive: string; sha256: string };
 type LedgerEntryRaw = {
+  dialogue?: Correspondence;
+  postCorrections?: string[];
+  publication?: Publication;
+  history?: string[];
   caseId: string;
   type: string;
   slug: string;
@@ -226,6 +233,11 @@ export type UnifiedCase = {
   aliases: string[];
   canonicalPath: string;
   canonicalUrl: string;
+  correspondence?: Correspondence | undefined;
+  publicUpdates?: string[] | undefined;
+  publication?: Publication | undefined;
+  history?: string[] | undefined;
+  publishedAt?: string | undefined;
   origin: "bunsen" | "curated" | "community";
   group: "Data" | "Statistics" | "Figures" | "Methods" | "Community";
   doi: string;
@@ -320,6 +332,7 @@ export const DETECTOR_CALIBRATIONS: DetectorCalibration[] =
     : [];
 
 function asStatus(raw: string | undefined, corrected: boolean): CaseStatus {
+  if (raw === "retracted" || raw === "withdrawn" || raw === "overturned") return raw;
   if (corrected) return "corrected";
   if (raw && VALID_STATUS.has(raw as CaseStatus)) return raw as CaseStatus;
   return "open";
@@ -465,6 +478,11 @@ function buildStaticCases(): UnifiedCase[] {
       canonicalPath: "/cases/" + slug,
       canonicalUrl: "https://pubbug.org/cases/" + slug,
       origin: "bunsen",
+      correspondence: entry.dialogue,
+      publicUpdates: entry.postCorrections,
+      publication: entry.publication,
+      history: entry.history,
+      publishedAt: entry.publishedAt,
       group: groupFromBlocks(rawBlocks, check?.group),
       doi,
       pmcid: entry.pmcid || pb?.pmcid || primaryWork?.pmcid || undefined,
@@ -652,26 +670,6 @@ export const STATIC_CASES: UnifiedCase[] = buildStaticCases();
 
 export type CommunitySnapshot = ReturnType<typeof publicData>;
 
-const byCaseId = new Map(STATIC_CASES.map(c => [c.caseId, c]));
-const byLocation = new Map<string, UnifiedCase | undefined>();
-
-function assessmentKey(doi: string, location: string) {
-  return JSON.stringify([normalizeIdentifier(doi).toLowerCase(), location.trim()]);
-}
-
-for (const c of STATIC_CASES) {
-  const key = assessmentKey(c.doi, c.location);
-  byLocation.set(key, byLocation.has(key) ? undefined : c);
-}
-
-export function assessmentCase(comment: CommentData) {
-  if (comment.replyTo || !comment.outcome || !comment.location?.trim()) return;
-  const key = assessmentKey(comment.doi, comment.location);
-  if (!comment.caseId) return byLocation.get(key);
-  const c = byCaseId.get(comment.caseId);
-  return c && assessmentKey(c.doi, c.location) === key ? c : undefined;
-}
-
 function computeLiveStatus(
   baseStatus: CaseStatus,
   reproductions: number,
@@ -695,42 +693,19 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
   const comments = data?.comments || [];
   const queue = data?.queue || [];
 
-  const reviewByFinding = new Map<string, { verify: number; challenge: number }>();
-  for (const r of reviews) {
-    const cur = reviewByFinding.get(r.finding) || { verify: 0, challenge: 0 };
-    if (r.action === "Verify") cur.verify += 1;
-    else cur.challenge += 1;
-    reviewByFinding.set(r.finding, cur);
-  }
-
-  const commentByDoi = new Map<string, number>();
-  for (const { comment } of comments) {
-    const doi = normalizeIdentifier(comment.doi).toLowerCase();
-    commentByDoi.set(doi, (commentByDoi.get(doi) ?? 0) + 1);
-    const target = assessmentCase(comment);
-    if (!target || comment.outcome === "Unsure") continue;
-    const counts = reviewByFinding.get(target.caseId) ?? { verify: 0, challenge: 0 };
-    if (comment.outcome === "Verify") counts.verify++;
-    if (comment.outcome === "Challenge") counts.challenge++;
-    reviewByFinding.set(target.caseId, counts);
-  }
-
   const enriched: UnifiedCase[] = [];
   for (const c of STATIC_CASES) {
-    const key = normalizeIdentifier(c.doi).toLowerCase();
-    let reproductions = 0;
-    let challenges = 0;
-    for (const id of new Set([c.pbId, c.caseId, c.slug])) {
-      if (!id) continue;
-      const stats = reviewByFinding.get(id);
-      reproductions += stats?.verify ?? 0;
-      challenges += stats?.challenge ?? 0;
-    }
+    const current = reviews.filter(r => appliesTo(c, r));
+    const notes = comments.filter(r => appliesTo(c, r));
+    const count = (action: "Challenge" | "Verify") =>
+      current.filter(r => r.action === action).length + notes.filter(r => r.comment.outcome === action).length;
+    const reproductions = count("Verify");
+    const challenges = count("Challenge");
     enriched.push({
       ...c,
       reproductions,
       challenges,
-      commentCount: commentByDoi.get(key) ?? 0,
+      commentCount: notes.length,
       status: computeLiveStatus(c.baseStatus, reproductions, challenges),
     });
   }
@@ -738,8 +713,8 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
   const communityCases: UnifiedCase[] = queue.map((entry) => {
     const id = "C-" + entry.number;
     const cat = methods[entry.draft.proof.method][0];
-    const revStats = reviewByFinding.get(id) || { verify: 0, challenge: 0 };
-    const doiKey = normalizeIdentifier(entry.draft.doi).toLowerCase();
+    const current = reviews.filter(r => r.finding === id);
+    const revStats = { verify: current.filter(r => r.action === "Verify").length, challenge: current.filter(r => r.action === "Challenge").length };
     const question =
       "Does the source at " +
       entry.draft.location +
@@ -821,7 +796,7 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       },
       reproductions: revStats.verify,
       challenges: revStats.challenge,
-      commentCount: commentByDoi.get(doiKey) ?? 0,
+      commentCount: comments.filter(r => r.comment.replyTo === entry.number).length,
     };
   });
 

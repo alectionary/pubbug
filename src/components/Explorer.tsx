@@ -614,7 +614,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                         <>
                           <span aria-hidden="true">·</span>
                           <span>
-                            {c.commentCount} paper comment{c.commentCount === 1 ? "" : "s"}
+                            {c.commentCount} case comment{c.commentCount === 1 ? "" : "s"}
                           </span>
                         </>
                       )}

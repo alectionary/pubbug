@@ -1,0 +1,61 @@
+import hashlib
+import json
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+ledger = root / "data/ledger.json"
+records = json.loads(ledger.read_text())
+index = {x["caseId"]: x for x in records["cases"]}
+source = Path(sys.argv[1]) / "public/audits"
+incoming = json.loads((source / "ledger.json").read_text())
+if incoming["schema"] != records["schema"]:
+    raise ValueError("Unknown schema")
+for case in incoming["cases"]:
+    if case["type"] != "paper":
+        continue
+    key, rev, slug = case["caseId"], case["claimRevisionHash"], case["publicSlug"]
+    if len(sys.argv) > 2 and key not in sys.argv[2:]:
+        continue
+    if not (re.fullmatch("BSN-P-[A-F0-9]+", key) and re.fullmatch("[a-f0-9]{64}", rev) and re.fullmatch("[a-z0-9-]+", slug)):
+        raise ValueError(key)
+    old = index.get(key)
+    if old and (old["doi"].lower() != case["doi"].lower() or old["publishedAt"] != case["publishedAt"]):
+        raise ValueError("Changed paper identity or publication date " + key)
+    if not old and not case["tiers"]["stamped"]:
+        raise ValueError("Missing timestamp " + key)
+    folder = source / slug
+    files = {f.name: f.read_bytes() for f in sorted(folder.iterdir()) if f.suffix in {".json", ".ots", ".tsr", ".py", ".txt"} and not f.is_symlink()}
+    evidence = json.loads(files["evidence.json"])
+    target = root / "public/proof" / key / rev
+    target.mkdir(parents=True, exist_ok=True)
+    for name in ("evidence.json", "revision-evidence.json", "reproduce.py"):
+        if name in files:
+            dest = target / name
+            if dest.exists() and dest.read_bytes() != files[name]:
+                raise ValueError("Revision collision " + key)
+            dest.write_bytes(files[name])
+    bundle = target / "proof.zip"
+    if not bundle.exists():
+        with zipfile.ZipFile(bundle, "w") as archive:
+            for name, content in files.items():
+                archive.writestr(zipfile.ZipInfo(name), content, compress_type=zipfile.ZIP_DEFLATED)
+    with zipfile.ZipFile(bundle) as archive:
+        if set(archive.namelist()) != set(files) or any(archive.read(k) != v for k,v in files.items()):
+            raise ValueError("Archive changed " + key)
+    base = f"https://pubbug.org/proof/{key}/{rev}/"
+    packet = case["investigationPacket"]
+    packet["evidenceUrl"] = base + ("revision-evidence.json" if "revision-evidence.json" in files else "evidence.json")
+    packet["reproducerUrl"] = base + ("reproduce.py" if "reproduce.py" in files else "proof.zip")
+    case["publication"] = dict(discoveredAt=evidence.get("discoveredAtUtc"), archive=base+"proof.zip", sha256=hashlib.sha256(bundle.read_bytes()).hexdigest())
+    if old and old.get("publication") and rev != old["claimRevisionHash"]:
+        (target.parent / old["claimRevisionHash"] / "record.json").write_text(json.dumps(old, indent=2, ensure_ascii=False)+"\n")
+    case["history"] = list((old or {}).get("history", []))
+    if old and old.get("publication") and rev != old["claimRevisionHash"]:
+        case["history"].append(old["claimRevisionHash"])
+    index[key] = case
+records["cases"] = list(index.values())
+ledger.write_text(json.dumps(records, ensure_ascii=False, indent=2)+"\n")
+print(len(index), "records")

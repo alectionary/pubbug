@@ -1,0 +1,496 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T17:41:20.270Z",
+  "canonicalUrl": "https://bunsen.science/audits/banerjee-2024-protox-3-0/",
+  "verdict": "Mathematically Impossible",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Priyanka Banerjee, Emanuel Kemmler, Mathias Dunkel, Robert Preissner",
+    "shortCitation": "Banerjee et al. (2024)",
+    "title": "ProTox 3.0: a webserver for the prediction of toxicity of chemicals",
+    "journal": "Nucleic Acids Research",
+    "year": 2024,
+    "publishedDate": "2024-04-22",
+    "doi": "10.1093/nar/gkae303",
+    "pmcid": "PMC11223834",
+    "citations": 2203,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "28 newly added binary chemical-toxicity classifiers evaluated on cross-validation (Table 1) and external validation (Table 2)",
+    "software": "ProTox 3.0 (Random Forest with Morgan & MCF fingerprints; SMOTETC / SMOTEVDM / kMedoids sampling)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11223834&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "271bdd90ecedd77224aff9380dc9a3b859976065da48a18c8d5b17a2f47a1e2a",
+    "sourceXmlBytes": 103535
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T17:41:20.270Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 1860,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 2203,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4395010444"
+    }
+  },
+  "tldr": {
+    "summary": "For any binary classifier on any dataset regardless of class imbalance, Accuracy is a convex combination of Sensitivity and Specificity and must lie inside [min(Sens, Spec), max(Sens, Spec)]. Across Tables 1 and 2 of ProTox 3.0 (a toxicology webserver cited 2,203 times and referenced in ECHA regulatory submissions), 16 of 56 model evaluations violate this unconditional bound — including CYP2E1 cross-validation (90.00% accuracy despite 98.00% sensitivity and 97.00% specificity) and 7 external-validation models where fold-averaging does not apply. Moreover, the paper text explicitly describes these values as Balanced Accuracy = (Sens + Spec) / 2, which 39 of 56 rows contradict by up to 14.0 percentage points.",
+    "metrics": [
+      {
+        "value": "16 / 56",
+        "label": "Models violating min(Sens, Spec) <= Acc <= max(Sens, Spec)"
+      },
+      {
+        "value": "39 / 56",
+        "label": "Models contradicting stated Balanced Accuracy (>0.5 pp)"
+      },
+      {
+        "value": "14.0 pp",
+        "label": "Largest Balanced Accuracy discrepancy (CAR: 99.00% vs 85.00%)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Published Impossible Rows from Tables 1 (CV) and 2 (External Validation)",
+    "note": "Values reproduced verbatim from Tables 1 and 2 of Banerjee et al. (2024), PMC11223834 (Ecotoxicity Table 1 prints '93..00').",
+    "columns": [
+      "Evaluation",
+      "Model",
+      "Published Accuracy (%)",
+      "Published Sensitivity (%)",
+      "Published Specificity (%)",
+      "Allowed Accuracy Range (%)"
+    ],
+    "rows": [
+      [
+        "Table 1 (CV)",
+        "CYP2E1",
+        "90.00",
+        "98.00",
+        "97.00",
+        "97.00 – 98.00"
+      ],
+      [
+        "Table 1 (CV)",
+        "Clinical toxicity",
+        "86.00",
+        "82.40",
+        "79.50",
+        "79.50 – 82.40"
+      ],
+      [
+        "Table 1 (CV)",
+        "CYP1A2",
+        "95.00",
+        "99.00",
+        "97.00",
+        "97.00 – 99.00"
+      ],
+      [
+        "Table 1 (CV)",
+        "CYP2D6",
+        "84.00",
+        "88.00",
+        "86.00",
+        "86.00 – 88.00"
+      ],
+      [
+        "Table 1 (CV)",
+        "Ecotoxicity",
+        "90.00",
+        "92.00",
+        "93..00",
+        "92.00 – 93.00"
+      ],
+      [
+        "Table 1 (CV)",
+        "Respiratory toxicity",
+        "91.80",
+        "90.00",
+        "87.50",
+        "87.50 – 90.00"
+      ],
+      [
+        "Table 1 (CV)",
+        "Blood–brain barrier (BBB)",
+        "98.00",
+        "92.00",
+        "97.00",
+        "92.00 – 97.00"
+      ],
+      [
+        "Table 1 (CV)",
+        "RYR",
+        "97.00",
+        "94.80",
+        "96.80",
+        "94.80 – 96.80"
+      ],
+      [
+        "Table 1 (CV)",
+        "VGSC",
+        "91.40",
+        "91.50",
+        "93.00",
+        "91.50 – 93.00"
+      ],
+      [
+        "Table 2 (External)",
+        "NIS",
+        "99.70",
+        "97.89",
+        "98.00",
+        "97.89 – 98.00"
+      ],
+      [
+        "Table 2 (External)",
+        "Blood–brain barrier (BBB)",
+        "97.10",
+        "96.00",
+        "93.00",
+        "93.00 – 96.00"
+      ],
+      [
+        "Table 2 (External)",
+        "CAR",
+        "99.00",
+        "72.00",
+        "98.00",
+        "72.00 – 98.00"
+      ],
+      [
+        "Table 2 (External)",
+        "Respiratory toxicity",
+        "88.90",
+        "88.00",
+        "85.90",
+        "85.90 – 88.00"
+      ],
+      [
+        "Table 2 (External)",
+        "Nephrotoxicity",
+        "78.00",
+        "83.30",
+        "78.90",
+        "78.90 – 83.30"
+      ],
+      [
+        "Table 2 (External)",
+        "Cardiotoxicity",
+        "89.00",
+        "87.00",
+        "88.20",
+        "87.00 – 88.20"
+      ],
+      [
+        "Table 2 (External)",
+        "Ecotoxicity",
+        "81.24",
+        "80.00",
+        "81.00",
+        "80.00 – 81.00"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "convex-bound-cv",
+      "title": "Check 1: Table 1 (Cross-Validation) — Accuracy Strictly Outside [Sensitivity, Specificity]",
+      "description": "Because Accuracy = pi * Sensitivity + (1 - pi) * Specificity for class prevalence pi in (0, 1), no binary confusion matrix can yield Accuracy strictly above both Sensitivity and Specificity or strictly below both. Nine of 28 models in Table 1 violate this identity by up to 7.0 percentage points.",
+      "columns": [
+        "Model (Table 1 CV)",
+        "Published Acc",
+        "Allowed [Min, Max]",
+        "Balanced Acc",
+        "Violation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "CYP2E1",
+            "90.00%",
+            "[97.00%, 98.00%]",
+            "97.50%",
+            "7.00 pp below min (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Clinical toxicity",
+            "86.00%",
+            "[79.50%, 82.40%]",
+            "80.95%",
+            "3.60 pp above max (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "CYP1A2",
+            "95.00%",
+            "[97.00%, 99.00%]",
+            "98.00%",
+            "2.00 pp below min (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "CYP2D6",
+            "84.00%",
+            "[86.00%, 88.00%]",
+            "87.00%",
+            "2.00 pp below min (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Ecotoxicity",
+            "90.00%",
+            "[92.00%, 93.00%]",
+            "92.50%",
+            "2.00 pp below min (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Respiratory toxicity",
+            "91.80%",
+            "[87.50%, 90.00%]",
+            "88.75%",
+            "1.80 pp above max (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Blood–brain barrier (BBB)",
+            "98.00%",
+            "[92.00%, 97.00%]",
+            "94.50%",
+            "1.00 pp above max (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "RYR",
+            "97.00%",
+            "[94.80%, 96.80%]",
+            "95.80%",
+            "0.20 pp above max (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "VGSC",
+            "91.40%",
+            "[91.50%, 93.00%]",
+            "92.25%",
+            "0.10 pp below min (Impossible)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "convex-bound-ext",
+      "title": "Check 2: Table 2 (External Validation) — Impossible Single-Holdout Evaluations",
+      "description": "Table 2 evaluates each model on a single external validation set, eliminating any fold-averaging explanation. Seven of 28 external-validation models still report Accuracy strictly outside [min(Sens, Spec), max(Sens, Spec)].",
+      "columns": [
+        "Model (Table 2 External)",
+        "Published Acc",
+        "Allowed [Min, Max]",
+        "Balanced Acc",
+        "Violation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "NIS",
+            "99.70%",
+            "[97.89%, 98.00%]",
+            "97.95%",
+            "1.70 pp above max (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Blood–brain barrier (BBB)",
+            "97.10%",
+            "[93.00%, 96.00%]",
+            "94.50%",
+            "1.10 pp above max (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "CAR",
+            "99.00%",
+            "[72.00%, 98.00%]",
+            "85.00%",
+            "1.00 pp above max; +14.0 pp vs BA"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Respiratory toxicity",
+            "88.90%",
+            "[85.90%, 88.00%]",
+            "86.95%",
+            "0.90 pp above max (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Nephrotoxicity",
+            "78.00%",
+            "[78.90%, 83.30%]",
+            "81.10%",
+            "0.90 pp below min (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cardiotoxicity",
+            "89.00%",
+            "[87.00%, 88.20%]",
+            "87.60%",
+            "0.80 pp above max (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Ecotoxicity",
+            "81.24%",
+            "[80.00%, 81.00%]",
+            "80.50%",
+            "0.24 pp above max (Impossible)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "balanced-acc-check",
+      "title": "Check 3: Largest Discrepancies Against the Paper's Own Stated Balanced Accuracy Metric",
+      "description": "Throughout the Results text, the authors explicitly cite the Accuracy column of Tables 1 and 2 as 'balanced accuracy' — e.g. 'balanced accuracy of 98.00% on the cross-validation set' (BBB) and 'balanced accuracy of 86.00%' (Clinical toxicity). Under Balanced Accuracy = (Sens + Spec) / 2, 39 of 56 rows fail by more than 0.5 percentage points, with external-validation discrepancies up to 14.0 percentage points.",
+      "columns": [
+        "Evaluation & Model",
+        "Published Acc",
+        "Sens / Spec",
+        "Exact Balanced Acc",
+        "Delta"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "External · CAR",
+            "99.00%",
+            "72.00% / 98.00%",
+            "85.00%",
+            "+14.00 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "External · CYP2C9",
+            "90.00%",
+            "61.00% / 94.00%",
+            "77.50%",
+            "+12.50 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "External · KAR",
+            "97.00%",
+            "71.90% / 99.00%",
+            "85.45%",
+            "+11.55 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "CV · CYP2E1",
+            "90.00%",
+            "98.00% / 97.00%",
+            "97.50%",
+            "-7.50 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "External · PXR",
+            "88.30%",
+            "74.10% / 89.60%",
+            "81.85%",
+            "+6.45 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "External · THRbeta",
+            "89.50%",
+            "70.80% / 96.20%",
+            "83.50%",
+            "+6.00 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "External · AMPAR",
+            "98.90%",
+            "87.50% / 99.00%",
+            "93.25%",
+            "+5.65 pp"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "CV · Clinical toxicity",
+            "86.00%",
+            "82.40% / 79.50%",
+            "80.95%",
+            "+5.05 pp"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Binary Accuracy Convexity Bound (holds for any class prevalence pi in [0, 1])",
+      "expression": "Accuracy = (TP + TN) / (P + N) = pi * Sensitivity + (1 - pi) * Specificity\n=>  min(Sensitivity, Specificity) <= Accuracy <= max(Sensitivity, Specificity)"
+    },
+    {
+      "name": "Balanced Accuracy Identity (explicitly named in Results text)",
+      "expression": "Balanced Accuracy = (Sensitivity + Specificity) / 2"
+    }
+  ],
+  "pythonScript": "table1_cv = [\n    (\"Neurotoxicity\", 86.00, 82.80, 86.90), (\"Nephrotoxicity\", 83.00, 78.70, 86.80),\n    (\"Cardiotoxicity\", 87.00, 86.00, 95.10), (\"Respiratory toxicity\", 91.80, 90.00, 87.50),\n    (\"BBB\", 98.00, 92.00, 97.00), (\"Ecotoxicity\", 90.00, 92.00, 93.00),\n    (\"Clinical toxicity\", 86.00, 82.40, 79.50), (\"Nutritional toxicity\", 83.80, 80.11, 90.00),\n    (\"THRa\", 94.20, 95.70, 92.80), (\"THRb\", 95.00, 90.90, 95.40),\n    (\"TTR\", 86.00, 86.60, 85.30), (\"RYR\", 97.00, 94.80, 96.80),\n    (\"GABAR\", 89.20, 86.00, 92.30), (\"NMDAR\", 98.00, 98.00, 97.50),\n    (\"AMPAR\", 97.00, 98.70, 96.00), (\"KAR\", 96.00, 90.00, 98.00),\n    (\"AChE\", 92.60, 93.50, 89.90), (\"CAR\", 94.00, 91.90, 98.00),\n    (\"PXR\", 81.30, 78.90, 85.50), (\"NADHOX\", 96.90, 96.70, 97.10),\n    (\"VGSC\", 91.40, 91.50, 93.00), (\"NIS\", 99.00, 98.00, 99.00),\n    (\"CYP1A2\", 95.00, 99.00, 97.00), (\"CYP2C19\", 97.00, 99.00, 94.00),\n    (\"CYP2C9\", 97.00, 97.00, 96.00), (\"CYP2D6\", 84.00, 88.00, 86.00),\n    (\"CYP3A4\", 92.00, 93.00, 92.00), (\"CYP2E1\", 90.00, 98.00, 97.00),\n]\n\ntable2_ext = [\n    (\"Neurotoxicity\", 80.00, 83.10, 78.88), (\"Nephrotoxicity\", 78.00, 83.30, 78.90),\n    (\"Cardiotoxicity\", 89.00, 87.00, 88.20), (\"Respiratory toxicity\", 88.90, 88.00, 85.90),\n    (\"BBB\", 97.10, 96.00, 93.00), (\"Ecotoxicity\", 81.24, 80.00, 81.00),\n    (\"Clinical toxicity\", 79.87, 82.57, 78.50), (\"Nutritional toxicity\", 84.70, 73.60, 85.60),\n    (\"THRa\", 95.60, 95.60, 95.80), (\"THRb\", 89.50, 70.80, 96.20),\n    (\"TTR\", 85.70, 86.00, 85.00), (\"RYR\", 98.00, 96.00, 99.10),\n    (\"GABAR\", 94.20, 85.70, 94.50), (\"NMDAR\", 96.50, 89.50, 96.90),\n    (\"AMPAR\", 98.90, 87.50, 99.00), (\"KAR\", 97.00, 71.90, 99.00),\n    (\"AChE\", 88.50, 89.80, 87.60), (\"CAR\", 99.00, 72.00, 98.00),\n    (\"PXR\", 88.30, 74.10, 89.60), (\"NADHOX\", 96.00, 81.80, 99.30),\n    (\"VGSC\", 97.10, 87.50, 97.60), (\"NIS\", 99.70, 97.89, 98.00),\n    (\"CYP1A2\", 90.00, 84.00, 92.00), (\"CYP2C19\", 95.00, 95.00, 95.00),\n    (\"CYP2C9\", 90.00, 61.00, 94.00), (\"CYP2D6\", 80.00, 80.00, 79.00),\n    (\"CYP3A4\", 86.00, 82.00, 87.00), (\"CYP2E1\", 89.00, 78.00, 97.00),\n]\n\nfor label, rows in [(\"Table 1 (CV)\", table1_cv), (\"Table 2 (External)\", table2_ext)]:\n    imp = 0\n    ba_fail = 0\n    print(f\"=== {label} ===\")\n    for name, acc, sens, spec in rows:\n        lo, hi = min(sens, spec), max(sens, spec)\n        ba = 0.5 * (sens + spec)\n        out_bounds = acc < lo - 1e-6 or acc > hi + 1e-6\n        if out_bounds:\n            imp += 1\n            print(f\"  IMPOSSIBLE  {name:<22} Acc={acc:6.2f}%  Allowed=[{lo:5.2f}%, {hi:5.2f}%]  BA={ba:6.2f}%\")\n        if abs(acc - ba) > 0.5:\n            ba_fail += 1\n    print(f\"Summary {label}: {imp}/28 impossible under ANY class balance; {ba_fail}/28 violate Balanced Accuracy (>0.5 pp)\\n\")",
+  "pythonVerificationStdout": "=== Table 1 (CV) ===\n  IMPOSSIBLE  Respiratory toxicity   Acc= 91.80%  Allowed=[87.50%, 90.00%]  BA= 88.75%\n  IMPOSSIBLE  BBB                    Acc= 98.00%  Allowed=[92.00%, 97.00%]  BA= 94.50%\n  IMPOSSIBLE  Ecotoxicity            Acc= 90.00%  Allowed=[92.00%, 93.00%]  BA= 92.50%\n  IMPOSSIBLE  Clinical toxicity      Acc= 86.00%  Allowed=[79.50%, 82.40%]  BA= 80.95%\n  IMPOSSIBLE  RYR                    Acc= 97.00%  Allowed=[94.80%, 96.80%]  BA= 95.80%\n  IMPOSSIBLE  VGSC                   Acc= 91.40%  Allowed=[91.50%, 93.00%]  BA= 92.25%\n  IMPOSSIBLE  CYP1A2                 Acc= 95.00%  Allowed=[97.00%, 99.00%]  BA= 98.00%\n  IMPOSSIBLE  CYP2D6                 Acc= 84.00%  Allowed=[86.00%, 88.00%]  BA= 87.00%\n  IMPOSSIBLE  CYP2E1                 Acc= 90.00%  Allowed=[97.00%, 98.00%]  BA= 97.50%\nSummary Table 1 (CV): 9/28 impossible under ANY class balance; 17/28 violate Balanced Accuracy (>0.5 pp)\n\n=== Table 2 (External) ===\n  IMPOSSIBLE  Nephrotoxicity         Acc= 78.00%  Allowed=[78.90%, 83.30%]  BA= 81.10%\n  IMPOSSIBLE  Cardiotoxicity         Acc= 89.00%  Allowed=[87.00%, 88.20%]  BA= 87.60%\n  IMPOSSIBLE  Respiratory toxicity   Acc= 88.90%  Allowed=[85.90%, 88.00%]  BA= 86.95%\n  IMPOSSIBLE  BBB                    Acc= 97.10%  Allowed=[93.00%, 96.00%]  BA= 94.50%\n  IMPOSSIBLE  Ecotoxicity            Acc= 81.24%  Allowed=[80.00%, 81.00%]  BA= 80.50%\n  IMPOSSIBLE  CAR                    Acc= 99.00%  Allowed=[72.00%, 98.00%]  BA= 85.00%\n  IMPOSSIBLE  NIS                    Acc= 99.70%  Allowed=[97.89%, 98.00%]  BA= 97.94%\nSummary Table 2 (External): 7/28 impossible under ANY class balance; 22/28 violate Balanced Accuracy (>0.5 pp)"
+}

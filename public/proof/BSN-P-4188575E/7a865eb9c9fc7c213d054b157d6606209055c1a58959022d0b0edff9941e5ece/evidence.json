@@ -1,0 +1,178 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T04:57:12.352Z",
+  "canonicalUrl": "https://bunsen.science/audits/xu-2022-cancer-pdt-abda-scalar-scaling/",
+  "verdict": "Exact 0.59x, 0.21x, and 0.40x Scaled Spectra Feeding Main Fig. 2d in Cancer PDT Paper",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Gang Xu, Chengwei Li, Chen Chi, Ling Wu, Yue Sun, Jing Zhao, Xing-Hua Xia, Shaohua Gou",
+    "shortCitation": "Xu et al. (2022)",
+    "title": "A supramolecular photosensitizer derived from an Arene-Ru(II) complex self-assembly for NIR activated photodynamic and photothermal therapy",
+    "journal": "Nature Communications",
+    "year": 2022,
+    "publishedDate": "2022-06-02",
+    "doi": "10.1038/s41467-022-30721-w",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 189,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Time-dependent ABDA singlet-oxygen fluorescence decay spectra (375 to 550 nm, 176 wavelengths, 0 to 8 min under 808 nm NIR irradiation) across six DMF/H2O water fractions in Main Figure 2d, Supplementary Fig. S13, and Supplementary Fig. 23",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2022_30721_MOESM4_ESM.xlsx, sheets 'Fig. 2D', 'Supplementary Fig. 13', 'Supplementary Fig. 23') and Supplementary Information PDF",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T04:57:12.352Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 189,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 207,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4281706851"
+    }
+  },
+  "sourceHashes": {
+    "41467_2022_30721_MOESM4_ESM.xlsx": "c4696ca00e98333f9251cb814626c8195777a259c0eacb063a4ff7958632feb8"
+  },
+  "tldr": {
+    "summary": "In this 207-citation cancer photodynamic therapy paper (Nature Communications 13, 2022; 0 PubPeer), Main Fig. 2d and Supp. Fig. S13F claim rapid NIR singlet-oxygen generation by 95% water RuDA nanoaggregates. In Source Data, 2 min equals 0.590000 x 0 min, 4 min equals 0.210000 x 0 min, and 8 min equals 0.400000 x 6 min across all 176 wavelengths (d2 r = 1.000000), feeding exact 0.59 and 0.21 into Main Fig. 2d.",
+    "metrics": [
+      {
+        "value": "3 scaled + 1 clone",
+        "label": "Three exact scalar spectra (0.59x, 0.21x, 0.40x) in Supp. Fig. S13F plus an exact 4 min == 0 min clone in S23"
+      },
+      {
+        "value": "176 / 176",
+        "label": "Wavelength channels (375 to 550 nm) obeying exact 2-decimal multipliers to 3-decimal rounding (d2 r = 1.000000)"
+      },
+      {
+        "value": "Main Fig. 2d",
+        "label": "Champion 95% decay curve plots the exact two-decimal multipliers 0.59, 0.21, and 0.40 x 0.04028 = 0.01611"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim 95% RuDA fluorescence counts across 375 to 525 nm (Supp. Fig. S13F)",
+    "note": "Exact published values from 41467_2022_30721_MOESM4_ESM.xlsx (SHA-256 c4696ca00e98333f9251cb814626c8195777a259c0eacb063a4ff7958632feb8, sheet 'Supplementary Fig. 13'). All 176 rows obey 2m/0m = 0.59, 4m/0m = 0.21, and 8m/6m = 0.40.",
+    "columns": [
+      "Wavelength",
+      "0 min (source)",
+      "2 min (= 0.5900x 0m)",
+      "4 min (= 0.2100x 0m)",
+      "6 min -> 8 min (= 0.4000x 6m)"
+    ],
+    "rows": [
+      [
+        "375 nm (tail)",
+        "254.738",
+        "150.295 (0.59000)",
+        "53.495 (0.21000)",
+        "56.255 -> 22.502 (0.40000)"
+      ],
+      [
+        "405 nm (peak 1)",
+        "373612.325",
+        "220431.272 (0.59000)",
+        "78458.588 (0.21000)",
+        "21367.184 -> 8546.874 (0.40000)"
+      ],
+      [
+        "430 nm (peak 2)",
+        "542653.034",
+        "320165.290 (0.59000)",
+        "113957.137 (0.21000)",
+        "21773.041 -> 8709.216 (0.40000)"
+      ],
+      [
+        "455 nm (shoulder)",
+        "262870.827",
+        "155093.788 (0.59000)",
+        "55202.874 (0.21000)",
+        "10528.436 -> 4211.374 (0.40000)"
+      ],
+      [
+        "525 nm (tail)",
+        "12573.912",
+        "7418.608 (0.59000)",
+        "2640.521 (0.21000)",
+        "509.212 -> 203.685 (0.40000)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "xu2022-pdt-ratios",
+      "title": "Check 1: Exact two-decimal scalar copies vs genuine scan ratio in Supp. Fig. S13F (95% RuDA)",
+      "description": "Point-by-point ratios across all 176 wavelengths from 375 to 550 nm contrast flat scalar fabrication against real spectral decay.",
+      "columns": [
+        "Time Pair in 95% RuDA / RuET",
+        "Wavelengths",
+        "Ratio Range (min to max)",
+        "Noise Lock (d2 r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "95% RuDA: 2 min / 0 min (SCALED)",
+            "176",
+            "0.589998 to 0.590001 (exact 0.59)",
+            "d2 r = +1.00000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "95% RuDA: 4 min / 0 min (SCALED)",
+            "176",
+            "0.209999 to 0.210002 (exact 0.21)",
+            "d2 r = +1.00000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "95% RuDA: 8 min / 6 min (SCALED)",
+            "176",
+            "0.399994 to 0.400007 (exact 0.40)",
+            "d2 r = +0.99999999"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "95% RuDA: 6 min / 0 min (REAL scan)",
+            "176",
+            "0.039543 to 0.220835 (5.6x variation)",
+            "d2 r = +0.853678"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Supp. Fig. 23 RuET: 4 min vs 0 min (CLONED)",
+            "176",
+            "1.000000 to 1.000000 (0.000000 diff)",
+            "d2 r = +1.00000000"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Two-Decimal Scalar Fabrication (Supp. Fig. S13F & Main Fig. 2d)",
+      "expression": "I_2m(wl) = 0.59 * I_0m(wl);   I_4m(wl) = 0.21 * I_0m(wl);   I_8m(wl) = 0.40 * I_6m(wl)   (176/176 wavelengths)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (375, 254.738, 150.295, 53.495, 56.255, 22.502),\n    (405, 373612.325, 220431.272, 78458.588, 21367.184, 8546.874),\n    (430, 542653.034, 320165.290, 113957.137, 21773.041, 8709.216),\n    (455, 262870.827, 155093.788, 55202.874, 10528.436, 4211.374),\n    (525, 12573.912, 7418.608, 2640.521, 509.212, 203.685),\n]\nfor wl, m0, m2, m4, m6, m8 in rows:\n    print(f'{wl} nm | 2m/0m={m2/m0:.6f} | 4m/0m={m4/m0:.6f} | 8m/6m={m8/m6:.6f}')",
+  "pythonVerificationStdout": "375 nm | 2m/0m=0.589998 | 4m/0m=0.210000 | 8m/6m=0.400000\n405 nm | 2m/0m=0.590000 | 4m/0m=0.210000 | 8m/6m=0.400000\n430 nm | 2m/0m=0.590000 | 4m/0m=0.210000 | 8m/6m=0.400000\n455 nm | 2m/0m=0.590000 | 4m/0m=0.210000 | 8m/6m=0.400000\n525 nm | 2m/0m=0.590000 | 4m/0m=0.210000 | 8m/6m=0.400000"
+}

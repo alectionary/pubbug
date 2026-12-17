@@ -1,0 +1,87 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "aggarwal-2021-dl-medical-imaging",
+  "caseId": "BSN-P-D61AEB14",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "2e9f82a558b3cdacc2c0bafad4e146de3dda33aa95589f68ae9bd3263ca49805",
+  "claimRevisionHash": "af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5",
+  "recordedAtUtc": "2026-12-17T00:42:22.199Z",
+  "canonicalUrl": "https://bunsen.science/audits/aggarwal-2021-dl-medical-imaging/",
+  "verdict": "Source comparison",
+  "revision": "We withdraw the suggestion that separately pooled accuracy, sensitivity and specificity must describe one confusion matrix.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41746-021-00438-z",
+    "pmcid": "PMC8027892",
+    "pmid": null,
+    "shortCitation": "Aggarwal et al. (2021)"
+  },
+  "tldr": {
+    "summary": "The largest upper limit in Table 1 is 1.133. The interval extends beyond the range of a probability.",
+    "metrics": [
+      {
+        "value": "5",
+        "label": "Upper limits above one"
+      },
+      {
+        "value": "113.3%",
+        "label": "Largest upper endpoint"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Five confidence limits exceed 100% in a medical imaging review",
+      "location": "Table 1, pooled diagnostic accuracy estimates",
+      "published": "Upper limits above one",
+      "required": "5",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The largest upper limit in Table 1 is 1.133. The interval extends beyond the range of a probability. An unbounded interval calculation can produce these limits. This check alone does not invalidate the underlying studies or their estimates.",
+      "steps": [
+        "Read the upper endpoints in Table 1. They are 1.008, 1.066, 1.133, 1.013 and 1.004.",
+        "Multiply 1.133 by 100. A probability cannot exceed 100%, even when an approximate interval extends beyond it."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "ci-above-one",
+      "title": "How to check the result",
+      "description": "Table 1, pooled diagnostic accuracy estimates",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Read the upper endpoints in Table 1. They are 1.008, 1.066, 1.133, 1.013 and 1.004.",
+            "5"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Multiply 1.133 by 100. A probability cannot exceed 100%, even when an approximate interval extends beyond it.",
+            "113.3%"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Upper limits above one",
+      "expression": "Read the upper endpoints in Table 1. They are 1.008, 1.066, 1.133, 1.013 and 1.004."
+    },
+    {
+      "name": "Largest upper endpoint",
+      "expression": "Multiply 1.133 by 100. A probability cannot exceed 100%, even when an approximate interval extends beyond it."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "ci_rows = [\n    (\"X-ray Abnormal PPV\", 0.850, 0.567, 1.133),\n    (\"RFP ROP Specificity\", 0.907, 0.749, 1.066),\n    (\"X-ray Consolidation Sens\", 0.914, 0.816, 1.013),\n    (\"RFP ROP Sensitivity\", 0.960, 0.913, 1.008),\n    (\"X-ray Pneumothorax Sens\", 0.718, 0.433, 1.004),\n]\nprint(\"=== Five Table 1 CIs Exceeding 1.00 (100%) ===\")\nfor label, est, lo, hi in ci_rows:\n    print(f\"{label:<26} est={est:.3f} CI=[{lo:.3f}, {hi:.3f}] | half_widths=({est-lo:.3f}, {hi-est:.3f}) | excess=+{(hi-1.0)*100:.1f} pp\")\n\nacc_rows = [\n    (\"RFP AMD\", 0.797, 0.973, 0.924),\n    (\"X-ray Tuberculosis\", 0.940, 0.998, 1.000),\n    (\"MMG Breast cancer\", 0.905, 0.851, 0.882),\n]\nprint(\"\\n=== Summary Accuracy Outside [min(Sens, Spec), max(Sens, Spec)] ===\")\nfor label, acc, se, sp in acc_rows:\n    lo, hi = min(se, sp), max(se, sp)\n    gap = (acc - hi) if acc > hi else (acc - lo)\n    print(f\"{label:<22} Acc={acc:.3f} vs [{lo:.3f}, {hi:.3f}] | gap={gap*100:+.1f} pp\")\n\nsens_p, ppv_p, f1_p = 0.951, 0.681, 0.889\nhm = 2 * sens_p * ppv_p / (sens_p + ppv_p)\nprint(f\"\\nX-ray Pneumonia: published F1={f1_p:.3f} vs harmonic mean ceiling={hm:.3f} (excess=+{(f1_p-hm)*100:.1f} pp)\")",
+  "pythonVerificationStdout": "=== Five Table 1 CIs Exceeding 1.00 (100%) ===\nX-ray Abnormal PPV         est=0.850 CI=[0.567, 1.133] | half_widths=(0.283, 0.283) | excess=+13.3 pp\nRFP ROP Specificity        est=0.907 CI=[0.749, 1.066] | half_widths=(0.158, 0.159) | excess=+6.6 pp\nX-ray Consolidation Sens   est=0.914 CI=[0.816, 1.013] | half_widths=(0.098, 0.099) | excess=+1.3 pp\nRFP ROP Sensitivity        est=0.960 CI=[0.913, 1.008] | half_widths=(0.047, 0.048) | excess=+0.8 pp\nX-ray Pneumothorax Sens    est=0.718 CI=[0.433, 1.004] | half_widths=(0.285, 0.286) | excess=+0.4 pp\n\n=== Summary Accuracy Outside [min(Sens, Spec), max(Sens, Spec)] ===\nRFP AMD                Acc=0.797 vs [0.924, 0.973] | gap=-12.7 pp\nX-ray Tuberculosis     Acc=0.940 vs [0.998, 1.000] | gap=-5.8 pp\nMMG Breast cancer      Acc=0.905 vs [0.851, 0.882] | gap=+2.3 pp\n\nX-ray Pneumonia: published F1=0.889 vs harmonic mean ceiling=0.794 (excess=+9.5 pp)"
+}

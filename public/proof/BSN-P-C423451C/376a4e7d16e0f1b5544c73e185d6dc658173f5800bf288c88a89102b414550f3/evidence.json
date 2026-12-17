@@ -1,0 +1,193 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T15:13:35.525Z",
+  "imageComparison": {
+    "labels": [
+      "A · Sham",
+      "I · H/I + U 0126"
+    ],
+    "size": [
+      566,
+      908
+    ],
+    "views": [
+      [
+        93,
+        39,
+        229,
+        137
+      ],
+      [
+        93,
+        616,
+        229,
+        137
+      ]
+    ],
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2719676/#F5",
+    "caption": "Figure 5, panels A and I. Both crops come from the archived author manuscript. H/I means hypoxia and ischemia."
+  },
+  "findings": [
+    {
+      "title": "The same cells appear under two experimental conditions",
+      "location": "Figure 5 · Author manuscript",
+      "printLabel": "Panel labels",
+      "published": "A · Sham and I · H/I + U 0126",
+      "required": "3° clockwise, 1.04× scale",
+      "checkLabel": "Alignment",
+      "delta": "Partial overlap",
+      "explanation": "The caption assigns panel A to the sham group. Panel I represents an animal that underwent hypoxia and ischemia and received U 0126. The distinction matters because the control is the reader’s reference for what uninjured tissue looks like.\n\nWe compared a patch from A against each of the other eleven main panels. We tried rotations from −6° to 6° and six scales from 96% to 106%. Panel I gave the closest match after a 3° clockwise turn and a 4% enlargement. Panel F came second, well behind it.\n\nWe then froze the alignment and checked a separate strip of cells. Their positions still matched. Moving the strip just eight pixels in any of four directions sharply reduced the score. That helps distinguish a shared image from two similar layers of cells.\n\nThe original labelled micrographs and the journal’s final figure could resolve a possible assembly error. The overlap alone establishes neither its cause nor anyone’s intent."
+    }
+  ],
+  "context": {
+    "about": "The researchers studied brain injury in newborn pigs after a period of reduced oxygen and blood supply. The rows of Figure 5 illustrate different experimental groups.",
+    "whatWeChecked": "We checked the author manuscript in PubMed Central. We could not access the journal PDF, so this finding applies only to the archived figure.",
+    "whatStillStands": "The overlap prevents a visual comparison of two independent samples in that part of the figure. It cannot tell us which group the image belongs to or whether any measurements would change."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/armstead-2009-hippocampus-image-duplication/",
+  "verdict": "Partial image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "William M. Armstead, Kumkum Ganguly, J. Willis Kiessling, Xiaohan Chen, Douglas H. Smith, Abd Al‐Roof Higazi, Douglas B. Cines, Khalil Bdeir, Sergei V Zaitsev, Vladimir R. Muzykantov",
+    "shortCitation": "Armstead et al. (2009)",
+    "title": "Red Blood Cells-Coupled tPA Prevents Impairment of Cerebral Vasodilatory Responses and Tissue Injury in Pediatric Cerebral Hypoxia/Ischemia through Inhibition of ERK MAPK Activation",
+    "journal": "Journal of Cerebral Blood Flow & Metabolism",
+    "year": 2009,
+    "publishedDate": "2009-05-13",
+    "doi": "10.1038/jcbfm.2009.61",
+    "pmid": "19436314",
+    "pmcid": "PMC2719676",
+    "citations": 35,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Figure 5 · 12 main panels",
+    "software": "OpenCV and NumPy",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=2719676&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "8addc6490f9ce15a768cc081dae261c4b847cd8e01be35db00cd5e1d687cdcd3",
+    "sourceXmlBytes": 85004
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T15:13:35.525Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 35,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 35,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2021713534"
+    }
+  },
+  "record": "On 15 December 2026, searches by DOI and PMID returned no PubPeer entries. We found no linked correction or retraction in PubMed. These checks cannot establish who first noticed the overlap.",
+  "references": [
+    [
+      "Author manuscript, Figure 5",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC2719676/#F5"
+    ],
+    [
+      "Article and publication history",
+      "https://doi.org/10.1038/jcbfm.2009.61"
+    ],
+    [
+      "PubMed record",
+      "https://pubmed.ncbi.nlm.nih.gov/19436314/"
+    ]
+  ],
+  "sourceHashes": {
+    "source.jpg": "540084661c3236e53fadf5e75c3cc023938005f6c0c2dfa8c2fcfafb673c1f07",
+    "reproduce.py": "318d0dd1609ff19899fe016aec9fdd8cea2aa276e47b472e3527c26e9f76c8ba"
+  },
+  "tldr": {
+    "summary": "Figure 5 labels panel A as a sham control and panel I as tissue after injury and treatment. Look at the left side of A and the right side of I. The same groups of cells appear in both, at a slightly different angle.",
+    "metrics": [
+      {
+        "value": "11",
+        "label": "Panel comparisons"
+      },
+      {
+        "value": "0.9384",
+        "label": "Best correlation"
+      },
+      {
+        "value": "0.3235",
+        "label": "Next highest"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "A second check with the alignment fixed",
+    "note": "A separate 98 × 32 pixel strip in A compared with I. Each control moves the target by eight pixels.",
+    "columns": [
+      "Position",
+      "Correlation"
+    ],
+    "rows": [
+      [
+        "Aligned",
+        "0.9197"
+      ],
+      [
+        "Right",
+        "−0.0435"
+      ],
+      [
+        "Left",
+        "0.0067"
+      ],
+      [
+        "Down",
+        "0.2054"
+      ],
+      [
+        "Up",
+        "0.1589"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How close was the next match?",
+      "description": "These are the three highest correlations with the search patch from A. A score of 1 means perfect agreement in the pattern of pixel values.",
+      "columns": [
+        "Panel",
+        "Correlation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Panel I",
+            "0.9384"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Panel F",
+            "0.3235"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Panel G",
+            "0.3227"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'B': 0.2284, 'C': 0.2613, 'D': 0.2279, 'E': 0.2194, 'F': 0.3235, 'G': 0.3227, 'H': 0.3071, 'I': 0.9384, 'J': 0.2635, 'K': 0.2574, 'L': 0.2158}\nranked = sorted(scores.items(), key=lambda pair: pair[1], reverse=True)\nprint(len(scores), 'comparisons')\nfor label, score in ranked[:2]:\n    print(label, score)",
+  "pythonVerificationStdout": "11 comparisons\nI 0.9384\nF 0.3235"
+}

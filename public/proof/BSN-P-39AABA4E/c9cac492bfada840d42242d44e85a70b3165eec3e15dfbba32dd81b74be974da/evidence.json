@@ -1,0 +1,249 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-16T19:40:15.978Z",
+  "findings": [
+    {
+      "title": "Main Fig. 2D-E scales 30 wild-type worms by 1.10x (CT) and 1.32x (TR), plus 6 more mutant pairs",
+      "location": "Main Fig. 2D-E (mmc3.xlsx, sheet Fig. 2D-E, 0 formulas)",
+      "published": "Three independent cohorts (EXP.1, EXP.2, EXP.3) of 29-30 worms each",
+      "required": "Independent animals (like EXP.1 vs EXP.2 CT, r = -0.037)",
+      "delta": "EXP.3 CT = 1.10x EXP.2; EXP.3 TR = 1.32x EXP.2 (inflates TR/CT by 1.20x)",
+      "printLabel": "Published Fig. 2D-E",
+      "checkLabel": "30-worm line check",
+      "explanation": "Each column in sheet Fig. 2D-E records GFP fluorescence for 29 or 30 separate C. elegans worms. Between genuine cohorts (wild-type P0 CT EXP.1 col A vs EXP.2 col D), individual worms scatter with r = -0.037. Between EXP.2 and EXP.3, however, all 30 control worms obey col G = 1.100000 x col D (max residual 3.55 x 10^-15) and all 30 treated worms obey col H = 1.320000 x col E (max residual 3.55 x 10^-15), expanding the treated-to-control ratio by an extra 1.20x. Six more 29-30 worm columns in the same sheet clone atfs-1 (cols J->S, K->T at 1.0125x; P->Y, Q->Z at 1.000x) and dve-1 (AT->BC, AU->BD at 1.0639x), all with r > 0.9999996.",
+      "steps": [
+        "Open sheet Fig. 2D-E in 1-s2.0-S2213231725001119-mmc3.xlsx (rows 5 to 34).",
+        "Divide col G by col D (all 30 ratios = 1.100000) and col H by col E (all 30 ratios = 1.320000).",
+        "Check correlation on control pair A vs D (r = -0.037) versus the six atfs-1 and dve-1 pairs (r > 0.9999996)."
+      ]
+    },
+    {
+      "title": "Main Fig. 3D divides four 29-worm columns by exact 1.45, and Fig. 3E scales WT and daf-16 cohorts",
+      "location": "Main Fig. 3D and Fig. 3E (mmc3.xlsx, sheets Fig. 3D and Fig. 3E, 0 formulas)",
+      "published": "Independent skn-1 RNAi and daf-16 transgenerational fluorescence runs",
+      "required": "Unlinked animal-by-animal measurements across EXP.1, EXP.2, and EXP.3",
+      "delta": "4 Fig. 3D cols = x / 1.45 (err < 6e-15); Fig. 3E = 0.68x & 1.420013x",
+      "printLabel": "Published Fig. 3D-E",
+      "checkLabel": "Exact factor check",
+      "explanation": "In sheet Fig. 3D (skn-1 RNAi, 29 worms per column, 0 formulas), four separate replicate columns (F1 CT M->AE, F1 TR N->AF, F2 CT P->Y, and F2 TR Q->Z) equal exact 1 / 1.45 (0.689655) times EXP.1 to 15 decimal places (max error 1.78 x 10^-15 to 5.33 x 10^-15). In sheet Fig. 3E (0 formulas), all 30 wild-type P0 TR worms in EXP.2 (col E) equal exact 0.680000 times EXP.1 (col B, max error 0.00), while both daf-16 F1 CT and TR columns (M->V, N->W, 30 worms each) scale by 1.420013x (max error 7.3 x 10^-4).",
+      "steps": [
+        "In sheet Fig. 3D, divide AE/M, AF/N, Y/P, and Z/Q across all 29 worms; every ratio equals 0.6896551724 (1/1.45).",
+        "In sheet Fig. 3E, divide E by B across 30 worms (exact 0.680000) and check V/M and W/N (1.420013x)."
+      ]
+    },
+    {
+      "title": "Main Fig. 4D-E and Supplementary Figs. 6D, 7D, and 8D add 9 more cloned cohorts, including y = 3.5x minus 7",
+      "location": "Main Fig. 4D-E and Supp. Figs. 6D, 7D, 8D (mmc3.xlsx)",
+      "published": "Independent set-2, atfs-1 RNAi, and skn-1 RNAi transgenerational cohorts",
+      "required": "Separate replicate experiments of 30 worms per column",
+      "delta": "Supp. Fig. 7D col Q = 3.5x col E - 7 (err 3.6e-15); 8 more cloned cols",
+      "printLabel": "Published Fig. 4 & S6-S8",
+      "checkLabel": "Affine clone check",
+      "explanation": "In Supplementary Fig. 7D (0 formulas), all 30 worms in EXP.3 F1 TR (col Q) satisfy the exact linear equation Q = 3.500000*E minus 7.000000 from EXP.1 (col E) to machine precision (for example row 5: 3.987*3.5 minus 7 = 6.9545; max residual across 30 worms is 3.55 x 10^-15). Eight additional 30-to-32 worm columns scale linearly with r > 0.99999 across Main Fig. 4D-E (set-2 F2 CT and TR at 0.9719x), Supplementary Fig. 6D (atfs-1 F1 at 0.9524x and F2 at 0.9740x), and Supplementary Fig. 8D (skn-1 F2 at 0.8895x and 0.8879x).",
+      "steps": [
+        "In Supplementary Fig. 7D, compute 3.5*col E minus 7 across all 30 rows and compare against col Q (max error 3.55e-15).",
+        "Check linear correlations across Fig. 4D-E (P->AH, Q->AI), Supp. Fig. 6D (J->P, K->Q, AB->AH, AC->AI), and Supp. Fig. 8D (AT->AZ, AU->BA)."
+      ]
+    }
+  ],
+  "context": {
+    "about": "The study reports that mitochondrial hormetic oxidative stress in C. elegans activates the UPRmt reporter hsp-6p::GFP and transmits stress resistance across F1 and F2 generations via histone H3K4me3 and H3K27me3 regulators.",
+    "whatWeChecked": "We audited all 39 worksheets of Elsevier's published Source Data workbook 1-s2.0-S2213231725001119-mmc3.xlsx (excluding shared day-number time axes in survival tables) and compared the workbook against published Figs. 2, 3, and 4.",
+    "whatStillStands": "Kaplan-Meier lifespan survival tables (Figs. 1A-G, 2A-B, 3A-B, 4A-B) and qPCR/ChIP assays were not flagged for column-scaling duplication. Original uncropped fluorescence micrographs and raw ImageJ quantification tables from the authors are needed to verify the hsp-6p::GFP inheritance experiments in Figs. 2D-E, 3D, 3E, 4D-E, S6D, S7D, and S8D."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/li-2025-transgenerational-hormesis-source-data/",
+  "verdict": "24 cloned 29-30 worm columns across 7 main and supplementary figures",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Yimin Li, Chongyang Wang, Xiaoxia Fu, Dan Wu, Chenyang He, Wenyu Dai, Xiaoyang Yue, Zhenhuan Luo, Jing Yang, Qin-Li Wan",
+    "shortCitation": "Li et al. (2025)",
+    "title": "Transgenerational inheritance of mitochondrial hormetic oxidative stress mediated by histone H3K4me3 and H3K27me3 modifications",
+    "journal": "Redox Biology",
+    "year": 2025,
+    "volume": "82",
+    "pages": "103598",
+    "publishedDate": "2025-03-14",
+    "doi": "10.1016/j.redox.2025.103598",
+    "pmid": "40112613",
+    "pmcid": "PMC11979432",
+    "citations": 20,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-16",
+    "institution": "Jinan University and First Affiliated Hospital of Jinan University",
+    "sampleDesign": "C. elegans transgenerational mitochondrial hormesis assays across P0, F1, and F2 generations with 3 independent replicates (n = 29 to 30 worms per replicate)",
+    "software": "Published Elsevier Source Data workbook (1-s2.0-S2213231725001119-mmc3.xlsx) and Version of Record Figs. 2 to 4",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11979432&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "bfc3640e315edbe20cde723fa80a6028618034592f219fc14ce36be1df7a8053",
+    "sourceXmlBytes": 130772
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-16T19:40:15.978Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 16,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 20,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4408432655"
+    }
+  },
+  "record": "On 16 December 2026 PubPeer returned zero comments and Crossref returned no linked correction or retraction for DOI 10.1016/j.redox.2025.103598. The paper reports three independent fluorescence experiments (EXP.1, EXP.2, EXP.3) of ~30 individual worms per condition with no disclosure of multiplicative scaling between replicates. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Li et al. (2025), Redox Biology",
+      "https://doi.org/10.1016/j.redox.2025.103598"
+    ],
+    [
+      "Published Elsevier Source Data workbook (mmc3.xlsx)",
+      "https://ars.els-cdn.com/content/image/1-s2.0-S2213231725001119-mmc3.xlsx"
+    ],
+    [
+      "PubMed Central Version of Record (PMC11979432)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11979432/"
+    ]
+  ],
+  "sourceHashes": {
+    "1-s2.0-S2213231725001119-mmc3.xlsx": "8954d020584f37600b0bd8d96f9909b32ea579c647b4e58d01dbe3d46b86a605",
+    "comparison.jpg": "90b6818456eb620b0f32963698e6f8634328ab760eccb59dad8e79f51f1be717",
+    "comparison.mp4": "045af435a4731768fd0ab29736b049859f594299292a591020ab5e7d0954d5fc",
+    "reproduce.py": "aadbb4e28821f89a1b218cdc40194a199c80cd8fa3b9f6f974b31e5dd4cfb325"
+  },
+  "tldr": {
+    "summary": "A Redox Biology study claimed mitochondrial stress resistance passes across C. elegans generations via histone marks. Real cohorts of 30 separate worms scatter randomly (control EXP.1 vs EXP.2 r = -0.037). In Elsevier's published Excel file (0 formulas on affected sheets), 24 columns across 7 figures scale linearly from another experiment by exact factors including 1.10x, 1.32x, /1.45, 0.68x, and 3.5x minus 7.",
+    "metrics": [
+      {
+        "value": "24 pairs",
+        "label": "Cloned 29-30 worm columns across 7 figures"
+      },
+      {
+        "value": "1.10x & 1.32x",
+        "label": "Fig. 2D-E EXP.3 = scaled EXP.2 (err 3.6e-15)"
+      },
+      {
+        "value": "3.5x - 7",
+        "label": "Supp. Fig. 7D exact affine clone (30 worms)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "All 24 cloned worm columns in Li et al. (2025)",
+    "columns": [
+      "Sheet",
+      "Pairs (worms)",
+      "Observed linear relation"
+    ],
+    "rows": [
+      [
+        "Fig. 2D-E (WT, atfs-1, dve-1)",
+        "8 pairs (29-30 worms)",
+        "1.10x, 1.32x (err 3.6e-15), 1.0125x, 1.000x, 1.0639x"
+      ],
+      [
+        "Fig. 3D (skn-1 RNAi F1 & F2)",
+        "4 pairs (29 worms)",
+        "All 4 = x / 1.450000 (0.689655x, err < 6e-15)"
+      ],
+      [
+        "Fig. 3E (WT P0 & daf-16 F1)",
+        "3 pairs (30 worms)",
+        "0.680000x (err 0.00) & 1.420013x (err 7.3e-4)"
+      ],
+      [
+        "Fig. 4D-E (set-2 F2)",
+        "2 pairs (30 worms)",
+        "0.9719x EXP.1 -> EXP.3 (r > 0.9999997)"
+      ],
+      [
+        "Supp. Fig. 6D (atfs-1 RNAi)",
+        "4 pairs (30 worms)",
+        "0.9524x (F1) & 0.9740x (F2) (r > 0.9999996)"
+      ],
+      [
+        "Supp. Fig. 7D (F1 TR)",
+        "1 pair (30 worms)",
+        "y = 3.500000 x - 7.000000 (err 3.55e-15)"
+      ],
+      [
+        "Supp. Fig. 8D (skn-1 RNAi)",
+        "2 pairs (31-32 worms)",
+        "0.8895x & 0.8879x EXP.1 -> EXP.3 (r > 0.99999)"
+      ]
+    ],
+    "note": "Zero Excel formulas appear in Fig. 2D-E, Fig. 3D, Fig. 3E, Fig. 4D-E, Supp. Fig. 6D, or Supp. Fig. 7D."
+  },
+  "comparisons": [
+    {
+      "id": "li-checks",
+      "title": "Reproducible checks across Elsevier mmc3.xlsx",
+      "description": "Every value comes directly from official Elsevier Source Data file 1-s2.0-S2213231725001119-mmc3.xlsx (SHA-256 8954d020584f3760...).",
+      "columns": [
+        "Sheet and comparison",
+        "Sample size",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 2D-E WT P0 CT & TR (EXP.2 -> EXP.3)",
+            "2 x 30 worms",
+            "Exact 1.100000x (CT) & 1.320000x (TR), err 3.55e-15"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3D skn-1 RNAi F1 & F2 CT/TR",
+            "4 x 29 worms",
+            "All 4 = exact 1 / 1.45 (0.689655x), err <= 5.33e-15"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supp. Fig. 7D F1 TR (EXP.1 -> EXP.3)",
+            "30 worms",
+            "Exact affine y = 3.5x - 7.0, err 3.55e-15"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3E, Fig. 4D-E, S6D, S8D & remaining 2D-E",
+            "17 more pairs",
+            "All r > 0.99999 (including 0.68x with 0.00 error)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Control: Fig. 2D-E WT P0 CT EXP.1 vs EXP.2",
+            "30 worms",
+            "Normal unlinked animal scatter (r = -0.0371)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Fig. 2D-E wild-type EXP.3 scaling (30 worms each)",
+      "expression": "CT_EXP3 = 1.10 × CT_EXP2; TR_EXP3 = 1.32 × TR_EXP2  (TR/CT ratio inflated by 1.20×)"
+    },
+    {
+      "name": "Fig. 3D four-column divisor (29 worms each)",
+      "expression": "EXP2_or_3 = EXP1 / 1.45 = 0.6896551724 × EXP1  (max residual 5.33 × 10^-15)"
+    },
+    {
+      "name": "Supplementary Fig. 7D exact affine clone (30 worms)",
+      "expression": "Col Q = 3.500000 × Col E - 7.000000  (max residual 3.55 × 10^-15)"
+    }
+  ],
+  "pythonScript": "d5, g5 = 11.152416, 12.2676576\ne5, h5 = 11.629296, 15.35067072\nprint('Fig. 2D-E row 5 CT ratio G5/D5:', round(g5 / d5, 8), '| TR ratio H5/E5:', round(h5 / e5, 8))\nassert abs(g5 / d5 - 1.10) < 1e-12 and abs(h5 / e5 - 1.32) < 1e-12\nb5, e5_3e = 29.1555, 19.82574\nprint('Fig. 3E row 5 WT TR ratio E5/B5:', round(e5_3e / b5, 8))\nassert abs(e5_3e / b5 - 0.68) < 1e-12\ns7_e, s7_q = 3.987, 6.9545\nprint('Supp. Fig. 7D row 5: 3.5*3.987 - 7 =', round(3.5 * s7_e - 7.0, 6), 'vs published', s7_q)\nassert abs(3.5 * s7_e - 7.0 - s7_q) < 1e-12\n",
+  "pythonVerificationStdout": "Fig. 2D-E row 5 CT ratio G5/D5: 1.1 | TR ratio H5/E5: 1.32\nFig. 3E row 5 WT TR ratio E5/B5: 0.68\nSupp. Fig. 7D row 5: 3.5*3.987 - 7 = 6.9545 vs published 6.9545"
+}

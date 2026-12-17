@@ -1,0 +1,182 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T02:02:24.528Z",
+  "canonicalUrl": "https://bunsen.science/audits/choi-2022-solar-hydrogen-three-figure-scaling/",
+  "verdict": "Multi-Figure Exact Scalar Curve Cloning (3 Separate Figures)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Yuri Choi, Rashmi Mehrotra, Sang-Hak Lee, Trang Vu Thien Nguyen, Inhui Lee, Jiyeong Kim, Hwa-Young Yang, Hyeonmyeong Oh, Hyunwoo Kim, Jae-Won Lee, Yong Hwan Kim, Sung-Yeon Jang, Ji-Wook Jang, Jungki Ryu",
+    "shortCitation": "Choi et al. (2022)",
+    "title": "Bias-free solar hydrogen production at 19.8 mA cm-2 using perovskite photocathode and lignocellulosic biomass",
+    "journal": "Nature Communications",
+    "year": 2022,
+    "publishedDate": "2022-10-03",
+    "doi": "10.1038/s41467-022-33435-1",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 91,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "UV-Vis absorbance spectra across three separate experimental controls: biomass oxidation at 25 C (Supplementary Fig. 2a, 1,201 wavelengths 800 to 200 nm), aerobic vs. N2/O2 purging during PMA re-oxidation (Supplementary Fig. 13b, 501 wavelengths 800 to 300 nm), and 20-hour photocathode optical stability (Supplementary Fig. 23b, 501 wavelengths 300 to 800 nm)",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2022_33435_MOESM4_ESM.xlsx) and Supplementary Information PDF (MOESM1, pp. 3, 11, 18)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T02:02:24.528Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 91,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 95,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4300963491"
+    }
+  },
+  "sourceHashes": {
+    "41467_2022_33435_MOESM4_ESM.xlsx": "24a9b4a4e40f84aff5638da9f15ab27aa56c7c39095ad709ec15d0a6ee4a938a"
+  },
+  "tldr": {
+    "summary": "This 91-citation UNIST Nature Communications paper (sharing three senior/co-authors with Tayyebi et al., Nature Catalysis 2024) contains exact scalar-cloned UV-Vis spectra across three separate supplementary figures: LC biomass equals 0.70 times lignin (1,201 wavelengths), Air equals 1.05 times N2 (501 wavelengths), and After 20 h equals 0.9995 times Before (501 wavelengths), all to 0.000010 error.",
+    "metrics": [
+      {
+        "value": "3 figures",
+        "label": "Separate UV-Vis figures (Supp. Figs. 2a, 13b, and 23b) built by exact constant multipliers"
+      },
+      {
+        "value": "2,203 pts",
+        "label": "Total wavelength points locked to exact scalar multiples (x0.70, x1.05, and x0.999502)"
+      },
+      {
+        "value": "1.00000000",
+        "label": "Second-difference noise correlation vs. -0.184 to +0.052 on genuine control spectra"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim UV-Vis values from Supp. Fig. 2a (x0.70) and Supp. Fig. 13b (x1.05)",
+    "note": "Exact published values from 41467_2022_33435_MOESM4_ESM.xlsx (SHA-256 24a9b4a4e40f84aff5638da9f15ab27aa56c7c39095ad709ec15d0a6ee4a938a). All 1,201 points in Supp. Fig. 2a match 0.70 exactly and all 501 points in Supp. Fig. 13b match 1.05 exactly to 5-decimal rounding.",
+    "columns": [
+      "Figure & Wavelength",
+      "Base Curve",
+      "Cloned Curve",
+      "Exact Formula",
+      "Residual"
+    ],
+    "rows": [
+      [
+        "SFig 2a · 800.0 nm",
+        "0.23673 (lignin)",
+        "0.16571 (LC biomass)",
+        "0.70 * 0.23673 = 0.165711",
+        "0.000001"
+      ],
+      [
+        "SFig 2a · 700.0 nm",
+        "0.20935 (lignin)",
+        "0.14655 (LC biomass)",
+        "0.70 * 0.20935 = 0.146545",
+        "0.000005"
+      ],
+      [
+        "SFig 13b · 800 nm",
+        "0.25710 (N2)",
+        "0.26995 (Air)",
+        "1.05 * 0.25710 = 0.269955",
+        "0.000005"
+      ],
+      [
+        "SFig 13b · 700 nm",
+        "0.26326 (N2)",
+        "0.27642 (Air)",
+        "1.05 * 0.26326 = 0.276423",
+        "0.000003"
+      ],
+      [
+        "SFig 23b · 300 nm",
+        "2.73596 (Before)",
+        "2.73460 (After)",
+        "0.999502 * 2.73596 = 2.73460",
+        "0.000003"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "choi-three-figures-vs-controls",
+      "title": "Check 1: All three scalar-cloned UV-Vis figures vs. real control spectra",
+      "description": "All three flagged pairs lock to d2 r >= 0.999999 and <= 0.000010 error across 2,203 total points; real control pairs on the same sheets have d2 r between -0.184 and +0.052.",
+      "columns": [
+        "Supplementary Figure & Pair",
+        "Points (n)",
+        "Exact Multiplier",
+        "Max Error & d2 r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Supp. Fig. 2a · LC biomass vs Lignin",
+            "1,201",
+            "0.7000000 * Lignin",
+            "0.000008 | d2 r = +1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supp. Fig. 13b · Air vs N2 purging",
+            "501",
+            "1.0500000 * N2",
+            "0.000009 | d2 r = +1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supp. Fig. 23b · After 20 h vs Before",
+            "501",
+            "0.9995018 * Before",
+            "0.000010 | d2 r = +0.999999"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supp. Fig. 2a · LC vs Hemicellulose (REAL)",
+            "1,201",
+            "Independent UV-Vis scan",
+            "d2 r = +0.0522"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Supp. Fig. 13b · Air vs O2 purging (REAL)",
+            "501",
+            "Independent UV-Vis scan",
+            "d2 r = -0.1841"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Supp. Fig. 2a (1,201 wavelengths) and Supp. Fig. 13b (501 wavelengths)",
+      "expression": "A_LC(lambda) = 0.70 * A_lignin(lambda)   [err <= 0.000008];   A_Air(lambda) = 1.05 * A_N2(lambda)   [err <= 0.000009]"
+    },
+    {
+      "name": "Supp. Fig. 23b (501 wavelengths, 20 h stability)",
+      "expression": "OD_After(lambda) = 0.999502 * OD_Before(lambda) - 0.000006   [err <= 0.000010, d2 r = 0.999999]"
+    }
+  ],
+  "pythonScript": "s2a = [(800.0, 0.23673, 0.16571), (799.5, 0.23653, 0.16557), (700.0, 0.20935, 0.14655)]\nfor wl, lig, lc in s2a:\n    print(f'SFig2a  {wl:5.1f}nm | err(0.70x)={abs(lc - 0.70 * lig):.6f}')\ns13 = [(800.0, 0.25710, 0.26995), (799.0, 0.25746, 0.27034), (700.0, 0.26326, 0.27642)]\nfor wl, n2, air in s13:\n    print(f'SFig13b {wl:5.1f}nm | err(1.05x)={abs(air - 1.05 * n2):.6f}')",
+  "pythonVerificationStdout": "SFig2a  800.0nm | err(0.70x)=0.000001\nSFig2a  799.5nm | err(0.70x)=0.000001\nSFig2a  700.0nm | err(0.70x)=0.000005\nSFig13b 800.0nm | err(1.05x)=0.000005\nSFig13b 799.0nm | err(1.05x)=0.000007\nSFig13b 700.0nm | err(1.05x)=0.000003"
+}

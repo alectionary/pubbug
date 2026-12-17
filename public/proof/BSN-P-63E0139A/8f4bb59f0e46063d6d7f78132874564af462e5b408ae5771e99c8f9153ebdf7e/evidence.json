@@ -1,0 +1,185 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T19:27:20.949Z",
+  "canonicalUrl": "https://bunsen.science/audits/ortel-2020-d-dimer-baseline/",
+  "verdict": "Baseline risk discrepancy",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Ortel et al.",
+    "shortCitation": "Ortel et al. (2020)",
+    "title": "American Society of Hematology 2020 Guidelines for Management of Venous Thromboembolism: Treatment of Deep Vein Thrombosis and Pulmonary Embolism",
+    "journal": "Blood Advances",
+    "year": 2020,
+    "publishedDate": "2020-10-02",
+    "doi": "10.1182/bloodadvances.2020001830",
+    "pmid": "33007077",
+    "citations": 1762,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "ASH guideline, recommendations 15–17. PROLONG trial, 223 analyzed participants with abnormal D-dimer.",
+    "software": "Python 3 arithmetic check",
+    "pmcid": "PMC7556153",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7556153&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "c23eb084ce174061fe88de882e4d8d8ab7765540ff73f6dd35c89cccac104917",
+    "sourceXmlBytes": 15060
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T19:27:20.949Z",
+    "pubpeerPostsAtDiscovery": null,
+    "crossref": {
+      "citedByCount": 1408,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1762,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3090209681"
+    }
+  },
+  "record": "The trial randomized patients after an abnormal test. It cannot determine whether routinely testing patients improves outcomes. ASH conditionally advises against routine D-dimer testing to choose treatment duration and generally favors indefinite treatment after unprovoked venous thromboembolism unless bleeding risk is high. This discrepancy warrants checking the absolute estimates. It does not overturn either recommendation or establish patient injury. We found no prior account of this exact numerical match in our searches. We checked Crossref and OpenAlex on 13 December 2026. PubPeer coverage is unverified. The timestamp records our analysis only.",
+  "references": [
+    [
+      "Original paper",
+      "https://doi.org/10.1182/bloodadvances.2020001830"
+    ],
+    [
+      "ASH guideline, recommendations 15–17 and 19",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7556153/?report=classic"
+    ],
+    [
+      "ASH evidence profile",
+      "https://guidelines.gradepro.org/profile/859646ED-448E-8518-8B15-2CC804FBA8F3"
+    ],
+    [
+      "Structured evidence profile, patientGroup and effectSummary",
+      "https://guidelines.gradepro.org/api/questions/859646ED-448E-8518-8B15-2CC804FBA8F3"
+    ],
+    [
+      "Palareti et al. (2006), PROLONG, Table 2, page 1785",
+      "https://www.nejm.org/doi/pdf/10.1056/NEJMoa054444#page=5"
+    ]
+  ],
+  "sourceHashes": {
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7556153/?report=classic": "34415127ae5e62015badafb3c441087485564cdf7f1432f9bf6eb67a37b4fcf8",
+    "https://guidelines.gradepro.org/api/questions/859646ED-448E-8518-8B15-2CC804FBA8F3": "b73168c904b25cd62feab1d5f06c96f01c5c94b58f61fd0f621f4329db118138"
+  },
+  "tldr": {
+    "summary": "After an abnormal blood test, patients who resumed blood thinners had fewer recurrent clots. All nine numbers in the guideline’s benefit and bleeding estimates can be reproduced by using the risk in patients who resumed treatment as the baseline.",
+    "metrics": [
+      {
+        "value": "115",
+        "label": "Fewer deep vein clots per 1,000 in the trial"
+      },
+      {
+        "value": "9",
+        "label": "Fewer per 1,000 in the guideline"
+      },
+      {
+        "value": "223",
+        "label": "Patients in the comparison"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Count each patient once",
+    "note": "Abnormal D-dimer subgroup by assigned treatment. The 385 participants with normal results were outside this randomized comparison.",
+    "columns": [
+      "Outcome",
+      "Stayed off (120)",
+      "Resumed (103)"
+    ],
+    "rows": [
+      [
+        "DVT alone",
+        "11",
+        "1"
+      ],
+      [
+        "DVT with PE",
+        "4",
+        "0"
+      ],
+      [
+        "PE alone",
+        "3",
+        "1"
+      ],
+      [
+        "Major bleeding",
+        "0",
+        "1"
+      ],
+      [
+        "Any of these",
+        "18",
+        "3"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "effects",
+      "title": "Published estimates and observed differences per 1,000",
+      "description": "Negative values mean fewer events with resumption. Parentheses show 95% intervals. The last column uses Newcombe intervals based on two independent Wilson scores. It describes crude trial risks over follow-up, which averaged 1.4 years overall.",
+      "columns": [
+        "Outcome",
+        "ASH",
+        "Using 1/103",
+        "Observed"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "DVT",
+            "−9 (−10 to −4)",
+            "−9 (−10 to −4)",
+            "−115.3 (−186.8 to −50.9)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PE",
+            "−8 (−10 to +3)",
+            "−8 (−10 to +3)",
+            "−48.6 (−106.4 to +3.9)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Major bleed",
+            "+24 (−8 to +813)",
+            "+24 (−8 to +813)",
+            "+9.7 (−22.3 to +53.0)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Clot or major bleed",
+            "No estimate here",
+            "—",
+            "−120.9 (−198.0 to −45.9)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Reconstruct ASH estimates and limits",
+      "expression": "1,000 × (relative risk − 1) × 1/103"
+    },
+    {
+      "name": "Observed risk difference per 1,000",
+      "expression": "1,000 × (events on resumption / 103 − events off treatment / 120)"
+    }
+  ],
+  "pythonScript": "from math import sqrt, hypot\ndef wilson(x,n):\n    p=x/n\n    z=1.959964\n    a=p+z*z/(2*n)\n    b=z*sqrt(p*(1-p)/n+z*z/(4*n*n))\n    return [(a+s*b)/(1+z*z/n) for s in (-1,1)]\ndef diff(x,y):\n    p,q=x/103,y/120\n    l,h=wilson(x,103)\n    a,b=wilson(y,120)\n    d=p-q\n    return [round(1000*v,1) for v in (d,d-hypot(p-l,b-q),d+hypot(h-p,q-a))]\nfor name,x,y,rr,ash in [\n    ('DVT',1,11+4,[.07,.01,.58],[-9,-10,-4]),\n    ('PE',1,3+4,[.16,.02,1.33],[-8,-10,3]),\n    ('Major bleed',1,0,[3.49,.14,84.76],[24,-8,813])]:\n    modeled=[round(1000*(r-1)/103) for r in rr]\n    assert modeled==ash\n    print(name,'published',modeled,'observed and 95% CI',diff(x,y))\nprint('Recurrent VTE or major bleed',diff(1+1+1,11+4+3))\n",
+  "pythonVerificationStdout": "DVT published [-9, -10, -4] observed and 95% CI [-115.3, -186.8, -50.9]\nPE published [-8, -10, 3] observed and 95% CI [-48.6, -106.4, 3.9]\nMajor bleed published [24, -8, 813] observed and 95% CI [9.7, -22.3, 53.0]\nRecurrent VTE or major bleed [-120.9, -198.0, -45.9]"
+}

@@ -1,0 +1,191 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T18:04:59.181Z",
+  "secondPaper": {
+    "authors": "Jianjun Jia, Suiqun Guo, Dong Zhang, Xiaohui Tian, Xingmei Xie",
+    "journal": "OncoTargets and Therapy",
+    "year": 2020,
+    "volume": "13",
+    "pages": "8651-8663",
+    "doi": "10.2147/OTT.S262661",
+    "pmid": "32904666",
+    "pmcid": "PMC7457553",
+    "institution": "The First Affiliated Hospital, Jinan University, Guangzhou, China"
+  },
+  "findings": [
+    {
+      "title": "Even the youngest possible group is too old",
+      "location": "Gao, Methods on page 2",
+      "published": "Mean age 46.1 years",
+      "required": "At least 49.06 years",
+      "delta": "36 of 64 aged 60 or older",
+      "explanation": "Give all 36 older patients an age of 60 and all 28 others an age of 35. That gives 3,140 years between them. Divide by 64 to get 49.0625. Including the reported oldest patient would raise this minimum.",
+      "printLabel": "Reported",
+      "checkLabel": "From the counts"
+    },
+    {
+      "title": "Reversing the counts leaves a different problem",
+      "location": "Gao, Table 1 on page 6",
+      "published": "Standard deviation 4.9 years",
+      "required": "More than 12.42 years",
+      "delta": "28 of 64 aged 60 or older",
+      "explanation": "The table switches the two counts. Put one patient at 66 and 27 at 60. To average 46.15, the other 36 must average about 35.21. Giving every younger patient that exact age makes the spread as small as possible. It still exceeds 12.42 years.",
+      "printLabel": "Reported",
+      "checkLabel": "From the counts"
+    },
+    {
+      "title": "The second study also exceeds the rounding limit",
+      "location": "Jia, Methods on page 2 and Table 1 on page 5",
+      "published": "Standard deviation 4.9 years",
+      "required": "More than 5.29 years",
+      "delta": "35 of 62 aged 50 or older",
+      "explanation": "Place one patient at 66 and 34 at 50. The remaining 27 would average 40.57. Even if they are all the same age, the spread exceeds 5.29 years. Allow the oldest patient to be 65.5 instead and it still exceeds 5.25.",
+      "printLabel": "Reported",
+      "checkLabel": "From the counts"
+    }
+  ],
+  "context": {
+    "about": "Gao and colleagues describe 64 patients in Qingdao from 2016 to 2018. Jia and colleagues describe 62 in Guangzhou from 2017 to 2019. Both report ages from 35 to 66, averaging 46.1 years. The citation count on this page refers to Gao.",
+    "whatWeChecked": "Each paper defines the number after the plus or minus sign as a standard deviation. We allowed the average to reach 46.15 and the spread to reach 4.95, giving both printed numbers the benefit of rounding.",
+    "whatStillStands": "The check assumes each table and summary describe the same patients in that study. A transcription error, a different subset or a mislabelled statistic could explain a discrepancy. We cannot reconstruct the actual ages or infer that the laboratory results change."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/gao-jia-2020-endometrial-patient-ages/",
+  "verdict": "Age summaries conflict with counts",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Xihuan Gao, Liming Yu, Jingjing Zhang, Ping Xue",
+    "journal": "OncoTargets and Therapy",
+    "year": 2020,
+    "volume": "13",
+    "pages": "9643-9655",
+    "doi": "10.2147/OTT.S264642",
+    "pmid": "33061446",
+    "pmcid": "PMC7532893",
+    "institution": "Qingdao Traditional Chinese Medicine Hospital, Qingdao, China",
+    "title": "Silencing of Long Non-Coding RNA LINC01106 Suppresses the Proliferation, Migration and Invasion of Endometrial Cancer Cells Through Regulating the miR-449a/MET Axis",
+    "shortCitation": "Gao et al. (2020)",
+    "publishedDate": "2020-09-29",
+    "citations": 14,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "64 patients in Gao and 62 in Jia",
+    "software": "Python 3",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7532893&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "b1f43842d4140e744232fbbc473c277ecbb104d98ad6a34b807c4ac4c2c3f155",
+    "sourceXmlBytes": 82317
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T18:04:59.181Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 14,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 14,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3091357707"
+    }
+  },
+  "record": "On 15 December 2026 PubPeer returned two comments for Jia and none for Gao. We could not verify what the comments discuss. Crossref returned no linked update for either DOI. We make no claim of priority.",
+  "references": [
+    [
+      "Gao et al. in the journal",
+      "https://doi.org/10.2147/OTT.S264642"
+    ],
+    [
+      "Gao PDF, pages 2, 4 and 6",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7532893.1/PMC7532893.1.pdf"
+    ],
+    [
+      "Jia et al. in the journal",
+      "https://doi.org/10.2147/OTT.S262661"
+    ],
+    [
+      "Jia PDF, pages 2 and 5",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7457553.1/PMC7457553.1.pdf"
+    ],
+    [
+      "Discussion of Jia on PubPeer",
+      "https://pubpeer.com/publications/4E0C955EA71FFD3170A4EA7D742D90"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7532893.1.pdf": "edd1f4b5fb5d36c899a2f7c66b789c18f3d80beacf8b437361ef3c4448fe6fa0",
+    "PMC7457553.1.pdf": "8fb7ca28a3617d17f8a0fe0ae191eecced1112d04b5b6e27fb03ce05c0c72c86",
+    "reproduce.py": "af02a87a156de2fde5570e3a5028ab4fbc0451961cbb6905768f33c261af0790",
+    "comparison.jpg": "b3afe2696a168b650aa4b144c69be1494b705253988dd320f9485bd5304b3628",
+    "comparison.mp4": "109b7e84e2960d13879446d97f93aa8bbcf76d6a6572a2f47507675fabdc0ddc"
+  },
+  "tldr": {
+    "summary": "Two hospitals reported the same age range, average and spread for different groups of patients with endometrial cancer. Both papers put the standard deviation, a measure of how far ages spread around the average, at 4.9 years. The counts in each paper require a wider spread.",
+    "metrics": [
+      {
+        "value": "4.9 years",
+        "label": "Reported spread"
+      },
+      {
+        "value": "> 12.42",
+        "label": "Gao, in years"
+      },
+      {
+        "value": "> 5.29",
+        "label": "Jia, in years"
+      }
+    ]
+  },
+  "sourceTable": null,
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How small could the spread be?",
+      "description": "These are lower bounds rounded to three decimal places. We divided by the full patient count. Using the usual sample divisor increases the result.",
+      "columns": [
+        "Study",
+        "Oldest age",
+        "Lower bound in years"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Gao",
+            "66",
+            "12.425"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Jia",
+            "66",
+            "5.297"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Jia, rounding check",
+            "65.5",
+            "5.259"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Total years above the allowed mean for the older group",
+      "expression": "S = (k − 1) × (cutoff − 46.15) + (oldest − 46.15)"
+    },
+    {
+      "name": "Lower bound for the standard deviation",
+      "expression": "√(((k − 1) × (cutoff − 46.15)² + (oldest − 46.15)² + S² / (n − k)) / n)"
+    }
+  ],
+  "pythonScript": "import math\n\n\ndef sd_lower_bound(n, k, threshold, mean_upper=46.15, max_age=66.0, divisor=None):\n    excess = (k - 1) * (threshold - mean_upper) + (max_age - mean_upper)\n    younger_age = mean_upper - excess / (n - k)\n    assert younger_age >= 35.0\n    ss = (\n        (k - 1) * (threshold - mean_upper) ** 2\n        + (max_age - mean_upper) ** 2\n        + excess * excess / (n - k)\n    )\n    denom = n if divisor is None else divisor\n    return math.sqrt(ss / denom), younger_age\n\n\ngao_methods_min_mean = (36 * 60 + 28 * 35) / 64\ngao_sd_n, gao_young = sd_lower_bound(64, 28, 60.0)\ngao_sd_n1, _ = sd_lower_bound(64, 28, 60.0, divisor=63)\n\njia_sd_n, jia_young = sd_lower_bound(62, 35, 50.0)\njia_sd_n1, _ = sd_lower_bound(62, 35, 50.0, divisor=61)\njia_sd_655, _ = sd_lower_bound(62, 35, 50.0, max_age=65.5)\n\nprint(\"Reported summary in both papers: ages 35 to 66, mean 46.1 +/- 4.9 SD (max SD < 4.95)\")\nprint(f\"Gao (2020) Methods (36 >= 60, 28 >= 35): minimum possible mean = {gao_methods_min_mean:.4f} yr (vs 46.15 max)\")\nprint(f\"Gao (2020) Table 1 (28 >= 60, n = 64):   SD bound approximately {gao_sd_n:.4f} yr (pop n), approximately {gao_sd_n1:.4f} yr (sample n-1); younger age = {gao_young:.2f}\")\nprint(f\"Jia (2020) Table 1 (35 >= 50, n = 62):   SD bound approximately {jia_sd_n:.4f} yr (pop n), approximately {jia_sd_n1:.4f} yr (sample n-1); younger age = {jia_young:.2f}\")\nprint(f\"Jia (2020) sensitivity (max = 65.5):     SD bound approximately {jia_sd_655:.4f} yr (still > 4.95)\")\n\nassert gao_methods_min_mean > 46.15\nassert gao_sd_n > 12.42\nassert jia_sd_n > 5.29\nassert jia_sd_655 > 4.95\n",
+  "pythonVerificationStdout": "Reported summary in both papers: ages 35 to 66, mean 46.1 +/- 4.9 SD (max SD < 4.95)\nGao (2020) Methods (36 >= 60, 28 >= 35): minimum possible mean = 49.0625 yr (vs 46.15 max)\nGao (2020) Table 1 (28 >= 60, n = 64):   SD bound approximately 12.4254 yr (pop n), approximately 12.5236 yr (sample n-1); younger age = 35.21\nJia (2020) Table 1 (35 >= 50, n = 62):   SD bound approximately 5.2971 yr (pop n), approximately 5.3403 yr (sample n-1); younger age = 40.57\nJia (2020) sensitivity (max = 65.5):     SD bound approximately 5.2586 yr (still > 4.95)"
+}

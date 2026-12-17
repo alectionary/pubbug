@@ -1,0 +1,178 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T08:25:06.536Z",
+  "canonicalUrl": "https://bunsen.science/audits/he-2022-nature-materials-cage-xrd-348k-clone/",
+  "verdict": "Exact +35,000 Shifted Variable-Temperature XRD Across 22,509 Angles in Nature Materials (2022)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Ai He, Zhiwei Jiang, Yue Wu, Andrew G. Livingston, Andrew I. Cooper",
+    "shortCitation": "He et al. (2022)",
+    "title": "A smart and responsive crystalline porous organic cage membrane with switchable pore apertures for graded molecular sieving",
+    "journal": "Nature Materials",
+    "year": 2022,
+    "publishedDate": "2022-01-10",
+    "doi": "10.1038/s41563-021-01168-z",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 289,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "High-resolution variable-temperature synchrotron/capillary PXRD patterns across eight temperatures (298 K to 448 K; 22,509 2-theta steps from 2.084 to 92.116 deg) in Supplementary Figure 37",
+    "software": "Published Nature Materials Source Data Excel workbook (41563_2021_1168_MOESM3_ESM.xlsx, sheet 'Supp_Fig.37_Variable_temp') and Supplementary Information PDF (MOESM1, p. 57)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T08:25:06.536Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 289,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 326,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4205742786"
+    }
+  },
+  "sourceHashes": {
+    "41563_2021_1168_MOESM3_ESM.xlsx": "c171659a92baf829f28f60ae1d434574a1f5e7bbd1d8eefb651cfa3bed16db6b"
+  },
+  "tldr": {
+    "summary": "In this 326-cite Nature Materials paper (University of Liverpool and Imperial College London; Andrew I. Cooper and Andrew G. Livingston; 0 PubPeer), Supplementary Fig. 37 plots eight high-resolution variable-temperature PXRD scans from 298 K to 448 K. Every single one of all 22,509 2-theta angles at 348 K equals 338 K plus exact 35,000 (max error 0.000010, d2 r = 1.00000000 vs +0.052 real).",
+    "metrics": [
+      {
+        "value": "22,509 / 22,509",
+        "label": "High-resolution 2-theta angles where 348 K equals 338 K plus exact 35,000.000000"
+      },
+      {
+        "value": "0.000010",
+        "label": "Maximum residual across 22,509 diffraction angles spanning >50,000 photon counts (5-decimal rounding)"
+      },
+      {
+        "value": "326 cites",
+        "label": "OpenAlex citations (289 Crossref) with 0 PubPeer comments and 0 publisher corrections"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim variable-temperature PXRD intensities at 338 K and 348 K (Supp. Fig. 37)",
+    "note": "Exact published numbers from 41563_2021_1168_MOESM3_ESM.xlsx (SHA-256 c171659a92baf829f28f60ae1d434574a1f5e7bbd1d8eefb651cfa3bed16db6b, sheet 'Supp_Fig.37_Variable_temp'). All 22,509 rows satisfy I(348 K) minus I(338 K) = +35,000 within 0.000010.",
+    "columns": [
+      "2-theta (deg)",
+      "338 K Intensity (col E)",
+      "348 K Intensity (col G)",
+      "Difference (348K minus 338K)"
+    ],
+    "rows": [
+      [
+        "2.084",
+        "59457.67040",
+        "94457.67040",
+        "35000.00000"
+      ],
+      [
+        "20.088",
+        "47113.23722",
+        "82113.23722",
+        "35000.00000"
+      ],
+      [
+        "38.096",
+        "43678.40623",
+        "78678.40623",
+        "35000.00000"
+      ],
+      [
+        "56.100",
+        "42787.22125",
+        "77787.22125",
+        "35000.00000"
+      ],
+      [
+        "74.108",
+        "42471.35418",
+        "77471.35418",
+        "35000.00000"
+      ],
+      [
+        "92.116",
+        "41529.32623",
+        "76529.32623",
+        "35000.00000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "he2022-s37-pxrd",
+      "title": "Check 1: Cloned 338 K vs 348 K compared against real temperature steps in Supp. Fig. 37",
+      "description": "Second-difference correlation across all 22,509 2-theta angles separates real Poisson X-ray counting noise from an exact +35,000 copy.",
+      "columns": [
+        "Temperature Pair (Supp. Fig. 37)",
+        "2-theta Pts",
+        "Constant-Shift Max Err",
+        "Noise Lock (d2 r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "338 K vs 348 K (CLONED)",
+            "22,509",
+            "0.000010 (exact +35,000)",
+            "d2 r = +1.00000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "298 K vs 338 K (REAL)",
+            "22,509",
+            "38,419.6",
+            "d2 r = +0.0655"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "348 K vs 358 K (REAL)",
+            "22,509",
+            "8,252.0",
+            "d2 r = +0.0518"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "358 K vs 368 K (REAL)",
+            "22,509",
+            "4,685.8",
+            "d2 r = +0.0844"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "368 K vs 378 K (REAL)",
+            "22,509",
+            "7,032.8",
+            "d2 r = +0.0635"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Stacking-Offset Duplication (Supplementary Figure 37 PXRD)",
+      "expression": "Intensity_348K(2theta) = Intensity_338K(2theta) + 35000.00000   (max residual = 1.00e-5 across all 22,509/22,509 angles)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (2.084, 59457.67040, 94457.67040),\n    (20.088, 47113.23722, 82113.23722),\n    (38.096, 43678.40623, 78678.40623),\n    (56.100, 42787.22125, 77787.22125),\n    (74.108, 42471.35418, 77471.35418),\n    (92.116, 41529.32623, 76529.32623),\n]\nfor tt, i338, i348 in rows:\n    print(f'2th={tt:6.3f} | 338K={i338:12.5f} | 348K={i348:12.5f} | diff={i348 - i338:.5f}')",
+  "pythonVerificationStdout": "2th= 2.084 | 338K= 59457.67040 | 348K= 94457.67040 | diff=35000.00000\n2th=20.088 | 338K= 47113.23722 | 348K= 82113.23722 | diff=35000.00000\n2th=38.096 | 338K= 43678.40623 | 348K= 78678.40623 | diff=35000.00000\n2th=56.100 | 338K= 42787.22125 | 348K= 77787.22125 | diff=35000.00000\n2th=74.108 | 338K= 42471.35418 | 348K= 77471.35418 | diff=35000.00000\n2th=92.116 | 338K= 41529.32623 | 348K= 76529.32623 | diff=35000.00000"
+}

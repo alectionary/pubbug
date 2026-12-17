@@ -1,0 +1,344 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T19:06:24.517Z",
+  "canonicalUrl": "https://bunsen.science/audits/jolley-2014-vaccine-conspiracy-mediation/",
+  "verdict": "Six indirect effects fail to reproduce",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Daniel Jolley and Karen M. Douglas",
+    "shortCitation": "Jolley and Douglas (2014)",
+    "title": "The Effects of Anti-Vaccine Conspiracy Theories on Vaccination Intentions",
+    "journal": "PLOS ONE",
+    "year": 2014,
+    "publishedDate": "2014-02-20",
+    "doi": "10.1371/journal.pone.0089177",
+    "pmcid": "PMC3930676",
+    "citations": 1460,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Study 1 surveyed 89 parents. Study 2 assigned 246 participants to three conditions and retained 188 after screening. Both measured intention to vaccinate a fictional child.",
+    "software": "Authors used SPSS. Our independent fit used Python, NumPy 2.5.5 and xlrd 2.0.2. We checked regression coefficients and contrasts in R.",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3930676/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "7dda17ae14c125fe1af486b32f1163e9266494d90913f8346b31f865343f4c32",
+    "sourceXmlBytes": 113841
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T19:06:24.517Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 959,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1460,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2016520072"
+    }
+  },
+  "record": "We found no earlier public report of these discrepancies as of 13 December 2026. We searched by title, DOI and the powerlessness and trust mediation results. The PubPeer extension returned no comments for this DOI. PubMed and Crossref listed no correction. OpenAlex showed no retraction. These checks cannot establish priority. We compared the publisher PDF with the archived XML. Our screen covered 378 papers with more than 500 OpenAlex citations and a PMC identifier. We selected these examples for verification, so they cannot tell us how common errors are.",
+  "references": [
+    [
+      "Full output of the reanalysis",
+      "https://bunsen.science/audits/jolley-2014-vaccine-conspiracy-mediation/mediation.txt"
+    ],
+    [
+      "Download the full Python reanalysis",
+      "https://bunsen.science/audits/jolley-2014-vaccine-conspiracy-mediation/mediation.py"
+    ],
+    [
+      "Publisher article",
+      "https://doi.org/10.1371/journal.pone.0089177"
+    ],
+    [
+      "PLOS printable PDF",
+      "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0089177&type=printable"
+    ],
+    [
+      "PubMed record",
+      "https://pubmed.ncbi.nlm.nih.gov/24586574"
+    ],
+    [
+      "OpenAlex citation record",
+      "https://openalex.org/W2016520072"
+    ],
+    [
+      "Crossref record",
+      "https://api.crossref.org/works/10.1371/journal.pone.0089177"
+    ],
+    [
+      "File S2, original Excel workbook",
+      "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0089177.s002&type=supplementary"
+    ],
+    [
+      "Figure 1, Study 1 paths",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC3930676/#pone-0089177-g001"
+    ],
+    [
+      "Figure 2, Study 2 paths",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC3930676/#pone-0089177-g002"
+    ]
+  ],
+  "sourceHashes": {
+    "workbook": "27b8b438db3e2843a5414fa3fdf307f90bdef4d033f9599ae46d0ebd6b22dbd4",
+    "pdf": "e06d49ef32a9ea2fc78fecb83673073e62f32c021eb867df983b52022acb2ea2",
+    "script": "8c8f3af99aaf4d8b89224ed86dbb1fc69c9b52139ecc2159407fcacd68be40ea",
+    "output": "f309388c4c5cbfe5b94bb4b95222ea54ee4a791a596c5770b88305f674aab08a"
+  },
+  "tldr": {
+    "summary": "Jolley and Douglas report nine significant indirect effects across two studies of vaccination intentions. We reproduced three, all involving perceived danger. The evidence for powerlessness, disillusionment and trust falls away in our reanalysis. Participants still reported lower intentions after reading conspiracy claims than after reading a rebuttal.",
+    "metrics": [
+      {
+        "value": "9",
+        "label": "Indirect effects reported significant"
+      },
+      {
+        "value": "3",
+        "label": "Supported in both interval checks"
+      },
+      {
+        "value": "58",
+        "label": "Responses restored for sensitivity analysis"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "The nine intervals behind the claim",
+    "note": "Selected significant intervals from Figures 1 and 2. D1 compares the rebuttal with the conspiracy article. D2 compares no article with the conspiracy article. Study 1 uses 90% intervals. Study 2 uses 95%.",
+    "columns": [
+      "Comparison",
+      "Factor",
+      "Printed estimate",
+      "Printed limits"
+    ],
+    "rows": [
+      [
+        "Study 1",
+        "Danger",
+        "-.54",
+        "-.9439 / -.1603"
+      ],
+      [
+        "Study 1",
+        "Powerlessness",
+        ".04",
+        "-.8071 / -.1345"
+      ],
+      [
+        "Study 1",
+        "Disillusionment",
+        "-.15",
+        "-.8595 / -.1481"
+      ],
+      [
+        "Study 1",
+        "Trust",
+        ".05",
+        ".0816 / .5780"
+      ],
+      [
+        "D1",
+        "Danger",
+        ".46",
+        ".1788 / .8192"
+      ],
+      [
+        "D1",
+        "Powerlessness",
+        ".02",
+        ".0717 / .7069"
+      ],
+      [
+        "D1",
+        "Disillusionment",
+        ".14",
+        ".1902 / .9100"
+      ],
+      [
+        "D2",
+        "Danger",
+        ".27",
+        ".0401 / .5795"
+      ],
+      [
+        "D2",
+        "Trust",
+        ".01",
+        "-.3751 / -.0045"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "refit",
+      "title": "Which indirect effects survive?",
+      "description": "For each factor we multiplied its exposure coefficient by its coefficient in the intention model with all four factors and exposure included. Both Study 2 indicators entered each regression. The figures call the intervals Monte Carlo and the text describes bootstrapping. We ran a participant bootstrap with percentile and bias-corrected limits, without acceleration. The original seed and interval settings are unknown. This is an independent refit.",
+      "columns": [
+        "Test",
+        "Factor",
+        "Refit",
+        "Percentile interval",
+        "Bias-corrected interval"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Study 1",
+            "Danger",
+            "-0.54078",
+            "-1.00645 to -0.10262",
+            "-0.98899 to -0.08705"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Study 1",
+            "Powerlessness",
+            "0.03873",
+            "-0.16963 to 0.23425",
+            "-0.16868 to 0.2351"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Study 1",
+            "Disillusionment",
+            "-0.15443",
+            "-0.46476 to 0.13591",
+            "-0.49602 to 0.11063"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Study 1",
+            "Trust",
+            "0.04912",
+            "-0.05811 to 0.17476",
+            "-0.05776 to 0.1756"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "D1",
+            "Danger",
+            "0.4607",
+            "0.14367 to 0.84732",
+            "0.1677 to 0.89195"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "D1",
+            "Powerlessness",
+            "-0.01734",
+            "-0.15368 to 0.09765",
+            "-0.15421 to 0.09664"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "D1",
+            "Disillusionment",
+            "0.14272",
+            "-0.10285 to 0.47952",
+            "-0.09433 to 0.49343"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "D2",
+            "Danger",
+            "0.27231",
+            "0.02596 to 0.59772",
+            "0.04918 to 0.64234"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "D2",
+            "Trust",
+            "0.00148",
+            "-0.08235 to 0.08666",
+            "-0.07763 to 0.09205"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "screen",
+      "title": "What happens when all responses count?",
+      "description": "File S2 marks excluded people as condition 4. We inferred their original group from which article timer was positive. Neither timer means control. The rule matched all 188 retained labels and recovered the stated exclusions exactly. Two-sided contrasts use the residual variance pooled across three groups, without a multiplicity adjustment. This reproduces the published screened comparisons.",
+      "columns": [
+        "Sample",
+        "Comparison vs conspiracy",
+        "Mean gap",
+        "Two-sided p"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "188",
+            "Rebuttal",
+            "0.827",
+            "0.0031"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "246",
+            "Rebuttal",
+            "0.644",
+            "0.0149"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "188",
+            "No article",
+            "0.603",
+            "0.0276"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "246",
+            "No article",
+            "0.339",
+            "0.2004"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Indirect effect through factor j",
+      "expression": "aⱼ × bⱼ"
+    },
+    {
+      "name": "Rule used in both studies",
+      "expression": "lower × upper > 0 means the interval excludes zero"
+    },
+    {
+      "name": "Contrast inputs in the short script",
+      "expression": "Each triple gives group size, score sum and sum of squared scores."
+    }
+  ],
+  "pythonScript": "from math import sqrt, lgamma, exp, pi\nintervals = [(-1.00645,-.10262),(-.16963,.23425),(-.46476,.13591),(-.05811,.17476),\n             (.14367,.84732),(-.15368,.09765),(-.10285,.47952),(.02596,.59772),(-.08235,.08666)]\nprint('Reported 9, reproduced', sum(lo*hi>0 for lo,hi in intervals))\nprint('Trust and powerlessness products', -.65*.08, -.79*.02)\nfor groups in [[(60,292,1600),(62,353,2115),(66,361,2119)],\n               [(86,415,2279),(81,443,2609),(79,408,2342)]]:\n    df = sum(n for n,s,q in groups)-3\n    variance = sum(q-s*s/n for n,s,q in groups)/df\n    n,s,_ = groups[0]\n    m,u,_ = groups[2]\n    gap = u/m-s/n\n    t = gap/sqrt(variance*(1/n+1/m))\n    dx = abs(t)/10000\n    c = exp(lgamma((df+1)/2)-lgamma(df/2))/sqrt(df*pi)\n    p = 1-2*c*dx*sum((1+((k+.5)*dx)**2/df)**(-(df+1)/2) for k in range(10000))\n    print(df+3, 'gap', round(gap,3), 'p', round(p,4))",
+  "pythonVerificationStdout": "Reported 9, reproduced 3\nTrust and powerlessness products -0.052000000000000005 -0.0158\n188 gap 0.603 p 0.0276\n246 gap 0.339 p 0.2004"
+}

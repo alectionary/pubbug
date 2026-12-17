@@ -1,0 +1,206 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T00:34:08.641Z",
+  "canonicalUrl": "https://bunsen.science/audits/xiong-2020-risk-factor-review/",
+  "verdict": "Risk factors overstated",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Jiaqi Xiong, Orly Lipsitz, Flora Nasri, Leanna M.W. Lui, Hartej Gill, Lee Phan, David Chen-Li, Michelle Iacobucci, Roger Ho, Amna Majeed, Roger S. McIntyre",
+    "shortCitation": "Xiong et al. (2020)",
+    "title": "Impact of COVID-19 pandemic on mental health in the general population: A systematic review",
+    "journal": "Journal of Affective Disorders",
+    "year": 2020,
+    "publishedDate": "2020-08-08",
+    "doi": "10.1016/j.jad.2020.08.001",
+    "pmcid": "PMC7413844",
+    "pmid": "32799105",
+    "citations": 6127,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "19 studies in a narrative systematic review",
+    "software": "Python 3 standard library",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7413844/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "9370b6591fe55c71f4a3e854b6c2e6f9bb80661f4a37836d361a05814432254d",
+    "sourceXmlBytes": 138034
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T00:34:08.641Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 4445,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 6127,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3047898105"
+    }
+  },
+  "record": "We found no earlier report of this extraction problem. PubPeer returned no comments for the review. The underlying Wang survey has one comment whose subject we could not verify. Crossref listed no correction and OpenAlex showed no retraction on 15 December 2026. Searches cannot establish priority.",
+  "references": [
+    [
+      "Original survey · Table 1",
+      "https://mdpi-res.com/d_attachment/ijerph/ijerph-17-01729/article_deploy/ijerph-17-01729.pdf#page=7"
+    ],
+    [
+      "Systematic review · Table 1",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7413844.1/PMC7413844.1.pdf#page=6"
+    ],
+    [
+      "Follow-up · Table 1",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7153528.1/PMC7153528.1.pdf#page=5"
+    ],
+    [
+      "Original survey · Table 4",
+      "https://mdpi-res.com/d_attachment/ijerph/ijerph-17-01729/article_deploy/ijerph-17-01729.pdf#page=13"
+    ],
+    [
+      "PubPeer record for the original survey",
+      "https://pubpeer.com/publications/595C56D24604E72AC6DED95448B201"
+    ],
+    [
+      "OpenAlex citation record",
+      "https://openalex.org/W3047898105"
+    ]
+  ],
+  "sourceHashes": {
+    "mdpi.pdf": "4d7e14d1f4dc965cd9655c826ef0225c2a60b5731925776df922d672c0f118f7",
+    "7413844.pdf": "c3aa483a94672cdbf2f85cfed9f8f5d0256094b640a76456e6504e4d1d9e5208",
+    "7153528.pdf": "2e62f9eaa8dd26528812e1aac5b88ab742f8dae8e74ee25cefbe06eb0a4c4bd4"
+  },
+  "tldr": {
+    "summary": "Xiong and colleagues list five categories as common risks across four outcomes in one survey. Only poor self-rated health and the three named physical symptoms show higher scores across all four by the source tables' 95% intervals.",
+    "metrics": [
+      {
+        "value": "2 / 5",
+        "label": "Categories supported across all outcomes"
+      },
+      {
+        "value": "4",
+        "label": "Outcomes compared"
+      },
+      {
+        "value": "1 / 19",
+        "label": "Studies checked in this review"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Wang Tables 1, 2 and 4 · Lower confidence limits",
+    "note": "Each cell is the lower endpoint of a 95% interval for the named group minus its reference. A value above zero supports a higher score. We reversed the original male comparison. The two dissatisfaction levels use the published do not know reference.",
+    "columns": [
+      "Group",
+      "Impact",
+      "Stress",
+      "Anxiety",
+      "Depression"
+    ],
+    "rows": [
+      [
+        "Women vs men",
+        "0.05",
+        "−0.19",
+        "−0.33",
+        "−0.23"
+      ],
+      [
+        "Students vs employed",
+        "0.05",
+        "0.02",
+        "0.02",
+        "−0.03"
+      ],
+      [
+        "Poor vs good health",
+        "0.02",
+        "0.02",
+        "0.22",
+        "0.10"
+      ],
+      [
+        "Muscle pain",
+        "0.37",
+        "0.28",
+        "0.45",
+        "0.31"
+      ],
+      [
+        "Dizziness",
+        "0.27",
+        "0.17",
+        "0.38",
+        "0.22"
+      ],
+      [
+        "Runny nose",
+        "0.20",
+        "0.14",
+        "0.28",
+        "0.19"
+      ],
+      [
+        "Not very satisfied",
+        "0.01",
+        "−0.14",
+        "−0.31",
+        "−0.21"
+      ],
+      [
+        "Not satisfied at all",
+        "0.11",
+        "0.02",
+        "−0.07",
+        "0.04"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "conclusions",
+      "title": "Which conclusions survive?",
+      "description": "Read each claim against the published results.",
+      "columns": [
+        "Claim or result",
+        "Check",
+        "Finding"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "The review counts Wang as evidence for higher depressive symptoms in women.",
+            "Reverse the published male comparison.",
+            "Women minus men is −0.12."
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Student status and dissatisfaction appear as risks across all outcomes.",
+            "Check depression for students and anxiety for dissatisfaction.",
+            "Both intervals include zero."
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "The review also lists poor health and specific symptoms.",
+            "Check each symptom against its absence.",
+            "All 16 lower bounds exceed zero."
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Four outcomes per category",
+      "expression": "Count a higher score only when the lower endpoint is positive. For women versus men, use the negative of the male upper endpoint."
+    }
+  ],
+  "pythonScript": "rows = {\n    \"women\": [-u for u in (-.05,.19,.33,.23)],\n    \"students\": [.05,.02,.02,-.03],\n    \"poor health\": [.02,.02,.22,.10],\n    \"muscle pain\": [.37,.28,.45,.31],\n    \"dizziness\": [.27,.17,.38,.22],\n    \"runny nose\": [.20,.14,.28,.19],\n    \"not very satisfied\": [.01,-.14,-.31,-.21],\n    \"not satisfied at all\": [.11,.02,-.07,.04]\n}\ndef supported(key):\n    return min(rows[key]) > 0\nfor key,limits in rows.items():\n    print(key, sum(x > 0 for x in limits), \"of 4\")\ncategories = [supported(\"women\"), supported(\"students\"), supported(\"poor health\"),\n              all(supported(k) for k in (\"muscle pain\",\"dizziness\",\"runny nose\")),\n              any(supported(k) for k in (\"not very satisfied\",\"not satisfied at all\"))]\nprint(\"Supported across all four:\",sum(categories),\"of\",len(categories))\n",
+  "pythonVerificationStdout": "women 1 of 4\nstudents 3 of 4\npoor health 4 of 4\nmuscle pain 4 of 4\ndizziness 4 of 4\nrunny nose 4 of 4\nnot very satisfied 1 of 4\nnot satisfied at all 3 of 4\nSupported across all four: 2 of 5"
+}

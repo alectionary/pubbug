@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "boyd-2026-troponin-t-crrt",
+  "caseId": "BSN-P-4FD2F3EA",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "dbe6b189c7bd8e752c9e377b2c8cbd309569a2420d4fceca8e57e0bdcab1012f",
+  "claimRevisionHash": "63e3a40955050f650aee95b41cdd9ad747018557c82c73dd324bbd31d5964f7b",
+  "recordedAtUtc": "2026-12-17T00:42:50.128Z",
+  "canonicalUrl": "https://bunsen.science/audits/boyd-2026-troponin-t-crrt/",
+  "verdict": "Source comparison",
+  "revision": "We cannot infer which denominator the authors used or whether the time units in the printed equation affected the analysis.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1186/s40560-026-00900-8",
+    "pmcid": "PMC13501787",
+    "pmid": null,
+    "shortCitation": "Boyd et al. (2026)"
+  },
+  "tldr": {
+    "summary": "For the 14 patients in the CVVHD group, 5 of 14 rounds to 36% and 9 of 14 rounds to 64%. The table prints 38% and 69%.",
+    "metrics": [
+      {
+        "value": "36%",
+        "label": "Chronic kidney disease"
+      },
+      {
+        "value": "64%",
+        "label": "Vasopressor support"
+      },
+      {
+        "value": "24 hours",
+        "label": "Daily to hourly conversion"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two percentages in the ICU study disagree with their printed counts",
+      "location": "Table 1 and the clearance equations in Methods",
+      "published": "Chronic kidney disease",
+      "required": "36%",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "For the 14 patients in the CVVHD group, 5 of 14 rounds to 36% and 9 of 14 rounds to 64%. The table prints 38% and 69%. The protocol describes a daily volume and an hourly clearance. The underlying calculations would show where the conversion took place.",
+      "steps": [
+        "Divide 5 by 14 and round to the nearest percent.",
+        "Divide 9 by 14 and round to the nearest percent.",
+        "Check whether the equation uses the effluent volume collected over 24 hours or the hourly rate. The Methods distinguish them."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "formula-and-arithmetic-checks",
+      "title": "How to check the result",
+      "description": "Table 1 and the clearance equations in Methods",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Divide 5 by 14 and round to the nearest percent.",
+            "36%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Divide 9 by 14 and round to the nearest percent.",
+            "64%"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Check whether the equation uses the effluent volume collected over 24 hours or the hourly rate. The Methods distinguish them.",
+            "24 hours"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Chronic kidney disease",
+      "expression": "Divide 5 by 14 and round to the nearest percent."
+    },
+    {
+      "name": "Vasopressor support",
+      "expression": "Divide 9 by 14 and round to the nearest percent."
+    },
+    {
+      "name": "Daily to hourly conversion",
+      "expression": "Check whether the equation uses the effluent volume collected over 24 hours or the hourly rate. The Methods distinguish them."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "for arm, qe, w, pct, pub_kt in [\n    (\"CVVHDF\", 2200.0, 72.5, 10.1, 2.8),\n    (\"CVVHD\",  2000.0, 87.0, 14.7, 2.5),\n    (\"CVVH\",   1600.0, 80.0, 15.5, 2.5),\n]:\n    eq4_literal = (qe * 24.0) * (pct / 100.0) / w\n    hourly = qe * (pct / 100.0) / w\n    print(f\"{arm:<6} Eq4(TEV)={eq4_literal:6.2f} mL/kg/24h | Hourly(QE)={hourly:4.2f} | Pub KT={pub_kt:.1f} mL/kg/h\")\n\nprint(f\"CKD: 5/14 = {5/14*100:.2f}% (pub 38%, 5/13 = {5/13*100:.2f}%)\")\nprint(f\"Vasopressor: 9/14 = {9/14*100:.2f}% (pub 69%, 9/13 = {9/13*100:.2f}%)\")\nprint(f\"28-day mortality: (7+5+4)/40 = {(7+5+4)/40*100:.1f}% vs pub 44%\")\nprint(\"44% achievable for N=40:\", any(round(100*k/40) == 44 for k in range(41)))\nprint(\"44% achievable for N=42:\", any(round(100*k/42) == 44 for k in range(43)))\nsamples_t1 = (4*1 + 4*2 + 5*3) + (4*1 + 3*2 + 7*3) + (3*1 + 3*2 + 7*3)\nprint(f\"Table 1 sample sum: {samples_t1} vs Tables 2-4 total: {33+32+31}\")",
+  "pythonVerificationStdout": "CVVHDF Eq4(TEV)= 73.56 mL/kg/24h | Hourly(QE)=3.06 | Pub KT=2.8 mL/kg/h\nCVVHD  Eq4(TEV)= 81.10 mL/kg/24h | Hourly(QE)=3.38 | Pub KT=2.5 mL/kg/h\nCVVH   Eq4(TEV)= 74.40 mL/kg/24h | Hourly(QE)=3.10 | Pub KT=2.5 mL/kg/h\nCKD: 5/14 = 35.71% (pub 38%, 5/13 = 38.46%)\nVasopressor: 9/14 = 64.29% (pub 69%, 9/13 = 69.23%)\n28-day mortality: (7+5+4)/40 = 40.0% vs pub 44%\n44% achievable for N=40: False\n44% achievable for N=42: False\nTable 1 sample sum: 88 vs Tables 2-4 total: 96"
+}

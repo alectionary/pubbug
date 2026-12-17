@@ -15,9 +15,10 @@ export const commentKinds = {
 export type CommentKind = keyof typeof commentKinds;
 
 export type CommentData = {
+  caseId?: string | undefined;
+  claimRevisionHash?: string | undefined;
   doi: string;
   kind: CommentKind;
-  caseId?: string | undefined;
   outcome?: "Verify" | "Challenge" | "Unsure" | undefined;
   location: string;
   excerpt: string;
@@ -75,6 +76,8 @@ export function contributors(rows: Credit[]) {
 }
 
 export type ReviewData = {
+  caseId?: string | undefined;
+  claimRevisionHash?: string | undefined;
   finding: string;
   action: "Verify" | "Challenge";
   independentCalculation: string;

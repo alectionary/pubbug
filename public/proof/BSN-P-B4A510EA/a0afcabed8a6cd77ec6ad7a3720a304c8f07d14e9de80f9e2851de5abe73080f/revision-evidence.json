@@ -1,0 +1,89 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "lu-2023-ru-electrolyzer-durability-clone",
+  "caseId": "BSN-P-B4A510EA",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "4bfb34eff8995a1966d4fd180992fa98720c7e1a1bce707f6fc16d36c35066f5",
+  "claimRevisionHash": "a0afcabed8a6cd77ec6ad7a3720a304c8f07d14e9de80f9e2851de5abe73080f",
+  "recordedAtUtc": "2026-12-17T00:43:06.422Z",
+  "canonicalUrl": "https://bunsen.science/audits/lu-2023-ru-electrolyzer-durability-clone/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. Our original tolerance of 0.000007 was slightly too low. The timestamps agree exactly, while the transformed current values differ.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s44160-023-00444-x",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Lu et al. (2023)"
+  },
+  "tldr": {
+    "summary": "The two traces use the same timestamps. A linear transformation matches the second trace within about 0.00000723.",
+    "metrics": [
+      {
+        "value": "345 / 345",
+        "label": "Identical timestamps"
+      },
+      {
+        "value": "0.00000722",
+        "label": "Largest absolute residual"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two traces from a 100 hour test in Figure 6e closely follow a linear relationship",
+      "location": "Figure 6e, rows 3 to 347",
+      "published": "Identical timestamps",
+      "required": "345 / 345",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The two traces use the same timestamps. A linear transformation matches the second trace within about 0.00000723. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Compare columns A and D throughout the range.",
+        "Divide B by 2.16 and add 78.55825. Compare with E. The largest absolute difference occurs at row 73."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig6e-durability-check",
+      "title": "How to check the result",
+      "description": "Figure 6e, rows 3 to 347",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare columns A and D throughout the range.",
+            "345 / 345"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Divide B by 2.16 and add 78.55825. Compare with E. The largest absolute difference occurs at row 73.",
+            "0.00000722"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Identical timestamps",
+      "expression": "Compare columns A and D throughout the range."
+    },
+    {
+      "name": "Largest absolute residual",
+      "expression": "Divide B by 2.16 and add 78.55825. Compare with E. The largest absolute difference occurs at row 73."
+    }
+  ],
+  "sourceHashes": {
+    "44160_2023_444_MOESM6_ESM.xlsx": "620756addd763dcbfd959247dd7dd6cc95c582c0cc111c66280c1c02fab4a517"
+  },
+  "pythonScript": "rows = [\n    (0.86486, 2002.16695, 1005.48739),\n    (1.15286, 1974.99195, 992.90638),\n    (1.44086, 1938.29195, 975.91563),\n    (1.72886, 1957.79195, 984.94341),\n    (2.01686, 1983.81695, 996.99202),\n    (2.30486, 1999.59195, 1004.29526),\n]\nfor t, j2, j1 in rows:\n    pred = j2 / 2.16 + 78.55825\n    print(f't={t:.5f} h | j1={j1:.5f} | pred={pred:.6f} | err={j1 - pred:+.6f}')",
+  "pythonVerificationStdout": "t=0.86486 h | j1=1005.48739 | pred=1005.487394 | err=-0.000004\nt=1.15286 h | j1=992.90638 | pred=992.906375 | err=+0.000005\nt=1.44086 h | j1=975.91563 | pred=975.915634 | err=-0.000004\nt=1.72886 h | j1=984.94341 | pred=984.943412 | err=-0.000002\nt=2.01686 h | j1=996.99202 | pred=996.992023 | err=-0.000003\nt=2.30486 h | j1=1004.29526 | pred=1004.295264 | err=-0.000004"
+}

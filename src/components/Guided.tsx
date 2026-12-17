@@ -9,16 +9,16 @@ export function checkDraftKey(doi: string, location: string) {
 }
 
 export function Guided({
+  scope,
   doi,
-  caseId,
   location,
   kind,
   source,
   sample,
   initialReasoning = "",
 }: {
+  scope?: { caseId: string; claimRevisionHash: string | undefined };
   doi: string;
-  caseId?: string;
   location: string;
   kind: CommentKind;
   source: string;
@@ -72,8 +72,8 @@ export function Guided({
     return () => clearTimeout(timer);
   }, [key]);
   const comment = {
+    ...scope,
     doi,
-    caseId,
     location,
     kind,
     outcome,

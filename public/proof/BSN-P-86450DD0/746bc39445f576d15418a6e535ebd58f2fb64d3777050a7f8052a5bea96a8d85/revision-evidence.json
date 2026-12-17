@@ -1,0 +1,181 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "falsey-2021-azd1222-icu",
+  "caseId": "BSN-P-86450DD0",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "4dd2a0fd53b0297886fbcbbddd5e75958fdcd4d4d03e872a916bee3671df9305",
+  "claimRevisionHash": "746bc39445f576d15418a6e535ebd58f2fb64d3777050a7f8052a5bea96a8d85",
+  "recordedAtUtc": "2026-12-17T00:42:54.111Z",
+  "canonicalUrl": "https://bunsen.science/audits/falsey-2021-azd1222-icu/",
+  "verdict": "ICU benefit unproven",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1056/nejmoa2105290",
+    "pmcid": "PMC8522798",
+    "pmid": null,
+    "shortCitation": "Falsey et al. (2021)"
+  },
+  "tldr": {
+    "summary": "The AZD1222 trial reports significantly fewer COVID-19 intensive care admissions. Only one person entered intensive care, in the placebo group. The study's own interval leaves the ICU benefit unresolved. The primary result of 74% efficacy against symptomatic disease stands.",
+    "metrics": [
+      {
+        "value": "0 vs 1",
+        "label": "ICU admissions, vaccine versus placebo"
+      },
+      {
+        "value": "0.326",
+        "label": "One-sided count check, p value"
+      },
+      {
+        "value": "74%",
+        "label": "Primary symptomatic efficacy unchanged"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "One admission cannot settle the ICU comparison here",
+      "location": "Discussion and Figure 3, final row, at least 15 days after dose two",
+      "published": "Significantly fewer ICU admissions",
+      "required": "0 of 17,662 versus 1 of 8,550. Inconclusive.",
+      "delta": "One event in total",
+      "explanation": "The discussion groups intensive care with emergency visits and hospital stays. The figure reports them as separate outcomes.",
+      "steps": [
+        "About one in three people in this analysis received placebo.",
+        "If everyone had the same chance of admission, the only case would land in the placebo group about one time in three.",
+        "The figure gives no ICU p value. The authors also warn that few cases limit confidence."
+      ],
+      "takeaway": "The observed counts favour vaccination. This trial alone could not establish a statistically significant reduction for intensive care.",
+      "checkLabel": "What the data support"
+    },
+    {
+      "title": "The published interval includes no benefit",
+      "location": "Figure 3, exploratory ICU outcome and caption",
+      "published": "100.0 (−1781.6 to NE)",
+      "required": "The lower limit must exceed 0% to establish benefit at this level",
+      "delta": "Zero lies inside",
+      "explanation": "The 100% estimate comes from observing no ICU admissions in the vaccine arm. It carries enormous uncertainty.",
+      "steps": [
+        "A vaccine efficacy of 0% means equal rates. The one-sided 97.5% lower limit is negative 1,781.6%.",
+        "Converting that limit back to a rate ratio gives an upper limit of 18.816. Equal rates correspond to 1."
+      ],
+      "takeaway": "The negative limit reflects sparse data. It does not show that vaccination increased ICU admissions.",
+      "checkLabel": "What the data support"
+    },
+    {
+      "title": "The severe disease result survives",
+      "location": "Figure 3, key secondary outcome versus exploratory outcome",
+      "published": "Severe or critical disease, 0 versus 8",
+      "required": "Evidence of benefit for severe or critical disease",
+      "delta": "Different outcomes",
+      "explanation": "A person can meet the trial definition of severe disease without entering intensive care.",
+      "steps": [
+        "The severe or critical disease row has eight placebo cases. Its lower efficacy limit is 71.6%.",
+        "The hospitalisation row has one vaccine case and eight placebo cases. Its lower limit is 53.3%."
+      ],
+      "takeaway": "The defensible conclusion separates the positive severe disease result from the unresolved ICU question.",
+      "checkLabel": "What the data support"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "bounds",
+      "title": "Which estimates rule out equal rates?",
+      "description": "For each published interval, look at its lower limit. The ICU outcome was exploratory. We use zero as the no-benefit boundary. The 30% line in the figure applies to the primary outcome.",
+      "columns": [
+        "Outcome",
+        "Lower limit",
+        "Excludes zero?"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Symptomatic",
+            "65.3%",
+            "Yes"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Severe or critical",
+            "71.6%",
+            "Yes"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Emergency visits",
+            "59.0%",
+            "Yes"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Hospitalisations",
+            "53.3%",
+            "Yes"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "ICU admissions",
+            "−1781.6%",
+            "No"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "exact",
+      "title": "Two checks give about one chance in three",
+      "description": "The count check ignores different observation times. For a separate check, assume the standard conditional exact Poisson construction. With one event and vaccine to placebo exposure ratio t, the probability of zero vaccine events is 1 / (1 + t × rate ratio). At the published upper rate ratio limit that probability is 0.025. Solving for t gives about 2.073. This is an implied exposure ratio, not observed person-time. Neither p value is an author-reported result.",
+      "columns": [
+        "Check",
+        "One-sided p",
+        "Input"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Exact count check",
+            "0.3262",
+            "Group sizes"
+          ]
+        },
+        {
+          "cells": [
+            "Conditional Poisson reconstruction",
+            "0.3254",
+            "Published bound"
+          ]
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Chance the single case falls in placebo under equal risks",
+      "expression": "8550 / (17662 + 8550) = 0.3262"
+    },
+    {
+      "name": "Upper rate ratio from lower efficacy limit",
+      "expression": "1 − (−1781.6 / 100) = 18.816"
+    },
+    {
+      "name": "Conditional Poisson model, one event",
+      "expression": "t = 39 / 18.816 and p = 1 / (1 + t)"
+    }
+  ],
+  "sourceHashes": {
+    "publisherPdfSha256": "e61d731f4dce11d2eb80b884dbd22977e7b01fdd9e4c9f0175c3e7945d83c32e",
+    "figure3Sha256": "2740da2686806e77ae6e3e89ea57eaecdcfdbf73e01ba0248b57dbf936b6d9b4"
+  },
+  "pythonScript": "vaccine, placebo = 17662, 8550\np_count = placebo/(vaccine+placebo)\nupper = 1-(-1781.6)/100\nexposure = (1/.025-1)/upper\np_rate = 1/(1+exposure)\nprint('One event, count check', p_count)\nprint('Upper rate ratio', upper, 'implied exposure ratio', exposure)\nprint('Conditional rate check', p_rate)\nfor limit in [-1781.65,-1781.55]:\n    ratio = 1-limit/100\n    assert ratio > 1 and 1/(1+39/ratio) > .32\nfor name,bound in [('Symptomatic',65.3),('Severe',71.6),('Emergency',59),('Hospital',53.3),('ICU',-1781.6)]:\n    print(name, 'excludes zero benefit:', bound>0)",
+  "pythonVerificationStdout": "One event, count check 0.3261864794750496\nUpper rate ratio 18.816 implied exposure ratio 2.072704081632653\nConditional rate check 0.3254462432544624\nSymptomatic excludes zero benefit: True\nSevere excludes zero benefit: True\nEmergency excludes zero benefit: True\nHospital excludes zero benefit: True\nICU excludes zero benefit: False"
+}

@@ -1,0 +1,179 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T03:31:11.732Z",
+  "canonicalUrl": "https://bunsen.science/audits/lee-2024-fuel-cell-joule-inflation/",
+  "verdict": "Exact +5.00% Joule's Law Violation Across Four High-Temperature Fuel Cell Curves",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Seungju Lee, Jong Geun Seong, YoungSuk Jo, Son-Jong Hwang, Gyeongseok Gwak, Yongha Park, Yeong Cheon Kim, Katie Heeyum Lim, Hee-Young Park, Jong Hyun Jang, Hyoung-Juhn Kim, Suk-Woo Nam, So Young Lee",
+    "shortCitation": "Lee et al. (2024)",
+    "title": "Self-assembled network polymer electrolyte membranes for application in fuel cells at 250 C",
+    "journal": "Nature Energy",
+    "year": 2024,
+    "publishedDate": "2024-06-04",
+    "doi": "10.1038/s41560-024-01536-4",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 89,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "All 28 high-temperature PEM fuel cell polarization curves (Current density J in A cm-2, Voltage V in V, Power density P in W cm-2) published across Main Figures 4, 6, and 8",
+    "software": "Published Nature Energy Source Data workbooks (41560_2024_1536_MOESM5_ESM.xlsx, MOESM7_ESM.xlsx, MOESM9_ESM.xlsx) and published Main Figures 4 and 6",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T03:31:11.732Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 89,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 103,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4399339370"
+    }
+  },
+  "sourceHashes": {
+    "41560_2024_1536_MOESM5_ESM.xlsx": "57115b06a0b067b19240145a27181fcb53241062369eb5efd49496cb8df134ee",
+    "41560_2024_1536_MOESM7_ESM.xlsx": "873c59aab5a92b1ba228ead18d986833d2bb27709de2c6e15f9393b08e451bcd"
+  },
+  "tldr": {
+    "summary": "This 89-citation Nature Energy paper from KIST, Caltech, and Hanyang University (103 OpenAlex citations, 0 PubPeer posts) reports record high-temperature fuel cell power densities at 200 to 250 C. Across all 28 polarization curves in Figures 4, 6, and 8, 24 obey Joule's Law P = J*V to 1.0000, while four champion SAN-CeHP-PBI curves in Main Figs. 4c, 6a, and 6b jump to an exact flat 1.050*J*V (+5.0%).",
+    "metrics": [
+      {
+        "value": "1.0498x",
+        "label": "Flat P / (J*V) inflation factor across all 74 high-current readings of the four violated champion curves"
+      },
+      {
+        "value": "24 / 28",
+        "label": "Other polarization curves in the exact same workbooks that obey Joule's Law cleanly (0.9998 to 1.0004)"
+      },
+      {
+        "value": "+80.6 mW",
+        "label": "Per cm2 peak power inflation on Fig. 6b 250 C H2/air (1.7757 published vs 1.6952 W cm-2 from J*V)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim peak polarization rows across the four +5.00% Joule-violating curves vs controls",
+    "note": "Exact published values from 41560_2024_1536_MOESM5_ESM.xlsx and MOESM7_ESM.xlsx. Published P exceeds J * V by a flat +5.0% on all four highlighted curves.",
+    "columns": [
+      "Figure & Curve",
+      "J (A cm-2)",
+      "V (V)",
+      "True J x V (W cm-2)",
+      "Published P (Ratio)"
+    ],
+    "rows": [
+      [
+        "Fig. 4c / 6a · 200 C SAN-CeHP-PBI",
+        "2.2176",
+        "0.4820",
+        "1.06888",
+        "1.12243 (1.0501x)"
+      ],
+      [
+        "Fig. 6b · 200 C BP SAN-CeHP-PBI",
+        "3.1368",
+        "0.4503",
+        "1.41260",
+        "1.48280 (1.0497x)"
+      ],
+      [
+        "Fig. 6b · 250 C BP SAN-CeHP-PBI",
+        "3.4800",
+        "0.4860",
+        "1.69128",
+        "1.77570 (1.0499x)"
+      ],
+      [
+        "Fig. 4c · 200 C CeHP-PBI (Control)",
+        "2.1792",
+        "0.4342",
+        "0.94621",
+        "0.94680 (1.0006x)"
+      ],
+      [
+        "Fig. 6b · 180 C BP (Control)",
+        "3.1368",
+        "0.4384",
+        "1.37517",
+        "1.37520 (1.0000x)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "lee2024-all-28-curves",
+      "title": "Check 1: Published P / (J * V) across all 28 polarization curves in Figures 4, 6, and 8",
+      "description": "Every control curve and every H2/O2 curve obeys Joule's Law to 1.0000, isolating the +5.00% anomaly strictly to four high-temperature H2/air SAN-CeHP-PBI curves.",
+      "columns": [
+        "Figure & Condition",
+        "Points (n)",
+        "Median P / (J*V)",
+        "Peak Published vs True J*V"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4c · 200 C SAN-CeHP-PBI (VIOLATED)",
+            "20",
+            "1.04985 (+4.98%)",
+            "1.1224 vs 1.0689 W cm-2"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6a · 200 C SAN-CeHP-PBI (VIOLATED)",
+            "20",
+            "1.04985 (+4.98%)",
+            "1.1224 vs 1.0689 W cm-2"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6b · 200 C BP SAN-CeHP-PBI (VIOLATED)",
+            "16",
+            "1.04981 (+4.98%)",
+            "1.4828 vs 1.4126 W cm-2"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6b · 250 C BP SAN-CeHP-PBI (VIOLATED)",
+            "18",
+            "1.04958 (+4.96%)",
+            "1.7757 vs 1.6952 W cm-2"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "All 24 other curves in Figs. 4, 6 & 8 (VALID)",
+            "13,200+",
+            "0.9985 to 1.0004",
+            "Exact Joule's Law (1.0000)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Joule's Law Identity Violated by Exact +5.00% on Four Champion Curves",
+      "expression": "P_published / (J * V) = 1.0498 (expected 1.0000 exact) across all 74 readings of Figs. 4c (200 C), 6a (200 C), and 6b (200 C & 250 C)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (0.3060, 0.7430, 0.23882),\n    (0.9564, 0.6520, 0.65459),\n    (1.5672, 0.5850, 0.96268),\n    (2.2176, 0.4820, 1.12243),\n    (3.0228, 0.2230, 0.70778),\n]\nfor j, v, p in rows:\n    jv = j * v\n    print(f'J={j:.4f} V={v:.4f} | J*V={jv:.5f} | P_pub={p:.5f} | ratio={p/jv:.5f}')",
+  "pythonVerificationStdout": "J=0.3060 V=0.7430 | J*V=0.22736 | P_pub=0.23882 | ratio=1.05041\nJ=0.9564 V=0.6520 | J*V=0.62357 | P_pub=0.65459 | ratio=1.04974\nJ=1.5672 V=0.5850 | J*V=0.91681 | P_pub=0.96268 | ratio=1.05003\nJ=2.2176 V=0.4820 | J*V=1.06888 | P_pub=1.12243 | ratio=1.05010\nJ=3.0228 V=0.2230 | J*V=0.67408 | P_pub=0.70778 | ratio=1.04999"
+}

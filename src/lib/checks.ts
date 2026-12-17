@@ -1,5 +1,5 @@
-import { leads } from "./leads";
-import { assessmentCase } from "./ledger";
+import { appliesTo } from "./review-scope";
+import checks from "../../data/checks.json";
 import rawLedger from "../../data/ledger.json";
 import {
   compareImpact,
@@ -11,9 +11,23 @@ import { reviewQueue } from "./registry";
 import type { community } from "./store";
 import type { TriageAssessment, ImpactTestOutcome } from "./ledger";
 
-export { leads };
+function buildLead(c: (typeof checks)[number]) {
+  return {
+    ...c,
+    url: "https://pubbug.org/checks/" + c.slug,
+    source: "https://doi.org/" + c.doi,
+    credit: "https://bunsen.science/audits/" + c.slug + "/",
+  };
+}
+
+export const leads: ReturnType<typeof buildLead>[] = [];
+for (const c of checks) {
+  leads.push(buildLead(c));
+}
 
 type RawLedgerItem = {
+  caseId: string;
+  claimRevisionHash: string;
   type?: string;
   slug: string;
   publicSlug?: string;
@@ -80,19 +94,16 @@ export function board(data: Awaited<ReturnType<typeof community>> | null) {
     unit: string;
     impact: CaseImpactSummary;
   })[] = [];
-  const assessments = new Map<string, number>();
-  for (const { comment } of data?.comments || []) {
-    const target = assessmentCase(comment);
-    if (!target) continue;
-    for (const alias of new Set([...target.aliases, target.slug])) {
-      assessments.set(alias, (assessments.get(alias) || 0) + 1);
-    }
-  }
   for (const c of leads) {
+    const record = ledgerBySlug.get(c.slug);
     papers.push({
       ...c,
-      replies: data ? assessments.get(c.slug) ?? 0 : null,
-      unit: "assessment",
+      replies: data
+        ? data.comments.filter(
+            (x) => record && appliesTo({ ...record, doi: c.doi }, x),
+          ).length
+        : null,
+      unit: "case comment",
       impact: impactForCheck({
         slug: c.slug,
         doi: c.doi,

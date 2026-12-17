@@ -1,0 +1,169 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "dave-2021-tcmscs-growth-curve-source-data",
+  "caseId": "BSN-P-A3D8ECA8",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "7da3d447652e54dfe2e1309725c1781399f59c7bd337a34a0bba2767ee454e59",
+  "claimRevisionHash": "02dbbc066bd1ddf2b8b04af24a3ccd6c9042742ba5ec2a9e4b82c9d9c619d77f",
+  "recordedAtUtc": "2026-12-17T10:13:45.602Z",
+  "canonicalUrl": "https://bunsen.science/audits/dave-2021-tcmscs-growth-curve-source-data/",
+  "verdict": "42 live 1.35x formulas, swapped strain labels, and shifted days in Fig. 5C",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.7554/eLife.67449",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Dave et al. (2021)"
+  },
+  "tldr": {
+    "summary": "Dave et al. (2021, eLife) reported that deleting the channel TcMscS sharply slows growth of the Chagas parasite Trypanosoma cruzi. In the published Excel file for Figure 5C, 42 live =S4*1.35 formulas generate Days 5 and 6, three strains swap labels on the same sheet, and Day 7 plots at Day 10.",
+    "metrics": [
+      {
+        "value": "42 live ×1.35",
+        "label": "Formulas generate Days 5 and 6 counts"
+      },
+      {
+        "value": "3-way swap",
+        "label": "Cas9 control is labeled TcMscS KD"
+      },
+      {
+        "value": "21.75M vs 22.20M",
+        "label": "Original Day 10 KO matches Cas9 control"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "42 live Excel formulas (=S4*1.35 and =T4*1.35) generate Days 5 and 6 of Figure 5C and carry into Fig. 5S3B",
+      "location": "elife-67449-fig5-data1-v2.xlsx: Fig 5 C!V4:AA18 and elife-67449-fig5-figsupp3-data1-v2.xlsx: Fig 5 Suppl 3 B!B3:H3",
+      "published": "Epimastigotes counted daily for 10 days on a Z Series Coulter Counter across four lines",
+      "required": "42 live *1.35 formulas fill Days 5 and 6, locking SD ratio to 0.675000",
+      "delta": "42 live *1.35 formulas fill Days 5 and 6 (SD ratio 0.675)",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Both the Figure 5C legend and Methods state that parasites were counted daily on a Coulter Counter. Open the Figure 5 source workbook in formula mode, however, and Days 5 and 6 contain zero direct counts across all seven raw rows and all four published rows.\n\nInstead, 42 live multiplication formulas fill both days. Day 5 Replicate A multiplies Day 4 Replicate B by 1.35, while Day 5 Replicate B multiplies the Day 4 average by 1.35. Day 6 repeats the same rule on Day 5, locking the standard-deviation ratio between consecutive days to exactly 0.675000 across all seven raw lines.\n\nThose formula outputs also reappear in a second figure. In Figure 5 supplement 3B for the complementation assay, the KO row holds exact 16-digit floating-point copies of Figure 5C Row 18 Days 0 through 6. That includes 4.293000000000001 and 5.759100000000002 from the two 1.35x days, shifted forward by one day.",
+      "steps": [
+        "Open elife-67449-fig5-data1-v2.xlsx, sheet Fig 5 C, in formula mode and inspect columns V, W, Z, and AA across Rows 4 to 10 and Rows 15 to 18: 42 cells contain live =S*1.35, =T*1.35, =W*1.35, and =X*1.35 formulas.",
+        "Divide column Y (Day 5 SD) by column U (Day 4 SD) and column AC (Day 6 SD) by column Y across Rows 4 to 10: every ratio equals 0.675000 to machine precision.",
+        "Compare Fig 5 Suppl 3 B cells B3:H3 in elife-67449-fig5-figsupp3-data1-v2.xlsx against Fig 5 C Row 18 means (D18, H18, L18, P18, T18, X18, AB18): all seven values match to 1e-12."
+      ]
+    },
+    {
+      "title": "Three strains swap labels between raw Rows 4 to 10 and published Rows 15 to 18 on the same worksheet",
+      "location": "elife-67449-fig5-data1-v2.xlsx: Fig 5 C!A4:AN10 vs A15:AN18 and xl/charts/chart1.xml",
+      "published": "Cas9 scrambled control matches WT while TcMscS-KD and TcMscS-KO show growth defects",
+      "required": "Three-way swap relabels Cas9 control as KD; true Day 10 KO matches Cas9",
+      "delta": "3-way strain swap relabels Cas9 control as TcMscS KD",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Sheet Fig 5 C stores two tables stacked one above the other: seven raw lab strains in Rows 4 to 10 and four published curves in Rows 15 to 18. Matching all 20 replicate numbers per row exposes a three-way label swap between the two blocks.\n\nRow 5 is labeled Epis Cas9, the negative control line, yet its numbers appear in Row 17 as TcMscS KD, with cell F17 still holding the formula =1300000/1000000. Row 4, parental Epis Y WT, appears in Row 16 as Cas9 scrambled. Row 10, a blasticidin-selected CRISPR clone labeled 5'Blasti3' sg3col2, appears in Row 15 as WT, while actual TcMscS KD in Row 6 (sg2col5) is omitted.\n\nUnder the original labels in Rows 4 to 10, the growth story reverses. Epis Cas9 control grew 60% slower than wild-type by Day 8, and actual TcMscS KD grew slower than TcMscS KO from Day 7 onward. By Day 10, TcMscS KO at 21.75M converged within 2% of Epis Cas9 at 22.20M.",
+      "steps": [
+        "Divide Rows 4, 5, 9, and 10 of sheet Fig 5 C by 1,000,000 and match them against Rows 16, 17, 18, and 15: 18/20, 19/20, 20/20, and 16/20 cells match verbatim.",
+        "Inspect cell F17 in formula mode (=1300000/1000000, matching F5 Epis Cas9) and inspect xl/charts/chart1.xml, which still references raw Sheet1 rows 4, 5, 9, and 10.",
+        "Compare original Day 10 means (column AN divided by 1e6): Epis Y WT = 41.90M, 5'Blasti3' sg3col2 = 37.05M, Epis Cas9 = 22.20M, TcMscS KO = 21.75M, and omitted sg2col5 (actual KD) = 12.60M."
+      ]
+    },
+    {
+      "title": "Published Figure 5C shifts X-axis days right, plots Day 7 KO at Day 10, and drops Day 10",
+      "location": "Published Figure 5C image, xl/charts/chart1.xml, and Fig 5C stats tab",
+      "published": "Daily curves through Day 10 (mean +/- SEM of three triplicate experiments)",
+      "required": "9 X-values drop Day 10; Day 7 KO plots at Day 10; error bars are n = 2 SD",
+      "delta": "Day 7 KO plots at Day 10; real Day 10 dropped off chart",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Overlaying the workbook numbers onto the published Figure 5C image confirms that every point is shifted along the horizontal axis. Embedded chart1.xml lists only nine X-values, skipping Day 2 and Day 9, against ten Y-values. Every reading from Day 2 onward shifts right, pushing Day 8 onto Day 10 and dropping real Day 10 off the chart.\n\nThe green TcMscS-KO curve shifts one extra step because published Figure 5C inserts y = 0 at Day 1. As a result, Day 7 KO at 8.71M lands on the Day 10 tick mark beside 36.75M, turning the true Day 10 KO-to-Cas9 ratio of 0.98x into an apparent 0.24x.\n\nSub-pixel checks also show every error bar equals the n = 2 sample standard deviation of columns A and B rather than mean +/- SEM across three experiments in triplicate. The companion Fig 5C stats tab holds no KO group at all; it contains three-group statistics for Figure 5 supplement 1B.",
+      "steps": [
+        "Inspect xl/charts/chart1.xml inside elife-67449-fig5-data1-v2.xlsx: the X-axis range holds 9 entries [0, 1, 3, 4, 5, 6, 7, 8, 10] while each Y-series holds 10 entries, omitting Day 10.",
+        "Read the green TcMscS-KO curve on published Figure 5C: Day 1 sits at y = 0 and Day 10 sits at 8.71M (Day 7 mean, AF18), rather than real Day 10 (21.75M, AN18).",
+        "Check error bar half-heights at x = 8 and x = 10 against columns AG and AK (STDEV.S of 2 replicates A and B), and inspect the Fig 5C stats tab (WT, Cas9, KD only)."
+      ]
+    },
+    {
+      "title": "RT-qPCR tables omit two high TcMscS-KD runs, alter Cas9, and report a one-tailed p-value as 0.040",
+      "location": "elife-67449-fig3-data1-v2.xlsx (All data), elife-67449-fig5-data1-v2.xlsx (Fig 5D), and fig5-figsupp2-data1-v2.xlsx",
+      "published": "TcMscS-KD shows significant partial knockdown (#p = 0.040, n = 3 runs)",
+      "required": "Matched runs average 1.204 (p = 0.29); subset two-tailed p is 0.0990",
+      "delta": "Matched KD mean 1.204 (NS); subset 2-tail p = 0.099",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Across the three matched epimastigote RT-qPCR runs retained in Figure 5D (Experiments 1, 3, and 4), the TcMscS-KD mean is 1.204, slightly higher than wild-type at 1.0 and non-significant against Cas9 (two-tailed Welch p = 0.29). The ANOVA block inside Figure 5D and Figure 5 supplement 2B still displays that 1.204 average.\n\nIn the Figure 3 workbook, columns M and S show how the lower published average of 0.6404 was assembled. Column S drops Experiments 3 and 4, which read 1.24 and 1.3915. It instead pairs Experiment 1 at 0.9813 with a technical sub-replicate at 0.8389 and dropped Experiment 2 at 0.1011, while Experiment 3 Cas9 changes from 2.31 to 1.31.\n\nEven that subset yields a non-significant two-tailed Welch p-value of 0.0990 in the workbook's own output table; only the one-tailed value of 0.04949 falls below 0.05, and the legends report it as p = 0.040. On Figure 5 supplement 2C, Trypos Cas9 also lists only two observations (0.957 and 0.864) but enters their average of 0.9105 as a third replicate.",
+      "steps": [
+        "Compare Fig 5D matched experiments (Exp 1, 3, 4: Cas9 = 1.0556, 2.31, 1.7983; KD = 0.9813, 1.24, 1.3915) against All data Column M vs Column S in elife-67449-fig3-data1-v2.xlsx.",
+        "Inspect cell R40 in Fig 5 Suppl 2 B (and R59 in Fig 5D): Excel reports one-tail p = 0.04949 and two-tail p = 0.0990 (SciPy exact 0.1023), whereas the figure legends print p = 0.040.",
+        "Check All data cells H2:H4 in fig3-data1-v2.xlsx (0.957, 0.864, 0.9105) against Fig 5 Suppl 2 C Row 15 (Count = 3, Sum = 2.7315)."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "dave-checks",
+      "title": "Four audit lines across Figure 5 and its supplements",
+      "description": "Every value comes directly from the official eLife Version 2 Excel workbooks and published Figure 5 image (10.7554/eLife.67449).",
+      "columns": [
+        "Audit line",
+        "Affected panels",
+        "Impact on published result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "42 live *1.35 formulas (Days 5 & 6)",
+            "Fig. 5C (all 4 curves) and Fig. 5S3B (KO reference curve)",
+            "Missing days filled by fixed 1.35x formulas; SD ratio locked to 0.675000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Three-way strain label swap",
+            "Fig. 5C Rows 4-10 vs Rows 15-18 (confirmed by chart1.xml)",
+            "Original Cas9 control grew 60% slower than WT and matched KO at Day 10 (22.20M vs 21.75M)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "X-axis shift + spurious KO Day 1 zero",
+            "Published Fig. 5C plot and Fig 5C stats tab",
+            "Day 7 KO (8.71M) plots at Day 10 (0.24x vs true 0.98x); n=2 SD bars plotted as n=3 SEM"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "RT-qPCR KD subset & 1-tail p-value",
+            "Fig. 5D, Fig. 5S1C, Fig. 5S2B, Fig. 5S2C",
+            "Matched KD mean is 1.204 (NS, p = 0.29); cherry-picked 2-tail p = 0.0990 (1-tail 0.0495 printed as 0.040)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Live Day 5 and Day 6 formulas in Fig 5 C (all 7 raw rows)",
+      "expression": "V = S * 1.35, W = AVERAGE(R:S) * 1.35, Z = W * 1.35, AA = AVERAGE(V:W) * 1.35"
+    },
+    {
+      "name": "Exact algebraic SD shrinkage caused by =S*1.35 and =AVERAGE(R:S)*1.35",
+      "expression": "STDEV.S(V, W) / STDEV.S(R, S) = 1.35 / 2 = 0.675000 (exact across all 7 raw rows)"
+    },
+    {
+      "name": "Original Day 10 growth ratio vs published Day 10 visual ratio",
+      "expression": "Real Day 10 KO / Epis Cas9 = 21.75M / 22.20M = 0.98x\nPlotted Day 10 (Day 7 KO / Day 8 WT) = 8.71M / 36.75M = 0.24x"
+    }
+  ],
+  "sourceHashes": {
+    "elife-67449-fig3-data1-v2.xlsx": "c17a144a3ad0992fb88a2e63d9df71506f120293c29c9a678cc0dba8a6202136",
+    "elife-67449-fig5-data1-v2.xlsx": "a07cfe61be370868e059c718aafb696c8c37fc93038ecca2461136610a178299",
+    "elife-67449-fig5-figsupp2-data1-v2.xlsx": "333ad66b245b6186a37600718c72c12ab2010bd78a60008e73925f798f368a70",
+    "elife-67449-fig5-figsupp3-data1-v2.xlsx": "868639d998a1cd5ad41c4c70ffc85599a0af764522f866155600aa0e4a01e43d",
+    "comparison.jpg": "ec7f4c795fd1cd60a3aa1cdba92ddf7400737bed760fe2bc6dfb56394857f159",
+    "comparison.mp4": "c09ca5088172f2ad8d855b5dd8f9e7e383a7d57460b8387542bd230f816d3ad2",
+    "reproduce.py": "27bf508372f40b6f934881079117d37792d665848d57d1b0983c48b783d95030"
+  },
+  "pythonScript": "r, s = 16.8, 17.8\navg4 = (r + s) / 2.0\nv, w = s * 1.35, avg4 * 1.35\nsd4 = abs(s - r) / (2 ** 0.5)\nsd5 = abs(w - v) / (2 ** 0.5)\nprint('SD_Day5 / SD_Day4 =', round(sd5 / sd4, 6))\nassert abs(sd5 / sd4 - 0.675) < 1e-12\nprint('Original Day 10 KO / Epis Cas9 =', round(21.75 / 22.20, 4))\nprint('Plotted Day 10 (Day 7 KO / Day 8 WT) =', round(8.71 / 36.75, 4))\n",
+  "pythonVerificationStdout": "SD_Day5 / SD_Day4 = 0.675\nOriginal Day 10 KO / Epis Cas9 = 0.9797\nPlotted Day 10 (Day 7 KO / Day 8 WT) = 0.237"
+}

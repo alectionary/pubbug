@@ -1,0 +1,210 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T18:51:31.131Z",
+  "findings": [
+    {
+      "title": "The groups differed before the form arrived",
+      "location": "Study 3, Data columns A and K",
+      "published": "59,693 miles",
+      "required": "75,034 miles",
+      "delta": "15,342 miles apart",
+      "explanation": "The group asked to sign first already had much lower readings. Restricting the workbook to the 7,059 one-car policies leaves a gap of 14,970 miles. Averaging multiple cars per policy cannot explain the whole difference.",
+      "printLabel": "Sign first",
+      "checkLabel": "Sign last"
+    },
+    {
+      "title": "The reported change still comes out of the file",
+      "location": "Data columns K, L and M",
+      "published": "26,098 miles",
+      "required": "23,671 miles",
+      "delta": "2,428 miles apart",
+      "explanation": "The subtraction works on every row. The starting gap alone does not explain the change gap. The two gaps run in opposite directions. A driver who reports more miles might simply have driven more miles. The file provides no independent measure of the true distance.",
+      "printLabel": "Sign first",
+      "checkLabel": "Sign last"
+    },
+    {
+      "title": "Two fonts split the starting readings exactly in half",
+      "location": "Data, column C, sorted separately within each font",
+      "published": "6,744 policies",
+      "required": "6,744 policies",
+      "delta": "6 to 986 miles apart",
+      "explanation": "Rank each list from lowest to highest. At every rank the Cambria reading exceeds the Calibri reading by less than 1,000 miles. Each of 22 four-car Calibri policies also has a Cambria counterpart within 1,000 miles on every car. Grouping vehicles by the font in column C, 2,237 of 10,371 Calibri-group readings end in three zeros, compared with 13 of 10,370 in the Cambria group. Only 20 of all 20,741 updated readings do. The comparison uses the workbook formatting as a label. It cannot establish how the values were generated.",
+      "printLabel": "Calibri",
+      "checkLabel": "Cambria"
+    }
+  ],
+  "context": {
+    "about": "The 2012 paper described 13,488 insurance policies covering 20,741 cars. The authors took higher reported mileage as evidence of more honest reporting. Kristal and colleagues pointed out the earlier gap in 2020. An anonymous team and Data Colada examined the file in 2021.",
+    "whatWeChecked": "For the first car on each policy, subtract the earlier odometer reading from the update. The graph is almost flat. There are 1,339 changes between 45,000 and 50,000 miles, then none above 50,000. Across all cars the smallest change is 2 miles and the largest is 49,997.",
+    "whatStillStands": "The reported difference is in the spreadsheet. The file cannot tell us how far anyone actually drove. A reporting rule could limit the range. Neither the distribution nor the formatting identifies who prepared the entries."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/shu-2012-insurance-mileage/",
+  "verdict": "The readings cannot establish honesty",
+  "previouslyUnknown": null,
+  "paper": {
+    "title": "Signing at the beginning makes ethics salient and decreases dishonest self-reports in comparison to signing at the end",
+    "doi": "10.1073/pnas.1209746109",
+    "year": 2012,
+    "journal": "PNAS",
+    "citationCheckedAt": "2026-12-15",
+    "citationSource": "OpenAlex",
+    "citations": 517,
+    "software": "Python 3",
+    "authors": "Lisa L. Shu, Nina Mazar, Francesca Gino, Dan Ariely, Max H. Bazerman",
+    "shortCitation": "Shu et al. (2012)",
+    "publishedDate": "2012-08-27",
+    "volume": "109",
+    "pages": "15197-15200",
+    "pmid": "22927408",
+    "pmcid": "PMC3458378",
+    "sampleDesign": "13,488 insurance policies in Study 3",
+    "institution": "Harvard University and collaborators",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=3458378&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "013f10e265db49d5ca30b38af54fd27ff92a0fa3c284058f7b7270e6540dac03",
+    "sourceXmlBytes": 8510
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T18:51:31.131Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 288,
+      "updateTo": null,
+      "updatedBy": [
+        {
+          "DOI": "10.1073/pnas.2115397118",
+          "type": "retraction",
+          "label": "Retraction",
+          "source": "retraction-watch",
+          "updated": {
+            "date-parts": [
+              [
+                2021,
+                9,
+                13
+              ]
+            ],
+            "date-time": "2021-09-13T00:00:00Z",
+            "timestamp": 1631491200000
+          },
+          "record-id": "32321"
+        },
+        {
+          "DOI": "10.1073/pnas.2115397118",
+          "type": "retraction",
+          "label": "Retraction",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2021,
+                9,
+                13
+              ]
+            ],
+            "date-time": "2021-09-13T00:00:00Z",
+            "timestamp": 1631491200000
+          }
+        }
+      ]
+    },
+    "openalex": {
+      "citedByCount": 517,
+      "isRetracted": true,
+      "id": "https://openalex.org/W2126983686"
+    }
+  },
+  "record": "PNAS retracted the article in September 2021. Kristal and colleagues flagged the starting imbalance in 2020. In 2021 an anonymous research team and Data Colada documented unusual patterns in the file. This is a replay of a public case.",
+  "references": [
+    [
+      "Original article",
+      "https://doi.org/10.1073/pnas.1209746109"
+    ],
+    [
+      "PNAS retraction, September 2021",
+      "https://doi.org/10.1073/pnas.2115397118"
+    ],
+    [
+      "Kristal and colleagues, 2020 follow-up",
+      "https://doi.org/10.1073/pnas.1911695117"
+    ],
+    [
+      "The Study 3 insurance file",
+      "https://osf.io/download/wph5v/"
+    ],
+    [
+      "Data Colada 98 and the anonymous researchers, 2021",
+      "https://datacolada.org/98"
+    ]
+  ],
+  "sourceHashes": {
+    "DrivingdataAll.xls": "f4dbc07fe8093237ddbc743ad760750eb2547cbfee440ca470ead8c754d7554e",
+    "comparison.mp4": "fed6368f602b1d9349b16491cc0f2c831f36eac6ad042e46310cc36b44314834",
+    "comparison.jpg": "3627c114712af11869858d22a2d7c046f955c35cb63e09f4c4418c170b99eddf",
+    "reproduce.py": "bab226f356865439e8a24b58113083a2617ba465398e2f06b2fcff42a6681a7a"
+  },
+  "tldr": {
+    "metrics": [
+      {
+        "value": "13,488",
+        "label": "Policies"
+      },
+      {
+        "value": "15,342 mi",
+        "label": "Starting gap"
+      },
+      {
+        "value": "2,428 mi",
+        "label": "Gap in reported changes"
+      }
+    ],
+    "summary": "Would drivers report more miles if they signed an honesty pledge at the top of the form? In a study that PNAS later retracted, they reported 2,428 more miles on average. Before anyone signed, the two groups were already 15,342 miles apart in the opposite direction."
+  },
+  "sourceTable": null,
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "The groups started far apart",
+      "description": "Mean miles per policy, rounded separately. The change is the updated reading minus the previous reading.",
+      "columns": [
+        "Signature",
+        "Starting miles",
+        "Updated miles",
+        "Change"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "First",
+            "59,693",
+            "85,791",
+            "26,098"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Last",
+            "75,034",
+            "98,705",
+            "23,671"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Difference in reported changes",
+      "expression": "26,098.399 − 23,670.640 = 2,427.759 miles"
+    },
+    {
+      "name": "Difference in starting readings",
+      "expression": "75,034.498 − 59,692.706 = 15,341.792 miles"
+    }
+  ],
+  "pythonScript": "first = (59692.70593982024, 85791.10481389215)\nlast = (75034.49768657463, 98705.13746748699)\nprint('Starting gap, last minus first', round(last[0] - first[0]))\nprint('Change gap, first minus last', round((first[1]-first[0]) - (last[1]-last[0])))\nprint('Starting gap for one-car policies', round(74916.726 - 59946.437))",
+  "pythonVerificationStdout": "Starting gap, last minus first 15342\nChange gap, first minus last 2428\nStarting gap for one-car policies 14970"
+}

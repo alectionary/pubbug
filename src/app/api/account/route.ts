@@ -1,3 +1,4 @@
+import { pinReview } from "@/lib/pin-review";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
@@ -5,7 +6,8 @@ import { z } from "zod";
 import { getErrorMessage } from "@/lib/guards";
 import { records } from "@/lib/challenge";
 import { community, store, type StorePayload } from "@/lib/store";
-import { findUnifiedCase, assessmentCase } from "@/lib/ledger";
+import { leads } from "@/lib/checks";
+import { findUnifiedCase, STATIC_CASES } from "@/lib/ledger";
 import { findCase, items } from "@/lib/registry";
 import {
   normalizeIdentifier,
@@ -95,8 +97,9 @@ const command = z.union([
       }),
       z.object({
         comment: z.object({
+        caseId: z.string().max(120).optional(),
+        claimRevisionHash: z.string().length(64).optional(),
           doi: text.min(6).max(180),
-          caseId: text.min(1).max(240).optional(),
           outcome: z.enum(["Verify", "Challenge", "Unsure"]).optional(),
           kind: z.enum([
             "statistical",
@@ -119,6 +122,9 @@ const command = z.union([
         }),
       }),
       z.object({
+
+        caseId: z.string().max(120).optional(),
+        claimRevisionHash: z.string().length(64).optional(),
         finding: text.regex(/^(PB-\d+|C-[1-9]\d{0,12}|BSN-[PS]-[A-Z0-9]{6,12})$/),
         action: z.enum(["Verify", "Challenge"]),
         independentCalculation: review,
@@ -178,7 +184,7 @@ async function request(req: NextRequest) {
     const input = parsed.data;
     if (
       input.op === "register" &&
-      ["pubbug", "admin", "moderator", "support", "staff", "official"].includes(
+      ["pubbug", "bunsen", "admin", "moderator", "support", "staff", "official"].includes(
         input.handle,
       )
     )
@@ -225,8 +231,20 @@ async function request(req: NextRequest) {
           !/^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(cm.doi)
         )
           return fail("Provide a valid DOI, PMID or arXiv identifier.");
-        if ((cm.caseId || cm.outcome) && !assessmentCase(cm))
-          return fail("Open the specific case to review this result at its original source location.");
+        if (
+          cm.outcome &&
+          !leads.some(
+            (c) =>
+              c.doi.toLowerCase() === cm.doi.toLowerCase() &&
+              c.location === cm.location,
+          ) &&
+          !STATIC_CASES.some(
+            (c) =>
+              c.doi.toLowerCase() === cm.doi.toLowerCase() &&
+              c.location === cm.location,
+          )
+        )
+          return fail("Choose an open check and its original source location.");
         if (
           cm.outcome &&
           (cm.replyTo ||
@@ -252,6 +270,9 @@ async function request(req: NextRequest) {
             return fail("Enter a valid evidence URL or leave it blank.");
           }
         }
+        const scope = pinReview(cm);
+        if (!scope) return fail("The finding changed or is ambiguous. Reload the case before submitting.");
+        Object.assign(cm, scope);
         const meta = input.numeric && input.aiReview ? undefined : await lookupPaperMetadata(cm.doi).catch(() => undefined);
         forward = {
           ...input,
@@ -264,6 +285,11 @@ async function request(req: NextRequest) {
           !findUnifiedCase(input.body.finding))
       )
         return fail("Unknown finding.");
+      else {
+        const scope = pinReview(input.body);
+        if (!scope) return fail("Reload the current finding before submitting.");
+        forward = { ...input, body: { ...input.body, ...scope } };
+      }
     }
     if (input.op === "watch" || input.op === "unwatch") {
       forward = {

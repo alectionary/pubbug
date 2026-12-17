@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "hong-2024-aqueous-battery-operando-ftir-scaling",
+  "caseId": "BSN-P-28E919BC",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "a956322d9c0f0ab3806fb6517a35a012e649f69f625626e1c5130a05b7ab23c9",
+  "claimRevisionHash": "166115a41f2c46e4c235657dadf63b6573940663e4b1605b98d7e90147aa7b80",
+  "recordedAtUtc": "2026-12-17T00:43:00.200Z",
+  "canonicalUrl": "https://bunsen.science/audits/hong-2024-aqueous-battery-operando-ftir-scaling/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We called the relationship exact and attributed the high readings to scaling. The calculation cannot identify the cause.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-024-53804-2",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Hong et al. (2024)"
+  },
+  "tldr": {
+    "summary": "Multiplying slice 4 by 1.5625 and subtracting 47.1875 predicts slice 7 within 0.000008 across 6,950 points.",
+    "metrics": [
+      {
+        "value": "≈ 0.0000075",
+        "label": "Largest absolute difference"
+      },
+      {
+        "value": "105",
+        "label": "Maximum in U"
+      },
+      {
+        "value": "0.723 and 0.675",
+        "label": "Neighbouring columns"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two infrared traces in Figure 3c closely match after scaling and an offset",
+      "location": "Figure 3c, rows 8 to 6957",
+      "published": "Largest absolute difference",
+      "required": "≈ 0.0000075",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Multiplying slice 4 by 1.5625 and subtracting 47.1875 predicts slice 7 within 0.000008 across 6,950 points. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Subtract 1.5625 times R minus 47.1875 from U. Compare absolute differences in all 6,950 rows.",
+        "Read U3561 and compare it with all other numeric entries in U over the same range.",
+        "Take second differences within each column. Calculate Pearson correlations of R with S and R with T respectively."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "hong2024-ftir-comparison",
+      "title": "How to check the result",
+      "description": "Figure 3c, rows 8 to 6957",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Subtract 1.5625 times R minus 47.1875 from U. Compare absolute differences in all 6,950 rows.",
+            "≈ 0.0000075"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Read U3561 and compare it with all other numeric entries in U over the same range.",
+            "105"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Take second differences within each column. Calculate Pearson correlations of R with S and R with T respectively.",
+            "0.723 and 0.675"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Largest absolute difference",
+      "expression": "Subtract 1.5625 times R minus 47.1875 from U. Compare absolute differences in all 6,950 rows."
+    },
+    {
+      "name": "Maximum in U",
+      "expression": "Read U3561 and compare it with all other numeric entries in U over the same range."
+    },
+    {
+      "name": "Neighbouring columns",
+      "expression": "Take second differences within each column. Calculate Pearson correlations of R with S and R with T respectively."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2024_53804_MOESM5_ESM.xlsx": "6a1524015d1b1519ea231cf94b7d99b114147470b443eb5ad470b74caaae42b5"
+  },
+  "pythonScript": "rows = [\n    (649.90, 80.84765, 79.13695),\n    (1132.03, 78.52867, 75.51355),\n    (1855.22, 95.81977, 102.53089),\n    (2819.47, 95.27021, 101.67221),\n    (4000.19, 95.47476, 101.99182),\n]\nfor wn, c17, c20 in rows:\n    pred = 1.5625 * c17 - 47.1875\n    print(f'wn={wn:7.2f} | col17={c17:8.5f} | col20={c20:9.5f} | pred={pred:9.5f} | err={c20 - pred:+.6f}')",
+  "pythonVerificationStdout": "wn= 649.90 | col17=80.84765 | col20= 79.13695 | pred= 79.13695 | err=-0.000003\nwn=1132.03 | col17=78.52867 | col20= 75.51355 | pred= 75.51355 | err=+0.000003\nwn=1855.22 | col17=95.81977 | col20=102.53089 | pred=102.53089 | err=-0.000001\nwn=2819.47 | col17=95.27021 | col20=101.67221 | pred=101.67220 | err=+0.000007\nwn=4000.19 | col17=95.47476 | col20=101.99182 | pred=101.99181 | err=+0.000007"
+}

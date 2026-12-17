@@ -1,0 +1,169 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T08:24:48.591Z",
+  "canonicalUrl": "https://bunsen.science/audits/gao-2025-nature-energy-sargent-raman-scaling/",
+  "verdict": "Exact 0.5x + 20,000 Scaled Operando Raman Spectrum in Nature Energy (2025)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Guorui Gao, Behnam Nourmohammadi Khiarak, Hengzhou Liu, Edward H. Sargent, Cao-Thang Dinh",
+    "shortCitation": "Gao et al. (2025)",
+    "title": "Recoverable operation strategy for selective and stable electrochemical carbon dioxide reduction to methane",
+    "journal": "Nature Energy",
+    "year": 2025,
+    "publishedDate": "2025-10-16",
+    "doi": "10.1038/s41560-025-01883-w",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 41,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Operando Raman spectroscopy across five applied potentials (-0.1 V, 0 V, 0.1 V, 0.2 V, and 0.3 V vs Ag/AgCl; 328 Raman shifts from 400 to 800 cm-1) in Main Figure 3b",
+    "software": "Published Nature Energy Source Data Excel workbook (41560_2025_1883_MOESM8_ESM.xlsx, sheet 'Figure 3b') and published Main Figure 3b",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T08:24:48.591Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 41,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 52,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4415266425"
+    }
+  },
+  "sourceHashes": {
+    "41560_2025_1883_MOESM8_ESM.xlsx": "fdb478ca51d1faba6266b3e442b5ad674ee5b512d0b3022d50075f27ac9b667d"
+  },
+  "tldr": {
+    "summary": "In this October 2025 Nature Energy paper from Northwestern University and Queen's University (Edward H. Sargent and Cao-Thang Dinh; 52 OpenAlex cites, 0 PubPeer), Main Fig. 3b plots operando Raman spectra across five potentials. The published 0.3 V spectrum equals exact 0.500000 x (-0.1 V) + 20,000 across all 328 Raman shifts (d2 r = 1.00000000 vs -0.075 real).",
+    "metrics": [
+      {
+        "value": "0.500000x",
+        "label": "Exact constant multiplier mapping the -0.1 V Raman trace onto 0.3 V (+20,000 offset) across all 328 shifts"
+      },
+      {
+        "value": "0.000005",
+        "label": "Maximum residual across 328 Raman shifts spanning >3,100 raw counts (pure 5-decimal rounding)"
+      },
+      {
+        "value": "1.00000000",
+        "label": "Second-difference photon-noise correlation vs -0.075, -0.126, and -0.026 on real voltage pairs"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim operando Raman intensities at -0.1 V and 0.3 V (Main Fig. 3b)",
+    "note": "Exact published numbers from 41560_2025_1883_MOESM8_ESM.xlsx (SHA-256 fdb478ca51d1faba6266b3e442b5ad674ee5b512d0b3022d50075f27ac9b667d, sheet 'Figure 3b'). Every one of all 328 rows satisfies I(0.3 V) = 0.5 * I(-0.1 V) + 20,000 within 0.000005.",
+    "columns": [
+      "Raman Shift (cm-1)",
+      "-0.1 V Intensity (col C)",
+      "0.3 V Intensity (col K)",
+      "0.5 * (-0.1 V) + 20000"
+    ],
+    "rows": [
+      [
+        "800.42",
+        "269.97843",
+        "20134.98921",
+        "20134.98922"
+      ],
+      [
+        "722.80",
+        "968.64826",
+        "20484.32413",
+        "20484.32413"
+      ],
+      [
+        "644.23",
+        "306.19193",
+        "20153.09596",
+        "20153.09597"
+      ],
+      [
+        "563.46",
+        "160.35108",
+        "20080.17554",
+        "20080.17554"
+      ],
+      [
+        "482.94",
+        "789.58649",
+        "20394.79324",
+        "20394.79325"
+      ],
+      [
+        "400.15",
+        "2854.90454",
+        "21427.45227",
+        "21427.45227"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "gao2025-fig3b-raman-d2",
+      "title": "Check 1: Cloned 0.3 V vs -0.1 V trace against real voltage pairs in Main Fig. 3b",
+      "description": "Second-difference correlation across all 328 Raman shifts separates independent photon shot noise from exact affine cloning.",
+      "columns": [
+        "Potential Pair (Main Fig. 3b)",
+        "Shifts",
+        "Affine Formula",
+        "Noise Lock (d2 r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "-0.1 V vs 0.3 V (CLONED)",
+            "328",
+            "0.500000 x + 20,000 (err 5.3e-6)",
+            "d2 r = +1.00000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "-0.1 V vs 0 V (REAL)",
+            "328",
+            "Independent Raman scan",
+            "d2 r = -0.0754"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "-0.1 V vs 0.1 V (REAL)",
+            "328",
+            "Independent Raman scan",
+            "d2 r = -0.1263"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "0.1 V vs 0.2 V (REAL)",
+            "328",
+            "Independent Raman scan",
+            "d2 r = +0.0035"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Half-Scale + 20,000 Offset (Main Figure 3b)",
+      "expression": "Intensity(0.3 V) = 0.500000 * Intensity(-0.1 V) + 20000.000000   (max residual = 5.28e-6 across all 328/328 Raman shifts)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (800.42383, 269.97843, 20134.98921),\n    (722.80078, 968.64826, 20484.32413),\n    (644.23047, 306.19193, 20153.09596),\n    (563.46484, 160.35108, 20080.17554),\n    (482.93652, 789.58649, 20394.79324),\n    (400.15137, 2854.90454, 21427.45227),\n]\nfor shift, v_m01, v_03 in rows:\n    pred = 0.5 * v_m01 + 20000.0\n    print(f'{shift:7.2f} cm-1 | -0.1V={v_m01:9.5f} | 0.3V={v_03:11.5f} | err={abs(v_03 - pred):.6f}')",
+  "pythonVerificationStdout": "800.42 cm-1 | -0.1V=269.97843 | 0.3V=20134.98921 | err=0.000005\n 722.80 cm-1 | -0.1V=968.64826 | 0.3V=20484.32413 | err=0.000000\n 644.23 cm-1 | -0.1V=306.19193 | 0.3V=20153.09596 | err=0.000005\n 563.46 cm-1 | -0.1V=160.35108 | 0.3V=20080.17554 | err=0.000000\n 482.94 cm-1 | -0.1V=789.58649 | 0.3V=20394.79324 | err=0.000005\n 400.15 cm-1 | -0.1V=2854.90454 | 0.3V=21427.45227 | err=0.000000"
+}

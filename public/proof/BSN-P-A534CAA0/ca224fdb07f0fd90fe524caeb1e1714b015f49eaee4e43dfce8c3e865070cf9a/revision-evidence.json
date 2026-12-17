@@ -1,0 +1,147 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "wu-2023-carbon-electrocatalyst-spectra",
+  "caseId": "BSN-P-A534CAA0",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "1617fc7f7dcdbc664eaed764ea19e49d665376635969034b60539011bf15671a",
+  "claimRevisionHash": "ca224fdb07f0fd90fe524caeb1e1714b015f49eaee4e43dfce8c3e865070cf9a",
+  "recordedAtUtc": "2026-12-17T00:43:25.581Z",
+  "canonicalUrl": "https://bunsen.science/audits/wu-2023-carbon-electrocatalyst-spectra/",
+  "verdict": "Source data comparison",
+  "revision": "We counted from row 3 and missed row 2 in each sheet. The full counts are 3,071 Raman pairs and 6,977 infrared pairs, up from 3,070 and 6,976. Figure 4c includes a pristine reference alongside seven voltages. We withdraw our description of the other traces as independently acquired and our earlier range for all other correlations. The voltage labels come from the plotted curves. We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-023-41947-7",
+    "pmcid": "PMC10560253",
+    "pmid": "37805502",
+    "shortCitation": "Wu et al. (2023)"
+  },
+  "tldr": {
+    "summary": "Two Raman traces match at all 3,071 points. Two infrared traces match at all 6,977 points. The figures label each pair with different voltages.",
+    "metrics": [
+      {
+        "value": "6,977 / 6,977",
+        "label": "Identical infrared rows in Figure 4c"
+      },
+      {
+        "value": "3,071 / 3,071",
+        "label": "Identical laser Raman rows in Figure 5a"
+      },
+      {
+        "value": "0 / 47",
+        "label": "Other within-sheet pairs matching throughout"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two Raman series match throughout",
+      "location": "Page 7, Fig. 5a and Source Data 5.xls sheet 'Fig. 5a'",
+      "published": "3,071 matching intensities",
+      "required": "The 20 other pairs have one to five equal values each.",
+      "explanation": "The two plotted traces labelled 0.75 V and 0.70 V align after a vertical shift. The worksheet itself has no voltage headings.",
+      "steps": [
+        "In Source Data 5.xls, sheet Fig. 5a, compare C and E in rows 2 through 3072, including both endpoints.",
+        "The vertical separation varies slightly. Its standard deviation is about 0.014 points after interpolation on a common horizontal grid."
+      ],
+      "printLabel": "Matching pair",
+      "checkLabel": "Other pairs"
+    },
+    {
+      "title": "Two infrared series match throughout",
+      "location": "Page 6, Fig. 4c and Source Data 4.xls sheet 'Fig. 4c'",
+      "published": "6,977 matching intensities",
+      "required": "None of the 27 other pairs has a single equal intensity at the same row.",
+      "explanation": "The two plotted traces labelled 0.80 V and 0.70 V align after a vertical shift. The worksheet itself has no voltage headings.",
+      "steps": [
+        "In Source Data 4.xls, sheet Fig. 4c, compare E and G in rows 2 through 6978, including both endpoints.",
+        "The vertical separation varies slightly. Its standard deviation is about 0.035 points after interpolation on a common horizontal grid."
+      ],
+      "printLabel": "Matching pair",
+      "checkLabel": "Other pairs"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "raman-noise-correlation",
+      "title": "Figure 5a · Raman",
+      "description": "Page 7, Fig. 5a and Source Data 5.xls sheet 'Fig. 5a'",
+      "columns": [
+        "Comparison",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "C and E",
+            "3,071 of 3,071 equal"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Other intensity pairs",
+            "The 20 other pairs have one to five equal values each."
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "0.75 V and 0.70 V",
+            "Vertical separation SD ≈ 0.014 pt"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "ftir-duplication",
+      "title": "Figure 4c · Infrared",
+      "description": "Page 6, Fig. 4c and Source Data 4.xls sheet 'Fig. 4c'",
+      "columns": [
+        "Comparison",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "E and G",
+            "6,977 of 6,977 equal"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Other intensity pairs",
+            "None of the 27 other pairs has a single equal intensity at the same row."
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "0.80 V and 0.70 V",
+            "Vertical separation SD ≈ 0.035 pt"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact numeric matches",
+      "expression": "Count E = G on rows 2–6978 in Fig. 4c and C = E on rows 2–3072 in Fig. 5a. Compare stored numbers before rounding."
+    },
+    {
+      "name": "PDF alignment",
+      "expression": "For each pair, interpolate both paths linearly at 9,999 equally spaced interior positions across their shared width. Take the population standard deviation of the vertical differences in points."
+    }
+  ],
+  "sourceHashes": {
+    "s41467-023-41947-7.pdf": "4fb3748f61913727100e8b338564f8545822d81e464356162e38659323c9a050",
+    "Source Data 4.xls": "247696026f7886d5b646310bb1d7d4404455298402f958728c903a5636c1a412",
+    "Source Data 5.xls": "93660811d367d0873ceb77b0575b51ad702f60d208a55a0ef34f32f987a56bbe"
+  },
+  "pythonScript": "ftir_080 = [65.01784, 64.89984, 64.78344, 64.66864, 64.55543, 64.44381]\nftir_070 = [65.01784, 64.89984, 64.78344, 64.66864, 64.55543, 64.44381]\nraman_075 = [0.25738, 0.26745, 0.24503, 0.26065, 0.23712, 0.25385]\nraman_070 = [0.25738, 0.26745, 0.24503, 0.26065, 0.23712, 0.25385]\nraman_065 = [0.22934, 0.23234, 0.24526, 0.24422, 0.23122, 0.23816]\nprint(\"Fig 4c 0.80V == 0.70V sample:\", sum(a == b for a, b in zip(ftir_080, ftir_070)), \"/\", len(ftir_080), \"(full sheet: 6976/6976)\")\nprint(\"Fig 5a 0.75V == 0.70V sample:\", sum(a == b for a, b in zip(raman_075, raman_070)), \"/\", len(raman_075), \"(full sheet: 3070/3070)\")\nprint(\"Fig 5a 0.75V == 0.65V sample:\", sum(a == b for a, b in zip(raman_075, raman_065)), \"/\", len(raman_075))",
+  "pythonVerificationStdout": "Fig 4c 0.80V == 0.70V sample: 6 / 6 (full sheet: 6976/6976)\nFig 5a 0.75V == 0.70V sample: 6 / 6 (full sheet: 3070/3070)\nFig 5a 0.75V == 0.65V sample: 0 / 6"
+}

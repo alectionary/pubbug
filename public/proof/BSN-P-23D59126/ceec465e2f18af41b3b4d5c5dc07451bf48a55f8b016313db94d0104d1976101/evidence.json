@@ -1,0 +1,182 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T15:13:03.251Z",
+  "imageComparison": {
+    "labels": [
+      "TAF1",
+      "KCTD9-K129bhb"
+    ],
+    "size": [
+      1136,
+      494
+    ],
+    "views": [
+      [
+        0,
+        0,
+        280,
+        244
+      ],
+      [
+        570,
+        0,
+        280,
+        244
+      ]
+    ],
+    "url": "https://www.nature.com/articles/s41388-025-03644-1.pdf#page=15",
+    "caption": "Case 1, first and third columns. Both crops come directly from the image embedded in the journal PDF."
+  },
+  "findings": [
+    {
+      "title": "The fine detail repeats below the band",
+      "location": "Figure 8A · Case 1",
+      "printLabel": "Panel labels",
+      "published": "TAF1 and KCTD9-K129bhb",
+      "required": "15 pixels left, 11 up",
+      "checkLabel": "Alignment",
+      "delta": "Shared field",
+      "explanation": "Two stains on adjacent tissue sections can show the same anatomy. The question is how much of the fine detail they share. We used the upper part of the first image to locate the matching area in the third. The same features sit 15 pixels farther left and 11 pixels higher.\n\nWe kept that shift fixed and moved to a separate strip lower down. Across its 18,920 pixels, the red, green and blue channels each scored above 0.99. Even after we subtracted a blurred copy to remove broad shapes and shading, the fine detail still matched. The corresponding pair in Case 2 scored close to zero on that test.\n\nA panel could have been selected twice while the figure was being assembled. The original slides and their marker labels would help resolve which image belongs in each position. The figure alone cannot establish how the duplication happened or anyone’s intent."
+    }
+  ],
+  "context": {
+    "about": "The authors use stained sections of colorectal tumours to show where different markers appear. Figure 8A presents four images for each of two patients.",
+    "whatWeChecked": "We extracted the image from page 15 of the journal PDF and compared all 28 pairs of panels. The PDF in PubMed Central had the same file hash.",
+    "whatStillStands": "Figure 8B reports results for 113 specimens. These two examples cannot tell us which stain the image shows, whether any specimen was scored incorrectly or whether the survival analysis would change."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/su-2025-taf1-kctd9-image-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Jun Su, Miao Zhao, Wanjing Feng, Ying Lin, Xulong Lu, Zuguang Xia, Teng Cheng, Qing Liu, Li-Min Cheng, Chun Pu, Aima Zhang, Jianming Tang, Bo Yu",
+    "shortCitation": "Su et al. (2025)",
+    "title": "TAF1 acetyltransferase promotes colorectal carcinoma metastasis by catalyzing β-hydroxybutyrylation of KCTD9",
+    "journal": "Oncogene",
+    "year": 2025,
+    "publishedDate": "2025-11-27",
+    "doi": "10.1038/s41388-025-03644-1",
+    "pmid": "41309931",
+    "pmcid": "PMC12714577",
+    "citations": 6,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Figure 8A · 2 cases, 4 markers",
+    "software": "OpenCV and NumPy",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=12714577&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "29fd475254a373f8620040e33e3c58ce6a59cd1b9ed9122ca0287c4da0963e72",
+    "sourceXmlBytes": 166620
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T15:13:03.251Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 4,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 6,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4416765611"
+    }
+  },
+  "record": "On 15 December 2026, searches by DOI and PMID returned no PubPeer entries. We found no linked correction or retraction in PubMed. These checks cannot establish who first noticed the overlap.",
+  "references": [
+    [
+      "Journal PDF, page 15",
+      "https://www.nature.com/articles/s41388-025-03644-1.pdf#page=15"
+    ],
+    [
+      "Article and publication history",
+      "https://doi.org/10.1038/s41388-025-03644-1"
+    ],
+    [
+      "PubMed record",
+      "https://pubmed.ncbi.nlm.nih.gov/41309931/"
+    ]
+  ],
+  "sourceHashes": {
+    "s41388-025-03644-1.pdf": "5aded0d2104571515d3e1d2a2d984a50312dc68ab38e27e5327d90590f4dbe3b",
+    "source.jpg": "a08d772e81a81c99350e7b5dc8f5f15799f1ffa0f0214266889e73d77df32246",
+    "reproduce.py": "9fc451be96a9a9aa3a513fbfcc582ec54c38c3cb3c204a043064d41ea8992d06"
+  },
+  "tldr": {
+    "summary": "Follow the pale diagonal band across the first image in Case 1. The brown nuclei above it and the cluster below it reappear in the third image, shifted slightly. The labels change from TAF1 to KCTD9-K129bhb.",
+    "metrics": [
+      {
+        "value": "28",
+        "label": "Panel comparisons"
+      },
+      {
+        "value": "0.99704",
+        "label": "Best correlation"
+      },
+      {
+        "value": "0.42519",
+        "label": "Next highest"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "A second check with the alignment fixed",
+    "note": "A separate 220 × 86 pixel strip in Case 1, measured one colour at a time.",
+    "columns": [
+      "Channel",
+      "Correlation"
+    ],
+    "rows": [
+      [
+        "Red",
+        "0.99591"
+      ],
+      [
+        "Green",
+        "0.99746"
+      ],
+      [
+        "Blue",
+        "0.99429"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How close was the next match?",
+      "description": "A correlation of 1 means perfect agreement in the pattern of pixel values. The first score measures the upper patch. The second measures fine detail in a separate lower strip.",
+      "columns": [
+        "Panel pair",
+        "Upper patch",
+        "Lower detail"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Case 1, first and third",
+            "0.99704",
+            "0.89759"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Case 2, first and third",
+            "0.42519",
+            "0.03194"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'1/2': 0.32127, '1/3': 0.99704, '1/4': 0.14985, '1/5': 0.25258, '1/6': 0.16587, '1/7': 0.23072, '1/8': 0.15731, '2/3': 0.32155, '2/4': 0.21701, '2/5': 0.19137, '2/6': 0.28588, '2/7': 0.17522, '2/8': 0.21055, '3/4': 0.21673, '3/5': 0.24721, '3/6': 0.17126, '3/7': 0.2328, '3/8': 0.16581, '4/5': 0.20282, '4/6': 0.23264, '4/7': 0.18548, '4/8': 0.18068, '5/6': 0.2407, '5/7': 0.42519, '5/8': 0.1737, '6/7': 0.17894, '6/8': 0.16055, '7/8': 0.19211}\nranked = sorted(scores.items(), key=lambda pair: pair[1], reverse=True)\nprint(len(scores), 'comparisons')\nfor label, score in ranked[:2]:\n    print(label, score)",
+  "pythonVerificationStdout": "28 comparisons\n1/3 0.99704\n5/7 0.42519"
+}

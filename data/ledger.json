@@ -493,8 +493,8 @@
             "sha256": "3cd1b8f5dc2aefd45ad43ffb2b16c90830dcdb62074da4a60ef4dd3bedb568b2"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/aggarwal-2021-dl-medical-imaging/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/aggarwal-2021-dl-medical-imaging/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-D61AEB14/af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-D61AEB14/af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -537,7 +537,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:19:05.909Z",
+        "archive": "https://pubbug.org/proof/BSN-P-D61AEB14/af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5/proof.zip",
+        "sha256": "1d3d36a18b18bf2a2fa2e07c65c4ca8351f13df5c5aea7d2227e82f62e15fbcc"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-C1167536",
@@ -717,8 +723,8 @@
             "sha256": "1d299c0a2260e3eb8c7c61dc6d71d054b3dad3b5f2ec2e5724127378945e7b69"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/al-omari-2025-colon-image-duplication/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/al-omari-2025-colon-image-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C1167536/27487fdc4da04139cad9cd6a943c3e7a5ea722b1fa931e64e5afa8c446867a1e/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C1167536/27487fdc4da04139cad9cd6a943c3e7a5ea722b1fa931e64e5afa8c446867a1e/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -761,7 +767,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-C1167536/27487fdc4da04139cad9cd6a943c3e7a5ea722b1fa931e64e5afa8c446867a1e/proof.zip",
+        "sha256": "d789a7f138a0ad6516a9b1d0b53060e3a5bc3208437118c3ec50b9ad503a4a9b"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-0982D40B",
@@ -942,8 +954,8 @@
             "sha256": "df181057b2ca8bea03281b549754e3afa0a5a1c3afdea9fb971b491b83b5e6e6"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/ali-2016-nmnat2-hsp90-tau-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/ali-2016-nmnat2-hsp90-tau-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-0982D40B/1759f848f60e073f6d90e74f80f03b0ea8284200dcfd5f6880677bf1d000b911/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-0982D40B/1759f848f60e073f6d90e74f80f03b0ea8284200dcfd5f6880677bf1d000b911/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -986,7 +998,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-0982D40B/1759f848f60e073f6d90e74f80f03b0ea8284200dcfd5f6880677bf1d000b911/proof.zip",
+        "sha256": "41109f168083a8c4fb3b8e54dd5367231c0b8cce695af8f688a941e82180a0b3"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-BADA4DB4",
@@ -1132,8 +1150,8 @@
             "sha256": "dcd0ff0aa9e4680be53342f764f0c080624f16a7860884f268b4614b9b198b7b"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/anilkumar-2020-tio2-fe2o3-cv-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/anilkumar-2020-tio2-fe2o3-cv-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-BADA4DB4/90e36791e9a6d260b239ce41523aa36fb9737e421283938dd1a07e69f0c3d451/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-BADA4DB4/90e36791e9a6d260b239ce41523aa36fb9737e421283938dd1a07e69f0c3d451/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -1176,7 +1194,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T18:12:16.010Z",
+        "archive": "https://pubbug.org/proof/BSN-P-BADA4DB4/90e36791e9a6d260b239ce41523aa36fb9737e421283938dd1a07e69f0c3d451/proof.zip",
+        "sha256": "168fa64efce61775d04feffdbdfd3520ac50e8a9293d2ef5d42b8cf791983bf7"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-C423451C",
@@ -1336,8 +1360,8 @@
             "sha256": "318d0dd1609ff19899fe016aec9fdd8cea2aa276e47b472e3527c26e9f76c8ba"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/armstead-2009-hippocampus-image-duplication/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/armstead-2009-hippocampus-image-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C423451C/376a4e7d16e0f1b5544c73e185d6dc658173f5800bf288c88a89102b414550f3/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C423451C/376a4e7d16e0f1b5544c73e185d6dc658173f5800bf288c88a89102b414550f3/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -1380,7 +1404,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-C423451C/376a4e7d16e0f1b5544c73e185d6dc658173f5800bf288c88a89102b414550f3/proof.zip",
+        "sha256": "555a29f9f169b6d23e2534414e92ec01b56802460de8e74714af708aec5dfb72"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-419CB60C",
@@ -1527,8 +1557,8 @@
             "sha256": "789a79ce935710f92198d4867711a3c5e3d6c23408039c01f25a64cb5a165b67"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/atanasov-2021-fuel-cell-hfr-voltage-relationship/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/atanasov-2021-fuel-cell-hfr-voltage-relationship/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-419CB60C/833425c675be8585e8bc4bf6ab38287c0c3de880d353d960a4a9301ef32fe8bb/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-419CB60C/833425c675be8585e8bc4bf6ab38287c0c3de880d353d960a4a9301ef32fe8bb/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -1573,7 +1603,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132642638624866743"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T00:00:15.563Z",
+        "archive": "https://pubbug.org/proof/BSN-P-419CB60C/833425c675be8585e8bc4bf6ab38287c0c3de880d353d960a4a9301ef32fe8bb/proof.zip",
+        "sha256": "3c5137df0a089222eaef2654c109d9bddbe1f20442580f2a217e6e369a74c8e3"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-1AD41D78",
@@ -1802,8 +1838,8 @@
             "sha256": "d2002543e3114a44868359a4400bae0600cd1eedb08c31edbfaef038dd1979a5"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/ayoub-2026-clinical-llm-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/ayoub-2026-clinical-llm-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-1AD41D78/ec6ef4e9e06061d1462f2fabbad6557467835924649171516a194610c22281c4/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-1AD41D78/ec6ef4e9e06061d1462f2fabbad6557467835924649171516a194610c22281c4/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -1846,7 +1882,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-1AD41D78/ec6ef4e9e06061d1462f2fabbad6557467835924649171516a194610c22281c4/proof.zip",
+        "sha256": "2f1458726380fbba23bdd5f38ff76fc2871e547804d00d23015b68b71ed8ff6f"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-516D5B97",
@@ -1990,8 +2032,8 @@
             "sha256": "d377450c2ae61bfbfbf11ed3aee69e238bcaa02f6e4d5736806ed0f96562c5ba"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/bahn-2023-cdk4-e2f3-muscle-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/bahn-2023-cdk4-e2f3-muscle-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-516D5B97/db59b8b39b64911248672b20d063dd56c242553aca45ca584718d8574f27c9d6/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-516D5B97/db59b8b39b64911248672b20d063dd56c242553aca45ca584718d8574f27c9d6/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -2034,7 +2076,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-516D5B97/db59b8b39b64911248672b20d063dd56c242553aca45ca584718d8574f27c9d6/proof.zip",
+        "sha256": "a060454f137c53d99a98544c1c0e60502243ef3242c4f906145e8c960c21366a"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-C516830B",
@@ -2181,8 +2229,8 @@
             "sha256": "be811480d7c5824e768de749bfba950f7559536d189c8f7cf7056e99fc7962ba"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/bai-2021-double-atom-oer-exafs-duplication/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/bai-2021-double-atom-oer-exafs-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C516830B/8c3d9706e118c93d62259a809bb6ea2b0cfb71e7cc1cdfeb1e24615f230c0ac1/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C516830B/8c3d9706e118c93d62259a809bb6ea2b0cfb71e7cc1cdfeb1e24615f230c0ac1/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -2225,7 +2273,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T23:55:32.657Z",
+        "archive": "https://pubbug.org/proof/BSN-P-C516830B/8c3d9706e118c93d62259a809bb6ea2b0cfb71e7cc1cdfeb1e24615f230c0ac1/proof.zip",
+        "sha256": "db388efd843c35b302de82a6a9b8e20a44c48a919ce451d8a7b28b7d4148cb99"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-A253D0EE",
@@ -2365,8 +2419,8 @@
             "sha256": "e58b13f0184d701d7ea606520213c4e37b62fa819696e774f8dc36d4fff71386"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/banerjee-2018-protox-ii/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/banerjee-2018-protox-ii/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-A253D0EE/2e5fc8b57da038b0c85f28afcdb2ae87e8c36fe3a9ef921f559ec03f21113563/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-A253D0EE/2e5fc8b57da038b0c85f28afcdb2ae87e8c36fe3a9ef921f559ec03f21113563/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -2409,7 +2463,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:47:22.634Z",
+        "archive": "https://pubbug.org/proof/BSN-P-A253D0EE/2e5fc8b57da038b0c85f28afcdb2ae87e8c36fe3a9ef921f559ec03f21113563/proof.zip",
+        "sha256": "387bf142f6171d31a0b98a0051733a12762944c40ff8a66934d08444347eec8e"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-B9643B96",
@@ -2549,8 +2609,8 @@
             "sha256": "271bdd90ecedd77224aff9380dc9a3b859976065da48a18c8d5b17a2f47a1e2a"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/banerjee-2024-protox-3-0/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/banerjee-2024-protox-3-0/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-B9643B96/8bc38eed9fa8b1d82d687d18fb6019f441f595476d22db93e6cd39f6deb39848/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-B9643B96/8bc38eed9fa8b1d82d687d18fb6019f441f595476d22db93e6cd39f6deb39848/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -2593,7 +2653,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T17:41:20.270Z",
+        "archive": "https://pubbug.org/proof/BSN-P-B9643B96/8bc38eed9fa8b1d82d687d18fb6019f441f595476d22db93e6cd39f6deb39848/proof.zip",
+        "sha256": "d50f4961f7ecd848e88fd9dd666b29a64faa7d040346388981d2d251fd9f1c72"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-32EAC91B",
@@ -2740,8 +2806,8 @@
             "sha256": "9805049c50a2a071867728e26858b1b856ce5505067b41601e0784c9eb8c25a3"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/barba-bon-2022-nature-boron-carrier-pyrene-shift/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/barba-bon-2022-nature-boron-carrier-pyrene-shift/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-32EAC91B/4751e1a9d74f32b350853fa9a548cb6cbfd873cbb8885aecad5b40ac79afdedd/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-32EAC91B/4751e1a9d74f32b350853fa9a548cb6cbfd873cbb8885aecad5b40ac79afdedd/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -2786,7 +2852,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132863657335783535"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T04:57:08.268Z",
+        "archive": "https://pubbug.org/proof/BSN-P-32EAC91B/4751e1a9d74f32b350853fa9a548cb6cbfd873cbb8885aecad5b40ac79afdedd/proof.zip",
+        "sha256": "912e96d741097609c178b90f81de1ca15808dffd469d9da79c5105cd9d9bda87"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-D5000A80",
@@ -2952,8 +3024,8 @@
             "sha256": "3481231a4243ae9364b930377502c4862fe64d93727ab30c8a1244af95224dc1"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/besarab-1998-dialysis-targets/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/besarab-1998-dialysis-targets/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-D5000A80/b07f622cbfeb5b4cd36906565bafc8b35e5c42e49ad9a0af00859bc337e57004/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-D5000A80/b07f622cbfeb5b4cd36906565bafc8b35e5c42e49ad9a0af00859bc337e57004/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -2996,7 +3068,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T17:53:32.202Z",
+        "archive": "https://pubbug.org/proof/BSN-P-D5000A80/b07f622cbfeb5b4cd36906565bafc8b35e5c42e49ad9a0af00859bc337e57004/proof.zip",
+        "sha256": "6fe63651286b233622133ed1506ad7e633cfb71505374da5659888a9eb9c3157"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-4FD2F3EA",
@@ -3136,8 +3214,8 @@
             "sha256": "69e1111a4b6ff2bf67eb8bf986fa7660995b10834856cc68b329c16ff3b69071"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/boyd-2026-troponin-t-crrt/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/boyd-2026-troponin-t-crrt/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-4FD2F3EA/63e3a40955050f650aee95b41cdd9ad747018557c82c73dd324bbd31d5964f7b/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-4FD2F3EA/63e3a40955050f650aee95b41cdd9ad747018557c82c73dd324bbd31d5964f7b/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -3180,7 +3258,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T17:20:50.210Z",
+        "archive": "https://pubbug.org/proof/BSN-P-4FD2F3EA/63e3a40955050f650aee95b41cdd9ad747018557c82c73dd324bbd31d5964f7b/proof.zip",
+        "sha256": "f65440f34c41626a697fdc5b0598aace9337e062b86b4fc1ab42ecfb110400e1"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-C1627500",
@@ -3327,8 +3411,8 @@
             "sha256": "b8fb44e71624ccd1622d5e7eacf5835739f74dc118ee43494a8f1a92d5f6a575"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/chen-2019-nasicon-air-stable-xrd-comparison/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/chen-2019-nasicon-air-stable-xrd-comparison/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C1627500/b8943b2f6856f73005162b4e9575f3af48915a2c5df0d925ffa9f096da3e9b87/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C1627500/b8943b2f6856f73005162b4e9575f3af48915a2c5df0d925ffa9f096da3e9b87/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -3371,7 +3455,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T11:02:45.257Z",
+        "archive": "https://pubbug.org/proof/BSN-P-C1627500/b8943b2f6856f73005162b4e9575f3af48915a2c5df0d925ffa9f096da3e9b87/proof.zip",
+        "sha256": "575d6eca2073ee0834344551c6a9ab05f78e7d0a4d56ebab8bfd7e3042b53dc0"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-EB3EE888",
@@ -3567,8 +3657,8 @@
             "sha256": "edf120ec9bebd463b7dc39a888739af0ad317cb0604e6904c264f017003bcd47"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/cherif-2020-senolytic-disc-sasp-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/cherif-2020-senolytic-disc-sasp-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-EB3EE888/b696be44d43ab34fa1787e9253478c94f36f935f27a47125ba10dad919fc9e9b/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-EB3EE888/b696be44d43ab34fa1787e9253478c94f36f935f27a47125ba10dad919fc9e9b/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -3611,7 +3701,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-EB3EE888/b696be44d43ab34fa1787e9253478c94f36f935f27a47125ba10dad919fc9e9b/proof.zip",
+        "sha256": "6d0d6f94da267e863118fe35244300161fe2b3da1d44771f4e7e97b1c109b735"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-50300A40",
@@ -3757,8 +3853,8 @@
             "sha256": "24a9b4a4e40f84aff5638da9f15ab27aa56c7c39095ad709ec15d0a6ee4a938a"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/choi-2022-solar-hydrogen-three-figure-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/choi-2022-solar-hydrogen-three-figure-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-50300A40/d761dc9fd9391e345db7c1c3bf29b4eccca7ae785dc5eb54e745ac5af5b6f019/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-50300A40/d761dc9fd9391e345db7c1c3bf29b4eccca7ae785dc5eb54e745ac5af5b6f019/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -3801,7 +3897,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T02:02:24.528Z",
+        "archive": "https://pubbug.org/proof/BSN-P-50300A40/d761dc9fd9391e345db7c1c3bf29b4eccca7ae785dc5eb54e745ac5af5b6f019/proof.zip",
+        "sha256": "a5e3f5ed85f33c065bb36bc6c5976a99aa0f3b519c7b2f8a449060cd1a0393c1"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-951E28E1",
@@ -3951,8 +4053,8 @@
             "sha256": "5be9ccd6e4a0c4b5431fe29b2130fd03daef6872f7a0cb4ec85d7e8db85027cb"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/cui-2025-nature-synthesis-chiral-photocatalyst-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/cui-2025-nature-synthesis-chiral-photocatalyst-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-951E28E1/8613cf0a09d53312ac7ce5cb9367c60e39fc8e33ed0e608311a6030c3976655b/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-951E28E1/8613cf0a09d53312ac7ce5cb9367c60e39fc8e33ed0e608311a6030c3976655b/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -3995,7 +4097,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T05:40:33.878Z",
+        "archive": "https://pubbug.org/proof/BSN-P-951E28E1/8613cf0a09d53312ac7ce5cb9367c60e39fc8e33ed0e608311a6030c3976655b/proof.zip",
+        "sha256": "8bc6274f3abecc969f2cf653e818a01fc59b5fbbc100c71c2b967ece4b71c04e"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-A3D8ECA8",
@@ -4202,8 +4310,8 @@
             "sha256": "27bf508372f40b6f934881079117d37792d665848d57d1b0983c48b783d95030"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/dave-2021-tcmscs-growth-curve-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/dave-2021-tcmscs-growth-curve-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-A3D8ECA8/02dbbc066bd1ddf2b8b04af24a3ccd6c9042742ba5ec2a9e4b82c9d9c619d77f/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-A3D8ECA8/02dbbc066bd1ddf2b8b04af24a3ccd6c9042742ba5ec2a9e4b82c9d9c619d77f/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -4246,7 +4354,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-A3D8ECA8/02dbbc066bd1ddf2b8b04af24a3ccd6c9042742ba5ec2a9e4b82c9d9c619d77f/proof.zip",
+        "sha256": "46178c8e3310552045421f394454991e983fdc90b641574ac538b2e55c9de4ad"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-6D506554",
@@ -4386,8 +4500,8 @@
             "sha256": "1feaed79c6b3819258ed3adaa63a79f7ae002652ae4fd90be8b5ddd8831bfa10"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/dixon-2026-decentralised-hiv-care/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/dixon-2026-decentralised-hiv-care/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-6D506554/90fba3d3bffb99207c57cbdf8d885bd047aaf61e8bd5d13ddb2d32eb0163219c/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-6D506554/90fba3d3bffb99207c57cbdf8d885bd047aaf61e8bd5d13ddb2d32eb0163219c/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -4430,7 +4544,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T17:20:25.251Z",
+        "archive": "https://pubbug.org/proof/BSN-P-6D506554/90fba3d3bffb99207c57cbdf8d885bd047aaf61e8bd5d13ddb2d32eb0163219c/proof.zip",
+        "sha256": "115c967e17590ae96c9cb6482380c5b350b9c380c206d653f8c4793ea6025920"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-86450DD0",
@@ -4600,8 +4720,8 @@
             "sha256": "2740da2686806e77ae6e3e89ea57eaecdcfdbf73e01ba0248b57dbf936b6d9b4"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/falsey-2021-azd1222-icu/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/falsey-2021-azd1222-icu/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-86450DD0/746bc39445f576d15418a6e535ebd58f2fb64d3777050a7f8052a5bea96a8d85/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-86450DD0/746bc39445f576d15418a6e535ebd58f2fb64d3777050a7f8052a5bea96a8d85/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -4644,7 +4764,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T19:15:12.164Z",
+        "archive": "https://pubbug.org/proof/BSN-P-86450DD0/746bc39445f576d15418a6e535ebd58f2fb64d3777050a7f8052a5bea96a8d85/proof.zip",
+        "sha256": "1d0a1594b66d40c7c59f022c39895609fc5f0d0f708c733ac8874c63bc91940e"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-63A6C4D1",
@@ -4798,8 +4924,8 @@
             "sha256": "f4815bcc1684f9689badb28ec55e05c26bcace8290c450e2b6aad7cc5ae73a3e"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/fan-2023-co-hsac-rrde-potential-shift/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/fan-2023-co-hsac-rrde-potential-shift/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-63A6C4D1/9d96adda348ddc7bdbdc7f1680c2f517706610273a5a3b9fd7540adff03fd6c2/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-63A6C4D1/9d96adda348ddc7bdbdc7f1680c2f517706610273a5a3b9fd7540adff03fd6c2/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -4842,7 +4968,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T02:12:09.426Z",
+        "archive": "https://pubbug.org/proof/BSN-P-63A6C4D1/9d96adda348ddc7bdbdc7f1680c2f517706610273a5a3b9fd7540adff03fd6c2/proof.zip",
+        "sha256": "0d2881e3bf7b6d3bca83b8d7c5ad8755a4a49adbdb72c12ee882fffaf97f56f6"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-B0BFEDEC",
@@ -4988,8 +5120,8 @@
             "sha256": "714d7354c61b7cd67b39c912665e6ac60acd518096eda23701dc4207e1729e15"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/fan-2024-seawater-splitting-raman-duplication/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/fan-2024-seawater-splitting-raman-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-B0BFEDEC/c0cf5de79b6013c18bb4f751f9fff0159ee88d3ec53eec2a771a87e1c4237f77/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-B0BFEDEC/c0cf5de79b6013c18bb4f751f9fff0159ee88d3ec53eec2a771a87e1c4237f77/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -5032,7 +5164,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T23:51:12.320Z",
+        "archive": "https://pubbug.org/proof/BSN-P-B0BFEDEC/c0cf5de79b6013c18bb4f751f9fff0159ee88d3ec53eec2a771a87e1c4237f77/proof.zip",
+        "sha256": "d7083c5fb23a233535bb858179a3e04611a9a9bd2ae1327166d607b2216bf2c7"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-DCE50756",
@@ -5191,8 +5329,8 @@
             "sha256": "8cf4de4a94914fe6b26b379fdf677b98cb978920b6fa0087cdaa648454af652a"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/feng-2024-lacu-xps-shift/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/feng-2024-lacu-xps-shift/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-DCE50756/100b403a93c13ecc0c0a36f68de23ee1fd5f520303ccce01aca5eb644740c8c7/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-DCE50756/100b403a93c13ecc0c0a36f68de23ee1fd5f520303ccce01aca5eb644740c8c7/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -5237,7 +5375,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132549755850936805"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T18:12:44.942Z",
+        "archive": "https://pubbug.org/proof/BSN-P-DCE50756/100b403a93c13ecc0c0a36f68de23ee1fd5f520303ccce01aca5eb644740c8c7/proof.zip",
+        "sha256": "a3a1a3b96490f95c86e4c9f47f0863852f9dfb31c7a9a445eb051026265871b8"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-70CD6910",
@@ -5418,8 +5562,8 @@
             "sha256": "6a1c6b5684b619f97508b6ee77e7ae57ce32615b29d23a3d71654527f0535e7f"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/feng-2025-plos-genetics-asna1-heart-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/feng-2025-plos-genetics-asna1-heart-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-70CD6910/cb1f4b98ca991dd49bc3eb8076cf6ac3404ff4d2d20aa00a302c8a4b72a7eb40/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-70CD6910/cb1f4b98ca991dd49bc3eb8076cf6ac3404ff4d2d20aa00a302c8a4b72a7eb40/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -5462,7 +5606,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-70CD6910/cb1f4b98ca991dd49bc3eb8076cf6ac3404ff4d2d20aa00a302c8a4b72a7eb40/proof.zip",
+        "sha256": "a051f9c257c224cb2e1f5764e8889ac79e1c7196a25f62b80f56e2df43bc5abb"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-E8A13889",
@@ -5608,8 +5758,8 @@
             "sha256": "fdb478ca51d1faba6266b3e442b5ad674ee5b512d0b3022d50075f27ac9b667d"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/gao-2025-nature-energy-sargent-raman-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/gao-2025-nature-energy-sargent-raman-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-E8A13889/d0504f4daf18b35ec6c3a08e612cf697d4bddbbafc59c4a0e777ceb7232439e3/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-E8A13889/d0504f4daf18b35ec6c3a08e612cf697d4bddbbafc59c4a0e777ceb7232439e3/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -5652,7 +5802,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T08:24:48.591Z",
+        "archive": "https://pubbug.org/proof/BSN-P-E8A13889/d0504f4daf18b35ec6c3a08e612cf697d4bddbbafc59c4a0e777ceb7232439e3/proof.zip",
+        "sha256": "543d6e08028870f46c01c4bce8130820307b9273c48d599e3869a3b52b2e7b38"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-0D7628ED",
@@ -5852,8 +6008,8 @@
             "sha256": "109b7e84e2960d13879446d97f93aa8bbcf76d6a6572a2f47507675fabdc0ddc"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/gao-jia-2020-endometrial-patient-ages/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/gao-jia-2020-endometrial-patient-ages/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-0D7628ED/7c549bd299f1c9eb81be89f173dc56eeee6aa8121757f52054adf11af6bcee48/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-0D7628ED/7c549bd299f1c9eb81be89f173dc56eeee6aa8121757f52054adf11af6bcee48/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -5896,7 +6052,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-0D7628ED/7c549bd299f1c9eb81be89f173dc56eeee6aa8121757f52054adf11af6bcee48/proof.zip",
+        "sha256": "9b025a57ee668d6cf1ac0a581ae19fbe7a465f68fa6d91344bc767a19780fac8"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-77CF7457",
@@ -6066,8 +6228,8 @@
             "sha256": "27bc56326169af0390224e0f5a3ccb020e25645c45fbd5c8e0e08d2e97f1ca52"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/giamarellos-bourboulis-2020-bcg-interim/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/giamarellos-bourboulis-2020-bcg-interim/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-77CF7457/9d7e67e9dee04cce9451f194f5670187cad28b0cb1ae4bcfdd2a3a7cdf8d977c/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-77CF7457/9d7e67e9dee04cce9451f194f5670187cad28b0cb1ae4bcfdd2a3a7cdf8d977c/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -6110,7 +6272,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:39:01.348Z",
+        "archive": "https://pubbug.org/proof/BSN-P-77CF7457/9d7e67e9dee04cce9451f194f5670187cad28b0cb1ae4bcfdd2a3a7cdf8d977c/proof.zip",
+        "sha256": "46b5ff010ae9d883422a403c08024548ebc50eb0a9f42fb1baa698f9a2c042fe"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-E41F86DB",
@@ -6279,8 +6447,8 @@
             "sha256": "d6e78f29dfb6ad62e12aedb53eabfffc98b06d832b2aaef39e40d1dc57b5b7d0"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/gold-2024-smartdelay/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/gold-2024-smartdelay/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-E41F86DB/3ab07239f1d63e47ac9edce40d2b83180ea8433751ddc8877d317f2d9f6bc5bb/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-E41F86DB/3ab07239f1d63e47ac9edce40d2b83180ea8433751ddc8877d317f2d9f6bc5bb/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -6323,7 +6491,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:49:28.804Z",
+        "archive": "https://pubbug.org/proof/BSN-P-E41F86DB/3ab07239f1d63e47ac9edce40d2b83180ea8433751ddc8877d317f2d9f6bc5bb/proof.zip",
+        "sha256": "63ec1f11e9532144b206717906e67c4608e5f95f986f88af00eb4c0adccb7541"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-2C65C81B",
@@ -6464,8 +6638,8 @@
             "sha256": "c4b98d483071efb9fa628e595ccebc6baae3d754dd1694cea3cde84c3c061363"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/haimovich-2020-qcsi-covid-triage/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/haimovich-2020-qcsi-covid-triage/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-2C65C81B/91f9df72d3f7cff731b72b418a04a957eb5565db5a21f0fe8ea046313006bf97/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-2C65C81B/91f9df72d3f7cff731b72b418a04a957eb5565db5a21f0fe8ea046313006bf97/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -6508,7 +6682,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:18:36.773Z",
+        "archive": "https://pubbug.org/proof/BSN-P-2C65C81B/91f9df72d3f7cff731b72b418a04a957eb5565db5a21f0fe8ea046313006bf97/proof.zip",
+        "sha256": "f66d42a42a288aaea6b4f2ab5fa8e848e087904a7b5349373e65e30ff8a2aa86"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-067FB82D",
@@ -6655,8 +6835,8 @@
             "sha256": "f99aa81afe32e20c2ce245b168343441de0e290a08d41171a3fb90f3a4c9e39e"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/han-2023-nise2-sulfur-raman-duplication/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/han-2023-nise2-sulfur-raman-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-067FB82D/107655c2a1b937eda2681f850e4ed6222f4c6e5f574f1686a13954e69c145ff9/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-067FB82D/107655c2a1b937eda2681f850e4ed6222f4c6e5f574f1686a13954e69c145ff9/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -6699,7 +6879,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T23:51:16.878Z",
+        "archive": "https://pubbug.org/proof/BSN-P-067FB82D/107655c2a1b937eda2681f850e4ed6222f4c6e5f574f1686a13954e69c145ff9/proof.zip",
+        "sha256": "9a8f4ead1d02fcb7dc959360db94dbcf70a98e6339bc849884109492a8266a81"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-2ED8A993",
@@ -6856,8 +7042,8 @@
             "sha256": "60cc667c8eaadda1b9e3fc1fcfd645f4b626b18a480567d9276d649fc1fd604c"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/han-2023-nitrate-ammonia-xrd-transition/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/han-2023-nitrate-ammonia-xrd-transition/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-2ED8A993/6659c52c554a2e47ceb20457940f055d3acea2537c0c9b5608a4f78e02c22c19/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-2ED8A993/6659c52c554a2e47ceb20457940f055d3acea2537c0c9b5608a4f78e02c22c19/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -6902,7 +7088,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132814768205664720"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T23:39:33.970Z",
+        "archive": "https://pubbug.org/proof/BSN-P-2ED8A993/6659c52c554a2e47ceb20457940f055d3acea2537c0c9b5608a4f78e02c22c19/proof.zip",
+        "sha256": "0fee61a2a47f52df055201e91641aee1cdaac075f45dccd23a0154f5f3c1ae89"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-62CF22AC",
@@ -7050,8 +7242,8 @@
             "sha256": "62207f739d2a2d1be973a3082fc4ad5725c8a6701f77e538f803fea2d4a3e6f5"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/he-2021-pt-surface-strain-cv-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/he-2021-pt-surface-strain-cv-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-62CF22AC/e96a43035f41d8ac9a3f61b91bf82754e2c24316f073050f8520ec81384ec588/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-62CF22AC/e96a43035f41d8ac9a3f61b91bf82754e2c24316f073050f8520ec81384ec588/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -7096,7 +7288,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132614414755070088"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T22:54:13.044Z",
+        "archive": "https://pubbug.org/proof/BSN-P-62CF22AC/e96a43035f41d8ac9a3f61b91bf82754e2c24316f073050f8520ec81384ec588/proof.zip",
+        "sha256": "2ca03db1a4d6936656bbc6b3e7acc5f29f716b948e8f15a2a2f330043d55a4d8"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-86A82CC0",
@@ -7243,8 +7441,8 @@
             "sha256": "c171659a92baf829f28f60ae1d434574a1f5e7bbd1d8eefb651cfa3bed16db6b"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/he-2022-nature-materials-cage-xrd-348k-comparison/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/he-2022-nature-materials-cage-xrd-348k-comparison/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-86A82CC0/0105ee6ff49d4595bba15e53f6a5e18493dc8afe24f236ee102e539634130871/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-86A82CC0/0105ee6ff49d4595bba15e53f6a5e18493dc8afe24f236ee102e539634130871/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -7287,7 +7485,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T08:25:06.536Z",
+        "archive": "https://pubbug.org/proof/BSN-P-86A82CC0/0105ee6ff49d4595bba15e53f6a5e18493dc8afe24f236ee102e539634130871/proof.zip",
+        "sha256": "2cf14552b08cdc4620d754e44f37bf29601a7136a2e8811aea50e098fa1abd1e"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-FED79D58",
@@ -7462,8 +7666,8 @@
             "sha256": "80c57aeb5d293f371716a192e49537a9098a26a49b218b6a52131e966706ee02"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/herrera-perez-2019-medical-reversals/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/herrera-perez-2019-medical-reversals/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-FED79D58/196bca9004dfacb654d1ed46ba23c85c472737ab0474423b12c217bb497762be/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-FED79D58/196bca9004dfacb654d1ed46ba23c85c472737ab0474423b12c217bb497762be/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -7506,7 +7710,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T17:39:39.528Z",
+        "archive": "https://pubbug.org/proof/BSN-P-FED79D58/196bca9004dfacb654d1ed46ba23c85c472737ab0474423b12c217bb497762be/proof.zip",
+        "sha256": "c65b4a9ce678f5049fc10cc4a5cf73254867946ae3e05bf6a2c2e93fe3943d73"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-28E919BC",
@@ -7652,8 +7862,8 @@
             "sha256": "6a1524015d1b1519ea231cf94b7d99b114147470b443eb5ad470b74caaae42b5"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/hong-2024-aqueous-battery-operando-ftir-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/hong-2024-aqueous-battery-operando-ftir-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-28E919BC/166115a41f2c46e4c235657dadf63b6573940663e4b1605b98d7e90147aa7b80/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-28E919BC/166115a41f2c46e4c235657dadf63b6573940663e4b1605b98d7e90147aa7b80/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -7696,7 +7906,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T05:40:39.726Z",
+        "archive": "https://pubbug.org/proof/BSN-P-28E919BC/166115a41f2c46e4c235657dadf63b6573940663e4b1605b98d7e90147aa7b80/proof.zip",
+        "sha256": "71c4c1c9341f6f466422b5b2a4324254d51e9e4f2fad6d97103393f0df802ee1"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-1231DCDC",
@@ -7842,8 +8058,8 @@
             "sha256": "48031b57c1730ad7e9419a7d82ed0b83b783ad9792d92665466ddf9aad8c0534"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/hu-2024-electrolyzer-hfr-voltage-formula/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/hu-2024-electrolyzer-hfr-voltage-formula/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-1231DCDC/5cc67f779fad756f66e5aee35e497c7df0805c4a89cdd1cde4340a225b295214/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-1231DCDC/5cc67f779fad756f66e5aee35e497c7df0805c4a89cdd1cde4340a225b295214/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -7886,7 +8102,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T03:09:31.482Z",
+        "archive": "https://pubbug.org/proof/BSN-P-1231DCDC/5cc67f779fad756f66e5aee35e497c7df0805c4a89cdd1cde4340a225b295214/proof.zip",
+        "sha256": "44255c183052ace6f5a51aacdf057465cd046f6b6b9b5c10e8c8232b829be0f2"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-FF09A8A8",
@@ -8050,8 +8272,8 @@
             "sha256": "38322a3cb53e4d79bbaba89b90a185e44e56e2b8ff4c420862e4c0a9d13217b7"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/huang-2021-oer-isotope-effect-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/huang-2021-oer-isotope-effect-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-FF09A8A8/9e2e119d4d124f29966e83fd9120eb9f0566d494eac47f146bd8b6891ac8363e/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-FF09A8A8/9e2e119d4d124f29966e83fd9120eb9f0566d494eac47f146bd8b6891ac8363e/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -8094,7 +8316,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T00:43:56.555Z",
+        "archive": "https://pubbug.org/proof/BSN-P-FF09A8A8/9e2e119d4d124f29966e83fd9120eb9f0566d494eac47f146bd8b6891ac8363e/proof.zip",
+        "sha256": "0c5175b32330ab3fa9f6215e06bd85491b8381754039b99481c3ffed556bd795"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-BCAA3F4E",
@@ -8266,8 +8494,8 @@
             "sha256": "7915e38d4253605cb4d8cde3e5a483398883f0669fe9f5f15f8c144fd91cd594"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/imai-2008-lung-image-overlap/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/imai-2008-lung-image-overlap/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-BCAA3F4E/53a59649553f4f7e38a18471c9b15647c917c01a953fb457308ce561d2e6b0c2/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-BCAA3F4E/53a59649553f4f7e38a18471c9b15647c917c01a953fb457308ce561d2e6b0c2/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -8310,7 +8538,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-BCAA3F4E/53a59649553f4f7e38a18471c9b15647c917c01a953fb457308ce561d2e6b0c2/proof.zip",
+        "sha256": "26dd00addd281a4a5d6905313d2c415dd05f98927789af18212a49193395865e"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-11FA48FF",
@@ -8503,8 +8737,8 @@
             "sha256": "110dd39dabf00c17cb7a247da9b717cdec3fca3d0f7ca80f6c11cafefdfb1d92"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/jiang-2020-pancreatic-cell-images/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/jiang-2020-pancreatic-cell-images/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-11FA48FF/1e188a5c00c5f010e945b5e3e1ad7dd61391975efe3b74d164e7541545908cdb/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-11FA48FF/1e188a5c00c5f010e945b5e3e1ad7dd61391975efe3b74d164e7541545908cdb/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -8547,7 +8781,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-11FA48FF/1e188a5c00c5f010e945b5e3e1ad7dd61391975efe3b74d164e7541545908cdb/proof.zip",
+        "sha256": "ab56bc06c895659a355f7e50635d27818dc4a015a7319e4ef46e15276f3f102c"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-D2ED6B06",
@@ -8693,8 +8933,8 @@
             "sha256": "d3828bee8c90ef44f48295188f99c6b73514f6cd7f5c663767f67defafee4e92"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/joglar-2024-acc-aha-afib-charge-af/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/joglar-2024-acc-aha-afib-charge-af/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-D2ED6B06/a007e6f8933f8cf82c5c0d4127e6ebe9de955aa7ce25ffea1608a215f9e269ca/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-D2ED6B06/a007e6f8933f8cf82c5c0d4127e6ebe9de955aa7ce25ffea1608a215f9e269ca/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -8737,7 +8977,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:18:09.306Z",
+        "archive": "https://pubbug.org/proof/BSN-P-D2ED6B06/a007e6f8933f8cf82c5c0d4127e6ebe9de955aa7ce25ffea1608a215f9e269ca/proof.zip",
+        "sha256": "fa5c13f2967c60c116f12d8c9da7f07ade0187eecd407a21a1eb99e81d44ab71"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-6C65F64A",
@@ -8917,8 +9163,8 @@
             "sha256": "f309388c4c5cbfe5b94bb4b95222ea54ee4a791a596c5770b88305f674aab08a"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/jolley-2014-vaccine-conspiracy-mediation/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/jolley-2014-vaccine-conspiracy-mediation/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-6C65F64A/cbd79fc6747fa1221f4e96e7a5b5adb154f01c452cd1956a4b3b2d796e0e7349/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-6C65F64A/cbd79fc6747fa1221f4e96e7a5b5adb154f01c452cd1956a4b3b2d796e0e7349/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -8961,7 +9207,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T19:06:24.517Z",
+        "archive": "https://pubbug.org/proof/BSN-P-6C65F64A/cbd79fc6747fa1221f4e96e7a5b5adb154f01c452cd1956a4b3b2d796e0e7349/proof.zip",
+        "sha256": "1bbf83568befce5a229a1f6bcbbc13ae2453c571bdaf12ee7cf7fb3222c70b52"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-A2AF22C3",
@@ -9136,8 +9388,8 @@
             "sha256": "42968920d37cf152d9bacd3f491b3da42b334cd3797696cadb6c5bfa8f29d418"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/khubchandani-2021-vaccine-hesitancy/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/khubchandani-2021-vaccine-hesitancy/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-A2AF22C3/66cebe970f77b5cc07e899f01f43a52a073aac8890e8aaa93e0b01e64064aecc/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-A2AF22C3/66cebe970f77b5cc07e899f01f43a52a073aac8890e8aaa93e0b01e64064aecc/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -9180,7 +9432,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:53:29.943Z",
+        "archive": "https://pubbug.org/proof/BSN-P-A2AF22C3/66cebe970f77b5cc07e899f01f43a52a073aac8890e8aaa93e0b01e64064aecc/proof.zip",
+        "sha256": "3ae69e3ee8d95d5787385077db46dfca7ac4e01f8499045d3d9a46fb830663d2"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-C658A965",
@@ -9327,8 +9585,8 @@
             "sha256": "e6eafc9753a98965aa83f41c7a98844271d05fdc6c3c036f063b03bfd5e9527e"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/kim-2024-oect-giwaxs-linear-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/kim-2024-oect-giwaxs-linear-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C658A965/adccbcc4c86d55915cb50bbd86d726bfa8f39a6b0796290afd65ea0eb45365da/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C658A965/adccbcc4c86d55915cb50bbd86d726bfa8f39a6b0796290afd65ea0eb45365da/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -9371,7 +9629,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T01:02:12.361Z",
+        "archive": "https://pubbug.org/proof/BSN-P-C658A965/adccbcc4c86d55915cb50bbd86d726bfa8f39a6b0796290afd65ea0eb45365da/proof.zip",
+        "sha256": "ef3fd5a17a3409c899a6fcdaa6efe160ba753bea103a4412ef6ca6ddd1ee2670"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-6057C225",
@@ -9525,8 +9789,8 @@
             "sha256": "cb27c86334955287978ab9aa395d66a357561caa30c066f3b253cd44c9ef3705"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/kim-2025-lis-battery-operando-xrd-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/kim-2025-lis-battery-operando-xrd-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-6057C225/87562c1aebd3388af5781d06069886b50db418d75d423ba8dfa2c5dc3d65f652/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-6057C225/87562c1aebd3388af5781d06069886b50db418d75d423ba8dfa2c5dc3d65f652/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -9569,7 +9833,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T01:58:32.125Z",
+        "archive": "https://pubbug.org/proof/BSN-P-6057C225/87562c1aebd3388af5781d06069886b50db418d75d423ba8dfa2c5dc3d65f652/proof.zip",
+        "sha256": "98faab48d093c8db2e5bedc6bb7fc0144dca2a2c0f813380c87a39e68bc1dcd9"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-98D5055E",
@@ -9714,8 +9984,8 @@
             "sha256": "271258717c80f910eabfe8d90a63ec1b42f56b07a7dece5354138f290515fa46"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/kim-2025-nature-materials-ecl-neuron-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/kim-2025-nature-materials-ecl-neuron-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-98D5055E/239cc41dc9a25add7302df9baf342dffc687625eaa9335509b5d9ae71802dc43/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-98D5055E/239cc41dc9a25add7302df9baf342dffc687625eaa9335509b5d9ae71802dc43/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -9758,7 +10028,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T05:40:44.338Z",
+        "archive": "https://pubbug.org/proof/BSN-P-98D5055E/239cc41dc9a25add7302df9baf342dffc687625eaa9335509b5d9ae71802dc43/proof.zip",
+        "sha256": "15391b382341edd4582fc18bf7f9eaab190b17e663895a6fdcc0fc4a0a989181"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-2381B32D",
@@ -9952,8 +10228,8 @@
             "sha256": "a0db359f2a1678a1c8d2435796c784d9430e6d5e50e983aab5430802d8de79a4"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/lazarus-2021-vaccine-acceptance/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/lazarus-2021-vaccine-acceptance/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-2381B32D/c48ff0ee8e6534180400c2c903bdd0fdd249b36f2c20db9f002037caa67b2f66/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-2381B32D/c48ff0ee8e6534180400c2c903bdd0fdd249b36f2c20db9f002037caa67b2f66/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -9996,7 +10272,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T19:05:04.646Z",
+        "archive": "https://pubbug.org/proof/BSN-P-2381B32D/c48ff0ee8e6534180400c2c903bdd0fdd249b36f2c20db9f002037caa67b2f66/proof.zip",
+        "sha256": "5b46df459db1f6644f71c32979839747b583714cc10a2e52b54650d2baffd45f"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-BF57E03F",
@@ -10148,8 +10430,8 @@
             "sha256": "873c59aab5a92b1ba228ead18d986833d2bb27709de2c6e15f9393b08e451bcd"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/lee-2024-fuel-cell-power-ratio/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/lee-2024-fuel-cell-power-ratio/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-BF57E03F/49ee5a431057fd7003f0bc22068bdb1e4fe3cbde5de2ae266c49f9cc0f8d9a58/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-BF57E03F/49ee5a431057fd7003f0bc22068bdb1e4fe3cbde5de2ae266c49f9cc0f8d9a58/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -10192,7 +10474,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T03:31:11.732Z",
+        "archive": "https://pubbug.org/proof/BSN-P-BF57E03F/49ee5a431057fd7003f0bc22068bdb1e4fe3cbde5de2ae266c49f9cc0f8d9a58/proof.zip",
+        "sha256": "54c3aca6468254dc46cf851fd8041e235d5b89b4b97f9c2a82b78d307167b24e"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-5E831F13",
@@ -10371,8 +10659,8 @@
             "sha256": "d5a6166604b65a3e296d8448bf042dc018653256f361c58351f69ca49fd1ad52"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/li-2022-lipid-histograms/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/li-2022-lipid-histograms/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-5E831F13/629262802931fe9c2c06e1edf6cffcdd77dcf9031ee8b1d2d7dcd1e45bb3abbf/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-5E831F13/629262802931fe9c2c06e1edf6cffcdd77dcf9031ee8b1d2d7dcd1e45bb3abbf/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -10415,7 +10703,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T22:23:14.009Z",
+        "archive": "https://pubbug.org/proof/BSN-P-5E831F13/629262802931fe9c2c06e1edf6cffcdd77dcf9031ee8b1d2d7dcd1e45bb3abbf/proof.zip",
+        "sha256": "4657eb09d3761dffe13449a8091c08aea8ff35f9070b3a6b193014ba2a2a4d92"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-3C08FE51",
@@ -10570,8 +10864,8 @@
             "sha256": "246a0f1a5de857bfc0621fd7af44178cbac77c9ffbd04803ce759baa72527e27"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/li-2023-perovskite-hbp-tga-duplication/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/li-2023-perovskite-hbp-tga-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-3C08FE51/19ee85234412fab5125a88aea9598ae31dbb5209e7f3ba769478ec4958b101ae/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-3C08FE51/19ee85234412fab5125a88aea9598ae31dbb5209e7f3ba769478ec4958b101ae/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -10614,7 +10908,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T02:12:39.294Z",
+        "archive": "https://pubbug.org/proof/BSN-P-3C08FE51/19ee85234412fab5125a88aea9598ae31dbb5209e7f3ba769478ec4958b101ae/proof.zip",
+        "sha256": "93863bf7005fa52a417f062d35139cfd1b560fe649ecf20a56ae8be4b5176ee2"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-FD39B426",
@@ -10770,8 +11070,8 @@
             "sha256": "3cbf9f26a09113c02f9b4857804ab1446c011811fb6c27b3ca71391201ade665"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/li-2024-upconversion-nanoparticle-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/li-2024-upconversion-nanoparticle-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-FD39B426/7e6b810ba372f47d4866c3d32426a6f685fac987edede68309a6a43dc904514a/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-FD39B426/7e6b810ba372f47d4866c3d32426a6f685fac987edede68309a6a43dc904514a/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -10814,7 +11114,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T00:50:17.929Z",
+        "archive": "https://pubbug.org/proof/BSN-P-FD39B426/7e6b810ba372f47d4866c3d32426a6f685fac987edede68309a6a43dc904514a/proof.zip",
+        "sha256": "ee78c6a881dfbe8ddb16159ab23c01a39aad193865a551b1847b591f272bcd6e"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-4CEBEDCE",
@@ -10966,8 +11272,8 @@
             "sha256": "246a0f1a5de857bfc0621fd7af44178cbac77c9ffbd04803ce759baa72527e27"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/li-2025-hpda-cross-paper-tensile-comparison/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/li-2025-hpda-cross-paper-tensile-comparison/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-4CEBEDCE/c527f02b0381abd730bb419e8acc6f7461e93bd76646775c96c2a5c056256727/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-4CEBEDCE/c527f02b0381abd730bb419e8acc6f7461e93bd76646775c96c2a5c056256727/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -11010,7 +11316,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T03:27:36.607Z",
+        "archive": "https://pubbug.org/proof/BSN-P-4CEBEDCE/c527f02b0381abd730bb419e8acc6f7461e93bd76646775c96c2a5c056256727/proof.zip",
+        "sha256": "8f6c128108353fbca57d1ffe0dafadd9b33b2d72304952f2a7fcb0a775fd7246"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-39AABA4E",
@@ -11201,8 +11513,8 @@
             "sha256": "aadbb4e28821f89a1b218cdc40194a199c80cd8fa3b9f6f974b31e5dd4cfb325"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/li-2025-transgenerational-hormesis-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/li-2025-transgenerational-hormesis-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-39AABA4E/c9cac492bfada840d42242d44e85a70b3165eec3e15dfbba32dd81b74be974da/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-39AABA4E/c9cac492bfada840d42242d44e85a70b3165eec3e15dfbba32dd81b74be974da/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -11245,7 +11557,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-39AABA4E/c9cac492bfada840d42242d44e85a70b3165eec3e15dfbba32dd81b74be974da/proof.zip",
+        "sha256": "32f4c16e755553e146ce7259c6c219d71128dc73e2133c385d5fe2933d852382"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-86780896",
@@ -11431,8 +11749,8 @@
             "sha256": "433bb12332dfb2c0b0ff6a14cc3b6786355ab6dbb43b43376da35419e5fcca42"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/li-2026-plos-biology-lysosome-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/li-2026-plos-biology-lysosome-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-86780896/18108c45910bfa98099721b477c6e400fe2a8b8b0401385b501fdd3ac88c5255/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-86780896/18108c45910bfa98099721b477c6e400fe2a8b8b0401385b501fdd3ac88c5255/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -11475,7 +11793,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-86780896/18108c45910bfa98099721b477c6e400fe2a8b8b0401385b501fdd3ac88c5255/proof.zip",
+        "sha256": "d7ff254e1712b363691947d91e6c382affbbc3d87d99242fb18d3cfb85784da0"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-BDC266A1",
@@ -11622,8 +11946,8 @@
             "sha256": "b10a30cc2eda1e462a1376ea010560c1034e44f986e0bbd41fe4c71de6dfbcf6"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/liu-2022-metal-transfer-raman-cu-pt-comparison/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/liu-2022-metal-transfer-raman-cu-pt-comparison/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-BDC266A1/85fccea4d2b7a711d2add54c82520cb468cc1717178479898dd1f46c1771a0e3/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-BDC266A1/85fccea4d2b7a711d2add54c82520cb468cc1717178479898dd1f46c1771a0e3/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -11666,7 +11990,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T02:13:09.556Z",
+        "archive": "https://pubbug.org/proof/BSN-P-BDC266A1/85fccea4d2b7a711d2add54c82520cb468cc1717178479898dd1f46c1771a0e3/proof.zip",
+        "sha256": "180e0a07d99d75a7f035860ca2bd9df8a44c4962dda5707e87de4c0ef9544a72"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-5B7A49E0",
@@ -11824,8 +12154,8 @@
             "sha256": "17dd20dd5080d7c0f9657894e233672f7330012f7a1daf779a5311b64fcb3538"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/liu-2024-bivo4-esr-lsv-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/liu-2024-bivo4-esr-lsv-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-5B7A49E0/09c2782dd90a5bf7110200226dbfbe61be8f4b9d7f7dd3cd92a6db1c6af318ac/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-5B7A49E0/09c2782dd90a5bf7110200226dbfbe61be8f4b9d7f7dd3cd92a6db1c6af318ac/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -11868,7 +12198,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T20:27:38.536Z",
+        "archive": "https://pubbug.org/proof/BSN-P-5B7A49E0/09c2782dd90a5bf7110200226dbfbe61be8f4b9d7f7dd3cd92a6db1c6af318ac/proof.zip",
+        "sha256": "a6785013908596631221d8dc55444f6b9e6310641776130fe86659d1bec93a9d"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-F70E4E8F",
@@ -12023,8 +12359,8 @@
             "sha256": "c512db7ebc419001ab5ae7ae9cdfb9c71e3e5b2203c30ca230368e5fe0fd9aee"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/long-2023-nanocrystal-uvvis-aliquot-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/long-2023-nanocrystal-uvvis-aliquot-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-F70E4E8F/88de47139f4c1d58b01a23e4fb018a69472a84520068bbccacae2d013311f595/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-F70E4E8F/88de47139f4c1d58b01a23e4fb018a69472a84520068bbccacae2d013311f595/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -12067,7 +12403,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T03:18:26.590Z",
+        "archive": "https://pubbug.org/proof/BSN-P-F70E4E8F/88de47139f4c1d58b01a23e4fb018a69472a84520068bbccacae2d013311f595/proof.zip",
+        "sha256": "87efd9e80814e8d1c66665229ffbdd5d07c30aac991a565836c9a07d701d24b5"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-B4A510EA",
@@ -12213,8 +12555,8 @@
             "sha256": "620756addd763dcbfd959247dd7dd6cc95c582c0cc111c66280c1c02fab4a517"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/lu-2023-ru-electrolyzer-durability-comparison/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/lu-2023-ru-electrolyzer-durability-comparison/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-B4A510EA/a0afcabed8a6cd77ec6ad7a3720a304c8f07d14e9de80f9e2851de5abe73080f/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-B4A510EA/a0afcabed8a6cd77ec6ad7a3720a304c8f07d14e9de80f9e2851de5abe73080f/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -12257,7 +12599,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T01:02:17.337Z",
+        "archive": "https://pubbug.org/proof/BSN-P-B4A510EA/a0afcabed8a6cd77ec6ad7a3720a304c8f07d14e9de80f9e2851de5abe73080f/proof.zip",
+        "sha256": "7c0f0511eae3f6bbeecea2fc735a99f5aac016787696236ab186346d61835471"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-6A6ECFF6",
@@ -12452,8 +12800,8 @@
             "sha256": "c3f57cae9df0237dcaba3d75816ebafad512b5ead3ab564e412b792c77a78c65"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/luo-2025-pil13-rice-drought-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/luo-2025-pil13-rice-drought-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-6A6ECFF6/a50a826e8f878cf93fda21a886a3a31312ba7295b7d36ea07c504b423a282d81/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-6A6ECFF6/a50a826e8f878cf93fda21a886a3a31312ba7295b7d36ea07c504b423a282d81/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -12496,7 +12844,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-6A6ECFF6/a50a826e8f878cf93fda21a886a3a31312ba7295b7d36ea07c504b423a282d81/proof.zip",
+        "sha256": "7e28b0f2650f9ca0b9330b1990ad0e68f80ce5b23c61552e28b762374e1821f0"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-D3C7E382",
@@ -12641,8 +12995,8 @@
             "sha256": "a8f9279526d13c830885f69d752a527ffd0534ee03906485c18c49c5da7f1449"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/lv-2024-organic-waveguide-pl-affine-shift/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/lv-2024-organic-waveguide-pl-affine-shift/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-D3C7E382/734754c642c8819d2557ef52d63b69d137dd9051ebd063df9d5fff4c5dec7157/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-D3C7E382/734754c642c8819d2557ef52d63b69d137dd9051ebd063df9d5fff4c5dec7157/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -12685,7 +13039,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T02:26:29.556Z",
+        "archive": "https://pubbug.org/proof/BSN-P-D3C7E382/734754c642c8819d2557ef52d63b69d137dd9051ebd063df9d5fff4c5dec7157/proof.zip",
+        "sha256": "5640f7310f5b8ba5e108470f62b1d4811909701d0926d735d2c78a33a09ced56"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-791EE2BE",
@@ -12832,8 +13192,8 @@
             "sha256": "0e42cf2623b57ac5b263c76104323f6a9ceecbd7903a6f019364779edd5da187"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/ma-2023-zeolite-pt-xrd-scalar-shift/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/ma-2023-zeolite-pt-xrd-scalar-shift/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-791EE2BE/29c10668d239f1b7e76b30c1d4cd5f45ace40b7551dc31c67ae68c04405cfc1c/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-791EE2BE/29c10668d239f1b7e76b30c1d4cd5f45ace40b7551dc31c67ae68c04405cfc1c/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -12876,7 +13236,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T00:47:56.254Z",
+        "archive": "https://pubbug.org/proof/BSN-P-791EE2BE/29c10668d239f1b7e76b30c1d4cd5f45ace40b7551dc31c67ae68c04405cfc1c/proof.zip",
+        "sha256": "bee3b5a6510ac43ecd4eb350b6ffed925959fdd58f34fb4056c05a1bc4c3367f"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-A6C4E19B",
@@ -13020,8 +13386,8 @@
             "sha256": "8bc2713276623a7004d3c04bee46fe120c4851e1d65e2ea4096d093e0832026a"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/mangiarotti-2023-max-planck-vesicle-frap-duplication/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/mangiarotti-2023-max-planck-vesicle-frap-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-A6C4E19B/93c87ff13aecbc1fc1df9f64dc37ade02c14ba3adb951ff5cce2a174df8cf54a/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-A6C4E19B/93c87ff13aecbc1fc1df9f64dc37ade02c14ba3adb951ff5cce2a174df8cf54a/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -13064,7 +13430,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T04:56:58.013Z",
+        "archive": "https://pubbug.org/proof/BSN-P-A6C4E19B/93c87ff13aecbc1fc1df9f64dc37ade02c14ba3adb951ff5cce2a174df8cf54a/proof.zip",
+        "sha256": "c16605aada3f2e3407a2a7807c2348582e991c69cafb58a8e9621e1995f0e7b5"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-3489C9A9",
@@ -13227,8 +13599,8 @@
             "sha256": "9370875d7c3b2b0847a0af5b0e97d6df8f1143c95967faf6b9401ad5df23c2d2"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/maschalidi-2022-slc7a11-efferocytosis-duplication/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/maschalidi-2022-slc7a11-efferocytosis-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-3489C9A9/e40027961188ff77dd9d6ba18d539e908f38970cdbf8e07bd9e5657eae0496cd/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-3489C9A9/e40027961188ff77dd9d6ba18d539e908f38970cdbf8e07bd9e5657eae0496cd/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -13271,7 +13643,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T00:56:04.691Z",
+        "archive": "https://pubbug.org/proof/BSN-P-3489C9A9/e40027961188ff77dd9d6ba18d539e908f38970cdbf8e07bd9e5657eae0496cd/proof.zip",
+        "sha256": "d9d62df237a30d52a8131fb4cf9060d8d6181278bd8aec87a4bdbe24956bb3cf"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-2E8CC414",
@@ -13416,8 +13794,8 @@
             "sha256": "c26dc30f6cfc30f5084b39782c71a61c939087ba986d74b4403dd308414635a5"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/maurya-2023-ppef-topoisomerase-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/maurya-2023-ppef-topoisomerase-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-2E8CC414/1fa813c8391921ccd4bae1b03f6b58b0fa37ea9103e27c9a0a8c988783bc0da6/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-2E8CC414/1fa813c8391921ccd4bae1b03f6b58b0fa37ea9103e27c9a0a8c988783bc0da6/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -13460,7 +13838,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-2E8CC414/1fa813c8391921ccd4bae1b03f6b58b0fa37ea9103e27c9a0a8c988783bc0da6/proof.zip",
+        "sha256": "05a6860662cab3065c2db760462b31f7d4f26db32b596d7cef8d5c18b3928e9d"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-B626A826",
@@ -13600,8 +13984,8 @@
             "sha256": "56cd8d6501630b16eb59d5c029d7dab4504e8db0e0226b942c97d9d6f34a9299"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/mitchell-2016-bjpsych-phq9-phq2/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/mitchell-2016-bjpsych-phq9-phq2/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-B626A826/662b73241c5e3998d2d9e93704a8a605278f0d5664f29b3c366e6f2b52963ff7/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-B626A826/662b73241c5e3998d2d9e93704a8a605278f0d5664f29b3c366e6f2b52963ff7/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -13644,7 +14028,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:48:22.021Z",
+        "archive": "https://pubbug.org/proof/BSN-P-B626A826/662b73241c5e3998d2d9e93704a8a605278f0d5664f29b3c366e6f2b52963ff7/proof.zip",
+        "sha256": "a18e23383d2407acd2fd76afe7231af47d52e9001a4f57ea45fea68e2fa809de"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-3FB31568",
@@ -13824,8 +14214,8 @@
             "sha256": "40783d7394baa5dbe4c7590f73d761c8294c4e498c6124238f79a6cd77388cf1"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/mo-2025-piezo1-image-duplication/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/mo-2025-piezo1-image-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-3FB31568/123a9356e46f7aff6b6f3eddf81cc6b858af79fb5d326ab300fa39378608cf35/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-3FB31568/123a9356e46f7aff6b6f3eddf81cc6b858af79fb5d326ab300fa39378608cf35/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -13868,7 +14258,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-3FB31568/123a9356e46f7aff6b6f3eddf81cc6b858af79fb5d326ab300fa39378608cf35/proof.zip",
+        "sha256": "4dc38ad38cadb2c7c22f103c068179fb1d51e03b4f38daf8e7bb7df6dc4e4483"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-02248D2B",
@@ -14048,8 +14444,8 @@
             "sha256": "4bc3e3fe5394e5d4bb4c158fcdbac9a57633f1e02f35618d7af97737825fd676"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/mochizuki-2007-jikei-heart/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/mochizuki-2007-jikei-heart/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-02248D2B/6b65b48680efb6ed791e8e0c5c7cdb1eac94de9e6aa6b1f6546f88902730bed1/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-02248D2B/6b65b48680efb6ed791e8e0c5c7cdb1eac94de9e6aa6b1f6546f88902730bed1/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -14092,7 +14488,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:03:15.863Z",
+        "archive": "https://pubbug.org/proof/BSN-P-02248D2B/6b65b48680efb6ed791e8e0c5c7cdb1eac94de9e6aa6b1f6546f88902730bed1/proof.zip",
+        "sha256": "2fe4c3284a2aa88ad17b541f914040522a64572b4a4786637d4c12c8abd35f7e"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-E595D40C",
@@ -14341,8 +14743,8 @@
             "sha256": "23cd2dbfe6d50e84cdc0a67d0e7ca6a9cf08dbcb5ce338f54ec9d2276ed3bc43"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/mukherjee-2024-trf2-il1r1-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/mukherjee-2024-trf2-il1r1-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-E595D40C/913c8b034c40d7a00ad3a550c683ee69862d10faf70f69fe91ae98b960b58086/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-E595D40C/913c8b034c40d7a00ad3a550c683ee69862d10faf70f69fe91ae98b960b58086/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -14385,7 +14787,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-E595D40C/913c8b034c40d7a00ad3a550c683ee69862d10faf70f69fe91ae98b960b58086/proof.zip",
+        "sha256": "1bf23ba1ea7d8e3bfc5c7f6608e9ceab73d833e1754fa4a1a1efa5ac9f15e2f3"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-27B95CBB",
@@ -14541,8 +14949,8 @@
             "sha256": "e7c7dc95452dac01f6745ce2685bcfbb4475d720d35641d0c6db3944c7cb4887"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/nam-2019-stoddart-mirkin-mof-xps-xrd-comparison/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/nam-2019-stoddart-mirkin-mof-xps-xrd-comparison/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-27B95CBB/43651bebfe9303a0d71a9b6b0608a8944784065abd0b9ec2b3f63a48b403638f/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-27B95CBB/43651bebfe9303a0d71a9b6b0608a8944784065abd0b9ec2b3f63a48b403638f/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -14587,7 +14995,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132804018909151459"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T11:02:13.876Z",
+        "archive": "https://pubbug.org/proof/BSN-P-27B95CBB/43651bebfe9303a0d71a9b6b0608a8944784065abd0b9ec2b3f63a48b403638f/proof.zip",
+        "sha256": "09458d053f6bbe48f8851bfd8ccd493263803b4bf74d7764206225954e159861"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-855FE25D",
@@ -14733,8 +15147,8 @@
             "sha256": "c4b65fc98afd73bd78e4f288a0ae74b172d6c0a693962390d1b4372dd470718a"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/nguyen-2021-iapp-amyloid-spectra-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/nguyen-2021-iapp-amyloid-spectra-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-855FE25D/ea45596d7be0d44d6acb0756ae39365fe7278c84385732d87066ad516468c03b/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-855FE25D/ea45596d7be0d44d6acb0756ae39365fe7278c84385732d87066ad516468c03b/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -14777,7 +15191,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-855FE25D/ea45596d7be0d44d6acb0756ae39365fe7278c84385732d87066ad516468c03b/proof.zip",
+        "sha256": "dbf776e167b042c18860c911b7ed1e5a45fbc16c5b31bdb44e86b363322059ab"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-C26CAE38",
@@ -14917,8 +15337,8 @@
             "sha256": "ccad691c64ca4a10fdc1b55d0b8c51bc1a1f297d5fcddc0102ddad94c2c728b3"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/ohara-2026-enteroscopy-sedation/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/ohara-2026-enteroscopy-sedation/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C26CAE38/857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C26CAE38/857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -14961,7 +15381,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T17:19:23.044Z",
+        "archive": "https://pubbug.org/proof/BSN-P-C26CAE38/857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088/proof.zip",
+        "sha256": "03df50049966310095f5ec462457478ca753c44aaeb049c66436d095508c9f9f"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-63E0139A",
@@ -15139,8 +15565,8 @@
             "sha256": "b73168c904b25cd62feab1d5f06c96f01c5c94b58f61fd0f621f4329db118138"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/ortel-2020-d-dimer-baseline/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/ortel-2020-d-dimer-baseline/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-63E0139A/8f4bb59f0e46063d6d7f78132874564af462e5b408ae5771e99c8f9153ebdf7e/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-63E0139A/8f4bb59f0e46063d6d7f78132874564af462e5b408ae5771e99c8f9153ebdf7e/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -15183,7 +15609,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T19:27:20.949Z",
+        "archive": "https://pubbug.org/proof/BSN-P-63E0139A/8f4bb59f0e46063d6d7f78132874564af462e5b408ae5771e99c8f9153ebdf7e/proof.zip",
+        "sha256": "59927dd261de60ed70952a27a5cc4b61916b24eb7a44191041499809f41d0854"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-EE25C8D0",
@@ -15354,8 +15786,8 @@
             "sha256": "a6ddfc3005b217812f3d6c56461627421eb7d39d3fe2838cf3fdefdf8acc7e77"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/patel-2011-rocket-af-bleeding/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/patel-2011-rocket-af-bleeding/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-EE25C8D0/e3a6cd2999061dcebc7c4b470d353989713bb6c0c8337782a4ed63e4a10523ec/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-EE25C8D0/e3a6cd2999061dcebc7c4b470d353989713bb6c0c8337782a4ed63e4a10523ec/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -15398,7 +15830,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:04:30.368Z",
+        "archive": "https://pubbug.org/proof/BSN-P-EE25C8D0/e3a6cd2999061dcebc7c4b470d353989713bb6c0c8337782a4ed63e4a10523ec/proof.zip",
+        "sha256": "8a03b31a3d09ce6807cb62b7d261e5ca9ba550d3c5c28188b43e867c939ea787"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-DECC0C7E",
@@ -15551,8 +15989,8 @@
             "sha256": "579a603a03e75e1743b9bfd27903c4317918e621cfc49d505ad92c33984ae143"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/petris-2020-rgo-afm-topography-duplication/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/petris-2020-rgo-afm-topography-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-DECC0C7E/788ffe3b3b5443c8c97cdcc9b397a042961a44734cda2f151f4fb9ff03eb3b76/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-DECC0C7E/788ffe3b3b5443c8c97cdcc9b397a042961a44734cda2f151f4fb9ff03eb3b76/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -15595,7 +16033,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T01:05:42.060Z",
+        "archive": "https://pubbug.org/proof/BSN-P-DECC0C7E/788ffe3b3b5443c8c97cdcc9b397a042961a44734cda2f151f4fb9ff03eb3b76/proof.zip",
+        "sha256": "670d75ea3af96a8c640e8d5c7d6899c1ddb6f2a97b7160f38ae7e2edda81c3b2"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-70A89289",
@@ -15761,8 +16205,8 @@
             "sha256": "c9f59d8e4588d554f2b76eaa4004f0f6d3107aaf3a819695c5b70498d7850084"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/pfeffer-2009-treat-coronary-count/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/pfeffer-2009-treat-coronary-count/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-70A89289/cce73ed2b4d247f806e54f2b661d319345f8213208c0ab468f2d67af6e63b3fc/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-70A89289/cce73ed2b4d247f806e54f2b661d319345f8213208c0ab468f2d67af6e63b3fc/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -15805,7 +16249,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:05:36.425Z",
+        "archive": "https://pubbug.org/proof/BSN-P-70A89289/cce73ed2b4d247f806e54f2b661d319345f8213208c0ab468f2d67af6e63b3fc/proof.zip",
+        "sha256": "708f1a245d558afb281043893322812c314d5b02556f6be625967c7e22094b5f"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-2A07AAE0",
@@ -15961,8 +16411,8 @@
             "sha256": "d1e763a9d52524df25ebcf5efb773661b89b3a98dd712fcd9f294b479cfc0176"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/poise-2008-surgery-beta-blockers/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/poise-2008-surgery-beta-blockers/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-2A07AAE0/593fd5d6fa6794d8a7ced989673cb9694d12122a2fc334d7e338d59754329651/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-2A07AAE0/593fd5d6fa6794d8a7ced989673cb9694d12122a2fc334d7e338d59754329651/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -16005,7 +16455,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T17:54:47.013Z",
+        "archive": "https://pubbug.org/proof/BSN-P-2A07AAE0/593fd5d6fa6794d8a7ced989673cb9694d12122a2fc334d7e338d59754329651/proof.zip",
+        "sha256": "7e34ecabcf0eb5adf1833e9accf552062e5233d900d8af535b3be29159cd531d"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-0806FA0A",
@@ -16151,8 +16607,8 @@
             "sha256": "eaf4d1536799cc4127bebf454c7ee77f79cab023ab41b07eae8579864dd9a8e7"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/qiao-2021-anode-free-battery-gaussian-raman-maps/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/qiao-2021-anode-free-battery-gaussian-raman-maps/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-0806FA0A/6128f0751dc3d6f50d0d033942545f85773fcf22815de901716a84a3aa146479/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-0806FA0A/6128f0751dc3d6f50d0d033942545f85773fcf22815de901716a84a3aa146479/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -16197,7 +16653,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132625723785617824"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T23:46:29.947Z",
+        "archive": "https://pubbug.org/proof/BSN-P-0806FA0A/6128f0751dc3d6f50d0d033942545f85773fcf22815de901716a84a3aa146479/proof.zip",
+        "sha256": "61f0d0f8dfbeb4da9b7a2799094ef76d545b5768c565d4eb2e2882d60d52ead5"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-B3394769",
@@ -16337,8 +16799,8 @@
             "sha256": "0e9799ccbe5856ec429017b066dae4ff61e45b7e185e782f98c0ccbff6dedb96"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/reddin-2026-immediate-orthostatic-hypotension/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/reddin-2026-immediate-orthostatic-hypotension/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-B3394769/e7db3265df52f529b2762ba32fcd7129292da02778f55959923f5f6b8cb59fba/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-B3394769/e7db3265df52f529b2762ba32fcd7129292da02778f55959923f5f6b8cb59fba/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -16381,7 +16843,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T17:19:54.453Z",
+        "archive": "https://pubbug.org/proof/BSN-P-B3394769/e7db3265df52f529b2762ba32fcd7129292da02778f55959923f5f6b8cb59fba/proof.zip",
+        "sha256": "6a6398280cc6e582662263d8e1858e485c2aaf36776c767699fdc01a24abbbd7"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-41A33851",
@@ -16568,8 +17036,8 @@
             "sha256": "f58a24f37ad06d688adff8710cdfc2bcb6833df76f7384e0e62d86a61bdae09d"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/reinhart-rogoff-2010-debt-growth/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/reinhart-rogoff-2010-debt-growth/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-41A33851/5a362b2e044dccb34819794a1f6728ef9d222f73d09c02608f7631241c879954/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-41A33851/5a362b2e044dccb34819794a1f6728ef9d222f73d09c02608f7631241c879954/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -16612,7 +17080,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-41A33851/5a362b2e044dccb34819794a1f6728ef9d222f73d09c02608f7631241c879954/proof.zip",
+        "sha256": "f28816ddf4bb60f3030f9c856d5575a6c1151f540da2cd5ae7eb902f21389a95"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-26E89F1D",
@@ -16790,8 +17264,8 @@
             "sha256": "eaf0649d506b015e606f4cebd901c6d7cc07258657b14a343e4717793f4f86b1"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/rocchi-2022-mouse-fmri-brain-region-duplication/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/rocchi-2022-mouse-fmri-brain-region-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-26E89F1D/38470dee43ebc90dd909da81ea477e6ee4aebe80dffca1e8f71da711283e7312/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-26E89F1D/38470dee43ebc90dd909da81ea477e6ee4aebe80dffca1e8f71da711283e7312/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -16836,7 +17310,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132863657335783535"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T04:39:45.963Z",
+        "archive": "https://pubbug.org/proof/BSN-P-26E89F1D/38470dee43ebc90dd909da81ea477e6ee4aebe80dffca1e8f71da711283e7312/proof.zip",
+        "sha256": "f566ff24a0622ca23f0cbada037d274618d25377d718387ad988adaae7b32c57"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-20055E30",
@@ -16976,8 +17456,8 @@
             "sha256": "4ef29ab0fbd88a881d4969a1554aec4fa440db146c64c66086654699ec9180a8"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/rofes-2014-eat10-vvst-dysphagia/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/rofes-2014-eat10-vvst-dysphagia/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-20055E30/d00b57e626968db4c08b72c8c4ddde190fbc285e2db3cf8cd5c84a405b46aa66/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-20055E30/d00b57e626968db4c08b72c8c4ddde190fbc285e2db3cf8cd5c84a405b46aa66/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -17020,7 +17500,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:18:22.677Z",
+        "archive": "https://pubbug.org/proof/BSN-P-20055E30/d00b57e626968db4c08b72c8c4ddde190fbc285e2db3cf8cd5c84a405b46aa66/proof.zip",
+        "sha256": "c12286fb22e6374a06cb091c6389656e36c835485fab67ff3ce7f56c1016f38c"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-FB5D757A",
@@ -17160,8 +17646,8 @@
             "sha256": "4215215e4621dfdc84e3cee803f0ad5eed091f97165916c3a91dbf3496302634"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/rossi-2018-soccer-injury-ml/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/rossi-2018-soccer-injury-ml/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-FB5D757A/1fd156d786d1da4d6448b29e065f284d710ccab021b6abd9fb3673219f40aa54/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-FB5D757A/1fd156d786d1da4d6448b29e065f284d710ccab021b6abd9fb3673219f40aa54/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -17204,7 +17690,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T17:42:24.035Z",
+        "archive": "https://pubbug.org/proof/BSN-P-FB5D757A/1fd156d786d1da4d6448b29e065f284d710ccab021b6abd9fb3673219f40aa54/proof.zip",
+        "sha256": "b43ade2e095c98c9dfb5df65778bf30a62f8efe7268a61a8bfd5e24bf0689a36"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-78968A29",
@@ -17395,8 +17887,8 @@
             "sha256": "1703b0f6cd3f117f16ad8a9a4dd13effcad8706abe4ba0a64963e54c043d98e2"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/ruddox-2017-atrial-fibrillation/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/ruddox-2017-atrial-fibrillation/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-78968A29/d283557f6385da6152210c633064802c00d068f16146532d331f97aa644fd11e/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-78968A29/d283557f6385da6152210c633064802c00d068f16146532d331f97aa644fd11e/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -17439,7 +17931,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:02:16.033Z",
+        "archive": "https://pubbug.org/proof/BSN-P-78968A29/d283557f6385da6152210c633064802c00d068f16146532d331f97aa644fd11e/proof.zip",
+        "sha256": "bd55855fa6de9fcae1fd2a7cf1988230625171d106834287b057da8b0ac99299"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-837CF85B",
@@ -17585,8 +18083,8 @@
             "sha256": "00ac50186c94682b5322489d4ec4c30079ff75d51b73986ed0258709a9396609"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/ryu-2023-nature-energy-cathode-li1s-xps-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/ryu-2023-nature-energy-cathode-li1s-xps-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-837CF85B/f328c626fd948040e7865deec1e599567d7a7da2229cdca3441376109501914e/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-837CF85B/f328c626fd948040e7865deec1e599567d7a7da2229cdca3441376109501914e/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -17629,7 +18127,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T04:57:03.841Z",
+        "archive": "https://pubbug.org/proof/BSN-P-837CF85B/f328c626fd948040e7865deec1e599567d7a7da2229cdca3441376109501914e/proof.zip",
+        "sha256": "03682c375885e80ede4d7bf36ae895b443636921fb6c2fb9068890a7866a50ce"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-A8D85194",
@@ -17771,8 +18275,8 @@
             "sha256": "c4919a2c81e1bcf41b6295bb88e384998eda48647b84067bf314c902c6aa87a7"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/saeed-2022-ethical-leadership-cohort-overlap/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/saeed-2022-ethical-leadership-cohort-overlap/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-A8D85194/bbc33fa1804abb370ce296401a9a624c81791a4b356ad96176a115ec4c7e153f/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-A8D85194/bbc33fa1804abb370ce296401a9a624c81791a4b356ad96176a115ec4c7e153f/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -17817,7 +18321,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132562253727539350"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T18:13:15.849Z",
+        "archive": "https://pubbug.org/proof/BSN-P-A8D85194/bbc33fa1804abb370ce296401a9a624c81791a4b356ad96176a115ec4c7e153f/proof.zip",
+        "sha256": "72ca407689d8677e4ee410e5f0f444469ebe2227dc75a575baacd0a226274a1c"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-BB9F338E",
@@ -17963,8 +18473,8 @@
             "sha256": "38b819637480d520ff3380302318ed5970a1d8a27365d19f5f984edba66e465c"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/shangguan-2022-gold-co2-drifts-shift/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/shangguan-2022-gold-co2-drifts-shift/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-BB9F338E/e17bcc1330b1d8386f9050f5db96c976c0c1e077d28cd2b5acc5790633a769de/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-BB9F338E/e17bcc1330b1d8386f9050f5db96c976c0c1e077d28cd2b5acc5790633a769de/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -18007,7 +18517,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T08:25:02.417Z",
+        "archive": "https://pubbug.org/proof/BSN-P-BB9F338E/e17bcc1330b1d8386f9050f5db96c976c0c1e077d28cd2b5acc5790633a769de/proof.zip",
+        "sha256": "92e94c3b91666919e0d7079c3e32674910cfcad2be0d90c899f72232037c1af2"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-5F938CE0",
@@ -18171,8 +18687,8 @@
             "sha256": "93fec46365a09860609cc1d63cd91aa2cfe548b2adc053872c2058e74000c0f8"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/shehabi-2009-delirium/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/shehabi-2009-delirium/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-5F938CE0/7ebbbb45ea2443d295aba0a2adbc3123a18e2d3bc2f12956dfc53777fe91a28c/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-5F938CE0/7ebbbb45ea2443d295aba0a2adbc3123a18e2d3bc2f12956dfc53777fe91a28c/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -18215,7 +18731,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:48:37.884Z",
+        "archive": "https://pubbug.org/proof/BSN-P-5F938CE0/7ebbbb45ea2443d295aba0a2adbc3123a18e2d3bc2f12956dfc53777fe91a28c/proof.zip",
+        "sha256": "8dc2b4ac8ee7a64246e3affc70853ef4386ae325abe149c353d9af31a2e075a1"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-D3B0AD5D",
@@ -18374,8 +18896,8 @@
             "sha256": "75f420c9c39165b24747eada41db3172f803aea0c0afd62af2d52f35d2569f9e"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/shi-2022-znin2s4-raman-shift/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/shi-2022-znin2s4-raman-shift/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-D3B0AD5D/17db7d0585b21685f00146807beb164db33899fea75e6f61762ab98fef7838c3/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-D3B0AD5D/17db7d0585b21685f00146807beb164db33899fea75e6f61762ab98fef7838c3/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -18418,7 +18940,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T20:28:11.492Z",
+        "archive": "https://pubbug.org/proof/BSN-P-D3B0AD5D/17db7d0585b21685f00146807beb164db33899fea75e6f61762ab98fef7838c3/proof.zip",
+        "sha256": "152bcd89f8cc1e11e8b4114d9cf4f25d6df47a86aef158a38b40287894998f67"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-EF030955",
@@ -18566,8 +19094,8 @@
             "sha256": "657553dbb7ff9395f403e1502828f02bd016d124c1c750f21e2077a40eb13b48"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/shi-2025-nature-pd-xps-ga2o3-niox-comparison/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/shi-2025-nature-pd-xps-ga2o3-niox-comparison/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-EF030955/45aceb597902c1d6878ab11bea0d4337aa862a815b848666e6cf3167947cb05c/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-EF030955/45aceb597902c1d6878ab11bea0d4337aa862a815b848666e6cf3167947cb05c/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -18612,7 +19140,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132863657335783535"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T04:39:28.146Z",
+        "archive": "https://pubbug.org/proof/BSN-P-EF030955/45aceb597902c1d6878ab11bea0d4337aa862a815b848666e6cf3167947cb05c/proof.zip",
+        "sha256": "893ed559c66473f7fd9ed302e1548d6c14d6105cf32e5857ff406839c135a119"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-3C6CA5D6",
@@ -18802,8 +19336,8 @@
             "sha256": "bab226f356865439e8a24b58113083a2617ba465398e2f06b2fcff42a6681a7a"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/shu-2012-insurance-mileage/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/shu-2012-insurance-mileage/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-3C6CA5D6/e74a05d3e0959a419ef516ddfa1e117dc8011affd79f2d8df5475acd76bee7ad/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-3C6CA5D6/e74a05d3e0959a419ef516ddfa1e117dc8011affd79f2d8df5475acd76bee7ad/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -18846,7 +19380,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-3C6CA5D6/e74a05d3e0959a419ef516ddfa1e117dc8011affd79f2d8df5475acd76bee7ad/proof.zip",
+        "sha256": "ba972ad35be0329b0a1e494daba5bbb9cedd198d5cea62dbcfa9ebd8c97e639b"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-FFA42054",
@@ -18980,8 +19520,8 @@
         "location": "Abstract · Diagnostic performance (N = 748, 241 insulin-resistant)",
         "whatStillStands": "The calculation assumes that the same threshold, cohort and disease definition apply throughout. A different target population could give different predictive values.",
         "sourceArtifacts": [],
-        "reproducerUrl": "https://bunsen.science/audits/simental-mendia-2008-tyg-index/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/simental-mendia-2008-tyg-index/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-FFA42054/4a349b55d7ea72241975162c6669245b82d99014d5d55fbec2f213bc4f6da148/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-FFA42054/4a349b55d7ea72241975162c6669245b82d99014d5d55fbec2f213bc4f6da148/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": false,
@@ -19024,7 +19564,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:47:40.971Z",
+        "archive": "https://pubbug.org/proof/BSN-P-FFA42054/4a349b55d7ea72241975162c6669245b82d99014d5d55fbec2f213bc4f6da148/proof.zip",
+        "sha256": "19be1752fbd73fcd58ca5361e61e6ef828edb2d2e028f05684c5f57344527e53"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-AB969723",
@@ -19195,8 +19741,8 @@
             "sha256": "6fb9b8e53ee2060ce2a0946e6691fa62c0cbdbaec9795cd73c3d1d70fb0db9ae"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/singh-2020-crt-registry/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/singh-2020-crt-registry/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-AB969723/1bf28d17b2ed4be913391ee8be2b22bacd82ca8051d6ff83878e23849429c500/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-AB969723/1bf28d17b2ed4be913391ee8be2b22bacd82ca8051d6ff83878e23849429c500/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -19239,7 +19785,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:48:44.988Z",
+        "archive": "https://pubbug.org/proof/BSN-P-AB969723/1bf28d17b2ed4be913391ee8be2b22bacd82ca8051d6ff83878e23849429c500/proof.zip",
+        "sha256": "4f53e1a9b722a0a2a39c8d73d553d177a653304068f5c789800cbbf3e1d0b3e5"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-057D42DD",
@@ -19431,8 +19983,8 @@
             "sha256": "1446dd8d907f0dbb456ca4c343506f135ae8c69f3e3b99e6a8e52ffb6764673e"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/smith-2021-galectin9-bcell-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/smith-2021-galectin9-bcell-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-057D42DD/7b1822067d366b77aa01f7bfb4eeeff8b4f0160558e33be8fd39c78496d7e43f/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-057D42DD/7b1822067d366b77aa01f7bfb4eeeff8b4f0160558e33be8fd39c78496d7e43f/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -19475,7 +20027,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-057D42DD/7b1822067d366b77aa01f7bfb4eeeff8b4f0160558e33be8fd39c78496d7e43f/proof.zip",
+        "sha256": "7c81af4a8e18267aa040d07cecd964d17d77c9626a146ef2c9d8731655a18dd6"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-23D59126",
@@ -19640,8 +20198,8 @@
             "sha256": "9fc451be96a9a9aa3a513fbfcc582ec54c38c3cb3c204a043064d41ea8992d06"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/su-2025-taf1-kctd9-image-duplication/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/su-2025-taf1-kctd9-image-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-23D59126/ceec465e2f18af41b3b4d5c5dc07451bf48a55f8b016313db94d0104d1976101/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-23D59126/ceec465e2f18af41b3b4d5c5dc07451bf48a55f8b016313db94d0104d1976101/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -19684,7 +20242,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-23D59126/ceec465e2f18af41b3b4d5c5dc07451bf48a55f8b016313db94d0104d1976101/proof.zip",
+        "sha256": "335335de543dafdc0d52f045639e287a6140df53c1e93e815619c23eb38cb559"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-379E253E",
@@ -19870,8 +20434,8 @@
             "sha256": "9494979bc69dd5e692cbc24866f38e488891758a64a4dd8601e5175d76dd6cc4"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/tan-2018-hat1-drought-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/tan-2018-hat1-drought-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-379E253E/11f10df899e1ea890052052a660b382d0482a1955de482baa13bb11e26c2d7aa/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-379E253E/11f10df899e1ea890052052a660b382d0482a1955de482baa13bb11e26c2d7aa/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -19914,7 +20478,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-379E253E/11f10df899e1ea890052052a660b382d0482a1955de482baa13bb11e26c2d7aa/proof.zip",
+        "sha256": "33b81b4dc4f8b080d4da391a2f2149d9c3898a23672c6f9a6d3cf2a9d7f51e47"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-7038A279",
@@ -20060,8 +20630,8 @@
             "sha256": "62eab1159e57dd0c264061ec12e8985634ec08c4a902efe3714a79b520792b3c"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/tayyebi-2024-perovskite-ammonia-day3-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/tayyebi-2024-perovskite-ammonia-day3-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-7038A279/6060e10670e87278546b0e187ac19f70d57b2c36831eb9d027c711c5e031e3b0/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-7038A279/6060e10670e87278546b0e187ac19f70d57b2c36831eb9d027c711c5e031e3b0/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -20104,7 +20674,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T01:59:04.787Z",
+        "archive": "https://pubbug.org/proof/BSN-P-7038A279/6060e10670e87278546b0e187ac19f70d57b2c36831eb9d027c711c5e031e3b0/proof.zip",
+        "sha256": "095834765f710fdfe87b9dde733ce4a5e3189f6ab14c3c181c62e4f073763104"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-BD0593E9",
@@ -20285,8 +20861,8 @@
             "sha256": "59e02b9cdb4b4046fd1e668cc09aa79ee6c4c85b35d8a72f2db6616ba21543d9"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-BD0593E9/6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-BD0593E9/6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -20329,7 +20905,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-BD0593E9/6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c/proof.zip",
+        "sha256": "52ed9b3e98d5b2b3c16aceda4a17a895e592413555657df7c889150fa0b3dec8"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-0CC860AC",
@@ -20501,8 +21083,8 @@
             "sha256": "2c0830820630062f4840bfa3480c75f2e906f4d88046edf420c3e31195b50b2d"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/van-gelder-2024-apixaban-kidney/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/van-gelder-2024-apixaban-kidney/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-0CC860AC/33225cdd07ae91cc9002ad168c2d17c707ed82572cd44acd8cfc8f3d2f05159a/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-0CC860AC/33225cdd07ae91cc9002ad168c2d17c707ed82572cd44acd8cfc8f3d2f05159a/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -20545,7 +21127,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T19:31:09.303Z",
+        "archive": "https://pubbug.org/proof/BSN-P-0CC860AC/33225cdd07ae91cc9002ad168c2d17c707ed82572cd44acd8cfc8f3d2f05159a/proof.zip",
+        "sha256": "fc28a658b3d2f37e161e58a1953922fd0b7ffc18e9e061306a09c373bbe16348"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-4A844F4D",
@@ -20685,8 +21273,8 @@
             "sha256": "cbdeb210e27a115a1e88622263cccf27f8a2fac1562ff58daba7b7833171c220"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/varma-2021-covid-age-distress/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/varma-2021-covid-age-distress/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-4A844F4D/8fd385ad8be708a66fa08ec63ba58d334d1172c3f599d4b329e41d136c76b091/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-4A844F4D/8fd385ad8be708a66fa08ec63ba58d334d1172c3f599d4b329e41d136c76b091/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -20729,7 +21317,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T17:41:54.291Z",
+        "archive": "https://pubbug.org/proof/BSN-P-4A844F4D/8fd385ad8be708a66fa08ec63ba58d334d1172c3f599d4b329e41d136c76b091/proof.zip",
+        "sha256": "ad7eff16b6924113df59b5e0dea7f85787881593add7ce2e5fc45afeaca2b3dc"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-8CB6C4F1",
@@ -20934,8 +21528,8 @@
             "sha256": "e3fc8860c4bab99c4a26bd1240d33f5a7795084dd1d05674ffcc14309e16dac5"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/virani-2021-aha-years-of-life-lost/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/virani-2021-aha-years-of-life-lost/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-8CB6C4F1/f10496d314f86808750a9826482c6e6f0643dd6ca9bb50bba505a8418be92745/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-8CB6C4F1/f10496d314f86808750a9826482c6e6f0643dd6ca9bb50bba505a8418be92745/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -20980,7 +21574,13 @@
       "postCorrections": [],
       "drift": [
         "revised-og-unapproved"
-      ]
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-8CB6C4F1/f10496d314f86808750a9826482c6e6f0643dd6ca9bb50bba505a8418be92745/proof.zip",
+        "sha256": "8ac9e66caba1e1b02d4cb31a788da830bc66532686ba95ed7180fa6c5179797f"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-E494F121",
@@ -21163,8 +21763,8 @@
             "sha256": "25c85160e7de93c04c489308706d3dd93747fd18a5622ed389d7b955ac9495ab"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/vlaar-2008-clot-aspiration/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/vlaar-2008-clot-aspiration/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-E494F121/d118ba1d1ae2346b534fc826b3855c4285f4311b4e10a0b6fe440943864c1aa6/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-E494F121/d118ba1d1ae2346b534fc826b3855c4285f4311b4e10a0b6fe440943864c1aa6/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -21207,7 +21807,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:03:19.725Z",
+        "archive": "https://pubbug.org/proof/BSN-P-E494F121/d118ba1d1ae2346b534fc826b3855c4285f4311b4e10a0b6fe440943864c1aa6/proof.zip",
+        "sha256": "135ee079195f0e7ea57b5dba0cd8932f3f280093d8f73ac12166207f73432fd1"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-05843B27",
@@ -21384,8 +21990,8 @@
             "sha256": "6826447ccb9de8c51e49d4232f8e44c7dc7dc68521ad784f030596c72d27efb7"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/wang-2019-catalyst-spectra/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/wang-2019-catalyst-spectra/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-05843B27/5b39da1051fff9ec6c64fcfe8bee753681056f36cc9680fcfbb81a7c7ab84323/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-05843B27/5b39da1051fff9ec6c64fcfe8bee753681056f36cc9680fcfbb81a7c7ab84323/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -21428,7 +22034,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-05843B27/5b39da1051fff9ec6c64fcfe8bee753681056f36cc9680fcfbb81a7c7ab84323/proof.zip",
+        "sha256": "075e824bf82c37d35019aaa034e1caed16aab4c4dc5a654bb031442dc735b9fd"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-D1D9C0F9",
@@ -21587,8 +22199,8 @@
             "sha256": "212cb1337f4b5f35ade0a245cc8118a7eac9aef54807ef363616d6c461712db4"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/wang-2019-gut-dlre-liver-fibrosis/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/wang-2019-gut-dlre-liver-fibrosis/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-D1D9C0F9/0f84e3f5cdf2e2f8cfc8f2162c21b7fb5ff721eed58ae98499460721ced410e0/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-D1D9C0F9/0f84e3f5cdf2e2f8cfc8f2162c21b7fb5ff721eed58ae98499460721ced410e0/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -21631,7 +22243,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:47:58.429Z",
+        "archive": "https://pubbug.org/proof/BSN-P-D1D9C0F9/0f84e3f5cdf2e2f8cfc8f2162c21b7fb5ff721eed58ae98499460721ced410e0/proof.zip",
+        "sha256": "53dbf6fe63f9ec873d2173d768ecb6cb27eef3cac264e6e14de4e24809a329ad"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-ACC1100C",
@@ -21805,8 +22423,8 @@
             "sha256": "2e62f9eaa8dd26528812e1aac5b88ab742f8dae8e74ee25cefbe06eb0a4c4bd4"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/wang-2020-distress-direction/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/wang-2020-distress-direction/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-ACC1100C/5fbf49713a3f268b6816fe85c43ba611969a83b5415c1d218e943b1600ecc727/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-ACC1100C/5fbf49713a3f268b6816fe85c43ba611969a83b5415c1d218e943b1600ecc727/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -21849,7 +22467,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T00:34:08.632Z",
+        "archive": "https://pubbug.org/proof/BSN-P-ACC1100C/5fbf49713a3f268b6816fe85c43ba611969a83b5415c1d218e943b1600ecc727/proof.zip",
+        "sha256": "25ad1605054a71545aa198eac01a139724da7a78186f5db8f51e200132d2293d"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-9360AE52",
@@ -22028,8 +22652,8 @@
             "sha256": "7c46bf47a679fba83c9cabb785eb350a891aa009c0a30d3f0e589226deaa5be5"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/wang-2020-mask-coefficients/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/wang-2020-mask-coefficients/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-9360AE52/ac357ecbddff422598107925cb98b04677278942c56b53b010ad61e270ad38ce/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-9360AE52/ac357ecbddff422598107925cb98b04677278942c56b53b010ad61e270ad38ce/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -22072,7 +22696,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T00:34:08.635Z",
+        "archive": "https://pubbug.org/proof/BSN-P-9360AE52/ac357ecbddff422598107925cb98b04677278942c56b53b010ad61e270ad38ce/proof.zip",
+        "sha256": "26c84fd834585761ac4969a54df595a6e4c3eab8f6959ef6d27b935dd42ef681"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-ABD97C5E",
@@ -22220,8 +22850,8 @@
             "sha256": "a48a3c41801d5086f4b4ea67bc2070aa7e24c353078e2ea456498e6a9a987244"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/wang-2021-interfacial-water-raman-spectra/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/wang-2021-interfacial-water-raman-spectra/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-ABD97C5E/597fc3fa15e8c14c7376121fcb1c7510b3d9663d2a58a59f15ede0002a3f58d6/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-ABD97C5E/597fc3fa15e8c14c7376121fcb1c7510b3d9663d2a58a59f15ede0002a3f58d6/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -22266,7 +22896,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132591676984369616"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T20:59:24.340Z",
+        "archive": "https://pubbug.org/proof/BSN-P-ABD97C5E/597fc3fa15e8c14c7376121fcb1c7510b3d9663d2a58a59f15ede0002a3f58d6/proof.zip",
+        "sha256": "7c506b12db622a8173fdbeab3e172074cd8f4050b67bbcb474e3fba229322747"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-0ED8D9E5",
@@ -22425,8 +23061,8 @@
             "sha256": "b5823b87a9d0d5ff09cea6c55d9b53444aeb4ded4f35b052858a99c58d3ea9e3"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/wang-2025-bivo4-xps-depth-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/wang-2025-bivo4-xps-depth-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-0ED8D9E5/468aaee30bcaa6f181ddfdaa1359d43a627f6cff8cc6f4fcf6a3e6ad467d6e46/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-0ED8D9E5/468aaee30bcaa6f181ddfdaa1359d43a627f6cff8cc6f4fcf6a3e6ad467d6e46/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -22469,7 +23105,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T20:28:41.382Z",
+        "archive": "https://pubbug.org/proof/BSN-P-0ED8D9E5/468aaee30bcaa6f181ddfdaa1359d43a627f6cff8cc6f4fcf6a3e6ad467d6e46/proof.zip",
+        "sha256": "7e93994992cc79523cbe79bb060dad01dd7783b56811db224dd7dba699fa3d4b"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-36F657D3",
@@ -22622,8 +23264,8 @@
             "sha256": "e2075c0be2c054f04c072b6451bbf2b5c35b62b1689a12cfde1c824905efe324"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/watson-2021-treg-lactic-acid-seahorse-duplication/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/watson-2021-treg-lactic-acid-seahorse-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-36F657D3/ed9d3357ad9a2d51711bb7098da773641cec7f37fdf63356d263adc8b9f451a4/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-36F657D3/ed9d3357ad9a2d51711bb7098da773641cec7f37fdf63356d263adc8b9f451a4/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -22670,7 +23312,13 @@
       ],
       "drift": [
         "revised-og-unapproved"
-      ]
+      ],
+      "publication": {
+        "discoveredAt": "2026-12-14T20:59:31.155Z",
+        "archive": "https://pubbug.org/proof/BSN-P-36F657D3/ed9d3357ad9a2d51711bb7098da773641cec7f37fdf63356d263adc8b9f451a4/proof.zip",
+        "sha256": "cc3a963331dc3eafe2c4e9b5e03b635a6b54fdfcdb11c6bb6460a5e66091fbbc"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-4531041C",
@@ -22810,8 +23458,8 @@
             "sha256": "668a066964d996c850198f4b455378a9315f6f3848e00a8af357dead943ef277"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/wei-2023-ai-language-instruction/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/wei-2023-ai-language-instruction/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-4531041C/9ea39f96328f18f593ea37b5d94389b84bfcc4c6c5114b59ef888d5898c8e36c/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-4531041C/9ea39f96328f18f593ea37b5d94389b84bfcc4c6c5114b59ef888d5898c8e36c/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -22854,7 +23502,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T17:00:19.919Z",
+        "archive": "https://pubbug.org/proof/BSN-P-4531041C/9ea39f96328f18f593ea37b5d94389b84bfcc4c6c5114b59ef888d5898c8e36c/proof.zip",
+        "sha256": "bf032ede06c6404f4bc9d987aae561fd9a5f558e9a7b3a4f18bbc342ddd3b137"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-E7BC00C3",
@@ -23009,8 +23663,8 @@
             "sha256": "647e1dc8ff036b5d0e42473f53d95369ccec3ee27d8de1421037a3404f907bfd"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/williams-2019-cephalopod-pigment-ph-duplication/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/williams-2019-cephalopod-pigment-ph-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-E7BC00C3/50e86827819f65be4ddea3a2c5d7ba395c054b5c469379db5311c2a6716b3718/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-E7BC00C3/50e86827819f65be4ddea3a2c5d7ba395c054b5c469379db5311c2a6716b3718/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -23053,7 +23707,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T15:24:27.191Z",
+        "archive": "https://pubbug.org/proof/BSN-P-E7BC00C3/50e86827819f65be4ddea3a2c5d7ba395c054b5c469379db5311c2a6716b3718/proof.zip",
+        "sha256": "95b7282fd7f4368afa34dbcc7b88e94dc051bdb188e4ae936633aa6afac3ceea"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-A534CAA0",
@@ -23227,8 +23887,8 @@
             "sha256": "93660811d367d0873ceb77b0575b51ad702f60d208a55a0ef34f32f987a56bbe"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/wu-2023-carbon-electrocatalyst-spectra/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/wu-2023-carbon-electrocatalyst-spectra/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-A534CAA0/ca224fdb07f0fd90fe524caeb1e1714b015f49eaee4e43dfce8c3e865070cf9a/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-A534CAA0/ca224fdb07f0fd90fe524caeb1e1714b015f49eaee4e43dfce8c3e865070cf9a/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -23271,7 +23931,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T18:13:46.144Z",
+        "archive": "https://pubbug.org/proof/BSN-P-A534CAA0/ca224fdb07f0fd90fe524caeb1e1714b015f49eaee4e43dfce8c3e865070cf9a/proof.zip",
+        "sha256": "b1d0cfdabcfb9d1a7cf30c0df24acaff53ea7a4eab3404a96ad3a5c150dca448"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-D58EA847",
@@ -23435,8 +24101,8 @@
             "sha256": "2898ebb0d2a9d205c1acbfc00ffd6733dd3e737b40a375230e4fb8a81020bc93"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/xia-2021-bbibp-placebo-counts/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/xia-2021-bbibp-placebo-counts/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-D58EA847/8caf3f54796beb339b311a7192051112a0f04851caee9962cebb22989ff7a6b0/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-D58EA847/8caf3f54796beb339b311a7192051112a0f04851caee9962cebb22989ff7a6b0/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -23479,7 +24145,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T18:52:50.150Z",
+        "archive": "https://pubbug.org/proof/BSN-P-D58EA847/8caf3f54796beb339b311a7192051112a0f04851caee9962cebb22989ff7a6b0/proof.zip",
+        "sha256": "4145cc54447dc376c4cdf606780bf962d4c36ee60c20e5413a304d3e538d37b1"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-6D6418CF",
@@ -23644,8 +24316,8 @@
             "sha256": "2898ebb0d2a9d205c1acbfc00ffd6733dd3e737b40a375230e4fb8a81020bc93"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/xia-2021-bbibp-schedule-safety/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/xia-2021-bbibp-schedule-safety/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-6D6418CF/2cfed878a0491adcbe984ac18634ad876ef1ec3a8c6a601de5cb155000f8ea35/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-6D6418CF/2cfed878a0491adcbe984ac18634ad876ef1ec3a8c6a601de5cb155000f8ea35/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -23688,7 +24360,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T19:16:14.738Z",
+        "archive": "https://pubbug.org/proof/BSN-P-6D6418CF/2cfed878a0491adcbe984ac18634ad876ef1ec3a8c6a601de5cb155000f8ea35/proof.zip",
+        "sha256": "2e9488c1a45c4e74a595a4c8dce064ab0296fabb1e92d55e8e03a8be6bfa1aef"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-748E2A50",
@@ -23846,8 +24524,8 @@
             "sha256": "cf8b1bbc5c5c5b1404a47f5bb2f411c346d1f531eb19241efcb64f60f712af6d"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/xin-2023-hydrovoltaic-scalar-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/xin-2023-hydrovoltaic-scalar-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-748E2A50/c9191b50b1c628298a03b7afd8359b91d93eadeba569da2f83014202558d5243/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-748E2A50/c9191b50b1c628298a03b7afd8359b91d93eadeba569da2f83014202558d5243/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -23890,7 +24568,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T20:29:11.565Z",
+        "archive": "https://pubbug.org/proof/BSN-P-748E2A50/c9191b50b1c628298a03b7afd8359b91d93eadeba569da2f83014202558d5243/proof.zip",
+        "sha256": "0ad2defe8fde50ec01877ccc0a4c61097f7bcd2430fdffcd8064b1a7f95a0436"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-771F60B2",
@@ -24064,8 +24748,8 @@
             "sha256": "2e62f9eaa8dd26528812e1aac5b88ab742f8dae8e74ee25cefbe06eb0a4c4bd4"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/xiong-2020-risk-factor-review/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/xiong-2020-risk-factor-review/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-771F60B2/d10ccee11a93a27fee4cdd4c503a3a54ba4522196694a999d235e9533123086b/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-771F60B2/d10ccee11a93a27fee4cdd4c503a3a54ba4522196694a999d235e9533123086b/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -24108,7 +24792,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T00:34:08.641Z",
+        "archive": "https://pubbug.org/proof/BSN-P-771F60B2/d10ccee11a93a27fee4cdd4c503a3a54ba4522196694a999d235e9533123086b/proof.zip",
+        "sha256": "a5c6d3106b6a1fd35b7ae1e0f065841319d23485189d8b3eb581a2e0d812893d"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-08981C9D",
@@ -24311,8 +25001,8 @@
             "sha256": "0bb1cb4b8f2082ad334850c3aec5ff6d5788036d017f86e690a4f39f766a86fd"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/xu-2020-colorectal-rescue/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/xu-2020-colorectal-rescue/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-08981C9D/2df1ed7c7691c6f1270d3cb0d0ceebfd669e94defb07f77cb50a42a74f628887/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-08981C9D/2df1ed7c7691c6f1270d3cb0d0ceebfd669e94defb07f77cb50a42a74f628887/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -24355,7 +25045,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-08981C9D/2df1ed7c7691c6f1270d3cb0d0ceebfd669e94defb07f77cb50a42a74f628887/proof.zip",
+        "sha256": "68e1fe4a18fb005a8d3eb9a7296169e32382043598f6ab0ff8a45f173befe94c"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-66AEEA2E",
@@ -24500,8 +25196,8 @@
             "sha256": "658a9b0dea3a11ebb99148abdd3f391dbf9fbb734f12bdeace295fcfa914bf70"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/xu-2020-ornl-pd-hefo-used-xrd-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/xu-2020-ornl-pd-hefo-used-xrd-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-66AEEA2E/c29d6d4bfb39ed0783df6084330758e4951f005b0a800b54e08b4d3df5060ed9/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-66AEEA2E/c29d6d4bfb39ed0783df6084330758e4951f005b0a800b54e08b4d3df5060ed9/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -24544,7 +25240,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T04:39:38.000Z",
+        "archive": "https://pubbug.org/proof/BSN-P-66AEEA2E/c29d6d4bfb39ed0783df6084330758e4951f005b0a800b54e08b4d3df5060ed9/proof.zip",
+        "sha256": "9ca483cf3a40b3dede2364143b9dea6deba4e8af657a437a90f5367a55a2e204"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-4188575E",
@@ -24691,8 +25393,8 @@
             "sha256": "c4696ca00e98333f9251cb814626c8195777a259c0eacb063a4ff7958632feb8"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/xu-2022-cancer-pdt-abda-scalar-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/xu-2022-cancer-pdt-abda-scalar-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-4188575E/7a865eb9c9fc7c213d054b157d6606209055c1a58959022d0b0edff9941e5ece/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-4188575E/7a865eb9c9fc7c213d054b157d6606209055c1a58959022d0b0edff9941e5ece/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -24737,7 +25439,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132863657335783535"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T04:57:12.352Z",
+        "archive": "https://pubbug.org/proof/BSN-P-4188575E/7a865eb9c9fc7c213d054b157d6606209055c1a58959022d0b0edff9941e5ece/proof.zip",
+        "sha256": "23fc9805098dbf11a7cc805a94325eb983076bdf2e1e08f01cc999fe2c751666"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-924DF2BC",
@@ -24881,8 +25589,8 @@
             "sha256": "65322970ce9f2bc423ae49aa9d61f620d1bc317c39cf0d448af1c52d40da9482"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/xu-2022-hip-fracture-delirium-rct/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/xu-2022-hip-fracture-delirium-rct/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-924DF2BC/92305f823a6cde1295d142f0a05f18279d94e869e8729370060f72cf7d120cac/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-924DF2BC/92305f823a6cde1295d142f0a05f18279d94e869e8729370060f72cf7d120cac/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -24925,7 +25633,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-924DF2BC/92305f823a6cde1295d142f0a05f18279d94e869e8729370060f72cf7d120cac/proof.zip",
+        "sha256": "115b54da3c2c67c89f44da91749f546f0c387b0e4cba5e985590403a92d1124f"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-3E3DA9DE",
@@ -25088,8 +25802,8 @@
             "sha256": "83a4f6f83403edf38aa87067ab20c43b75c43b3473d13edc12e8f85ca4b31e09"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/xue-2024-pt-fuel-cell-power-ratio/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/xue-2024-pt-fuel-cell-power-ratio/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-3E3DA9DE/861554bb433a34bc6b7ee61678b5913dd017ad5b3003e26ccafc06d2d8d95416/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-3E3DA9DE/861554bb433a34bc6b7ee61678b5913dd017ad5b3003e26ccafc06d2d8d95416/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -25134,7 +25848,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132603164528411114"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T20:29:41.660Z",
+        "archive": "https://pubbug.org/proof/BSN-P-3E3DA9DE/861554bb433a34bc6b7ee61678b5913dd017ad5b3003e26ccafc06d2d8d95416/proof.zip",
+        "sha256": "943d6ea250bed5611fe28fafacc4d02fecc51843508bf8fdd419fc92ecbb8014"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-7B74D4F1",
@@ -25311,8 +26031,8 @@
             "sha256": "ae95d7476fc28409046586aa983436f31ff34cf258532197db477a4e507b73bf"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/yang-2019-membrane-diffraction/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/yang-2019-membrane-diffraction/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-7B74D4F1/ca185519749f4f7d8ae6508361b7f352889aa510ad0470cec00c36239739a875/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-7B74D4F1/ca185519749f4f7d8ae6508361b7f352889aa510ad0470cec00c36239739a875/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -25355,7 +26075,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-7B74D4F1/ca185519749f4f7d8ae6508361b7f352889aa510ad0470cec00c36239739a875/proof.zip",
+        "sha256": "a186eb90b8127f2011693dc88746af0bfc7769f6d7ff2aaa4dd1340c29363bca"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-252D0B62",
@@ -25501,8 +26227,8 @@
             "sha256": "38c5021c1abe3e7e7ca3896844192f380f2d759f14e4282d71555642bacdbc4a"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/yang-2022-artificial-antioxidase-uvvis-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/yang-2022-artificial-antioxidase-uvvis-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-252D0B62/7dae530c878a53bb6e47b2f06d39d28a2776f4b8b45f711c2f8a2601f0c5f810/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-252D0B62/7dae530c878a53bb6e47b2f06d39d28a2776f4b8b45f711c2f8a2601f0c5f810/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -25545,7 +26271,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T08:24:54.760Z",
+        "archive": "https://pubbug.org/proof/BSN-P-252D0B62/7dae530c878a53bb6e47b2f06d39d28a2776f4b8b45f711c2f8a2601f0c5f810/proof.zip",
+        "sha256": "9c7f579fbd91e56503cb4554a092757b562213f00c15fcced90585716e26cdea"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-E1513471",
@@ -25747,8 +26479,8 @@
             "sha256": "a66a7595d98ce40a16608983f98d5bd79e639dfb180086936268aab47cdec1da"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/yang-2024-crop-rotation-soil-carbon-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/yang-2024-crop-rotation-soil-carbon-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-E1513471/07903f5f7d2822eabbd82eb736cdca402ff1eab1b869cd2b3a25415b2b2f7ac4/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-E1513471/07903f5f7d2822eabbd82eb736cdca402ff1eab1b869cd2b3a25415b2b2f7ac4/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -25791,7 +26523,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-E1513471/07903f5f7d2822eabbd82eb736cdca402ff1eab1b869cd2b3a25415b2b2f7ac4/proof.zip",
+        "sha256": "9747d01bb4943c1593a54940f0b631315a34bec57f6112c978ebaadabe5a9488"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-C8FCBE74",
@@ -26020,8 +26758,8 @@
             "sha256": "4d12e6457d0b9ff802d616cda5433d7c806243f51626da31cc2dac34e42b199a"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/yang-2024-mecp2-quiescence-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/yang-2024-mecp2-quiescence-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C8FCBE74/dd6342994a7bc3720c9f5dabfab5dfeeac291284b3710f3b8adca427127e4054/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C8FCBE74/dd6342994a7bc3720c9f5dabfab5dfeeac291284b3710f3b8adca427127e4054/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -26064,7 +26802,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-C8FCBE74/dd6342994a7bc3720c9f5dabfab5dfeeac291284b3710f3b8adca427127e4054/proof.zip",
+        "sha256": "e3e723f2244ece3ec612af9513840a435dbeb9541ab5d8f69bbd01b04cab2841"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-F2E3BEF6",
@@ -26263,8 +27007,8 @@
             "sha256": "c18e6e16e5dfbc61616b8e4ff9ea89cacfb8891759461e54a620d1f1641235ef"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/yang-2024-mir802-adipose-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/yang-2024-mir802-adipose-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-F2E3BEF6/bd0cfac3de7a223b5799c82c5cbf66d1c4f4557bc5bd2ec2edab5a848a4d4824/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-F2E3BEF6/bd0cfac3de7a223b5799c82c5cbf66d1c4f4557bc5bd2ec2edab5a848a4d4824/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -26307,7 +27051,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-F2E3BEF6/bd0cfac3de7a223b5799c82c5cbf66d1c4f4557bc5bd2ec2edab5a848a4d4824/proof.zip",
+        "sha256": "41d6cc0d6ade66ed02373fc589297313366f2f29f22ddedcde7eb1c2937beb42"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-53D873B1",
@@ -26487,8 +27237,8 @@
             "sha256": "68ee69e52170ad66f1e8501122a5f1fd76e9a1cbb73fc89b38f74883b3ec43c8"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/yeh-2022-doppler-image-duplication/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/yeh-2022-doppler-image-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-53D873B1/84abe1ea611183c1525619e39b39fdb9694533f72f8e9922981b23c786161d48/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-53D873B1/84abe1ea611183c1525619e39b39fdb9694533f72f8e9922981b23c786161d48/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -26531,7 +27281,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-53D873B1/84abe1ea611183c1525619e39b39fdb9694533f72f8e9922981b23c786161d48/proof.zip",
+        "sha256": "687be7dba51205aeb9d1adb573c35df00569f72526d68016718d0558c7b72e6d"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-D12FA3ED",
@@ -26678,8 +27434,8 @@
             "sha256": "4b2df05b2a17ef45758339d368f17b8aff002db63a982f87809cecf390b035d9"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/yu-2022-lithium-pouch-cell-replicate-duplication/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/yu-2022-lithium-pouch-cell-replicate-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-D12FA3ED/7f6aea4e5cedaccd14e9ab327c4a342010b9991c81875d31ec9efa1f5fd93a24/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-D12FA3ED/7f6aea4e5cedaccd14e9ab327c4a342010b9991c81875d31ec9efa1f5fd93a24/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -26722,7 +27478,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T23:55:27.830Z",
+        "archive": "https://pubbug.org/proof/BSN-P-D12FA3ED/7f6aea4e5cedaccd14e9ab327c4a342010b9991c81875d31ec9efa1f5fd93a24/proof.zip",
+        "sha256": "dd0d3b407364c9f87fc94971d423673f46edd85b6c2396efb7081fd080cf05e6"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-46E70709",
@@ -26882,8 +27644,8 @@
             "sha256": "a2ded5fec14b6f7a2cfd43e6ec8ffcbad37785b3d26a373857ffb4bd0e16aa2d"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zeng-2023-fenc-cross-paper-fuel-cell-duplication/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/zeng-2023-fenc-cross-paper-fuel-cell-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-46E70709/0de4254eacc386c8892969cc55ac5bec94f692faba4cab1460c820b4c02da10e/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-46E70709/0de4254eacc386c8892969cc55ac5bec94f692faba4cab1460c820b4c02da10e/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -26928,7 +27690,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132849623786311681"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T03:31:17.188Z",
+        "archive": "https://pubbug.org/proof/BSN-P-46E70709/0de4254eacc386c8892969cc55ac5bec94f692faba4cab1460c820b4c02da10e/proof.zip",
+        "sha256": "838d4fc2f654520f13eb1d50fc3c0bce7131818d69cc533d452f975a326779f6"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-3FEE9ADD",
@@ -27074,8 +27842,8 @@
             "sha256": "322576e1d12ac46a7394cc68be45a884bdd423a73292fe64b294f7f8c6385b19"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zeng-2024-mn-nitride-fuel-cell-joule-law/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/zeng-2024-mn-nitride-fuel-cell-joule-law/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-3FEE9ADD/1bafafb583046d1ce2fc4620a7a3ebd34ed0c53d83a478c2951599031e31bef0/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-3FEE9ADD/1bafafb583046d1ce2fc4620a7a3ebd34ed0c53d83a478c2951599031e31bef0/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -27118,7 +27886,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T01:04:59.596Z",
+        "archive": "https://pubbug.org/proof/BSN-P-3FEE9ADD/1bafafb583046d1ce2fc4620a7a3ebd34ed0c53d83a478c2951599031e31bef0/proof.zip",
+        "sha256": "5c6ec682330cdd75476fd86b0a903716bdfc91237e929ab8ce7a0eb0615a746e"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-63C33875",
@@ -27308,8 +28082,8 @@
             "sha256": "34a63096d868917a0d1d736333dd3b49b5f01760c0e3d2dd3175b76cdb2eb791"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zeng-2025-ferroelectric-capacitor-fatigue-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/zeng-2025-ferroelectric-capacitor-fatigue-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-63C33875/e9b819371210aea49d8939e365631c646fbc1e291de76d3769932850b318f36d/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-63C33875/e9b819371210aea49d8939e365631c646fbc1e291de76d3769932850b318f36d/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -27352,7 +28126,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-63C33875/e9b819371210aea49d8939e365631c646fbc1e291de76d3769932850b318f36d/proof.zip",
+        "sha256": "b6a925b7755f85f4fd1eec083f04073e2654d3d76e3b4615f2fbf0f13022eae0"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-1636163F",
@@ -27506,8 +28286,8 @@
             "sha256": "95fa66e17ce80ce405c614aac7d23fe7641640824a8ee31448ea7732cc7d9830"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhang-2019-raman-tags-scaled-replicates/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/zhang-2019-raman-tags-scaled-replicates/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-1636163F/ee515334d97e5bc59ffb6e6f56d229bc8f8562fa5ff635b2a5e45c9c5593a221/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-1636163F/ee515334d97e5bc59ffb6e6f56d229bc8f8562fa5ff635b2a5e45c9c5593a221/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -27550,7 +28330,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T00:44:11.871Z",
+        "archive": "https://pubbug.org/proof/BSN-P-1636163F/ee515334d97e5bc59ffb6e6f56d229bc8f8562fa5ff635b2a5e45c9c5593a221/proof.zip",
+        "sha256": "52a90d5f658bb1349e724609bbb330e0a62878cb70da5ff78aeed8f91b71f5fe"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-03038A33",
@@ -27731,8 +28517,8 @@
             "sha256": "ff8cc676d22537841550e7a7f17e62891120ed7825b98fd552f143ca438ffd26"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhang-2019-rapamycin-trpml1-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/zhang-2019-rapamycin-trpml1-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-03038A33/6467f7fd2c4f0001b66f56668b779e57a39ba44c119da1a4c147be9afc2e5242/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-03038A33/6467f7fd2c4f0001b66f56668b779e57a39ba44c119da1a4c147be9afc2e5242/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -27775,7 +28561,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-03038A33/6467f7fd2c4f0001b66f56668b779e57a39ba44c119da1a4c147be9afc2e5242/proof.zip",
+        "sha256": "1441b2ba0ea5833b00906b545bf609dffacc6eff3a723ba54150b4dc2c17d6a8"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-495784A9",
@@ -27948,8 +28740,8 @@
             "sha256": "8c375397d6e95b864f44232b260798089c4166b0481510f386921ba38eaa0e26"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhang-2021-sgb-sah-brain-injury-rct/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/zhang-2021-sgb-sah-brain-injury-rct/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-495784A9/005a646a906f41b9539baa0145f7e910ee4084dcbb4ef0eda130a49ea2f52510/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-495784A9/005a646a906f41b9539baa0145f7e910ee4084dcbb4ef0eda130a49ea2f52510/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -27992,7 +28784,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-495784A9/005a646a906f41b9539baa0145f7e910ee4084dcbb4ef0eda130a49ea2f52510/proof.zip",
+        "sha256": "e8888c1fe2cf9dd61e335b6a87339dfb43b0c828847ff78ffed4067892b5ace7"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-519F57CC",
@@ -28205,8 +29003,8 @@
             "sha256": "d8a8441a1b9fdff62e7dd1322a039ef3492870ba1430b75f9c60401c3c426b47"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhang-2022-pancreatic-migration/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/zhang-2022-pancreatic-migration/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-519F57CC/91e3da008e011bb4ebc03e38abacb4159426ff64f62541ce70806e76cc054d1a/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-519F57CC/91e3da008e011bb4ebc03e38abacb4159426ff64f62541ce70806e76cc054d1a/evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -28249,7 +29047,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-519F57CC/91e3da008e011bb4ebc03e38abacb4159426ff64f62541ce70806e76cc054d1a/proof.zip",
+        "sha256": "bf738bd6fadc7b92b1a5775c27115d83b74d691e53ff104a88f4b906bda772c4"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-BFFEDAF3",
@@ -28429,8 +29233,8 @@
             "sha256": "c008f187b7781e297deee0c72d463950215e02a88e27877babf960b1c7e04589"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhang-2023-catalyst-curves/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/zhang-2023-catalyst-curves/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-BFFEDAF3/2270f3cad16abcb08f27813e8878345ca6cd0db16a8b7037ef8a5dc74db1aa8d/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-BFFEDAF3/2270f3cad16abcb08f27813e8878345ca6cd0db16a8b7037ef8a5dc74db1aa8d/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -28475,7 +29279,13 @@
       "postCorrections": [],
       "drift": [
         "revised-og-unapproved"
-      ]
+      ],
+      "publication": {
+        "discoveredAt": "2026-12-14T22:23:14.005Z",
+        "archive": "https://pubbug.org/proof/BSN-P-BFFEDAF3/2270f3cad16abcb08f27813e8878345ca6cd0db16a8b7037ef8a5dc74db1aa8d/proof.zip",
+        "sha256": "9f4795c3cf0098b9be5be2b6ee74a33a5cdb72fa2cce917513a10a15ba32a367"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-85D75937",
@@ -28621,8 +29431,8 @@
             "sha256": "0ff6bddc84a0de8aba366c2a02f01fcadc743f79ef126acf7c34f48782e00b2d"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhang-2023-ni-carbon-nitride-raman/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/zhang-2023-ni-carbon-nitride-raman/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-85D75937/c07bf269042703899f5fa32c5cc77922da0821f49e77565e0de2c9e38000c726/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-85D75937/c07bf269042703899f5fa32c5cc77922da0821f49e77565e0de2c9e38000c726/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -28667,7 +29477,13 @@
       "postCorrections": [
         "https://x.com/dnncha/status/2132583311730225534"
       ],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-14T20:30:12.620Z",
+        "archive": "https://pubbug.org/proof/BSN-P-85D75937/c07bf269042703899f5fa32c5cc77922da0821f49e77565e0de2c9e38000c726/proof.zip",
+        "sha256": "de9ff49cd5c8c4206a0deb731930569f86364d44442369c61a30f17b6a5536e5"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-46FD69C1",
@@ -28848,8 +29664,8 @@
             "sha256": "3711d34e3ff33563a7065795c3c85f3a2fc1bc234553774bc1628c4f15019b64"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhang-2026-covid-chemokine-plasma-mixing-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/zhang-2026-covid-chemokine-plasma-mixing-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-46FD69C1/ee11f7b140ea44d7eddfb3017f9a95dfc1e135a3a1dc9e5e96dfefd47e73ac10/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-46FD69C1/ee11f7b140ea44d7eddfb3017f9a95dfc1e135a3a1dc9e5e96dfefd47e73ac10/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -28892,7 +29708,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-46FD69C1/ee11f7b140ea44d7eddfb3017f9a95dfc1e135a3a1dc9e5e96dfefd47e73ac10/proof.zip",
+        "sha256": "8895ae1a418415d68b6dd167a757728acb4daa272673df9593fd6cfc771e5c76"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-CB35ABAB",
@@ -29032,8 +29854,8 @@
             "sha256": "5cde9809e7e64354ddd62122c9d10ca3e720406e4eebf0d010079443b3d288a8"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhou-2023-boruta-diabetes-ml/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/zhou-2023-boruta-diabetes-ml/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-CB35ABAB/9ba9ce5fb66f042413798f04fab00da27c70e05934e589c06e1bcc533222a2bc/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-CB35ABAB/9ba9ce5fb66f042413798f04fab00da27c70e05934e589c06e1bcc533222a2bc/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -29076,7 +29898,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-13T17:44:56.826Z",
+        "archive": "https://pubbug.org/proof/BSN-P-CB35ABAB/9ba9ce5fb66f042413798f04fab00da27c70e05934e589c06e1bcc533222a2bc/proof.zip",
+        "sha256": "c9ffda51b5b4b4fecbab1b51b8422c192c5b2586823eba84ddc849f7f758174a"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-902A6C28",
@@ -29222,8 +30050,8 @@
             "sha256": "9069f89483f4d1946f3423551bd0705fc6d0a3c9d4c164eef8b329c1839df825"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhou-2023-hydrogel-ftir-paam-vh5-shift/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/zhou-2023-hydrogel-ftir-paam-vh5-shift/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-902A6C28/90448125a469c796b751c0495cf872b7a80903f13b56e1636674372e72755b84/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-902A6C28/90448125a469c796b751c0495cf872b7a80903f13b56e1636674372e72755b84/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -29266,7 +30094,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T08:24:58.439Z",
+        "archive": "https://pubbug.org/proof/BSN-P-902A6C28/90448125a469c796b751c0495cf872b7a80903f13b56e1636674372e72755b84/proof.zip",
+        "sha256": "875a1da57225ebbfbf6bee2be8d18c68a330793f006a5cfa7504844308995f46"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-50D2A902",
@@ -29465,8 +30299,8 @@
             "sha256": "78a0b18c03761499e6d27ccb0227468672e3bef16e0931afecc022ecf4540e66"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhou-2025-micelle-sirna-source-data/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/zhou-2025-micelle-sirna-source-data/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-50D2A902/12be7b398d01a4ec7d59f5cbf3404476e95d18dcb28c523d6d0f8faee7536948/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-50D2A902/12be7b398d01a4ec7d59f5cbf3404476e95d18dcb28c523d6d0f8faee7536948/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -29509,7 +30343,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-50D2A902/12be7b398d01a4ec7d59f5cbf3404476e95d18dcb28c523d6d0f8faee7536948/proof.zip",
+        "sha256": "285f9c85a18945fdfdca14ba254293d1411b24503fe6ece4c3f4617cbf729fd5"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-B1965392",
@@ -29724,8 +30564,8 @@
             "sha256": "68972f05c62efbe867e94426679fd4208e9673a6bae01fe0f00612ee8530ca50"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhu-2019-copper-auger-cross-paper-duplication/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/zhu-2019-copper-auger-cross-paper-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-B1965392/2fa1e586c94eb72279efee229486e685f61fc6a41949792997469ec2deb6c92b/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-B1965392/2fa1e586c94eb72279efee229486e685f61fc6a41949792997469ec2deb6c92b/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -29768,7 +30608,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T04:39:34.124Z",
+        "archive": "https://pubbug.org/proof/BSN-P-B1965392/2fa1e586c94eb72279efee229486e685f61fc6a41949792997469ec2deb6c92b/proof.zip",
+        "sha256": "61892585679e4379fb07109ca886c6f35b722aa9e20fff06978e1a676304acfe"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-5F2CE27D",
@@ -29921,8 +30767,8 @@
             "sha256": "fb7fc37587e5975851c3c10a719f1eaeb88d6eb9b2ac4a8a820faa902d735803"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhu-2019-perovskite-stern-volmer-geometric-scaling/evidence.json",
-        "evidenceUrl": "https://bunsen.science/audits/zhu-2019-perovskite-stern-volmer-geometric-scaling/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-5F2CE27D/859663ca1d3adbded95be5bc8b3bc10d6de47d6725e2fae34130f2760032e1b2/proof.zip",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-5F2CE27D/859663ca1d3adbded95be5bc8b3bc10d6de47d6725e2fae34130f2760032e1b2/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -29965,7 +30811,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-15T00:33:49.479Z",
+        "archive": "https://pubbug.org/proof/BSN-P-5F2CE27D/859663ca1d3adbded95be5bc8b3bc10d6de47d6725e2fae34130f2760032e1b2/proof.zip",
+        "sha256": "f314f9eb45a9784f73615366b5b15d9c6ea2485342ddc97c26134f26f8bcab23"
+      },
+      "history": []
     },
     {
       "caseId": "BSN-P-C64922AB",
@@ -30145,8 +30997,8 @@
             "sha256": "4d15bd030291281350bf033e0e73457445304999ca050b9dc7c45259419ad2f7"
           }
         ],
-        "reproducerUrl": "https://bunsen.science/audits/zhu-2025-oral-cancer-image-duplication/reproduce.py",
-        "evidenceUrl": "https://bunsen.science/audits/zhu-2025-oral-cancer-image-duplication/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C64922AB/7ab46e46022d50920f07dc7a75ef512dd5b6cbf28658647a0d611ace163b72c7/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C64922AB/7ab46e46022d50920f07dc7a75ef512dd5b6cbf28658647a0d611ace163b72c7/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -30189,7 +31041,13 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": []
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-C64922AB/7ab46e46022d50920f07dc7a75ef512dd5b6cbf28658647a0d611ace163b72c7/proof.zip",
+        "sha256": "c55800ea8e47c79ce7a29d843889cfea2f499d459a7393891a1617cf63cfb583"
+      },
+      "history": []
     }
   ]
 }

@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "shangguan-2022-gold-co2-drifts-shift",
+  "caseId": "BSN-P-BB9F338E",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "94cbf407175a8e9a590ba020fafbfa2021ab09f5d922fcd9de6bc69408d79fd6",
+  "claimRevisionHash": "e17bcc1330b1d8386f9050f5db96c976c0c1e077d28cd2b5acc5790633a769de",
+  "recordedAtUtc": "2026-12-17T00:43:17.199Z",
+  "canonicalUrl": "https://bunsen.science/audits/shangguan-2022-gold-co2-drifts-shift/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-022-31474-2",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Shangguan et al. (2022)"
+  },
+  "tldr": {
+    "summary": "Subtract the five minute trace from the ten minute trace. The difference stays near 0.305 across all 80 readings.",
+    "metrics": [
+      {
+        "value": "≈ 3.2e-17",
+        "label": "Largest absolute difference"
+      },
+      {
+        "value": "2 / 80",
+        "label": "Exact before rounding"
+      },
+      {
+        "value": "≈ 0.00223",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two infrared curves differ by about 0.305 across 80 points",
+      "location": "Figure 4c, columns F and H, rows 2 to 81",
+      "published": "Largest absolute difference",
+      "required": "≈ 3.2e-17",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Subtract the five minute trace from the ten minute trace. The difference stays near 0.305 across all 80 readings. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare H with F plus 0.305 in rows 2 to 81. Take absolute differences using the stored decimals. Check row 50.",
+        "Count zero differences before rounding either side of the comparison.",
+        "As a control, pair F2 with H3 and continue down to F80 with H81. Repeat the calculation and take the largest absolute difference."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "shangguan2022-fig4c-drifts",
+      "title": "How to check the result",
+      "description": "Figure 4c, columns F and H, rows 2 to 81",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare H with F plus 0.305 in rows 2 to 81. Take absolute differences using the stored decimals. Check row 50.",
+            "≈ 3.2e-17"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Count zero differences before rounding either side of the comparison.",
+            "2 / 80"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "As a control, pair F2 with H3 and continue down to F80 with H81. Repeat the calculation and take the largest absolute difference.",
+            "≈ 0.00223"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Largest absolute difference",
+      "expression": "Compare H with F plus 0.305 in rows 2 to 81. Take absolute differences using the stored decimals. Check row 50."
+    },
+    {
+      "name": "Exact before rounding",
+      "expression": "Count zero differences before rounding either side of the comparison."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "As a control, pair F2 with H3 and continue down to F80 with H81. Repeat the calculation and take the largest absolute difference."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2022_31474_MOESM3_ESM.xlsx": "38b819637480d520ff3380302318ed5970a1d8a27365d19f5f984edba66e465c"
+  },
+  "pythonScript": "rows = [\n    (3831.79039, -0.28374, 0.02126),\n    (3802.86394, -0.28351, 0.02149),\n    (3772.00906, -0.28761, 0.01739),\n    (3741.15418, -0.27369, 0.03131),\n    (3710.29930, -0.28203, 0.02297),\n    (3679.44442, -0.28857, 0.01643),\n]\nfor wn, m5, m10 in rows:\n    print(f'{wn:8.2f} cm-1 | 5m={m5:9.5f} | 10m={m10:9.5f} | diff={m10 - m5:.15f}')",
+  "pythonVerificationStdout": "3831.79 cm-1 | 5m= -0.28374 | 10m=  0.02126 | diff=0.305000000000000\n 3802.86 cm-1 | 5m= -0.28351 | 10m=  0.02149 | diff=0.305000000000000\n 3772.01 cm-1 | 5m= -0.28761 | 10m=  0.01739 | diff=0.305000000000000\n 3741.15 cm-1 | 5m= -0.27369 | 10m=  0.03131 | diff=0.305000000000000\n 3710.30 cm-1 | 5m= -0.28203 | 10m=  0.02297 | diff=0.305000000000000\n 3679.44 cm-1 | 5m= -0.28857 | 10m=  0.01643 | diff=0.305000000000000"
+}

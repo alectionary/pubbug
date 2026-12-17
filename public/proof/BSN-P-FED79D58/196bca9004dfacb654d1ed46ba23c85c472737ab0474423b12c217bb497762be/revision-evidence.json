@@ -1,0 +1,354 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "herrera-perez-2019-medical-reversals",
+  "caseId": "BSN-P-FED79D58",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "3929c40da2dbdad7bdcd2c57d8a6391a57f5bd2044449c47eeec06cee0d5ce12",
+  "claimRevisionHash": "196bca9004dfacb654d1ed46ba23c85c472737ab0474423b12c217bb497762be",
+  "recordedAtUtc": "2026-12-17T10:13:45.600Z",
+  "canonicalUrl": "https://bunsen.science/audits/herrera-perez-2019-medical-reversals/",
+  "verdict": "Treatment groups swapped",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.7554/eLife.45183",
+    "pmcid": "PMC6559784",
+    "pmid": null,
+    "shortCitation": "Herrera-Perez et al. (2019)"
+  },
+  "tldr": {
+    "summary": "A review listed 396 cases where evidence challenged established care. Three entries follow the same 4,752 heart surgery patients. At five years the review assigns each group the other group's event rate. That flips the direction of the difference. The trial still found no clear winner.",
+    "metrics": [
+      {
+        "value": "3",
+        "label": "Entries in the review"
+      },
+      {
+        "value": "1",
+        "label": "Randomized trial behind them"
+      },
+      {
+        "value": "10",
+        "label": "Events per 1,000 between readings"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "location": "Table 2 and Supplementary file 2, entry 146",
+      "title": "The five-year bypass row swaps on-pump and off-pump complication rates",
+      "published": "On-pump 23.1% and off-pump 23.6% (off minus on = +5 per 1,000)",
+      "required": "Off-pump 23.1% and on-pump 23.6% (off minus on = -5 per 1,000)",
+      "delta": "10 per 1,000 swing",
+      "checkLabel": "Original NEJM trial",
+      "explanation": "In bypass surgery, surgeons either use a heart-lung machine (on-pump) or operate on a beating heart (off-pump). Table 2 lists on-pump first and attaches the NEJM percentages in the reverse order using 'respectively', flipping which group had slightly fewer events.",
+      "steps": [
+        "The five-year CORONARY report in NEJM lists off-pump first at 23.1% and on-pump second at 23.6%.",
+        "Table 2 of the eLife review lists on-pump first and assigns 23.1% to on-pump and 23.6% to off-pump.",
+        "Swapping the labels moves the gap from 5 fewer events per 1,000 off-pump to 5 more, a 10 per 1,000 reporting swing."
+      ],
+      "takeaway": "The trial's hazard ratio of 0.98 (95% CI 0.87 to 1.10, p = 0.72) was copied correctly and still shows no clear winner between surgical techniques."
+    },
+    {
+      "location": "Supplementary file 2, entries 215, 190, and 146",
+      "title": "Three separate reversal entries come from the same 4,752 heart-surgery patients",
+      "published": "Three entries counted toward 396 medical reversals",
+      "required": "One randomized trial (NCT00463294) reported at 30 days, 1 year, and 5 years",
+      "delta": "3 entries = 1 trial",
+      "checkLabel": "Trial registration check",
+      "explanation": "Entries 215, 190, and 146 each report follow-up from the same CORONARY trial registration (NCT00463294). Counting articles answers how often journals publish reversal papers, but later citing papers read 396 as 396 distinct clinical practices.",
+      "steps": [
+        "Entry 215 cites the 30-day CORONARY report (PubMed ID 22449296, 4,752 patients).",
+        "Entry 190 cites the 1-year follow-up (PubMed ID 23477676, same 4,752 patients).",
+        "Entry 146 cites the 5-year follow-up (PubMed ID 27771985, same 4,752 patients)."
+      ],
+      "takeaway": "The count of 396 trial articles out of 3,017 stands, but three follow-ups of one cohort are not three independent reversals."
+    },
+    {
+      "location": "Figure 1 flowchart and Entry 82 (UK Age mammography)",
+      "title": "Figure 1 repeats 3,017 after 2,602 exclusions, and Table 2 omits the 2015 UK Age follow-up",
+      "published": "Figure 1 prints 3,017 after removing 1,373 and 1,229 articles",
+      "required": "3,017 - 1,373 - 1,229 = 415 remaining before the final 19 exclusions",
+      "delta": "2,602 missing in Fig 1",
+      "checkLabel": "Flowchart arithmetic",
+      "explanation": "Figure 1 fails to subtract two exclusion steps before jumping to the final 396 count, though the Results text gives the right intermediate total.\n\nSeparately, Entry 82 lists mammography at ages 40 to 49 as a reversal using the 2006 UK Age report. It omits the 2015 Lancet Oncology follow-up, which reported a relative risk of 0.75 (95% CI 0.58 to 0.97) in the first 10 years.",
+      "steps": [
+        "Start with 3,017 randomized trial reports and subtract 1,373 and 1,229 exclusions to get 415.",
+        "Subtract the final 19 exclusions from 415 to reach the reported 396 articles.",
+        "Check the 2015 and 2020 UK Age follow-ups and 2024 US screening guidance before placing ages 40 to 49 mammography on a stop list."
+      ],
+      "takeaway": "The 396 article total still reconciles, while the flowchart typo and omitted follow-up show why clinical lists need primary-source checks."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "arms",
+      "title": "Which group had fewer complications?",
+      "description": "Surgeons can use a heart-lung machine during bypass surgery (on-pump) or operate while the heart beats (off-pump). Table 2 names on-pump first and assigns the rates in that order using \"respectively\". The five-year trial report names off-pump first. Supplementary file 2 repeats the swap in entry 146.",
+      "columns": [
+        "Source",
+        "Off-pump",
+        "On-pump",
+        "Off minus on"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Review, Table 2",
+            "23.6%",
+            "23.1%",
+            "+5 per 1,000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Trial, mean follow-up 4.8 years",
+            "23.1%",
+            "23.6%",
+            "−5 per 1,000"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "meaning",
+      "title": "What changes for a patient reading this?",
+      "description": "The figures count people who experienced at least one of several outcomes, including death, stroke, heart attack, kidney failure or another procedure to restore blood flow. They cannot tell us how many died. The 10 per 1,000 measures the reporting error. No patient outcome changed.",
+      "columns": [
+        "Measure",
+        "Trial result",
+        "Interpretation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Off-pump hazard ratio",
+            "0.98",
+            "Review copied this correctly"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "95% confidence interval",
+            "0.87 to 1.10",
+            "Includes 1, the no-difference value"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "P value",
+            "0.72",
+            "No clear advantage for either technique"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "reports",
+      "title": "Three papers, one decision about surgery",
+      "description": "Search the supplement for entries 215, 190 and 146. Each paper gives the same registration number, NCT00463294. The team randomized patients once and followed them over time. The later outcome includes repeat procedures, so the percentages answer different questions.",
+      "columns": [
+        "Entry",
+        "CORONARY report",
+        "PubMed ID",
+        "Patients enrolled"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "215",
+            "30 days",
+            "22449296",
+            "4,752"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "190",
+            "1 year",
+            "23477676",
+            "4,752"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "146",
+            "5 years",
+            "27771985",
+            "4,752"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "impact",
+      "title": "How 396 reports became a claim about practices",
+      "description": "Counting papers makes sense for the review's question about publication frequency. A 2024 BMJ Open paper went further, describing more than 396 incorrect practices. A hospital drawing up a list of procedures to reconsider should group reports by trial and clinical decision first. Three follow-ups cannot provide three independent confirmations.",
+      "columns": [
+        "Question",
+        "Answer",
+        "Reason"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Does the article count stand?",
+            "Yes",
+            "396 of 3,017 reports (13.1%)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "How many distinct practices?",
+            "Unresolved",
+            "One paper can test several practices too"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Did all 396 have review support?",
+            "No",
+            "209 confirmed, 109 inconclusive, 78 without a review"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "screening",
+      "title": "Would you put mammography on a stop list?",
+      "description": "Entry 82 calls screening every one or two years at ages 40 to 49 a reversal. The UK Age trial offered annual screening up to age 48. Its first report left room for benefit. A 2015 follow-up, available four years before the review, found an early benefit for cancers diagnosed during the intervention period. Table 2 omits that result.",
+      "columns": [
+        "Report",
+        "Breast cancer mortality",
+        "Relative risk or rate (95% interval)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "2006",
+            "Mean follow-up 10.7 years",
+            "0.83 (0.66 to 1.04)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "2015",
+            "First 10 years, restricted analysis",
+            "0.75 (0.58 to 0.97)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "2015",
+            "Thereafter, restricted analysis",
+            "1.02 (0.80 to 1.30)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "2020",
+            "Overall, intervention-phase cancers",
+            "0.88 (0.74 to 1.03)"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "guidance",
+      "title": "The screening question changed with follow-up",
+      "description": "Values below 1 favor screening. Different time windows and cancer definitions matter. The long-term interval includes 1. The early benefit alone cannot settle the balance of benefits, false alarms and overdiagnosis. The 2015 paper appeared in The Lancet Oncology, outside the three journals scanned. This is a reason to revisit the label, with no inference about intent.",
+      "columns": [
+        "Decision",
+        "Evidence"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "What the trial tested",
+            "An invitation to annual screening versus usual care"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "US guidance, April 2024",
+            "USPSTF recommends screening every two years from 40 to 74 for average-risk women"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "flow",
+      "title": "The flowchart loses track of 2,602 exclusions",
+      "description": "Figure 1 repeats 3,017 after two exclusions. The Results text gives the correct intermediate count. The final count reconciles.",
+      "columns": [
+        "Step",
+        "Figure 1",
+        "Recalculation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Before exclusions",
+            "3,017",
+            "3,017"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "After removing 1,373 and 1,229",
+            "3,017",
+            "415"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "After excluding 19 more",
+            "396",
+            "396"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Off-pump minus on-pump per 1,000",
+      "expression": "10 × (23.1 − 23.6) = −5"
+    },
+    {
+      "name": "Rounding to one decimal cannot flip the sign",
+      "expression": "23.15 < 23.55"
+    },
+    {
+      "name": "Trial reports remaining",
+      "expression": "3,017 − 1,373 − 1,229 − 19 = 396"
+    }
+  ],
+  "sourceHashes": {
+    "https://cdn.elifesciences.org/articles/45183/elife-45183-v1.xml": "7b7c82ffb080505ba147698ffc3ce53e6fa4d98c7cb387957cbf591a7d882755",
+    "https://cdn.elifesciences.org/articles/45183/elife-45183-fig1-v1.jpg": "4963a8002acdce87b39d70c993a2923f8fb7f1ffd4472896ceaa332786a86dfd",
+    "https://cdn.elifesciences.org/articles/45183/elife-45183-supp2-v1.docx": "80c57aeb5d293f371716a192e49537a9098a26a49b218b6a52131e966706ee02"
+  },
+  "pythonScript": "rates = {\"review\": (236, 231), \"trial\": (231, 236)}\nfor source, (off, on) in rates.items():\n    print(source, \"off minus on per 1000:\", off - on)\n    assert abs(off - on) > 1\nassert rates[\"review\"] == rates[\"trial\"][::-1]\nprint(\"Change in contrast per 1000:\", 2 * (236 - 231))\nreports = {215: \"NCT00463294\", 190: \"NCT00463294\", 146: \"NCT00463294\"}\nprint(len(reports), \"reports,\", len(set(reports.values())), \"trial\")\nremaining = 3017 - 1373 - 1229\nprint(\"Figure 1 repeats 3017, expected\", remaining)\nassert remaining - 19 == 209 + 109 + 78 == 396\nprint(\"Reversal reports:\", f\"{396 / 3017:.1%}\")",
+  "pythonVerificationStdout": "review off minus on per 1000: 5\ntrial off minus on per 1000: -5\nChange in contrast per 1000: 10\n3 reports, 1 trial\nFigure 1 repeats 3017, expected 415\nReversal reports: 13.1%"
+}

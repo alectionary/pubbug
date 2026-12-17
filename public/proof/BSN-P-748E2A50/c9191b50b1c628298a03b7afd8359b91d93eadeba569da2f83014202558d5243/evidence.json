@@ -1,0 +1,163 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T20:29:11.565Z",
+  "canonicalUrl": "https://bunsen.science/audits/xin-2023-hydrovoltaic-scalar-scaling/",
+  "verdict": "Scalar-Scaled Data",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Xu Xin, Youzi Zhang, Ruiling Wang, Yijin Wang, Peng Guo, Xuanhua Li",
+    "shortCitation": "Xin et al. (2023)",
+    "title": "Hydrovoltaic effect-enhanced photocatalysis by polyacrylic acid/cobaltous oxide-nitrogen doped carbon system for efficient photocatalytic water splitting",
+    "journal": "Nature Communications",
+    "year": 2023,
+    "publishedDate": "2023-03-30",
+    "doi": "10.1038/s41467-023-37366-3",
+    "pmcid": "PMC10063643",
+    "pmid": "36997506",
+    "citations": 103,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Two 903-point effective Schottky barrier scatter curves (Fig. 5b, With vs Without hydrovoltaic effect) and 1,024-point EPR spectra (Fig. 5g, PAA/CoO-NC vs CoO)",
+    "software": "Official Springer/Nature Source Data Excel workbook (41467_2023_37366_MOESM3_ESM.xlsx, sheets 'Figure 5b' and 'Figure 5g')",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10063643&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "fce1bbd6e2425befede97340609e506de067cf2e514b786b53619ab86a713dcd",
+    "sourceXmlBytes": 109859
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T20:29:11.565Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 94,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 103,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4361275702"
+    }
+  },
+  "sourceHashes": {
+    "41467_2023_37366_MOESM3_ESM.xlsx": "dfbc95d95e3ac09a606b38eac8a2f87ba88ec8288a27e947780aa0daafb19a3f",
+    "s41467-023-37366-3.pdf": "cf8b1bbc5c5c5b1404a47f5bb2f411c346d1f531eb19241efcb64f60f712af6d"
+  },
+  "tldr": {
+    "summary": "This 103-citation Nature Communications paper claims four times, including its abstract, that its Schottky barrier drops by 33% from the hydrovoltaic effect. In Nature's Excel workbook, all 903 noisy Fig. 5b points equal 0.671618 x Without (max error 0.0000081 V, diff r = 0.99999996). All 1,024 Fig. 5g EPR points also obey CoO = 0.394400 x PAA/CoO-NC.",
+    "metrics": [
+      {
+        "value": "903 / 903",
+        "label": "Noisy scatter points in Fig. 5b obeying x 0.671618"
+      },
+      {
+        "value": "0.0000081 V",
+        "label": "Maximum residual across all 903 points (diff r = 0.99999996)"
+      },
+      {
+        "value": "1,024 / 1,024",
+        "label": "EPR points in Fig. 5g obeying x 0.394400 (max err 0.0000068)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Raw numbers from Nature's Excel file: Sheet 'Figure 5b' (Schottky barrier)",
+    "note": "Copied verbatim from 41467_2023_37366_MOESM3_ESM.xlsx (SHA-256 dfbc95d95e3ac09a606b38eac8a2f87ba88ec8288a27e947780aa0daafb19a3f). Every row obeys With = 0.671618 x Without to 5 decimals.",
+    "columns": [
+      "Vapp (V)",
+      "Without (V)",
+      "With (V)",
+      "With / Without",
+      "|Residual| (V)"
+    ],
+    "rows": [
+      [
+        "0.0020",
+        "0.90247",
+        "0.60612",
+        "0.671623",
+        "0.0000048"
+      ],
+      [
+        "0.0010",
+        "0.87943",
+        "0.59064",
+        "0.671617",
+        "0.0000012"
+      ],
+      [
+        "-0.0980",
+        "0.65508",
+        "0.43997",
+        "0.671628",
+        "0.0000064"
+      ],
+      [
+        "-0.2980",
+        "0.36341",
+        "0.24407",
+        "0.671611",
+        "0.0000028"
+      ],
+      [
+        "-0.5980",
+        "0.12465",
+        "0.08372",
+        "0.671641",
+        "0.0000028"
+      ],
+      [
+        "-0.8480",
+        "0.08429",
+        "0.05661",
+        "0.671610",
+        "0.0000007"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig5-dual-scalar",
+      "title": "Check 1: Dual scalar multiplications in Figure 5 Source Data",
+      "description": "Both Figure 5b (903 points) and Figure 5g (1,024 points) share a single scalar factor with residuals limited strictly to 5-decimal export rounding.",
+      "columns": [
+        "Panel & Series Pair",
+        "Points",
+        "Exact Multiplier",
+        "Max Residual / diff r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 5b: With vs Without hydrovoltaic",
+            "903",
+            "0.67161817",
+            "0.0000081 V / r = 0.99999996"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5g: CoO vs PAA/CoO-NC EPR",
+            "1,024",
+            "0.39439979",
+            "0.0000068 / r = 0.99999770"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Scalar Scaling in Fig. 5b (All 903 Noisy Scatter Points)",
+      "expression": "Barrier_With[i] = 0.67161817 x Barrier_Without[i]   (max |residual| = 0.00000813 V)"
+    },
+    {
+      "name": "Exact Scalar Scaling in Fig. 5g EPR (All 1,024 Field Steps)",
+      "expression": "EPR_CoO[i] = 0.39439979 x EPR_PAA_CoO_NC[i]   (max |residual| = 0.00000679)"
+    }
+  ],
+  "pythonScript": "fig5b = [\n    (0.002, 0.90247, 0.60612),\n    (0.001, 0.87943, 0.59064),\n    (-0.098, 0.65508, 0.43997),\n    (-0.298, 0.36341, 0.24407),\n    (-0.598, 0.12465, 0.08372),\n    (-0.848, 0.08429, 0.05661),\n]\nk = 0.67161817\nfor v, wo, wi in fig5b:\n    print(f'V={v:+6.3f} | ratio={wi/wo:.6f} | err={abs(wi - k*wo):.7f}')\nfig5g = [(3465.1, 0.02171, 0.00856), (3465.2, 0.02055, 0.00810), (3513.9, -0.05150, -0.02031)]\nk2 = 0.39439979\nfor b, a, c in fig5g:\n    print(f'B={b:6.1f} | ratio={c/a:.6f} | err={abs(c - k2*a):.7f}')",
+  "pythonVerificationStdout": "V=+0.002 | ratio=0.671623 | err=0.0000048\nV=+0.001 | ratio=0.671617 | err=0.0000012\nV=-0.098 | ratio=0.671628 | err=0.0000064\nV=-0.298 | ratio=0.671611 | err=0.0000028\nV=-0.598 | ratio=0.671641 | err=0.0000028\nV=-0.848 | ratio=0.671610 | err=0.0000007\nB=3465.1 | ratio=0.394288 | err=0.0000024\nB=3465.2 | ratio=0.394161 | err=0.0000049\nB=3513.9 | ratio=0.394369 | err=0.0000016"
+}

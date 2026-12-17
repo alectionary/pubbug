@@ -1,0 +1,197 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T18:14:59.006Z",
+  "workbook": {
+    "width": 1080,
+    "height": 1350,
+    "seconds": 12,
+    "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-10157-5/MediaObjects/41467_2019_10157_MOESM3_ESM.xlsx",
+    "sheet": "Supplementary Figure 21"
+  },
+  "findings": [
+    {
+      "title": "Follow the small fluctuations between peaks",
+      "location": "Supplementary Figure 21, C4:C2354 and E4:E2354",
+      "printLabel": "First label",
+      "published": "As-prepared",
+      "checkLabel": "Second label",
+      "required": "In ethanol for 15 d",
+      "delta": "2,351 exact matches",
+      "explanation": "The two lines sit apart on page 26 because the plot offsets them vertically. The workbook lets us compare the underlying readings at each angle, from 3° to 50°. Even the small fluctuations between peaks match.\n\nStart at row 4 in Supplementary Figure 21. The fresh membrane and ethanol columns both read 337.82272. At the main peak, row 1189, both read 2957.85731. Follow them to the last row and the difference never leaves zero. Each column contains 2,351 distinct readings.\n\nAll five treatments give curves close to the starting one. Only the ethanol column matches it all the way through. Even the nearest alternative by exact match count, water, agrees at just nine points."
+    }
+  ],
+  "context": {
+    "about": "The researchers made a membrane to separate molecules. To check whether its structure held up in solvents, they used X-rays to map the spacing of its layers. They cite Supplementary Figure 21 as evidence that the structure stayed intact.",
+    "whatWeChecked": "We read the journal workbook twice, once with openpyxl and once directly from the spreadsheet XML. Both methods gave the same result. We checked for missing values, hidden rows and formulas in the compared ranges.",
+    "whatStillStands": "The workbook gives readers one set of numbers for two conditions. An export error could explain the match. The original instrument files could show whether the team took separate scans. This check cannot tell us whether the membrane held up in ethanol."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/yang-2019-membrane-diffraction/",
+  "verdict": "Source data duplication",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Hao Yang, Leixin Yang, Hongjian Wang, Ziang Xu, Yumeng Zhao, Yi Luo, Nayab Nasir, Yimeng Song, Hong Wu, Fusheng Pan, Zhongyi Jiang",
+    "shortCitation": "Yang et al. (2019)",
+    "title": "Covalent organic framework membranes through a mixed-dimensional assembly for molecular separations",
+    "journal": "Nature Communications",
+    "year": 2019,
+    "publishedDate": "2019-05-08",
+    "doi": "10.1038/s41467-019-10157-5",
+    "pmid": "31068595",
+    "pmcid": "PMC6506600",
+    "citations": 452,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Supplementary Figure 21",
+    "software": "Python, openpyxl and direct Excel XML extraction",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6506600&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "2d0055b042e3028035c245b177d0a428142f0550fe0b68fbcf620a75217a0796",
+    "sourceXmlBytes": 132625
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T18:14:59.006Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 452,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 515,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2944003444"
+    }
+  },
+  "record": "On 15 December 2026, Crossref and Europe PMC showed no linked correction. A DOI search returned no PubPeer entries. These searches can miss earlier reports. The workbook cannot establish intent.",
+  "references": [
+    [
+      "Journal source data (Excel)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-10157-5/MediaObjects/41467_2019_10157_MOESM3_ESM.xlsx"
+    ],
+    [
+      "Supplementary figures (PDF)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-10157-5/MediaObjects/41467_2019_10157_MOESM1_ESM.pdf#page=26"
+    ],
+    [
+      "Full article",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6506600/"
+    ],
+    [
+      "Journal record",
+      "https://doi.org/10.1038/s41467-019-10157-5"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2019_10157_MOESM3_ESM.xlsx": "14233c07b3e4cb43894abcf278c65d261d1bd06e05326cf6830b35dd475fbc62",
+    "41467_2019_10157_MOESM1_ESM.pdf": "873dced63b81db0d5084de06e1d8f1017dd042a7d64a24502a6d17a4bf5d9335",
+    "comparison.jpg": "86335bfd9bcb86639b0a212897746cf0bf4ef82d65f94e11f39dde96d90dc098",
+    "comparison.mp4": "60d600dc6bb35ec61e5cdaaa66e58e492b7ca2d67cb0fb41f72a95e561d30e55",
+    "reproduce.py": "ae95d7476fc28409046586aa983436f31ff34cf258532197db477a4e507b73bf"
+  },
+  "tldr": {
+    "summary": "The black line represents a fresh membrane. The red line shows it after 15 days in ethanol. Bring the two lines together and every one of the 2,351 readings matches.",
+    "metrics": [
+      {
+        "value": "2,351",
+        "label": "Before vs ethanol"
+      },
+      {
+        "value": "9",
+        "label": "Before vs water"
+      },
+      {
+        "value": "0",
+        "label": "Ethanol shifted one row"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "The first five readings",
+    "columns": [
+      "Row",
+      "Before (C)",
+      "Water (D)",
+      "Ethanol (E)"
+    ],
+    "rows": [
+      [
+        "4",
+        "337.82272",
+        "337.82199",
+        "337.82272"
+      ],
+      [
+        "5",
+        "344.78118",
+        "344.78111",
+        "344.78118"
+      ],
+      [
+        "6",
+        "351.74134",
+        "351.74086",
+        "351.74134"
+      ],
+      [
+        "7",
+        "358.701",
+        "358.70084",
+        "358.701"
+      ],
+      [
+        "8",
+        "365.66128",
+        "365.66095",
+        "365.66128"
+      ]
+    ],
+    "note": "The outer intensity columns match. The middle column shows a neighbouring series for comparison."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "What happens when one column moves?",
+      "description": "Each of the 2,351 starting intensities is distinct. To see how much the alignment matters, compare C4 with E5 and continue down to C2353 and E2354.",
+      "columns": [
+        "Intensity comparison",
+        "Exact matches",
+        "Rows checked"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Before vs ethanol",
+            "2,351",
+            "2,351"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Before vs water",
+            "9",
+            "2,351"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Ethanol shifted one row",
+            "0",
+            "2,350"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact matches",
+      "expression": "Count rows where both stored values are equal before rounding."
+    }
+  ],
+  "pythonScript": "from decimal import Decimal\nrows = [['4', '337.82272', '337.82199', '337.82272'], ['5', '344.78118', '344.78111', '344.78118'], ['6', '351.74134', '351.74086', '351.74134'], ['7', '358.701', '358.70084', '358.701'], ['8', '365.66128', '365.66095', '365.66128']]\nfor row, first, control, second in rows:\n    print(row, Decimal(first) == Decimal(second), Decimal(first) == Decimal(control))",
+  "pythonVerificationStdout": "4 True False\n5 True False\n6 True False\n7 True False\n8 True False"
+}

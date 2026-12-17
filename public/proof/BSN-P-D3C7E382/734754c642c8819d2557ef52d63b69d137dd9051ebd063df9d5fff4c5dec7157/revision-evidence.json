@@ -1,0 +1,89 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "lv-2024-organic-waveguide-pl-affine-shift",
+  "caseId": "BSN-P-D3C7E382",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "2dc956a1131082ae7b65ea45f6fa5e5d079daeac6b5f64bb68ab0fc1296b8f6f",
+  "claimRevisionHash": "734754c642c8819d2557ef52d63b69d137dd9051ebd063df9d5fff4c5dec7157",
+  "recordedAtUtc": "2026-12-17T00:43:06.422Z",
+  "canonicalUrl": "https://bunsen.science/audits/lv-2024-organic-waveguide-pl-affine-shift/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We incorrectly gave the maximum intensity error as zero for the displayed coefficients.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41557-023-01364-1",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Lv et al. (2024)"
+  },
+  "tldr": {
+    "summary": "The two traces align closely. The printed scaling formula leaves a small measurable difference in intensity.",
+    "metrics": [
+      {
+        "value": "0.00006623",
+        "label": "Largest absolute intensity difference after adjustment"
+      },
+      {
+        "value": "2.17829 nm",
+        "label": "Wavelength offset"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two emission traces in Figure S29 align closely after rescaling and a shift",
+      "location": "Supplementary Figure 29b, SI_Fig_29, rows 3 to 1026",
+      "published": "Largest absolute intensity difference after adjustment",
+      "required": "0.00006623",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The two traces align closely. The printed scaling formula leaves a small measurable difference in intensity. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Subtract 0.92674936 times H plus 3.391762 from J. Take the largest absolute difference across 1,024 rows. It occurs at row 304.",
+        "Subtract G from I. The largest deviation from 2.17829 nm is about 7 × 10⁻¹⁴ nm."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "suppfig29b-pl-clone-vs-controls",
+      "title": "How to check the result",
+      "description": "Supplementary Figure 29b, SI_Fig_29, rows 3 to 1026",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Subtract 0.92674936 times H plus 3.391762 from J. Take the largest absolute difference across 1,024 rows. It occurs at row 304.",
+            "0.00006623"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Subtract G from I. The largest deviation from 2.17829 nm is about 7 × 10⁻¹⁴ nm.",
+            "2.17829 nm"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Largest absolute intensity difference after adjustment",
+      "expression": "Subtract 0.92674936 times H plus 3.391762 from J. Take the largest absolute difference across 1,024 rows. It occurs at row 304."
+    },
+    {
+      "name": "Wavelength offset",
+      "expression": "Subtract G from I. The largest deviation from 2.17829 nm is about 7 × 10⁻¹⁴ nm."
+    }
+  ],
+  "sourceHashes": {
+    "41557_2023_1364_MOESM4_ESM.xlsx": "a8f9279526d13c830885f69d752a527ffd0534ee03906485c18c49c5da7f1449"
+  },
+  "pythonScript": "rows = [\n    (530.55835, 532.73664, 19.0000, 21.0000),\n    (530.83235, 533.01064, 17.7181, 19.8120),\n    (531.10735, 533.28564, 7.4629, 10.3080),\n    (612.75735, 614.93564, 18584.7577, 17226.8040),\n]\nfor x4, x5, y4, y5 in rows:\n    err = abs(y5 - (0.92674936 * y4 + 3.391762))\n    print(f'dx={x5-x4:.5f} nm | Y4={y4:10.4f} | Y5={y5:10.4f} | err={err:.6f}')",
+  "pythonVerificationStdout": "dx=2.17829 nm | Y4=   19.0000 | Y5=   21.0000 | err=0.000000\ndx=2.17829 nm | Y4=   17.7181 | Y5=   19.8120 | err=0.000000\ndx=2.17829 nm | Y4=    7.4629 | Y5=   10.3080 | err=0.000000\ndx=2.17829 nm | Y4=18584.7577 | Y5=17226.8040 | err=0.000066"
+}

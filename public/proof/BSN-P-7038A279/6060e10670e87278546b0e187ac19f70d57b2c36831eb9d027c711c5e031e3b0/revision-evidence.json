@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "tayyebi-2024-perovskite-ammonia-day3-scaling",
+  "caseId": "BSN-P-7038A279",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "49238317df9b1d20c9ea195bda80a5f9d77fea8425806e571005f8cbc13a99bf",
+  "claimRevisionHash": "6060e10670e87278546b0e187ac19f70d57b2c36831eb9d027c711c5e031e3b0",
+  "recordedAtUtc": "2026-12-17T00:43:21.501Z",
+  "canonicalUrl": "https://bunsen.science/audits/tayyebi-2024-perovskite-ammonia-day3-scaling/",
+  "verdict": "Source comparison",
+  "revision": "Our enquiry rounded the residual too far down. The largest absolute difference between F and 79/82 times D is about 0.00000963415. The agreement depends on rounding and the assumed electrode areas. The measured current densities differ.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41929-024-01133-4",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Tayyebi et al. (2024)"
+  },
+  "tldr": {
+    "summary": "Multiplying the Day 1 and Day 3 columns by 79 and 82 respectively gives matching results after rounding to whole numbers.",
+    "metrics": [
+      {
+        "value": "≈ 0.00000963415",
+        "label": "Largest absolute difference"
+      },
+      {
+        "value": "341 / 341",
+        "label": "Rounded products"
+      },
+      {
+        "value": "0.999999996",
+        "label": "Second differences"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two current density traces agree after scaling and rounding at all 341 points",
+      "location": "Supplementary Figure 30, rows 6 to 346",
+      "published": "Largest absolute difference",
+      "required": "≈ 0.00000963415",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Multiplying the Day 1 and Day 3 columns by 79 and 82 respectively gives matching results after rounding to whole numbers. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare F with D times 79 divided by 82. The largest absolute difference occurs at row 30.",
+        "Multiply D by 79 and F by 82. Round each product to the nearest integer and count equal pairs.",
+        "Take second differences of the two series separately and calculate their Pearson correlation."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "suppfig30a-four-days",
+      "title": "How to check the result",
+      "description": "Supplementary Figure 30, rows 6 to 346",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare F with D times 79 divided by 82. The largest absolute difference occurs at row 30.",
+            "≈ 0.00000963415"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Multiply D by 79 and F by 82. Round each product to the nearest integer and count equal pairs.",
+            "341 / 341"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Take second differences of the two series separately and calculate their Pearson correlation.",
+            "0.999999996"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Largest absolute difference",
+      "expression": "Compare F with D times 79 divided by 82. The largest absolute difference occurs at row 30."
+    },
+    {
+      "name": "Rounded products",
+      "expression": "Multiply D by 79 and F by 82. Round each product to the nearest integer and count equal pairs."
+    },
+    {
+      "name": "Second differences",
+      "expression": "Take second differences of the two series separately and calculate their Pearson correlation."
+    }
+  ],
+  "sourceHashes": {
+    "41929_2024_1133_MOESM2_ESM.xlsx": "62eab1159e57dd0c264061ec12e8985634ec08c4a902efe3714a79b520792b3c"
+  },
+  "pythonScript": "rows = [\n    (1.6468, -0.16456, -0.15854),\n    (1.6418, -0.45570, -0.43902),\n    (1.6368, -0.69620, -0.67073),\n    (0.9218, -20.34177, -19.59756),\n    (-0.0532, -20.67089, -19.91463),\n]\nfor v, d1, d3 in rows:\n    i1 = round(d1 * 79.0)\n    i3 = round(d3 * 82.0)\n    err = abs(d3 - d1 * (79.0 / 82.0))\n    print(f'E={v:7.4f} V | I_day1={i1:5d} uA | I_day3={i3:5d} uA | err(79/82)={err:.6f}')",
+  "pythonVerificationStdout": "E= 1.6468 V | I_day1=  -13 uA | I_day3=  -13 uA | err(79/82)=0.000000\nE= 1.6418 V | I_day1=  -36 uA | I_day3=  -36 uA | err(79/82)=0.000008\nE= 1.6368 V | I_day1=  -55 uA | I_day3=  -55 uA | err(79/82)=0.000001\nE= 0.9218 V | I_day1=-1607 uA | I_day3=-1607 uA | err(79/82)=0.000001\nE=-0.0532 V | I_day1=-1633 uA | I_day3=-1633 uA | err(79/82)=0.000008"
+}

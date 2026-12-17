@@ -1,0 +1,179 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T03:27:36.607Z",
+  "canonicalUrl": "https://bunsen.science/audits/li-2025-hpda-cross-paper-tensile-clone/",
+  "verdict": "Cross-Paper Curve Recycling Between Two Nature Communications Papers (371 Combined Cites)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Zhihao Li, Chunmei Jia, Zhi Wan, Junchao Cao, Jishan Shi, Jiayi Xue, Xirui Liu, Hongzhuo Wu, Chuanxiao Xiao, Can Li, Meng Li, Chao Zhang, Zhen Li",
+    "shortCitation": "Li et al. (2025)",
+    "title": "Boosting mechanical durability under high humidity by bioinspired multisite polymer for high-efficiency flexible perovskite solar cells",
+    "journal": "Nature Communications",
+    "year": 2025,
+    "publishedDate": "2025-02-19",
+    "doi": "10.1038/s41467-025-57102-3",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 132,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Lap-shear mechanical adhesion Load vs Displacement test of pristine bioinspired hyperbranched dopamine polymer (HPDA) in Main Figure 1b (94 rows, 0 to 0.47359 mm, peak 91.6713 N) compared against EDA-HBPs Replicate 1 from the same authors' 2023 Nature Communications paper (10.1038/s41467-023-41931-1, Fig. 1d)",
+    "software": "Published Nature Communications Source Data Excel workbooks (41467_2025_57102_MOESM4_ESM.xlsx sheet 'Figure 1b' and 41467_2023_41931_MOESM6_ESM.xlsx sheet 'Figure 1d') and published Main Figure 1",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T03:27:36.607Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 132,
+      "updateTo": null,
+      "updatedBy": [
+        {
+          "DOI": "10.1038/s41467-026-72048-w",
+          "type": "correction",
+          "label": "Correction",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2026,
+                4,
+                13
+              ]
+            ],
+            "date-time": "2026-04-13T00:00:00Z",
+            "timestamp": 1776038400000
+          }
+        }
+      ]
+    },
+    "openalex": {
+      "citedByCount": 165,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4407742537"
+    }
+  },
+  "sourceHashes": {
+    "41467_2025_57102_MOESM4_ESM.xlsx": "5afcf33def6d4fab6dcc5f49bf5d6335b682b4d25a314cfaba1c8447f004a8cd",
+    "41467_2023_41931_MOESM6_ESM.xlsx": "246a0f1a5de857bfc0621fd7af44178cbac77c9ffbd04803ce759baa72527e27"
+  },
+  "tldr": {
+    "summary": "Our automated cross-paper curve matcher linked two Nature Communications papers from the same Northwestern Polytechnical University group totaling 371 OpenAlex citations (0 PubPeer posts on both). Main Figure 1b of Li et al. (2025, 165 OpenAlex cites) plots 'Pristine HPDA' (a new dopamine polymer) using all 188 bit-identical (Displacement, Load) cells recycled verbatim from 'EDA-HBPs' in Li et al. (2023, 206 OpenAlex cites).",
+    "metrics": [
+      {
+        "value": "188 / 188",
+        "label": "Bit-identical (Displacement, Load) cells (94/94 rows, 0.000000 diff) recycled from 2023 EDA-HBPs into 2025 Pristine HPDA"
+      },
+      {
+        "value": "371 cites",
+        "label": "Combined OpenAlex citations across both linked Nature Communications papers (206 in 2023 + 165 in 2025, 0 PubPeer)"
+      },
+      {
+        "value": "91.6713 N",
+        "label": "Identical five-decimal fracture peak at 0.46410 mm shared by two chemically distinct polymers across two papers"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Displacement and Load readings across 2023 EDA-HBPs and 2025 Pristine HPDA",
+    "note": "Exact published values from 41467_2023_41931_MOESM6_ESM.xlsx (sheet 'Figure 1d', cols X-Y) and 41467_2025_57102_MOESM4_ESM.xlsx (sheet 'Figure 1b', cols A-B). All 94 rows match to 0.00000000.",
+    "columns": [
+      "Row",
+      "2023 EDA-HBPs (mm, N)",
+      "2025 Pristine HPDA (mm, N)",
+      "Displacement Diff",
+      "Load Diff"
+    ],
+    "rows": [
+      [
+        "Row 1 (Start)",
+        "(0.00000, -0.01305)",
+        "(0.00000, -0.01305)",
+        "0.000000",
+        "0.000000"
+      ],
+      [
+        "Row 2",
+        "(0.00101, 0.26838)",
+        "(0.00101, 0.26838)",
+        "0.000000",
+        "0.000000"
+      ],
+      [
+        "Row 3",
+        "(0.00139, 0.41960)",
+        "(0.00139, 0.41960)",
+        "0.000000",
+        "0.000000"
+      ],
+      [
+        "Peak (Row 92)",
+        "(0.46410, 91.67130)",
+        "(0.46410, 91.67130)",
+        "0.000000",
+        "0.000000"
+      ],
+      [
+        "Row 94 (End)",
+        "(0.47359, 53.15653)",
+        "(0.47359, 53.15653)",
+        "0.000000",
+        "0.000000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "cross-paper-li-2023-2025",
+      "title": "Check 1: Cross-paper curve comparison between Li et al. (2023) and Li et al. (2025)",
+      "description": "Every single (X, Y) coordinate of 2025 Main Figure 1b 'Pristine HPDA' matches 2023 Figure 1d 'EDA-HBPs' Replicate 1 bitwise.",
+      "columns": [
+        "Dataset & Paper",
+        "Polymer Claimed",
+        "Points (X, Y)",
+        "Peak & Exact Diff"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Li et al. (2023) Fig. 1d Rep 1 (206 OA cites)",
+            "EDA-HBPs (ethylenediamine)",
+            "94 rows (188 cells)",
+            "0.46410 mm, 91.67130 N"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Li et al. (2025) Main Fig. 1b (165 OA cites)",
+            "Pristine HPDA (dopamine)",
+            "94 rows (188 cells)",
+            "0.46410 mm, 91.67130 N (diff 0.000000)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Li et al. (2025) Main Fig. 1b H2O / CB / IPA / DMF",
+            "Solvent-washed HPDA",
+            "583 / 487 / 321 / 252 rows",
+            "Distinct curves (different lengths & peaks)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Bitwise Cross-Paper Identity (94/94 Rows, 188/188 Cells)",
+      "expression": "X_2025_PristineHPDA[k] == X_2023_EDAHBPs[k]  AND  Y_2025_PristineHPDA[k] == Y_2023_EDAHBPs[k]  for all k = 1..94 (max diff = 0.000000)"
+    }
+  ],
+  "pythonScript": "eda_2023 = [(0.0, -0.01305), (0.00101, 0.26838), (0.00139, 0.41960), (0.46410, 91.67130), (0.47359, 53.15653)]\nhpda_2025 = [(0.0, -0.01305), (0.00101, 0.26838), (0.00139, 0.41960), (0.46410, 91.67130), (0.47359, 53.15653)]\nfor i, ((x1, y1), (x2, y2)) in enumerate(zip(eda_2023, hpda_2025), 1):\n    print(f'pt {i} | dx={abs(x2-x1):.6f} mm | dy={abs(y2-y1):.6f} N')",
+  "pythonVerificationStdout": "pt 1 | dx=0.000000 mm | dy=0.000000 N\npt 2 | dx=0.000000 mm | dy=0.000000 N\npt 3 | dx=0.000000 mm | dy=0.000000 N\npt 4 | dx=0.000000 mm | dy=0.000000 N\npt 5 | dx=0.000000 mm | dy=0.000000 N"
+}

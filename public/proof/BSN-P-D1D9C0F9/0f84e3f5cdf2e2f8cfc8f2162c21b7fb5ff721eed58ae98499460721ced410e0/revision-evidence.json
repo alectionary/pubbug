@@ -1,0 +1,198 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "wang-2019-gut-dlre-liver-fibrosis",
+  "caseId": "BSN-P-D1D9C0F9",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "d77b21d09e960b9726dee43cb428a7c4d44a6fb4f171db04bb91d61842fb5ab7",
+  "claimRevisionHash": "0f84e3f5cdf2e2f8cfc8f2162c21b7fb5ff721eed58ae98499460721ced410e0",
+  "recordedAtUtc": "2026-12-17T10:13:54.127Z",
+  "canonicalUrl": "https://bunsen.science/audits/wang-2019-gut-dlre-liver-fibrosis/",
+  "verdict": "Diagnostic table discrepancies",
+  "revision": "We conflated two differences. The negative predictive values differ by 24.6 percentage points. The separate 44.5 point gap compares two estimates of disease prevalence implied by the printed metrics. We also corrected the denominator needed for 99.9% after rounding to one decimal. We also counted estimates outside their intervals as mathematical impossibilities. That label was too strong. They warrant a check of the interval method.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1136/gutjnl-2018-316204",
+    "pmcid": "PMC6580779",
+    "pmid": null,
+    "shortCitation": "Wang et al. (2019)"
+  },
+  "tldr": {
+    "summary": "Among 266 training participants, the advanced fibrosis counts imply 110 true negatives and four false negatives. The share of negative results that are correct is 110 out of 114, or 96.5%. Tables 2 and 3 give 71.9%. This calculation assumes a single classification per patient at the same threshold.",
+    "metrics": [
+      {
+        "value": "-48.8 pp",
+        "label": "NPV error at 100% sensitivity (51.2% vs 100%)"
+      },
+      {
+        "value": "24.6 points",
+        "label": "Gap between 71.9% and 96.5%"
+      },
+      {
+        "value": "6",
+        "label": "Comparisons listed across Tables 2 to 4"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Table 3 prints 51.2% NPV at 100% sensitivity, contradicting arithmetic and Table 2",
+      "location": "Table 3 row 36 vs. Table 2 row 19 (Significant fibrosis >=F2, DLRE 5 images, Training n = 266)",
+      "published": "Table 3: Sens = 100.0%, Spec = 97.7%, PPV = 99.5%, NPV = 51.2% (48.5 to 53.9)",
+      "required": "NPV = 100.0% (42 / 42; zero false negatives)",
+      "delta": "-48.8 percentage points",
+      "explanation": "Table 1 lists 223 diseased >=F2 patients and 43 non-diseased F0-1 patients in the training cohort. At 100.0% sensitivity, all 223 cases are detected and false negatives equal zero. Whenever FN = 0 and TN > 0, NPV = TN / (TN + FN) = 100.0% identically.\n\nTable 2 prints NPV = 100.0%, 95% CI 99.0 to 100.0, for this same 5-image DLRE model. That directly contradicts Table 3, which prints 51.2%, 95% CI 48.5 to 53.9.",
+      "takeaway": "Zero false negatives cannot produce a 51.2% negative predictive value, nor a 95% CI of 48.5% to 53.9%."
+    },
+    {
+      "title": "The advanced fibrosis counts imply 96.5% instead of 71.9%",
+      "location": "Table 2 row 10 and Table 3 row 21 (>=F3, DLRE 5 images, Training n = 266, 151 cases / 115 non-cases)",
+      "published": ">=F3 DLRE: Sens 97.4%, Spec 95.7%, NPV 71.9%",
+      "required": "110 true negatives among 114 negative results gives 96.5%",
+      "delta": "24.6 percentage points",
+      "explanation": "From Table 1, training >=F3 has 85 + 66 = 151 cases, or 56.8%, and 115 non-cases. Sensitivity of 97.4%, or 147 of 151, leaves 4 false negatives. Specificity of 95.7%, or 110 of 115, gives 110 true negatives, forcing NPV = 110 / 114 = 96.5%.\n\nIndependently of cohort prevalence, PPV = 95.6% implies 48.96% prevalence while NPV = 71.9% implies 93.50% prevalence. That is a gap of about 44.54 percentage points under the single-table assumption.",
+      "takeaway": "Even the confidence intervals for the exact same model disagree between Table 2 (63.5-80.1) and Table 3 (63.8-78.5)."
+    },
+    {
+      "title": "Two estimates fall below their printed intervals and one interval runs backwards",
+      "location": "Table 2 row 2, Table 3 rows 17-27 & 33, and Table 4 rows 6 & 11",
+      "published": "PPV 93.3% (CI 96.7 to 98.1); NPV 99.9% on n = 132",
+      "required": "Check the interval method and reconstruct the validation NPV from 88/89",
+      "delta": "Two estimates below CIs and one reversed interval",
+      "explanation": "Table 3 prints validation PPV as 93.3% below its own 95% CI (96.7% to 98.1%), and Table 4 prints NPV as 93.0% below 96.4% to 96.4% alongside LR+ 12.6 (117 to 13.5).\n\nIn Table 2 (F4 validation, n = 132), 1 false negative and 88 true negatives force NPV = 88/89 = 98.9%, which conflicts with the printed 99.9%. With one false negative, the smallest denominator that rounds to 99.9% is 667. Table 3 also repeats the >=F2 prevalence in 10 >=F3 rows.",
+      "takeaway": "The endpoints 117 and 13.5 appear in descending order. An interval can exclude its point estimate under some methods. The underlying output would help identify the cause."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "table2-vs-table3",
+      "title": "Check 1: Direct contradictions between Table 2 and Table 3 for the exact same DLRE 5-image model",
+      "description": "Table 2 reports DLRE (5 images) against comparator tests, and Table 3 repeats the exact same 5-image DLRE rows alongside 1- and 3-image acquisitions. Both point estimates and 95% CIs contradict each other.",
+      "columns": [
+        "Model & Cohort",
+        "Metric",
+        "Table 2 (PMC6580779)",
+        "Table 3 (PMC6580779)",
+        "Exact 2x2 Value"
+      ],
+      "rows": [
+        {
+          "cells": [
+            ">=F2 Training (n=266)",
+            "NPV (95% CI)",
+            "100.0% (99.0 to 100.0)",
+            "51.2% (48.5 to 53.9)",
+            "100.0% (42/42)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            ">=F2 Training (n=266)",
+            "PPV (95% CI)",
+            "99.6% (97.4 to 100.0)",
+            "99.5% (97.8 to 99.9)",
+            "99.55% (223/224)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "F4 Validation (n=132)",
+            "NPV (95% CI)",
+            "99.9% (98.4 to 100.0)",
+            "98.9% (94.8 to 99.7)",
+            "98.88% (88/89)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            ">=F3 Training (n=266)",
+            "Prevalence n (P)",
+            "266 (56.8%)",
+            "266 (83.8%)",
+            "151/266 = 56.77%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            ">=F3 Training (n=266)",
+            "NPV (95% CI)",
+            "71.9% (63.5 to 80.1)",
+            "71.9% (63.8 to 78.5)",
+            "96.49% (110/114)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "bayes-checks",
+      "title": "Check 2: Exact 2x2 counts and Bayes' theorem verification from Table 1 histology totals",
+      "description": "Using the biopsy-confirmed fibrosis counts from Table 1 (Training n = 266, Validation n = 132), every integer 2x2 confusion matrix is uniquely determined.",
+      "columns": [
+        "Row",
+        "Cases / Non-cases",
+        "Implied TP, FN, TN, FP",
+        "Exact PPV / NPV",
+        "Published PPV / NPV"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "T3 R36 >=F2 DLRE 5-img (T)",
+            "223 / 43",
+            "223, 0, 42, 1",
+            "99.6% / 100.0%",
+            "99.5% / 51.2% (-48.8 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T2 R10 >=F3 DLRE 5-img (T)",
+            "151 / 115",
+            "147, 4, 110, 5",
+            "96.7% / 96.5%",
+            "95.6% / 71.9% (-24.6 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T3 R19 >=F3 DLRE 3-img (T)",
+            "151 / 115",
+            "136, 15, 102, 13",
+            "91.3% / 87.2%",
+            "91.3% / 81.2% (-6.0 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T2 R02 F4 DLRE 5-img (V)",
+            "32 / 100",
+            "31, 1, 88, 12",
+            "72.1% / 98.9%",
+            "72.1% / 99.9% (+1.0 pp)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Zero-False-Negative NPV Identity",
+      "expression": "In 223 cases, missing even one gives at most 99.6% sensitivity.\nWith zero false negatives and 42 true negatives, NPV = 42 / 42."
+    },
+    {
+      "name": "Bayes' Theorem Prevalence Consistency",
+      "expression": "pi_PPV = [PPV * (1 - Spec)] / [Sens * (1 - PPV) + PPV * (1 - Spec)]\npi_NPV = [Spec * (1 - NPV)] / [(1 - Sens) * NPV + Spec * (1 - NPV)]\nFor T2 R10 (Sens 97.4%, Spec 95.7%, PPV 95.6%, NPV 71.9%):\npi_PPV = 48.96% vs pi_NPV = 93.50% (gap = 44.54 pp)."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "def bayes_prev_gap(sens, spec, ppv, npv):\n    pi_ppv = (ppv * (1.0 - spec)) / (sens * (1.0 - ppv) + ppv * (1.0 - spec))\n    pi_npv = (spec * (1.0 - npv)) / ((1.0 - sens) * npv + spec * (1.0 - npv))\n    return pi_ppv, pi_npv, abs(pi_ppv - pi_npv)\n\nprint(\"1. Table 3 R36 (>=F2 DLRE 5-img, Training n=266: 223 cases, 43 non-cases):\")\ntp, fn, tn, fp = 223, 0, 42, 1\nexact_npv = 100.0 * tn / (tn + fn)\nprint(f\"   Sens={100*tp/(tp+fn):.1f}%, Spec={100*tn/(tn+fp):.1f}% -> Exact NPV={exact_npv:.1f}% vs published 51.2% (diff {51.2-exact_npv:+.1f} pp)\")\n\nprint(\"2. Table 2 R10 & Table 3 R21 (>=F3 DLRE 5-img, Training n=266: 151 cases, 115 non-cases):\")\ntp, fn, tn, fp = 147, 4, 110, 5\nexact_ppv = 100.0 * tp / (tp + fp)\nexact_npv = 100.0 * tn / (tn + fn)\npi_p, pi_n, gap = bayes_prev_gap(0.974, 0.957, 0.956, 0.719)\nprint(f\"   Exact 2x2: Sens={100*tp/151:.1f}%, Spec={100*tn/115:.1f}%, PPV={exact_ppv:.1f}%, NPV={exact_npv:.1f}% vs published NPV=71.9% (diff {71.9-exact_npv:+.1f} pp)\")\nprint(f\"   Bayes implied prevalence: pi_PPV={pi_p*100:.2f}% vs pi_NPV={pi_n*100:.2f}% (gap={gap*100:.2f} pp)\")\n\nprint(\"3. Table 2 R02 (F4 DLRE 5-img, Validation n=132: 32 cases, 100 non-cases):\")\ntp, fn, tn, fp = 31, 1, 88, 12\nprint(f\"   Exact NPV={100*tn/(tn+fn):.2f}% vs published Table 2 99.9% (Table 3 prints 98.9%)\")\n\nprint(\"4. Point estimates outside or contradicting their own 95% CIs:\")\nfor loc, val, lo, hi in [\n    (\"Table 3 R33 (>=F2 DLRE 1-img V PPV)\", 93.3, 96.7, 98.1),\n    (\"Table 4 R11 (>=F3 Combo 2 V NPV)\", 93.0, 96.4, 96.4),\n    (\"Table 4 R06 (F4 Combo 3 V LR+)\", 12.6, 117.0, 13.5),\n]:\n    ok = (lo <= val <= hi)\n    print(f\"   {loc}: {val} ({lo} to {hi}) -> valid_ci={ok}\")",
+  "pythonVerificationStdout": "1. Table 3 R36 (>=F2 DLRE 5-img, Training n=266: 223 cases, 43 non-cases):\n   Sens=100.0%, Spec=97.7% -> Exact NPV=100.0% vs published 51.2% (diff -48.8 pp)\n2. Table 2 R10 & Table 3 R21 (>=F3 DLRE 5-img, Training n=266: 151 cases, 115 non-cases):\n   Exact 2x2: Sens=97.4%, Spec=95.7%, PPV=96.7%, NPV=96.5% vs published NPV=71.9% (diff -24.6 pp)\n   Bayes implied prevalence: pi_PPV=48.96% vs pi_NPV=93.50% (gap=44.54 pp)\n3. Table 2 R02 (F4 DLRE 5-img, Validation n=132: 32 cases, 100 non-cases):\n   Exact NPV=98.88% vs published Table 2 99.9% (Table 3 prints 98.9%)\n4. Point estimates outside or contradicting their own 95% CIs:\n   Table 3 R33 (>=F2 DLRE 1-img V PPV): 93.3 (96.7 to 98.1) -> valid_ci=False\n   Table 4 R11 (>=F3 Combo 2 V NPV): 93.0 (96.4 to 96.4) -> valid_ci=False\n   Table 4 R06 (F4 Combo 3 V LR+): 12.6 (117.0 to 13.5) -> valid_ci=False"
+}

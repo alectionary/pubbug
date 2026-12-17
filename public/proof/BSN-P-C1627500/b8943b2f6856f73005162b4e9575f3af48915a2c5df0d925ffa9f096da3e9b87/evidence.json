@@ -1,0 +1,158 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T11:02:45.257Z",
+  "canonicalUrl": "https://bunsen.science/audits/chen-2019-nasicon-air-stable-xrd-clone/",
+  "verdict": "Cloned '3 Months in Air' XRD Spectrum in a 507-Cite Nature Communications Paper (2019)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Mingzhe Chen, Weibo Hua, Jin Xiao, David Cortie, Weihua Chen, Enhui Wang, Zhe Hu, Qinfen Gu, Xiaolin Wang, Sylvio Indris, Shu-Lei Chou, Shi-Xue Dou",
+    "shortCitation": "Chen, Chou & Dou (2019)",
+    "title": "NASICON-type air-stable and all-climate cathode for sodium-ion batteries with low cost and high-power density",
+    "journal": "Nature Communications",
+    "year": 2019,
+    "publishedDate": "2019-04-01",
+    "doi": "10.1038/s41467-019-09170-5",
+    "pmid": "30931937",
+    "pmcid": "PMC6443678",
+    "citations": 507,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Powder X-ray diffraction comparison (15 to 45 degrees 2-theta, Cu K-alpha) of fresh NFPP-E cathode powder versus powder exposed to ambient air for three months in Main Figure 3a (p. 6)",
+    "software": "Published Nature Communications open-access vector PDF (s41467-019-09170-5.pdf, p. 6)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6443678/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "7279fa4434133b089e68aebe23eec01daddfc0bef789a2397b4f397f6e263b9a",
+    "sourceXmlBytes": 18832
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T11:02:45.257Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 507,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 571,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2929651275"
+    }
+  },
+  "sourceHashes": {
+    "s41467-019-09170-5.pdf": "b8fb44e71624ccd1622d5e7eacf5835739f74dc118ee43494a8f1a92d5f6a575"
+  },
+  "tldr": {
+    "summary": "In this 507-cite Nature Communications paper claiming an air-stable sodium-ion cathode (University of Wollongong, Karlsruhe Institute of Technology, and Australian Synchrotron; 571 OpenAlex cites, 0 PubPeer), Main Fig. 3a is the centerpiece proof of 3-month air stability. The purple 'Exposure in air for 3 months' XRD curve equals the black 'Fresh' curve shifted down by 33.641 pt across all 1,444 angles (d2 r = +0.9988).",
+    "metrics": [
+      {
+        "value": "1,444 / 1,444",
+        "label": "Vector diffraction angles from 15 to 45 degrees matching to 0.00000 pt in X and shifted by 33.6414 pt in Y"
+      },
+      {
+        "value": "0.0131 pt",
+        "label": "Standard deviation of Y residual across all 1,444 points (max 0.0276 pt, pure vector-export quantization)"
+      },
+      {
+        "value": "+0.9988",
+        "label": "Second-difference counting-noise correlation between Fresh and 3 Months in Air (d1 r = +0.9994)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Extracted PDF vector vertices from Main Fig. 3a XRD (Fresh vs 3 Months in Air)",
+    "note": "Exact vector coordinates extracted from published Nature Communications PDF s41467-019-09170-5.pdf (SHA-256 b8fb44e71624ccd1622d5e7eacf5835739f74dc118ee43494a8f1a92d5f6a575, page 6, Main Fig. 3a). All 1,444 vertices share identical X coordinates and a constant +33.6414 pt vertical translation.",
+    "columns": [
+      "2-theta (deg)",
+      "PDF X (pt)",
+      "Fresh Y (pt)",
+      "3 Months Y (pt)",
+      "Delta Y (pt)"
+    ],
+    "rows": [
+      [
+        "15.00",
+        "78.980",
+        "88.279",
+        "121.914",
+        "33.6350"
+      ],
+      [
+        "20.28",
+        "97.776",
+        "96.315",
+        "129.950",
+        "33.6350"
+      ],
+      [
+        "26.38",
+        "119.490",
+        "98.929",
+        "132.564",
+        "33.6350"
+      ],
+      [
+        "32.74",
+        "142.132",
+        "100.416",
+        "134.052",
+        "33.6360"
+      ],
+      [
+        "39.12",
+        "164.841",
+        "103.725",
+        "137.392",
+        "33.6670"
+      ],
+      [
+        "45.00",
+        "185.759",
+        "106.535",
+        "140.170",
+        "33.6350"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "chen2019-fig3a-xrd-d2",
+      "title": "Check 1: Main Fig. 3a XRD (cloned) vs adjacent Main Fig. 3b Fe 2p XPS (independent)",
+      "description": "Comparing second-difference correlation across Main Fig. 3a and 3b contrasts the cloned XRD trace with independent measurements on the same page.",
+      "columns": [
+        "Main Fig. 3 Panel & Pair",
+        "Vertices",
+        "Relation",
+        "Noise Lock (d2 r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3a XRD: Fresh vs 3 Months in Air (CLONED)",
+            "1,444 / 1,444",
+            "Constant shift +33.6414 pt (SD 0.0131 pt)",
+            "d2 r = +0.9988"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3b Fe 2p XPS: Fresh vs 3 Months (REAL)",
+            "1,311 vs 1,135",
+            "Independent XPS acquisitions",
+            "d2 r = +0.2192"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Main Fig. 3a XRD Constant Vertical Shift (p. 6)",
+      "expression": "Y_pdf(3 months in air) = Y_pdf(Fresh) + 33.64142 pt   (SD = 0.01308 pt, max residual = 0.02760 pt across all 1,444/1,444 angles)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (15.0, 78.98, 88.279, 121.914),\n    (20.28, 97.776, 96.315, 129.95),\n    (26.38, 119.49, 98.929, 132.564),\n    (32.74, 142.132, 100.416, 134.052),\n    (39.12, 164.841, 103.725, 137.392),\n    (45.0, 185.759, 106.535, 140.17),\n]\nshifts = [y_3m - y_fr for _, _, y_fr, y_3m in rows]\nmean_shift = sum(shifts) / len(shifts)\nfor deg, x_pt, y_fr, y_3m in rows:\n    dy = y_3m - y_fr\n    print(f'{deg:5.2f} deg | x={x_pt:7.3f} | dy={dy:9.4f} pt | err={abs(dy - mean_shift):.4f} pt')",
+  "pythonVerificationStdout": "15.00 deg | x= 78.980 | dy=  33.6350 pt | err=0.0055 pt\n20.28 deg | x= 97.776 | dy=  33.6350 pt | err=0.0055 pt\n26.38 deg | x=119.490 | dy=  33.6350 pt | err=0.0055 pt\n32.74 deg | x=142.132 | dy=  33.6360 pt | err=0.0045 pt\n39.12 deg | x=164.841 | dy=  33.6670 pt | err=0.0265 pt\n45.00 deg | x=185.759 | dy=  33.6350 pt | err=0.0055 pt"
+}

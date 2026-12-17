@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "qiao-2021-anode-free-battery-gaussian-raman-maps",
+  "caseId": "BSN-P-0806FA0A",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "1e730c471fc6f5a27d58e73c35a7afd9c34d1f27765321051a0fb28d7fb74a2d",
+  "claimRevisionHash": "6128f0751dc3d6f50d0d033942545f85773fcf22815de901716a84a3aa146479",
+  "recordedAtUtc": "2026-12-17T00:43:12.451Z",
+  "canonicalUrl": "https://bunsen.science/audits/qiao-2021-anode-free-battery-gaussian-raman-maps/",
+  "verdict": "Source comparison",
+  "revision": "Sheets C1 and C5 share 900 numerical values. A distribution that resembles normal noise cannot establish that the values came from a random number generator. We withdraw the description of the grids as standard normal noise. A goodness-of-fit test cannot establish how the values originated.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41560-021-00839-0",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Qiao et al. (2021)"
+  },
+  "tldr": {
+    "summary": "The C1 and C5 sheets have the same 30 by 30 grid of values. The workbook alone cannot explain the match.",
+    "metrics": [
+      {
+        "value": "900 / 900",
+        "label": "C-1 versus C-5"
+      },
+      {
+        "value": "0.572 and 0.847",
+        "label": "C-1 and C-4, descriptive test"
+      },
+      {
+        "value": "0.99247 and 0.99381",
+        "label": "Figure 3a-1, correlations"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two Raman maps in Figure 3c share all 900 grid values",
+      "location": "Figure 3c, sheets C-1, C-4 and C-5, and Figure 3a-1",
+      "published": "C-1 versus C-5",
+      "required": "900 / 900",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The C1 and C5 sheets have the same 30 by 30 grid of values. The workbook alone cannot explain the match. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare B1 through AE30 in Figure 3c C-1 with the same cells in Figure 3c C-5.",
+        "Flatten each grid separately. Apply a two-sided one-sample Kolmogorov–Smirnov test against the standard normal distribution with no parameters estimated. The nominal p values assume independent cells.",
+        "Take first and second differences of E and H in rows 131 to 231, spanning 600 to 700. Calculate the Pearson correlation between the columns for each order."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig3-gaussian-clones",
+      "title": "How to check the result",
+      "description": "Figure 3c, sheets C-1, C-4 and C-5, and Figure 3a-1",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare B1 through AE30 in Figure 3c C-1 with the same cells in Figure 3c C-5.",
+            "900 / 900"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Flatten each grid separately. Apply a two-sided one-sample Kolmogorov–Smirnov test against the standard normal distribution with no parameters estimated. The nominal p values assume independent cells.",
+            "0.572 and 0.847"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Take first and second differences of E and H in rows 131 to 231, spanning 600 to 700. Calculate the Pearson correlation between the columns for each order.",
+            "0.99247 and 0.99381"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "C-1 versus C-5",
+      "expression": "Compare B1 through AE30 in Figure 3c C-1 with the same cells in Figure 3c C-5."
+    },
+    {
+      "name": "C-1 and C-4, descriptive test",
+      "expression": "Flatten each grid separately. Apply a two-sided one-sample Kolmogorov–Smirnov test against the standard normal distribution with no parameters estimated. The nominal p values assume independent cells."
+    },
+    {
+      "name": "Figure 3a-1, correlations",
+      "expression": "Take first and second differences of E and H in rows 131 to 231, spanning 600 to 700. Calculate the Pearson correlation between the columns for each order."
+    }
+  ],
+  "sourceHashes": {
+    "41560_2021_839_MOESM4_ESM.xlsx": "eaf4d1536799cc4127bebf454c7ee77f79cab023ab41b07eae8579864dd9a8e7"
+  },
+  "pythonScript": "cells = [\n    ('(1,1)', 0.24066, 0.24066),\n    ('(1,2)', -1.71804, -1.71804),\n    ('(1,3)', 0.75616, 0.75616),\n    ('(2,1)', 2.03840, 2.03840),\n    ('(2,2)', -0.50399, -0.50399),\n    ('(30,1)', -1.10244, -1.10244),\n    ('(30,30)', 0.32387, 0.32387),\n]\nprint('Cell    |    C-1    |    C-5    | C-1 - C-5')\nfor lbl, a, b in cells:\n    print(f'{lbl:7s} | {a:+9.5f} | {b:+9.5f} | {a - b:+9.5f}')",
+  "pythonVerificationStdout": "Cell    |    C-1    |    C-5    | C-1 - C-5\n(1,1)   |  +0.24066 |  +0.24066 |  +0.00000\n(1,2)   |  -1.71804 |  -1.71804 |  +0.00000\n(1,3)   |  +0.75616 |  +0.75616 |  +0.00000\n(2,1)   |  +2.03840 |  +2.03840 |  +0.00000\n(2,2)   |  -0.50399 |  -0.50399 |  +0.00000\n(30,1)  |  -1.10244 |  -1.10244 |  +0.00000\n(30,30) |  +0.32387 |  +0.32387 |  +0.00000"
+}

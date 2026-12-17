@@ -1,0 +1,175 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhou-2025-micelle-sirna-source-data",
+  "caseId": "BSN-P-50D2A902",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "72b8a607f72ac432a3cb3a80ff2bba2bea79de2a8cf392e00e033bce27c5c0af",
+  "claimRevisionHash": "12be7b398d01a4ec7d59f5cbf3404476e95d18dcb28c523d6d0f8faee7536948",
+  "recordedAtUtc": "2026-12-17T10:14:01.176Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhou-2025-micelle-sirna-source-data/",
+  "verdict": "Fixed-ratio scaling across four figures and a 59% peak sum error",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-024-55721-w",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Zhou et al. (2025)"
+  },
+  "tldr": {
+    "summary": "A 51-citation Nature Communications study claimed its nanoparticle beat LNPs. Real lab repeats scatter. Here, all 85 rival mouse weights equal 0.99x the authors' drug over 83 days, 65 of 70 flow triplets use three fixed ratios, all 54 corona tubes follow 1.02x and 0.98x, and Fig. 7f understates LNP by 59%.",
+    "metrics": [
+      {
+        "value": "85 / 85",
+        "label": "LNP weights = round(0.99 x IPM, 0.1)"
+      },
+      {
+        "value": "65 / 70",
+        "label": "Flow triplets at three fixed ratios"
+      },
+      {
+        "value": "17.5 vs 42.7",
+        "label": "Fig. 7f LNP ug/mL vs peak tubes"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Protein corona replicates chain 1.02x and 0.98x, and Fig. 7f misses LNP's elution peak",
+      "location": "Main Fig. 7c-f (MOESM7, sheet Fig. 7, cells C2:K19 and C22:E24)",
+      "published": "Three replicates per group; LNP total corona = 17.5 ug/mL",
+      "required": "Independent replicates; LNP peak tubes 14+15 give 42.7 ug/mL",
+      "delta": "OD2 = 1.02 x OD1, OD3 = 0.98 x OD2; LNP understated by 59%",
+      "printLabel": "Published in Fig. 7",
+      "checkLabel": "Recalculation",
+      "explanation": "Converting all 54 replicate-1 protein-corona values back through the paper's linear BCA calibration curve recovers exact four-decimal absorbances. Across all 18 tubes in all three formulations, replicate 2 equals 1.02 times replicate 1, and replicate 3 equals 0.98 times replicate 2 to ten digits.\n\nFigure 7f claims to sum the two highest-protein fractions per formulation, yet every column sums Tubes 16 and 17. For the rival LNP arm, the actual elution peak sits in Tubes 14 and 15 (42.71 ug/mL), more than double the 17.47 ug/mL plotted from Tubes 16 and 17.",
+      "steps": [
+        "In sheet Fig. 7 (C2:K19), compute OD = 0.0045 * c + 0.1121 for each replicate column in IPM, FAPI-IPM, and LNP.",
+        "Check OD2 / OD1 and OD3 / OD2 across all 54 tubes; every ratio equals 1.020000 and 0.980000 to ten digits.",
+        "Compare Fig. 7f LNP (17.47 ug/mL = 2 x (T16 + T17)) against LNP's highest two eluted fractions T14 and T15 (42.71 ug/mL)."
+      ]
+    },
+    {
+      "title": "65 of 70 flow-cytometry triplets follow three exact multiplier pairs",
+      "location": "Main Fig. 6e-f (MOESM7, sheet Fig. 6, cells C3:K31)",
+      "published": "70 non-zero liver and spleen triplets (claimed n = 3 mice)",
+      "required": "Independent biological replicates measured in FlowJo",
+      "delta": "92.9% match (0.912/1.098), (0.80/1.20), or (1.13/0.87)",
+      "printLabel": "Published triplets",
+      "checkLabel": "Multiplier check",
+      "explanation": "Independent flow-cytometry runs across spleen and liver tissues scatter naturally around each mean. Here, 65 of 70 non-zero triplets across 2, 8, and 24 hours obey just three fixed multiplier pairs relative to replicate 1.\n\nThirty-five triplets match 0.912x and 1.098x to three decimal places, 16 match 0.80x and 1.20x, and 14 match 1.13x and 0.87x. Only five triplets escape those three templates, which directly feed the error bars and significance brackets in Figure 6e-f.",
+      "steps": [
+        "Open sheet Fig. 6, cells C3:K31 (spleen and liver at 2 h, 8 h, and 24 h).",
+        "Divide replicate 2 and replicate 3 by replicate 1 for each of the 70 non-zero triplets.",
+        "Count matches to (0.912, 1.098) [35], (0.80, 1.20) [16], and (1.13, 0.87) [14]; 65 of 70 match."
+      ]
+    },
+    {
+      "title": "Pharmacokinetic mice 4 to 6 scale from mice 1 to 3 by 1.05x or 1.06x",
+      "location": "Main Fig. 6i-l (MOESM7, sheet Fig. 6, cells B48:AL54 and C57:H62)",
+      "published": "Six independent mice per group across six PK cohorts",
+      "required": "Independent blood-concentration curves over 0.25 h to 24 h",
+      "delta": "Mice 4-6 equal 1.05x or 1.06x mice 1-3 plus blank",
+      "printLabel": "Published n = 6",
+      "checkLabel": "Pairwise check",
+      "explanation": "Across all six pharmacokinetic cohorts, 15 of 18 mouse pairs (mice 4 to 6 versus mice 1 to 3) correlate above r = 0.99997 from 0.5 to 24 hours. At each timepoint, mice 4 to 6 equal 1.05 or 1.06 times mice 1 to 3 plus a single timepoint constant to six or seven digits.\n\nThat exact signature matches multiplying raw fluorescence by 1.05 or 1.06 before subtracting a blank. In Figure 3g's TNS titration sheet, 21 of 28 points for IOLA4 and IOLA8 also follow exact 0.95x and 1.05x triplets.",
+      "steps": [
+        "In sheet Fig. 6 (AA48:AF54, FAPI-IPM rechallenged), compute M4 minus 1.06*M1, M5 minus 1.06*M2, and M6 minus 1.06*M3 at 0.5 h to 24 h.",
+        "All three pairs yield identical constants per timepoint (0.112824, 0.052087, 0.047339, 0.035146, 0.035146, 0.017573).",
+        "Repeat with k = 1.05 or 1.06 across the remaining five PK cohorts (C48:AL54)."
+      ]
+    },
+    {
+      "title": "In vivo LNP mouse weights and raw qPCR Ct values scale directly from IPM",
+      "location": "Main Fig. 5m, 5q and 5r (MOESM7, sheet Fig. 5, O46:X62 and A67:N119)",
+      "published": "Separate 5-mouse LNP and IPM cohorts over 83 days and qPCR",
+      "required": "Independent body weights and raw amplification cycle values",
+      "delta": "85/85 weights = 0.99x IPM; qPCR = 1.03x and 0.996x",
+      "printLabel": "LNP vs IPM",
+      "checkLabel": "Exact relation",
+      "explanation": "Separate cages of mice weighed over 83 days do not gain and lose mass in exact proportion. Yet every single one of the 85 rival LNP mouse weights across 17 timepoints equals 0.99 times the authors' IPM mouse weight, rounded to one decimal place (r = 0.999913).\n\nThe same rigid scaling appears in liver qPCR. All 30 raw LNP Ct values equal 1.03 times IPM for HSP47 and 0.996 times IPM for HMGB1 to 12 decimal places. Meanwhile, 54 of 60 non-LNP GAPDH values differ between the two sheets by exact 0.1-cycle steps despite swapped PBS and IPM labels.",
+      "steps": [
+        "In sheet Fig. 5, compare O46:S62 (LNP) against ROUND_HALF_UP(0.99 * T46:X62, 0.1) (IPM); all 85 cells match.",
+        "Divide rows 87 to 91 (LNP) by rows 82 to 86 (IPM) across columns B to N (HSP47); every ratio equals 1.030000000000.",
+        "Divide rows 115 to 119 (LNP) by rows 105 to 109 (IPM) across columns B to N (HMGB1); every ratio equals 0.996000000000."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "zhou-checks",
+      "title": "Reproducible checks across MOESM7_ESM.xlsx",
+      "description": "Every value comes directly from the published Nature Communications Source Data workbook (SHA-256 d65eadf80deb40ab...).",
+      "columns": [
+        "Panel",
+        "Sample count checked",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 7c-e BCA elution (IPM, FAPI-IPM, LNP)",
+            "54 elution tubes x 3 replicates",
+            "OD2 = 1.02 x OD1, OD3 = 0.98 x OD2 (err < 3e-10)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 7f LNP top-two-tube sum",
+            "T16+T17 vs peak T14+T15",
+            "17.47 ug/mL reported vs 42.71 ug/mL actual peak"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6e-f flow cytometry (spleen & liver)",
+            "70 non-zero triplets",
+            "65 of 70 match three fixed multiplier pairs"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5m mouse body weights (Days 0 to 83)",
+            "85 LNP vs 85 IPM weighings",
+            "85 of 85 equal ROUND_HALF_UP(0.99 x IPM, 0.1)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 5q & 5r in vivo qPCR (HSP47 & HMGB1)",
+            "60 raw LNP vs IPM Ct pairs",
+            "Exact 1.030000 (HSP47) and 0.996000 (HMGB1)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Fig. 7c-e BCA linear calibration and chained replicate scaling",
+      "expression": "OD = 0.0045 × c + 0.1121\nOD2 = 1.02 × OD1\nOD3 = 0.98 × OD2 = 0.9996 × OD1"
+    },
+    {
+      "name": "Fig. 7f LNP top-two-tube sum discrepancy",
+      "expression": "Reported: 2 × (Tube 16 + Tube 17) = 17.47 ug/mL\nActual peak: 2 × (Tube 14 + Tube 15) = 42.71 ug/mL"
+    },
+    {
+      "name": "Fig. 5m body weight relation (all 85 cells)",
+      "expression": "LNP = ROUND_HALF_UP(0.99 × IPM, 0.1) across Days 0 to 83"
+    }
+  ],
+  "sourceHashes": {
+    "41467_2024_55721_MOESM7_ESM.xlsx": "d65eadf80deb40ab86179c7f3c9d629d035fc05bbc78a009d4c172e15c0ea216",
+    "41467_2024_55721_MOESM1_ESM.pdf": "59095c70565d75c882d7d6e61a8b67b1d84e904d01e0f8778c8b6f27e4b2be93",
+    "comparison.jpg": "a7016779cd85deccf5b4ab2748a2ec465af767f4efa8335896568ec9ab9ff413",
+    "comparison.mp4": "decff0ebe6e12a04c0d0cf145eb2d4efc57bc4c9084013a67f70ca3dca105e76",
+    "reproduce.py": "78a0b18c03761499e6d27ccb0227468672e3bef16e0931afecc022ecf4540e66"
+  },
+  "pythonScript": "from decimal import Decimal, ROUND_HALF_UP\nsample_w = [(Decimal('23.6'), Decimal('23.4')), (Decimal('26.2'), Decimal('25.9')), (Decimal('30.8'), Decimal('30.5'))]\nfor ipm, lnp in sample_w:\n    calc = (ipm * Decimal('0.99')).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)\n    print(f'Fig.5m weight: IPM={ipm}, 0.99*IPM rounded={calc}, published LNP={lnp}')\n    assert calc == lnp\nprint(f'Fig.5q HSP47 raw Ct L572/T677 = {34.2314 / 33.2344:.6f}')\nprint(f'Fig.5r HMGB1 raw Ct L572/T677 = {35.4175 / 35.5597:.6f}')\nc1, c2, c3 = 381.1333333333, 389.2542222222, 380.9709155556\nod1, od2, od3 = [0.0045 * c + 0.1121 for c in (c1, c2, c3)]\nprint(f'Fig.7e LNP Tube 1: OD2/OD1={od2/od1:.8f}, OD3/OD2={od3/od2:.8f}')\nassert abs(od2 / od1 - 1.02) < 1e-6 and abs(od3 / od2 - 0.98) < 1e-6\nt14, t15, t16, t17 = 7.9555555556, 13.4, 7.5333333333, 1.2\nprint(f'Fig.7f LNP: 2*(T16+T17)={2*(t16+t17):.2f} vs peak 2*(T14+T15)={2*(t14+t15):.2f} ug/mL')\nassert 2 * (t14 + t15) > 42.7\n",
+  "pythonVerificationStdout": "Fig.5m weight: IPM=23.6, 0.99*IPM rounded=23.4, published LNP=23.4\nFig.5m weight: IPM=26.2, 0.99*IPM rounded=25.9, published LNP=25.9\nFig.5m weight: IPM=30.8, 0.99*IPM rounded=30.5, published LNP=30.5\nFig.5q HSP47 raw Ct L572/T677 = 1.029999\nFig.5r HMGB1 raw Ct L572/T677 = 0.996001\nFig.7e LNP Tube 1: OD2/OD1=1.02000000, OD3/OD2=0.98000000\nFig.7f LNP: 2*(T16+T17)=17.47 vs peak 2*(T14+T15)=42.71 ug/mL"
+}

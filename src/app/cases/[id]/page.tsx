@@ -1,3 +1,5 @@
+import { appliesTo } from "@/lib/review-scope";
+import { IMPACT_OUTCOME_LABELS } from "@/lib/impact";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
 import replays from "../../../../data/workbook-replays.json";
@@ -172,16 +174,9 @@ export default async function Page({ params }: Props) {
     )
     .slice(0, 4);
 
-  const comments = data?.comments.filter(
-    (x) => normalizeIdentifier(x.comment.doi).toLowerCase() === normDoi,
-  );
-  const reviewKey = c.pbId || c.caseId;
-  const responses = data?.reviews.filter(
-    (r) =>
-      r.finding === reviewKey ||
-      r.finding === c.slug ||
-      r.finding === c.caseId,
-  );
+  const scope = { caseId: c.caseId, claimRevisionHash: c.claimRevisionHash };
+  const comments = data?.comments.filter(x => appliesTo(c, x) || (c.origin === "community" && "C-" + x.comment.replyTo === c.caseId));
+  const responses = data?.reviews.filter(r => appliesTo(c, r));
 
   const reviewers = [...new Set(responses?.filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
   const replayMatch =
@@ -293,7 +288,7 @@ export default async function Page({ params }: Props) {
             <a href={paperLink(c.doi)}>Paper record</a>
             <span aria-hidden="true">/</span>
             <span className={statusPillClass(c.status)}>
-              {STATUS_LABELS[c.status]}
+              {data || c.corrected || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable"}
             </span>
             <span className="pill">{EPISTEMIC_LABELS[c.epistemicClass]}</span>
             <span className="case-id-tag">{c.pbId || c.caseId}</span>
@@ -348,6 +343,19 @@ export default async function Page({ params }: Props) {
             )}
           </div>
         </div>
+
+        {c.publication && (
+          <section className="card publication-record" aria-label="Finding record">
+            <div>Reported by <a href="/@bunsen">Bunsen</a> · <time>{c.publishedAt}</time> · {c.caseId}</div>
+            <div>{data ? <><a href="#review">{c.reproductions} reproduction reports · {c.challenges} challenges</a></> : "Community review unavailable"}</div>
+            <div>Effect on the result — {IMPACT_OUTCOME_LABELS[c.impact.impactOutcome]}</div>
+            <div>Journal action — {c.status === "corrected" ? "Correction" : c.status === "retracted" ? "Retraction" : "None recorded"}</div>
+            <div><a href={c.publication.archive} download>Download proof and timestamp receipts</a> · <a href={"/api/v1/cases/" + c.caseId + "/packet"}>Case data</a></div>
+            {!!c.correspondence?.eventCount && <div>Correspondence with {c.correspondence.office || "the journal"} · {c.correspondence.status.replaceAll("-", " ")} · {c.correspondence.lastEventDate}</div>}
+            {c.publicUpdates?.map((link, index) => <a key={link} href={link}>Public update {index + 1}</a>)}
+            {c.history?.map(rev => <a key={rev} href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>Earlier revision {rev.slice(0,10)}</a>)}
+          </section>
+        )}
 
         {hasTriagePills && (
           <div className="case-triage-strip">
@@ -783,6 +791,7 @@ export default async function Page({ params }: Props) {
 
           {comments ? (
             <PaperThread
+              {...(c.origin === "community" ? {} : { scope })}
               doi={c.doi}
               initialComments={comments}
               startAt={c.location}
@@ -855,13 +864,14 @@ export default async function Page({ params }: Props) {
               ))}</div>
             )}
             <small className="case-tally">
-              {c.reproductions + c.challenges === 0
-                ? "No reviews recorded yet. Report whether you reproduced the result or found another explanation."
-                : `${c.reproductions} ${c.reproductions === 1 ? "reproduction" : "reproductions"} · ${c.challenges} ${c.challenges === 1 ? "challenge" : "challenges"}`}
+              {!data ? "Community review unavailable." : c.reproductions + c.challenges === 0
+                ? "No independent checks yet. Describe what you could reproduce or explain. Your response will be public."
+                : `${c.reproductions} ${c.reproductions === 1 ? "reproduction" : "reproductions"} · ${c.challenges} ${c.challenges === 1 ? "challenge" : "challenges"} · Submissions publish immediately.`}
             </small>
 
             {isProofCase && c.pbId ? (
               <Review
+              {...(c.origin === "community" ? {} : { scope })}
                 {...(responses ? { published: responses } : {})}
                 question={c.question}
                 id={c.pbId}
@@ -871,7 +881,7 @@ export default async function Page({ params }: Props) {
             ) : (
               comments && (
                 <Guided
-                  caseId={c.caseId}
+              {...(c.origin === "community" ? {} : { scope })}
                   doi={c.doi}
                   location={c.location}
                   source={guidedSource}

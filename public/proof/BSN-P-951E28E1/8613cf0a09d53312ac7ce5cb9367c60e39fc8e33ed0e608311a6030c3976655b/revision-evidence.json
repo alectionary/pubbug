@@ -1,0 +1,90 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "cui-2025-nature-synthesis-chiral-photocatalyst-scaling",
+  "caseId": "BSN-P-951E28E1",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "1f47edb26d3ad065ffd6537fb9c749a82c22a30d8b2549d4b00b9f67ddfd9dd8",
+  "claimRevisionHash": "8613cf0a09d53312ac7ce5cb9367c60e39fc8e33ed0e608311a6030c3976655b",
+  "recordedAtUtc": "2026-12-17T10:13:40.967Z",
+  "canonicalUrl": "https://bunsen.science/audits/cui-2025-nature-synthesis-chiral-photocatalyst-scaling/",
+  "verdict": "Source comparison",
+  "revision": "We reversed the column labels in our enquiry. X3 says RMCI and Y3 says AMCI. In rows 4 to 486, Y is within 0.000011 of 1.2 times X minus 0.012. Our Figure 2f tolerance was too tight. The maximum difference for P versus (N − 0.019155) / 0.99 is about 0.00001071.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s44160-025-00908-2",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Cui et al. (2025)"
+  },
+  "tldr": {
+    "summary": "The Figure 3c sheet labels column X as RMCI and column Y as AMCI. Multiplying X by 1.2 and subtracting 0.012 predicts Y within 0.000011.",
+    "metrics": [
+      {
+        "value": "≈ 0.000010",
+        "label": "Figure 3c, maximum absolute difference"
+      },
+      {
+        "value": "≈ 0.00001071",
+        "label": "Figure 2f, maximum absolute difference"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two AMCI curves closely match scaled and offset comparison curves in Figures 2f and 3c",
+      "location": "Sheet1, Figure 3c in MOESM4 and Figure 2f in MOESM3",
+      "published": "Figure 3c, maximum absolute difference",
+      "required": "≈ 0.000010",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The Figure 3c sheet labels column X as RMCI and column Y as AMCI. Multiplying X by 1.2 and subtracting 0.012 predicts Y within 0.000011. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "In MOESM4, subtract 1.2 times X minus 0.012 from Y in rows 4 to 486. X3 is RMCI and Y3 is AMCI.",
+        "In the absorbance block of MOESM3, compare AMCI in P with (N − 0.019155) / 0.99 in rows 4 to 1204. The largest absolute difference is at row 428."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "cui2025-two-figure-table",
+      "title": "How to check the result",
+      "description": "Sheet1, Figure 3c in MOESM4 and Figure 2f in MOESM3",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "In MOESM4, subtract 1.2 times X minus 0.012 from Y in rows 4 to 486. X3 is RMCI and Y3 is AMCI.",
+            "≈ 0.000010"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "In the absorbance block of MOESM3, compare AMCI in P with (N − 0.019155) / 0.99 in rows 4 to 1204. The largest absolute difference is at row 428.",
+            "≈ 0.00001071"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Figure 3c, maximum absolute difference",
+      "expression": "In MOESM4, subtract 1.2 times X minus 0.012 from Y in rows 4 to 486.\nX3 is RMCI and Y3 is AMCI."
+    },
+    {
+      "name": "Figure 2f, maximum absolute difference",
+      "expression": "In the absorbance block of MOESM3, compare AMCI in P\nwith (N − 0.019155) / 0.99 in rows 4 to 1204.\nThe largest absolute difference is at row 428."
+    }
+  ],
+  "sourceHashes": {
+    "44160_2025_908_MOESM3_ESM.xlsx": "847332a0ca8ca9bdf9ed99f84d07613a8daed03c647f3264f91fb2d0fbd2f1de",
+    "44160_2025_908_MOESM4_ESM.xlsx": "5be9ccd6e4a0c4b5431fe29b2130fd03daef6872f7a0cb4ec85d7e8db85027cb"
+  },
+  "pythonScript": "rows = [\n    (-0.62, 0.12371, 0.13645),\n    (20.46, 0.84252, 0.99902),\n    (39.36, 0.17933, 0.20320),\n    (79.69, 0.09302, 0.09962),\n    (144.74, 0.72408, 0.85689),\n    (218.50, 0.07192, 0.07430),\n]\nfor t, rmci, amci in rows:\n    pred = 1.2 * rmci - 0.012\n    print(f't={t:6.2f} s | RMCI={rmci:.5f} | AMCI={amci:.5f} | 1.2*R-0.012={pred:.5f} | err={amci - pred:+.6f}')",
+  "pythonVerificationStdout": "t= -0.62 s | RMCI=0.12371 | AMCI=0.13645 | 1.2*R-0.012=0.13645 | err=-0.000002\nt= 20.46 s | RMCI=0.84252 | AMCI=0.99902 | 1.2*R-0.012=0.99902 | err=-0.000004\nt= 39.36 s | RMCI=0.17933 | AMCI=0.20320 | 1.2*R-0.012=0.20320 | err=+0.000004\nt= 79.69 s | RMCI=0.09302 | AMCI=0.09962 | 1.2*R-0.012=0.09962 | err=-0.000004\nt=144.74 s | RMCI=0.72408 | AMCI=0.85689 | 1.2*R-0.012=0.85690 | err=-0.000006\nt=218.50 s | RMCI=0.07192 | AMCI=0.07430 | 1.2*R-0.012=0.07430 | err=-0.000004"
+}

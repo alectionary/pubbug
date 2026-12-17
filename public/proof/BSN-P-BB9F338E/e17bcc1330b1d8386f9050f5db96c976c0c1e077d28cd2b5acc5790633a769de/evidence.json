@@ -1,0 +1,169 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T08:25:02.417Z",
+  "canonicalUrl": "https://bunsen.science/audits/shangguan-2022-gold-co2-drifts-shift/",
+  "verdict": "Exact +0.305 Shifted In Situ DRIFTS Time-Series Spectrum in 363-Cite Nature Communications (2022)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Wenchao Shangguan, Qing Liu, Ying Wang, Chuanyi Wang, Jincai Zhao",
+    "shortCitation": "Shangguan et al. (2022)",
+    "title": "Molecular-level insight into photocatalytic CO2 reduction with H2O over Au nanoparticles by interband transitions",
+    "journal": "Nature Communications",
+    "year": 2022,
+    "publishedDate": "2022-07-06",
+    "doi": "10.1038/s41467-022-31474-2",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 352,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Time-resolved in situ DRIFTS infrared spectra (0 to 40 min in 5-min intervals; 80 wavenumbers from 3,679 to 3,832 cm-1 tracking surface OH at 3,740 cm-1) in Main Figure 4c",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2022_31474_MOESM3_ESM.xlsx, sheet 'Figure 4c') and published Main Figure 4c",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T08:25:02.417Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 352,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 363,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4284883996"
+    }
+  },
+  "sourceHashes": {
+    "41467_2022_31474_MOESM3_ESM.xlsx": "38b819637480d520ff3380302318ed5970a1d8a27365d19f5f984edba66e465c"
+  },
+  "tldr": {
+    "summary": "In this heavily cited 2022 Nature Communications photocatalysis paper (352 Crossref / 363 OpenAlex cites, 0 PubPeer), Main Fig. 4c plots time-resolved in situ DRIFTS spectra every 5 minutes from 0 to 40 min. Every single one of all 80 wavenumbers at 10 min equals 5 min plus exact 0.305000 to machine zero (max error 6.25e-17, d2 r = 1.00000000 vs +0.20 real).",
+    "metrics": [
+      {
+        "value": "+0.305000",
+        "label": "Exact constant vertical shift mapping the 5 min DRIFTS spectrum onto 10 min across all 80 wavenumbers"
+      },
+      {
+        "value": "6.25e-17",
+        "label": "Maximum numerical residual across all 80 wavenumbers (IEEE-754 double-precision machine zero)"
+      },
+      {
+        "value": "363 cites",
+        "label": "OpenAlex citations (352 Crossref) with 0 PubPeer comments and 0 publisher corrections"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim in situ DRIFTS absorbance values at 5 min and 10 min (Main Fig. 4c)",
+    "note": "Exact published numbers from 41467_2022_31474_MOESM3_ESM.xlsx (SHA-256 38b819637480d520ff3380302318ed5970a1d8a27365d19f5f984edba66e465c, sheet 'Figure 4c'). Every one of all 80 rows satisfies 10 min minus 5 min = +0.305000.",
+    "columns": [
+      "Wavenumber (cm-1)",
+      "5 min (col F)",
+      "10 min (col H)",
+      "Difference (10m minus 5m)"
+    ],
+    "rows": [
+      [
+        "3831.79",
+        "-0.28374",
+        "0.02126",
+        "0.305000"
+      ],
+      [
+        "3802.86",
+        "-0.28351",
+        "0.02149",
+        "0.305000"
+      ],
+      [
+        "3772.01",
+        "-0.28761",
+        "0.01739",
+        "0.305000"
+      ],
+      [
+        "3741.15",
+        "-0.27369",
+        "0.03131",
+        "0.305000"
+      ],
+      [
+        "3710.30",
+        "-0.28203",
+        "0.02297",
+        "0.305000"
+      ],
+      [
+        "3679.44",
+        "-0.28857",
+        "0.01643",
+        "0.305000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "shangguan2022-fig4c-drifts",
+      "title": "Check 1: Cloned 5 min vs 10 min compared against real adjacent timepoints in Main Fig. 4c",
+      "description": "Second-difference correlation and constant-shift residuals across all 80 wavenumbers in Main Figure 4c.",
+      "columns": [
+        "DRIFTS Timepoint Pair",
+        "Points",
+        "Constant-Shift Max Err",
+        "Noise Lock (d2 r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "5 min vs 10 min (CLONED)",
+            "80",
+            "6.25e-17 (exact +0.305)",
+            "d2 r = +1.00000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "0 min vs 5 min (REAL)",
+            "80",
+            "0.01282",
+            "d2 r = +0.2034"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "10 min vs 15 min (REAL)",
+            "80",
+            "0.00929",
+            "d2 r = +0.5782"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "0 min vs 15 min (REAL)",
+            "80",
+            "0.02169",
+            "d2 r = +0.0955"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Vertical Offset Cloning (Main Figure 4c DRIFTS)",
+      "expression": "Absorbance_10min(nu) = Absorbance_5min(nu) + 0.305000   (max residual = 6.25e-17 across all 80/80 wavenumbers)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (3831.79039, -0.28374, 0.02126),\n    (3802.86394, -0.28351, 0.02149),\n    (3772.00906, -0.28761, 0.01739),\n    (3741.15418, -0.27369, 0.03131),\n    (3710.29930, -0.28203, 0.02297),\n    (3679.44442, -0.28857, 0.01643),\n]\nfor wn, m5, m10 in rows:\n    print(f'{wn:8.2f} cm-1 | 5m={m5:9.5f} | 10m={m10:9.5f} | diff={m10 - m5:.15f}')",
+  "pythonVerificationStdout": "3831.79 cm-1 | 5m= -0.28374 | 10m=  0.02126 | diff=0.305000000000000\n 3802.86 cm-1 | 5m= -0.28351 | 10m=  0.02149 | diff=0.305000000000000\n 3772.01 cm-1 | 5m= -0.28761 | 10m=  0.01739 | diff=0.305000000000000\n 3741.15 cm-1 | 5m= -0.27369 | 10m=  0.03131 | diff=0.305000000000000\n 3710.30 cm-1 | 5m= -0.28203 | 10m=  0.02297 | diff=0.305000000000000\n 3679.44 cm-1 | 5m= -0.28857 | 10m=  0.01643 | diff=0.305000000000000"
+}

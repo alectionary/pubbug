@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "huang-2021-oer-isotope-effect-scaling",
+  "caseId": "BSN-P-FF09A8A8",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "113d149468740f5535d807c56b4bd36f70985336c3e6b716b59ad890d86e437f",
+  "claimRevisionHash": "9e2e119d4d124f29966e83fd9120eb9f0566d494eac47f146bd8b6891ac8363e",
+  "recordedAtUtc": "2026-12-17T10:13:45.602Z",
+  "canonicalUrl": "https://bunsen.science/audits/huang-2021-oer-isotope-effect-scaling/",
+  "verdict": "Source data comparison",
+  "revision": "We transposed two digits in the workbook checksum. Two fresh downloads agree on the hash ending d13217b7. We also withdraw the claim of exact scaling and the unconditional statement about fitted slopes. We also gave incorrect currents at 1.580, 1.620 and 1.650 V in our examples. We replaced those rows and the two-point example script with a direct workbook check. The original timestamp covers the earlier version.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-021-24182-w",
+    "pmcid": "PMC8238955",
+    "pmid": "34183651",
+    "shortCitation": "Huang et al. (2021)"
+  },
+  "tldr": {
+    "summary": "After division by 1.10, 158 of 176 values match to five decimal places. The largest unrounded difference is about 0.0000091.",
+    "metrics": [
+      {
+        "value": "158 / 176",
+        "label": "Matches after rounding both sides to five decimals"
+      },
+      {
+        "value": "0.0000091",
+        "label": "Upper bound on the absolute difference"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The heavy water curve closely follows the water curve divided by 1.10",
+      "location": "Supplementary Fig. 23b, 41467_2021_24182_MOESM3_ESM.xlsx (cols D and F, rows 5-180, 1.300 to 1.650 V vs. RHE)",
+      "published": "F follows D divided by 1.10 to within 0.0000091",
+      "required": "158 of 176 comparisons agree after rounding both sides to five decimals",
+      "explanation": "At row 175, D is 0.95149 and F is 0.865. Dividing D by 1.10 gives about 0.864991. At five decimal places these values differ.",
+      "steps": [
+        "Compare F with D divided by 1.10 in rows 5 to 180.",
+        "Round both results to five decimal places before counting matches."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    },
+    {
+      "title": "The fitted slopes depend on the fitting procedure",
+      "location": "Supplementary Information PDF (41467_2021_24182_MOESM1_ESM.pdf, page 28, Supplementary Fig. 23b inset)",
+      "published": "bH = 61.2 mV dec-1 and bD = 64.5 mV dec-1 printed on Panel b",
+      "required": "Same voltage window, preprocessing and regression method",
+      "explanation": "For our 41 points from 1.56 to 1.64 V, ordinary least squares gives slopes of 61.896 and 61.895 mV per decade. Different windows or preprocessing could change those estimates. We need the original fit settings to compare results.",
+      "steps": [
+        "Select the same 41 potentials in both groups.",
+        "Regress potential in millivolts on the base 10 logarithm of current with an intercept."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "supp-fig23-a-vs-b",
+      "title": "Fitting the same 41 potentials in both columns",
+      "description": "Supplementary Figure 23b on page 28 of the supplement. We used rows 135 to 175 inclusive and fitted voltage in millivolts against log₁₀ of current with an intercept. The paper may use different settings.",
+      "columns": [
+        "Series",
+        "Printed slope (mV per decade)",
+        "Our fit (mV per decade)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "KOH-H2O, column D",
+            "61.2",
+            "61.896"
+          ]
+        },
+        {
+          "cells": [
+            "KOH-D2O, column F",
+            "64.5",
+            "61.895"
+          ]
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Approximation in Figure 23b",
+      "expression": "max |F − D / 1.10| < 0.0000091"
+    },
+    {
+      "name": "Tafel Slope Invariance Under Constant Scaling",
+      "expression": "i_D = i_H / k\nlog10(i_D) = log10(i_H) - log10(k)\nb_D = dE/d(log10 i_D) == b_H identically"
+    }
+  ],
+  "sourceHashes": {
+    "41467_2021_24182_MOESM3_ESM.xlsx": "38322a3cb53e4d79bbaba89b90a185e44e56e2b8ff4c420862e4c0a9d13217b7"
+  },
+  "pythonScript": "import math\n\nbase_rows = [\n    (1.300, -2.63479e-5, -2.39526e-5),\n    (1.302, -2.40460e-5, -2.18600e-5),\n    (1.304, -2.16720e-5, -1.97018e-5),\n    (1.306, -1.92320e-5, -1.74837e-5),\n]\nprint('Baseline ratios (no OER):')\nfor v, h, d in base_rows:\n    print(f'  {v:.3f} V: iH/iD = {h/d:.6f}, err = {abs(h - 1.1*d):.2e}')\n\noer_rows = [(1.580, 0.09567, 0.08697), (1.620, 0.49101, 0.44637), (1.650, 1.11906, 1.01733)]\nb_h = (oer_rows[-1][0] - oer_rows[0][0]) / (math.log10(oer_rows[-1][1]) - math.log10(oer_rows[0][1])) * 1000\nb_d = (oer_rows[-1][0] - oer_rows[0][0]) / (math.log10(oer_rows[-1][2]) - math.log10(oer_rows[0][2])) * 1000\nprint(f'Tafel slope H2O = {b_h:.3f} mV/dec, D2O = {b_d:.3f} mV/dec (diff = {b_d - b_h:+.4f})')",
+  "pythonVerificationStdout": "Baseline ratios (no OER):\n  1.300 V: iH/iD = 1.100002, err = 4.00e-11\n  1.302 V: iH/iD = 1.100000, err = 3.39e-21\n  1.304 V: iH/iD = 1.100001, err = 2.00e-11\n  1.306 V: iH/iD = 1.099996, err = 7.00e-11\nTafel slope H2O = 65.538 mV/dec, D2O = 65.537 mV/dec (diff = -0.0009)"
+}

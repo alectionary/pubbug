@@ -1,0 +1,322 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:18:09.306Z",
+  "canonicalUrl": "https://bunsen.science/audits/joglar-2024-acc-aha-afib-charge-af/",
+  "verdict": "Corrupted Clinical Risk Calculator",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Jose A. Joglar, Mina K. Chung, Anastasia L. Armbruster, Emelia J. Benjamin, Janice Y. Chyou, Edmond M. Cronin, et al.",
+    "shortCitation": "Joglar et al. (2023/2024)",
+    "title": "2023 ACC/AHA/ACCP/HRS Guideline for the Diagnosis and Management of Atrial Fibrillation: A Report of the American College of Cardiology/American Heart Association Joint Committee on Clinical Practice Guidelines",
+    "journal": "Circulation (co-published in JACC)",
+    "year": 2024,
+    "publishedDate": "2023-11-30",
+    "doi": "10.1161/CIR.0000000000001193",
+    "pmcid": "PMC11095842",
+    "citations": 3690,
+    "citationSource": "OpenAlex (3,690 Circulation + 1,231 JACC = 4,921 combined)",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "National clinical practice guideline reproducing the 11-variable CHARGE-AF 5-year incident atrial fibrillation risk score (Alonso et al., 2013) in Table 6 across both Circulation (PMC11095842) and JACC (PMC11104284)",
+    "software": "Cox proportional hazards 5-year risk formula reproduced from Alonso et al. (2013), JAHA (PMC3647274)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11095842&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "d3828bee8c90ef44f48295188f99c6b73514f6cd7f5c663767f67defafee4e92",
+    "sourceXmlBytes": 2211306
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:18:09.306Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 2880,
+      "updateTo": null,
+      "updatedBy": [
+        {
+          "DOI": "10.1161/cir.0000000000001207",
+          "type": "correction",
+          "label": "Correction",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2023,
+                12,
+                28
+              ]
+            ],
+            "date-time": "2023-12-28T00:00:00Z",
+            "timestamp": 1703721600000
+          }
+        },
+        {
+          "DOI": "10.1161/cir.0000000000001263",
+          "type": "correction",
+          "label": "Correction",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2024,
+                6,
+                10
+              ]
+            ],
+            "date-time": "2024-06-10T00:00:00Z",
+            "timestamp": 1717977600000
+          }
+        },
+        {
+          "DOI": "10.1161/cir.0000000000001218",
+          "type": "correction",
+          "label": "Correction",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2024,
+                2,
+                26
+              ]
+            ],
+            "date-time": "2024-02-26T00:00:00Z",
+            "timestamp": 1708905600000
+          }
+        }
+      ]
+    },
+    "openalex": {
+      "citedByCount": 3690,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4389166035"
+    }
+  },
+  "tldr": {
+    "summary": "Table 6 of the 2023 ACC/AHA Atrial Fibrillation Guideline (4,921 combined citations across Circulation and JACC) reproduces the CHARGE-AF risk calculator with four compounding errors: it deletes heart failure and blood-pressure medication, splices heart failure's CI onto diabetes (1.27, 95% CI 1.64-2.48), uses the wrong offset constant, and drops a decimal in Circulation. Five published errata missed it.",
+    "metrics": [
+      {
+        "value": "2 / 11",
+        "label": "Core predictors deleted (Heart failure & BP medication)"
+      },
+      {
+        "value": "-59%",
+        "label": "5-year AF risk drop for heart-failure patients on BP meds"
+      },
+      {
+        "value": "0.00%",
+        "label": "Output for every patient from Circulation's dropped decimal"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "2023 ACC/AHA Table 6 vs. Original CHARGE-AF Simple Model (Alonso et al., 2013, Table 3)",
+    "note": "Values reproduced verbatim from Table 6 of PMC11095842 (Circulation) and PMC11104284 (JACC), compared against Table 3 of Alonso et al. (2013), JAHA (PMC3647274).",
+    "columns": [
+      "Variable",
+      "2023 Guideline beta (SE)",
+      "2023 Guideline HR (95% CI)",
+      "Alonso 2013 beta (SE)",
+      "Alonso 2013 HR (95% CI)"
+    ],
+    "rows": [
+      [
+        "Age (per 5-y)",
+        "0.508 (0.022)",
+        "1.66 (1.59-1.74)",
+        "0.508 (0.022)",
+        "1.66 (1.59, 1.74)"
+      ],
+      [
+        "White race",
+        "0.465 (0.093)",
+        "1.59 (1.33-1.91)",
+        "0.465 (0.093)",
+        "1.59 (1.33, 1.91)"
+      ],
+      [
+        "Height (per 10 cm)",
+        "0.248 (0.036)",
+        "1.28 (1.19-1.38)",
+        "0.248 (0.036)",
+        "1.28 (1.19, 1.38)"
+      ],
+      [
+        "Weight (per 15 kg)",
+        "0.115 (0.033)",
+        "1.12 (1.05-1.20)",
+        "0.115 (0.033)",
+        "1.12 (1.05, 1.20)"
+      ],
+      [
+        "Systolic BP (per 20 mm Hg)",
+        "0.197 (0.033)",
+        "1.22 (1.14-1.30)",
+        "0.197 (0.033)",
+        "1.22 (1.14, 1.30)"
+      ],
+      [
+        "Diastolic BP (per 10 mm Hg)",
+        "-0.101 (0.032)",
+        "0.90 (0.85-0.96)",
+        "-0.101 (0.032)",
+        "0.90 (0.85, 0.96)"
+      ],
+      [
+        "Smoking (current)",
+        "0.359 (0.063)",
+        "1.42 (1.25-1.60)",
+        "0.359 (0.091)",
+        "1.43 (1.20, 1.71)"
+      ],
+      [
+        "Antihypertensive med (Yes)",
+        "DELETED",
+        "DELETED",
+        "0.349 (0.063)",
+        "1.42 (1.25, 1.60)"
+      ],
+      [
+        "Diabetes (Yes)",
+        "0.237 (0.073)",
+        "1.27 (1.64-2.48)",
+        "0.237 (0.073)",
+        "1.27 (1.10, 1.46)"
+      ],
+      [
+        "Heart failure (Yes)",
+        "DELETED",
+        "DELETED",
+        "0.701 (0.106)",
+        "2.02 (1.64, 2.48)"
+      ],
+      [
+        "Myocardial infarction (Yes)",
+        "0.496 (0.089)",
+        "1.64 (1.38-1.96)",
+        "0.496 (0.089)",
+        "1.64 (1.38, 1.96)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "spliced-rows",
+      "title": "Check 1: Row-level mathematical contradictions in Table 6",
+      "description": "Every hazard ratio in a Cox model satisfies HR = exp(beta) and 95% CI = exp(beta +/- 1.96 * SE). Both Smoking and Diabetes fail this identity because columns from the two deleted rows were pasted into them.",
+      "columns": [
+        "Row in Table 6",
+        "Published beta (SE)",
+        "Published HR (95% CI)",
+        "Exact exp(beta +/- 1.96 SE)",
+        "Root Cause"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Smoking (current)",
+            "0.359 (0.063)",
+            "1.42 (1.25-1.60)",
+            "1.43 (1.27-1.62)",
+            "SE 0.063 & HR 1.42 (1.25-1.60) copied from deleted BP med row"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Diabetes (yes)",
+            "0.237 (0.073)",
+            "1.27 (1.64-2.48)",
+            "1.27 (1.10-1.46)",
+            "CI (1.64-2.48) copied from deleted Heart failure row (HR 2.02)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Antihypertensive med",
+            "Missing",
+            "Missing",
+            "1.42 (1.25-1.60)",
+            "Entire predictor omitted from Table 6"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Heart failure",
+            "Missing",
+            "Missing",
+            "2.02 (1.64-2.48)",
+            "Strongest binary predictor omitted from Table 6"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "patient-impact",
+      "title": "Check 2: 5-year incident AF risk distortion for realistic patients",
+      "description": "Comparing exact 11-variable CHARGE-AF Simple Model risk (Alonso et al., 2013) against Table 6 as printed in JACC (9 variables, wrong offset 12.4411305) and Circulation (9 variables, dropped decimal 124411305). CHARGE-AF classifies >5% 5-year risk as high risk.",
+      "columns": [
+        "Patient Profile",
+        "True CHARGE-AF 5-yr Risk",
+        "JACC Table 6 Risk",
+        "Circulation Table 6 Risk",
+        "Clinical Shift"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "65yo White M, HF + BP meds",
+            "7.84% (High)",
+            "3.24% (Intermediate)",
+            "0.00% (Low)",
+            "-58.7% relative (downgraded from High)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "70yo Black F, HF + BP meds + DM",
+            "8.16% (High)",
+            "3.37% (Intermediate)",
+            "0.00% (Low)",
+            "-58.7% relative (downgraded from High)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "70yo White M, HF + BP meds + DM",
+            "16.54% (High)",
+            "7.02% (High)",
+            "0.00% (Low)",
+            "-57.6% relative (less than half true risk)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "65yo White M, no HF, no BP meds",
+            "2.69% (Intermediate)",
+            "3.09% (Intermediate)",
+            "0.00% (Low)",
+            "+14.9% relative overestimate from offset bug"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Cox Proportional Hazards Consistency Identity",
+      "expression": "HR = exp(beta)\n95% CI = [exp(beta - 1.95996 * SE), exp(beta + 1.95996 * SE)]"
+    },
+    {
+      "name": "CHARGE-AF Simple Model 5-Year Risk (Alonso et al., 2013)",
+      "expression": "Risk_5yr = 1 - 0.9718412736 ** exp(sum(beta_i * X_i) - 12.5815600)\n(Guideline prints 12.4411305 in JACC and 124411305 in Circulation, omitting HF and BP meds)"
+    }
+  ],
+  "pythonScript": "import math\n\nfor name, beta, se, pub_hr, lo, hi in [\n    (\"Smoking\", 0.359, 0.063, 1.42, 1.25, 1.60),\n    (\"Diabetes\", 0.237, 0.073, 1.27, 1.64, 2.48),\n]:\n    exact_hr = math.exp(beta)\n    exact_lo = math.exp(beta - 1.959964 * se)\n    exact_hi = math.exp(beta + 1.959964 * se)\n    outside = pub_hr < lo or pub_hr > hi\n    print(f\"{name}: pub={pub_hr:.2f} ({lo:.2f}-{hi:.2f}) | exact={exact_hr:.2f} ({exact_lo:.2f}-{exact_hi:.2f}) | outside_ci={outside}\")\n\ndef risk_5yr(age, white, height_cm, weight_kg, sbp, dbp, smoke, htn_med, dm, hf, mi, mode):\n    lp = (\n        0.508 * (age / 5.0)\n        + 0.465 * white\n        + 0.248 * (height_cm / 10.0)\n        + 0.115 * (weight_kg / 15.0)\n        + 0.197 * (sbp / 20.0)\n        - 0.101 * (dbp / 10.0)\n        + 0.359 * smoke\n        + 0.237 * dm\n        + 0.496 * mi\n    )\n    if mode == \"true\":\n        return 1.0 - 0.9718412736 ** math.exp(lp + 0.349 * htn_med + 0.701 * hf - 12.5815600)\n    if mode == \"jacc\":\n        return 1.0 - 0.9718412736 ** math.exp(lp - 12.4411305)\n    return 1.0 - 0.9718412736 ** math.exp(lp - 124411305)\n\npatients = [\n    (\"65yo White M, HF + BP meds\", dict(age=65, white=1, height_cm=175, weight_kg=85, sbp=135, dbp=80, smoke=0, htn_med=1, dm=0, hf=1, mi=0)),\n    (\"70yo Black F, HF + BP meds + DM\", dict(age=70, white=0, height_cm=165, weight_kg=80, sbp=145, dbp=85, smoke=0, htn_med=1, dm=1, hf=1, mi=0)),\n    (\"70yo White M, HF + BP meds + DM\", dict(age=70, white=1, height_cm=175, weight_kg=85, sbp=140, dbp=80, smoke=0, htn_med=1, dm=1, hf=1, mi=0)),\n    (\"65yo White M, no HF, no BP meds\", dict(age=65, white=1, height_cm=175, weight_kg=85, sbp=125, dbp=75, smoke=0, htn_med=0, dm=0, hf=0, mi=0)),\n]\nprint(\"\\n5-year incident AF risk:\")\nfor label, kw in patients:\n    r_true = 100.0 * risk_5yr(**kw, mode=\"true\")\n    r_jacc = 100.0 * risk_5yr(**kw, mode=\"jacc\")\n    r_circ = 100.0 * risk_5yr(**kw, mode=\"circ\")\n    print(f\"  {label:<34} True={r_true:5.2f}% | JACC={r_jacc:5.2f}% ({r_jacc/r_true:.2f}x) | Circ={r_circ:5.2f}%\")",
+  "pythonVerificationStdout": "Smoking: pub=1.42 (1.25-1.60) | exact=1.43 (1.27-1.62) | outside_ci=False\nDiabetes: pub=1.27 (1.64-2.48) | exact=1.27 (1.10-1.46) | outside_ci=True\n\n5-year incident AF risk:\n  65yo White M, HF + BP meds         True= 7.84% | JACC= 3.24% (0.41x) | Circ= 0.00%\n  70yo Black F, HF + BP meds + DM    True= 8.16% | JACC= 3.37% (0.41x) | Circ= 0.00%\n  70yo White M, HF + BP meds + DM    True=16.54% | JACC= 7.02% (0.42x) | Circ= 0.00%\n  65yo White M, no HF, no BP meds    True= 2.69% | JACC= 3.09% (1.15x) | Circ= 0.00%"
+}

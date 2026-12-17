@@ -1,0 +1,89 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhu-2019-perovskite-stern-volmer-geometric-scaling",
+  "caseId": "BSN-P-5F2CE27D",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "7f91e808d3835da72afabeb7a7005b7929260856ee69ac233e444d8b5af73b56",
+  "claimRevisionHash": "859663ca1d3adbded95be5bc8b3bc10d6de47d6725e2fae34130f2760032e1b2",
+  "recordedAtUtc": "2026-12-17T00:43:33.551Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhu-2019-perovskite-stern-volmer-geometric-scaling/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. Our earlier description of exact multiplication was wrong. These differences are in the intensity units stored in the sheet.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-019-10634-x",
+    "pmcid": "PMC6599021",
+    "pmid": "31253792",
+    "shortCitation": "Zhu et al. (2019)"
+  },
+  "tldr": {
+    "summary": "The air series is near 96% of the nitrogen series. The next four curves each follow roughly 90% of the previous one.",
+    "metrics": [
+      {
+        "value": "Up to 40 units",
+        "label": "Air versus nitrogen"
+      },
+      {
+        "value": "50, 40, 9 and 9 units",
+        "label": "Successive concentrations"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Five emission curves follow an approximate geometric progression",
+      "location": "Supplementary Figure 10a, rows 4 to 219",
+      "published": "Air versus nitrogen",
+      "required": "Up to 40 units",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The air series is near 96% of the nitrogen series. The next four curves each follow roughly 90% of the previous one. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Subtract 0.96 times B from C across 216 wavelengths. Take the maximum absolute difference.",
+        "Compare D, E, F and G with 0.90 times the preceding column. Take the largest absolute difference for each pair."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "supp-fig10-all-panels",
+      "title": "How to check the result",
+      "description": "Supplementary Figure 10a, rows 4 to 219",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Subtract 0.96 times B from C across 216 wavelengths. Take the maximum absolute difference.",
+            "Up to 40 units"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Compare D, E, F and G with 0.90 times the preceding column. Take the largest absolute difference for each pair.",
+            "50, 40, 9 and 9 units"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Air versus nitrogen",
+      "expression": "Subtract 0.96 times B from C across 216 wavelengths. Take the maximum absolute difference."
+    },
+    {
+      "name": "Successive concentrations",
+      "expression": "Compare D, E, F and G with 0.90 times the preceding column. Take the largest absolute difference for each pair."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2019_10634_MOESM5_ESM.xlsx": "fb7fc37587e5975851c3c10a719f1eaeb88d6eb9b2ac4a8a820faa902d735803"
+  },
+  "pythonScript": "rows = [\n    (435, 26600, 25540, 22980, 20680, 18620, 16750),\n    (485, 333300, 319970, 287970, 259170, 233260, 209930),\n    (535, 2697000, 2589120, 2330210, 2097190, 1887470, 1698720),\n    (545, 812400, 779900, 701910, 631720, 568550, 511700),\n    (650, 5900, 5660, 5100, 4590, 4130, 3720),\n]\nprint('nm  | air/N2 | 5/air  | 10/5   | 15/10  | 20/15')\nfor wl, n2, a, c5, c10, c15, c20 in rows:\n    print(f'{wl:3d} | {a/n2:.4f} | {c5/a:.4f} | {c10/c5:.4f} | {c15/c10:.4f} | {c20/c15:.4f}')",
+  "pythonVerificationStdout": "nm  | air/N2 | 5/air  | 10/5   | 15/10  | 20/15\n435 | 0.9602 | 0.8998 | 0.8999 | 0.9004 | 0.8996\n485 | 0.9600 | 0.9000 | 0.9000 | 0.9000 | 0.9000\n535 | 0.9600 | 0.9000 | 0.9000 | 0.9000 | 0.9000\n545 | 0.9600 | 0.9000 | 0.9000 | 0.9000 | 0.9000\n650 | 0.9593 | 0.9011 | 0.9000 | 0.8998 | 0.9007"
+}

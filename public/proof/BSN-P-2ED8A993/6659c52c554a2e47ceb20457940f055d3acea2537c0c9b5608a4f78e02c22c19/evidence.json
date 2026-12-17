@@ -1,0 +1,183 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T23:39:33.970Z",
+  "canonicalUrl": "https://bunsen.science/audits/han-2023-nitrate-ammonia-xrd-splice/",
+  "verdict": "Spliced XRD Spectrum",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Shuhe Han, Hongjiao Li, Tieliang Li, Fanpeng Chen, Rong Yang, Yifu Yu, Bin Zhang",
+    "shortCitation": "Han et al. (2023)",
+    "title": "Ultralow overpotential nitrate reduction to ammonia via a three-step relay mechanism",
+    "journal": "Nature Catalysis",
+    "year": 2023,
+    "publishedDate": "2023-04-20",
+    "doi": "10.1038/s41929-023-00951-2",
+    "citations": 1057,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Operando (in situ) X-ray diffraction (XRD) patterns collected across 10 applied electrochemical potentials from +0.5 V to -0.4 V vs. RHE (6,001 diffraction angles per scan from 20.00 to 80.00 degrees at 0.01-degree step size, Figure 4d) on Ru15Co85 tandem nitrate-to-ammonia electrocatalysts",
+    "software": "Published Nature Catalysis Source Data Excel workbook (41929_2023_951_MOESM6_ESM.xlsx, sheet 'Sheet1', columns AF through AP)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T23:39:33.970Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 1057,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1204,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4366506684"
+    }
+  },
+  "sourceHashes": {
+    "41929_2023_951_MOESM6_ESM.xlsx": "60cc667c8eaadda1b9e3fc1fcfd645f4b626b18a480567d9276d649fc1fd604c"
+  },
+  "tldr": {
+    "summary": "This 1,057-citation Nature Catalysis paper tracks catalyst phase changes by in situ X-ray diffraction (Fig. 4d). In the published Excel file, the 0 V spectrum is bit-for-bit identical to -0.1 V across all 1,000 raw photon counts from 20.00 to 29.99 degrees (max diff 0.0000), then splits abruptly into uncorrelated Poisson noise at exactly 30.00 degrees.",
+    "metrics": [
+      {
+        "value": "1,000 / 1,000",
+        "label": "Consecutive 4-decimal X-ray counts identical between 0 V and -0.1 V from 20.00 to 29.99 deg"
+      },
+      {
+        "value": "0.0000",
+        "label": "Maximum absolute difference before 30.00 deg, vs +934.80 counts at 30.00 deg (index 1,000)"
+      },
+      {
+        "value": "r = -0.0065",
+        "label": "First-difference noise correlation from 30.00 to 80.00 deg (vs r = +1.0000 below 30.00 deg)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim rows across the 30.00-degree splice boundary (41929_2023_951_MOESM6_ESM.xlsx)",
+    "note": "Exact published intensities (a.u.) from Sheet1 of Nature Catalysis Source Data (SHA-256 60cc667c8eaadda1b9e3fc1fcfd645f4b626b18a480567d9276d649fc1fd604c). Rows 4-1003 are identical to all 4 decimal places; row 1004 (30.00 deg) splits instantaneously.",
+    "columns": [
+      "Excel Row",
+      "2theta (deg)",
+      "-0.1 V (col AL)",
+      "0 V (col AP)",
+      "0 V minus -0.1 V"
+    ],
+    "rows": [
+      [
+        "Row 4 (start)",
+        "20.00",
+        "34815.2506",
+        "34815.2506",
+        "+0.0000"
+      ],
+      [
+        "Row 633 (peak)",
+        "26.29",
+        "27209.4950",
+        "27209.4950",
+        "+0.0000"
+      ],
+      [
+        "Row 1002",
+        "29.98",
+        "14984.1532",
+        "14984.1532",
+        "+0.0000"
+      ],
+      [
+        "Row 1003 (last exact)",
+        "29.99",
+        "15438.6404",
+        "15438.6404",
+        "+0.0000"
+      ],
+      [
+        "Row 1004 (splice)",
+        "30.00",
+        "14733.3334",
+        "15668.1326",
+        "+934.7992"
+      ],
+      [
+        "Row 1005",
+        "30.01",
+        "14872.2820",
+        "14388.1552",
+        "-484.1268"
+      ],
+      [
+        "Row 1006",
+        "30.02",
+        "15060.6354",
+        "15698.9542",
+        "+638.3188"
+      ],
+      [
+        "Row 1007",
+        "30.03",
+        "15040.7522",
+        "14729.4982",
+        "-311.2540"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "xrd-splice-split",
+      "title": "Check 1: Before vs. after the exact 30.00-degree boundary (col AP vs. col AL)",
+      "description": "Every statistic changes discontinuously at array index 1,000 (row 1004, 2theta = 30.00 deg).",
+      "columns": [
+        "2theta Range",
+        "Rows (n)",
+        "Exact Matches",
+        "Max |Diff| & First-Diff r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "20.00 to 29.99 deg (rows 4-1003)",
+            "1,000",
+            "1,000 / 1,000 (100%)",
+            "0.0000 | d1 r = +1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "30.00 to 80.00 deg (rows 1004-6004)",
+            "5,001",
+            "0 / 5,001 (0%)",
+            "2,594.70 | d1 r = -0.006485"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Boundary jump (29.99 -> 30.00 deg)",
+            "2",
+            "1 -> 0",
+            "0.0000 -> +934.7992 counts"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Identical Prefix Below 30.00 deg (Rows 4-1003)",
+      "expression": "AP[i] - AL[i] = 0.0000 for all i in 0..999 (20.00 to 29.99 deg, d1 r = +1.000000)"
+    },
+    {
+      "name": "Uncorrelated Poisson Noise Above 30.00 deg (Rows 1004-6004)",
+      "expression": "RMSE(AP - AL) = 620.35 counts, 0/5,001 exact matches, d1 r = -0.006485"
+    }
+  ],
+  "pythonScript": "rows = [\n    (20.00, 34815.2506, 34815.2506),\n    (26.29, 27209.4950, 27209.4950),\n    (29.98, 14984.1532, 14984.1532),\n    (29.99, 15438.6404, 15438.6404),\n    (30.00, 14733.3334, 15668.1326),\n    (30.01, 14872.2820, 14388.1552),\n    (30.02, 15060.6354, 15698.9542),\n    (30.03, 15040.7522, 14729.4982),\n]\nprint('2theta | -0.1V (AL)  |  0V (AP)    | Diff (AP - AL)')\nfor th, m01, v0 in rows:\n    print(f'{th:6.2f} | {m01:11.4f} | {v0:11.4f} | {v0 - m01:+10.4f}')",
+  "pythonVerificationStdout": "2theta | -0.1V (AL)  |  0V (AP)    | Diff (AP - AL)\n 20.00 |  34815.2506 |  34815.2506 |    +0.0000\n 26.29 |  27209.4950 |  27209.4950 |    +0.0000\n 29.98 |  14984.1532 |  14984.1532 |    +0.0000\n 29.99 |  15438.6404 |  15438.6404 |    +0.0000\n 30.00 |  14733.3334 |  15668.1326 |  +934.7992\n 30.01 |  14872.2820 |  14388.1552 |  -484.1268\n 30.02 |  15060.6354 |  15698.9542 |  +638.3188\n 30.03 |  15040.7522 |  14729.4982 |  -311.2540"
+}

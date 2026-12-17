@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "zhang-2023-ni-carbon-nitride-raman",
+  "caseId": "BSN-P-85D75937",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "d0fa7d855aab9c9415f0b690c8c48c824abd83db6d2e160d437c5acbf267a7d1",
+  "claimRevisionHash": "c07bf269042703899f5fa32c5cc77922da0821f49e77565e0de2c9e38000c726",
+  "recordedAtUtc": "2026-12-17T00:43:31.547Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2023-ni-carbon-nitride-raman/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. Our earlier point count was ambiguous about curved segments. We now specify the shared endpoints and the exact comparison windows.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-023-42887-y",
+    "pmcid": "PMC10628073",
+    "pmid": "37932292",
+    "shortCitation": "Zhang et al. (2023)"
+  },
+  "tldr": {
+    "summary": "The two paths have 408 common horizontal coordinates when we include the starting points and the ends of curved segments.",
+    "metrics": [
+      {
+        "value": "408",
+        "label": "Shared horizontal coordinates"
+      },
+      {
+        "value": "r ≈ 0.99980",
+        "label": "Leftmost 125 positions"
+      },
+      {
+        "value": "r ≈ 0.99965",
+        "label": "Rightmost 125 positions"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two Raman curves share fine fluctuations on either side of the peak",
+      "location": "Figure 5h, page 7, drawing paths 219 and 220",
+      "published": "Shared horizontal coordinates",
+      "required": "408",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The two paths have 408 common horizontal coordinates when we include the starting points and the ends of curved segments. These coordinates describe the drawing. They do not establish the number or precision of the original measurements.",
+      "steps": [
+        "Read each path start and the final point of each line or cubic curve. Exclude control points. Sort the two paths by horizontal coordinate and keep their intersection.",
+        "At the first 125 shared positions, correlate consecutive changes in vertical coordinates.",
+        "Repeat at the final 125 positions. These equal-size windows differ from the earlier wavelength windows."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig5h-vector-noise-check",
+      "title": "How to check the result",
+      "description": "Figure 5h, page 7, drawing paths 219 and 220",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Read each path start and the final point of each line or cubic curve. Exclude control points. Sort the two paths by horizontal coordinate and keep their intersection.",
+            "408"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "At the first 125 shared positions, correlate consecutive changes in vertical coordinates.",
+            "r ≈ 0.99980"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Repeat at the final 125 positions. These equal-size windows differ from the earlier wavelength windows.",
+            "r ≈ 0.99965"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Shared horizontal coordinates",
+      "expression": "Read each path start and the final point of each line or cubic curve. Exclude control points. Sort the two paths by horizontal coordinate and keep their intersection."
+    },
+    {
+      "name": "Leftmost 125 positions",
+      "expression": "At the first 125 shared positions, correlate consecutive changes in vertical coordinates."
+    },
+    {
+      "name": "Rightmost 125 positions",
+      "expression": "Repeat at the final 125 positions. These equal-size windows differ from the earlier wavelength windows."
+    }
+  ],
+  "sourceHashes": {
+    "s41467-023-42887-y.pdf": "0ff6bddc84a0de8aba366c2a02f01fcadc743f79ef126acf7c34f48782e00b2d"
+  },
+  "pythonScript": "pts = [\n    (639.0, 493.883, 451.034),\n    (676.6, 493.973, 451.837),\n    (732.7, 469.291, 426.650),\n    (860.9, 487.847, 440.002),\n    (884.9, 492.248, 449.844),\n    (1015.5, 481.602, 439.407),\n    (1073.6, 492.545, 450.499),\n]\nbase = -42.403\nprint('Shift(cm-1) | 10m Y   | 15m Y   | dY      | Residual')\nfor cm, y10, y15 in pts:\n    dy = y15 - y10\n    print(f'{cm:11.1f} | {y10:7.3f} | {y15:7.3f} | {dy:+7.3f} | {-(dy - base):+7.3f}')",
+  "pythonVerificationStdout": "Shift(cm-1) | 10m Y   | 15m Y   | dY      | Residual\n      639.0 | 493.883 | 451.034 | -42.849 |  +0.446\n      676.6 | 493.973 | 451.837 | -42.136 |  -0.267\n      732.7 | 469.291 | 426.650 | -42.641 |  +0.238\n      860.9 | 487.847 | 440.002 | -47.845 |  +5.442\n      884.9 | 492.248 | 449.844 | -42.404 |  +0.001\n     1015.5 | 481.602 | 439.407 | -42.195 |  -0.208\n     1073.6 | 492.545 | 450.499 | -42.046 |  -0.357"
+}

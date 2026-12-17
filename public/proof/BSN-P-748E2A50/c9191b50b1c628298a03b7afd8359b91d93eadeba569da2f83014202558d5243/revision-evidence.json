@@ -1,0 +1,90 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "xin-2023-hydrovoltaic-scalar-scaling",
+  "caseId": "BSN-P-748E2A50",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "155fcbba5f0f9a0de2cbb3634b16c8438c6135bbdb3320550ba1a29bda978a21",
+  "claimRevisionHash": "c9191b50b1c628298a03b7afd8359b91d93eadeba569da2f83014202558d5243",
+  "recordedAtUtc": "2026-12-17T00:43:25.583Z",
+  "canonicalUrl": "https://bunsen.science/audits/xin-2023-hydrovoltaic-scalar-scaling/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We now give the observed maximum differences for both comparisons.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-023-37366-3",
+    "pmcid": "PMC10063643",
+    "pmid": "36997506",
+    "shortCitation": "Xin et al. (2023)"
+  },
+  "tldr": {
+    "summary": "The two comparisons use different scale factors. Neither factor reproduces all the stored values exactly.",
+    "metrics": [
+      {
+        "value": "0.00000811 V",
+        "label": "Figure 5b, largest absolute difference"
+      },
+      {
+        "value": "0.00000679",
+        "label": "Figure 5g, largest absolute difference"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two curves in Figure 5b closely align after scaling by 0.6716",
+      "location": "Figures 5b and 5g",
+      "published": "Figure 5b, largest absolute difference",
+      "required": "0.00000811 V",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The two comparisons use different scale factors. Neither factor reproduces all the stored values exactly. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Subtract 0.671618 times B from D for rows 3 to 905. Check row 672.",
+        "Subtract 0.3944 times B from C for rows 3 to 1026. Check row 972."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig5-dual-scalar",
+      "title": "How to check the result",
+      "description": "Figures 5b and 5g",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Subtract 0.671618 times B from D for rows 3 to 905. Check row 672.",
+            "0.00000811 V"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Subtract 0.3944 times B from C for rows 3 to 1026. Check row 972.",
+            "0.00000679"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Figure 5b, largest absolute difference",
+      "expression": "Subtract 0.671618 times B from D for rows 3 to 905. Check row 672."
+    },
+    {
+      "name": "Figure 5g, largest absolute difference",
+      "expression": "Subtract 0.3944 times B from C for rows 3 to 1026. Check row 972."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2023_37366_MOESM3_ESM.xlsx": "dfbc95d95e3ac09a606b38eac8a2f87ba88ec8288a27e947780aa0daafb19a3f",
+    "s41467-023-37366-3.pdf": "cf8b1bbc5c5c5b1404a47f5bb2f411c346d1f531eb19241efcb64f60f712af6d"
+  },
+  "pythonScript": "fig5b = [\n    (0.002, 0.90247, 0.60612),\n    (0.001, 0.87943, 0.59064),\n    (-0.098, 0.65508, 0.43997),\n    (-0.298, 0.36341, 0.24407),\n    (-0.598, 0.12465, 0.08372),\n    (-0.848, 0.08429, 0.05661),\n]\nk = 0.67161817\nfor v, wo, wi in fig5b:\n    print(f'V={v:+6.3f} | ratio={wi/wo:.6f} | err={abs(wi - k*wo):.7f}')\nfig5g = [(3465.1, 0.02171, 0.00856), (3465.2, 0.02055, 0.00810), (3513.9, -0.05150, -0.02031)]\nk2 = 0.39439979\nfor b, a, c in fig5g:\n    print(f'B={b:6.1f} | ratio={c/a:.6f} | err={abs(c - k2*a):.7f}')",
+  "pythonVerificationStdout": "V=+0.002 | ratio=0.671623 | err=0.0000048\nV=+0.001 | ratio=0.671617 | err=0.0000012\nV=-0.098 | ratio=0.671628 | err=0.0000064\nV=-0.298 | ratio=0.671611 | err=0.0000028\nV=-0.598 | ratio=0.671641 | err=0.0000028\nV=-0.848 | ratio=0.671610 | err=0.0000007\nB=3465.1 | ratio=0.394288 | err=0.0000024\nB=3465.2 | ratio=0.394161 | err=0.0000049\nB=3513.9 | ratio=0.394369 | err=0.0000016"
+}

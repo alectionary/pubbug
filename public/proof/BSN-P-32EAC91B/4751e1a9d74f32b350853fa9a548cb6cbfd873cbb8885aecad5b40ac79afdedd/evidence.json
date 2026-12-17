@@ -1,0 +1,151 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T04:57:08.268Z",
+  "canonicalUrl": "https://bunsen.science/audits/barba-bon-2022-nature-boron-carrier-pyrene-shift/",
+  "verdict": "Exact Rigid-Shifted Negative Control Trace Across Two Drugs in Nature (2022)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Andrea Barba-Bon, Giulia Salluce, Irene Lostale-Seijo, Khaleel I. Assaf, Andreas Hennig, Javier Montenegro, Werner M. Nau",
+    "shortCitation": "Barba-Bon et al. (2022)",
+    "title": "Boron clusters as broadband membrane carriers",
+    "journal": "Nature",
+    "year": 2022,
+    "publishedDate": "2022-03-23",
+    "doi": "10.1038/s41586-022-04413-w",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 172,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Time-resolved HPTS fluorescence membrane-transport kinetics (0 to 670 s, 2 s intervals, TX-100 lysis at 600 s) comparing B12Br12(2-) against pyrenebutyrate controls across six drug cargos in Main Figure 2f",
+    "software": "Published Nature Source Data Excel workbook (41586_2022_4413_MOESM3_ESM.xlsx, sheet 'Fig.2 f') and published Main Figure 2f",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T04:57:08.268Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 172,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 198,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4220659987"
+    }
+  },
+  "sourceHashes": {
+    "41586_2022_4413_MOESM3_ESM.xlsx": "9805049c50a2a071867728e26858b1b856ce5505067b41601e0784c9eb8c25a3"
+  },
+  "tldr": {
+    "summary": "In this 198-citation flagship Nature paper (Vol. 603, March 2022; 0 PubPeer), Main Fig. 2f compares boron-cluster transport against pyrenebutyrate negative controls across six cargo molecules. In Nature's Source Data workbook, the 336-point pyrenebutyrate control trace for Vecuronium equals Acetylcholine minus an exact constant 0.004200 across all 670 seconds (err <= 0.000005, d2 r = 0.99999999).",
+    "metrics": [
+      {
+        "value": "198 cites",
+        "label": "OpenAlex citations (172 Crossref) in flagship Nature Vol. 603, pp. 637-642 (0 PubPeer)"
+      },
+      {
+        "value": "336 / 336",
+        "label": "Timepoints (0 to 670 s) where Vecuronium pyrenebutyrate equals Acetylcholine minus 0.004200"
+      },
+      {
+        "value": "0.000005",
+        "label": "Maximum residual across baseline, 100 s injection spike, and 600 s TX-100 lysis (d2 r = 0.99999999)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim pyrenebutyrate control readings for Acetylcholine and Vecuronium (Main Fig. 2f)",
+    "note": "Exact published values from 41586_2022_4413_MOESM3_ESM.xlsx (SHA-256 9805049c50a2a071867728e26858b1b856ce5505067b41601e0784c9eb8c25a3, sheet 'Fig.2 f'). Every one of all 336 timepoints differs by -0.004200 (+-0.000005).",
+    "columns": [
+      "Time (s)",
+      "Acetylcholine | pyrene (col B)",
+      "Vecuronium | pyrene (col K)",
+      "Exact Difference (Vec minus Ach)"
+    ],
+    "rows": [
+      [
+        "0 s (Row 1, start)",
+        "0.004890",
+        "0.000690",
+        "-0.004200"
+      ],
+      [
+        "100 s (Row 51, injection dip)",
+        "-0.033460",
+        "-0.037660",
+        "-0.004200"
+      ],
+      [
+        "200 s (Row 101, baseline)",
+        "0.004360",
+        "0.000160",
+        "-0.004200"
+      ],
+      [
+        "400 s (Row 201, baseline)",
+        "0.004360",
+        "0.000156",
+        "-0.004204"
+      ],
+      [
+        "600 s (Row 301, pre-lysis)",
+        "0.004310",
+        "0.000106",
+        "-0.004204"
+      ],
+      [
+        "670 s (Row 336, post-lysis)",
+        "1.004700",
+        "1.000500",
+        "-0.004200"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "barbabon2022-pyrene-comparison",
+      "title": "Check 1: Cloned Vecuronium control vs real Tryptophan control in Main Fig. 2f",
+      "description": "Second-difference correlation d2 r compares high-frequency fluorometer noise across all 336 timepoints.",
+      "columns": [
+        "Pyrenebutyrate Control Pair",
+        "Timepoints",
+        "Exact Offset",
+        "Noise Lock (d2 r) / Max Err"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Acetylcholine vs Vecuronium (CLONED)",
+            "336",
+            "-0.004200 exact",
+            "d2 r = +0.99999999 | err 0.000005"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Acetylcholine vs Tryptophan (REAL)",
+            "336",
+            "Independent run",
+            "d2 r = +0.0873"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Rigid-Shift Identity Across Two Drug Controls (Main Figure 2f)",
+      "expression": "I_Vecuronium_pyrene(t) = I_Acetylcholine_pyrene(t) - 0.004200   (max residual = 0.000005 across all 336/336 timepoints)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (0, 0.004890, 0.000690),\n    (100, -0.033460, -0.037660),\n    (200, 0.004360, 0.000160),\n    (400, 0.004360, 0.000156),\n    (600, 0.004310, 0.000106),\n    (670, 1.004700, 1.000500),\n]\nfor t, ach, vec in rows:\n    print(f't={t:3d} s | Ach={ach:+.6f} | Vec={vec:+.6f} | diff={vec - ach:+.6f}')",
+  "pythonVerificationStdout": "t=  0 s | Ach=+0.004890 | Vec=+0.000690 | diff=-0.004200\nt=100 s | Ach=-0.033460 | Vec=-0.037660 | diff=-0.004200\nt=200 s | Ach=+0.004360 | Vec=+0.000160 | diff=-0.004200\nt=400 s | Ach=+0.004360 | Vec=+0.000156 | diff=-0.004204\nt=600 s | Ach=+0.004310 | Vec=+0.000106 | diff=-0.004204\nt=670 s | Ach=+1.004700 | Vec=+1.000500 | diff=-0.004200"
+}

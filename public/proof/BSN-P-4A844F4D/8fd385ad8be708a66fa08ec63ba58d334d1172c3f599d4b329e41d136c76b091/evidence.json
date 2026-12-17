@@ -1,0 +1,325 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T17:41:54.291Z",
+  "canonicalUrl": "https://bunsen.science/audits/varma-2021-covid-age-distress/",
+  "verdict": "Mathematically Impossible",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Prerna Varma, Moira Junge, Hailey Meaklim, Melinda L. Jackson",
+    "shortCitation": "Varma et al. (2021)",
+    "title": "Younger people are more vulnerable to stress, anxiety and depression during COVID-19 pandemic: A global cross-sectional survey",
+    "journal": "Progress in Neuro-Psychopharmacology & Biological Psychiatry",
+    "year": 2021,
+    "publishedDate": "2020-12-26",
+    "doi": "10.1016/j.pnpbp.2020.110236",
+    "pmcid": "PMC7834119",
+    "citations": 881,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "3-group ANCOVA across age groups (18–34 n = 492, 35–54 n = 665, 55+ n = 270; N = 1,427, df1 = 2)",
+    "software": "SPSS (ANCOVA)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7834119&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "cbdeb210e27a115a1e88622263cccf27f8a2fac1562ff58daba7b7833171c220",
+    "sourceXmlBytes": 102632
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T17:41:54.291Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 605,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 881,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3116683217"
+    }
+  },
+  "tldr": {
+    "summary": "In a 3-group ANCOVA of N = 1,427 respondents (df1 = 2), partial eta-squared is a strictly increasing function of F fixed by (2 * F) / (2 * F + df2). Table 2 of Varma et al. (2021) violates this identity by 10x on STAI anxiety (F = 18.16, published partial eta2 = 0.25 vs required 0.025, implying N ≈ 115 instead of 1,427) and BRCS resilience (F = 6.87, published 0.10 vs required 0.010, plus SS = 10.552 / 2 printed as MS = 52.76). Inside the same table, larger F-statistics (PSS F = 27.29 and UCLA-LS F = 20.42) correctly yield partial eta2 = 0.03 — 8.3x smaller than STAI's 0.25. Crucially, the Results text directly interprets this 10x error as substantive: 'moderate to large effect sizes were noted for both anxiety (p < .001) and stress (p < .001)', when neither anxiety (0.025) nor stress (0.037) even reaches Cohen's medium cutoff (0.06).",
+    "metrics": [
+      {
+        "value": "10x",
+        "label": "Inflation of STAI anxiety partial eta2 (0.25 vs 0.025)"
+      },
+      {
+        "value": "109 vs ~1,415",
+        "label": "Implied df2 for STAI inside an N = 1,427 table"
+      },
+      {
+        "value": "8.3x",
+        "label": "Monotonicity inversion (F = 18.16 -> 0.25 vs F = 27.29 -> 0.03)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Published Table 2 (Age-Group ANCOVA, N = 1,427: 18–34 n = 492, 35–54 n = 665, 55+ n = 270)",
+    "note": "Values reproduced verbatim from Table 2 of Varma et al. (2021), PMC7834119.",
+    "columns": [
+      "Scale",
+      "Sum of Squares",
+      "df",
+      "Mean Squares",
+      "F",
+      "Published Partial eta2",
+      "R2"
+    ],
+    "rows": [
+      [
+        "BRCS (Resilience) **",
+        "10.552",
+        "2",
+        "52.76",
+        "6.87",
+        "0.10",
+        "0.20"
+      ],
+      [
+        "STAI (Anxiety) ***",
+        "7077.09",
+        "2",
+        "3538.54",
+        "18.16",
+        "0.25",
+        "0.59"
+      ],
+      [
+        "PHQ (Depression) ***",
+        "551.53",
+        "2",
+        "275.76",
+        "9.18",
+        "0.01",
+        "0.22"
+      ],
+      [
+        "PSS (Stress) ***",
+        "2169.14",
+        "2",
+        "1084.57",
+        "27.29",
+        "0.03",
+        "0.28"
+      ],
+      [
+        "PSQI (Sleep) *",
+        "93.76",
+        "2",
+        "46.84",
+        "3.84",
+        "0.00",
+        "0.07"
+      ],
+      [
+        "UCLA-LS (Loneliness) ***",
+        "138.57",
+        "2",
+        "69.28",
+        "20.42",
+        "0.03",
+        "0.03"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "eta-monotonicity",
+      "title": "Check 1: Partial Eta-Squared Identity & Monotonicity Violation Across Fixed df1 = 2",
+      "description": "With N = 1,427 across 3 age groups (df1 = 2, df2 <= 1,424; using df2 = 1,415 after covariates), partial eta-squared = (2 * F) / (2 * F + df2) must increase strictly with F. Both BRCS and STAI are off by a factor of 10x and invert the table's own ordering relative to PHQ, UCLA-LS, and PSS.",
+      "columns": [
+        "Scale",
+        "Published F",
+        "Published eta2",
+        "Required eta2 (df2=1,415)",
+        "Implied df2",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "BRCS (Resilience)",
+            "6.87",
+            "0.10",
+            "0.010",
+            "123.7",
+            "10x too high (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PHQ (Depression)",
+            "9.18",
+            "0.01",
+            "0.013",
+            "1,817.6",
+            "Consistent (2-dec rounding)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "STAI (Anxiety)",
+            "18.16",
+            "0.25",
+            "0.025",
+            "109.0",
+            "10x too high (Impossible)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "UCLA-LS (Loneliness)",
+            "20.42",
+            "0.03",
+            "0.028",
+            "1,320.5",
+            "Consistent"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "PSS (Stress)",
+            "27.29",
+            "0.03",
+            "0.037",
+            "1,764.8",
+            "Consistent (small effect)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "PSQI (Sleep)",
+            "3.84",
+            "0.00",
+            "0.005",
+            "N/A",
+            "Consistent (2-dec rounding)"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "ms-check",
+      "title": "Check 2: Sum of Squares / df = Mean Squares",
+      "description": "Independently of partial eta-squared, Mean Square is identically Sum of Squares divided by df. Row 1 (BRCS) prints SS = 10.552 and df = 2 alongside MS = 52.76 — a 10x decimal-shift error (true MS = 5.276, or SS = 105.52).",
+      "columns": [
+        "Scale",
+        "Published SS",
+        "df",
+        "Published MS",
+        "Exact SS / df",
+        "Ratio"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "BRCS (Resilience)",
+            "10.552",
+            "2",
+            "52.76",
+            "5.276",
+            "10.00x off"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "STAI (Anxiety)",
+            "7077.09",
+            "2",
+            "3538.54",
+            "3538.545",
+            "1.00x"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "PHQ (Depression)",
+            "551.53",
+            "2",
+            "275.76",
+            "275.765",
+            "1.00x"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "PSS (Stress)",
+            "2169.14",
+            "2",
+            "1084.57",
+            "1084.570",
+            "1.00x"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "headline-impact",
+      "title": "Check 3: Substantive Misinterpretation in Published Results Text",
+      "description": "Under Cohen's (1988) standard partial eta-squared benchmarks (small = 0.01, medium = 0.06, large = 0.14), the true age-group effect sizes in Table 2 are all small (0.005 to 0.037). The Results text explicitly elevates the 10x error into a headline claim.",
+      "columns": [
+        "Outcome",
+        "Paper Claim in Results Text",
+        "Published eta2",
+        "True eta2",
+        "True Cohen Magnitude"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "STAI (Anxiety)",
+            "'moderate to large effect sizes'",
+            "0.25",
+            "0.025",
+            "Small (< 0.06)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "PSS (Stress)",
+            "'moderate to large effect sizes'",
+            "0.03",
+            "0.037",
+            "Small (< 0.06)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "BRCS (Resilience)",
+            "Reported in Table 2",
+            "0.10",
+            "0.010",
+            "Small (< 0.06)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "ANCOVA Partial Eta-Squared Identity (strictly increasing in F for fixed df1, df2)",
+      "expression": "eta_p^2 = (df1 * F) / (df1 * F + df2)   <=>   df2 = df1 * F * (1 - eta_p^2) / eta_p^2"
+    },
+    {
+      "name": "Mean Square Definition",
+      "expression": "MS = SS / df"
+    }
+  ],
+  "pythonScript": "df1, df2_approx = 2, 1415\nrows = [\n    (\"BRCS\",    10.552,  52.76,  6.87, 0.10),\n    (\"STAI\",  7077.09, 3538.54, 18.16, 0.25),\n    (\"PHQ\",    551.53,  275.76,  9.18, 0.01),\n    (\"PSS\",   2169.14, 1084.57, 27.29, 0.03),\n    (\"PSQI\",    93.76,   46.84,  3.84, 0.00),\n    (\"UCLA\",   138.57,   69.28, 20.42, 0.03),\n]\nprint(f\"{'Scale':<8} {'Pub MS':>8} {'SS/2':>8} {'F':>7} {'Pub eta2':>9} {'Req eta2':>9} {'Implied df2':>12}\")\nfor name, ss, ms, f_val, eta in rows:\n    req_eta = (df1 * f_val) / (df1 * f_val + df2_approx)\n    imp_df2 = df1 * f_val * (1 - eta) / eta if eta > 0 else float('inf')\n    print(f\"{name:<8} {ms:8.2f} {ss/df1:8.2f} {f_val:7.2f} {eta:9.3f} {req_eta:9.3f} {imp_df2:12.1f}\")",
+  "pythonVerificationStdout": "Scale      Pub MS     SS/2       F  Pub eta2  Req eta2  Implied df2\nBRCS        52.76     5.28    6.87     0.100     0.010        123.7\nSTAI      3538.54  3538.55   18.16     0.250     0.025        109.0\nPHQ        275.76   275.76    9.18     0.010     0.013       1817.6\nPSS       1084.57  1084.57   27.29     0.030     0.037       1764.8\nPSQI        46.84    46.88    3.84     0.000     0.005          inf\nUCLA        69.28    69.28   20.42     0.030     0.028       1320.5"
+}

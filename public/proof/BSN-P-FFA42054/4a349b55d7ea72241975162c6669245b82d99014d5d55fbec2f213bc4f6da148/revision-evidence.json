@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "simental-mendia-2008-tyg-index",
+  "caseId": "BSN-P-FFA42054",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "ddbc0d4ae4718bca1910c9a2162ea4bff53a951a310ae9aaf66aec1930ef9d7f",
+  "claimRevisionHash": "4a349b55d7ea72241975162c6669245b82d99014d5d55fbec2f213bc4f6da148",
+  "recordedAtUtc": "2026-12-17T00:43:19.486Z",
+  "canonicalUrl": "https://bunsen.science/audits/simental-mendia-2008-tyg-index/",
+  "verdict": "Source comparison",
+  "revision": "Our 42.1% calculation uses rounded diagnostic metrics. We withdraw the description of this estimate as an exact observed rate.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1089/met.2008.0034",
+    "pmcid": null,
+    "pmid": "19067533",
+    "shortCitation": "Simental-Mendia et al. (2008)"
+  },
+  "tldr": {
+    "summary": "The abstract gives two different probabilities for disease after a positive result. The cohort figures imply a third estimate.",
+    "metrics": [
+      {
+        "value": "81.1%",
+        "label": "Reported positive predictive value"
+      },
+      {
+        "value": "60.5%",
+        "label": "Reported disease probability after a positive test"
+      },
+      {
+        "value": "About 42.1%",
+        "label": "Estimated from cohort prevalence"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The reported TyG predictive values disagree with a cohort calculation",
+      "location": "PubMed abstract, Results, PMID 19067533",
+      "published": "Reported positive predictive value",
+      "required": "81.1%",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The abstract gives two different probabilities for disease after a positive result. The cohort figures imply a third estimate. The calculation assumes that the same threshold, cohort and disease definition apply throughout. A different target population could give different predictive values.",
+      "steps": [
+        "Compare the two figures in the Results section of the abstract.",
+        "Both descriptions refer to disease among positive tests if all other conditions are the same.",
+        "Divide 0.84 times 241 by the sum of 0.84 times 241 and 0.55 times 507."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "integer-2x2-search",
+      "title": "How to check the result",
+      "description": "PubMed abstract, Results, PMID 19067533",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare the two figures in the Results section of the abstract.",
+            "81.1%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Both descriptions refer to disease among positive tests if all other conditions are the same.",
+            "60.5%"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Divide 0.84 times 241 by the sum of 0.84 times 241 and 0.55 times 507.",
+            "About 42.1%"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Reported positive predictive value",
+      "expression": "Compare the two figures in the Results section of the abstract."
+    },
+    {
+      "name": "Reported disease probability after a positive test",
+      "expression": "Both descriptions refer to disease among positive tests if all other conditions are the same."
+    },
+    {
+      "name": "Estimated from cohort prevalence",
+      "expression": "Divide 0.84 times 241 by the sum of 0.84 times 241 and 0.55 times 507."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "n_total = 748\nd_pos = 241\nd_neg = n_total - d_pos\npi = d_pos / n_total\nsens = 0.840\nspec = 0.450\npub_ppv = 0.811\npub_npv = 0.848\npub_post = 0.605\n\nexact_ppv = (sens * pi) / (sens * pi + (1.0 - spec) * (1.0 - pi))\nexact_npv = (spec * (1.0 - pi)) / (spec * (1.0 - pi) + (1.0 - sens) * pi)\nprior_50_post = sens / (sens + (1.0 - spec))\n\npi_ppv = (pub_ppv * (1.0 - spec)) / (sens * (1.0 - pub_ppv) + pub_ppv * (1.0 - spec))\npi_npv = (spec * (1.0 - pub_npv)) / ((1.0 - sens) * pub_npv + spec * (1.0 - pub_npv))\npi_post = (pub_post * (1.0 - spec)) / (sens * (1.0 - pub_post) + pub_post * (1.0 - spec))\n\nprint(f\"Cohort prevalence: {d_pos}/{n_total} = {pi*100:.2f}%\")\nprint(f\"Exact PPV = P(D+|T+): {exact_ppv*100:.2f}% (published PPV: {pub_ppv*100:.1f}%, diff: +{(pub_ppv-exact_ppv)*100:.2f} pp)\")\nprint(f\"50%-prior post-test prob: {prior_50_post*100:.2f}% (published P(D+|T+): {pub_post*100:.1f}%, diff: +{(pub_post-exact_ppv)*100:.2f} pp)\")\nprint(f\"Exact NPV: {exact_npv*100:.2f}% (published NPV: {pub_npv*100:.1f}%)\")\nprint(f\"Implied prevalence from PPV 81.1%: {pi_ppv*100:.2f}%\")\nprint(f\"Implied prevalence from NPV 84.8%: {pi_npv*100:.2f}% (gap: {(pi_ppv-pi_npv)*100:.2f} pp)\")\nprint(f\"Implied prevalence from 60.5%: {pi_post*100:.2f}%\")\n\nprint(\"\\nAll integer 2x2 tables within +/-0.25 pp of Sens=84.0% and Spec=45.0%:\")\nfor tp in range(195, 210):\n    if abs(100.0 * tp / d_pos - 84.0) <= 0.25:\n        for tn in range(220, 236):\n            if abs(100.0 * tn / d_neg - 45.0) <= 0.25:\n                fn = d_pos - tp\n                fp = d_neg - tn\n                ppv = 100.0 * tp / (tp + fp)\n                npv = 100.0 * tn / (tn + fn)\n                print(f\"  TP={tp} FN={fn} TN={tn} FP={fp} -> PPV={ppv:.2f}%, NPV={npv:.2f}%\")",
+  "pythonVerificationStdout": "Cohort prevalence: 241/748 = 32.22%\nExact PPV = P(D+|T+): 42.06% (published PPV: 81.1%, diff: +39.04 pp)\n50%-prior post-test prob: 60.43% (published P(D+|T+): 60.5%, diff: +18.44 pp)\nExact NPV: 85.54% (published NPV: 84.8%)\nImplied prevalence from PPV 81.1%: 73.75%\nImplied prevalence from NPV 84.8%: 33.52% (gap: 40.23 pp)\nImplied prevalence from 60.5%: 50.07%\n\nAll integer 2x2 tables within +/-0.25 pp of Sens=84.0% and Spec=45.0%:\n  TP=202 FN=39 TN=227 FP=280 -> PPV=41.91%, NPV=85.34%\n  TP=202 FN=39 TN=228 FP=279 -> PPV=42.00%, NPV=85.39%\n  TP=202 FN=39 TN=229 FP=278 -> PPV=42.08%, NPV=85.45%\n  TP=203 FN=38 TN=227 FP=280 -> PPV=42.03%, NPV=85.66%\n  TP=203 FN=38 TN=228 FP=279 -> PPV=42.12%, NPV=85.71%\n  TP=203 FN=38 TN=229 FP=278 -> PPV=42.20%, NPV=85.77%"
+}

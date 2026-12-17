@@ -1,0 +1,243 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T00:41:02.516Z",
+  "imageComparison": {
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7735421.1/PMC7735421.1.pdf#page=9",
+    "sources": [
+      {
+        "url": "https://media.springernature.com/full/springer-static/image/art%3A10.1186%2Fs13046-020-01799-1/MediaObjects/13046_2020_1799_Fig4_HTML.png",
+        "sha256": "6e4d6d5409413c64cc1b217b7292e15c5c9d31b4df5bf4dd051af883c4f488df"
+      },
+      {
+        "url": "https://media.springernature.com/full/springer-static/image/art%3A10.1186%2Fs13046-020-01799-1/MediaObjects/13046_2020_1799_Fig7_HTML.png",
+        "sha256": "ddd084b1320405b678a3405300469ad69ca771daf91c14f4321408252d85dae0"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The same purple clusters appear with and without the inhibitor",
+      "location": "SW620 · Figure 4F, page 9, and Figure 7D, page 14",
+      "printLabel": "Without the inhibitor",
+      "published": "4F · si-circ",
+      "checkLabel": "With the inhibitor",
+      "required": "7D · si-circ + in-miR",
+      "explanation": "Both photos show SW620 colorectal cancer cells in a test of their ability to cross a coated membrane. The label si-circ means the team reduced a circular RNA. The extra label in-miR in Figure 7D means the team also added an inhibitor that blocks a second RNA.",
+      "steps": [
+        "Find the second image in the top row of 4F and the fourth in the top row of 7D.",
+        "Resize the first image to the width of the second. Follow the cluster at the lower right.",
+        "Move one crop seven pixels sideways at the resolution of 7D. The match largely disappears."
+      ],
+      "takeaway": "The overlapping areas cannot show whether more cells crossed the barrier with the inhibitor.",
+      "figure": {
+        "alt": "SW620 invasion. Figure 4F on the left shows the group without the inhibitor. Figure 7D on the right shows the group with it. The purple clusters line up after resizing.",
+        "caption": "SW620 invasion. Figure 4F on the left shows the group without the inhibitor. Figure 7D on the right shows the group with it. The purple clusters line up after resizing.",
+        "file": "pair-1.png"
+      },
+      "delta": "Aligned r = 0.96"
+    },
+    {
+      "title": "Two photos in Figure 7C share part of the same pattern",
+      "location": "RKO · Figure 7C, page 14, bottom row",
+      "printLabel": "Without the inhibitor",
+      "published": "7C · si-circ",
+      "checkLabel": "With the inhibitor",
+      "required": "7C · si-circ + in-miR",
+      "explanation": "The team also tested whether a second cell line, RKO, could cross a membrane without the extra coating. Part of the photo without the inhibitor lines up with part of the photo with it after a slight rotation.",
+      "steps": [
+        "Compare columns two and four in the bottom row.",
+        "Shift the first crop right and up, then account for a rotation of about two degrees.",
+        "Compare the dark band near the top and the groups of cells below it."
+      ],
+      "takeaway": "In a separate crop, fitting the top half gave a correlation of 0.832 in the lower half. Reversing the halves gave 0.790. This check followed the initial search.",
+      "figure": {
+        "alt": "RKO migration. The two aligned parts of Figure 7C share a pattern. The overlap covers only part of each picture.",
+        "caption": "RKO migration. The two aligned parts of Figure 7C share a pattern. The overlap covers only part of each picture.",
+        "file": "pair-2.png"
+      },
+      "delta": "Aligned r = 0.83"
+    }
+  ],
+  "context": {
+    "about": "The team reduced the amount of a molecule called circular RNA in colorectal cancer cells. Fewer cells crossed a membrane. The researchers then added an inhibitor that blocks a second RNA to see whether more cells would cross again. They call this a rescue experiment.",
+    "whatWeChecked": "The label si-circ means the researchers reduced the circular RNA called circRNA_0000392. The label si-circ + in-miR means they also added an inhibitor of miR-193a-5p. We compared photos under these two labels in two colorectal cancer cell lines, SW620 and RKO.",
+    "whatStillStands": "The growth, cell death and protein tests provide separate evidence. The team reports counting cells in at least five randomly chosen areas. To check the counts, we need to match each original photo to its well, treatment and count sheet. The paper offers data on request. The published figures do not include the count sheets."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/xu-2020-colorectal-rescue/",
+  "verdict": "Figure advisory",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Hanchen Xu, Yujing Liu, Peiqiu Cheng, Chunyan Wang, Yang Liu, Wenjun Zhou, Yangxian Xu, Guang Ji",
+    "shortCitation": "Xu et al. (2020)",
+    "title": "CircRNA_0000392 promotes colorectal cancer progression through the miR-193a-5p/PIK3R3/AKT axis",
+    "journal": "Journal of Experimental & Clinical Cancer Research",
+    "year": 2020,
+    "publishedDate": "2020-12-14",
+    "doi": "10.1186/s13046-020-01799-1",
+    "pmid": "33317596",
+    "pmcid": "PMC7735421",
+    "citations": 124,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "SW620 invasion and RKO migration",
+    "software": "OpenCV, NumPy and Pillow",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7735421/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "7275b2477aa7bbc5787c5e665d2cd0d35118630be65475031900110cc93183d5",
+    "sourceXmlBytes": 125398
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T00:41:02.516Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 108,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 124,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3111350198"
+    }
+  },
+  "record": "On 16 December 2026 we found no correction or retraction for this article on Springer, Crossref or PubMed. We could not verify the full PubPeer discussion history. On 15 December, Crossref listed 108 citations and OpenAlex listed 124. The two services count different sets of papers.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1186/s13046-020-01799-1"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/33317596/"
+    ],
+    [
+      "Article XML",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7735421.1/PMC7735421.1.xml"
+    ],
+    [
+      "Figure 4, PDF page 9",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7735421.1/PMC7735421.1.pdf#page=9"
+    ],
+    [
+      "Figure 7, PDF page 14",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7735421.1/PMC7735421.1.pdf#page=14"
+    ],
+    [
+      "Publisher Figure 4 PNG",
+      "https://media.springernature.com/full/springer-static/image/art%3A10.1186%2Fs13046-020-01799-1/MediaObjects/13046_2020_1799_Fig4_HTML.png"
+    ],
+    [
+      "Publisher Figure 7 PNG",
+      "https://media.springernature.com/full/springer-static/image/art%3A10.1186%2Fs13046-020-01799-1/MediaObjects/13046_2020_1799_Fig7_HTML.png"
+    ],
+    [
+      "Crossref record",
+      "https://api.crossref.org/works/10.1186/s13046-020-01799-1"
+    ],
+    [
+      "Image licence, CC BY 4.0",
+      "https://creativecommons.org/licenses/by/4.0/"
+    ]
+  ],
+  "sourceHashes": {
+    "13046_2020_1799_Fig4_HTML.png": "6e4d6d5409413c64cc1b217b7292e15c5c9d31b4df5bf4dd051af883c4f488df",
+    "13046_2020_1799_Fig7_HTML.png": "ddd084b1320405b678a3405300469ad69ca771daf91c14f4321408252d85dae0",
+    "comparison.jpg": "b870bdc393e64578806b94c6d406f5d558fd4a5d6056c49f365cc1fd6874fa9c",
+    "comparison.mp4": "aac0baedba1757200ce7a243d83fb93945b84b4258ec7963d09514a21184fad9",
+    "pair-1.png": "4b059a86f90f2bbbf2de8c0f3d8cd1a828f1814ca74aeb1ccac0879adf469349",
+    "pair-2.png": "94f094d889ef71a230cb6d9497fc6a6ebc892689dd8417dda020d2688a7078cd",
+    "reproduce.py": "0bb1cb4b8f2082ad334850c3aec5ff6d5788036d017f86e690a4f39f766a86fd"
+  },
+  "tldr": {
+    "summary": "Xu and colleagues report that an inhibitor restored the ability of colorectal cancer cells to cross a barrier. In two cell lines, photos labelled with and without the inhibitor show the same clusters of cells. The overlapping areas cannot show how the cells responded to the inhibitor.",
+    "metrics": [
+      {
+        "value": "2",
+        "label": "Cell lines with overlapping images"
+      },
+      {
+        "value": "0.959372",
+        "label": "SW620 invasion correlation"
+      },
+      {
+        "value": "0.825859",
+        "label": "RKO migration correlation"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What happens when one image moves?",
+    "note": "We moved the fitted image in four directions and measured the remaining overlap each time. The neighbour check uses the same alignment on a nearby panel. These are checks on selected regions. They give no probability of a chance match across the paper.",
+    "columns": [
+      "Pair",
+      "Shift in pixels",
+      "Right",
+      "Left",
+      "Down",
+      "Up"
+    ],
+    "rows": [
+      [
+        "SW620 invasion",
+        "7",
+        "0.074749",
+        "0.088298",
+        "0.073424",
+        "0.077365"
+      ],
+      [
+        "RKO migration",
+        "7",
+        "0.056025",
+        "0.060950",
+        "-0.040862",
+        "-0.043699"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "correlation",
+      "title": "How closely do the patterns match?",
+      "description": "We measured how closely the light and dark patterns match after lining up the photos. The score is a correlation, written as r. A score of 1 means a perfect match in brightness patterns. The pixel totals describe the shared area after resizing. They do not measure the number of cells or experiments.",
+      "columns": [
+        "Pair",
+        "Pixels",
+        "Aligned r",
+        "Largest shifted |r|",
+        "Neighbour r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "SW620 invasion",
+            "9,856",
+            "0.959372",
+            "0.088298",
+            "0.028035"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "RKO migration",
+            "5,992",
+            "0.825859",
+            "0.060950",
+            "0.007276"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Pearson correlation of aligned grayscale values",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = [('SW620 invasion', 0.959372, [0.074749, 0.088298, 0.073424, 0.077365]), ('RKO migration', 0.825859, [0.056025, 0.06095, -0.040862, -0.043699])]\nfor label, aligned, shifted in scores:\n    print(label, f\"aligned r = {aligned:.6f}, largest shifted |r| = {max(map(abs, shifted)):.6f}\")",
+  "pythonVerificationStdout": "SW620 invasion aligned r = 0.959372, largest shifted |r| = 0.088298\nRKO migration aligned r = 0.825859, largest shifted |r| = 0.060950"
+}
