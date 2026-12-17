@@ -12,9 +12,10 @@ export const metadata = buildMetadata({
 export default async function Bunsen({ searchParams }: {searchParams: Promise<{show?: string}>}) {
   const { show } = await searchParams;
   const data = await community().catch(() => null);
-  const cases = unifiedCases(data).filter(c => c.origin === "bunsen").sort((a,b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""));
+  const cases = unifiedCases(data).filter(c => c.origin === "bunsen").toSorted((a,b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""));
+  const all = {name: "All findings", items: cases};
   const groups = [
-    {name: "All findings", items: cases},
+    all,
     ...(data ? [
       {name: "Reproduction reports", items: cases.filter(c => c.reproductions)},
       {name: "Challenges", items: cases.filter(c => c.challenges)},
@@ -23,7 +24,7 @@ export default async function Bunsen({ searchParams }: {searchParams: Promise<{s
     {name: "Retractions", items: cases.filter(c => c.status === "retracted")},
     {name: "Withdrawals", items: cases.filter(c => c.status === "withdrawn")},
   ];
-  const selected = groups.find(g => g.name === show) || groups[0]!;
+  const selected = groups.find(g => g.name === show) || all;
   return <div className="narrow">
     <p className="meta">Research contributor</p>
     <h1>Bunsen</h1>

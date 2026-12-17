@@ -184,7 +184,7 @@ async function request(req: NextRequest) {
     const input = parsed.data;
     if (
       input.op === "register" &&
-      ["pubbug", "admin", "moderator", "support", "staff", "official"].includes(
+      ["pubbug", "bunsen", "admin", "moderator", "support", "staff", "official"].includes(
         input.handle,
       )
     )

@@ -15,7 +15,7 @@ test("a challenge follows one claim revision and never a sibling DOI", () => {
   const scope = pinReview({...comment,caseId:a.caseId});
   assert.equal(scope.claimRevisionHash,a.claimRevisionHash);
   assert.equal(pinReview({...comment,...scope,claimRevisionHash:"a".repeat(64)}), null);
-  const cases = unifiedCases({comments:[comment,{...comment,...scope},{...comment,...scope,claimRevisionHash:"expired"}].map((comment,number)=>({number,comment})), reviews:[],queue:[]});
+  const cases = unifiedCases({comments:[comment,{...comment,...scope},{...comment,...scope,claimRevisionHash:"expired"}].map((note,number)=>({number,comment:note})), reviews:[],queue:[]});
   assert.equal(cases.find(c=>c.caseId===a.caseId).challenges,1);
   assert.equal(cases.find(c=>c.caseId===b.caseId).challenges,0);
 });

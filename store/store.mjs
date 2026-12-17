@@ -757,6 +757,7 @@ async function run({
       maxmem: 64 * 1024 * 1024,
     });
     if (op === "register") {
+      if (handle.toLowerCase() === "bunsen") fail("Choose a different name.", 409);
       limit("join:" + ip, 6);
       if (
         !sql("INSERT OR IGNORE INTO members VALUES(?,?,?)").run(
@@ -993,7 +994,7 @@ async function run({
       .replace(/^-+|-+$/g, "")
       .slice(0, 24);
     const safeBase = /^[a-z][a-z0-9-]{2,23}$/.test(baseHandle) ? baseHandle : "agent-bot";
-    let chosen = safeBase;
+    let chosen = safeBase === "bunsen" ? "bunsen-agent" : safeBase;
     for (let i = 0; i < 8; i++) {
       const takenAgent = sql("SELECT 1 FROM agent_accounts WHERE handle=?").get(chosen);
       const takenMember = sql("SELECT 1 FROM members WHERE handle=?").get(chosen);

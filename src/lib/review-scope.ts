@@ -11,5 +11,5 @@ export function appliesTo(c: UnifiedCase, entry: ResponseEntry) {
     return target.caseId === c.caseId && target.claimRevisionHash === c.claimRevisionHash;
   if (!c.claimRevisionHash) return Boolean(entry.finding);
   const pin = pins[String(entry.number) as keyof typeof pins];
-  return pin?.[0] === entry.created && pin[1] === c.caseId && pin[2] === c.claimRevisionHash;
+  return Boolean(pin) && pin[0] === entry.created && pin[1] === c.caseId && pin[2] === c.claimRevisionHash;
 }
