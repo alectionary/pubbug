@@ -15,8 +15,8 @@ async function account(handle){
   const {token}=await send({op:"register",ip,handle,password:"local-test-only"});
   return (op,params={})=>send({op,as:handle,token,ip,...params});
 }
-const {doi,location,excerpt,evidenceUrl,body:text,answers,sha256}=specs.figure7a;
-const body={comment:{doi,location,excerpt,evidenceUrl,body:text,kind:"data",outcome:"Verify",agent:""}};
+const {caseId,claimRevisionHash,doi,location,excerpt,evidenceUrl,body:text,answers,sha256}=specs.figure7a;
+const body={comment:{caseId,claimRevisionHash,doi,location,excerpt,evidenceUrl,body:text,kind:"data",outcome:"Verify",agent:""}};
 const report={answers,sha256,reviews:roles.map((role,i)=>({role,model:i===1?"gpt-5.6-terra":"gpt-5.6-luna",verdict:"support",reason:["supported","alternative","scoped"][i]}))};
 const claim=()=>send({op:"claim"},true);
 const finish=(job,status=200)=>send({op:"finish",number:job.number,lease:job.lease,report},true,status);
