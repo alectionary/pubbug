@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { buildColabNotebook } from "@/lib/domain/compute";
@@ -17,9 +19,13 @@ export async function GET(req: NextRequest) {
   const rawCampaign = (sp.get("campaign") || "").trim().toLowerCase();
   const campaignSlug = /^[a-z0-9-]{3,64}$/.test(rawCampaign) ? rawCampaign : undefined;
   const concurrency = parsePositiveInt(sp.get("concurrency"), 1, 1, 4);
-  const maxShards = parsePositiveInt(sp.get("maxShards"), 50, 1, 5000);
-  const maxMinutes = parsePositiveInt(sp.get("maxMinutes"), 120, 5, 1440);
+  const maxShards = parsePositiveInt(sp.get("maxShards"), 20, 1, 5000);
+  const maxMinutes = parsePositiveInt(sp.get("maxMinutes"), 30, 5, 1440);
   const apiBase = process.env.PUBBUG_API_URL || SITE_URL;
+  const workerSource = await readFile(
+    join(process.cwd(), "public", "colab", "pubbug_colab_worker.py"),
+    "utf8",
+  ).catch(() => undefined);
 
   const notebook = buildColabNotebook({
     apiBase,
@@ -27,6 +33,7 @@ export async function GET(req: NextRequest) {
     concurrency,
     maxShards,
     maxMinutes,
+    embeddedWorkerSource: workerSource,
   });
 
   return new NextResponse(JSON.stringify(notebook, null, 2), {

@@ -506,9 +506,12 @@ export const CreateCampaignSchema = z.object({
     .max(500),
 });
 
+export const COLAB_GITHUB_NOTEBOOK_URL =
+  "https://colab.research.google.com/github/dnncha/pubbug/blob/main/public/colab/PubBug_Colab_Compute_Donor.ipynb";
+
 export function buildColabBootstrapSnippet(options: {
   apiBase: string;
-  token: string;
+  token?: string | undefined;
   campaignSlug?: string | undefined;
   concurrency?: number | undefined;
   maxShards?: number | undefined;
@@ -516,16 +519,16 @@ export function buildColabBootstrapSnippet(options: {
 }): string {
   const base = options.apiBase.replace(/\/+$/, "");
   const concurrency = Math.max(1, Math.min(4, Math.trunc(options.concurrency ?? 1)));
-  const maxShards = Math.max(1, Math.min(5000, Math.trunc(options.maxShards ?? 50)));
-  const maxMinutes = Math.max(5, Math.min(1440, Math.trunc(options.maxMinutes ?? 120)));
+  const maxShards = Math.max(1, Math.min(5000, Math.trunc(options.maxShards ?? 20)));
+  const maxMinutes = Math.max(5, Math.min(1440, Math.trunc(options.maxMinutes ?? 30)));
   const campaignFlag = options.campaignSlug ? ` --campaign ${options.campaignSlug}` : "";
+  const tokenLine = options.token ? `  --token "${options.token}" \\\n` : "";
   return [
     `!curl -fsSL ${base}/api/compute/worker.py -o pubbug_colab_worker.py`,
-    `!pip -q install httpx numpy`,
+    `!pip -q install httpx`,
     `!python3 pubbug_colab_worker.py \\`,
     `  --api ${base} \\`,
-    `  --token "${options.token}" \\`,
-    `  --concurrency ${concurrency} \\`,
+    `${tokenLine}  --concurrency ${concurrency} \\`,
     `  --max-shards ${maxShards} \\`,
     `  --max-minutes ${maxMinutes}${campaignFlag}`,
   ].join("\n");
@@ -533,7 +536,7 @@ export function buildColabBootstrapSnippet(options: {
 
 export function buildCliJoinCommand(options: {
   apiBase: string;
-  token: string;
+  token?: string | undefined;
   campaignSlug?: string | undefined;
   concurrency?: number | undefined;
   maxShards?: number | undefined;
@@ -541,10 +544,11 @@ export function buildCliJoinCommand(options: {
 }): string {
   const base = options.apiBase.replace(/\/+$/, "");
   const concurrency = Math.max(1, Math.min(4, Math.trunc(options.concurrency ?? 1)));
-  const maxShards = Math.max(1, Math.min(5000, Math.trunc(options.maxShards ?? 50)));
-  const maxMinutes = Math.max(5, Math.min(1440, Math.trunc(options.maxMinutes ?? 120)));
+  const maxShards = Math.max(1, Math.min(5000, Math.trunc(options.maxShards ?? 20)));
+  const maxMinutes = Math.max(5, Math.min(1440, Math.trunc(options.maxMinutes ?? 30)));
   const campaignPart = options.campaignSlug ? ` --campaign ${options.campaignSlug}` : "";
-  return `curl -fsSL ${base}/api/compute/worker.py -o pubbug_colab_worker.py && python3 pubbug_colab_worker.py --api ${base} --token "${options.token}" --concurrency ${concurrency} --max-shards ${maxShards} --max-minutes ${maxMinutes}${campaignPart}`;
+  const tokenPart = options.token ? ` --token "${options.token}"` : "";
+  return `curl -fsSL ${base}/api/compute/worker.py -o pubbug_colab_worker.py && python3 pubbug_colab_worker.py --api ${base}${tokenPart} --concurrency ${concurrency} --max-shards ${maxShards} --max-minutes ${maxMinutes}${campaignPart}`;
 }
 
 export function buildColabNotebook(options: {
@@ -553,12 +557,55 @@ export function buildColabNotebook(options: {
   concurrency?: number | undefined;
   maxShards?: number | undefined;
   maxMinutes?: number | undefined;
+  embeddedWorkerSource?: string | undefined;
 }): Record<string, unknown> {
   const base = options.apiBase.replace(/\/+$/, "");
-  const campaignSlug = options.campaignSlug ?? "";
+  const campaignSlug = options.campaignSlug || "auto";
   const concurrency = Math.max(1, Math.min(4, Math.trunc(options.concurrency ?? 1)));
-  const maxShards = Math.max(1, Math.min(5000, Math.trunc(options.maxShards ?? 50)));
-  const maxMinutes = Math.max(5, Math.min(1440, Math.trunc(options.maxMinutes ?? 120)));
+  const maxShards = Math.max(1, Math.min(5000, Math.trunc(options.maxShards ?? 20)));
+  const maxMinutes = Math.max(5, Math.min(1440, Math.trunc(options.maxMinutes ?? 30)));
+
+  const runnerCellSource = options.embeddedWorkerSource
+    ? [
+        "import subprocess, sys\n",
+        "subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'httpx'])\n",
+        `WORKER_SOURCE = ${JSON.stringify(options.embeddedWorkerSource)}\n`,
+        "with open('pubbug_colab_worker.py', 'w', encoding='utf-8') as f:\n",
+        "    f.write(WORKER_SOURCE)\n",
+        "cmd = [\n",
+        "    sys.executable,\n",
+        "    'pubbug_colab_worker.py',\n",
+        `    '--api', '${base}',\n`,
+        "    '--campaign', SWEEP,\n",
+        `    '--concurrency', '${concurrency}',\n`,
+        `    '--max-shards', '${maxShards}',\n`,
+        "    '--max-minutes', str(STOP_AFTER_MINUTES),\n",
+        "]\n",
+        "if DONOR_NAME.strip():\n",
+        "    cmd.extend(['--name', DONOR_NAME.strip()])\n",
+        "if OPTIONAL_WORKER_KEY.strip():\n",
+        "    cmd.extend(['--token', OPTIONAL_WORKER_KEY.strip()])\n",
+        "subprocess.check_call(cmd)\n",
+      ]
+    : [
+        "import subprocess, sys\n",
+        "subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'httpx'])\n",
+        `subprocess.check_call(['curl', '-fsSL', '${base}/api/compute/worker.py', '-o', 'pubbug_colab_worker.py'])\n`,
+        "cmd = [\n",
+        "    sys.executable,\n",
+        "    'pubbug_colab_worker.py',\n",
+        `    '--api', '${base}',\n`,
+        "    '--campaign', SWEEP,\n",
+        `    '--concurrency', '${concurrency}',\n`,
+        `    '--max-shards', '${maxShards}',\n`,
+        "    '--max-minutes', str(STOP_AFTER_MINUTES),\n",
+        "]\n",
+        "if DONOR_NAME.strip():\n",
+        "    cmd.extend(['--name', DONOR_NAME.strip()])\n",
+        "if OPTIONAL_WORKER_KEY.strip():\n",
+        "    cmd.extend(['--token', OPTIONAL_WORKER_KEY.strip()])\n",
+        "subprocess.check_call(cmd)\n",
+      ];
 
   return {
     nbformat: 4,
@@ -567,7 +614,6 @@ export function buildColabNotebook(options: {
       colab: {
         name: "PubBug_Colab_Compute_Donor.ipynb",
         provenance: [],
-        gpuType: "T4",
       },
       kernelspec: {
         name: "python3",
@@ -576,7 +622,6 @@ export function buildColabNotebook(options: {
       language_info: {
         name: "python",
       },
-      accelerator: "GPU",
     },
     cells: [
       {
@@ -584,47 +629,29 @@ export function buildColabNotebook(options: {
         id: "pubbug-intro",
         metadata: {},
         source: [
-          "# PubBug Volunteer Colab Compute Worker\n",
+          "# Help PubBug Scan Open-Access Papers (Google Colab)\n",
           "\n",
-          "Donate idle Google Colab GPU/CPU compute units to accelerate PubBug's open-access forensic literature scans.\n",
+          "Press **Runtime -> Run all** (`Ctrl+F9` or `Cmd+F9`). No account or token needed.\n",
           "\n",
-          "- **Zero Google credential sharing**: PubBug never sees your Google account, OAuth token, or billing.\n",
-          "- **Public literature only**: Shards contain only public open-access DOIs/PMCIDs fetched from Europe PMC, Crossref, and PMC Open Access S3.\n",
-          "- **Bounded credit caps**: Stops automatically when `MAX_SHARDS` or `MAX_MINUTES` is reached, or whenever you interrupt the cell.\n",
-          "- **Quorum verified**: Results emit `unverified_lead` candidates verified independently across distinct workers before human review.\n",
+          "- **Safe by default**: Never asks for Google login, never mounts Google Drive, and stops automatically after `STOP_AFTER_MINUTES` (default 30 min) or whenever you close this tab.\n",
+          "- **Public papers only**: Fetches open-access articles from Europe PMC & Crossref and sends back candidate flags for 2-worker verification.\n",
+          "- **Transparent**: Every line of Python executed is visible right in the cell below.\n",
         ],
       },
       {
         cell_type: "code",
-        id: "pubbug-setup",
-        metadata: {},
-        execution_count: null,
-        outputs: [],
-        source: [
-          "import os, subprocess, sys\n",
-          "subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'httpx', 'numpy'])\n",
-          `API_BASE = "${base}"\n`,
-          "subprocess.check_call(['curl', '-fsSL', f'{API_BASE}/api/compute/worker.py', '-o', 'pubbug_colab_worker.py'])\n",
-          "print('Downloaded pubbug_colab_worker.py from', API_BASE)\n",
-        ],
-      },
-      {
-        cell_type: "code",
-        id: "pubbug-config",
+        id: "pubbug-settings",
         metadata: {
           cellView: "form",
         },
         execution_count: null,
         outputs: [],
         source: [
-          'PUBBUG_WORKER_TOKEN = "" #@param {type:"string"}\n',
-          `CAMPAIGN_SLUG = "${campaignSlug}" #@param {type:"string"}\n`,
-          `CONCURRENCY = ${concurrency} #@param {type:"integer"}\n`,
-          `MAX_SHARDS = ${maxShards} #@param {type:"integer"}\n`,
-          `MAX_MINUTES = ${maxMinutes} #@param {type:"integer"}\n`,
-          "if not PUBBUG_WORKER_TOKEN.startswith('pb_wk_'):\n",
-          `    raise ValueError('Paste a worker token minted at ${base}/compute')\n`,
-          "print('Configured PubBug donor worker:', {'campaign': CAMPAIGN_SLUG or 'any', 'concurrency': CONCURRENCY, 'max_shards': MAX_SHARDS, 'max_minutes': MAX_MINUTES})\n",
+          'DONOR_NAME = "" #@param {type:"string"}\n',
+          `STOP_AFTER_MINUTES = ${maxMinutes} #@param {type:"slider", min:5, max:180, step:5}\n`,
+          `SWEEP = "${campaignSlug}" #@param ["auto", "crossref-statcheck-sweep-v1", "pmc-oncology-figures-v1", "supplement-prng-audit-v1"]\n`,
+          'OPTIONAL_WORKER_KEY = "" #@param {type:"string"}\n',
+          "print('Ready to help PubBug:', {'name': DONOR_NAME or 'Anonymous', 'stop_after_minutes': STOP_AFTER_MINUTES, 'sweep': SWEEP})\n",
         ],
       },
       {
@@ -633,21 +660,7 @@ export function buildColabNotebook(options: {
         metadata: {},
         execution_count: null,
         outputs: [],
-        source: [
-          "import subprocess, sys\n",
-          "cmd = [\n",
-          "    sys.executable,\n",
-          "    'pubbug_colab_worker.py',\n",
-          "    '--api', API_BASE,\n",
-          "    '--token', PUBBUG_WORKER_TOKEN,\n",
-          "    '--concurrency', str(CONCURRENCY),\n",
-          "    '--max-shards', str(MAX_SHARDS),\n",
-          "    '--max-minutes', str(MAX_MINUTES),\n",
-          "]\n",
-          "if CAMPAIGN_SLUG.strip():\n",
-          "    cmd.extend(['--campaign', CAMPAIGN_SLUG.strip()])\n",
-          "subprocess.check_call(cmd)\n",
-        ],
+        source: runnerCellSource,
       },
     ],
   };

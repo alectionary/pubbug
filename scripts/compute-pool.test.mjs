@@ -86,10 +86,10 @@ test("compute pool domain helpers compute speedup, units, transitions, quorum, a
     campaignSlug: "pmc-oncology-figures-v1",
     concurrency: 2,
     maxShards: 25,
-    maxMinutes: 90,
+    maxMinutes: 30,
   });
   assert.equal(nb.nbformat, 4);
-  assert.ok(Array.isArray(nb.cells) && nb.cells.length >= 4);
+  assert.ok(Array.isArray(nb.cells) && nb.cells.length === 3);
 });
 
 test("compute API routes validate inputs, auth headers, notebook export, and worker script", async () => {
@@ -227,6 +227,10 @@ test("end-to-end Colab compute pool enforces fencing epochs, 2-worker quorum, ti
         }),
       )
     ).json();
+
+    const preWorkOverview = await (await computeRoute.GET()).json();
+    assert.equal(preWorkOverview.leaderboard.length, 0);
+    assert.equal(preWorkOverview.nodes.length, 0);
 
     const hb1 = await heartbeatRoute.POST(
       jsonReq(

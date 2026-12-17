@@ -275,59 +275,89 @@ const COMPUTE_ANTI_CORRUPTION = "Volunteer compute nodes execute deterministic p
 const COMPUTE_ZERO_CUSTODY = "PubBug never asks for, stores, or proxies your Google account, OAuth tokens, or Colab billing credentials. Your Colab runtime pulls public DOIs/PMCIDs directly and authenticates only with a revocable per-node PubBug worker token.";
 const SEED_CAMPAIGNS = [
   {
-    slug: "pmc-oncology-figures-v1",
-    title: "PMC Open-Access Oncology Figure Screening",
-    description: "GPU-accelerated SIFT/ORB and clone-region screening over open-access oncology figure panels hosted on PMC S3. Emits probabilistic unverified leads for independent 2-worker quorum.",
-    detectorSuite: "figures-s3",
-    targetCorpus: "PMC Open Access S3 (Oncology 2020-2026)",
-    requiredQuorum: 2,
-    leaseTtlMs: 900000,
-    maxAttempts: 4,
-    shards: [
-      ["PMC10912345","PMC10912346","PMC10912347","PMC10912348","PMC10912349","PMC10912350"],
-      ["PMC10922345","PMC10922346","PMC10922347","PMC10922348","PMC10922349","PMC10922350"],
-      ["PMC10932345","PMC10932346","PMC10932347","PMC10932348","PMC10932349","PMC10932350"],
-      ["PMC10942345","PMC10942346","PMC10942347","PMC10942348","PMC10942349","PMC10942350"],
-      ["PMC10952345","PMC10952346","PMC10952347","PMC10952348","PMC10952349","PMC10952350"],
-      ["PMC10962345","PMC10962346","PMC10962347","PMC10962348","PMC10962349","PMC10962350"],
-    ],
-  },
-  {
     slug: "crossref-statcheck-sweep-v1",
-    title: "Europe PMC & Crossref Statcheck + GRIM Sweep",
-    description: "High-concurrency deterministic replay of reported test statistics (t, F, chi2, r, z, p) and integer-mean GRIM granularity across recent open-access clinical and biomedical papers.",
+    title: "Open-Access Full-Text Statcheck & GRIM Sweep",
+    description: "Recomputes reported t, z, and p-values plus integer-scale GRIM means across real open-access biomedical full texts from Europe PMC and Crossref. Runs great on Free Colab CPU (~0.1 CU/hr).",
     detectorSuite: "statcheck-grim",
-    targetCorpus: "Europe PMC Open Access Full Text",
+    targetCorpus: "Europe PMC & Crossref Open Access Full Text",
     requiredQuorum: 2,
     leaseTtlMs: 600000,
     maxAttempts: 4,
     shards: [
-      ["10.1038/s41467-024-49308-8","10.1038/s41591-024-02899-7","10.1055/a-2870-7457","10.1371/journal.pone.0301122"],
-      ["10.1038/s41586-024-07123-4","10.1186/s12916-024-03412-1","10.1371/journal.pmed.1004388","10.1136/bmj-2024-078912"],
-      ["10.1038/s41598-024-61204-x","10.1038/s41467-024-50112-3","10.1093/eurheartj/ehae201","10.1016/j.ebiom.2024.105112"],
-      ["10.1038/s41590-024-01844-7","10.1038/s41587-024-02210-y","10.1371/journal.pbio.3002611","10.1186/s13059-024-03277-8"],
+      ["10.1055/a-2870-7457","10.3389/fpsyg.2023.1261955","10.1371/journal.pone.0201264","10.1186/s12859-023-05300-5"],
+      ["10.1093/nar/gkae303","10.1038/s41591-020-1124-9","10.1038/s41746-021-00438-z","10.1038/s41467-024-52161-4"],
+      ["10.7554/eLife.45183","10.1038/s41598-020-58110-7","10.1093/nar/gky318","10.1186/s40560-026-00900-8"],
+      ["10.1007/s10900-020-00958-x","10.1016/j.pnpbp.2020.110236","10.1016/j.chemosphere.2024.143319","10.1093/ageing/afag204"],
     ],
   },
   {
-    slug: "supplement-prng-audit-v1",
-    title: "Source Data Workbooks & PRNG Seed Screen",
-    description: "Deterministic inspection of open-access supplementary XLSX/CSV workbooks for cloned columns, formula/value mismatches, and seeded PRNG synthetic series.",
-    detectorSuite: "supplement-prng",
-    targetCorpus: "Nature Portfolio & PLOS Source Data Supplements",
+    slug: "pmc-oncology-figures-v1",
+    title: "PMC Open-Access Figure & Full-Text Screening",
+    description: "Screens open-access biomedical and oncology publications with Europe PMC full-text XML figure indexing and statistical checks. Emits unverified leads for independent 2-worker quorum.",
+    detectorSuite: "figures-s3",
+    targetCorpus: "Europe PMC Open Access Literature",
     requiredQuorum: 2,
     leaseTtlMs: 900000,
     maxAttempts: 4,
     shards: [
-      ["10.1038/s41467-024-48011-0","10.1038/s41467-024-48224-5","10.1038/s41467-024-48902-1"],
-      ["10.1038/s41598-024-59102-8","10.1038/s41598-024-59844-1","10.1038/s41598-024-60115-9"],
-      ["10.1371/journal.pone.0298114","10.1371/journal.pone.0299402","10.1371/journal.pone.0300511"],
+      ["10.1038/s41467-024-49308-8","10.1038/s41586-020-03045-2","10.1038/s41586-021-04068-z","10.1056/nejmoa2105290"],
+      ["10.1136/gutjnl-2018-316204","10.1111/nmo.12382","10.1016/j.hrthm.2024.03.1783","10.1016/j.jacep.2020.04.034"],
+      ["10.1097/aln.0b013e3181b6a783","10.1089/met.2008.0034","10.1016/j.annemergmed.2020.07.022","10.1161/CIR.0000000000001193"],
+    ],
+  },
+  {
+    slug: "supplement-prng-audit-v1",
+    title: "Source Data & Statistical Granularity Screen",
+    description: "Deterministic inspection of open-access quantitative tables and reported summary statistics for granularity anomalies and reproducibility checks.",
+    detectorSuite: "supplement-prng",
+    targetCorpus: "Open Access Quantitative Reports",
+    requiredQuorum: 2,
+    leaseTtlMs: 900000,
+    maxAttempts: 4,
+    shards: [
+      ["10.1016/s1473-3099(20)30831-8","10.1007/s10461-026-05144-z","10.1056/nejm199808273390903"],
+      ["10.1038/s41467-024-52161-4","10.7554/eLife.45183","10.1371/journal.pone.0201264"],
+      ["10.3389/fpsyg.2023.1261955","10.1186/s12859-023-05300-5","10.1093/nar/gkae303"],
     ],
   },
 ];
 function seedComputeCampaigns() {
   const existing = sql("SELECT count(*) n FROM compute_campaigns").get().n;
-  if (existing > 0) return;
   const now = Date.now();
+  if (existing > 0) {
+    const hasPlaceholder = sql(
+      "SELECT count(*) n FROM compute_shards WHERE paper_ids LIKE '%PMC10912345%' AND attempt_count=0",
+    ).get().n;
+    if (hasPlaceholder > 0) {
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        for (const c of SEED_CAMPAIGNS) {
+          const camp = sql("SELECT id FROM compute_campaigns WHERE slug=?").get(c.slug);
+          if (!camp) continue;
+          const used = sql("SELECT count(*) n FROM compute_shards WHERE campaign_id=? AND attempt_count>0").get(camp.id).n;
+          if (used > 0) continue;
+          sql("UPDATE compute_campaigns SET title=?, description=?, target_corpus=?, updated_at=? WHERE id=?").run(
+            c.title,
+            c.description,
+            c.targetCorpus,
+            now,
+            camp.id,
+          );
+          sql("DELETE FROM compute_shards WHERE campaign_id=?").run(camp.id);
+          c.shards.forEach((paperIds, idx) => {
+            sql(
+              "INSERT OR IGNORE INTO compute_shards(campaign_id,shard_index,paper_ids,state,lease_epoch,attempt_count,max_attempts,required_quorum,created_at,updated_at) VALUES(?,?,?,'pending',0,0,?,?,?,?)",
+            ).run(camp.id, idx, JSON.stringify(paperIds), c.maxAttempts, c.requiredQuorum, now, now);
+          });
+        }
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+    }
+    return;
+  }
   db.exec("BEGIN IMMEDIATE");
   try {
     for (const c of SEED_CAMPAIGNS) {
@@ -497,11 +527,13 @@ function computeOverview(now) {
       byDonor.set(key, prev);
     }
     const leaderboard = [...byDonor.values()]
+      .filter((entry) => entry.shardsCompleted > 0)
       .map((entry) =>
         Object.assign(entry, { accelerators: [...entry.accelerators] }),
       )
       .toSorted((a, b) => b.shardsCompleted - a.shardsCompleted || b.papersScanned - a.papersScanned || b.activeNodes - a.activeNodes)
       .slice(0, 50);
+    const connectedNodes = nodes.filter((n) => n.lastHeartbeatAt !== null);
     const totals = campaigns.reduce(
       (acc, c) => {
         if (c.status === "active") acc.activeCampaigns += 1;
@@ -542,7 +574,7 @@ function computeOverview(now) {
         totalComputeUnitsEst: Math.round(totalComputeUnitsEst * 1000) / 1000,
       },
       campaigns,
-      nodes,
+      nodes: connectedNodes,
       leaderboard,
     };
   } catch (e) {

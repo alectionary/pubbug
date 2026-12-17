@@ -201,10 +201,9 @@ async function main() {
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
       const comfort = page.locator('article:has(h3 a[href="/cases/PB-003"])');
-      await comfort.getByText("Run proof").click();
-      await page.getByText("98.1 or 100.0", { exact: true }).waitFor();
+      await comfort.locator("h3 a").click();
+      await page.locator(".math-check").getByText("98.1 or 100.0", { exact: true }).waitFor();
       await fit();
-      await comfort.getByText("Verify / challenge").click();
       await page.getByText("Write a verification or challenge").waitFor();
       await page.waitForLoadState("networkidle");
       await page.getByText("Write a verification or challenge").click();
@@ -311,8 +310,8 @@ async function main() {
         await consensus.finish();
         await fit();
       }
-      await page.goto(base, { waitUntil: "networkidle" });
-      await page.getByRole("link", { name: "GRIM test", exact: true }).click();
+      await page.goto(base + "/tools", { waitUntil: "networkidle" });
+      await page.locator('.calc-directory a[href="/tools/grim-test"]').click();
       await page.waitForLoadState("networkidle");
       const output = page.locator(".calculator .output");
       assert.match(await output.innerText(), /3.42 or 3.50/);
