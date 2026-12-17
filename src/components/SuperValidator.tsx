@@ -512,6 +512,9 @@ export function SuperValidator({
             <p>
               Hit a published paper, a prospective collaborator, or your own unpublished manuscript with every forensic, statistical, spreadsheet, code, and logic check we’ve built.
             </p>
+            <p className="author-link">
+              Submitting a paper? <a href="/notebook">Open private manuscript notebook →</a> Nothing is uploaded or saved.
+            </p>
 
             <div className="sv-target-tabs" role="tablist" aria-label="What do you want to validate?">
               <button
@@ -733,7 +736,7 @@ export function SuperValidator({
                         disabled={!text.trim()}
                         onClick={() => runPastedTextSuperValidate()}
                       >
-                        <Sparkles size={15} /> Super Validate text
+                        <Sparkles size={15} /> Check text
                       </button>
                       <button
                         type="button"
@@ -754,12 +757,12 @@ export function SuperValidator({
                         Try example
                       </button>
                     </div>
-                    {quickResults && !paperReport && (
+                    {quickResults && (
                       <section aria-label="Local arithmetic" className="quick-check">
                         <strong role="status">
                           {quickResults.length
                             ? `${quickResults.filter((c) => c.mismatch).length} of ${quickResults.length} calculations need review`
-                            : "No supported calculation found."}
+                            : "No supported calculation found. Studio can also check test statistics and means."}
                         </strong>
                         {quickResults.slice(0, 5).map(({ excerpt, proof, assumption }) => (
                           <div
@@ -770,6 +773,14 @@ export function SuperValidator({
                             <small>{assumption}</small>
                           </div>
                         ))}
+                        {quickResults.length > 5 && <small>Showing the first five.</small>}
+                        <button
+                          type="button"
+                          className="run"
+                          onClick={() => transferToStudio("excerpt", text)}
+                        >
+                          Continue in Studio →
+                        </button>
                       </section>
                     )}
                   </div>
