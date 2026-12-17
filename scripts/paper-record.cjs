@@ -50,6 +50,8 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.locator("#papers a").filter({hasText:/2 cases/}).waitFor();
       await page.getByRole("button", { name: "Open paper", exact: true }).waitFor();
       await search.press("Enter");
+      await page.waitForURL(/\/paper\//,{waitUntil:"networkidle"});
+      await page.locator("#cases").waitFor();
       await page.locator("#cases article").first().waitFor();
       assert.equal(await page.locator("#cases > article").count(), 2);
       await fit();
