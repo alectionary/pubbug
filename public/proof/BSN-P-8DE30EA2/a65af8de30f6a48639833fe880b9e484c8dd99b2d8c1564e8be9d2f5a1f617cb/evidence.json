@@ -1,0 +1,179 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T20:07:51.538Z",
+  "findings": [
+    {
+      "title": "Add the two columns",
+      "location": "Supplement, Extended Analysis, preterm delivery plot and main paper, Table 2",
+      "published": "The chart counts 75 preterm deliveries and 75 other deliveries in one placebo group.",
+      "required": "That adds up to 150. The largest trial listed only 149 people across both groups combined.",
+      "delta": "The placebo group that doubled in size",
+      "printLabel": "Study 4 in the chart",
+      "checkLabel": "People available to count",
+      "explanation": "The fourth row carries half the weight in the review's calculation. In the placebo group, 75 people appear under \"Yes\" and 75 under \"No.\" In the group taking probiotics, the numbers are zero and 74.\n\nRead up the placebo columns. The next pair is 29 and 29. Then 27 and 27. Then 29 and 29 again. Every row makes it look as though exactly half the placebo group gave birth early.\n\nCould the numbers be wrong only on the page? We ran the calculation using the counts as printed. We got the reported drop in early births and the same weight for each of the four trials, down to two decimal places.\n\nA 2019 review offers a clue. Its counts for people who didn't give birth early match both placebo columns in the later chart. It lists just three early births in each group across the four trials. Using those counts in the later calculation brings the difference close to zero.\n\nThe rows in the later chart have numbers instead of names. The fourth fits the Lindsay trial, the only one with 74 people in the treatment group. That trial reported no early deliveries. The mismatch in group size holds even if the row belongs to another trial.",
+      "takeaway": "Two trials in the earlier chart have since been retracted. Its numbers help explain how the result could change. They cannot tell anyone whether to take probiotics. The original worksheet would show which counts went into each row."
+    }
+  ],
+  "context": {
+    "about": "The authors reviewed trials of probiotics and related supplements for people with diabetes during pregnancy. They also looked at whether fewer babies arrived early.",
+    "whatWeChecked": "We read the Yes and No columns in the supplementary chart. We checked them against the review's list of trials, an earlier review and the largest trial report.",
+    "whatStillStands": "This check concerns premature delivery. It leaves the review's blood sugar results untested. The records here cannot establish the true effect on early births."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/suastika-2023-preterm-births/",
+  "verdict": "The reported drop in early births depends on impossible counts",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Arresta Vitasatria Suastika, I Gde Raka Widiana, Ni Nengah Dwi Fatmawati, Ketut Suastika, Ivana Beatrice Paulus, I Nengah Sujaya",
+    "shortCitation": "Suastika et al. (2024)",
+    "title": "The role of probiotics and synbiotics on treatment of gestational diabetes: systematic review and meta-analysis",
+    "journal": "AJOG Global Reports",
+    "year": 2024,
+    "volume": "4",
+    "pages": "100285",
+    "publishedDate": "2023-10-26",
+    "doi": "10.1016/j.xagr.2023.100285",
+    "pmcid": "PMC10844859",
+    "pmid": "38322777",
+    "citations": 14,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "sampleDesign": "Systematic review of trials",
+    "software": "Sidik–Jonkman random effects",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10844859&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "8bf1676fbff0eabecf2a8f92f9fca571b0ad9830fa5af8380ccaf438b3822eff",
+    "sourceXmlBytes": 114680
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T20:07:51.538Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 9,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 14,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4388204346"
+    }
+  },
+  "record": "On 17 December 2026 we checked Crossref and OpenAlex. We found no linked correction or retraction for this paper. PubPeer returned no comments for this DOI. This search cannot establish priority.",
+  "references": [
+    [
+      "Original paper",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10844859/"
+    ],
+    [
+      "Supplement, Extended Analysis",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC10844859.1/mmc1.docx"
+    ],
+    [
+      "Zhang and colleagues, Figure 3c",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6748202.1/JDR2019-5364730.003.jpg"
+    ],
+    [
+      "Lindsay trial, page 5",
+      "https://www.ajog.org/article/S0002-9378%2815%2900130-1/pdf#page=5"
+    ],
+    [
+      "Badehnoosh trial retraction",
+      "https://doi.org/10.1080/14767058.2024.2364982"
+    ],
+    [
+      "Jamilian trial retraction",
+      "https://pubmed.ncbi.nlm.nih.gov/40849194/"
+    ]
+  ],
+  "sourceHashes": {
+    "card.jpg": "4b92b9d4de01c6017dd3dac063bdacccb0ca597e1dc85688b0384517aabbdbb0",
+    "reproduce.py": "96de6730abe6ffdcbc4d99cd50c330e9e871d04c5db7cb543ab8cd58eb719a57",
+    "comparison.jpg": "0ee51153b270ca5f44e639b5716edea900f751fd07f3714767bd0d8ddb4ab198",
+    "comparison.mp4": "68f90869b168b0f9afc57e92b9356fc8a3385987867c012a28597bf2ba5a428e",
+    "PMC10844859.xml": "421b61d62829bb97f40661a0c3599ecf19432c808dcd471dab1cf49c0ff419da",
+    "supplement.docx": "752cb5a3e023b935bd9f2c11998a594671cf73f76c595145515a7e2270ff9258",
+    "zhang.jpg": "730b59728f8e6fa48c6e7d0e428f016737ae95f917182fb6dbc1703f77498e68"
+  },
+  "tldr": {
+    "summary": "A review of probiotics in pregnancy reported about 49 fewer early births per 100 in a supplementary analysis. Its largest placebo group had 75 people. The chart counts 75 who gave birth early and another 75 who didn't.",
+    "metrics": [
+      {
+        "value": "75",
+        "label": "Largest placebo group listed"
+      },
+      {
+        "value": "150",
+        "label": "People counted in one row"
+      },
+      {
+        "value": "4 of 4",
+        "label": "Rows with equal yes and no counts"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Placebo groups in the supplement",
+    "columns": [
+      "Study",
+      "Early",
+      "Other",
+      "Total"
+    ],
+    "rows": [
+      [
+        "1",
+        "29",
+        "29",
+        "58"
+      ],
+      [
+        "2",
+        "27",
+        "27",
+        "54"
+      ],
+      [
+        "3",
+        "29",
+        "29",
+        "58"
+      ],
+      [
+        "4",
+        "75",
+        "75",
+        "150"
+      ]
+    ],
+    "note": "The plotted reduction rounds to 49 percentage points. Using the earlier counts gives a reduction of 0.24 points, with a 95% interval from 2.54 fewer to 2.06 more per 100. That comparison tests how much the result depends on the counts."
+  },
+  "comparisons": [
+    {
+      "id": "check-1",
+      "title": "Add the two columns",
+      "description": "We read the Yes and No columns in the supplementary chart. We checked them against the review's list of trials, an earlier review and the largest trial report.",
+      "columns": [
+        "Study 4 in the chart",
+        "People available to count"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "The chart counts 75 preterm deliveries and 75 other deliveries in one placebo group.",
+            "That adds up to 150. The largest trial listed only 149 people across both groups combined."
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Replaying the published calculation",
+      "expression": "Risk difference = treatment early / total − placebo early / total\nSidik–Jonkman weights (%) = 13.94, 15.37, 20.43, 50.25\nPublished cells: −48.54 points (95% interval −54.45 to −42.63)\nEarlier counts without the double-zero trial: −1.08 points (−6.34 to +4.17)"
+    }
+  ],
+  "pythonScript": "from math import sqrt\nfrom statistics import pvariance\n\ndef estimate(rows):\n    differences = [a/(a+b)-c/(c+d) for a,b,c,d in rows]\n    variances = [a*b/(a+b)**3+c*d/(c+d)**3 for a,b,c,d in rows]\n    def weighted(t):\n        weights = [1/(v+t) for v in variances]\n        mean = sum(w*x for w,x in zip(weights, differences))/sum(weights)\n        return weights, mean\n    initial = pvariance(differences)\n    weights, mean = weighted(initial)\n    tau2 = initial*sum(w*(x-mean)**2 for w,x in zip(weights,differences))/(len(rows)-1)\n    weights, mean = weighted(tau2)\n    margin = 1.959964/sqrt(sum(weights))\n    print(\"Percentage points and 95% interval\", [round(100*x,2) for x in (mean,mean-margin,mean+margin)])\n    print(\"Weights (%)\", [round(100*w/sum(weights),2) for w in weights])\n\nplot = [(2,28,29,29),(1,28,27,27),(0,30,29,29),(0,74,75,75)]\nearlier = [(2,28,1,29),(1,28,1,27),(0,30,1,29),(0,74,0,75)]\nprint(\"Control totals in supplement\", [c+d for a,b,c,d in plot])\nestimate(plot)\nprint(\"With Zhang Figure 3c counts, a sensitivity check\")\nestimate(earlier)\nprint(\"Excluding the trial with no events in either arm\")\nestimate(earlier[:3])\n",
+  "pythonVerificationStdout": "Control totals in supplement [58, 54, 58, 150]\nPercentage points and 95% interval [-48.54, -54.45, -42.63]\nWeights (%) [13.94, 15.37, 20.43, 50.25]\nWith Zhang Figure 3c counts, a sensitivity check\nPercentage points and 95% interval [-0.24, -2.54, 2.06]\nWeights (%) [4.14, 5.4, 11.04, 79.42]\nExcluding the trial with no events in either arm\nPercentage points and 95% interval [-1.08, -6.34, 4.17]\nWeights (%) [20.84, 26.84, 52.32]"
+}

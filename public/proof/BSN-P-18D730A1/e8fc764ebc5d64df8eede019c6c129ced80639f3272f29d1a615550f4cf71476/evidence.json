@@ -1,0 +1,164 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T20:07:19.628Z",
+  "findings": [
+    {
+      "title": "One size was missing",
+      "location": "Public X-ray archive and the two training notebooks",
+      "published": "The authors drew the COVID images from one collection and the other images from another.",
+      "required": "All 1,000 other images measured 1,024 by 1,024 pixels. None of the 125 COVID images did.",
+      "delta": "125 COVID labels, found without looking at the lungs",
+      "printLabel": "How the team built the test",
+      "checkLabel": "What the files reveal",
+      "explanation": "Try it on three files. Two measure 1,024 pixels on each side. One is 1,793 pixels wide and 1,307 high. Pick the odd one out. It's the one marked COVID.\n\nNow try the rule on all 1,125 files. It picks out every COVID image and leaves every other image behind. Even a small change matters here. Asking whether the picture is square misses one COVID image, because it too is square.\n\nThe researchers explained where the images came from. The COVID examples came from one collection. Both other groups came from another. A computer that spots differences between collections can do well without learning much about lungs.\n\nThere's an important catch. We chose the rule after seeing the labels. The authors' software also resized the pictures. We never tested their model, and our rule can't tell pneumonia from a normal-looking X-ray.",
+      "takeaway": "That leaves a question for the next test. Can the model still pick out COVID when the hospital, equipment and image processing are much the same on both sides? A test with new patients and both kinds of cases at each hospital would help answer it."
+    }
+  ],
+  "context": {
+    "about": "The team trained a computer to tell chest X-rays marked COVID from those marked \"no finding.\" It reported 98.08% accuracy on that task. A separate test added pneumonia as a third choice.",
+    "whatWeChecked": "We matched the image files in two releases of the authors' archive. We read the dimensions stored at the start of each file and compared them with the label on its folder.",
+    "whatStillStands": "The authors' code resizes images to 256 by 256 pixels. The file sizes cannot tell us how accurate the model was or which features it used."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/ozturk-2020-covid-xray-dimensions/",
+  "verdict": "Image dimensions alone separated all 125 COVID files",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Tulin Ozturk, Muhammed Talo, Eylul Azra Yildirim, Ulas Baran Baloglu, Ozal Yildirim, U. Rajendra Acharya",
+    "shortCitation": "Ozturk et al. (2020)",
+    "title": "Automated detection of COVID-19 cases using deep neural networks with X-ray images",
+    "journal": "Computers in Biology and Medicine",
+    "year": 2020,
+    "volume": "121",
+    "pages": "103792",
+    "publishedDate": "2020-04-28",
+    "doi": "10.1016/j.compbiomed.2020.103792",
+    "pmcid": "PMC7187882",
+    "pmid": "32568675",
+    "citations": 2849,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "sampleDesign": "Retrospective image classification",
+    "software": "DarkCovidNet",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7187882&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "3b0cd4740d5b4cc6ddcbd6d97c655f62d5a00649cfb0ae1b770991764518d9c9",
+    "sourceXmlBytes": 122330
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T20:07:19.628Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 2196,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 2849,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3017855299"
+    }
+  },
+  "record": "On 17 December 2026 we checked Crossref and OpenAlex. We found no linked correction or retraction for this paper. PubPeer returned no comments for this DOI. This search cannot establish priority.",
+  "references": [
+    [
+      "Original paper",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7187882/"
+    ],
+    [
+      "Original archive, April 2020",
+      "https://github.com/muhammedtalo/COVID-19/tree/9e151f858867b487e99f1e3ef1e8eb64f80c6bdc"
+    ],
+    [
+      "Later archive and training notebooks",
+      "https://github.com/muhammedtalo/COVID-19/tree/ee3e2cffc0824711bed675275506b26f19be7198"
+    ],
+    [
+      "DeGrave and colleagues on shortcuts in chest X-rays",
+      "https://www.nature.com/articles/s42256-021-00338-7"
+    ],
+    [
+      "Harkness and colleagues on resolution in a different collection",
+      "https://eprints.whiterose.ac.uk/id/eprint/189138/6/SHTI-290-SHTI220164.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "card.jpg": "69a1cc76dd2a6c730295dffeee37945627660603648560e5c97264d74876054a",
+    "reproduce.py": "51fc21b8c573e239bcb93c7b4d461348157d2be7732c6c443e441059af8e48ec",
+    "comparison.jpg": "7aa4d2a4d7c7de2fd87d5ec9b1b8312be8ba28342cdfad56f959c499a1b0a768",
+    "comparison.mp4": "9c2a7174e6f2cb4c74f7386cbbed3d9b3d67ee6267fa29345ad80e2948426382",
+    "PMC7187882.xml": "9db4f4d79eb6ba433b11841c4b30c4bfb1fdd065fe57847536d01b36a0c3414a",
+    "dimensions.csv": "c4b947eace8a5b14d017570eddc870ffd9cb2ac6f1a9e814525ca312ca41b06f"
+  },
+  "tldr": {
+    "summary": "Cover up the lungs. Leave just the width and height of each image. That's enough to pick out all 125 X-rays marked COVID in the files the researchers shared. It tells us something about this test, but it can't tell us what the AI learned.",
+    "metrics": [
+      {
+        "value": "1,000",
+        "label": "Other X-rays, all the same size"
+      },
+      {
+        "value": "125",
+        "label": "X-rays marked COVID"
+      },
+      {
+        "value": "0",
+        "label": "COVID files that size"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Original file dimensions",
+    "columns": [
+      "Folder",
+      "1,024 × 1,024",
+      "Other sizes"
+    ],
+    "rows": [
+      [
+        "No finding",
+        "500",
+        "0"
+      ],
+      [
+        "Pneumonia",
+        "500",
+        "0"
+      ],
+      [
+        "COVID",
+        "0",
+        "125"
+      ]
+    ],
+    "note": "Each file counts once. The 625 files in the two-way comparison exclude pneumonia. The full set of 1,125 lets us separate COVID from the rest, without identifying all three conditions."
+  },
+  "comparisons": [
+    {
+      "id": "check-1",
+      "title": "One size was missing",
+      "description": "We matched the image files in two releases of the authors' archive. We read the dimensions stored at the start of each file and compared them with the label on its folder.",
+      "columns": [
+        "How the team built the test",
+        "What the files reveal"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "The authors drew the COVID images from one collection and the other images from another.",
+            "All 1,000 other images measured 1,024 by 1,024 pixels. None of the 125 COVID images did."
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "The rule applied to the released files",
+      "expression": "COVID label if width ≠ 1024 or height ≠ 1024\n125 selected + 1,000 excluded correctly = 1,125"
+    }
+  ],
+  "pythonScript": "import base64, collections, zlib\npacked = \"eNrtlDuyJTkIRP1ZhZYgfhLY7XfM/lczSerd2/60i1EVJ1SSgCSpX0tu2RLb959fS86OJeHeXPssEctmiVyyTcjHmvWtY88W+7NHe93vXS69O3bi2SBzX3b4FUFMo9cu1oJfc2NH9QnVFcl9aT8Uclbc87nvkcuK6KzD7EOnv/bNgQweSWzHK7oO3VFLcC9rLeTuu1nN7lI5rPtI9n7WZ3ujMKU2e8u6DG21FRVI8XrDduPRvLnSOqiL9g5nAq4Q1YqBRJEEU0EUpaCqikTSn6BHlujp9TJpPZnTVWjup4PrtY0zQQ4By2Vf+sZ+8RqJVYwoVYrlZCaauPK80lpnMeUe9epX80XU62zJuWeZsGLxwEkpVmm6TnIVueAObz7hC+559UI09+Sq4Kkn3/2WI6et8uSui9jxw9ntOcwpWxUjXzjuskjTc5FTcEcUG9W5Jnx4lXEOOg8VKUmptySbddkqYaZa67IHB425NP7JWEc6+1Oog4Y+SCaktcpUPEnaK0s+a9SGa7fzR4PgjfpSfIkGglycHhouu+f0ClrZ5qvN5iJjhSTdfwwMVKMw8EwfJWftj10gvSzbz1oKD0tZ7yn0uba8JmKw7FnOTyAC2+WB5ewwefSncRciPqpQhGcz0SXoZn+QZ8xXbhYPuS6nuq6uKz/W6omj2Akv5Gs6XI3E9DPs8v0VcAQtbneXPe7JaMUUDVZ6rkfoOcpxt/MrZlf6pY8R0nnnqR59/YSErzkS3nOqFKXwp0rGqrPhLPome9TdyAKvpsv3D2AcDTNXZMy24u/Rf8q737S1zexZG3oL5pKcvY6G/6bzn/2Hh4eHh4eHh4eHh4eHh4eHh4eHh4eHh/8f/zs8PDw8PDw8PDw8PDw8PDw8PDw8PDw8/Lf8H+ZSYI8=\"\nrows = zlib.decompress(base64.b64decode(packed)).decode().splitlines()\ncounts = collections.Counter()\nfor row in rows:\n    group, width, height = row.split()\n    label = dict(C=\"COVID\", N=\"No finding\", P=\"Pneumonia\")[group]\n    counts[label, (int(width), int(height)) == (1024, 1024)] += 1\nfor label in (\"COVID\", \"Pneumonia\", \"No finding\"):\n    print(label, \"at 1024 by 1024:\", counts[label, True], \"other:\", counts[label, False])\nassert len(rows) == 1125 and counts[\"COVID\", False] == 125\nassert counts[\"Pneumonia\", True] == counts[\"No finding\", True] == 500\nprint(\"COVID versus rest:\", sum(n for (label, standard), n in counts.items() if standard == (label != \"COVID\")), \"of\", len(rows))\n",
+  "pythonVerificationStdout": "COVID at 1024 by 1024: 0 other: 125\nPneumonia at 1024 by 1024: 500 other: 0\nNo finding at 1024 by 1024: 500 other: 0\nCOVID versus rest: 1125 of 1125"
+}

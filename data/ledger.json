@@ -37684,6 +37684,679 @@
         "sha256": "d06f51b8df87e56cdb1b39dbf1ccbe2edaf87dfcb6555a7e5a9ce31f7d1f47c7"
       },
       "history": []
+    },
+    {
+      "caseId": "BSN-P-18D730A1",
+      "type": "paper",
+      "slug": "ozturk-2020-covid-xray-dimensions",
+      "publicSlug": "ozturk-2020-covid-xray-dimensions",
+      "canonicalUrl": "https://bunsen.science/audits/ozturk-2020-covid-xray-dimensions/",
+      "aliases": [
+        "/audits/ozturk-2020-covid-xray-dimensions/"
+      ],
+      "doi": "10.1016/j.compbiomed.2020.103792",
+      "pmcid": "PMC7187882",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1016/j.compbiomed.2020.103792",
+          "pmcid": "PMC7187882",
+          "pmid": "32568675",
+          "shortCitation": "Ozturk et al. (2020)",
+          "title": "Automated detection of COVID-19 cases using deep neural networks with X-ray images",
+          "journal": "Computers in Biology and Medicine",
+          "year": 2020,
+          "citations": 2849,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7187882/",
+            "https://pubmed.ncbi.nlm.nih.gov/32568675/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "125 COVID labels, found without looking at the lungs",
+      "summary": "Cover up the lungs. Leave just the width and height of each image. That's enough to pick out all 125 X-rays marked COVID in the files the researchers shared. It tells us something about this test, but it can't tell us what the AI learned.",
+      "claimRevisionHash": "e8fc764ebc5d64df8eede019c6c129ced80639f3272f29d1a615550f4cf71476",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Public X-ray archive and the two training notebooks"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "The rule applied to the released files"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 2849,
+          "citationsPerYear": 407
+        },
+        "priorityTier": "P1",
+        "impactTier": "major",
+        "impactRank": 1.991,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "125 COVID labels, found without looking at the lungs",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (2849 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/ozturk-2020-covid-xray-dimensions/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "3b0cd4740d5b4cc6ddcbd6d97c655f62d5a00649cfb0ae1b770991764518d9c9",
+              "artifactType": "jats-xml",
+              "location": "Public X-ray archive and the two training notebooks",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The authors' code resizes images to 256 by 256 pixels. The file sizes cannot tell us how accurate the model was or which features it used.",
+          "whatStillStands": "The authors' code resizes images to 256 by 256 pixels. The file sizes cannot tell us how accurate the model was or which features it used.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "125 COVID labels, found without looking at the lungs",
+        "location": "Public X-ray archive and the two training notebooks",
+        "whatStillStands": "The authors' code resizes images to 256 by 256 pixels. The file sizes cannot tell us how accurate the model was or which features it used.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7187882&retmode=xml",
+            "sha256": "3b0cd4740d5b4cc6ddcbd6d97c655f62d5a00649cfb0ae1b770991764518d9c9"
+          },
+          {
+            "name": "card.jpg",
+            "url": null,
+            "sha256": "69a1cc76dd2a6c730295dffeee37945627660603648560e5c97264d74876054a"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "51fc21b8c573e239bcb93c7b4d461348157d2be7732c6c443e441059af8e48ec"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "7aa4d2a4d7c7de2fd87d5ec9b1b8312be8ba28342cdfad56f959c499a1b0a768"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "9c2a7174e6f2cb4c74f7386cbbed3d9b3d67ee6267fa29345ad80e2948426382"
+          },
+          {
+            "name": "PMC7187882.xml",
+            "url": null,
+            "sha256": "9db4f4d79eb6ba433b11841c4b30c4bfb1fdd065fe57847536d01b36a0c3414a"
+          },
+          {
+            "name": "dimensions.csv",
+            "url": null,
+            "sha256": "c4b947eace8a5b14d017570eddc870ffd9cb2ac6f1a9e814525ca312ca41b06f"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-18D730A1/e8fc764ebc5d64df8eede019c6c129ced80639f3272f29d1a615550f4cf71476/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-18D730A1/e8fc764ebc5d64df8eede019c6c129ced80639f3272f29d1a615550f4cf71476/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "e6eaa9f03f64ae31f2863450b64a3b1edfd4e5e72328d1e326341dfe392a3295",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-18D730A1/e8fc764ebc5d64df8eede019c6c129ced80639f3272f29d1a615550f4cf71476/proof.zip",
+        "sha256": "b4888c1e5b7f2454f386f5ecaf7f077d87d7f9de0e2f4b580a6ef5fa20311d54"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-8DE30EA2",
+      "type": "paper",
+      "slug": "suastika-2023-preterm-births",
+      "publicSlug": "suastika-2023-preterm-births",
+      "canonicalUrl": "https://bunsen.science/audits/suastika-2023-preterm-births/",
+      "aliases": [
+        "/audits/suastika-2023-preterm-births/"
+      ],
+      "doi": "10.1016/j.xagr.2023.100285",
+      "pmcid": "PMC10844859",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1016/j.xagr.2023.100285",
+          "pmcid": "PMC10844859",
+          "pmid": "38322777",
+          "shortCitation": "Suastika et al. (2024)",
+          "title": "The role of probiotics and synbiotics on treatment of gestational diabetes: systematic review and meta-analysis",
+          "journal": "AJOG Global Reports",
+          "year": 2024,
+          "citations": 14,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC10844859/",
+            "https://pubmed.ncbi.nlm.nih.gov/38322777/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "The placebo group that doubled in size",
+      "summary": "A review of probiotics in pregnancy reported about 49 fewer early births per 100 in a supplementary analysis. Its largest placebo group had 75 people. The chart counts 75 who gave birth early and another 75 who didn't.",
+      "claimRevisionHash": "a65af8de30f6a48639833fe880b9e484c8dd99b2d8c1564e8be9d2f5a1f617cb",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Replaying the published calculation"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "other",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 14,
+          "citationsPerYear": 4.7
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 0.545,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The placebo group that doubled in size",
+        "xEligible": true,
+        "rationale": "headline-reversing in other (14 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/suastika-2023-preterm-births/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "8bf1676fbff0eabecf2a8f92f9fca571b0ad9830fa5af8380ccaf438b3822eff",
+              "artifactType": "jats-xml",
+              "location": "Supplement, Extended Analysis, preterm delivery plot and main paper, Table 2",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "This check concerns premature delivery. It leaves the review's blood sugar results untested. The records here cannot establish the true effect on early births.",
+          "whatStillStands": "This check concerns premature delivery. It leaves the review's blood sugar results untested. The records here cannot establish the true effect on early births.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "The placebo group that doubled in size",
+        "location": "Supplement, Extended Analysis, preterm delivery plot and main paper, Table 2",
+        "whatStillStands": "This check concerns premature delivery. It leaves the review's blood sugar results untested. The records here cannot establish the true effect on early births.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10844859&retmode=xml",
+            "sha256": "8bf1676fbff0eabecf2a8f92f9fca571b0ad9830fa5af8380ccaf438b3822eff"
+          },
+          {
+            "name": "card.jpg",
+            "url": null,
+            "sha256": "4b92b9d4de01c6017dd3dac063bdacccb0ca597e1dc85688b0384517aabbdbb0"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "96de6730abe6ffdcbc4d99cd50c330e9e871d04c5db7cb543ab8cd58eb719a57"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "0ee51153b270ca5f44e639b5716edea900f751fd07f3714767bd0d8ddb4ab198"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "68f90869b168b0f9afc57e92b9356fc8a3385987867c012a28597bf2ba5a428e"
+          },
+          {
+            "name": "PMC10844859.xml",
+            "url": null,
+            "sha256": "421b61d62829bb97f40661a0c3599ecf19432c808dcd471dab1cf49c0ff419da"
+          },
+          {
+            "name": "supplement.docx",
+            "url": null,
+            "sha256": "752cb5a3e023b935bd9f2c11998a594671cf73f76c595145515a7e2270ff9258"
+          },
+          {
+            "name": "zhang.jpg",
+            "url": null,
+            "sha256": "730b59728f8e6fa48c6e7d0e428f016737ae95f917182fb6dbc1703f77498e68"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-8DE30EA2/a65af8de30f6a48639833fe880b9e484c8dd99b2d8c1564e8be9d2f5a1f617cb/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-8DE30EA2/a65af8de30f6a48639833fe880b9e484c8dd99b2d8c1564e8be9d2f5a1f617cb/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "82206aaf04f6d3fde748e68a5ea35c7d7a666be7eac6808555ce783b33678380",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-8DE30EA2/a65af8de30f6a48639833fe880b9e484c8dd99b2d8c1564e8be9d2f5a1f617cb/proof.zip",
+        "sha256": "9da182db97041f0233feef84b81526f6edc23ba56b8f2ff2e383a4ff5c905da6"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-3F1D3400",
+      "type": "paper",
+      "slug": "guh-2009-blood-clots",
+      "publicSlug": "guh-2009-blood-clots",
+      "canonicalUrl": "https://bunsen.science/audits/guh-2009-blood-clots/",
+      "aliases": [
+        "/audits/guh-2009-blood-clots/"
+      ],
+      "doi": "10.1186/1471-2458-9-88",
+      "pmcid": "PMC2667420",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/1471-2458-9-88",
+          "pmcid": "PMC2667420",
+          "pmid": "19320986",
+          "shortCitation": "Guh et al. (2009)",
+          "title": "The incidence of co-morbidities related to obesity and overweight: A systematic review and meta-analysis",
+          "journal": "BMC Public Health",
+          "year": 2009,
+          "citations": 4792,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC2667420/",
+            "https://pubmed.ncbi.nlm.nih.gov/19320986/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "A risk estimate for men from 112,822 women",
+      "summary": "A review puts a number on the risk of a blood clot in the lungs for men with obesity. Follow the reference for that number and you reach the Nurses' Health Study. All 112,822 participants in the cited study were women.",
+      "claimRevisionHash": "8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Ranges printed in Table 2"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "public-health-policy",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 4792,
+          "citationsPerYear": 266.2
+        },
+        "priorityTier": "P1",
+        "impactTier": "major",
+        "impactRank": 1.883,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "A risk estimate for men from 112,822 women",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in public-health-policy (4792 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/guh-2009-blood-clots/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "a044d09a40cc327a0e033f0f1665b0c1071d185762f08c47acc49c2297e75768",
+              "artifactType": "jats-xml",
+              "location": "Table 2, Pulmonary Embolism, and reference 111",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The study provides evidence about women. The same rate ratio might apply to men. The cited study could not test that assumption.",
+          "whatStillStands": "The study provides evidence about women. The same rate ratio might apply to men. The cited study could not test that assumption.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "A risk estimate for men from 112,822 women",
+        "location": "Table 2, Pulmonary Embolism, and reference 111",
+        "whatStillStands": "The study provides evidence about women. The same rate ratio might apply to men. The cited study could not test that assumption.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=2667420&retmode=xml",
+            "sha256": "a044d09a40cc327a0e033f0f1665b0c1071d185762f08c47acc49c2297e75768"
+          },
+          {
+            "name": "card.jpg",
+            "url": null,
+            "sha256": "1a6bc1265d7cd55af7942e7d6aec870f2a32ee8d84ecbaa0e16a28b23c4b7867"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "c0b89c2d48304d24ad4543268ba6c616ca47f427653455220fe68cae4782baf7"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "93767f92433a88555fcc7cb895b49d941cbb49b514a51cfc12e62504837fa667"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "53e378ddc4c6fdd57fe82acd4dd56f86b029172d4934ba5828e15325cfbfe61c"
+          },
+          {
+            "name": "PMC2667420.xml",
+            "url": null,
+            "sha256": "d2e2532b948f0b5b741804327f3096f28f11357013342198180ae9c24bfae95f"
+          },
+          {
+            "name": "goldhaber.json",
+            "url": null,
+            "sha256": "28b4222e682f2bd4183611c06b4a8560923bad33de1c7876d6f348621f9fe6ee"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-3F1D3400/8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-3F1D3400/8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "b0ec9a4d3cbe6744cc60f26807c90afdea169692fcff06e6a0ed6bc083574de3",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-3F1D3400/8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1/proof.zip",
+        "sha256": "8fb8680600d6a044e09d2fcf553ecccc2be804660045490d4ed88541cc0c45aa"
+      },
+      "history": []
     }
   ]
 }
