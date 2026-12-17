@@ -37478,6 +37478,212 @@
         "sha256": "224f8e6ab08ff6cc2102efb6a2d72ab761e9da558cb0be6afb34dfec573632c5"
       },
       "history": []
+    },
+    {
+      "caseId": "BSN-P-82FB5E91",
+      "type": "paper",
+      "slug": "narin-2021-xray-file-headers",
+      "publicSlug": "narin-2021-xray-file-headers",
+      "canonicalUrl": "https://pubbug.org/cases/narin-2021-xray-file-headers",
+      "aliases": [],
+      "doi": "10.1007/s10044-021-00984-y",
+      "pmcid": "PMC8106971",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1007/s10044-021-00984-y",
+          "pmcid": "PMC8106971",
+          "pmid": "33994847",
+          "shortCitation": "Narin et al. (2021)",
+          "title": "Automatic detection of coronavirus disease (COVID-19) using X-ray images and deep convolutional neural networks",
+          "journal": "Pattern Analysis and Applications",
+          "year": 2021,
+          "citations": 2268,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC8106971/",
+            "https://github.com/drcerenkaya/COVID-19-DetectionV2"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "open",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "statistical-check",
+      "headline": "File headers revealed all 622 test labels in a COVID-19 X-ray study",
+      "summary": "Compression tables alone separated 554 bacterial pneumonia files from 68 COVID-19 files in the released test split. All three comparisons in the paper confound image source with diagnosis.",
+      "claimRevisionHash": "45f4dc7a9f1cd35f96fd9425f4e94683b34c578ca0b236fed2b65f4f2ae992e2",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "methods_text",
+          "formulas": [
+            "Data section, Table 4 and the released bacterial pneumonia training and test folders"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 2268,
+          "citationsPerYear": 453.6
+        },
+        "priorityTier": "P1",
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The study offers no within-collection comparison of COVID-19 and controls. Independent evaluation on new patients from matched sources would test the diagnostic claim.",
+        "xEligible": false,
+        "rationale": "File headers revealed all 622 test labels in a COVID-19 X-ray study"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-82FB5E91/45f4dc7a9f1cd35f96fd9425f4e94683b34c578ca0b236fed2b65f4f2ae992e2/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "Publisher article",
+              "artifactSha256": "7ed22104326e33b8d6b676513e39c60ba9ae2ebfe5fbb1b7202b9e9874e9ea52",
+              "artifactType": "html",
+              "location": "Data section, Table 4 and the released bacterial pneumonia training and test folders",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "full.zip",
+              "artifactSha256": "4ad44a7387f2c3330ac1dd7c999bfb6b1e54dc51c03dd5c137972797a862f90e",
+              "artifactType": "dataset",
+              "location": "Data section, Table 4 and the released bacterial pneumonia training and test folders",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "tree.json",
+              "artifactSha256": "f49f3eb601e0f05f7b3af4a22fb1b777523a086cb2a6d0bef0fc163623bbdc2b",
+              "artifactType": "dataset",
+              "location": "Data section, Table 4 and the released bacterial pneumonia training and test folders",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "metadata.csv",
+              "artifactSha256": "44c17f903525980c3720c3b978d8c01663e5437c43a4df229a4040e87efc27ef",
+              "artifactType": "dataset",
+              "location": "Data section, Table 4 and the released bacterial pneumonia training and test folders",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "",
+          "benchmarkCorpusId": "",
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "not-applicable"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The study offers no within-collection comparison of COVID-19 and controls. Independent evaluation on new patients from matched sources would test the diagnostic claim.",
+          "whatStillStands": "The file check does not reveal what the networks learned or measure their accuracy on new patients.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "isolated-paper",
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Can the evaluation distinguish disease recognition from differences between the collections?",
+        "location": "Data section, Table 4 and the released bacterial pneumonia training and test folders",
+        "whatStillStands": "The published accuracies may describe the benchmark correctly. The exact fold used for the released archive remains uncertain.",
+        "sourceArtifacts": [
+          {
+            "name": "Publisher article",
+            "url": "https://link.springer.com/article/10.1007/s10044-021-00984-y",
+            "sha256": "7ed22104326e33b8d6b676513e39c60ba9ae2ebfe5fbb1b7202b9e9874e9ea52"
+          },
+          {
+            "name": "full.zip",
+            "url": "https://www.mediafire.com/file/3k4theqo7n2f0kg/c_b_covid_fold5.zip/file",
+            "sha256": "4ad44a7387f2c3330ac1dd7c999bfb6b1e54dc51c03dd5c137972797a862f90e"
+          },
+          {
+            "name": "tree.json",
+            "url": "https://api.github.com/repos/ieee8023/covid-chestxray-dataset/git/trees/6a4242344473ccb5ed0d2148d8c7bfb1691e4ed8?recursive=1",
+            "sha256": "f49f3eb601e0f05f7b3af4a22fb1b777523a086cb2a6d0bef0fc163623bbdc2b"
+          },
+          {
+            "name": "metadata.csv",
+            "url": "https://raw.githubusercontent.com/ieee8023/covid-chestxray-dataset/6a4242344473ccb5ed0d2148d8c7bfb1691e4ed8/metadata.csv",
+            "sha256": "44c17f903525980c3720c3b978d8c01663e5437c43a4df229a4040e87efc27ef"
+          }
+        ],
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-82FB5E91/45f4dc7a9f1cd35f96fd9425f4e94683b34c578ca0b236fed2b65f4f2ae992e2/evidence.json",
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-82FB5E91/45f4dc7a9f1cd35f96fd9425f4e94683b34c578ca0b236fed2b65f4f2ae992e2/reproduce.py"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": false,
+        "waybackArchived": false,
+        "pubbugSynced": true,
+        "reviewReceipted": false,
+        "editorialPassed": false,
+        "magazineGrade": false,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-82FB5E91/45f4dc7a9f1cd35f96fd9425f4e94683b34c578ca0b236fed2b65f4f2ae992e2/proof.zip",
+        "sha256": "d06f51b8df87e56cdb1b39dbf1ccbe2edaf87dfcb6555a7e5a9ce31f7d1f47c7"
+      },
+      "history": []
     }
   ]
 }

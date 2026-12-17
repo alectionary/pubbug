@@ -863,5 +863,10 @@
     "revision": "3975fd85e75fe68865fcb40da61840f020160b1592bb8e8bcc308a6db6f5257a",
     "title": "Twelve of 29 patients labelled good responders fall short of the trial criteria",
     "lead": "The TRACK trial measured both arthritis and blood sugar in people with rheumatoid arthritis and diabetes. Rechecking the patient records changes the count of good arthritis responses. The main blood sugar result holds up."
+  },
+  "BSN-P-82FB5E91": {
+    "revision": "45f4dc7a9f1cd35f96fd9425f4e94683b34c578ca0b236fed2b65f4f2ae992e2",
+    "title": "File headers revealed all 622 test labels in a COVID-19 X-ray study",
+    "lead": "A simple rule sorted every test file in the authors’ released split into COVID-19 or bacterial pneumonia without looking at a single pixel. That raises a question about what the study’s high scores can tell us about disease."
   }
 }
