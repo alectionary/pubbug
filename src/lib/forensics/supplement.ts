@@ -1,3 +1,5 @@
+import { isBenignSdSemPair, isPhysicalAxisHeader } from "./xray-sheet";
+
 export type ColumnData = {
   sheet: string;
   name: string;
@@ -382,6 +384,7 @@ export function scanColumnPairs(columns: ColumnData[]): ColumnPairHit[] {
         const a = capped[i];
         const b = capped[j];
         if (!a || !b) continue;
+        if (isPhysicalAxisHeader(a.name) && isPhysicalAxisHeader(b.name)) continue;
         const n = Math.min(a.values.length, b.values.length);
         if (n < 10) continue;
         let maxAbsDiff = 0;
@@ -450,6 +453,9 @@ export function scanColumnPairs(columns: ColumnData[]): ColumnPairHit[] {
               if (res > maxScaleRes) maxScaleRes = res;
             }
             if (Math.abs(med - 1) > 1e-4 && maxScaleRes <= Math.max(1e-5, rangeA * 1e-5)) {
+              if (isBenignSdSemPair(a.name, b.name, med, 0, Math.abs(j - i), rangeA)) {
+                continue;
+              }
               hits.push({
                 sheet,
                 colA: a.name,
@@ -466,6 +472,18 @@ export function scanColumnPairs(columns: ColumnData[]): ColumnPairHit[] {
         }
         const fit = linearFit(b.values.slice(0, n), a.values.slice(0, n), 0);
         if (fit && Math.abs(fit.r) >= 0.99999 && fit.maxResidual <= Math.max(1e-4, rangeA * 1e-4)) {
+          if (
+            isBenignSdSemPair(
+              a.name,
+              b.name,
+              fit.slope,
+              fit.intercept,
+              Math.abs(j - i),
+              rangeA,
+            )
+          ) {
+            continue;
+          }
           hits.push({
             sheet,
             colA: a.name,
