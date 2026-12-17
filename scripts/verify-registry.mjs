@@ -114,9 +114,9 @@ try {
     ["10.1038/s41467-024-52161-4", "liu-2024-bivo4-esr-lsv-scaling"],
     ["10.1038/s41586-020-03045-2", "watson-2021-treg-lactic-acid-seahorse-duplication"],
   ]) {
-    const audit = await runDeterministicAudit("https://doi.org/" + doi.toUpperCase());
-    assert.equal(audit.totalFlags, 0);
-    const matches = audit.existingFindings.filter((c) => c.doi.toLowerCase() === doi);
+    const caseReport = await runDeterministicAudit("https://doi.org/" + doi.toUpperCase());
+    assert.equal(caseReport.totalFlags, 0);
+    const matches = caseReport.existingFindings.filter((c) => c.doi.toLowerCase() === doi);
     assert.ok(matches.length, "Missing existing case for " + doi);
     const { findUnifiedCase } = require("../src/lib/ledger.ts");
     const expected = findUnifiedCase(slug);
