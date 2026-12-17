@@ -60,7 +60,7 @@ export function NumericCheck({id}:{id:Figure}) {
         {state==="verified" && <>
           <h3>Calculation reproduced locally</h3>
           <p>{excerpt}</p><p>{body}</p>
-          <label className="attest"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>I reviewed the source and want to submit this numerical statement under my name.</label>
+          <label className="attest"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>I checked the source and agree with the statement above.</label>
           {checked && <Account numeric body={{comment:{doi,location,evidenceUrl,excerpt,body,kind:"data",outcome:"Verify",agent:""}}}/>}
         </>}
       </div>

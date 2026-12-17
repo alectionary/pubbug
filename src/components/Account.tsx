@@ -363,10 +363,10 @@ export function Account({
               <p>
                 Public byline · <b>{anonymous ? "Anonymous" : byline(handle)}</b>.{" "}
                 {anonymous && "Your profile won't link to this post. PubBug keeps your account linked privately for peer review. "}
-                Publishes immediately as Open · Unverified. Peers can reproduce, challenge, or remove unsupported claims. Remove identifying details, private data and claims about intent.
+                Your submission appears immediately as Open · Unverified. Readers can check it or challenge it. Remove private details and claims about intent before you submit.
               </p>
-              {numeric ? <p>Submitting sends this check to OpenAI without your account name. If the workbook matches and all three Codex reviews agree, it may publish automatically as <a href="/moderation">AI reviewed</a>.</p> :
-              <label className="attest"><input type="checkbox" checked={assist} onChange={e=>allow(e.target.checked)}/>Request optional AI feedback. OpenAI receives your submission without your account name. People decide publication.</label>}
+              {numeric ? <p>PubBug sends the statement to OpenAI and may also send it to Anthropic, without your account name. If the workbook and calculation match and all three reviewers agree, PubBug may label this check <a href="/moderation">AI reviewed</a>.</p> :
+              <label className="attest"><input type="checkbox" checked={assist} onChange={e=>allow(e.target.checked)}/>Request AI feedback. PubBug sends your submission to OpenAI and may also send it to Anthropic, without your account name. Only people vote on your report.</label>}
               <button
                 type="button"
                 disabled={busy}

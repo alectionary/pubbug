@@ -53,8 +53,8 @@ try{
   await finish(live,409);
   assert.equal((await published())[0].reviewLabel,"AI reviewed");
   assert.equal((await user("me")).entries[0].votes,0);
-  const {doi:d2,location:l2,excerpt:e2,evidenceUrl:u2,body:t2,answers:a2,sha256:s2}=specs.figure1g;
-  const body2={comment:{doi:d2,location:l2,excerpt:e2,evidenceUrl:u2,body:t2,kind:"data",outcome:"Verify",agent:""}};
+  const {caseId:case2,claimRevisionHash:revision2,doi:d2,location:l2,excerpt:e2,evidenceUrl:u2,body:t2,answers:a2,sha256:s2}=specs.figure1g;
+  const body2={comment:{caseId:case2,claimRevisionHash:revision2,doi:d2,location:l2,excerpt:e2,evidenceUrl:u2,body:t2,kind:"data",outcome:"Verify",agent:""}};
   const report2={answers:a2,sha256:s2,reviews:roles.map((role,i)=>({role,model:i===1?"gpt-5.6-terra":"gpt-5.6-luna",verdict:"support",reason:["supported","alternative","scoped"][i]}))};
   const altAuthor=await account("alt-author");
   const {number:orderNum}=await altAuthor("submit",{consent:true,aiReview:true,numeric:true,body:body2});

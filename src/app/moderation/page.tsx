@@ -40,16 +40,16 @@ export default async function Page() {
               state={online ? "live" : "static-ledger"}
               label={
                 !online
-                  ? "Live queue status offline · human moderators always have override"
+                  ? "Review queue status unavailable"
                   : status.enabled
-                    ? `AI numeric pre-review active · ${status.active} active human reviewers`
-                    : `Human-only moderation · ${status.active} active reviewers`
+                    ? `Workbook checks active · ${status.active} active human reviewers`
+                    : `Automatic labels paused · ${status.active} active reviewers`
               }
             />
           </div>
           <h1>Who checked the evidence?</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Every published verification discloses whether it was checked by independent humans, deterministic workbook replay, or blinded cross-model review.
+            Reports appear immediately as “Open · Unverified”. The label changes as people review the evidence. A review applies to one reported result, never to the whole paper.
           </p>
         </div>
         <div className="actions">
@@ -63,16 +63,16 @@ export default async function Page() {
         <section className="card" style={{ marginBottom: 0 }}>
           <h2 style={{ marginTop: 0 }}>AI reviewed</h2>
           <p style={{ fontSize: 14 }}>
-            Only fixed numerical statements qualify. PubBug checks Crossref for linked updates, verifies the original workbook's SHA-256 hash, and recalculates every row. Three separate sessions check the math, challenge the interpretation, and review neutral wording.
+            Only the two workbook checks below qualify. PubBug checks for publisher updates, verifies the file against the original and repeats the calculation. Three AI reviewers check the numbers, consider other explanations and assess the wording.
           </p>
           <p style={{ fontSize: 14 }}>
-            All three must agree before publication. A changed file, missing evidence, disagreement, or any human objection leaves the decision with human moderators.
+            All three must agree, using at least two different models. If the file or reported result changes, a reviewer disagrees or someone has already voted, people decide the review status. An AI label does not explain why the numbers match.
           </p>
           <div className="actions" style={{ marginTop: 12 }}>
             <a className="run compact-btn" href="/cases/williams-2019-cephalopod-pigment-ph-duplication#numerical">
               Figure 7A · Absorbance
             </a>
-            <a className="run compact-btn" href="/start#numerical">
+            <a className="run compact-btn" href="/cases/feng-2024-lacu-xps-shift#numerical">
               Figure 1G · XPS spectra
             </a>
           </div>
@@ -81,10 +81,10 @@ export default async function Page() {
         <section className="card" style={{ marginBottom: 0 }}>
           <h2 style={{ marginTop: 0 }}>Human reviewed</h2>
           <p style={{ fontSize: 14 }}>
-            Free text, images, clinical interpretations, and all disputes require human moderation. AI never casts a moderation vote.
+            A report earns this label when votes in support outnumber objections by at least two. If objections lead by two, PubBug removes the report from public view. Only people vote.
           </p>
           <p style={{ fontSize: 14 }}>
-            Reviewers declare conflicts of interest, inspect primary evidence blind to earlier votes or AI advice, and record a private source note. A two-vote lead decides publication or return, and a single human objection pauses any AI publication.
+            Reviewers check the original source without seeing earlier votes or AI advice. They declare conflicts of interest and record a private note. One objection removes the AI label while people assess the report.
           </p>
         </section>
       </div>
@@ -92,7 +92,7 @@ export default async function Page() {
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Independently reproduced by humans</h2>
         <p style={{ marginBottom: 0 }}>
-          Two approving reviewers also stated that they repeated the calculation directly from the primary source. This is a self-declaration. To dispute or overturn any result, post your evidence on the case page.
+          At least two reviewers say they repeated the calculation using the original source. PubBug relies on their statements. If you get a different answer, open the case and share your inputs, method and result.
         </p>
       </section>
     </div>

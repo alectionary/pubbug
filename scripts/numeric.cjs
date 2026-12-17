@@ -36,6 +36,8 @@ async function main(){
     };
     const {number,lease,body}=await worker({op:"claim"});
     assert.equal(body.comment.body,spec.body);
+    assert.equal(body.comment.caseId,spec.caseId);
+    assert.equal(body.comment.claimRevisionHash,spec.claimRevisionHash);
     const reviews=["Reproducer","Challenger","Editor"].map((role,i)=>({role,model:i===1?"gpt-5.6-terra":"gpt-5.6-luna",verdict:"support",reason:["supported","alternative","scoped"][i]}));
     assert.equal((await worker({op:"finish",number,lease,report:{sha256:spec.sha256,answers:spec.answers,reviews}})).state,"auto");
     await page.goto(base+"/records/"+number);
