@@ -3,20 +3,25 @@ import { useState, useEffect, useMemo } from "react";
 import { ReaderVote } from "./ReaderVote";
 import { SuperValidator } from "./SuperValidator";
 import {
+  compareImpact,
+  DOMAIN_RISK_LABELS,
+  formatCitationsShort,
+  IMPACT_TIER_LABELS,
+  impactPillClass,
+  matchesImpactFilter,
+  type ImpactFilter,
+} from "@/lib/impact";
+import {
   EVIDENCE_LABELS,
   STATUS_LABELS,
   unifiedCases,
   paperMatcher,
   type CaseStatus,
   type CommunitySnapshot,
-  type PriorityTier,
   type UnifiedCase,
 } from "@/lib/ledger";
 import {
-  PRIORITY_META,
-  SEVERITY_META,
   TRIAGE_PRESETS,
-  compareCasesByImpact,
   matchesTriagePreset,
   type TriagePresetId,
 } from "@/lib/domain/finding-brief";
@@ -46,27 +51,16 @@ type GroupKey =
 
 type StatusFilter = "all" | "open" | "verified" | "challenged" | "corrected";
 
-type ExplorerSort =
-  | "newest"
+type SortMode =
   | "impact"
   | "citations"
+  | "velocity"
+  | "newest"
   | "year"
   | "verified"
   | "open";
 
 const VALID_PRESETS = new Set<string>(TRIAGE_PRESETS.map((p) => p.id));
-
-function priorityPillClass(tier: PriorityTier): string {
-  if (tier === "P0") return "pill pill-p0";
-  if (tier === "P1") return "pill pill-p1";
-  if (tier === "P2") return "pill pill-p2";
-  return "pill pill-muted";
-}
-
-function caseCitationCount(c: UnifiedCase): number {
-  return c.triage?.downstreamImpact.totalCitations ?? c.works[0]?.citations ?? 0;
-}
-
 function legacyMethodGroup(method: string): "stats" | "diagnostic" | "counts" | "ci" {
   if (["t", "F", "chi2", "r", "z", "eta", "fisher2x2", "oddsRatio2x2"].includes(method)) {
     return "stats";
@@ -151,8 +145,9 @@ export function Explorer() {
   const [group, setGroup] = useState<GroupKey>("all");
   const [preset, setPreset] = useState<TriagePresetId>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [impactFilter, setImpactFilter] = useState<ImpactFilter>("all");
   const [journalFilter, setJournalFilter] = useState("");
-  const [sortBy, setSortBy] = useState<ExplorerSort>("newest");
+  const [sortBy, setSortBy] = useState<SortMode>("impact");
   const [showAll, setShowAll] = useState(false);
   const [snapshot, setSnapshot] = useState<CommunitySnapshot | null>(null);
   const [comments, setComments] = useState<
@@ -165,6 +160,7 @@ export function Explorer() {
       const qParam = params.get("q");
       const jParam = params.get("journal");
       const sParam = params.get("status");
+      const impactParam = params.get("impact");
       const category = params.get("group");
       const presetParam = params.get("preset");
       const sort = params.get("sort");
@@ -190,11 +186,21 @@ export function Explorer() {
       if (
         sort === "impact" ||
         sort === "citations" ||
+        sort === "velocity" ||
+        sort === "newest" ||
         sort === "year" ||
         sort === "verified" ||
         sort === "open"
       ) {
         setSortBy(sort);
+      }
+      if (
+        impactParam === "high" ||
+        impactParam === "major" ||
+        impactParam === "bounded" ||
+        impactParam === "core"
+      ) {
+        setImpactFilter(impactParam);
       }
       if (qParam) set(qParam);
       if (jParam) setJournalFilter(jParam);
@@ -218,9 +224,10 @@ export function Explorer() {
     const filters = {
       group: group === "all" ? "" : group,
       preset: preset === "all" ? "" : preset,
+      impact: impactFilter === "all" ? "" : impactFilter,
       journal: journalFilter,
       status: statusFilter === "all" ? "" : statusFilter,
-      sort: sortBy === "newest" ? "" : sortBy,
+      sort: sortBy === "impact" ? "" : sortBy,
     };
     for (const [key, value] of Object.entries(filters)) {
       if (value) url.searchParams.set(key, value);
@@ -228,7 +235,7 @@ export function Explorer() {
     }
     if (url.searchParams.get("q") !== query) url.searchParams.delete("q");
     if (location.href !== url.href) history.replaceState(history.state, "", url);
-  }, [ready, group, preset, journalFilter, sortBy, statusFilter, query]);
+  }, [ready, group, preset, impactFilter, journalFilter, sortBy, statusFilter, query]);
 
   useEffect(() => {
     void (async () => {
@@ -269,6 +276,7 @@ export function Explorer() {
     const list = allCases.filter((c) => {
       if (!matchesGroup(c, group)) return false;
       if (!matchesTriagePreset(c, preset)) return false;
+      if (!matchesImpactFilter(c.impact, impactFilter)) return false;
       if (journalFilter && c.journal !== journalFilter) return false;
       if (!matchesStatus(c, statusFilter)) return false;
       if (!q || match?.(c)) return true;
@@ -289,6 +297,8 @@ export function Explorer() {
         c.summary,
         c.handle || "",
         c.credit ? "Bunsen" : "",
+        IMPACT_TIER_LABELS[c.impact.impactTier],
+        DOMAIN_RISK_LABELS[c.impact.domainRisk],
         c.year,
       ]
         .join(" ")
@@ -297,29 +307,34 @@ export function Explorer() {
     });
     return list.toSorted((a, b) => {
       if (sortBy === "impact") {
-        return compareCasesByImpact(a, b) || orderScore(b) - orderScore(a);
+        return compareImpact(a.impact, b.impact) || orderScore(b) - orderScore(a);
       }
       if (sortBy === "citations") {
         return (
-          caseCitationCount(b) - caseCitationCount(a) ||
-          compareCasesByImpact(a, b) ||
-          orderScore(b) - orderScore(a)
+          (b.impact.totalCitations ?? -1) - (a.impact.totalCitations ?? -1) ||
+          compareImpact(a.impact, b.impact)
         );
       }
-      if (sortBy === "year") return b.year - a.year || orderScore(b) - orderScore(a);
+      if (sortBy === "velocity") {
+        return (
+          (b.impact.citationsPerYear ?? -1) - (a.impact.citationsPerYear ?? -1) ||
+          compareImpact(a.impact, b.impact)
+        );
+      }
+      if (sortBy === "year") return b.year - a.year || compareImpact(a.impact, b.impact);
       if (sortBy === "verified") {
-        return b.reproductions - a.reproductions || orderScore(b) - orderScore(a);
+        return b.reproductions - a.reproductions || compareImpact(a.impact, b.impact);
       }
       if (sortBy === "open") {
         return (
           Number(a.status !== "open") - Number(b.status !== "open") ||
           a.reproductions + a.challenges - (b.reproductions + b.challenges) ||
-          orderScore(b) - orderScore(a)
+          compareImpact(a.impact, b.impact)
         );
       }
       return orderScore(b) - orderScore(a);
     });
-  }, [allCases, group, preset, journalFilter, statusFilter, q, sortBy, directId]);
+  }, [allCases, group, preset, impactFilter, journalFilter, statusFilter, q, sortBy, directId]);
 
   const matchingComments = useMemo(() => {
     if (group !== "comments" && !q && !journalFilter) return [];
@@ -349,6 +364,7 @@ export function Explorer() {
 
   const hasFilters = Boolean(
     q ||
+      impactFilter !== "all" ||
       journalFilter ||
       statusFilter !== "all" ||
       group !== "all" ||
@@ -464,7 +480,8 @@ export function Explorer() {
                     className="tracker-clear"
                     onClick={() => {
                       set("");
-                      setSortBy("newest");
+                      setSortBy("impact");
+                      setImpactFilter("all");
                       setGroup("all");
                       setPreset("all");
                       setStatusFilter("all");
@@ -476,6 +493,18 @@ export function Explorer() {
                 )}
               </div>
               <div className="tracker-filters">
+                <select
+                  disabled={group === "comments"}
+                  aria-label="Filter by impact"
+                  value={impactFilter}
+                  onChange={(e) => setImpactFilter(e.target.value as ImpactFilter)}
+                >
+                  <option value="all">All impact</option>
+                  <option value="high">High impact</option>
+                  <option value="major">Major impact</option>
+                  <option value="bounded">Bounded impact</option>
+                  <option value="core">Core claim overturned</option>
+                </select>
                 <select
                   aria-label="Filter by journal"
                   value={journalFilter}
@@ -506,17 +535,28 @@ export function Explorer() {
                   disabled={group === "comments"}
                   aria-label="Sort findings"
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as ExplorerSort)}
+                  onChange={(e) => setSortBy(e.target.value as SortMode)}
                 >
-                  <option value="newest">Featured first</option>
-                  <option value="impact">Severity &amp; impact</option>
+                  <option value="impact">Biggest impact</option>
                   <option value="citations">Most cited</option>
+                  <option value="velocity">Citations / year</option>
                   <option value="open">Needs check first</option>
                   <option value="verified">Most reproduced</option>
+                  <option value="newest">Featured first</option>
                   <option value="year">Publication year</option>
                 </select>
               </div>
             </div>
+            <details className="impact-explainer">
+              <summary>How impact tiers and sorting work</summary>
+              <p>
+                <strong>High</strong>, <strong>Major</strong>, and{" "}
+                <strong>Bounded</strong> impact tiers combine whether the finding
+                overturns the paper&apos;s core claim or primary data with measurable
+                exposure: total citations, citation pace (citations/year), and
+                clinical, diagnostic, or guideline stakes.
+              </p>
+            </details>
           </div>
 
           {directId && (
@@ -545,11 +585,6 @@ export function Explorer() {
                   : c.status === "disputed" && c.challenges > 1
                     ? `${SHORT_STATUS[c.status]} · ${c.challenges}`
                     : SHORT_STATUS[c.status];
-              const priorityTier = c.triage?.priorityTier;
-              const severityMeta = c.triage
-                ? SEVERITY_META[c.triage.structuralSeverity]
-                : null;
-              const citations = caseCitationCount(c);
               return (
                 <article
                   key={c.caseId + "-" + c.slug}
@@ -565,38 +600,27 @@ export function Explorer() {
                       <a href={c.canonicalPath}>{c.title}</a>
                     </h3>
                     <div className="tracker-meta">
-                      {priorityTier && (
-                        <span
-                          className={priorityPillClass(priorityTier)}
-                          title={PRIORITY_META[priorityTier].label}
-                        >
-                          {PRIORITY_META[priorityTier].shortLabel}
-                        </span>
+                      <span className={impactPillClass(c.impact.impactTier)}>
+                        {IMPACT_TIER_LABELS[c.impact.impactTier]}
+                      </span>
+                      {c.impact.totalCitations !== null && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="tracker-citations">
+                            {formatCitationsShort(
+                              c.impact.totalCitations,
+                              c.impact.citationsPerYear,
+                            )}
+                          </span>
+                        </>
                       )}
-                      {severityMeta && (
-                        <span
-                          className={
-                            severityMeta.isHeadline
-                              ? "pill pill-headline"
-                              : "pill pill-muted"
-                          }
-                          title={severityMeta.label}
-                        >
-                          {severityMeta.shortLabel}
-                        </span>
-                      )}
+                      <span aria-hidden="true">·</span>
+                      <span>{DOMAIN_RISK_LABELS[c.impact.domainRisk]}</span>
+                      <span aria-hidden="true">·</span>
                       <span className="tracker-journal">
                         {c.journal}
                         {c.year > 0 ? ` · ${c.year}` : ""}
                       </span>
-                      {citations > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="tracker-citations">
-                            {citations.toLocaleString()} cit.
-                          </span>
-                        </>
-                      )}
                       <span aria-hidden="true">·</span>
                       <span>
                         {c.category ||

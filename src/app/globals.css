@@ -852,6 +852,35 @@ article:not(.card, .forensic-card, .thread-turn, .tracker-row) {
   color: var(--red);
   border-color: var(--red-line);
 }
+.pill-impact-high {
+  background: var(--red-bg);
+  color: var(--red);
+  border-color: var(--red-line);
+}
+.pill-impact-major {
+  background: var(--amber-bg);
+  color: var(--amber);
+  border-color: var(--amber-line);
+}
+.impact-explainer {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dim);
+}
+.impact-explainer summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.impact-explainer summary:hover {
+  color: var(--ink);
+}
+.impact-explainer p {
+  margin: 6px 0 0;
+  max-width: 72ch;
+}
 
 .journal-link {
   background: transparent;

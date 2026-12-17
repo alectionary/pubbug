@@ -2,6 +2,7 @@ type Work = {
   doi?: string;
   title?: string;
   publication_year?: number;
+  cited_by_count?: number;
   is_retracted?: boolean;
   primary_location?: { source?: { display_name?: string } };
   ids?: { pmid?: string; pmcid?: string };
@@ -23,7 +24,7 @@ export async function fetchOpenAlexBatch(identifiers: string[]) {
   await Promise.all(filters.map(async filter => {
     try {
       const params = new URLSearchParams({
-        filter, select: "doi,title,publication_year,is_retracted,primary_location,ids", "per-page": "50",
+        filter, select: "doi,title,publication_year,cited_by_count,is_retracted,primary_location,ids", "per-page": "50",
       });
       const response = await fetch("https://api.openalex.org/works?" + params, {
         headers: { "User-Agent": "PubBug/1 (https://pubbug.org)" },

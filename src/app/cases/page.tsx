@@ -50,6 +50,7 @@ export default async function Page() {
     evidenceKinds: c.evidenceBlocks.map((b) => b.kind),
     reproductions: c.reproductions,
     challenges: c.challenges,
+    impact: c.impact,
   }));
 
   return (
