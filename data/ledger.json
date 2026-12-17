@@ -31491,6 +31491,237 @@
         "sha256": "3b3e8a4e64494278dcc48c2ebd004e175895aa72a2f7209e27e81089000cbe7e"
       },
       "history": []
+    },
+    {
+      "caseId": "BSN-P-B213D7F1",
+      "type": "paper",
+      "slug": "liang-2015-mof-biomineralization-pxrd-duplication",
+      "publicSlug": "liang-2015-mof-biomineralization-pxrd-duplication",
+      "canonicalUrl": "https://bunsen.science/audits/liang-2015-mof-biomineralization-pxrd-duplication/",
+      "aliases": [
+        "/audits/liang-2015-mof-biomineralization-pxrd-duplication/"
+      ],
+      "doi": "10.1038/ncomms8240",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/ncomms8240",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Liang et al. (2015)",
+          "title": "Biomimetic mineralization of metal-organic frameworks as protective coatings for biomacromolecules",
+          "journal": "Nature Communications",
+          "year": 2015,
+          "citations": 1586,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "curve-duplication",
+      "headline": "DNA matches HSA and Insulin matches Lipase down to random detector noise in Figure 3a",
+      "summary": "A 1,586-citation Nature Communications landmark study reported growing ZIF-8 crystal shells around eleven proteins and single-stranded DNA. Extracting the vector paths from Figure 3a shows two separate X-ray diffraction duplications affecting four of twelve samples: DNA is a verbatim shifted copy of HSA, and Insulin copies Lipase before dropping into a hidden flat cliff.",
+      "claimRevisionHash": "aae6ce6573cab07012258bae5730de7141a33f3a729a7e0e2951230967d9c1a6",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "DNA vs HSA exact shift & Bragg-free photon noise correlation",
+            "Insulin vs Lipase affine clone & hidden 294-point flat cliff at k = 1598"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 1586,
+          "citationsPerYear": 132.2
+        },
+        "priorityTier": "P1",
+        "impactTier": "major",
+        "impactRank": 1.381,
+        "impactOutcome": "invalidates-panel-only",
+        "coreOverturn": false,
+        "impactNote": "Two independent PXRD vector duplications affect 4 of 12 biomacromolecules in Figure 3a of a 1,586-citation Nature Communications MOF landmark",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (1586 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/liang-2015-mof-biomineralization-pxrd-duplication/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC4468859.1.pdf",
+              "artifactSha256": "760fe58f91e81dbcc0afd0e7f42fc71e2276b41951aa495b64d4b963c75f9bc6",
+              "artifactType": "jats-xml",
+              "location": "Official Nature VoR PDF & PMC4468859.1.pdf, p. 4, Figure 3a (DNA vs HSA traces)",
+              "sheet": null,
+              "cellRange": "PMC4468859",
+              "tableRef": null,
+              "figurePanel": "Figure 3a"
+            },
+            {
+              "artifactName": "PMC4468859.1.pdf",
+              "artifactSha256": "760fe58f91e81dbcc0afd0e7f42fc71e2276b41951aa495b64d4b963c75f9bc6",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 4, Figure 3a (Insulin N = 1,892 vs Lipase N = 1,598 traces)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 3a"
+            },
+            {
+              "artifactName": "PMC4468859.1.pdf",
+              "artifactSha256": "760fe58f91e81dbcc0afd0e7f42fc71e2276b41951aa495b64d4b963c75f9bc6",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 4, Figure 3a (all 55 same-grid pairs + 11 Urease comparisons) and Supplementary Fig. 21",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 3a"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "overturn_kill_gate",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 24,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.11735,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "Two independent Figure 3a PXRD duplications (DNA=HSA and Insulin=Lipase + hidden 294-point flat cliff) remove the sole crystallographic verification for DNA, Insulin, and Lipase in the paper, while core ZIF-8/BSA mineralization (Fig. 2), 8 other Fig. 3a traces, distinct SEMs (Fig. 3b-m), and Figs. 4-5 stay intact.",
+          "whatStillStands": "Core ZIF-8/BSA mineralization (Fig. 2, synchrotron SAXS, FTIR, CLSM, BET), other MOFs (HKUST-1, Eu/Tb-BDC, MIL-88A), the 8 other experimental Figure 3a PXRD traces, distinct SEM micrographs (Fig. 3b-m), enzyme protection assays (Fig. 4), pH release (Fig. 5), HSA BET, and fluorescence encapsulation values remain intact. However, Figure 3a is the sole PXRD evidence in the paper for DNA, Insulin, and Lipase, leaving crystallinity for DNA and at least one of Insulin or Lipase unverified without raw diffractometer files.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": true,
+          "scope": "isolated-paper",
+          "firstAuthorPapersChecked": 20,
+          "firstAuthorMatches": 1,
+          "seniorAuthorPapersChecked": 20,
+          "seniorAuthorMatches": 1,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 5,
+          "total": 5,
+          "complete": true,
+          "missing": []
+        }
+      },
+      "investigationPacket": {
+        "question": "DNA matches HSA and Insulin matches Lipase down to random detector noise in Figure 3a",
+        "location": "Official Nature VoR PDF & PMC4468859.1.pdf, p. 4, Figure 3a (DNA vs HSA traces); Official PDF p. 4, Figure 3a (Insulin N = 1,892 vs Lipase N = 1,598 traces); Official PDF p. 4, Figure 3a (all 55 same-grid pairs + 11 Urease comparisons) and Supplementary Fig. 21",
+        "whatStillStands": "Core ZIF-8/BSA mineralization (Fig. 2, synchrotron SAXS, FTIR, CLSM, BET), other MOFs (HKUST-1, Eu/Tb-BDC, MIL-88A), the 8 other experimental Figure 3a PXRD traces, distinct SEM micrographs (Fig. 3b-m), enzyme protection assays (Fig. 4), pH release (Fig. 5), HSA BET, and fluorescence encapsulation values remain intact. However, Figure 3a is the sole PXRD evidence in the paper for DNA, Insulin, and Lipase, leaving crystallinity for DNA and at least one of Insulin or Lipase unverified without raw diffractometer files.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC4468859.1.pdf",
+            "url": null,
+            "sha256": "760fe58f91e81dbcc0afd0e7f42fc71e2276b41951aa495b64d4b963c75f9bc6"
+          },
+          {
+            "name": "ncomms8240_nature_vor.pdf",
+            "url": null,
+            "sha256": "2d6896a3abbc423d85254306e72c88149290a00ea4029b5d9814dc33bb875882"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "cc4d6dfd02347eb4c81c6730ffef0bdfac5485520fede9139aab0f31788e14e7"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "28835982856d6d27236a7ac95971cc1753dbff5ec1c37e488bed2ee402df29fd"
+          },
+          {
+            "name": "fig3a-proof.png",
+            "url": null,
+            "sha256": "772a1d17eef4756df31dc10617d77895a7437f42905039b8eb3f5066f2efb34e"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "c50bfa175db824e9bddaf260b947eaa9624a0319e6c4b66aa4238651a5585c70"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-B213D7F1/aae6ce6573cab07012258bae5730de7141a33f3a729a7e0e2951230967d9c1a6/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-B213D7F1/aae6ce6573cab07012258bae5730de7141a33f3a729a7e0e2951230967d9c1a6/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": true,
+        "xEligible": true
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "05d1703cf065762d1fe32d3880b7683758f683ba04fc9ec6a9ea6d7b5266d315",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-B213D7F1/aae6ce6573cab07012258bae5730de7141a33f3a729a7e0e2951230967d9c1a6/proof.zip",
+        "sha256": "b57943c68bcd9deb535cd86cfb230da7847517aad38c142ead763bd4d97d0d1e"
+      },
+      "history": []
     }
   ]
 }
