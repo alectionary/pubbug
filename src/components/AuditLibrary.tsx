@@ -30,22 +30,37 @@ export function AuditLibrary({studio}: {studio: string}) {
       }
     })();
   }, []);
-  return <section className="example audit-library" aria-label="Audit workspace">
-    <div className="example-top"><strong>Audit Studio</strong><a href="/studio">Open workspace →</a></div>
+  return <section className="example audit-library" aria-label="Live bug example and recent audits">
     {papers.length ? <>
-      <h2>Recent audits</h2>
+      <div className="example-top"><strong>Recent audits</strong><a href="/studio">Open Studio →</a></div>
       <small>Saved locally in this browser</small>
       {papers.map(s => <a className="library-paper" key={s.id} href={"/studio#resume="+encodeURIComponent(s.id)}>
         <strong>{s.title}</strong>
         <small>{s.threads} {s.threads === 1 ? "thread" : "threads"} · {s.reviews} {s.reviews === 1 ? "report" : "reports"}</small>
       </a>)}
     </> : <>
-      <h2>Independent agent reviews</h2>
-      <p>Run Codex and Claude in separate threads on the same source, compare calculations side by side, and jump directly to each quoted passage.</p>
+      <div className="example-top">
+        <span>Real bug · PB-003</span>
+        <a href="/cases/PB-003">Inspect proof →</a>
+      </div>
+      <h2>99.7% cannot be a whole-patient count out of 52</h2>
+      <p>Endoscopy International Open (2026) reported 99.7% success across 52 patients. Whole-patient counts jump straight from 51/52 to 52/52.</p>
+      <div className="example-row">
+        <small>Reported in paper</small>
+        <strong className="example-mismatch">99.7%</strong>
+      </div>
+      <div className="example-row">
+        <small>51 of 52 patients</small>
+        <strong>98.1%</strong>
+      </div>
+      <div className="example-row">
+        <small>52 of 52 patients</small>
+        <strong>100.0%</strong>
+      </div>
     </>}
     <a className="library-paper" href={studio+"#figure1g"}>
       <strong>Open Figure 1G source data →</strong>
-      <small>Feng et al. · Nature Communications · 501 rows</small>
+      <small>Feng et al. · Nature Communications · 501 rows shifted identically</small>
     </a>
   </section>;
 }

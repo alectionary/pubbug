@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -104,9 +105,10 @@ if (cmd === "screen-citations" && input) {
   }
 }
 
-if (cmd === "verify" && input) {
+if ((cmd === "verify" || cmd === "preflight") && input) {
   try {
     const ciMode = args.includes("--ci");
+    const sarifMode = args.includes("--sarif");
     const targetArg = args.find((a) => !a.startsWith("--")) || "";
     const targetPath = resolve(targetArg);
     const { require } = await import("../scripts/load-engine.mjs");
@@ -117,10 +119,15 @@ if (cmd === "verify" && input) {
     const { checkNumbers } = require("../src/lib/forensics/numbers.ts");
     const { runStatCheckSummary } = require("../src/lib/forensics/statcheck.ts");
     const { runGrimSummary } = require("../src/lib/forensics/grim.ts");
+    const {
+      buildPreflightReceipt,
+      screenJatsXml,
+      toSarif,
+    } = require("../src/lib/domain/preflight-gate.ts");
 
     const st = await stat(targetPath);
     const files = [];
-    const allowed = new Set([".tex", ".md", ".txt", ".xlsx", ".csv", ".tsv", ".py", ".ipynb", ".bib", ".ris"]);
+    const allowed = new Set([".tex", ".md", ".txt", ".xml", ".nxml", ".xlsx", ".csv", ".tsv", ".py", ".ipynb", ".bib", ".ris"]);
     if (st.isDirectory()) {
       const queue = [targetPath];
       while (queue.length > 0 && files.length < 200) {
@@ -141,48 +148,53 @@ if (cmd === "verify" && input) {
     }
 
     let consistent = 0;
-    let flagged = 0;
     const findings = [];
     const bibIdentifiers = [];
+    const fileHashes = [];
 
     for (const filePath of files) {
       const ext = extname(filePath).toLowerCase();
+      const rawBuf = await readFile(filePath);
+      fileHashes.push({
+        file: filePath,
+        sha256: createHash("sha256").update(rawBuf).digest("hex"),
+        bytes: rawBuf.byteLength,
+      });
       if (ext === ".xlsx") {
-        const buf = await readFile(filePath);
-        const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+        const ab = rawBuf.buffer.slice(rawBuf.byteOffset, rawBuf.byteOffset + rawBuf.byteLength);
         const parsed = await xray.analyzeXlsxBuffer(ab, filePath);
         const supParsed = await sup.parseXlsxBuffer(ab);
         const prng = sup.analyzeColumns(supParsed.columns, { fileName: filePath, sheetCount: supParsed.sheetCount });
         for (const a of parsed.anomalies) {
-          flagged += 1;
           findings.push({ file: filePath, kind: "spreadsheet", severity: a.severity, location: `${a.sheet} ${a.location}`, detail: a.detail });
         }
         for (const p of prng.prngHits) {
-          flagged += 1;
           findings.push({ file: filePath, kind: "prng", severity: "HIGH", location: p.column || filePath, detail: `Matched seeded PRNG (${p.generator} seed ${p.seed})` });
         }
       } else if (ext === ".csv" || ext === ".tsv") {
-        const text = await readFile(filePath, "utf8");
+        const text = rawBuf.toString("utf8");
         const parsed = xray.analyzeCsvText(text, filePath);
         for (const a of parsed.anomalies) {
-          flagged += 1;
           findings.push({ file: filePath, kind: "spreadsheet", severity: a.severity, location: a.location, detail: a.detail });
         }
+      } else if (ext === ".xml" || ext === ".nxml") {
+        const xmlText = rawBuf.toString("utf8");
+        const xmlResult = screenJatsXml(xmlText, filePath);
+        consistent += xmlResult.consistent;
+        findings.push(...xmlResult.findings);
       } else if (ext === ".py" || ext === ".ipynb") {
-        const content = await readFile(filePath, "utf8");
+        const content = rawBuf.toString("utf8");
         const rep = auditMlCodeFiles([{ name: filePath, content }], filePath);
         for (const f of rep.findings) {
-          flagged += 1;
           findings.push({ file: filePath, kind: "code", severity: f.severity, location: `${f.file}:${f.line}`, detail: `${f.rule}: ${f.explanation}` });
         }
       } else if (ext === ".bib" || ext === ".ris") {
-        const parsed = parseReferenceFile(await readFile(filePath, "utf8"));
+        const parsed = parseReferenceFile(rawBuf.toString("utf8"));
         bibIdentifiers.push(...parsed.identifiers);
       } else if (ext === ".tex" || ext === ".md" || ext === ".txt") {
-        const content = (await readFile(filePath, "utf8")).slice(0, 200000);
+        const content = rawBuf.toString("utf8").slice(0, 200000);
         for (const c of checkNumbers(content)) {
           if (c.mismatch) {
-            flagged += 1;
             findings.push({ file: filePath, kind: "arithmetic", severity: "HIGH", location: c.excerpt, detail: `${c.proof.method}: computed ${c.result} vs printed ${c.proof.reported}` });
           } else {
             consistent += 1;
@@ -192,27 +204,24 @@ if (cmd === "verify" && input) {
         const grimSummary = runGrimSummary(content);
         consistent += statSummary.consistent + grimSummary.consistent;
         for (const s of statSummary.findings) {
-          flagged += 1;
           findings.push({ file: filePath, kind: "statcheck", severity: s.severity, location: s.rawMatch, detail: s.explanation });
         }
         for (const g of grimSummary.findings) {
-          flagged += 1;
           findings.push({ file: filePath, kind: "grim", severity: g.severity, location: g.rawMatch, detail: g.explanation });
         }
       }
     }
 
-    const receipt = {
+    const receipt = buildPreflightReceipt({
       targetPath,
-      filesScanned: files.length,
-      consistent,
-      flagged,
-      status: flagged === 0 ? "clean" : "needs_review",
-      bibIdentifierCount: new Set(bibIdentifiers).size,
+      files: fileHashes,
       findings,
-    };
-    console.log(JSON.stringify(receipt, null, 2));
-    await exitClean(ciMode && flagged > 0 ? 1 : 0);
+      consistent,
+      bibIdentifierCount: new Set(bibIdentifiers).size,
+      privacyMode: ciMode ? "journal-ci" : "local-cli",
+    });
+    console.log(JSON.stringify(sarifMode ? toSarif(receipt) : receipt, null, 2));
+    await exitClean(ciMode && receipt.flagged > 0 ? 1 : 0);
   } catch (error) {
     console.error(error.message);
     await exitClean(1);

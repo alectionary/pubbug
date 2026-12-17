@@ -294,48 +294,54 @@ export function Explorer({ questionCount }: { questionCount: number }) {
   return (
     <>
       <StartAudit />
-      <section className="workflow-band" aria-label="How scientists use PubBug">
+      <section className="workflow-band" aria-label="How researchers use PubBug">
         <div className="workflow-band-grid">
           <article className="card workflow-card">
-            <span className="pill pill-verified">Open Ledger</span>
-            <h3>Verify or overturn a bug</h3>
+            <span className="pill">Authors &amp; reviewers · Private</span>
+            <h3>Catch errors before submission</h3>
             <p>
-              Pick any of {allCases.length} open cases from Bunsen and the community. Reproduce the math or workbook check, or challenge it with a benign explanation — publishes immediately.
-            </p>
-            <a href="/checks">Browse open verification queue →</a>
-          </article>
-          <article className="card workflow-card">
-            <span className="pill">Private · Local</span>
-            <h3>Check a paper or preprint</h3>
-            <p>
-              Drop a PDF, Excel Source Data, figures, or Zotero <code>.bib</code>. Run deterministic checks and test competing explanations before submission or during peer review.
-            </p>
-            <a href="/studio">Open paper workbench →</a>
-          </article>
-          <article className="card workflow-card">
-            <span className="pill">MCP · CLI · API</span>
-            <h3>Connect tool-using AI agents</h3>
-            <p>
-              Give Claude Code, Codex, or Antigravity rich Investigation Packets via PubBug MCP and <code>/api/cases</code>, with SHA-256 source artifacts and anti-FP preflight gates.
+              Drop a manuscript PDF, Excel source file, figure, or Zotero <code>.bib</code>. Flag broken percentages, impossible p-values, copied columns, and code leakage privately on your device.
             </p>
             <div className="workflow-card-links">
-              <a href="/agents">MCP &amp; CLI →</a>
-              <a href="/api/cases">Cases JSON →</a>
+              <a href="/notebook">Private manuscript check →</a>
+              <a href="/studio?mode=presubmit">Audit Studio →</a>
+            </div>
+          </article>
+          <article className="card workflow-card">
+            <span className="pill pill-verified">Readers &amp; experts · Open</span>
+            <h3>Verify or overturn a reported bug</h3>
+            <p>
+              Inspect {allCases.length} flagged papers across Nature, Science, and other journals. Re-run the exact calculation, or post the benign explanation that clears it.
+            </p>
+            <div className="workflow-card-links">
+              <a href="/checks">Browse open bugs →</a>
+              <a href="/start">2-minute guided check →</a>
+            </div>
+          </article>
+          <article className="card workflow-card">
+            <span className="pill">AI workflows · MCP &amp; CLI</span>
+            <h3>Verify papers before your AI cites them</h3>
+            <p>
+              Connect Claude Code, Codex, Cursor, Gemini, or Antigravity to PubBug via MCP so agents look up DOIs, check source files, and filter out false positives.
+            </p>
+            <div className="workflow-card-links">
+              <a href="/agents">Connect via MCP →</a>
+              <a href="/api/cases">Open data JSON →</a>
             </div>
           </article>
         </div>
       </section>
       <section id="findings" className="public-search">
-        <h2>Unified bug &amp; verification ledger</h2>
+        <h2>Open bugs in published papers</h2>
         <p>
-          Every Bunsen audit and community report lives here as one verifiable case. Submissions publish immediately as <b>Open · Unverified</b> and advance by independent peer review.
+          Every report links to the exact table, figure, or source file so anyone can re-run the check. New reports publish immediately as <b>Needs check</b> and advance through independent verification or challenge.
         </p>
         <div className="search">
           <Search size={18} />
           <input
             type="search"
             aria-label="Search public findings"
-            placeholder="Search by paper, DOI, case ID or keyword"
+            placeholder="Search by paper, journal, DOI, bug ID, or keyword"
             value={query}
             onChange={(e) => set(e.target.value)}
           />
@@ -346,9 +352,9 @@ export function Explorer({ questionCount }: { questionCount: number }) {
           </a>
         )}
         <div className="actions">
-          <a href="/checks">Browse {questionCount} open questions →</a>
-          <a href="/contribute">File a new bug</a>
-          <a href="/start">Start a guided audit</a>
+          <a href="/checks">Browse {questionCount} open bugs →</a>
+          <a href="/contribute">Report a bug</a>
+          <a href="/start">Try a guided check</a>
         </div>
       </section>
       <div className="grid">
@@ -363,9 +369,9 @@ export function Explorer({ questionCount }: { questionCount: number }) {
             <div className="filter-pills" role="group" aria-label="Category filter">
               {(
                 [
-                  ["all", `All cases (${allCases.length})`],
-                  ["executable_math", "Executable math"],
-                  ["data_workbook", "Source workbooks"],
+                  ["all", `All bugs (${allCases.length})`],
+                  ["executable_math", "Math & stats"],
+                  ["data_workbook", "Source data"],
                   ["figure_image", "Figures"],
                   ["methods_text", "Methods & text"],
                   ["comments", `Discussions (${comments.length})`],
@@ -433,8 +439,8 @@ export function Explorer({ questionCount }: { questionCount: number }) {
           <div className="results-head">
             <h2>
               {hasFilters
-                ? `${totalMatches} matching ${totalMatches === 1 ? "record" : "records"}`
-                : `Unified cases (${allCases.length})`}
+                ? `${totalMatches} matching ${totalMatches === 1 ? "bug" : "bugs"}`
+                : `Reported bugs (${allCases.length})`}
             </h2>
             {hasFilters && (
               <button
@@ -548,7 +554,7 @@ export function Explorer({ questionCount }: { questionCount: number }) {
                 className="run"
                 onClick={() => setShowAll(true)}
               >
-                Show all {matchingCases.length} unified cases
+                Show all {matchingCases.length} reported bugs
               </button>
             </div>
           )}
@@ -624,38 +630,37 @@ export function Explorer({ questionCount }: { questionCount: number }) {
             <a href="/tools">All tools →</a>
           </h2>
           <a href="/supplements">
-            <FlaskConical size={17} /> Screen source data (.xlsx / .csv)
+            <FlaskConical size={17} /> Check source spreadsheets (.xlsx / .csv)
             <small>
-              Drop a supplement locally to check for NumPy/Python PRNG seeds,
-              cloned or shifted columns, and live RAND() formulas. Nothing
-              leaves your browser.
+              Spot cloned columns, shifted curves, live RAND() formulas, and
+              PRNG seeds locally. Nothing leaves your browser.
             </small>
           </a>
           <a href="/screen">
             <ListChecks size={17} /> Screen a reference list
             <small>
-              Upload BibTeX or RIS from Zotero, or paste up to 100 DOIs for
-              findings and retraction checks.
+              Upload BibTeX or RIS from Zotero, or paste up to 100 DOIs to flag
+              known bugs and retractions before you cite.
             </small>
           </a>
           <a href="/contribute">
-            <MessageSquare size={17} /> File a new bug or note
+            <MessageSquare size={17} /> Report a bug or note
             <small>
-              Submit a source-linked calculation or open any DOI for figure,
-              methods, data, or author notes. Publishes immediately.
+              Submit a reproducible calculation or add figure, methods, data, or
+              author notes to any DOI. Publishes immediately.
             </small>
           </a>
           <a href="/review">
             <FlaskConical size={17} /> Peer verification desk
             <small>
-              Verify open community submissions, record reproductions, or
-              decline unsupported claims.
+              Check open community reports, confirm reproducible bugs, or clear
+              unsupported claims.
             </small>
           </a>
           <a href="/extension">
             <Chrome size={17} /> Browser extension
             <small>
-              Surface findings inline on Google Scholar, PubMed, Europe PMC,
+              See paper bugs inline on PubMed, Google Scholar, Europe PMC,
               arXiv, and 35+ journal sites. Matching runs locally.
             </small>
           </a>
@@ -671,10 +676,11 @@ export function Explorer({ questionCount }: { questionCount: number }) {
           <div className="aside-note">
             <b>Open source, open to challenge</b>
             <p>
+              A documented benign explanation is as valuable as a confirmed bug.
               Inspect the <a href="https://github.com/dnncha/pubbug">code</a>,
-              read the <a href="/api/cases">unified ledger JSON</a> or check
-              primary evidence in{" "}
-              <a href="https://bunsen.science/audits/">Bunsen’s audits</a>.
+              pull the <a href="/api/cases">open bug JSON</a>, or read primary
+              audits on{" "}
+              <a href="https://bunsen.science/audits/">Bunsen</a>.
             </p>
           </div>
         </aside>

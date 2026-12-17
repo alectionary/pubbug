@@ -10,18 +10,17 @@ import {
 } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-
 export const metadata = buildMetadata({
-  title: "Open Research Checks & Post-Publication Questions",
+  title: "Open Bugs in Published Papers",
   description:
-    "Browse open figures, tables, spectra, and source-data verification checks across Nature, Science, Cell, and medical journals on PubBug.",
+    "Browse open figure, spreadsheet, and math bugs across Nature, Science, Cell, and medical journals on PubBug. Reproduce a bug or post a benign explanation.",
   path: "/checks",
   ogImage: {
     url: "/api/og/page-checks",
     width: 1200,
     height: 630,
     type: "image/png",
-    alt: "Open Research Checks on PubBug",
+    alt: "Open Bugs in Published Papers on PubBug",
   },
 });
 
@@ -49,11 +48,11 @@ export default async function Page() {
         ]}
       />
       <a className="kicker" href="/start">
-        Try a guided audit →
+        Try a 2-minute guided check →
       </a>
-      <h1>Open research questions</h1>
+      <h1>Open bugs in published papers</h1>
       <p className="page-lead">
-        Find a paper in your field. Check the original methods, source data and corrections. An explanation that resolves a concern is as useful as evidence of an error.
+        Pick a paper in your field and check the original table, figure, or source file. Confirming a bug or posting the benign explanation that resolves it makes the public record stronger.
       </p>
       {!data && (
         <p role="status" className="notice">
@@ -62,7 +61,7 @@ export default async function Page() {
       )}
       <Board rows={board(data)} />
       <div className="actions">
-        <a href="/contribute">Add a finding →</a>
+        <a href="/contribute">Report a bug →</a>
         <a href="/review">Moderate submissions</a>
         <a href="/api/checks">JSON for agents</a>
       </div>

@@ -48,9 +48,10 @@ export function StartAudit() {
   return <section className="intro audit-entry">
     <div className="opening">
       <div>
-        <h1>Verify scientific papers locally</h1>
-        <p>Check numbers, source spreadsheets, figures, and code before submission, during peer review, or on published DOIs. Runs in your browser or with Codex, Claude Code, Gemini, and Antigravity.</p>
-        <p className="author-link">Submitting a paper? <a href="/notebook">Check your manuscript privately →</a> No upload or account needed.</p>
+        <p className="hero-kicker">Open bug tracker for science · Private browser checker</p>
+        <h1>Catch bugs in research papers.</h1>
+        <p>Check a paper’s math, source spreadsheets, figures, or code right in your browser, before you submit, during peer review, or before you cite it.</p>
+        <p className="author-link">Submitting a paper? <a href="/notebook">Check your manuscript privately →</a> Nothing is uploaded or saved.</p>
         <div className="entry-controls">
           <div className="source-switch" role="group" aria-label="Choose a source">
             {["Paper ID", "PDF", "Paste text"].map(label =>
@@ -78,6 +79,12 @@ export function StartAudit() {
             <input id="paper-id" required placeholder="10.1055/a-2870-7457" value={id} onChange={e => {edit(e.target.value); warn("");}} />
             <button>Load paper <ArrowRight size={15}/></button>
           </div>
+          <div className="hero-samples">
+            <span>Try a real bug:</span>
+            <button type="button" className="sample-link" onClick={() => {edit("10.1055/a-2870-7457"); warn("");}}>99.7% of 52 patients</button>
+            <button type="button" className="sample-link" onClick={() => {edit("10.1016/j.chemosphere.2024.143319"); warn("");}}>10x black plastic error</button>
+            <button type="button" className="sample-link" onClick={() => {edit("10.1038/s41467-024-52161-4"); warn("");}}>Nature Comms spectra</button>
+          </div>
         </form> : mode === "PDF" ? <div>
           <label className="studio-drop">
             <span style={{display: "inline-flex", alignItems: "center", gap: 8}}>
@@ -91,7 +98,7 @@ export function StartAudit() {
               e.target.value = "";
             }}/>
           </label>
-          <small role="status">{busy ? "Reading PDF…" : "Text stays in this browser. Inspect figures and scanned pages in Forensic Lab."}</small>
+          <small role="status">{busy ? "Reading PDF…" : "Runs locally in this browser. Inspect figures and scanned pages in Forensic Lab."}</small>
         </div> : <div>
           <label>Paste a result or table
             <textarea rows={3} value={text} placeholder="3 of 8 (75.0%)" onChange={e => {paste(e.target.value); show(undefined); warn("");}}/>
@@ -113,7 +120,7 @@ export function StartAudit() {
         {error && <p role="alert">{error} <a href="/studio">Open Studio</a></p>}
         <p className="entry-note">
           {agent === "local" ? (
-            "Runs instant statistical and retraction checks locally. Nothing is published automatically."
+            "Deterministic math and retraction checks run locally. Nothing is published automatically."
           ) : ["openai", "anthropic", "gemini-api", "openrouter", "custom"].includes(agent) ? (
             <>
               Uses your {PROVIDER_NAMES[agent as Provider]} key directly from your browser via{" "}
@@ -127,9 +134,10 @@ export function StartAudit() {
           )}
         </p>
         <div className="entry-doors">
+          <a href="/lab">Inspect figures &amp; spreadsheets →</a>
+          <a href="#findings">Browse open bugs ↓</a>
           <a href="/companion">Desktop app (Mac / Win) ↓</a>
-          <a href="/lab">Forensic Lab →</a>
-          <a href="/agents">Connect via MCP →</a>
+          <a href="/agents">Connect AI agents (MCP) →</a>
         </div>
       </div>
       <AuditLibrary studio={studio}/>

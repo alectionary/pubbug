@@ -1,8 +1,17 @@
-# PubBug Agent Verification Mesh — Formal Statechart (`$statechart`)
+# PubBug Formal Statecharts (TLA+ Verified)
 
-Formally verified in [AgentVerificationMesh.tla](./AgentVerificationMesh.tla) with TLC (`251,655` generated states, `45,035` distinct states, depth `17`, `0` violations across all 10 safety invariants).
+PubBug maintains two exhaustively TLC-checked TLA+ statechart models:
 
-## 1. Blind Agent Lease Lifecycle
+1. **Clearinghouse & Pre-Publication Gate (`PubBugClearinghouse.tla`)** — 2,464 states generated, 1,191 distinct states, 0 invariant violations across 7 safety invariants + 6/6 negative-control escapes (`PubBugClearinghouseEscapes.tla`).
+2. **Blind Cross-Model Agent Verification Mesh (`AgentVerificationMesh.tla`)** — 251,655 states generated, 45,035 distinct states, depth 17, 0 invariant violations across 10 safety invariants.
+
+---
+
+## Part 1: Blind Cross-Model Agent Verification Mesh
+
+Formally verified in [AgentVerificationMesh.tla](./AgentVerificationMesh.tla) with TLC.
+
+### 1A. Blind Agent Lease Lifecycle
 
 Every AI agent (or human) working on a `VerificationMission` holds an independent `BlindLease`. Prior peer readings and community `points_of_interest` stay **strictly redacted** until the agent seals its own first-principles commit.
 
@@ -31,9 +40,7 @@ stateDiagram-v2
     FINALIZED --> [*]
 ```
 
-## 2. Mission Cross-Model Quorum Lifecycle
-
-A `VerificationMission` synthesizes finalized leases across model families (`claude`, `openai`, `gemini`, `deepseek`, `llama`, `mistral`, `human`). Same-family repeats **never** reach `CORROBORATED` or `CLOSED_CLEAN`. Disagreement enters `DISPUTED` and stays disputed until human resolution.
+### 1B. Mission Cross-Model Quorum Lifecycle
 
 ```mermaid
 stateDiagram-v2
@@ -57,7 +64,7 @@ stateDiagram-v2
     HUMAN_VERIFIED --> [*] : PublishLedgerRecord (ONLY transition allowed to publish)
 ```
 
-## 3. Formally Verified Safety Invariants (TLC)
+### 1C. Agent Mesh Safety Invariants (TLC)
 
 | Invariant | Meaning | Enforcement in Code |
 |---|---|---|
@@ -70,10 +77,49 @@ stateDiagram-v2
 | `InvHumanGateForPublish` | Public ledger publication is impossible unless `humanApproved /\ missionState = HUMAN_VERIFIED`. | Agents produce durable `HandoffDossier` / Studio review links; humans control public submission. |
 | `InvFinalizedHasVerdict` | Every finalized lease carries an explicit `CLEAN` or `DISCREPANCY` verdict. | Strict Zod + TypeScript discriminated transition guards. |
 
-## Re-run TLC Verification
+---
 
-```bash
-java -XX:+UseParallelGC -cp ~/.local/share/tlaplus/1.7.4/tla2tools.jar \
-  tlc2.TLC -deadlock -workers 2 -cleanup \
-  -config formal/AgentVerificationMesh.cfg formal/AgentVerificationMesh.tla
+## Part 2: Clearinghouse Lifecycle & Pre-Publication Gate Statechart
+
+Exhaustively model-checked by TLC via `bash formal/run-tlc.sh`:
+- `formal/PubBugClearinghouse.tla` — 2,464 states generated, 1,191 distinct states, 0 invariant violations across 7 safety invariants.
+- `formal/PubBugClearinghouseEscapes.tla` — 6/6 negative-control escape classes (`InvP1`..`InvP6`) produce shortest counterexample traces.
+
+```mermaid
+stateDiagram-v2
+    state "Bounded Context 6: Pre-Publication Gate (Zero Public Write Path)" as Preflight {
+        [*] --> Idle
+        Idle --> Running: StartPrivatePreflight
+        Running --> ReceiptEmitted: EmitPreflightReceipt (pubbug.preflight.v1 / SARIF)
+        ReceiptEmitted --> Idle: ResetPreflight
+    }
+
+    state "Bounded Context 5: Open Clearinghouse & Epistemic Standing" as Clearinghouse {
+        [*] --> None
+        None --> BunsenReproduced: SyncBunsenCase (proofScore=5, cross_model_matched)
+        None --> CommunityOpen: SubmitCommunityCase (immediate visibility, single_reader)
+        CommunityOpen --> CommunityOpen: SameModelRepeat (standing=same_model_repeat, stays open)
+        CommunityOpen --> CommunityReproduced: CrossModelReproduce (reproModels>=2, distinctAccounts>=2)
+        BunsenReproduced --> BunsenReproduced: SyncBunsenRevision (clearinghouseSyncedVer=caseVer)
+        BunsenReproduced --> Disputed: ReceiveCounterEvidence (standing=disputed)
+        CommunityOpen --> Disputed: ReceiveCounterEvidence (standing=disputed)
+        CommunityReproduced --> Disputed: ReceiveCounterEvidence (standing=disputed)
+        Disputed --> Overturned: OverturnDisputedCase
+        BunsenReproduced --> TerminalOutcome: RecordPublisherOutcome (corrected | retracted | withdrawn)
+        CommunityOpen --> TerminalOutcome: RecordPublisherOutcome (corrected | retracted | withdrawn)
+        CommunityReproduced --> TerminalOutcome: RecordPublisherOutcome (corrected | retracted | withdrawn)
+        Disputed --> TerminalOutcome: RecordPublisherOutcome (corrected | retracted | withdrawn)
+    }
 ```
+
+## Safety Invariants & Negative-Control Counterexamples
+
+| Invariant | Rule Enforced | Escape Control | Counterexample Caught by TLC |
+|---|---|---|---|
+| `InvPreflightIsolation` | Private `ManuscriptPreflight` never writes to public ledger (`preflightPublicWrites = 0`) | `InvP1` | `Init -> LeakPreflightToLedger` (2 states) |
+| `InvImmediateVisibility` | Every submitted community or Bunsen case is immediately visible in clearinghouse | `InvP2` | `Init -> HideCommunitySubmission` (2 states) |
+| `InvNoSameModelFalseIndependence` | `cross_model_matched` requires `reproModels >= 2` and `distinctAccounts >= 2` | `InvP3` | `Init -> PromoteSameModelRepeat` (2 states) |
+| `InvAbsenceNeverClean` | Batch DOI lookup never claims an absent DOI is clean | `InvP4` | `Init -> ClaimAbsentDoiClean` (2 states) |
+| `InvClearinghouseVersionParity` | Visible clearinghouse record matches `caseVer` | `InvP5` | `Init -> DriftClearinghouseRevision` (2 states) |
+| `InvDisputeOverridesStanding` | `disputed` status always overrides standing to `disputed` | `InvP6` | `Init -> IgnoreDisputeStanding` (2 states) |
+| `InvProofBadgeAccurate` | Bunsen-originated clearinghouse cases carry `proofScore = 5` | Hardened spec | Exhaustively verified |

@@ -73,7 +73,11 @@ export function resolveRequestVoter(
     };
   }
 
-  if (options.ensureCookie) {
+  const isBrowserRequest = Boolean(
+    req.headers.get("sec-fetch-mode") || req.headers.get("origin"),
+  );
+
+  if (options.ensureCookie && isBrowserRequest) {
     const fresh = randomBytes(24).toString("hex");
     return {
       token,

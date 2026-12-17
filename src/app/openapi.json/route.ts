@@ -138,6 +138,61 @@ export function GET() {
           },
         },
       },
+      "/api/v1/lookup": {
+        post: {
+          summary: "Clearinghouse batch DOI lookup (up to 500 DOIs per call) for journals, funders, and bibliography screeners; marks absent DOIs honestly as not a clean bill of health",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    dois: { type: "array", items: { type: "string" } },
+                  },
+                  required: ["dois"],
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "Clearinghouse batch lookup JSON (pubbug.clearinghouse.v1)." },
+          },
+        },
+      },
+      "/api/v1/cases": {
+        get: {
+          summary: "Clearinghouse risk feed filterable by priorityTier (P0..P3), minPriority, severity, epistemicClass, status, proofComplete, maxFpr, issn, funder, doi, q, and format=json|ndjson",
+          responses: {
+            "200": { description: "Clearinghouse cases JSON or NDJSON." },
+          },
+        },
+      },
+      "/api/v1/calibrations": {
+        get: {
+          summary: "Detector negative-control false-positive-rate calibration registry (bunsen.calibrations.v1)",
+          responses: {
+            "200": { description: "Detector calibrations JSON." },
+          },
+        },
+      },
+      "/api/v1/cases/{id}/packet": {
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string" },
+          },
+        ],
+        get: {
+          summary: "Self-contained Clearinghouse InvestigationPacket with TriageAssessment, 5-part ProofStandard, source SHA-256s, and right-of-reply status",
+          responses: {
+            "200": { description: "Clearinghouse case packet JSON." },
+            "404": { description: "Case not found." },
+          },
+        },
+      },
       "/api/cases": {
         get: {
           summary: "Unified InvestigationCase ledger (filterable by status, epistemic class, evidence kind, DOI, or search query)",

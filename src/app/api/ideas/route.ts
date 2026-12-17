@@ -123,7 +123,19 @@ export async function POST(req: NextRequest) {
       evidenceUrl: data.evidenceUrl || "",
       actor,
     });
-    const res = ideasJson(result.body, result.ok ? 201 : result.status);
+    const createdIdea =
+      result.ok &&
+      typeof result.body.idea === "object" &&
+      result.body.idea !== null &&
+      "id" in result.body.idea
+        ? (result.body.idea as { id: number })
+        : null;
+    const responseBody = createdIdea
+      ? Object.assign({}, result.body, {
+          url: `https://pubbug.org/ideas/${createdIdea.id}`,
+        })
+      : result.body;
+    const res = ideasJson(responseBody, result.ok ? 201 : result.status);
     return attachVoterCookie(res, req, ctx.newVoterCookie);
   } catch {
     return ideasJson({ error: "Unable to save idea right now." }, 503);

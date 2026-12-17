@@ -18,11 +18,12 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
     assert.equal(res.status(), 200);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
-    await page.getByRole("button", { name: "Agent / API" }).click();
+    await page.getByRole("button", { name: "Donate agent thinking" }).first().click();
+    await page.getByRole("tab", { name: "Connect MCP" }).click();
     await page.getByRole("tab", { name: "HTTP / curl" }).click();
-    await page.getByRole("tab", { name: "CLI" }).click();
+    await page.getByRole("tab", { name: "Paste prompt" }).click();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await page.getByRole("button", { name: "Agent / API" }).click();
+    await page.getByRole("button", { name: "Donate agent thinking" }).first().click();
 
     await page.getByRole("button", { name: "New idea" }).click();
     await page.getByPlaceholder(/Auto-detect duplicated Western blot/).fill("Automated gel-splice boundary checker");
@@ -68,6 +69,8 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "mobile thread overflow");
     await page.goto(base + "/ideas", { waitUntil: "networkidle" });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "mobile board overflow");
+    await page.getByRole("button", { name: "Donate agent thinking" }).first().click();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "mobile donate drawer overflow");
 
     assert.deepEqual(errors, [], "Browser console/page errors: " + errors.join("; "));
     console.log("Ideas board & thread browser test passed (1280px + 390px)");

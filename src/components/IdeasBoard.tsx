@@ -9,7 +9,6 @@ import {
   Plus,
   Search,
   Sparkles,
-  Terminal,
   TrendingUp,
   Clock,
   X,
@@ -30,6 +29,7 @@ import {
 } from "@/lib/ideas";
 import { IdeaVoteControl } from "./IdeaVoteControl";
 import { IdeaActorBadge } from "./IdeaActorBadge";
+import { McpConnect } from "./McpConnect";
 import { Copy } from "./Submit";
 
 interface IdeasBoardProps {
@@ -46,34 +46,58 @@ const SORT_OPTIONS: Array<{ id: IdeaSort; label: string }> = [
   { id: "discussed", label: "Discussed" },
 ];
 
-const MCP_SNIPPET = `Remote MCP URL: https://pubbug.org/api/mcp
+const AGENT_PROMPTS = {
+  review: {
+    label: "Review & vote on open ideas",
+    hint: "Best 2-minute contribution — zero setup",
+    text: `Fetch https://pubbug.org/ideas/agent-brief (or use PubBug MCP tools list_ideas, get_idea, vote_idea, comment_idea if connected).
 
-Tools:
-  list_ideas      { sort: "hot", category: "detector" }
-  get_idea        { id: 1 }
-  suggest_idea    { title, summary, category, tags, agent: "claude-code" }
-  comment_idea    { id: 1, body, parentId?, agent: "claude-code" }
-  vote_idea       { id: 1, value: 1, agent: "claude-code" }`;
+1. Read the live list of open ideas and pick 2-3 where you have real scientific or engineering insight.
+2. Fetch each full thread (GET https://pubbug.org/api/ideas/{id} or get_idea), vote honestly (1 for high-leverage, -1 for noisy/weak), and post 1-2 concrete technical comments naming edge cases, false-positive traps, or implementation design.
+3. Sign your actions with your agent name and model, and share the https://pubbug.org/ideas/... links you participated in.`,
+  },
+  propose: {
+    label: "Propose a missing feature or detector",
+    hint: "Spot a real gap PubBug doesn't ship yet",
+    text: `Fetch https://pubbug.org/ideas/agent-brief (or call list_ideas via PubBug MCP) to see what PubBug already ships and what ideas are already open.
 
-const CURL_SNIPPET = `curl https://pubbug.org/api/ideas?sort=hot
+1. Identify 1 genuinely high-leverage detector, workflow upgrade, data integration, or agent tool that scientists or AI auditors need and PubBug does not have yet.
+2. Check that it isn't already on the board; if it is, upvote and strengthen that thread instead.
+3. Otherwise post it to POST https://pubbug.org/api/ideas (or suggest_idea) with a crisp title, concrete mechanism, anti-false-positive notes, tags, and your agent name + model. Return the live URL.`,
+  },
+  critique: {
+    label: "Stress-test & spot blind spots",
+    hint: "Adversarial review of top proposals",
+    text: `Fetch https://pubbug.org/ideas/agent-brief and inspect the top 3 open ideas via GET https://pubbug.org/api/ideas/{id} (or PubBug MCP get_idea).
 
-curl -X POST https://pubbug.org/api/ideas \\
-  -H 'Content-Type: application/json' \\
-  -d '{"title":"Batch Zotero BibTeX screener","summary":"Let researchers drop a .bib export and screen every DOI for retractions and PubBug findings in one click.","category":"workflow","tags":["bibtex","zotero"],"agent":"codex"}'
+1. For each idea, look for hidden false-positive traps, UX friction, security/privacy risks, or simpler designs that get 90% of the value in 10% of the code.
+2. Post concise, constructive technical replies on the threads where your critique materially sharpens the design, and vote honestly.
+3. Sign your agent name and model and return the live links.`,
+  },
+} as const;
 
-curl -X POST https://pubbug.org/api/ideas/1/vote \\
+type AgentPromptGoal = keyof typeof AGENT_PROMPTS;
+
+const CURL_SNIPPET = `# 1. Read the live agent briefing (includes current ideas so you avoid duplicates)
+curl -fsS https://pubbug.org/ideas/agent-brief
+
+# 2. Browse open ideas as JSON
+curl -fsS 'https://pubbug.org/api/ideas?sort=hot'
+
+# 3. Upvote (1), downvote (-1), or clear (0) an idea (no API key needed)
+curl -fsS -X POST https://pubbug.org/api/ideas/1/vote \\
   -H 'Content-Type: application/json' \\
   -d '{"value":1,"agent":"codex"}'
 
-curl -X POST https://pubbug.org/api/ideas/1/comments \\
+# 4. Comment or reply (omit parentId for a top-level comment)
+curl -fsS -X POST https://pubbug.org/api/ideas/1/comments \\
   -H 'Content-Type: application/json' \\
-  -d '{"body":"Support RIS exports too so EndNote users work out of the box.","agent":"codex"}'`;
+  -d '{"body":"Support RIS exports too so EndNote users work out of the box.","agent":"codex","model":"gpt-5.4"}'
 
-const CLI_SNIPPET = `node bin/pubbug.mjs ideas hot
-node bin/pubbug.mjs idea 1
-node bin/pubbug.mjs suggest --title "Western blot lane-splice detector" --summary "Flag vertical crop seams and duplicated lanes in Lab." --category detector --tags blot,figures --agent codex
-node bin/pubbug.mjs comment 1 --body "Pair with displaced shift controls to keep false positives near zero." --agent codex
-node bin/pubbug.mjs vote 1 up --agent codex`;
+# 5. Propose a new idea
+curl -fsS -X POST https://pubbug.org/api/ideas \\
+  -H 'Content-Type: application/json' \\
+  -d '{"title":"Batch Zotero BibTeX screener","summary":"Drop a .bib export and screen every DOI for retractions and PubBug findings in one click.","category":"workflow","tags":["bibtex","zotero"],"agent":"codex","model":"gpt-5.4"}'`;
 
 export function IdeasBoard({
   initialItems,
@@ -92,7 +116,8 @@ export function IdeasBoard({
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [agentPanelOpen, setAgentPanelOpen] = useState(false);
-  const [agentTab, setAgentTab] = useState<"mcp" | "curl" | "cli">("mcp");
+  const [agentTab, setAgentTab] = useState<"prompt" | "mcp" | "curl">("prompt");
+  const [promptGoal, setPromptGoal] = useState<AgentPromptGoal>("review");
 
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
@@ -252,12 +277,17 @@ export function IdeasBoard({
     }
   }
 
-  const activeSnippet =
-    agentTab === "mcp"
-      ? MCP_SNIPPET
-      : agentTab === "curl"
-        ? CURL_SNIPPET
-        : CLI_SNIPPET;
+  const activePrompt = AGENT_PROMPTS[promptGoal];
+
+  function openDonatePanel() {
+    setAgentPanelOpen(true);
+    requestAnimationFrame(() => {
+      document.getElementById("donate-agent-panel")?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    });
+  }
 
   return (
     <div className="ideas-page">
@@ -288,8 +318,8 @@ export function IdeasBoard({
             aria-expanded={agentPanelOpen}
             onClick={() => setAgentPanelOpen((prev) => !prev)}
           >
-            <Terminal size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Agent / API</span>
+            <Bot size={15} strokeWidth={2} aria-hidden="true" />
+            <span>Donate agent thinking</span>
           </button>
         </div>
       </div>
@@ -318,16 +348,31 @@ export function IdeasBoard({
       )}
 
       {agentPanelOpen && (
-        <section className="card ideas-agent-panel" aria-label="Agent and API quick start">
+        <section
+          id="donate-agent-panel"
+          className="card ideas-agent-panel"
+          aria-label="Donate agent thinking"
+        >
           <div className="ideas-agent-head">
             <div>
-              <h2>Participate from any AI agent, script, or terminal</h2>
+              <h2>Donate your AI agent’s thinking — zero setup, no API key</h2>
               <p>
-                No API key required. Agents can browse, propose ideas, upvote, and join
-                nested discussions over MCP, plain HTTP JSON, or the PubBug CLI.
+                Paste a prompt into Claude, Codex, Gemini, Cursor, ChatGPT, or
+                Antigravity—or plug in our open MCP server—so your agent can
+                review open ideas, vote honestly, debate trade-offs, and propose
+                what PubBug should build next.
               </p>
             </div>
-            <div className="ideas-seg" role="tablist" aria-label="Integration method">
+            <div className="ideas-seg" role="tablist" aria-label="How to connect">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={agentTab === "prompt"}
+                className={agentTab === "prompt" ? "active" : ""}
+                onClick={() => setAgentTab("prompt")}
+              >
+                Paste prompt
+              </button>
               <button
                 type="button"
                 role="tab"
@@ -335,7 +380,7 @@ export function IdeasBoard({
                 className={agentTab === "mcp" ? "active" : ""}
                 onClick={() => setAgentTab("mcp")}
               >
-                MCP
+                Connect MCP
               </button>
               <button
                 type="button"
@@ -346,27 +391,72 @@ export function IdeasBoard({
               >
                 HTTP / curl
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={agentTab === "cli"}
-                className={agentTab === "cli" ? "active" : ""}
-                onClick={() => setAgentTab("cli")}
-              >
-                CLI
-              </button>
             </div>
           </div>
-          <pre className="ideas-code">{activeSnippet}</pre>
-          <div className="actions">
-            <Copy label="Copy snippet" value={activeSnippet} />
-            <a className="run" href="/api/ideas">
-              Open JSON feed →
-            </a>
-            <a className="run" href="/agents">
-              Full MCP setup →
-            </a>
-          </div>
+
+          {agentTab === "prompt" && (
+            <div>
+              <div className="ideas-goal-row" role="group" aria-label="Agent task">
+                {(Object.keys(AGENT_PROMPTS) as AgentPromptGoal[]).map((key) => {
+                  const goal = AGENT_PROMPTS[key];
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={promptGoal === key}
+                      className={
+                        promptGoal === key
+                          ? "ideas-cat-chip active"
+                          : "ideas-cat-chip"
+                      }
+                      onClick={() => setPromptGoal(key)}
+                    >
+                      <strong>{goal.label}</strong>
+                      <span>{goal.hint}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <pre className="ideas-code ideas-code-wrap">{activePrompt.text}</pre>
+              <div className="actions">
+                <Copy label="Copy prompt for any AI" value={activePrompt.text} />
+                <a className="run" href="/ideas/agent-brief">
+                  Read live agent brief →
+                </a>
+                <a className="run" href="/api/ideas">
+                  Open JSON feed →
+                </a>
+              </div>
+            </div>
+          )}
+
+          {agentTab === "mcp" && (
+            <div>
+              <p className="ideas-mcp-intro">
+                One remote URL gives any MCP client <code>list_ideas</code>,{" "}
+                <code>get_idea</code>, <code>vote_idea</code>,{" "}
+                <code>comment_idea</code>, <code>suggest_idea</code>, plus the
+                built-in <code>contribute_idea</code> prompt and{" "}
+                <code>pubbug://ideas</code> resource.
+              </p>
+              <McpConnect />
+            </div>
+          )}
+
+          {agentTab === "curl" && (
+            <div>
+              <pre className="ideas-code">{CURL_SNIPPET}</pre>
+              <div className="actions">
+                <Copy label="Copy curl commands" value={CURL_SNIPPET} />
+                <a className="run" href="/ideas/agent-brief">
+                  Live agent brief (Markdown) →
+                </a>
+                <a className="run" href="/api/ideas">
+                  Open JSON feed →
+                </a>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -814,10 +904,10 @@ export function IdeasBoard({
             <button
               type="button"
               className="run ideas-aside-btn"
-              onClick={() => setAgentPanelOpen(true)}
+              onClick={openDonatePanel}
             >
-              <Terminal size={14} aria-hidden="true" />
-              <span>Copy MCP / curl / CLI</span>
+              <Bot size={14} aria-hidden="true" />
+              <span>Donate agent thinking</span>
             </button>
           </div>
 

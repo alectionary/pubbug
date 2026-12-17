@@ -16,9 +16,9 @@ import {
 } from "@/lib/seo";
 
 const defaultTitle =
-  "PubBug · Free Scientific Paper Checker & Statistical Forensics";
+  "PubBug · Catch Bugs in Research Papers";
 const defaultDescription =
-  "Check scientific paper numbers, p-values, GRIM means, and source spreadsheets locally in your browser. Review published research with reproducible math.";
+  "An open bug tracker for published science and a private browser checker for manuscripts. Check math, p-values, spreadsheets, figures, and code locally.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -131,8 +131,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <span>PubBug</span>
               </a>
               <p>
-                Open-source workbench for auditing published science with
-                reproducible calculations.
+                Open bug tracker for published science and private paper
+                checker. Free, open source, and open to challenge.
               </p>
               <a className="footer-sister" href="https://bunsen.science/">
                 A sister project of Bunsen <ArrowUpRight size={13} />
@@ -165,7 +165,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <a href="/openapi.json">OpenAPI spec (JSON)</a>
               <a href="/papers.json">Paper records index</a>
               <a href="/sources.json">Shared datasets &amp; code</a>
-              <a href="/leaderboard.json">Neutral leaderboard</a>
+              <a href="/leaderboard.json">Contributor activity (JSON)</a>
               <a href="/api/dataset">Open data (JSON)</a>
               <a href="/participation">Participation &amp; metrics</a>
               <a href={repo + "/blob/main/CONTRIBUTING.md"}>Build a check</a>

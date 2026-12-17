@@ -61,7 +61,19 @@ export async function POST(
       voter: ctx.voter,
       ip: ctx.ip,
     });
-    const res = ideasJson(result.body, result.ok ? 201 : result.status);
+    const createdComment =
+      result.ok &&
+      typeof result.body.comment === "object" &&
+      result.body.comment !== null &&
+      "id" in result.body.comment
+        ? (result.body.comment as { id: number })
+        : null;
+    const responseBody = createdComment
+      ? Object.assign({}, result.body, {
+          url: `https://pubbug.org/ideas/${id}#comment-${createdComment.id}`,
+        })
+      : result.body;
+    const res = ideasJson(responseBody, result.ok ? 201 : result.status);
     return attachVoterCookie(res, req, ctx.newVoterCookie);
   } catch {
     return ideasJson({ error: "Unable to post comment right now." }, 503);

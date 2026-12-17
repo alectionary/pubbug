@@ -51,10 +51,11 @@ export default function Page() {
       </a>
       <h1>PubBug Desktop &amp; Companion</h1>
       <p className="page-lead">
-        Run PubBug locally with your own <strong>Codex</strong>,{" "}
-        <strong>Claude Code</strong>, <strong>Gemini CLI</strong>,{" "}
-        <strong>OpenCode</strong>, or <strong>Antigravity</strong> login. No
-        PubBug account, no API markup, and zero-click pairing on launch.
+        Run full-paper AI cross-checks locally using your existing{" "}
+        <strong>Codex</strong>, <strong>Claude Code</strong>,{" "}
+        <strong>Gemini CLI</strong>, <strong>OpenCode</strong>, or{" "}
+        <strong>Antigravity</strong> login. No PubBug account, no API markup,
+        and zero-click pairing on launch.
       </p>
 
       <section className="card">
