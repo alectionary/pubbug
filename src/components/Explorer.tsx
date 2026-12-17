@@ -3,9 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { ReaderVote } from "./ReaderVote";
 import { Replay } from "./Replay";
 import { SuperValidator } from "./SuperValidator";
-import { calculators } from "@/lib/tools";
 import {
-  EPISTEMIC_LABELS,
   EVIDENCE_LABELS,
   STATUS_LABELS,
   unifiedCases,
@@ -13,14 +11,7 @@ import {
   type CommunitySnapshot,
   type UnifiedCase,
 } from "@/lib/ledger";
-import {
-  Search,
-  ArrowRight,
-  FlaskConical,
-  ListChecks,
-  Chrome,
-  MessageSquare,
-} from "lucide-react";
+import { Search, ArrowRight, Plus, X } from "lucide-react";
 import {
   commentKinds,
   paperLink,
@@ -93,18 +84,37 @@ function orderScore(c: UnifiedCase): number {
   return c.year * 10;
 }
 
+const SHORT_STATUS: Record<CaseStatus, string> = {
+  open: "Needs check",
+  reproduced: "Reproduced",
+  disputed: "Disputed",
+  overturned: "Overturned",
+  withdrawn: "Withdrawn",
+  corrected: "Corrected",
+  retracted: "Retracted",
+};
+
 function statusPillClass(status: CaseStatus) {
   if (status === "disputed" || status === "overturned" || status === "withdrawn") {
     return "pill pill-challenge";
   }
   if (status === "reproduced") return "pill pill-verified";
-  if (status === "corrected" || status === "retracted") {
-    return "pill pill-corrected";
-  }
+  if (status === "corrected") return "pill pill-corrected";
+  if (status === "retracted") return "pill pill-retracted";
   return "pill";
 }
 
-export function Explorer({ questionCount }: { questionCount: number }) {
+function statusDotClass(status: CaseStatus) {
+  if (status === "reproduced") return "tracker-dot dot-verified";
+  if (status === "disputed" || status === "overturned" || status === "withdrawn") {
+    return "tracker-dot dot-challenge";
+  }
+  if (status === "corrected") return "tracker-dot dot-corrected";
+  if (status === "retracted") return "tracker-dot dot-retracted";
+  return "tracker-dot dot-open";
+}
+
+export function Explorer() {
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [query, set] = useState("");
@@ -294,360 +304,345 @@ export function Explorer({ questionCount }: { questionCount: number }) {
   return (
     <>
       <SuperValidator />
-      <section id="findings" className="public-search">
-        <h2>Open bugs in published papers</h2>
-        <p>
-          Every report links to the exact table, figure, or source file so anyone can re-run the check. New reports publish immediately as <b>Needs check</b> and advance through independent verification or challenge.
-        </p>
-        <div className="search">
-          <Search size={18} />
-          <input
-            type="search"
-            aria-label="Search public findings"
-            placeholder="Search by paper, journal, DOI, bug ID, or keyword"
-            value={query}
-            onChange={(e) => set(e.target.value)}
-          />
-        </div>
-        {directId && (
-          <a href={paperLink(directId)}>
-            Read the dossier &amp; discussion for {directId} →
+      <section id="findings" className="tracker-section">
+        <div className="tracker-head">
+          <div>
+            <h2>
+              Open bugs{" "}
+              <span className="tracker-count">{allCases.length}</span>
+            </h2>
+            <p>
+              Click any bug to inspect the exact table, figure, or source file
+              and verify or challenge it.
+            </p>
+          </div>
+          <a className="cta tracker-report-btn" href="/contribute">
+            <Plus size={15} /> Report a bug
           </a>
-        )}
-        <div className="actions">
-          <a href="/checks">Browse {questionCount} open bugs →</a>
-          <a href="/contribute">Report a bug</a>
-          <a href="/start">Try a guided check</a>
         </div>
-      </section>
-      <div className="grid">
-        <section aria-label="Search results">
+
+        <div className="tracker-box" aria-label="Reported bugs">
+          <div className="tracker-toolbar">
+            <div className="tracker-toolbar-top">
+              <div
+                className="tracker-tabs"
+                role="group"
+                aria-label="Category filter"
+              >
+                {(
+                  [
+                    ["all", `All (${allCases.length})`],
+                    ["executable_math", "Math & stats"],
+                    ["data_workbook", "Source data"],
+                    ["figure_image", "Figures"],
+                    ["methods_text", "Methods & text"],
+                    ["comments", `Discussions (${comments.length})`],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={group === key}
+                    className={
+                      group === key ? "tracker-tab active" : "tracker-tab"
+                    }
+                    onClick={() => {
+                      setGroup(key);
+                      if (key === "comments") setStatusFilter("all");
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="tracker-search">
+                <Search size={15} />
+                <input
+                  type="search"
+                  aria-label="Search public findings"
+                  placeholder="Search paper, journal, DOI, or ID…"
+                  value={query}
+                  onChange={(e) => set(e.target.value)}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    className="tracker-search-clear"
+                    aria-label="Clear search"
+                    onClick={() => set("")}
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="tracker-toolbar-bottom">
+              <div className="tracker-summary" role="status">
+                <span>
+                  {hasFilters
+                    ? `${totalMatches} matching ${totalMatches === 1 ? "bug" : "bugs"}`
+                    : `Showing ${visibleCases.length} of ${allCases.length} bugs`}
+                </span>
+                {hasFilters && (
+                  <button
+                    type="button"
+                    className="tracker-clear"
+                    onClick={() => {
+                      set("");
+                      setSortBy("newest");
+                      setGroup("all");
+                      setStatusFilter("all");
+                      setJournalFilter("");
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
+              <div className="tracker-filters">
+                <select
+                  aria-label="Filter by journal"
+                  value={journalFilter}
+                  onChange={(e) => setJournalFilter(e.target.value)}
+                >
+                  <option value="">All journals ({journals.length})</option>
+                  {journals.map((j) => (
+                    <option key={j} value={j}>
+                      {j}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  disabled={group === "comments"}
+                  aria-label="Filter by status"
+                  value={statusFilter}
+                  onChange={(e) =>
+                    setStatusFilter(e.target.value as StatusFilter)
+                  }
+                >
+                  <option value="all">All statuses</option>
+                  <option value="open">Needs check</option>
+                  <option value="verified">Reproduced</option>
+                  <option value="challenged">Disputed</option>
+                  <option value="corrected">Corrected / retracted</option>
+                </select>
+                <select
+                  disabled={group === "comments"}
+                  aria-label="Sort findings"
+                  value={sortBy}
+                  onChange={(e) =>
+                    setSortBy(
+                      e.target.value as "newest" | "year" | "verified" | "open",
+                    )
+                  }
+                >
+                  <option value="newest">Featured first</option>
+                  <option value="open">Needs check first</option>
+                  <option value="verified">Most reproduced</option>
+                  <option value="year">Publication year</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {directId && (
+            <div className="tracker-direct-bar">
+              <span>
+                Identifier matched: <code>{directId}</code>
+              </span>
+              <a href={paperLink(directId)}>Open paper dossier →</a>
+            </div>
+          )}
+
           {unavailable && (
-            <p role="status" className="notice">
+            <p role="status" className="tracker-notice">
               Showing the synced ledger. Live community counts could not be
               loaded. <a href="/">Retry</a>
             </p>
           )}
-          <div className="filter-bar">
-            <div className="filter-pills" role="group" aria-label="Category filter">
-              {(
-                [
-                  ["all", `All bugs (${allCases.length})`],
-                  ["executable_math", "Math & stats"],
-                  ["data_workbook", "Source data"],
-                  ["figure_image", "Figures"],
-                  ["methods_text", "Methods & text"],
-                  ["comments", `Discussions (${comments.length})`],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={group === key}
-                  className={group === key ? "pill-btn active" : "pill-btn"}
-                  onClick={() => {
-                    setGroup(key);
-                    if (key === "comments") setStatusFilter("all");
-                  }}
+
+          <div className="tracker-list">
+            {visibleCases.map((c) => {
+              const isCommunityProof =
+                c.origin === "community" && c.slug.startsWith("C-");
+              return (
+                <article
+                  key={c.caseId + "-" + c.slug}
+                  className="tracker-row"
                 >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="filter-selects">
-              <select
-                aria-label="Filter by journal"
-                value={journalFilter}
-                onChange={(e) => setJournalFilter(e.target.value)}
-              >
-                <option value="">All journals ({journals.length})</option>
-                {journals.map((j) => (
-                  <option key={j} value={j}>
-                    {j}
-                  </option>
-                ))}
-              </select>
-              <select
-                disabled={group === "comments"}
-                aria-label="Filter by status"
-                value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(e.target.value as StatusFilter)
-                }
-              >
-                <option value="all">All statuses</option>
-                <option value="open">Open · Needs check</option>
-                <option value="verified">Reproduced</option>
-                <option value="challenged">Disputed</option>
-                <option value="corrected">Corrected / retracted</option>
-              </select>
-              <select
-                disabled={group === "comments"}
-                aria-label="Sort findings"
-                value={sortBy}
-                onChange={(e) =>
-                  setSortBy(
-                    e.target.value as "newest" | "year" | "verified" | "open",
-                  )
-                }
-              >
-                <option value="newest">Featured first</option>
-                <option value="open">Needs check first</option>
-                <option value="verified">Most reproduced</option>
-                <option value="year">Publication year</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="results-head">
-            <h2>
-              {hasFilters
-                ? `${totalMatches} matching ${totalMatches === 1 ? "bug" : "bugs"}`
-                : `Reported bugs (${allCases.length})`}
-            </h2>
-            {hasFilters && (
-              <button
-                type="button"
-                className="run"
-                onClick={() => {
-                  set("");
-                  setSortBy("newest");
-                  setGroup("all");
-                  setStatusFilter("all");
-                  setJournalFilter("");
-                }}
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-
-          {visibleCases.map((c) => {
-            const isCommunityProof =
-              c.origin === "community" && c.slug.startsWith("C-");
-            return (
-              <article key={c.caseId + "-" + c.slug} className="card finding-card">
-                <div className="meta">
-                  <span className={statusPillClass(c.status)}>
-                    {STATUS_LABELS[c.status]}
-                  </span>
-                  <span className="pill">
-                    {c.category ||
-                      EVIDENCE_LABELS[c.evidenceBlocks[0]?.kind || "methods_text"]}
-                  </span>
-                  <span>{c.pbId || c.caseId}</span>
-                  <span>·</span>
-                  <button
-                    type="button"
-                    className="journal-link"
-                    onClick={() => setJournalFilter(c.journal)}
-                  >
-                    {c.journal}
-                    {c.year > 0 ? ` · ${c.year}` : ""}
-                  </button>
-                  {c.origin === "community" && (
-                    c.handle ? (
-                      <a href={"/people/" + c.handle}>@{c.handle}</a>
-                    ) : (
-                      <span>Anonymous</span>
-                    )
-                  )}
-                  {c.credit && (
-                    <a href={c.credit} target="_blank" rel="noreferrer">
-                      Bunsen ↗
-                    </a>
-                  )}
-                  {c.reproductions > 0 && (
-                    <b className="pill pill-verified">
-                      {c.reproductions} reproduced
-                    </b>
-                  )}
-                  {c.challenges > 0 && (
-                    <b className="pill pill-challenge">
-                      {c.challenges} challenged
-                    </b>
-                  )}
-                  {c.commentCount > 0 && (
-                    <a
-                      className="pill"
-                      href={paperLink(c.doi) + "#discussion"}
-                    >
-                      {c.commentCount} note{c.commentCount === 1 ? "" : "s"}
-                    </a>
-                  )}
-                </div>
-                <h3>
-                  <a href={c.canonicalPath}>{c.title}</a>
-                </h3>
-                <p className="paper-ref">
-                  <a href={paperLink(c.doi)}>{c.paperTitle}</a>
-                </p>
-                <a className="prompt" href={c.canonicalPath + "#verify"}>
-                  {c.question}
-                </a>
-                <small>
-                  {c.location} · {EPISTEMIC_LABELS[c.epistemicClass]}
-                </small>
-                <div className="actions">
+                  <span
+                    className={statusDotClass(c.status)}
+                    title={STATUS_LABELS[c.status]}
+                    aria-hidden="true"
+                  />
+                  <div className="tracker-main">
+                    <h3>
+                      <a href={c.canonicalPath}>{c.title}</a>
+                    </h3>
+                    <div className="tracker-meta">
+                      <span className="tracker-id">{c.pbId || c.caseId}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {c.journal}
+                        {c.year > 0 ? ` (${c.year})` : ""}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {c.category ||
+                          EVIDENCE_LABELS[
+                            c.evidenceBlocks[0]?.kind || "methods_text"
+                          ]}
+                      </span>
+                      {c.origin === "community" && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{c.handle ? `@${c.handle}` : "Anonymous"}</span>
+                        </>
+                      )}
+                      {c.reproductions > 0 && (
+                        <span className="tracker-signal tracker-signal-ok">
+                          {c.reproductions} reproduced
+                        </span>
+                      )}
+                      {c.challenges > 0 && (
+                        <span className="tracker-signal tracker-signal-warn">
+                          {c.challenges} challenged
+                        </span>
+                      )}
+                      {c.commentCount > 0 && (
+                        <span className="tracker-signal">
+                          {c.commentCount} note{c.commentCount === 1 ? "" : "s"}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {c.proof && <Replay proof={c.proof} />}
                   {isCommunityProof && (
-                    <>
+                    <div className="tracker-control">
                       <ReaderVote
                         number={Number(c.slug.slice(2))}
                         score={c.score}
                       />
-                      <a href={"/records/" + c.slug.slice(2) + "#discussion"}>
-                        Comments
-                      </a>
+                    </div>
+                  )}
+                  <span
+                    className={statusPillClass(c.status) + " tracker-status"}
+                  >
+                    {SHORT_STATUS[c.status]}
+                  </span>
+                  <ArrowRight
+                    size={14}
+                    className="tracker-chevron"
+                    aria-hidden="true"
+                  />
+                </article>
+              );
+            })}
+
+            {matchingComments.map(
+              ({ number, comment, handle, created, score }) => {
+                const isAuthor =
+                  comment.kind === "author-response" || comment.authorDeclared;
+                return (
+                  <article
+                    key={"d-" + number}
+                    className={
+                      isAuthor
+                        ? "tracker-row tracker-row-author"
+                        : "tracker-row"
+                    }
+                  >
+                    <span
+                      className={
+                        isAuthor
+                          ? "tracker-dot dot-author"
+                          : "tracker-dot dot-note"
+                      }
+                      aria-hidden="true"
+                    />
+                    <div className="tracker-main">
+                      <h3>
+                        <a href={paperLink(comment.doi) + "#comment-" + number}>
+                          {comment.meta?.paperTitle || comment.doi}
+                        </a>
+                      </h3>
+                      <p className="tracker-snippet">
+                        <b>{comment.location}</b> · {comment.body.slice(0, 160)}
+                        {comment.body.length > 160 ? "…" : ""}
+                      </p>
+                      <div className="tracker-meta">
+                        <span className="tracker-id">D-{number}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{commentKinds[comment.kind] || "Comment"}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{handle ? `@${handle}` : "Anonymous"}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{new Date(created).toISOString().slice(0, 10)}</span>
+                      </div>
+                    </div>
+                    <span
+                      className={
+                        (isAuthor ? "pill pill-author" : "pill") +
+                        " tracker-status"
+                      }
+                    >
+                      {commentKinds[comment.kind] || "Note"}
+                    </span>
+                    <div className="tracker-control">
+                      <ReaderVote number={number} score={score} />
+                    </div>
+                  </article>
+                );
+              },
+            )}
+
+            {!matchingCases.length && !matchingComments.length && (
+              <div className="tracker-empty">
+                <p>
+                  No existing bug matches those filters.
+                  {directId && (
+                    <>
+                      {" "}
+                      You can{" "}
+                      <a
+                        href={
+                          "/studio?q=" + encodeURIComponent(directId) + "#load"
+                        }
+                      >
+                        load this paper in Studio
+                      </a>{" "}
+                      or <a href={paperLink(directId)}>start a discussion</a>.
                     </>
                   )}
-                  {c.proof && <Replay proof={c.proof} />}
-                  <a href={c.canonicalPath}>
-                    Verify / challenge <ArrowRight size={14} />
-                  </a>
-                  <a href={paperLink(c.doi)}>Paper dossier</a>
-                </div>
-              </article>
-            );
-          })}
+                </p>
+              </div>
+            )}
+          </div>
 
           {!showAll && !hasFilters && matchingCases.length > visibleCases.length && (
-            <div className="actions" style={{ marginBottom: 20 }}>
+            <div className="tracker-more">
               <button
                 type="button"
                 className="run"
                 onClick={() => setShowAll(true)}
               >
-                Show all {matchingCases.length} reported bugs
+                Show all {matchingCases.length} bugs
               </button>
             </div>
           )}
+        </div>
 
-          {matchingComments.map(({ number, comment, handle, created, score }) => {
-            const isAuthor =
-              comment.kind === "author-response" || comment.authorDeclared;
-            return (
-              <article
-                key={"d-" + number}
-                className={
-                  isAuthor
-                    ? "card finding-card author-card"
-                    : "card finding-card"
-                }
-              >
-                <div className="meta">
-                  <span className={isAuthor ? "pill pill-author" : "pill"}>
-                    {commentKinds[comment.kind] || "Comment"}
-                  </span>
-                  <span>D-{number}</span>
-                  {handle ? (
-                    <a href={"/people/" + handle}>@{handle}</a>
-                  ) : (
-                    "Anonymous"
-                  )}
-                  <span>{new Date(created).toISOString().slice(0, 10)}</span>
-                </div>
-                <h3>
-                  <a href={paperLink(comment.doi) + "#comment-" + number}>
-                    {comment.meta?.paperTitle || comment.doi}
-                  </a>
-                </h3>
-                <p>
-                  <b>{comment.location}</b> · {comment.body.slice(0, 220)}
-                  {comment.body.length > 220 ? "…" : ""}
-                </p>
-                <div className="actions">
-                  <ReaderVote number={number} score={score} />
-                  <a href={paperLink(comment.doi) + "#comment-" + number}>
-                    Read discussion →
-                  </a>
-                </div>
-              </article>
-            );
-          })}
-
-          {!matchingCases.length && !matchingComments.length && (
-            <div className="card">
-              <p>
-                No existing record matches those filters.
-                {directId && (
-                  <>
-                    {" "}
-                    You can{" "}
-                    <a
-                      href={
-                        "/studio?q=" + encodeURIComponent(directId) + "#load"
-                      }
-                    >
-                      load this paper in Studio
-                    </a>{" "}
-                    or <a href={paperLink(directId)}>start a discussion</a>.
-                  </>
-                )}
-              </p>
-            </div>
-          )}
-        </section>
-
-        <aside>
-          <h2>
-            <a href="/tools">All tools →</a>
-          </h2>
-          <a href="/supplements">
-            <FlaskConical size={17} /> Check source spreadsheets (.xlsx / .csv)
-            <small>
-              Spot cloned columns, shifted curves, live RAND() formulas, and
-              PRNG seeds locally. Nothing leaves your browser.
-            </small>
-          </a>
-          <a href="/screen">
-            <ListChecks size={17} /> Screen a reference list
-            <small>
-              Upload BibTeX or RIS from Zotero, or paste up to 100 DOIs to flag
-              known bugs and retractions before you cite.
-            </small>
-          </a>
-          <a href="/contribute">
-            <MessageSquare size={17} /> Report a bug or note
-            <small>
-              Submit a reproducible calculation or add figure, methods, data, or
-              author notes to any DOI. Publishes immediately.
-            </small>
-          </a>
-          <a href="/review">
-            <FlaskConical size={17} /> Peer verification desk
-            <small>
-              Check open community reports, confirm reproducible bugs, or clear
-              unsupported claims.
-            </small>
-          </a>
-          <a href="/extension">
-            <Chrome size={17} /> Browser extension
-            <small>
-              See paper bugs inline on PubMed, Google Scholar, Europe PMC,
-              arXiv, and 35+ journal sites. Matching runs locally.
-            </small>
-          </a>
-          <div className="tool-links">
-            <strong>Calculators</strong>
-            {calculators.map((c) => (
-              <a key={c.slug} href={"/tools/" + c.slug}>
-                {c.label}
-              </a>
-            ))}
-          </div>
-
-          <div className="aside-note">
-            <b>Open source, open to challenge</b>
-            <p>
-              A documented benign explanation is as valuable as a confirmed bug.
-              Inspect the <a href="https://github.com/dnncha/pubbug">code</a>,
-              pull the <a href="/api/cases">open bug JSON</a>, or read primary
-              audits on{" "}
-              <a href="https://bunsen.science/audits/">Bunsen</a>.
-            </p>
-          </div>
-        </aside>
-      </div>
+        <div className="tracker-footer-tools" aria-label="Forensic tools">
+          <span className="tracker-footer-label">More tools</span>
+          <a href="/supplements">Spreadsheet checker</a>
+          <a href="/screen">Reference screener</a>
+          <a href="/tools">Math calculators</a>
+          <a href="/review">Peer verification desk</a>
+          <a href="/extension">Browser extension</a>
+          <a href="/api/cases">Open JSON API</a>
+        </div>
+      </section>
     </>
   );
 }
