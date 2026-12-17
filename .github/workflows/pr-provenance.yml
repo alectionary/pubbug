@@ -31,17 +31,20 @@ jobs:
           const hasLink = /https?:\/\/\S+/i.test(body);
           const hasStudy = /\b(?:doi|10\.\d{4,9}\/|pubbug\.org|bsn-|pb-\d+|study|paper|case|fixture|record)/i.test(body);
           const hasImpact = /\b(?:before|after|changed|caught|flagged|suppressed|removed|false positive|reduced|dropped|improved|impact|result)/i.test(body);
+          const hasTpFp =
+            /(?:\b(?:tp|tps|true positive|true positives|fp|fps|false positive|false positives)\b|\d+\s*(?:->|→)\s*\d+)/i.test(body);
           const hasProvenance = /\b(?:provenance|adapted|inspired|original|license|mit|peer-projects|commit|derived from)/i.test(body);
 
           const missing = [];
           if (!hasStudy) missing.push("motivating study, PubBug case/record, or fixture");
           if (!hasImpact) missing.push("concrete before/after impact on results");
+          if (!hasTpFp) missing.push("per-study TP/FP bottom-line numbers (e.g. TPs caught and FPs removed before -> after)");
           if (!hasProvenance) missing.push("provenance & license (commit-pinned peer link or 'original')");
           if (!hasLink) missing.push("deep links (DOI, case/record, code, or source commit)");
 
           const lines = ["### Methodology PR Provenance Check (Advisory)", ""];
           if (missing.length === 0) {
-            lines.push("PR description includes study motivation, before/after impact, provenance, and deep links.");
+            lines.push("PR description includes study motivation, per-study TP/FP bottom-line numbers, provenance, and deep links.");
           } else {
             const msg = `Methodology PR touches forensics/proof/audit-checks but may be missing: ${missing.join("; ")}. See .github/pull_request_template.md and AGENTS.md.`;
             console.log(`::warning::${msg}`);

@@ -24,5 +24,5 @@ Whenever a pull request adds or changes a forensic detector, proof rule, preflig
 
 1. **What changed** — links to the modified files or rules.
 2. **Which study or case motivated it** — links to the DOI, PubBug case or verification record, or synthetic fixture where the gap or false positive appeared.
-3. **How it changed the result** — concrete before-and-after counts, false positives removed, or verdict/scope shifts.
+3. **Per-study TP / FP bottom line (before vs. after)** — concrete before-and-after counts for each motivating study and negative control: TPs newly caught or strengthened, automated detector FPs removed, analytical/framing FPs prevented, and clean negative-control sheets/tables verified with `0` new FPs.
 4. **Provenance** — commit-pinned deep links to any adapted MIT-licensed peer project or published method (or state "original"), plus an update to `docs/peer-projects.md` when crediting a peer repository.
