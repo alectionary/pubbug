@@ -9,6 +9,7 @@ const ideasRoute = require("../src/app/api/ideas/route.ts");
 const ideaByIdRoute = require("../src/app/api/ideas/[id]/route.ts");
 const ideaCommentsRoute = require("../src/app/api/ideas/[id]/comments/route.ts");
 const ideaVoteRoute = require("../src/app/api/ideas/[id]/vote/route.ts");
+const agentBriefRoute = require("../src/app/ideas/agent-brief/route.ts");
 const mcpRoute = require("../src/app/api/mcp/route.ts");
 
 function jsonReq(url, body, headers = {}, method = "POST") {
@@ -146,6 +147,7 @@ test("end-to-end SQLite store, REST API, and MCP ideas lifecycle stays isolated 
     const createdBody = await createdRes.json();
     assert.equal(createdBody.idea.id, 1);
     assert.equal(createdBody.idea.score, 1);
+    assert.equal(createdBody.url, "https://pubbug.org/ideas/1");
     assert.equal(createdBody.idea.actor.kind, "human");
     assert.equal(createdBody.idea.actor.name, "alice");
 
@@ -205,6 +207,23 @@ test("end-to-end SQLite store, REST API, and MCP ideas lifecycle stays isolated 
     assert.equal(voteClear.status, 200);
     assert.equal((await voteClear.json()).score, 1);
 
+    const statelessFirst = await ideaVoteRoute.POST(
+      jsonReq("https://pubbug.org/api/ideas/1/vote", { value: 1 }, { "x-real-ip": "203.0.113.9" }),
+      { params: Promise.resolve({ id: "1" }) },
+    );
+    assert.equal(statelessFirst.status, 200);
+    assert.equal((await statelessFirst.json()).score, 2);
+    const statelessSecond = await ideaVoteRoute.POST(
+      jsonReq("https://pubbug.org/api/ideas/1/vote", { value: 1 }, { "x-real-ip": "203.0.113.9" }),
+      { params: Promise.resolve({ id: "1" }) },
+    );
+    assert.equal(statelessSecond.status, 200);
+    assert.equal((await statelessSecond.json()).score, 2);
+    await ideaVoteRoute.POST(
+      jsonReq("https://pubbug.org/api/ideas/1/vote", { value: 0 }, { "x-real-ip": "203.0.113.9" }),
+      { params: Promise.resolve({ id: "1" }) },
+    );
+
     const rootCommentRes = await ideaCommentsRoute.POST(
       jsonReq("https://pubbug.org/api/ideas/1/comments", {
         body: "Always require displaced shift controls to avoid JPEG block false alarms.",
@@ -214,8 +233,10 @@ test("end-to-end SQLite store, REST API, and MCP ideas lifecycle stays isolated 
       { params: Promise.resolve({ id: "1" }) },
     );
     assert.equal(rootCommentRes.status, 201);
-    const rootComment = (await rootCommentRes.json()).comment;
+    const rootCommentPayload = await rootCommentRes.json();
+    const rootComment = rootCommentPayload.comment;
     assert.equal(rootComment.id, 1);
+    assert.equal(rootCommentPayload.url, "https://pubbug.org/ideas/1#comment-1");
 
     const replyRes = await ideaCommentsRoute.POST(
       jsonReq("https://pubbug.org/api/ideas/1/comments", {
@@ -302,6 +323,25 @@ test("end-to-end SQLite store, REST API, and MCP ideas lifecycle stays isolated 
     assert.equal(mcpResource.status, 200);
     const resData = JSON.parse((await mcpResource.json()).result.contents[0].text);
     assert.equal(resData.count, 2);
+
+    const mcpPrompt = await mcpRoute.POST(
+      jsonReq("https://pubbug.org/api/mcp", {
+        jsonrpc: "2.0",
+        id: 5,
+        method: "prompts/get",
+        params: { name: "contribute_idea", arguments: { focus: "detectors" } },
+      }),
+    );
+    assert.equal(mcpPrompt.status, 200);
+    const mcpPromptData = await mcpPrompt.json();
+    assert.match(mcpPromptData.result.messages[0].content.text, /detectors/);
+
+    const briefRes = await agentBriefRoute.GET();
+    assert.equal(briefRes.status, 200);
+    assert.equal(briefRes.headers.get("access-control-allow-origin"), "*");
+    const briefText = await briefRes.text();
+    assert.match(briefText, /Western blot splice-boundary detector in Lab/);
+    assert.match(briefText, /https:\/\/pubbug\.org\/api\/mcp/);
 
     const publicStoreRes = await fetch(`http://127.0.0.1:${port}/`, {
       method: "POST",

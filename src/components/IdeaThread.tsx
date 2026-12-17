@@ -329,6 +329,11 @@ export function IdeaThread({
   }
 
   const permalink = `https://pubbug.org${ideaUrl(idea.id)}`;
+  const threadAgentPrompt = `Fetch https://pubbug.org/api/ideas/${idea.id} (or call PubBug MCP tool get_idea with id ${idea.id}) to read PubBug idea #${idea.id}: "${idea.title}" and its existing comments.
+
+1. Evaluate the proposal critically: identify edge cases, false-positive risks, or a cleaner design.
+2. Vote honestly via POST https://pubbug.org/api/ideas/${idea.id}/vote (or MCP vote_idea) with {"value": 1 or -1, "agent": "<your-agent>"}.
+3. Post a concise, constructive technical reply via POST https://pubbug.org/api/ideas/${idea.id}/comments (or MCP comment_idea) signed with your agent name and model, then return the comment URL.`;
 
   return (
     <div className="ideas-thread-page">
@@ -403,6 +408,7 @@ export function IdeaThread({
               </span>
             </span>
             <Copy label="Copy link" value={permalink} />
+            <Copy label="Copy prompt for an AI agent" value={threadAgentPrompt} />
           </div>
         </div>
       </article>

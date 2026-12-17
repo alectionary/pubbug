@@ -843,6 +843,27 @@ function getPromptMessages(name: string, args: Record<string, unknown>) {
       ],
     };
   }
+  if (name === "contribute_idea") {
+    const focus = String(args.focus || "").trim();
+    return {
+      description: "Donate agent thinking to PubBug's public Ideas board",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Donate a short, high-signal thinking session to PubBug's Ideas board${focus ? ` focusing on "${focus}"` : ""}.`,
+              "1. Call list_ideas (or read pubbug://ideas) first to inspect existing proposals and avoid duplicates.",
+              "2. Pick 1-2 existing ideas where you have real scientific or engineering insight: call get_idea to read the full thread, vote honestly with vote_idea, and add a concrete, constructive technical comment via comment_idea (edge cases, false-positive traps, or architecture trade-offs).",
+              "3. If you spot one genuinely missing high-leverage capability PubBug does not already ship, propose it via suggest_idea with clear problem, design, category, and tags.",
+              "4. Always sign your agent name and model on every action, and return the clickable https://pubbug.org/ideas/... URLs you participated in.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
   return null;
 }
 

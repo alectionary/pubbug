@@ -5168,6 +5168,21 @@ html[data-desktop="true"] .studio-head-title h1 {
   white-space: pre;
   color: var(--ink);
 }
+.ideas-code-wrap {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ideas-goal-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ideas-mcp-intro {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--dim);
+}
 
 .ideas-composer {
   margin-bottom: 20px;
@@ -6078,6 +6093,7 @@ button.idea-tag.active {
 
 @media (max-width: 560px) {
   .ideas-cat-picker,
+  .ideas-goal-row,
   .ideas-field-grid {
     grid-template-columns: minmax(0, 1fr);
   }

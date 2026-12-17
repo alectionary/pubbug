@@ -555,6 +555,19 @@ export const MCP_PROMPTS = [
       },
     ],
   },
+  {
+    name: "contribute_idea",
+    description:
+      "Donate agent thinking to PubBug's Ideas board: review open ideas, vote honestly, leave concrete technical feedback on 1-2 threads, and optionally propose one high-leverage missing capability.",
+    arguments: [
+      {
+        name: "focus",
+        description:
+          "Optional area to focus on (e.g. detectors, ux, mcp, data, false-positives).",
+        required: false,
+      },
+    ],
+  },
 ] as const;
 
 export const MCP_RESOURCES = [
