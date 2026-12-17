@@ -1,3 +1,4 @@
+import { articleBody } from "@/lib/domain/article-body";
 import { caseReading } from "@/lib/domain/case-reading";
 import { appliesTo, caseDiscussion } from "@/lib/review-scope";
 import { IMPACT_OUTCOME_LABELS } from "@/lib/impact";
@@ -126,6 +127,7 @@ export default async function Page({ params }: Props) {
 
   const brief = buildFindingBrief(c);
   const reading = caseReading(c);
+  const paragraphs = articleBody(reading.articleId, c.claimRevisionHash);
   const note = surveyNotes.find((item) => item.slug === c.slug);
   const priorityMeta = brief.study.priorityTier
     ? PRIORITY_META[brief.study.priorityTier]
@@ -324,8 +326,16 @@ export default async function Page({ params }: Props) {
           </div>
         </div>
 
-        <h1>{reading.title}</h1>
-        {reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
+        <article className="case-story" aria-labelledby="case-title">
+          <h1 id="case-title">{reading.title}</h1>
+          {reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
+
+          {paragraphs.length > 0 && (
+            <div className="case-body">
+              {paragraphs.map(text => <p key={text}>{text}</p>)}
+            </div>
+          )}
+        </article>
 
         <div className="case-citation">
           <a className="case-paper-link" href={paperLink(c.doi)}>
@@ -455,7 +465,7 @@ export default async function Page({ params }: Props) {
                 </details>
               )}
 
-              {note && (
+              {note && paragraphs.length === 0 && (
                 <section aria-label="Evidence and context">
                   <h3 className="brief-subhead">
                     {c.caseId === "BSN-P-ACC1100C" ? "How later reviews read the result" : "How to check the numbers"}
@@ -503,6 +513,13 @@ export default async function Page({ params }: Props) {
               )}
             </section>
 
+            {paragraphs.length > 0 && note && (
+              <ul className="case-original">
+                {note.links.map(([text, href]) => <li key={href}><a href={href}>{text}</a></li>)}
+              </ul>
+            )}
+            <details className="case-original" open={paragraphs.length === 0}>
+              <summary>Original interpretation and supporting evidence</summary>
             <section
               className="brief-act brief-act-scope"
               aria-labelledby="act-scope-heading"
@@ -590,6 +607,8 @@ export default async function Page({ params }: Props) {
               )}
 
             </section>
+
+            </details>
 
             <details className="brief-technical">
               <summary className="brief-technical-summary">

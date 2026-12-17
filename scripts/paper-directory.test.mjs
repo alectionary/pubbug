@@ -32,12 +32,21 @@ test("comments join known identifiers and can start a paper without a case", () 
   assert.deepEqual(papers.map(row => [row.title,row.comments,row.questions.length]), [["Paper A",1,1],["Paper B",1,0]]);
 });
 
-test("article openings follow the reviewed revision and leave community reports intact", () => {
+test("full articles follow the reviewed revision and leave community reports intact", () => {
+  const { articleBody } = require("../src/lib/domain/article-body.ts");
   const { caseReading } = require("../src/lib/domain/case-reading.ts");
   const cases = unifiedCases(null);
   for (const c of cases) {
     const reading = caseReading(c);
     assert.ok(reading.lead && reading.title, c.slug);
+    if (reading.articleId) {
+      const body = articleBody(reading.articleId, c.claimRevisionHash);
+      assert.ok(body.length > 1, c.slug);
+      assert.ok(body.every(p => p !== c.summary && p !== reading.lead && p !== c.steps), c.slug);
+      assert.deepEqual(articleBody(reading.articleId, "changed"), []);
+    }
+    assert.equal(caseReading({ ...c, origin: "community" }).articleId, undefined);
+    assert.equal(caseReading({ ...c, claimRevisionHash: "changed" }).articleId, undefined);
     if (c.pbId === "PB-001" || c.slug === "huang-zhao-2020-survey-odds") assert.notEqual(reading.lead, c.summary, c.slug);
     assert.equal(caseReading({ ...c, claimRevisionHash: "changed", summary: "Revised" }).lead, "Revised");
     assert.equal(caseReading({ ...c, origin: "community", summary: "Reader report" }).lead, "Reader report");

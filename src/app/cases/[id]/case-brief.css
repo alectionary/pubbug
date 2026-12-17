@@ -439,13 +439,16 @@
 }
 .publication-record a { text-decoration: underline; text-underline-offset: .18em; }
 
-.case-header .case-lead {
+.case-header .case-lead, .case-header .case-body {
   font: 400 clamp(18px, 1.65vw, 22px)/1.52 var(--serif);
   color: var(--ink);
   max-width: 67ch;
   margin: 14px 0 22px;
   text-wrap: pretty;
 }
+.case-story { margin-block: 0 1.65rem; }
+.case-header .case-body { font-size: clamp(18px, 1.44vw, 21px); line-height: 1.62; }
+.case-body p { font: inherit; color: inherit; margin: 0 0 1em; }
 .case-original {margin: 16px 0}
 .case-original summary, .publication-record summary {color: var(--green-dark); cursor: pointer}
 .case-original[open] summary, .publication-record[open] summary {margin-bottom: 12px}

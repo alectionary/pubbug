@@ -74,7 +74,7 @@ const readings: Record<string, [string | undefined, string, string]> = {
   "PB-015": [
     "1bf28d17b2ed4be913391ee8be2b22bacd82ca8051d6ff83878e23849429c500",
     "The heart-pacing registry counts give a p-value of 0.506",
-    "The registry reports improvement in 86 of 128 patients and 45 of 62 patients. A two-sided Fisher exact test gives 0.506. The paper reports 0.001. The counts alone offer little evidence that the groups differ."
+    "The registry reports improvement in 86 of 128 patients and 45 of 62 patients. A two-sided Fisher exact test gives 0.506. The registry reports 0.001. The counts alone offer little evidence that the groups differ."
   ],
   "PB-016": [
     "7ebbbb45ea2443d295aba0a2adbc3123a18e2d3bc2f12956dfc53777fe91a28c",
@@ -522,7 +522,7 @@ const readings: Record<string, [string | undefined, string, string]> = {
     "Multiply the day 1 readings by 79 and the day 3 readings by 82. Round each result to the nearest whole number. All 341 pairs agree at that precision."
   ],
   "van-doremalen-2021-intranasal-chadox1-swab-source-data": [
-    "6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c",
+    "1499841b2f398ed55590a0cfda63efbbcf09afc3bccaa51c2c992b861c6ab83b",
     "A spreadsheet formula puts 37.2 trillion copies in one throat swab",
     "In Figure 1D of the nasal vaccine study, a formula links a day 3 value to a day 1 reading about 45,918 times smaller. The check concerns the spreadsheet calculation. It found no corresponding problem in the monkey data or transmission study."
   ],
@@ -732,27 +732,27 @@ const readings: Record<string, [string | undefined, string, string]> = {
     "After thyroid surgery, the trial reports p-values below 0.001 at one hour and 0.012 at 24 hours. Two-sided Fisher tests on the published counts give 0.086 and 0.289. Neither comparison meets the 0.05 threshold in that analysis."
   ],
   "liang-2015-mof-biomineralization-pxrd-duplication": [
-    "aae6ce6573cab07012258bae5730de7141a33f3a729a7e0e2951230967d9c1a6",
+    "070090ce563272a710df98ad1459be3a04286ad9be357aeca8efce6e9cd4d93f",
     "Four samples share two pairs of diffraction patterns",
     "In Figure 3a the DNA trace follows the albumin trace after a shift. Insulin and lipase also share small fluctuations until the insulin trace flattens. These comparisons use the lines drawn in the published figure."
   ],
   "shep-2019-curcumin-diclofenac-knee-oa-rct": [
-    "aaea8d4693be2ce2f076d2b76a78a704029920c06188f891e182ca95a7a1c0c3",
+    "586b7367a74de06e4d478cd771e5167ddbe6f52891720cdf7ff60a1b10571905",
     "The reported white blood cell percentages leave 13% to 15% unaccounted for",
     "Across Table 7 of the knee arthritis trial, the listed cell types fall short of the total. A separate check found that the red blood cell measurements also disagree with one another. The lab reports could clarify the table."
   ],
   "wang-2023-esketamine-cesarean-ppd-rct": [
-    "564f77bb34878f8b7276815eb633120e4956760e032df791b92be1d45c058bb0",
+    "bbc42a134fd8b43674cbab58b479dc58a2b848ad0887973fa852b48c1dc55847",
     "A caesarean trial shares ten baseline averages with an earlier study",
     "All ten averages match a 2021 trial. Eight outcome counts also match a separate study of vaginal births. The participant records and analysis tables could help establish how the three reports relate to each other."
   ],
   "raeissadat-2021-prp-prgf-ha-ozone-knee-oa-rct": [
-    "e824a9d90fc9f5ea3c64f8646d3a5443d73698b207181f47e205848f5a647627",
+    "787ea506c741e0c800f8a633f2ed404080b1ab6b821bf7b0142b81e3bae901f3",
     "The knee trial’s function scores repeat stiffness values",
     "Twelve cells in Table 3 appear to put stiffness measurements in rows for physical function. The distinction changes the direction of one comparison between ozone and platelet-rich plasma. The underlying scores would clarify which treatment the row favours."
   ],
   "tangjitgamol-2019-actlacc-cervical-cancer-rct": [
-    "c470883305c3e515bb36ba9ac2dcbcdd956cf4dd681b7725641306a9a80b9b3e",
+    "884a09c3b3747551cefd483d51416696065834884808031ae129a940c52a0fe9",
     "The cervical cancer trial’s recurrence counts give a p-value of 0.157",
     "The paper reports 0.029 for the difference in systemic recurrence after extra chemotherapy. Applying the trial’s stated chi-square test to the counts gives 0.157. A separate comparison of complete tumour response also differs from the published result."
   ],
@@ -770,11 +770,41 @@ const readings: Record<string, [string | undefined, string, string]> = {
     "efce56dea83dd30e046b74c51f5c7a6254776c607153269c8b5077cf60113878",
     "Thirteen odds ratios differ from the survey counts",
     "Among people under 35, 1,199 of 3,155 met the anxiety screening threshold. Among older respondents, 1,341 of 4,081 did. Comparing the younger group with the older one gives an unadjusted odds ratio of 1.25. Table 5 gives 1.77."
+  ],
+  "heidarzadeh-rad-2020-probiotic-depression-bdnf-rct": [
+    "0145d9571db8efffa01865d11ce66fb388057a60d968acbd2e2fd2e703f4ce68",
+    "The placebo estimate falls outside its own confidence interval",
+    "The probiotic trial reports a small rise of 0.009 in the placebo group’s BDNF measurement. Both ends of the accompanying interval show a fall, from −0.047 to −0.039."
+  ],
+  "rahimlou-2016-ginger-nafld-rct": [
+    "7fe012730e6cb0b02898c4178a6f45c957aec45a8b056d75a175656ae9994a5a",
+    "A ginger trial’s liver enzyme result depends on how the table reports variation",
+    "The study describes the spread of its measurements as standard deviations. Reading them as standard errors resolves one discrepancy, but the recalculated comparison for the liver enzyme ALT then gives a p-value of 0.058."
+  ],
+  "seo-2017-ptz-ertapenem-esbl-uti-rct": [
+    "ec1719017e93fc6ffb73a225c6ad76b3012a5704692b91735482f27f4766b04f",
+    "Two antibiotic groups share the same sequence of 33 health scores",
+    "Tables 4B and 4C list the same comorbidity scores in the same order. Of 23 uncommon gene pairs examined in the two groups, 22 also match."
+  ],
+  "serrat-2020-nat-fm-fibromyalgia-rct": [
+    "78bc09db2b1eb2847e595e6244be2384a4319b9e8e563b7b082b42fe32950345",
+    "The fibromyalgia trial’s pain scores tell a different story from its effect sizes",
+    "A nature-based treatment trial reports a pain difference of 5.62 standard deviations. The published group results do not support an effect that large. Other scores still favor the treatment."
+  ],
+  "yang-2017-anthocyanins-prediabetes-rct": [
+    "f7323dfc6cc679ac2c661f99181bf3a242a1cb608a5cf22dc6167dc84467d6bb",
+    "Sixteen subgroup comparisons fall short of the trial’s reported threshold",
+    "A prediabetes trial reports 17 unusually strong differences in how groups responded to anthocyanins. Recalculating the comparisons supports a p-value below 0.001 for just one of them."
+  ],
+  "akrami-2021-colchicine-acs-mace-rct": [
+    "79b3fb905522dcbb12dfd9f4e833c118c87e9c16db38a5760f0dc95da2deed7b",
+    "Fewer heart events and better survival are different claims",
+    "In the colchicine trial, eight of 120 patients on treatment and 28 of 129 on placebo had a major cardiovascular event. The death counts ran in the other direction, four on treatment and two on placebo."
   ]
 };
 
 export function caseReading(c: UnifiedCase) {
   const reading = c.origin === "community" ? undefined : readings[c.pbId || c.slug];
-  if (reading && reading[0] === c.claimRevisionHash) return { title: reading[1], lead: reading[2] };
+  if (reading && reading[0] === c.claimRevisionHash) return { title: reading[1], lead: reading[2], articleId: c.pbId || c.slug };
   return { title: c.title || c.question, lead: c.summary || c.excerpt };
 }
