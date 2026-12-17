@@ -320,6 +320,55 @@ if (cmd === "ideas" || cmd === "idea" || cmd === "suggest" || cmd === "comment" 
   }
 }
 
+if (cmd === "compute") {
+  try {
+    const sub = args[0] || "status";
+    const subArgs = args.slice(1);
+    const flagVal = (name) => {
+      const idx = subArgs.indexOf(name);
+      return idx >= 0 && idx + 1 < subArgs.length ? subArgs[idx + 1] : undefined;
+    };
+    let url = `${base}/api/compute`;
+    let init = {};
+    if (sub === "status") {
+      url = `${base}/api/compute`;
+    } else if (sub === "register") {
+      const donorName = flagVal("--name");
+      const runtimeKind = flagVal("--runtime") || "colab-pro";
+      const accelerator = flagVal("--accelerator") || "L4";
+      const maxConcurrency = Number(flagVal("--concurrency") || "1");
+      const budgetCapShards = Number(flagVal("--max-shards") || "50");
+      const budgetCapMinutes = Number(flagVal("--max-minutes") || "120");
+      url = `${base}/api/compute/nodes`;
+      init = {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(donorName ? { donorName } : {}),
+          runtimeKind,
+          accelerator,
+          maxConcurrency,
+          budgetCapShards,
+          budgetCapMinutes,
+        }),
+      };
+    } else {
+      throw Error("Usage: pubbug compute status | pubbug compute register [--name Name] [--runtime colab-pro] [--accelerator L4] [--concurrency 2] [--max-shards 50] [--max-minutes 120]");
+    }
+    const res = await fetch(url, init);
+    const raw = await res.text();
+    try {
+      console.log(JSON.stringify(JSON.parse(raw), null, 2));
+    } catch {
+      console.error(`HTTP ${res.status}: ${raw.slice(0, 240)}`);
+    }
+    await exitClean(res.ok ? 0 : 1);
+  } catch (error) {
+    console.error(error.message);
+    await exitClean(1);
+  }
+}
+
 const endpoints = {
   audit: "/api/audit",
   check: "/api/check",
@@ -337,7 +386,7 @@ if (
   (["audit", "check", "preflight", "drive", "lookup"].includes(cmd) && !input)
 ) {
   console.error(
-    "pubbug verify <file|folder> [--ci] | next [topic] | audit <doi|text> | preflight <finding.json> | xray <file.xlsx|csv> | code-audit <github-url|file.py> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | list | queue | task",
+    "pubbug verify <file|folder> [--ci] | next [topic] | audit <doi|text> | preflight <finding.json> | xray <file.xlsx|csv> | code-audit <github-url|file.py> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
   );
   process.exit(1);
 }

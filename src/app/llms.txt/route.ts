@@ -48,6 +48,7 @@ The record returns a copy-ready for_citation sentence, official notices with tim
 - Community Review & Verifications: https://pubbug.org/community
 - Ideas & Feature Requests Board: https://pubbug.org/ideas
 - Live Agent Briefing for Ideas (zero auth): https://pubbug.org/ideas/agent-brief
+- Donate Google Colab Compute Pool: https://pubbug.org/compute (API: GET https://pubbug.org/api/compute, Notebook: GET https://pubbug.org/api/compute/notebook, Worker: GET https://pubbug.org/api/compute/worker.py, MCP: compute_pool_status)
 - Chrome Extension (PubMed, Google Scholar, 35+ journals): https://pubbug.org/extension
 - Desktop Companion App (Mac & Windows): https://pubbug.org/companion
 - All Tools & Statistical Calculators: https://pubbug.org/tools

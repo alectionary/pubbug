@@ -5,3 +5,4 @@ export * from "./protocol";
 export * from "./paper-record";
 export * from "./clearinghouse";
 export * from "./preflight-gate";
+export * from "./compute";

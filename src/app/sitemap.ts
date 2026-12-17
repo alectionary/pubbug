@@ -28,6 +28,7 @@ const staticRoutes: readonly {
   { path: "/agents", changeFrequency: "weekly", priority: 0.8 },
   { path: "/community", changeFrequency: "daily", priority: 0.8 },
   { path: "/ideas", changeFrequency: "daily", priority: 0.75 },
+  { path: "/compute", changeFrequency: "daily", priority: 0.8 },
   { path: "/workbench", changeFrequency: "monthly", priority: 0.75 },
   { path: "/start", changeFrequency: "monthly", priority: 0.75 },
   { path: "/journal-club", changeFrequency: "monthly", priority: 0.7 },
