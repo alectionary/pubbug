@@ -179,6 +179,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <a href="/sources.json">Shared datasets &amp; code</a>
               <a href="/leaderboard.json">Contributor activity (JSON)</a>
               <a href="/api/dataset">Open data (JSON)</a>
+              <a href="/outcomes">Corrections and responses</a>
               <a href="/participation">Participation &amp; metrics</a>
               <a href={repo + "/blob/main/CONTRIBUTING.md"}>Build a check</a>
               <a href="/companion#privacy">Companion privacy</a>

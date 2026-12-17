@@ -142,7 +142,7 @@ export async function generateMetadata({ params }: Props) {
     statusParts.push("Post-publication peer review and automated verification");
   }
 
-  const desc = [journal, year, canonicalDoi, statusParts.join(", ") + " on PubBug."]
+  const desc = [journal, year, canonicalDoi, statusParts.join(", "), firstCase?.location, firstCase?.question]
     .filter(Boolean)
     .join(" · ");
 
@@ -150,7 +150,7 @@ export async function generateMetadata({ params }: Props) {
   const ogUrl = "/api/og/paper?doi=" + encodeURIComponent(canonicalDoi);
 
   return buildMetadata({
-    title: `${truncateText(paperTitle, 64)} · Paper record`,
+    title: `${paperTitle} · Evidence and post-publication review`,
     description: desc,
     path: canonicalPath,
     canonical: canonicalPath,

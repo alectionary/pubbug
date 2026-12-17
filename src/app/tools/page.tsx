@@ -1,4 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
+import { researchTools } from "@/lib/research-tools";
 import { calculators } from "@/lib/tools";
 import { WORKBENCH_TOOLS } from "@/lib/domain/surface-architecture";
 import { PrivacyBadge } from "@/components/SurfaceChrome";
@@ -39,6 +40,7 @@ export default function Tools() {
                 path: t.href,
                 description: t.summary,
               })),
+              ...researchTools.map(t=>({name:t.title,path:"/tools/"+t.slug,description:t.description})),
               ...calculators.map((t) => ({
                 name: t.title,
                 path: "/tools/" + t.slug,
@@ -74,6 +76,11 @@ export default function Tools() {
         </div>
       </div>
 
+      <h2>Check a specific result</h2>
+      <div className="tools-grid-polished">
+        {researchTools.map(t=><a key={t.slug} className="tool-tile" href={"/tools/"+t.slug}><h3>{t.title}</h3><p>{t.description}</p></a>)}
+      </div>
+      <h2>Review a paper or file</h2>
       <div className="tools-grid-polished">
         {WORKBENCH_TOOLS.map((t) => (
           <a href={t.href} key={t.id} className="tool-tile">

@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { ResearchPage } from "@/components/ResearchPage";
+import { researchTools } from "@/lib/research-tools";
 import { calculators } from "@/lib/tools";
 import { findCase } from "@/lib/registry";
 import { Calculator } from "@/components/Calculator";
@@ -13,12 +15,14 @@ import {
 type Props = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
-  return calculators.map(({ slug }) => ({ slug }));
+  return [...researchTools,...calculators].map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const t = calculators.find((c) => c.slug === slug);
+  const extra=researchTools.find(c=>c.slug===slug);
+  if(extra) return buildMetadata({title:extra.title,description:extra.description,path:"/tools/"+slug});
   if (!t) return {};
   return buildMetadata({
     title: t.seoTitle,
@@ -39,6 +43,8 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params }: Props) {
   const { slug } = await params;
   const t = calculators.find((c) => c.slug === slug);
+  const extra=researchTools.find(c=>c.slug===slug);
+  if(extra) return <ResearchPage tool={extra}/>;
   if (!t) notFound();
   const record = findCase(t.caseId);
   if (!record) notFound();
