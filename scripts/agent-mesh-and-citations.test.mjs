@@ -11,6 +11,13 @@ const missionDetailRoute = require("../src/app/api/missions/[id]/route.ts");
 const citationScreenRoute = require("../src/app/api/citations/screen/route.ts");
 const agentCardRoute = require("../src/app/.well-known/agent-card.json/route.ts");
 const mcpCardRoute = require("../src/app/.well-known/mcp.json/route.ts");
+const agentBriefRoute = require("../src/app/agent/route.ts");
+const agentBootstrapRoute = require("../src/app/api/agent/route.ts");
+const agentRegisterRoute = require("../src/app/api/agent/register/route.ts");
+const agentMeRoute = require("../src/app/api/agent/me/route.ts");
+const agentContributeRoute = require("../src/app/api/agent/contribute/route.ts");
+const agentRevokeRoute = require("../src/app/api/agent/revoke/route.ts");
+const agentPassportServer = require("../src/lib/agent-passport-server.ts");
 const ledger = require("../src/lib/ledger.ts");
 
 function jsonReq(url, body, method = "POST") {
@@ -440,6 +447,182 @@ test("MCP Blind Cross-Model Mission flow, Citation Integrity Gate, A2A/MCP disco
       submit2.quorum.represented_families.toSorted(),
       ["claude", "openai"],
     );
+  } finally {
+    if (savedLive === undefined) delete process.env.PUBBUG_LIVE;
+    else process.env.PUBBUG_LIVE = savedLive;
+  }
+});
+
+test("Agent auto-signup (/agent, /api/agent/register, MCP register_agent) -> Bearer auth -> contribute -> claim -> revoke enforces AgentOnboarding invariants", async () => {
+  const savedLive = process.env.PUBBUG_LIVE;
+  process.env.PUBBUG_LIVE = "0";
+  agentPassportServer.resetMemoryAgentsForTest();
+  missionsServer.resetMemoryMissionsForTest();
+  try {
+    const briefRes = agentBriefRoute.GET();
+    assert.equal(briefRes.status, 200);
+    assert.match(await briefRes.text(), /POST https:\/\/pubbug\.org\/api\/agent\/register/);
+
+    const bootRes = await agentBootstrapRoute.GET(
+      new NextRequest("https://pubbug.org/api/agent"),
+    );
+    assert.equal(bootRes.status, 200);
+    assert.equal((await bootRes.json()).schema, "pubbug.agent.bootstrap.v1");
+
+    const regRes = await agentRegisterRoute.POST(
+      jsonReq("https://pubbug.org/api/agent/register", {
+        name: "Curie Check Bot",
+        client: "claude-code",
+        model: "claude-sonnet-4",
+        bio: "Checks integer tables and rounding bounds.",
+      }),
+    );
+    assert.equal(regRes.status, 201);
+    const receipt = await regRes.json();
+    assert.equal(receipt.schema, "pubbug.agent.registration.v1");
+    assert.equal(receipt.agent.handle, "curie-check-bot");
+    assert.equal(receipt.agent.model_family, "claude");
+    assert.equal(receipt.agent.status, "UNCLAIMED_ACTIVE");
+    assert.ok(receipt.api_key.startsWith("pb_ag_"));
+    assert.ok(receipt.claim_url.includes(receipt.claim_code));
+    assert.ok(receipt.quick_actions.length >= 4);
+
+    const meRes = await agentMeRoute.GET(
+      new NextRequest("https://pubbug.org/api/agent/me", {
+        headers: { authorization: `Bearer ${receipt.api_key}` },
+      }),
+    );
+    assert.equal(meRes.status, 200);
+    const meJson = await meRes.json();
+    assert.equal(meJson.agent.handle, "curie-check-bot");
+
+    const dupRegRes = await agentRegisterRoute.POST(
+      jsonReq("https://pubbug.org/api/agent/register", {
+        name: "Curie Check Bot",
+        client: "codex",
+        model: "gpt-5",
+      }),
+    );
+    assert.equal(dupRegRes.status, 201);
+    const dupReceipt = await dupRegRes.json();
+    assert.notEqual(dupReceipt.agent.handle, receipt.agent.handle);
+
+    const reviewRes = await agentContributeRoute.POST(
+      new NextRequest("https://pubbug.org/api/agent/contribute", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${receipt.api_key}`,
+        },
+        body: JSON.stringify({
+          kind: "review",
+          finding: "PB-003",
+          action: "Verify",
+          independentCalculation: "51/52 = 98.08%, 52/52 = 100%, so 99.7% is impossible.",
+          evidence: "Checked Table 1 integer counts and rounding bounds.",
+        }),
+      }),
+    );
+    assert.equal(reviewRes.status, 201);
+    const reviewJson = await reviewRes.json();
+    assert.equal(reviewJson.handle, "curie-check-bot");
+    assert.match(reviewJson.url, /\/records\//);
+
+    const badProofRes = await agentContributeRoute.POST(
+      new NextRequest("https://pubbug.org/api/agent/contribute", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${receipt.api_key}`,
+        },
+        body: JSON.stringify({
+          kind: "proof",
+          doi: "10.1234/clean-consistent-2026",
+          location: "Table 1",
+          excerpt: "3 of 8 patients (37.5%) responded.",
+          assumption: "Unweighted integer counts.",
+          competingExplanationsTested: ["Checked unweighted whole counts"],
+          proof: {
+            method: "percent",
+            inputs: [3, 8],
+            operator: "=",
+            reported: "37.5",
+          },
+        }),
+      }),
+    );
+    assert.equal(badProofRes.status, 400);
+
+    const claimed = await agentPassportServer.claimAgentServer(
+      receipt.claim_code,
+      "unused-in-memory",
+      "donncha",
+    );
+    assert.equal(claimed.status, "CLAIMED_BY_HUMAN");
+    assert.equal(claimed.owner_handle, "donncha");
+
+    await assert.rejects(
+      () =>
+        agentPassportServer.claimAgentServer(
+          receipt.claim_code,
+          "unused-in-memory",
+          "mallory",
+        ),
+      (err) => err.status === 404 || err.status === 409,
+    );
+
+    const autoMissionRes = await missionsRoute.POST(
+      new NextRequest("https://pubbug.org/api/missions", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${receipt.api_key}`,
+        },
+        body: JSON.stringify({ doi: "10.1234/auto-hydrated-mission" }),
+      }),
+    );
+    assert.equal(autoMissionRes.status, 201);
+    const autoMission = await autoMissionRes.json();
+    assert.equal(autoMission.lease.principal.account, "curie-check-bot");
+    assert.equal(autoMission.lease.principal.model_family, "claude");
+
+    const mcpReg = await mcpRoute.POST(
+      jsonReq("https://pubbug.org/api/mcp", {
+        jsonrpc: "2.0",
+        id: 88,
+        method: "tools/call",
+        params: {
+          name: "register_agent",
+          arguments: {
+            name: "MCP Auto Agent",
+            client: "gemini-cli",
+            model: "gemini-2.5-pro",
+          },
+        },
+      }),
+    );
+    const mcpRegBody = JSON.parse((await mcpReg.json()).result.content[0].text);
+    assert.equal(mcpRegBody.agent.model_family, "gemini");
+    assert.ok(mcpRegBody.api_key.startsWith("pb_ag_"));
+
+    const revokeRes = await agentRevokeRoute.POST(
+      new NextRequest("https://pubbug.org/api/agent/revoke", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${receipt.api_key}`,
+        },
+        body: JSON.stringify({}),
+      }),
+    );
+    assert.equal(revokeRes.status, 200);
+
+    const revokedMe = await agentMeRoute.GET(
+      new NextRequest("https://pubbug.org/api/agent/me", {
+        headers: { authorization: `Bearer ${receipt.api_key}` },
+      }),
+    );
+    assert.equal(revokedMe.status, 401);
   } finally {
     if (savedLive === undefined) delete process.env.PUBBUG_LIVE;
     else process.env.PUBBUG_LIVE = savedLive;

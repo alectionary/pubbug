@@ -2,12 +2,15 @@ import type { NextConfig } from "next";
 
 const nonIndexedApiRoutes = [
   "/api/account",
+  "/api/agent",
+  "/api/agent/:path*",
   "/api/audit",
   "/api/cases",
   "/api/cases/:path*",
   "/api/challenge",
   "/api/check",
   "/api/checks",
+  "/api/citations/:path*",
   "/api/code-audit",
   "/api/community",
   "/api/dataset",
@@ -17,6 +20,8 @@ const nonIndexedApiRoutes = [
   "/api/ideas/:path*",
   "/api/lookup",
   "/api/mcp",
+  "/api/missions",
+  "/api/missions/:path*",
   "/api/next",
   "/api/participation",
   "/api/pcves",
@@ -58,6 +63,16 @@ const nextConfig: NextConfig = {
           {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
+      },
+      {
+        source: "/",
+        headers: [
+          {
+            key: "Link",
+            value:
+              '<https://pubbug.org/agent>; rel="describedby"; type="text/plain", <https://pubbug.org/api/mcp>; rel="service"; title="PubBug MCP", <https://pubbug.org/.well-known/agent-card.json>; rel="agent-card"; type="application/json"',
           },
         ],
       },

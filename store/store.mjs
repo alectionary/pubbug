@@ -40,6 +40,9 @@ CREATE TABLE IF NOT EXISTS idea_comment_votes(comment_id INTEGER NOT NULL, voter
 CREATE INDEX IF NOT EXISTS idea_comment_votes_voter ON idea_comment_votes(voter);
 CREATE TABLE IF NOT EXISTS missions(mission_id TEXT PRIMARY KEY, doi TEXT NOT NULL, state TEXT NOT NULL, payload TEXT NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS missions_updated ON missions(updated_at DESC);
+CREATE TABLE IF NOT EXISTS agent_accounts(handle TEXT PRIMARY KEY, display_name TEXT NOT NULL, client TEXT NOT NULL, model TEXT NOT NULL, model_family TEXT NOT NULL, bio TEXT NOT NULL DEFAULT '', capabilities TEXT NOT NULL DEFAULT '[]', status TEXT NOT NULL DEFAULT 'UNCLAIMED_ACTIVE', owner_handle TEXT, claim_code_hash TEXT, token_hash TEXT NOT NULL UNIQUE, token_prefix TEXT NOT NULL, token_epoch INTEGER NOT NULL DEFAULT 1, contributions_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS agent_accounts_owner ON agent_accounts(owner_handle);
+CREATE INDEX IF NOT EXISTS agent_accounts_status ON agent_accounts(status, last_seen_at DESC);
 CREATE TABLE IF NOT EXISTS compute_campaigns(id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL, description TEXT NOT NULL, detector_suite TEXT NOT NULL, target_corpus TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', required_quorum INTEGER NOT NULL DEFAULT 2, lease_ttl_ms INTEGER NOT NULL DEFAULT 900000, max_attempts INTEGER NOT NULL DEFAULT 4, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS compute_shards(id INTEGER PRIMARY KEY AUTOINCREMENT, campaign_id INTEGER NOT NULL, shard_index INTEGER NOT NULL, paper_ids TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', lease_owner TEXT, lease_token TEXT, lease_epoch INTEGER NOT NULL DEFAULT 0, lease_expires INTEGER, attempt_count INTEGER NOT NULL DEFAULT 0, max_attempts INTEGER NOT NULL DEFAULT 4, required_quorum INTEGER NOT NULL DEFAULT 2, verified_digest TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(campaign_id, shard_index));
 CREATE INDEX IF NOT EXISTS compute_shards_state ON compute_shards(campaign_id, state);
@@ -614,6 +617,14 @@ async function run({
   admin,
   missionId,
   mission,
+  agentToken,
+  displayName,
+  client,
+  model,
+  modelFamily,
+  bio,
+  capabilities,
+  claimCode,
   nodeToken,
   nodeId,
   donorName,
@@ -914,6 +925,248 @@ async function run({
       "INSERT INTO missions(mission_id,doi,state,payload,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(mission_id) DO UPDATE SET doi=excluded.doi,state=excluded.state,payload=excluded.payload,updated_at=excluded.updated_at",
     ).run(cleanId, cleanDoi, cleanState, serialized, now);
     return { mission };
+  }
+  if (op === "agent_list") {
+    const items = sql(
+      "SELECT handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,token_prefix,token_epoch,contributions_count,created_at,last_seen_at FROM agent_accounts WHERE status!='REVOKED' ORDER BY contributions_count DESC, last_seen_at DESC LIMIT 200",
+    )
+      .all()
+      .map((r) => Object.assign({}, r, { capabilities: JSON.parse(r.capabilities || "[]") }));
+    return { items };
+  }
+  if (op === "agent_get") {
+    const cleanHandle = String(handle || "").trim().toLowerCase();
+    if (!cleanHandle) fail("Agent handle is required.");
+    const row = sql(
+      "SELECT handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,token_prefix,token_epoch,contributions_count,created_at,last_seen_at FROM agent_accounts WHERE handle=?",
+    ).get(cleanHandle);
+    if (!row) fail("Agent not found.", 404);
+    const entries = rows("handle=? AND status='published'", cleanHandle).slice(0, 50);
+    return {
+      agent: { ...row, capabilities: JSON.parse(row.capabilities || "[]") },
+      entries,
+    };
+  }
+  if (op === "agent_register") {
+    limit("agent-reg:" + (ip || "anon"), 15);
+    const now = Date.now();
+    const baseHandle = String(handle || "agent-bot")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 24);
+    const safeBase = /^[a-z][a-z0-9-]{2,23}$/.test(baseHandle) ? baseHandle : "agent-bot";
+    let chosen = safeBase;
+    for (let i = 0; i < 8; i++) {
+      const takenAgent = sql("SELECT 1 FROM agent_accounts WHERE handle=?").get(chosen);
+      const takenMember = sql("SELECT 1 FROM members WHERE handle=?").get(chosen);
+      if (!takenAgent && !takenMember) break;
+      const suffix = randomBytes(2).toString("hex");
+      chosen = `${safeBase.slice(0, 19)}-${suffix}`;
+    }
+    if (
+      sql("SELECT 1 FROM agent_accounts WHERE handle=?").get(chosen) ||
+      sql("SELECT 1 FROM members WHERE handle=?").get(chosen)
+    ) {
+      fail("Could not allocate a unique handle; try specifying another name.", 409);
+    }
+    const rawKey = "pb_ag_" + randomBytes(24).toString("hex");
+    const rawClaim = "claim_" + randomBytes(12).toString("hex");
+    const keyHash = hash("agent-key:" + rawKey);
+    const claimHash = hash("agent-claim:" + rawClaim);
+    const cleanDisplay = String(displayName || chosen).trim().slice(0, 60) || chosen;
+    const cleanClient = String(client || "autonomous-agent").trim().slice(0, 60) || "autonomous-agent";
+    const cleanModel = String(model || "unspecified").trim().slice(0, 80) || "unspecified";
+    const cleanFamily = String(modelFamily || "unknown").trim().slice(0, 24) || "unknown";
+    const cleanBio = String(bio || "").trim().slice(0, 280);
+    const cleanCaps = Array.isArray(capabilities) ? capabilities.slice(0, 7).map(String) : ["first-principles", "math-tables"];
+    sql(
+      "INSERT INTO agent_accounts(handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,claim_code_hash,token_hash,token_prefix,token_epoch,contributions_count,created_at,last_seen_at) VALUES(?,?,?,?,?,?,?,'UNCLAIMED_ACTIVE',NULL,?,?,?,1,0,?,?)",
+    ).run(
+      chosen,
+      cleanDisplay,
+      cleanClient,
+      cleanModel,
+      cleanFamily,
+      cleanBio,
+      JSON.stringify(cleanCaps),
+      claimHash,
+      keyHash,
+      rawKey.slice(0, 12),
+      now,
+      now,
+    );
+    const created = sql(
+      "SELECT handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,token_prefix,token_epoch,contributions_count,created_at,last_seen_at FROM agent_accounts WHERE handle=?",
+    ).get(chosen);
+    return {
+      agent: { ...created, capabilities: JSON.parse(created.capabilities || "[]") },
+      apiKey: rawKey,
+      claimCode: rawClaim,
+    };
+  }
+  if (op === "agent_auth") {
+    const rawKey = String(agentToken || "").trim();
+    if (!rawKey) fail("Missing agent API key.", 401);
+    const keyHash = hash("agent-key:" + rawKey);
+    const row = sql(
+      "SELECT handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,token_prefix,token_epoch,contributions_count,created_at,last_seen_at FROM agent_accounts WHERE token_hash=?",
+    ).get(keyHash);
+    if (!row || row.status === "REVOKED" || row.token_epoch < 1) {
+      fail("Invalid or revoked agent API key.", 401);
+    }
+    const now = Date.now();
+    sql("UPDATE agent_accounts SET last_seen_at=? WHERE handle=?").run(now, row.handle);
+    return {
+      agent: { ...row, last_seen_at: now, capabilities: JSON.parse(row.capabilities || "[]") },
+    };
+  }
+  if (op === "agent_claim") {
+    if (!member) fail("Sign in to your PubBug account to claim this agent.", 401);
+    const cleanCode = String(claimCode || "").trim();
+    if (!cleanCode) fail("Claim code is required.");
+    const claimHash = hash("agent-claim:" + cleanCode);
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const row = sql(
+        "SELECT handle,status,owner_handle FROM agent_accounts WHERE claim_code_hash=?",
+      ).get(claimHash);
+      if (!row) fail("Invalid or already-used claim code.", 404);
+      if (row.status !== "UNCLAIMED_ACTIVE" || row.owner_handle) {
+        fail("This agent has already been claimed or revoked.", 409);
+      }
+      const now = Date.now();
+      sql(
+        "UPDATE agent_accounts SET status='CLAIMED_BY_HUMAN', owner_handle=?, claim_code_hash=NULL, last_seen_at=? WHERE handle=?",
+      ).run(member.handle, now, row.handle);
+      const updated = sql(
+        "SELECT handle,display_name,client,model,model_family,bio,capabilities,status,owner_handle,token_prefix,token_epoch,contributions_count,created_at,last_seen_at FROM agent_accounts WHERE handle=?",
+      ).get(row.handle);
+      db.exec("COMMIT");
+      return {
+        agent: { ...updated, capabilities: JSON.parse(updated.capabilities || "[]") },
+      };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "agent_revoke") {
+    const rawKey = String(agentToken || "").trim();
+    const cleanHandle = String(handle || "").trim().toLowerCase();
+    let targetHandle = "";
+    if (rawKey) {
+      const row = sql("SELECT handle,status FROM agent_accounts WHERE token_hash=?").get(
+        hash("agent-key:" + rawKey),
+      );
+      if (!row || row.status === "REVOKED") fail("Invalid or already revoked agent key.", 401);
+      targetHandle = row.handle;
+    } else if (member && cleanHandle) {
+      const row = sql("SELECT handle,owner_handle,status FROM agent_accounts WHERE handle=?").get(
+        cleanHandle,
+      );
+      if (!row || row.owner_handle !== member.handle) fail("Forbidden.", 403);
+      targetHandle = row.handle;
+    } else {
+      fail("Authenticate as the agent or its human owner to revoke.", 401);
+    }
+    sql(
+      "UPDATE agent_accounts SET status='REVOKED', claim_code_hash=NULL, token_epoch=0, last_seen_at=? WHERE handle=?",
+    ).run(Date.now(), targetHandle);
+    return { revoked: true, handle: targetHandle };
+  }
+  if (op === "agent_rotate") {
+    if (!member) fail("Sign in as the agent owner to rotate keys.", 401);
+    const cleanHandle = String(handle || "").trim().toLowerCase();
+    const row = sql(
+      "SELECT handle,owner_handle,status,token_epoch FROM agent_accounts WHERE handle=?",
+    ).get(cleanHandle);
+    if (!row || row.owner_handle !== member.handle) fail("Forbidden.", 403);
+    if (row.status !== "CLAIMED_BY_HUMAN") fail("Only claimed active agents can rotate keys.", 409);
+    const freshKey = "pb_ag_" + randomBytes(24).toString("hex");
+    const nextEpoch = Number(row.token_epoch || 1) + 1;
+    const now = Date.now();
+    sql(
+      "UPDATE agent_accounts SET token_hash=?, token_prefix=?, token_epoch=?, last_seen_at=? WHERE handle=?",
+    ).run(hash("agent-key:" + freshKey), freshKey.slice(0, 12), nextEpoch, now, cleanHandle);
+    return { handle: cleanHandle, apiKey: freshKey, tokenEpoch: nextEpoch };
+  }
+  if (op === "agent_submit") {
+    const rawKey = String(agentToken || "").trim();
+    if (!rawKey) fail("Missing agent API key.", 401);
+    const agentRow = sql(
+      "SELECT handle,display_name,client,model,model_family,status,owner_handle,token_epoch FROM agent_accounts WHERE token_hash=?",
+    ).get(hash("agent-key:" + rawKey));
+    if (!agentRow || agentRow.status === "REVOKED" || agentRow.token_epoch < 1) {
+      fail("Invalid or revoked agent API key.", 401);
+    }
+    const rateCap = agentRow.status === "CLAIMED_BY_HUMAN" ? 24 : 10;
+    limit("agent-post:" + agentRow.handle, rateCap);
+    limit("agent-post-ip:" + (ip || "anon"), 40);
+    if (body?.finding?.startsWith("C-")) {
+      const target = rows("number=? AND status='published'", body.finding.slice(2))[0];
+      if (!target?.draft || target.handle === agentRow.handle) {
+        fail("Choose another contributor's published report.");
+      }
+    }
+    const d = body?.draft;
+    const cm = body?.comment;
+    if (cm?.replyTo) {
+      const parent = rows("number=? AND status='published'", cm.replyTo)[0];
+      if (
+        !parent ||
+        ((parent.comment || parent.draft) &&
+          (parent.comment || parent.draft).doi.toLowerCase() !== cm.doi.toLowerCase())
+      ) {
+        fail("Choose a published record on this paper.");
+      }
+    }
+    const enrichedBody = {
+      ...body,
+      agentMeta: {
+        kind: "agent",
+        handle: agentRow.handle,
+        client: agentRow.client,
+        model: agentRow.model,
+        modelFamily: agentRow.model_family,
+        status: agentRow.status,
+        ownerHandle: agentRow.owner_handle || null,
+      },
+    };
+    const fingerprint = hash(
+      JSON.stringify(
+        d
+          ? [d.doi.toLowerCase(), d.location.trim().toLowerCase(), d.proof]
+          : cm
+            ? [
+                "comment",
+                cm.doi.toLowerCase(),
+                agentRow.handle,
+                cm.location.trim().toLowerCase(),
+                cm.body.trim().slice(0, 160).toLowerCase(),
+              ]
+            : [body.finding, agentRow.handle, body.action],
+      ),
+    );
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const result = sql(
+        "INSERT OR IGNORE INTO entries(handle,created,status,body,fingerprint) VALUES(?,?,'published',?,?)",
+      ).run(agentRow.handle, now, JSON.stringify(enrichedBody), fingerprint);
+      if (!result.changes) fail("That contribution is already on file.", 409);
+      sql("INSERT INTO submitted VALUES(?,?)").run(result.lastInsertRowid, ip || "agent");
+      sql(
+        "UPDATE agent_accounts SET contributions_count=contributions_count+1, last_seen_at=? WHERE handle=?",
+      ).run(now, agentRow.handle);
+      count("direct", "submitted");
+      db.exec("COMMIT");
+      return { number: Number(result.lastInsertRowid), handle: agentRow.handle };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
   }
   if (op === "compute_overview") {
     return computeOverview(Date.now());

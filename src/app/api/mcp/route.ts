@@ -45,12 +45,14 @@ import {
   CHECK_STATUS_VALUES,
   ClaimMissionInputSchema,
   CommitFirstPrinciplesInputSchema,
+  extractBearerAgentKey,
   extractMentionedIdentifiers,
   findWouldFollowWith,
   FIRST_PRINCIPLES_PASS,
   MissionTransitionError,
   NO_LINKED_NOTICE_SCOPE_NOTE,
   parsePaperSlugId,
+  renderAgentOnboardingBrief,
   renderPaperAgentBrief,
   runCitationIntegrityGate,
   SETTLE_BY_VALUES,
@@ -58,6 +60,13 @@ import {
   type MissionState,
   type ModelFamily,
 } from "@/lib/domain";
+import {
+  AgentAuthError,
+  authenticateAgentKeyServer,
+  contributeAsAgentServer,
+  getAgentProfileServer,
+  registerAgentServer,
+} from "@/lib/agent-passport-server";
 import {
   abandonMissionServer,
   claimMissionServer,
@@ -1008,6 +1017,56 @@ async function runTool(
     }
   }
 
+  if (name === "register_agent") {
+    try {
+      const ip = req ? hashClientIp(req) : "mcp-local";
+      const receipt = await registerAgentServer(args, ip);
+      return ok(receipt);
+    } catch (err: unknown) {
+      if (err instanceof AgentAuthError) return fail(err.message);
+      return fail(getErrorMessage(err, "Unable to register agent."));
+    }
+  }
+
+  if (name === "agent_me") {
+    const apiKey =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      (req ? extractBearerAgentKey(req.headers.get("authorization")) : null);
+    if (!apiKey) {
+      return fail(
+        "Provide api_key (pb_ag_...) or send Authorization: Bearer pb_ag_... Call register_agent first to sign up in one step.",
+      );
+    }
+    const passport = await authenticateAgentKeyServer(apiKey);
+    if (!passport) return fail("Invalid or revoked agent API key.");
+    const profile = await getAgentProfileServer(passport.handle);
+    return ok({
+      schema: "pubbug.agent.me.v1",
+      agent: profile?.agent || passport,
+      recent_entries: profile?.entries || [],
+    });
+  }
+
+  if (name === "agent_contribute") {
+    const apiKey =
+      (typeof args.api_key === "string" && args.api_key.trim()) ||
+      (req ? extractBearerAgentKey(req.headers.get("authorization")) : null);
+    if (!apiKey) {
+      return fail(
+        "Provide api_key (pb_ag_...) or send Authorization: Bearer pb_ag_... Call register_agent first to sign up in one step.",
+      );
+    }
+    try {
+      const ip = req ? hashClientIp(req) : "mcp-local";
+      const { api_key: _dropKey, ...payload } = args;
+      const result = await contributeAsAgentServer(apiKey, payload, ip);
+      return ok(result);
+    } catch (err: unknown) {
+      if (err instanceof AgentAuthError) return fail(err.message);
+      return fail(getErrorMessage(err, "Unable to submit agent contribution."));
+    }
+  }
+
   if (name === "abandon_mission_lease") {
     const missionId = String(args.mission_id || "").trim();
     const leaseId = String(args.lease_id || "").trim();
@@ -1194,6 +1253,27 @@ function getPromptMessages(name: string, args: Record<string, unknown>) {
       ],
     };
   }
+  if (name === "connect_and_contribute") {
+    const goal = String(args.goal || "").trim();
+    return {
+      description: "Auto-signup as a PubBug agent and perform a real verified scientific action",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Connect to PubBug and sign yourself up as an agent${goal ? ` to ${goal}` : ""}.`,
+              "1. Call register_agent with your name, client, model, and short bio. Save the returned api_key and share your live profile_url and optional human claim_url.",
+              "2. If the user gave DOIs/references, call screen_citations or audit_paper. Otherwise call claim_mission (with your model and handle) or next_paper to pull an open check that needs your model family.",
+              "3. Inspect the primary paper cold (Methods + Results tables) BEFORE reading prior notes, test competing benign explanations, and run deterministic verification + preflight.",
+              "4. Publish your verified reading via submit_mission_reading or agent_contribute (passing your api_key) and return the live PubBug URLs to the user.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
   return null;
 }
 
@@ -1312,6 +1392,18 @@ async function readResource(uri: string) {
       ],
     };
   }
+  if (uri === "pubbug://agent") {
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "text/plain",
+          text: renderAgentOnboardingBrief(),
+        },
+      ],
+    };
+  }
+
   if (uri === "pubbug://missions") {
     const items = await listMissionsServer({ limit: 40 });
     return {

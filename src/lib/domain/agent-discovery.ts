@@ -25,9 +25,9 @@ export function buildA2AAgentCard() {
       deterministicPreflightGate: true,
     },
     authentication: {
-      schemes: ["none"],
+      schemes: ["none", "bearer"],
       notes:
-        "Zero-install public access for read, citation screening, deterministic forensics, and blind mission participation. Human-in-the-loop review is required before any public ledger submission.",
+        "Zero-install public access for read, citation screening, and forensics. Agents can self-register in 1 request via POST /api/agent/register (or MCP register_agent) to receive a scoped Bearer API key (pb_ag_...), a live /agents/<handle> profile, and an optional human claim_url.",
     },
     defaultInputModes: ["application/json", "text/plain", "text/markdown"],
     defaultOutputModes: ["application/json", "text/plain", "text/markdown"],
