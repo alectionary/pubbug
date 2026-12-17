@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { CornerDownRight } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { ReaderVote } from "./ReaderVote";
 import { Account } from "./Account";
 import { Copy } from "./Submit";
@@ -116,12 +117,14 @@ function Composer({ thread, parent, cancel, posted }: {
 }
 
 export function PaperThread(thread: Thread) {
+  const router = useRouter();
   const [added, setAdded] = useState<PublishedComment[]>([]);
   const [reply, setReply] = useState<number>();
   const [order, sort] = useState("Newest");
   const [folded, fold] = useState<number[]>([]);
   const [authors, showAuthors] = useState(false);
-  const comments = [...thread.initialComments, ...added];
+  const saved = new Set(thread.initialComments.map(c => c.number));
+  const comments = [...thread.initialComments, ...added.filter(c => !saved.has(c.number))];
   const author = (c: PublishedComment) => c.comment.kind === "author-response" || c.comment.authorDeclared;
   const visible = authors ? comments.filter(author) : comments;
   const ids = new Set(visible.map(c => c.number));
@@ -139,6 +142,7 @@ export function PaperThread(thread: Thread) {
     setAdded(prev => [...prev,item]);
     setReply(undefined);
     showAuthors(false);
+    router.refresh();
     requestAnimationFrame(() => document.getElementById("comment-" + item.number)?.focus());
   }
   function render(item: PublishedComment, depth = 0) {

@@ -38,3 +38,18 @@ test("Xia Table 5 placebo and injection-site pain have separate reviews", () => 
   assert.equal(board(comm).find(c => c.slug === pain.slug).replies,1);
   assert.equal(board(comm).find(c => c.id === placebo.pbId).replies,0);
 });
+
+test("replies follow their parent without counting as reviews or crossing case boundaries", () => {
+  const { caseDiscussion } = require("../src/lib/review-scope.ts");
+  const c = STATIC_CASES.find(row => row.pbId === "PB-007");
+  const sibling = STATIC_CASES.find(row => row.doi === c.doi && row.caseId !== c.caseId);
+  const note = (number, fields) => ({number, comment: {doi:c.doi, ...fields}});
+  const comments = [
+    note(5,{replyTo:4}), note(4,{replyTo:3}),
+    note(3,{caseId:c.caseId, claimRevisionHash:c.claimRevisionHash}),
+    note(6,{replyTo:3,claimRevisionHash:"old"}), note(7,{replyTo:3,doi:"other"}),
+    note(8,{replyTo:3,outcome:"Verify"})
+  ];
+  assert.deepEqual(caseDiscussion(c,comments).map(row => row.number),[3,4,5]);
+  assert.deepEqual(caseDiscussion(sibling,comments),[]);
+});
