@@ -99,6 +99,7 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
         {watched ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
         {watched ? "Watching" : "Watch paper"}
       </button>
+      {watched && <a href="/me">My papers</a>}
       {note && <small className="inline-note">{note}</small>}
     </span>
   );

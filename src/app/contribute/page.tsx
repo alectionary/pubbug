@@ -48,18 +48,9 @@ export default async function Page({
       </nav>
       <div className="page-head">
         <div>
-          <div className="eyebrow-row">
-            <span className="pill">Publishes immediately as Open · Peer verified</span>
-          </div>
-          <h1>Report a reproducible case</h1>
-          <p className="page-lead" style={{ marginBottom: 0 }}>
-            Spotted a number that does not follow, a duplicated figure, or a broken source file? Build a reproducible calculation below, or <a href="/start">try a 2-minute guided audit</a> first.
-          </p>
-        </div>
-        <div className="actions">
-          <a className="run" href="/studio">
-            Check in Studio first
-          </a>
+          <h1>Report a finding</h1>
+          <p className="page-lead">Give another reader enough information to repeat your calculation. Your report becomes public when you submit it. Other readers can then verify or challenge it.</p>
+          <p>Have a sentence from the paper? <a href="/validate?mode=text">Paste it to fill in the numbers</a>. For a figure or spreadsheet, <a href="/lab">inspect the source file</a>.</p>
         </div>
       </div>
       {initial ? <Submit persist={false} initial={initial} /> : <Submit persist={true} />}

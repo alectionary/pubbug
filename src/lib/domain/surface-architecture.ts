@@ -193,7 +193,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     title: "Check a paper",
     pillar: "workbench",
     items: [
-      { href: "/validate", label: "Super Paper Validator", hint: "Full multi-check paper validation" },
+      { href: "/validate", label: "Paper check", hint: "Look up a paper or paste a result" },
       { href: "/studio?mode=presubmit", label: "Pre-submission Studio", hint: "Private local PDF & table audit" },
       { href: "/preflight", label: "Pre-Publication Gate", hint: "Zero-retention Excel & XML gate" },
       { href: "/notebook", label: "Private AI manuscript check", hint: "Your own AI key or zero-retention credits" },

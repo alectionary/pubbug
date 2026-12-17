@@ -313,8 +313,8 @@ export default async function Page({ params }: Props) {
               {c.corrected ? "Read correction" : "Read paper"}{" "}
               <ExternalLink size={13} aria-hidden="true" />
             </a>
-            <a className="cta" href={studioLink(c.slug)}>
-              Audit in Studio
+            <a className="cta" href="#repeat">
+              Check this result
             </a>
           </div>
         </div>
@@ -826,13 +826,31 @@ export default async function Page({ params }: Props) {
         </div>
 
         <aside className="case-rail" aria-label="Verification and paper tools">
+          <section id="repeat" className="card case-rail-card">
+            <h2>Repeat the check</h2>
+            <p><a href={guidedSource} target="_blank" rel="noreferrer">Open the source</a> and find <strong>{c.location}</strong>.</p>
+            {c.steps && <details>
+              <summary>Show the original method</summary>
+              <p>{c.steps}</p>
+            </details>}
+            <p>Compare your result with the paper. Include any assumption that could change the answer.</p>
+            <a className="cta" href="#verify">Share what you found</a>
+            <details>
+              <summary>Work with an AI assistant</summary>
+              <p>Open the same question in Studio. Review the evidence yourself before sharing it.</p>
+              <div className="actions">
+                <a href={studioLink(c.slug) + "&agent=codex"}>Use Codex</a>
+                <a href={studioLink(c.slug) + "&agent=claude"}>Use Claude Code</a>
+              </div>
+            </details>
+          </section>
           <section id="verify" className="card case-verify-card">
             <span className="case-section-label">Independent check</span>
             <h2 id="review">Check this independently</h2>
             <p className="question case-question">{c.question}</p>
             <small className="case-tally">
               {c.reproductions + c.challenges === 0
-                ? "No independent checks yet. Confirm the bug or post a benign explanation; submissions publish immediately."
+                ? "No independent checks yet. Describe what you could reproduce or explain. Your response will be public."
                 : `${c.reproductions} ${c.reproductions === 1 ? "reproduction" : "reproductions"} · ${c.challenges} ${c.challenges === 1 ? "challenge" : "challenges"} · Submissions publish immediately.`}
             </small>
 
@@ -892,7 +910,12 @@ export default async function Page({ params }: Props) {
           <div className="card case-rail-card">
             <span className="case-section-label">Share &amp; records</span>
             <div className="case-tool-buttons">
-              <Invite question={c.question} url={c.canonicalUrl} />
+              <Invite question={c.question} url={c.canonicalUrl + "#repeat"} />
+              <Copy label="Copy journal club exercise" value={[
+                c.paperTitle, c.question, "Source: " + guidedSource, "Find: " + c.location,
+                "Work independently for ten minutes. Record the source values, your result and one explanation that might change it. Compare notes before reading the original method.",
+                "Discuss and respond: " + c.canonicalUrl + "#repeat",
+              ].join("\n")} />
               <ShareNote
                 doi={c.doi}
                 location={c.location}
