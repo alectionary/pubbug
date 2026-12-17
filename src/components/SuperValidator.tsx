@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  CheckCircle2,
+  Info,
   FileSpreadsheet,
   FileText,
   FlaskConical,
   LockKeyhole,
   UserCheck,
 } from "lucide-react";
+import { paperMatcher, STATUS_LABELS, unifiedCases, type UnifiedCase } from "@/lib/ledger";
 import { normalizeIdentifier } from "@/lib/proof";
 import { PROVIDER_NAMES, type Provider } from "@/lib/studio";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
@@ -133,11 +134,40 @@ function buildLocalTextAudit(
   };
 }
 
+function PriorCases({ rows }: {
+  rows: Pick<UnifiedCase, "canonicalPath" | "question" | "location" | "status" | "response" | "title">[];
+}) {
+  if (!rows.length) return null;
+  return (
+    <section className="sv-group" aria-label="Existing PubBug cases" style={{ overflowWrap: "anywhere" }}>
+      <h3>{rows.length === 1 ? "One existing case" : rows.length + " existing cases"}</h3>
+      <div className="sv-list">
+        {rows.map((row) => (
+          <article className="sv-finding-card" key={row.canonicalPath}>
+            <div className="meta">
+              <span className="pill">{STATUS_LABELS[row.status]}</span>
+              <span>{row.location}</span>
+            </div>
+            <strong><a href={row.canonicalPath}>{row.question || row.title}</a></strong>
+            {row.response && <p><b>Author response</b> · {row.response}</p>}
+            <div className="actions">
+              <a href={row.canonicalPath}>Read the evidence</a>
+              <a href={row.canonicalPath + "#verify"}>Verify or challenge</a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function SuperValidator({
+  cases,
   initialTarget = "paper",
   initialQuery = "",
   showOverviewBand = true,
 }: {
+  cases?: UnifiedCase[];
   initialTarget?: TargetMode | undefined;
   initialQuery?: string | undefined;
   showOverviewBand?: boolean | undefined;
@@ -177,6 +207,11 @@ export function SuperValidator({
     warn("");
   }
 
+  function changePaper(value: string) {
+    clearResults();
+    edit(value);
+  }
+
   function openPaperInStudio() {
     const raw = id.trim();
     const key = normalizeIdentifier(raw);
@@ -205,6 +240,7 @@ export function SuperValidator({
     }
     setTarget("paper");
     choose("Paper ID");
+    setPaperReport(null);
     if (overrideId) edit(overrideId);
     wait(true);
     warn("");
@@ -236,6 +272,9 @@ export function SuperValidator({
         throw new Error(auditData.error || "Could not validate this paper.");
       }
       setPaperReport(auditData);
+      if (repoTrim && !codeRes?.ok) {
+        warn("The paper scan finished, but the code repository could not be checked.");
+      }
       if (codeRes && codeRes.ok) {
         const codeData = (await codeRes.json()) as CodeAuditReport;
         setPaperCodeReport(codeData);
@@ -494,6 +533,11 @@ export function SuperValidator({
 
   const activeAudit = paperReport || draftResult?.textReport || null;
   const activeCode = paperCodeReport || draftResult?.codeReport || null;
+  const flags = draftResult?.totalFlags ?? ((activeAudit?.totalFlags || 0) + (activeCode?.findings.length || 0));
+  const preview = useMemo(() => {
+    if (target !== "paper" || mode !== "Paper ID" || paperReport || !id.trim()) return [];
+    return (cases ?? unifiedCases()).filter(paperMatcher(id));
+  }, [cases, id, mode, target, paperReport]);
 
   return (
     <>
@@ -511,6 +555,7 @@ export function SuperValidator({
             <div className="sv-target-tabs" role="tablist" aria-label="What do you want to validate?">
               <button
                 type="button"
+                disabled={busy}
                 role="tab"
                 aria-selected={target === "paper"}
                 className={target === "paper" ? "sv-target-tab active" : "sv-target-tab"}
@@ -524,6 +569,7 @@ export function SuperValidator({
               </button>
               <button
                 type="button"
+                disabled={busy}
                 role="tab"
                 aria-selected={target === "collaborator"}
                 className={target === "collaborator" ? "sv-target-tab active" : "sv-target-tab"}
@@ -537,6 +583,7 @@ export function SuperValidator({
               </button>
               <button
                 type="button"
+                disabled={busy}
                 role="tab"
                 aria-selected={target === "draft"}
                 className={target === "draft" ? "sv-target-tab active" : "sv-target-tab"}
@@ -561,6 +608,7 @@ export function SuperValidator({
                         disabled={busy}
                         aria-pressed={mode === label}
                         onClick={() => {
+                          if (mode !== label) clearResults();
                           choose(label);
                           warn("");
                         }}
@@ -605,13 +653,13 @@ export function SuperValidator({
                     <label htmlFor="paper-id">DOI, PubMed ID or arXiv ID</label>
                     <div className="search">
                       <input
+                        disabled={busy}
                         id="paper-id"
                         required
                         placeholder="10.1055/a-2870-7457"
                         value={id}
                         onChange={(e) => {
-                          edit(e.target.value);
-                          warn("");
+                          changePaper(e.target.value);
                         }}
                       />
                       <button
@@ -630,6 +678,9 @@ export function SuperValidator({
                         Load paper
                       </button>
                     </div>
+                    <div aria-live="polite">
+                      <PriorCases rows={preview} />
+                    </div>
                     <details className="sv-extra-attach">
                       <summary>+ Optional: attach GitHub code repo or extra table text</summary>
                       <div className="sv-extra-fields">
@@ -637,23 +688,26 @@ export function SuperValidator({
                           type="url"
                           placeholder="GitHub repo URL to audit for ML/data leakage (https://github.com/owner/repo)"
                           value={githubUrl}
-                          onChange={(e) => setGithubUrl(e.target.value)}
+                          disabled={busy}
+                          onChange={(e) => { clearResults(); setGithubUrl(e.target.value); }}
                         />
                         <textarea
                           rows={2}
                           placeholder="Optional extra table rows or supplementary text to include in the scan"
                           value={extraText}
-                          onChange={(e) => setExtraText(e.target.value)}
+                          disabled={busy}
+                          onChange={(e) => { clearResults(); setExtraText(e.target.value); }}
                         />
                       </div>
                     </details>
                     <div className="hero-samples">
-                      <span>Try a real bug:</span>
+                      <span>Explore a case:</span>
                       <button
                         type="button"
                         className="sample-link"
+                        disabled={busy}
                         onClick={() => {
-                          edit("10.1055/a-2870-7457");
+                          changePaper("10.1055/a-2870-7457");
                           warn("");
                         }}
                       >
@@ -662,8 +716,9 @@ export function SuperValidator({
                       <button
                         type="button"
                         className="sample-link"
+                        disabled={busy}
                         onClick={() => {
-                          edit("10.1016/j.chemosphere.2024.143319");
+                          changePaper("10.1016/j.chemosphere.2024.143319");
                           warn("");
                         }}
                       >
@@ -672,8 +727,9 @@ export function SuperValidator({
                       <button
                         type="button"
                         className="sample-link"
+                        disabled={busy}
                         onClick={() => {
-                          edit("10.1038/s41467-024-52161-4");
+                          changePaper("10.1038/s41467-024-52161-4");
                           warn("");
                         }}
                       >
@@ -990,21 +1046,8 @@ export function SuperValidator({
                 <div className="sv-report-head">
                   <div>
                     <div className="meta">
-                      <span
-                        className={
-                          activeAudit.totalFlags > 0 || activeAudit.existingFindings.length > 0
-                            ? "pill pill-challenge"
-                            : "pill pill-verified"
-                        }
-                      >
-                        {activeAudit.totalFlags +
-                          activeAudit.existingFindings.length +
-                          (activeCode?.findings.length || 0) +
-                          (draftResult
-                            ? draftResult.sheets.reduce((n, s) => n + s.anomalies.length, 0) +
-                              draftResult.xmlFindings.length
-                            : 0)}{" "}
-                        total signal(s)
+                      <span className={flags ? "pill pill-challenge" : "pill"}>
+                        {flags} automated {flags === 1 ? "flag" : "flags"}
                       </span>
                       <span className="pill">{activeAudit.coverage.scope.replaceAll("_", " ")}</span>
                       <span className="pill">
@@ -1037,30 +1080,15 @@ export function SuperValidator({
                   </div>
                 </div>
 
-                {activeAudit.existingFindings.length > 0 && (
-                  <div className="sv-group">
-                    <h3>
-                      Existing PubBug &amp; Bunsen cases (
-                      {activeAudit.existingFindings.length})
-                    </h3>
-                    <div className="sv-list">
-                      {activeAudit.existingFindings.map((c) => (
-                        <article key={c.id} className="sv-finding-card">
-                          <div className="meta">
-                            <span className="pill pill-challenge">{c.id}</span>
-                            <span>{c.location}</span>
-                          </div>
-                          <strong>{c.title}</strong>
-                          <div>
-                            <a href={`/cases/${encodeURIComponent(c.id)}`}>
-                              Inspect full case &amp; proof
-                            </a>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  </div>
+                {!activeAudit.scannedCharCount && (
+                  <p className="notice">No readable text was available. Add a PDF or paste the results to check the paper.</p>
                 )}
+                {activeAudit.paper.fullTextFallbackReason && <p className="notice">{activeAudit.paper.fullTextFallbackReason}</p>}
+                {activeAudit.paper.fullTextTruncated && <p className="notice">Only the beginning of the article was scanned. Paste later sections to check them separately.</p>}
+                {activeAudit.coverage.detectorErrors.length > 0 && (
+                  <p className="notice">Incomplete scan. These checks failed: {activeAudit.coverage.detectorErrors.join(", ")}.</p>
+                )}
+                <PriorCases rows={activeAudit.existingFindings} />
 
                 {(activeAudit.paper.retractedReferences.length > 0 ||
                   activeAudit.paper.updates.length > 0) && (
@@ -1309,20 +1337,15 @@ export function SuperValidator({
                   </div>
                 )}
 
-                {activeAudit.totalFlags === 0 &&
-                  activeAudit.existingFindings.length === 0 &&
-                  (activeCode?.findings.length || 0) === 0 &&
-                  (!draftResult || draftResult.totalFlags === 0) && (
-                    <div className="sv-clean-box">
-                      <CheckCircle2 size={18} />
-                      <div>
-                        <strong>0 automated deterministic flags in the checked text.</strong>
-                        <p>
-                          Zero deterministic flags does not mean the paper has no errors. Subtle logical contradictions, protocol switching, figure splices, and hidden confounders require the 2-pass deep AI audit below or Forensic Lab.
-                        </p>
-                      </div>
+                {flags === 0 && activeAudit.scannedCharCount > 0 && !activeAudit.coverage.detectorErrors.length && (
+                  <div className="sv-clean-box">
+                    <Info size={18} />
+                    <div>
+                      <strong>No automated flags in the text checked.</strong>
+                      <p>Text checks can miss problems in figures, source data and comparisons across sections. Review the original materials before drawing conclusions.</p>
                     </div>
-                  )}
+                  </div>
+                )}
 
                 {activeAudit.contextGuardrails.length > 0 && (
                   <div className="sv-group">

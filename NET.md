@@ -54,3 +54,5 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 15 December 2026 · Starting a PDF review from home hit “Object.defineProperty called on non-object” while loading the bundled PDF reader in development. Serve the pinned reader and its worker as browser modules. scripts/audit-entry.cjs exercises the PDF path through provider selection, review and a private decision, and reports extraction failures at the form.
 
 16 December 2026 · Community hydration. The 1280px contribution run on 30eb04f caught React 418 without a page URL. Public thread and discovery dates now use UTC and scripts/browser.cjs reports the failing URL. Both widths passed on b342e9d. The original cause remains unconfirmed.
+
+17 December 2026 · Paper audits. The Liu source data check disappeared from a zero-flag scan. Removed the separate registry and queue lookup from audit reports. The validator, agent API and case pages now share ledger matching. The inner registry check exercises Liu and Watson with offline metadata fixtures. The browser gate follows the independent review link at both widths.

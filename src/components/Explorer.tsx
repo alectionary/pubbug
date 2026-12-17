@@ -6,6 +6,7 @@ import {
   EVIDENCE_LABELS,
   STATUS_LABELS,
   unifiedCases,
+  paperMatcher,
   type CaseStatus,
   type CommunitySnapshot,
   type PriorityTier,
@@ -264,12 +265,13 @@ export function Explorer() {
 
   const matchingCases = useMemo(() => {
     if (group === "comments") return [];
+    const match = directId ? paperMatcher(directId) : null;
     const list = allCases.filter((c) => {
       if (!matchesGroup(c, group)) return false;
       if (!matchesTriagePreset(c, preset)) return false;
       if (journalFilter && c.journal !== journalFilter) return false;
       if (!matchesStatus(c, statusFilter)) return false;
-      if (!q) return true;
+      if (!q || match?.(c)) return true;
       return [
         c.caseId,
         c.slug,
@@ -317,7 +319,7 @@ export function Explorer() {
       }
       return orderScore(b) - orderScore(a);
     });
-  }, [allCases, group, preset, journalFilter, statusFilter, q, sortBy]);
+  }, [allCases, group, preset, journalFilter, statusFilter, q, sortBy, directId]);
 
   const matchingComments = useMemo(() => {
     if (group !== "comments" && !q && !journalFilter) return [];
@@ -358,11 +360,11 @@ export function Explorer() {
 
   return (
     <>
-      <SuperValidator />
+      <SuperValidator cases={allCases} />
       <section id="findings" className="tracker-section">
         <div className="tracker-head">
           <h2>
-            Open bugs{" "}
+            Public findings{" "}
             <span className="tracker-count">{allCases.length}</span>
           </h2>
           <a className="cta tracker-report-btn" href="/contribute">

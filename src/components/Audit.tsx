@@ -255,8 +255,8 @@ export function Audit({ query }: { query: string }) {
           )}
           {report.existingFindings.map((c) => (
             <p key={c.id}>
-              <a href={"/pcve/" + c.id}>
-                Existing {c.community ? "community " : ""}finding ({c.id}) ·{" "}
+              <a href={c.canonicalPath}>
+                Existing {c.community ? "community " : ""}case ({c.status}) ·{" "}
                 {c.title}
               </a>
             </p>

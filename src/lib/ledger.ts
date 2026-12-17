@@ -768,12 +768,22 @@ export function casesByDoi(
   raw: string,
   data?: CommunitySnapshot | null,
 ): UnifiedCase[] {
-  const normalized = normalizeIdentifier(raw).toLowerCase();
+  const match = paperMatcher(raw);
+  return unifiedCases(data).filter(match);
+}
+
+export function paperMatcher(raw: string) {
+  const trimmed = raw.trim();
+  const normalized = normalizeIdentifier(
+    /^\d{5,9}$/.test(trimmed) ? "PMID:" + trimmed :
+    /^\d{4}\.\d{4,5}(?:v\d+)?$/i.test(trimmed) ? "arXiv:" + trimmed : trimmed,
+  ).toLowerCase();
   const pmcMatch = raw.trim().match(/^(PMC\d+)$/i)?.[1]?.toLowerCase();
   const pmidDigits = normalized.startsWith("pmid:")
     ? normalized.slice(5)
     : undefined;
-  return unifiedCases(data).filter((c) => {
+  return (c: UnifiedCase): boolean => {
+    if (!normalized) return false;
     if (normalizeIdentifier(c.doi).toLowerCase() === normalized) return true;
     if (pmidDigits && c.pmid === pmidDigits) return true;
     if (pmcMatch && c.pmcid?.toLowerCase() === pmcMatch) return true;
@@ -783,7 +793,7 @@ export function casesByDoi(
         (pmidDigits && w.pmid === pmidDigits) ||
         (pmcMatch && w.pmcid?.toLowerCase() === pmcMatch),
     );
-  });
+  };
 }
 
 export function toInvestigationPacket(c: UnifiedCase) {

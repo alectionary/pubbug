@@ -1,4 +1,4 @@
-import { byDoi } from "../registry";
+import { paperMatcher, unifiedCases, type CommunitySnapshot, type CaseStatus } from "../ledger";
 import { scanNumbers } from "./numbers";
 import { task } from "../task";
 import { resolvePaperInput, type ResolvedPaper } from "./paper-fetch";
@@ -16,8 +16,7 @@ import {
 } from "./advanced";
 import { scanClinicalAndMatrixTables } from "./clinical-tables";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
-import { methods, normalizeIdentifier } from "../proof";
-import type { publicData } from "../community";
+
 
 export interface AuditCoverage {
   scope: "full_text" | "abstract_only" | "pasted_text" | "metadata_only";
@@ -32,6 +31,10 @@ export interface ExistingFindingRef {
   doi: string;
   location: string;
   community?: boolean;
+  status: CaseStatus;
+  canonicalPath: string;
+  question: string;
+  response?: string | undefined;
 }
 
 export interface PaperAuditReport {
@@ -66,7 +69,7 @@ export function buildAdversarialPrompt(paper: ResolvedPaper): string {
 export async function runDeterministicAudit(
   input: string,
   extraText?: string,
-  communityQueue: ReturnType<typeof publicData>["queue"] = [],
+  snapshot?: CommunitySnapshot | null,
 ): Promise<PaperAuditReport> {
   const paper = await resolvePaperInput(input, extraText);
   const scanBody = [paper.fullTextExcerpt].filter(Boolean).join("\n\n");
@@ -136,37 +139,27 @@ export async function runDeterministicAudit(
   const retractedCount =
     (paper.isRetracted ? 1 : 0) + paper.retractedReferences.length;
 
-  const curated: ExistingFindingRef[] = byDoi(paper.doi).map((c) => ({
-    id: c.id,
-    title: c.title,
-    doi: c.doi,
-    location: c.location,
-  }));
-  const norm = normalizeIdentifier(paper.doi).toLowerCase();
-  const fromCommunity: ExistingFindingRef[] = communityQueue
-    .filter((entry) => {
-      const d = normalizeIdentifier(entry.draft.doi).toLowerCase();
-      if (d === norm) return true;
-      if (paper.pmid && entry.draft.meta?.pmid === paper.pmid) return true;
-      if (paper.pmcid && entry.draft.meta?.pmcid?.toLowerCase() === paper.pmcid.toLowerCase())
-        return true;
-      return false;
-    })
-    .map((entry) => ({
-      id: "C-" + entry.number,
-      title:
-        entry.draft.meta?.paperTitle ||
-        methods[entry.draft.proof.method][0] +
-          " · " +
-          entry.draft.location,
-      doi: entry.draft.doi,
-      location: entry.draft.location,
-      community: true,
+  const identifiers = [paper.doi];
+  if (paper.pmid) identifiers.push("PMID:" + paper.pmid);
+  if (paper.pmcid) identifiers.push(paper.pmcid);
+  const matchers = identifiers.map(paperMatcher);
+  const existingFindings = paper.source === "raw" ? [] : unifiedCases(snapshot)
+    .filter((c) => matchers.some((match) => match(c)))
+    .map((c) => ({
+      id: c.pbId || c.caseId,
+      title: c.title,
+      doi: c.doi,
+      location: c.location,
+      community: c.origin === "community",
+      status: c.status,
+      canonicalPath: c.canonicalPath,
+      question: c.question,
+      response: c.response,
     }));
 
   return {
     paper,
-    existingFindings: [...curated, ...fromCommunity],
+    existingFindings,
     numberChecks,
     statChecks,
     grimChecks,

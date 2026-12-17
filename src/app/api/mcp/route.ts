@@ -334,7 +334,7 @@ async function runTool(
     const report = await runDeterministicAudit(
       input,
       typeof args.extraText === "string" ? args.extraText : undefined,
-      comm?.queue || [],
+      comm,
     );
     return ok({
       paper: {

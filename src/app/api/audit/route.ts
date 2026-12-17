@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
     const report = await runDeterministicAudit(
       parsed.data.input,
       parsed.data.extraText,
-      communityData?.queue || [],
+      communityData,
     );
 
     const questions = leads
