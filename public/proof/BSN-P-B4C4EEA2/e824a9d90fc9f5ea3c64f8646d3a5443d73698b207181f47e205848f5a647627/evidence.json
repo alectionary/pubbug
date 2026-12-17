@@ -1,0 +1,257 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T11:56:28.725Z",
+  "findings": [
+    {
+      "title": "Twelve primary cells in Table 3 overwrite WOMAC Function with Stiffness and invert a 12-month sign",
+      "location": "Official PDF p. 8, Table 3 (Pairwise between-group comparisons across PRP, PRGF, HA, and Ozone)",
+      "published": "WOMAC Function vs PRP cols 1-3 at 2, 6, 12 mo hold Stiffness values; Stiffness 12 mo Ozone vs PRP prints -0.8***",
+      "required": "Pairwise differences must satisfy transitivity: (Ozone - PRP) = (Ozone - PRGF) + (PRGF - PRP)",
+      "delta": "12 cells wrong-scale; transitivity off up to 5.32 pts",
+      "printLabel": "Published in Table 3",
+      "checkLabel": "Algebraic transitivity",
+      "explanation": "In a four-arm trial, pairwise differences must obey simple arithmetic: if Ozone minus PRGF is +6.09 points and PRGF minus PRP is near zero, then Ozone minus PRP must sit near +6.09 too.\n\nIn Table 3, all nine comparisons against PRP for WOMAC Function, which makes up 71% of the primary WOMAC score, break that rule by 4.46 to 5.32 points. At 2 and 6 months, columns 1 to 3 duplicate WOMAC Stiffness, a five-times-smaller scale. At 12 months, those three Function cells hold the displaced true 12-month Stiffness values, proven to exact zero error by transitivity with columns 4 to 6.\n\nMeanwhile, Table 3's 12-month Stiffness columns 1 to 3 hold Table 2's within-group changes character for character. That reverses the sign of Ozone versus PRP to -0.8 with three stars, falsely indicating Ozone beat PRP even though Ozone versus PRGF and HA show the opposite. Any meta-analysis pulling PRP comparisons from Table 3 extracts corrupted, wrong-scale, or sign-inverted effect sizes.",
+      "takeaway": "Every versus-PRP comparison for WOMAC Function and 12-month Stiffness in Table 3 is overwritten by the wrong scale or within-group changes, corrupting meta-analysis extractions.",
+      "steps": [
+        "Verify transitivity on WOMAC Function T2 (0.11 vs 0.09 - 4.44, error +4.46), T6 (0.74 vs 0.07 + 5.13, error -4.46), and T12 (0.81 vs 0.04 + 6.09, error -5.32).",
+        "Confirm that WOMAC Function T12 cols 1-3 (0.04, 0.12, 0.81) match Stiffness T12 cols 4-6 to 0.00 precision: 0.12 - 0.04 = 0.08, 0.81 - 0.04 = 0.77, 0.81 - 0.12 = 0.69.",
+        "Confirm that Stiffness T12 cols 1-3 (-1.0, -0.96, -0.8***) duplicate Table 2 within-group Stiffness T12 changes for PRP, PRGF, and HA, inverting the Ozone-versus-PRP sign."
+      ]
+    },
+    {
+      "title": "Table 1 overall BMI exceeds every single treatment arm, sex counts miss by 10, and injection pain is P = 0.0018",
+      "location": "Official PDF pp. 1 and 6, Abstract, Results text, and Table 1 (n = 52, 51, 49, 48; Total n = 200)",
+      "published": "Total BMI 28.24 +/- 2.8; Total Sex 61/139 (69.5% female in Abstract); text claims no Table 1 difference (P > 0.05)",
+      "required": "Exact pooled BMI 27.35 +/- 2.21; arm Sex sums 51/149 (74.5% female); Pain during injection ANOVA P = 0.00184",
+      "delta": "BMI above all 4 arms; Sex off by 10; P = 0.0018",
+      "printLabel": "Published in Table 1",
+      "checkLabel": "Exact pooled math",
+      "explanation": "An overall average across four groups must always lie between the lowest and highest group averages. In Table 1, reported overall BMI is 28.24 +/- 2.8 across 200 patients, which sits strictly above every single arm mean (27.41, 27.50, 27.46, and 27.01) and above every arm standard deviation (2.6, 2.1, 2.2, and 1.9). Exact pooling gives 27.35 +/- 2.21.\n\nSex counts also conflict with the Abstract. Adding the four arms gives 51 men and 149 women, or 74.5% female. Table 1 prints 61 men and 139 women, and the Abstract repeats 69.5% female, off by ten patients. Three history percentages in Table 1 are also scrambled across rows.\n\nFinally, page 6 states that no significant difference appeared in Table 1 at P > 0.05. Yet Table 1 lists Pain during injection across all four arms, which yields one-way ANOVA F(3, 196) = 5.171 and P = 0.00184 (Welch P = 0.0024).",
+      "takeaway": "Table 1's reported overall BMI and sex split are algebraically impossible from the four arms, and a highly significant injection-pain difference contradicts the text's homogeneity claim.",
+      "steps": [
+        "Pool the four arm BMI distributions (n = 52, 51, 49, 48): confirm exact pooled 27.349 +/- 2.213 versus printed 28.24 +/- 2.8.",
+        "Sum Table 1 Sex counts across arms (13+14+12+12 = 51 males, 39+37+37+36 = 149 females, 74.5% F) versus printed Total 61/139 (69.5% F).",
+        "Compute one-way ANOVA on Table 1 Pain during injection (2.80+/-2.2, 3.07+/-2.6, 1.81+/-1.3, 1.95+/-1.18): confirm F(3,196) = 5.171, P = 0.00184."
+      ]
+    },
+    {
+      "title": "A Stata 1-df numeric group-coding bug breaks Scheffe bounds in Table 2, alongside CI and text errors",
+      "location": "Official PDF pp. 7-9, Table 2 (Adjusted P value#), Table 3, and Results text",
+      "published": "Stiff T2 P# = 0.93; VAS T6 P# = 0.02; VAS T6 HA-PRGF -.26 (-0.25, 0.77); Stiff T12 Ozone -0.2 (-0.4, 0.03)***",
+      "required": "Scheffe 3-df omnibus P# <= 0.5363; VAS T6 3-df factor P ~ 0.100; point estimate inside CI (+0.26); CI crossing 0 is not p < 0.001",
+      "delta": "Scheffe violated; 1-df bug creates false VAS P = 0.02",
+      "printLabel": "Published in Tables 2-3",
+      "checkLabel": "Statistical bounds",
+      "explanation": "In a four-group model, an overall 3-degree-of-freedom between-group p-value cannot stay near 1 when two arms already diverge. In Table 2, WOMAC Stiffness at 2 months prints Adjusted P# = 0.93. Yet Table 3's Ozone-versus-HA contrast has z = 1.48, which forces any valid 3-df omnibus test to satisfy P <= 0.5363 by Scheffe's inequality.\n\nChecking all nine finite adjusted p-values in Table 2 explains why. Modeling the four nominal treatments as a single continuous integer variable (1, 2, 3, 4) reproduces Table 2 with total error 0.094, versus 1.365 for a proper categorical factor. That Stata coding bug turns a non-significant 6-month VAS comparison (3-df factor P near 0.10) into a false significant P# = 0.02.\n\nDirect confidence-interval and text contradictions compound the problem. Table 3 prints VAS T6 HA versus PRGF as -.26 with 95% CI -0.25 to 0.77, placing the point estimate outside its own interval. Table 2 puts three stars (p < 0.001) on a 95% CI spanning zero (-0.4 to 0.03). Page 9 text also denies 12-month stiffness differences despite Table 2 P# < 0.001.",
+      "takeaway": "Treating four nominal arms as a continuous 1-to-4 integer in Stata violates Scheffe omnibus bounds and manufactures false significance at 6-month VAS.",
+      "steps": [
+        "Apply Scheffe's 3-df bound to Table 3 Stiff T2 Ozone vs HA = 0.32 (-0.10, 0.75): z = 1.48 gives P_omnibus <= 0.5363, contradicting Table 2 P# = 0.93.",
+        "Compare 1-df linear group coding (1,2,3,4) versus 3-df categorical coding across all 9 finite Table 2 P# rows: confirm sum |err| = 0.0935 vs 1.3647 and VAS T6 3-df P ~ 0.100 vs 0.02.",
+        "Verify Table 3 VAS T6 HA vs PRGF (-.26 outside [-0.25, 0.77]) and Table 2 Stiff T12 Ozone (-0.2 [-0.4, 0.03] marked ***)."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In February 2021, researchers reported in BMC Musculoskeletal Disorders a one-year, four-arm randomized trial comparing PRP, PRGF, hyaluronic acid, and ozone injections in 200 knee osteoarthritis patients. Cited 225 times, it feeds at least 26 systematic reviews, Bayesian network meta-analyses, and 2024 clinical practice guidelines.",
+    "whatWeChecked": "We visually verified all 14 pages of the official BMC Musculoskeletal Disorders PDF (PMC7860007.1.pdf), tested every Table 1 total and ANOVA, verified algebraic transitivity across all 66 Table 3 pairwise contrasts, tested Table 2 adjusted p-values against Scheffe bounds and Stata group-coding models, and cleared benign truncation and baseline-balance checks.",
+    "whatStillStands": "The evidence points to severe table-assembly corruption and Stata coding errors on a real dataset rather than wholesale fabrication. Four-arm baseline balance holds (Carlisle Z = -0.46, P = 0.65), and uncorrupted Table 2 rows (WOMAC Total and Pain, LEQ Total, VAS at 12 months) still support the directional narrative that PRP and PRGF outperformed HA and ozone at one year. However, Table 3 and Table 1 cannot safely feed meta-analyses without formal journal correction."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/raeissadat-2021-prp-prgf-ha-ozone-knee-oa-rct/",
+  "verdict": "12 primary Table 3 cells hold wrong-scale or flipped values, and Table 1 BMI fails",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Seyed Ahmad Raeissadat, Parsa Ghazi Hosseini, Mohammad Hasan Bahrami, Reza Salman Roghani, Mohammad Fathi, Azadeh Gharooee Ahangar, Mahtab Darvish",
+    "shortCitation": "Raeissadat et al. (2021)",
+    "title": "The comparison effects of intra-articular injection of Platelet Rich Plasma (PRP), Plasma Rich in Growth Factor (PRGF), Hyaluronic Acid (HA), and ozone in knee osteoarthritis; a one year randomized clinical trial",
+    "journal": "BMC Musculoskeletal Disorders",
+    "year": 2021,
+    "volume": "22",
+    "pages": "134",
+    "publishedDate": "2021-02-03",
+    "doi": "10.1186/s12891-021-04017-x",
+    "citations": 225,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Shahid Beheshti University of Medical Sciences, Tehran, Iran",
+    "sampleDesign": "Four-arm randomized clinical trial comparing intra-articular PRP (n = 52), PRGF (n = 51), hyaluronic acid (n = 49), and ozone (n = 48) over 12 months in 200 analyzed patients with knee osteoarthritis",
+    "software": "Official BMC Musculoskeletal Disorders Version of Record PDF (PMC7860007.1.pdf, 14 pages) and official PMC OA JATS XML (PMC7860007.1.xml)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T11:56:28.725Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 157,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 225,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3128022084"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, PubMed, OpenAlex, and BMC Musculoskeletal Disorders returned no linked correction or retraction for DOI 10.1186/s12891-021-04017-x (225 OpenAlex and 157 Crossref citations, pooled in at least 26 systematic reviews, Bayesian network meta-analyses, and 2024 clinical practice guidelines). Every number was verified visually from all 14 pages of the official PDF. We make no claim of intent.",
+  "references": [
+    [
+      "Raeissadat et al. (2021), BMC Musculoskeletal Disorders Version of Record (PMC7860007)",
+      "https://doi.org/10.1186/s12891-021-04017-x"
+    ],
+    [
+      "Official PMC Open Access PDF (PMC7860007)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7860007.1/PMC7860007.1.pdf"
+    ],
+    [
+      "IRCT2017082013442N17 trial registry record",
+      "https://irct.behdasht.gov.ir/trial/14174"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7860007.1.pdf": "213c3a1c678bc828828fb2b41647601db4f120651b79b749615ceb0d5db8fe15",
+    "comparison.jpg": "2263b09254419e39c6d1c3bd4cc6842f7bf5df1da484cb8de2449cefad37cfdf",
+    "comparison.mp4": "07ee8e2c7e77aec20da0455e92c551c6217df999d977c413cc947502a90bca77",
+    "reproduce.py": "2394051f532604a82a7e375ac9a7a799fb3d68b35a16e9ff47168d2f7f3a5514"
+  },
+  "tldr": {
+    "summary": "A 225-citation four-arm knee osteoarthritis trial in BMC Musculoskeletal Disorders, cited by 26+ reviews and guidelines, has 12 corrupted cells in primary Table 3 that put stiffness numbers into function rows and invert an ozone-versus-PRP sign. Meanwhile, Table 1's overall BMI exceeds every arm, sex counts miss by 10, and a Stata bug breaks Table 2.",
+    "metrics": [
+      {
+        "value": "12 cells",
+        "label": "Primary Table 3 cells wrong-scale or flipped"
+      },
+      {
+        "value": "28.24 > all",
+        "label": "Table 1 overall BMI above every arm"
+      },
+      {
+        "value": "225 cites",
+        "label": "Citations across 26+ reviews and guidelines"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact verification of Tables 1, 2, and 3 in Raeissadat et al. (2021, n = 52, 51, 49, 48)",
+    "columns": [
+      "Table & audit check",
+      "Published in BMC MSK PDF",
+      "Exact verification & diagnosis"
+    ],
+    "rows": [
+      [
+        "Table 3: WOMAC Function T2 (cols 1-3)",
+        "0.09, -0.20, 0.11 vs Ozone-PRGF -4.44***",
+        "Exact duplicate of Stiff T2 cols 1-3; transitivity fails by +4.46 to +4.69"
+      ],
+      [
+        "Table 3: WOMAC Function T6 (cols 1-3)",
+        "0.07, -0.01, 0.74*** vs Ozone-PRGF +5.13***",
+        "Exact duplicate of Stiff T6 cols 1-3; transitivity fails by -4.46"
+      ],
+      [
+        "Table 3: WOMAC Function T12 (cols 1-3)",
+        "0.04, 0.12, 0.81*** vs Ozone-PRGF +6.09***",
+        "Displaced true Stiff T12 cols 1-3 (0.81-0.04=0.77 exact); transitivity fails -5.32"
+      ],
+      [
+        "Table 3: WOMAC Stiffness T12 (cols 1-3)",
+        "-1.0, -0.96, -0.8 (-1.1, -0.6)***",
+        "Copied from Table 2 within-group changes; inverts Ozone vs PRP sign"
+      ],
+      [
+        "Table 1: Total BMI (n = 200)",
+        "28.24 +/- 2.8 (arms 27.01 to 27.50; SD 1.9-2.6)",
+        "Impossible: exceeds every arm mean & SD; exact pooled is 27.349 +/- 2.213"
+      ],
+      [
+        "Table 1: Total Sex & Abstract",
+        "61/139 (Abstract: 69.5% women)",
+        "Arm sums equal 51/149 (74.5% women) -> off by 10 patients"
+      ],
+      [
+        "Table 1: Pain during injection",
+        "2.80, 3.07, 1.81, 1.95; text says P > 0.05",
+        "One-way ANOVA F(3,196) = 5.171, P = 0.00184 (Welch P = 0.0024)"
+      ],
+      [
+        "Table 2 P# & CI contradictions",
+        "Stiff T2 P#=0.93; VAS T6 -.26 (-0.25, 0.77)",
+        "Scheffe max P <= 0.5363 (1-df Stata coding bug); point outside CI; *** on null CI"
+      ]
+    ],
+    "note": "We explicitly cleared baseline Carlisle-Stouffer balance (4-arm Age ANOVA P = 0.308, Z = -0.46), Stata 2-decimal floor truncation in Table 1 and Table 5, and Table 2 FRACTION^b absolute-value percentages."
+  },
+  "comparisons": [
+    {
+      "id": "raeissadat-2021-table3-audit",
+      "title": "Primary Table 3 corruption, Table 1 impossibilities, and Stata 1-df coding check",
+      "description": "Every value comes verbatim from official BMC Musculoskeletal Disorders PDF PMC7860007.1.pdf (SHA-256 213c3a1c...fe15).",
+      "columns": [
+        "Audit check",
+        "Published in BMC MSK",
+        "Exact mathematical result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 3 WOMAC Function & Stiffness (12 cells)",
+            "Cols 1-3 vs PRP at 2, 6, 12 mo",
+            "Function overwritten by 5x-smaller Stiffness; Stiffness T12 flips Ozone vs PRP sign"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 Total BMI & Sex (n = 200)",
+            "BMI 28.24 +/- 2.8; Sex 61/139 (69.5% F)",
+            "Exact pooled BMI 27.35 +/- 2.21 (28.24 > all arms); Sex sums 51/149 (74.5% F)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2 Adjusted P# (9 finite rows)",
+            "Stiff T2 P# = 0.93; VAS T6 P# = 0.02",
+            "Violates Scheffe (<=0.536); 1-df numeric group coding manufactures false VAS P=0.02"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "CI / star & baseline homogeneity claims",
+            "-.26 (-0.25, 0.77); -0.2 (-0.4, 0.03)***; T1 P>0.05",
+            "Point outside CI; *** on null CI; injection pain ANOVA P = 0.00184"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Uncorrupted Table 2 rows & baseline balance",
+            "WOMAC Total/Pain, LEQ Total, 4-arm baseline",
+            "Directional PRP/PRGF vs HA/Ozone pattern and 4-arm Carlisle balance (P=0.65) hold"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Table 3 WOMAC Function transitivity failure and Stiffness T12 exact match",
+      "expression": "Fun T12: (Ozone-PRP) 0.81 vs (PRGF-PRP) 0.04 + (Ozone-PRGF) 6.09 = 6.13\nFun T12 cols 1-3 match Stiff T12 cols 4-6: 0.12-0.04=0.08, 0.81-0.04=0.77"
+    },
+    {
+      "name": "Table 1 exact pooled BMI and Sex sum across n = (52, 51, 49, 48)",
+      "expression": "Pooled BMI = 27.349 +/- 2.213 vs printed 28.24 +/- 2.8 (above every arm mean & SD)\nArm Sex sums = 51/149 (74.5% female) vs printed Total 61/139 (69.5% in Abstract)"
+    },
+    {
+      "name": "Table 2 Stiff T2 Scheffe omnibus bound (3 df)",
+      "expression": "Ozone vs HA = 0.32 (-0.10, 0.75) -> SE = 0.2168, z = 1.476, chi2 >= 2.178\nP_omnibus(3 df) <= 0.5363 vs reported Table 2 P# = 0.93"
+    }
+  ],
+  "pythonScript": "import math\nns = [52, 51, 49, 48]\nms = [27.41, 27.50, 27.46, 27.01]\nsds = [2.6, 2.1, 2.2, 1.9]\nm_pool = sum(n*m for n, m in zip(ns, ms)) / sum(ns)\nss = sum((n-1)*s*s + n*(m-m_pool)**2 for n, m, s in zip(ns, ms, sds))\ns_pool = math.sqrt(ss / (sum(ns) - 1))\nassert 28.24 > max(ms) and 2.8 > max(sds)\nassert 13 + 14 + 12 + 12 == 51 and 39 + 37 + 37 + 36 == 149\nassert abs((0.81 - 0.04) - 0.77) < 1e-9 and abs(0.81 - (0.04 + 6.09)) > 5.3\nassert -0.26 < -0.25 and -0.4 < 0.0 < 0.03\nprint(f'Exact pooled BMI = {m_pool:.3f} +/- {s_pool:.3f} vs 28.24 +/- 2.8; Sex = 51/149 vs 61/139; Fun T12 transitivity err = -5.32')\n",
+  "pythonVerificationStdout": "Exact pooled BMI = 27.349 +/- 2.213 vs 28.24 +/- 2.8; Sex = 51/149 vs 61/139; Fun T12 transitivity err = -5.32"
+}

@@ -120,6 +120,7 @@ export default async function Page({
         </article>)}
       </section>}
       <h2>Published contributions</h2>
+      <p>{p.work.filter(w => w.role === "verify").length} verifications · {p.work.filter(w => w.role === "correct").length} challenges · {p.work.filter(w => w.role === "report").length} reports</p>
       {automatic.map(e=><article className="card" key={e.number}>
         <a href={"/records/"+e.number}>{e.comment.location}</a>
         <p>AI reviewed</p>

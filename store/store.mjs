@@ -267,7 +267,7 @@ function resolveIdeaActor(member, actor) {
   return { kind, name, model, member: member?.handle ? 1 : 0 };
 }
 function count(source, stage) {
-  if (!["direct","bunsen","invite","club","x","bluesky","reddit","github"].includes(source)) source = "direct";
+  if (!["direct","bunsen","invite","club","x","bluesky","reddit","github","google","bing"].includes(source)) source = "direct";
   sql("INSERT INTO participation VALUES(date('now'),?,?,1) ON CONFLICT(day,source,stage) DO UPDATE SET n=n+1").run(source,stage);
 }
 const COMPUTE_RUNTIMES = new Set(["colab-free","colab-pro","colab-pro-plus","colab-ultra","local-gpu","local-cpu"]);
@@ -701,7 +701,7 @@ async function run({
 }) {
   if(op==="moderation") return activity();
   if (op === "count") {
-    if (!["visit","club","start","finish","draft","signup","share","weekly","review"].includes(stage)) fail("Unknown step");
+    if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook"].includes(stage)) fail("Unknown step");
     count(source, stage);
     return { ok: true };
   }
@@ -712,7 +712,9 @@ async function run({
       registrations: sql("SELECT count(*) n FROM registrations WHERE created>=?").get(since).n,
       submissions: sql("SELECT count(*) n FROM entries WHERE created>=?").get(since).n,
       pending: sql("SELECT count(*) n FROM entries WHERE status!='declined' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2").get().n,
-      reviewers: sql("SELECT count(*) n FROM reviewer_terms").get().n,
+      reviewers: sql("SELECT count(DISTINCT reviewer) n FROM votes WHERE created>=?").get(since).n,
+      enrolled: sql("SELECT count(*) n FROM reviewer_terms").get().n,
+      weeklyReviewers: sql("SELECT count(DISTINCT handle) n FROM entries WHERE status='published' AND created>=? AND coalesce(json_extract(body,'$.action'),json_extract(body,'$.comment.outcome')) IN ('Verify','Challenge') AND number NOT IN (SELECT entry FROM anonymous_entries)").get(Date.now()-7*86400000).n,
       ...sql("SELECT coalesce(sum(n),0) published,count(*) people,coalesce(sum(n>1),0) repeat FROM (SELECT handle,count(*) n FROM entries WHERE status='published' AND created>=? GROUP BY handle)").get(since),
     };
   }

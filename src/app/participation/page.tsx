@@ -1,3 +1,4 @@
+import { traceFor } from "@/lib/trace-index";
 import { store } from "@/lib/store";
 import { channels, stages } from "@/lib/participation";
 import {
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
   title: "Participation and open ledger metrics",
   description:
-    "Public participation and verification ledger metrics for PubBug: indexed cases, journals covered, epistemic classes, and active independent reviewers.",
+    "Public participation and verification ledger metrics for PubBug: indexed cases, journals covered, epistemic classes, and review activity.",
   path: "/participation",
 });
 
@@ -32,13 +33,15 @@ export default async function Page() {
         repeat: number;
         pending: number;
         reviewers: number;
+        enrolled: number;
+        weeklyReviewers: number;
       })
     : null;
 
   const cases = unifiedCases(null);
   const uniquePapers = new Set(cases.map((c) => c.doi.toLowerCase())).size;
   const uniqueJournals = new Set(cases.map((c) => c.journal).filter(Boolean)).size;
-  const executableProofs = cases.filter((c) => Boolean(c.proof)).length;
+  const executableProofs = cases.filter((c) => Boolean(c.proof || traceFor(c))).length;
 
   const byClass = new Map<EpistemicClass, number>();
   const byStatus = new Map<CaseStatus, number>();
@@ -57,6 +60,9 @@ export default async function Page() {
     "Shared an invitation",
     "Weekly review",
     "Review desk",
+    "Ran a source comparison",
+    "Tried a shifted control",
+    "Screened a file",
     "Accounts created",
     "Submissions received",
   ];
@@ -115,12 +121,12 @@ export default async function Page() {
           <span className="metric-card-sub">Across {uniqueJournals} journals</span>
         </div>
         <div className="metric-card">
-          <span className="metric-card-label">Executable proofs</span>
+          <span className="metric-card-label">Cases with browser checks</span>
           <strong className="metric-card-value">{executableProofs}</strong>
-          <span className="metric-card-sub">Deterministic browser replay</span>
+          <span className="metric-card-sub">Calculations, workbook rows or PDF coordinates</span>
         </div>
         <div className="metric-card">
-          <span className="metric-card-label">Active reviewers</span>
+          <span className="metric-card-label">Moderators who voted · 30 days</span>
           <strong className="metric-card-value">{live ? live.reviewers : "-"}</strong>
           <span className="metric-card-sub">
             {live ? `${live.pending} pending in queue` : "Live store offline"}
@@ -173,6 +179,8 @@ export default async function Page() {
             <strong>{live.published}</strong> published contributions by{" "}
             <strong>{live.people}</strong> people ({live.repeat} with multiple publications).
           </p>
+          <p><strong>{live.weeklyReviewers ?? "—"}</strong> named accounts published a verification or challenge in the last seven days. These are submissions, not independent confirmations. {live.enrolled ?? "—"} accounts have accepted the reviewer terms.</p>
+          <p>Browser events count each step once per source, tab session and UTC day. They can come from different workflows. Direct includes unknown referrers.</p>
           <div className="worksheet" style={{ overflowX: "auto" }} role="region" aria-label="Participation by source">
             <table>
               <caption>Activity by referral source</caption>

@@ -1,0 +1,32 @@
+import { STATIC_CASES, STATUS_LABELS } from "@/lib/ledger";
+import { buildMetadata, collectionListJsonLd } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import { traceFor } from "@/lib/trace-index";
+
+const description="Follow corrections, retractions, author responses and revisions to scientific investigations. Inspect the evidence and rerun published comparisons.";
+export const metadata=buildMetadata({title:"Research corrections, responses and retractions",description,path:"/outcomes"});
+
+const date=(c:typeof STATIC_CASES[number])=>c.correspondence?.lastEventDate || c.publishedAt || "";
+export default function Outcomes(){
+  const updates=STATIC_CASES.filter(c=>["corrected","withdrawn","overturned","retracted"].includes(c.status) || c.response || ["author-responded","resolved","clarified","editor-engaged"].includes(c.correspondence?.status || "")).toSorted((a,b)=>date(b).localeCompare(date(a)));
+  const replays=STATIC_CASES.filter(c=>traceFor(c));
+  return <div className="narrow-wide">
+    <JsonLd data={collectionListJsonLd({name:"Research outcomes",description,path:"/outcomes",items:updates.map(c=>({name:c.title,path:c.canonicalPath,description:c.location}))})}/>
+    <h1>What changed after publication?</h1>
+    <p className="page-lead">These records distinguish a reply from a formal correction. A notice may concern a different part of a paper. Check its scope before drawing a conclusion.</p>
+    <p><a href="#updates">{updates.length} records with updates</a> · <a href="#workbooks">{replays.length} source comparisons</a> · <a href="/participation">Participation</a></p>
+    <h2 id="updates">Responses and decisions</h2>
+    {updates.map(c=><article className="card" key={c.caseId}>
+      <small>{c.journal} · {c.year} · {c.doi}</small>
+      <h3><a href={c.canonicalPath}>{c.title}</a></h3>
+      <p>Case status: {STATUS_LABELS[c.status]}{c.correspondence?.eventCount ? " · "+c.correspondence.status.replaceAll("-"," ")+" · Last contact "+c.correspondence.lastEventDate:""}</p>
+      {c.response && <p>{c.response}</p>}
+      {c.revisionNote && <details><summary>How the investigation changed</summary><p>{c.revisionNote}</p></details>}
+      {c.publicUpdates?.map((link,i)=><p key={link}><a href={link}>Public update {i+1} ↗</a></p>)}
+    </article>)}
+    <h2 id="workbooks">Recheck the source data</h2>
+    <p>Run the selected rows, change the alignment and compare the result with your own reading of the source file. Running the same calculation does not count as an independent review.</p>
+    {replays.map(c=><p key={c.caseId}><a href={c.canonicalPath+"#replay"}>{c.title}</a> · {c.journal} {c.year}</p>)}
+    <a href="/tools/duplicate-spectrum-checker">Compare two other traces →</a>
+  </div>;
+}

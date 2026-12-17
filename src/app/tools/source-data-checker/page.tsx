@@ -97,6 +97,7 @@ export default function Page() {
           with at least five deviations above 2% and a maximum below 200%. Only the first recognized column set is checked. Confirm matching area units and the current sign. The calculation skips nonpositive power and products below 0.000001 in the reported power units.
         </li>
       </ul>
+      <p><a href="/outcomes#workbooks">Run a comparison from a published workbook</a> or <a href="/tools/duplicate-spectrum-checker">compare two spectra</a>.</p>
       <h2>What to check before reporting</h2>
       <p>
         Matching columns can reflect shared reference baselines, deliberate

@@ -1,4 +1,5 @@
 "use client";
+import { count } from "@/lib/participation";
 import { ReaderVote } from "@/components/ReaderVote";
 import { useEffect, useState } from "react";
 import { Account } from "./Account";
@@ -124,7 +125,7 @@ export function Review({
           <a href={"/contribute?example=" + id}>Change inputs</a>
         )}
       </div>
-      <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <details open={open} onToggle={(e) => { setOpen(e.currentTarget.open); if (e.currentTarget.open) count("review"); }}>
         <summary>Write a verification or challenge</summary>
         <label>
           What did you find?
@@ -146,7 +147,7 @@ export function Review({
             maxLength={500}
             placeholder="Show your inputs and working"
             value={independentCalculation}
-            onChange={(e) => set(e.target.value)}
+            onChange={(e) => { set(e.target.value); if (e.target.value.trim()) count("draft"); }}
           />
         </label>
         <label>

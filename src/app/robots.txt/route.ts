@@ -10,7 +10,9 @@ Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 Allow: /api/og/
 Allow: /api/badge
-Disallow: /me
+Disallow: /me$
+Disallow: /me/
+Disallow: /me?
 Disallow: /review
 Disallow: /api/account
 
@@ -32,7 +34,9 @@ User-agent: cohere-ai
 User-agent: DuckAssistBot
 User-agent: MistralAI-User
 Allow: /
-Disallow: /me
+Disallow: /me$
+Disallow: /me/
+Disallow: /me?
 Disallow: /review
 Disallow: /api/account
 

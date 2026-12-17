@@ -4,6 +4,8 @@ import { IMPACT_OUTCOME_LABELS } from "@/lib/impact";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
 import surveyNotes from "../../../../data/survey-notes.json";
+import { traceFor } from "@/lib/trace-index";
+import { TraceReplay } from "@/components/TraceReplay";
 import replays from "../../../../data/workbook-replays.json";
 import "./case-brief.css";
 import { Guided } from "@/components/Guided";
@@ -184,6 +186,7 @@ export default async function Page({ params }: Props) {
   const responses = data?.reviews.filter(r => appliesTo(c, r));
 
   const reviewers = [...new Set(responses?.filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
+  const trace = traceFor(c);
   const replayMatch =
     (replays as Record<string, string>)[c.slug] === c.doi ||
     (replays as Record<string, string>)[c.publicSlug] === c.doi;
@@ -314,7 +317,7 @@ export default async function Page({ params }: Props) {
               {c.corrected ? "Read correction" : "Read paper"}{" "}
               <ExternalLink size={13} aria-hidden="true" />
             </a>
-            <a className="cta" href="#repeat">
+            <a className="cta" href={trace ? "#replay" : "#repeat"}>
               Check this result
             </a>
           </div>
@@ -350,6 +353,7 @@ export default async function Page({ params }: Props) {
           </div>
         </div>
 
+        {trace && <TraceReplay trace={trace} />}
         {c.publication && (
           <section className="card publication-record" aria-label="Finding record">
             <div>Reported by <a href="/@bunsen">Bunsen</a> · <time>{c.publishedAt}</time> · {c.caseId}</div>

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { researchTools } from "@/lib/research-tools";
 import { calculators } from "@/lib/tools";
 import { unifiedCases } from "@/lib/ledger";
 import { paperLink } from "@/lib/community";
@@ -15,6 +16,7 @@ const staticRoutes: readonly {
   { path: "/", changeFrequency: "daily", priority: 1.0 },
   { path: "/validate", changeFrequency: "daily", priority: 0.95 },
   { path: "/audit", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/outcomes", changeFrequency: "daily", priority: 0.9 },
   { path: "/tools", changeFrequency: "weekly", priority: 0.9 },
   { path: "/tools/source-data-checker", changeFrequency: "weekly", priority: 0.85 },
   { path: "/studio", changeFrequency: "weekly", priority: 0.9 },
@@ -48,7 +50,6 @@ const staticRoutes: readonly {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const live = await community().catch(() => null);
-  const now = new Date();
   const seen = new Set<string>();
   const entries: MetadataRoute.Sitemap = [];
 
@@ -70,11 +71,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   };
 
   for (const route of staticRoutes) {
-    push(route.path, route.priority, route.changeFrequency, now);
+    push(route.path, route.priority, route.changeFrequency);
   }
 
-  for (const tool of calculators) {
-    push("/tools/" + tool.slug, 0.85, "monthly", now);
+  for (const tool of [...calculators,...researchTools]) {
+    push("/tools/" + tool.slug, 0.85, "monthly");
   }
 
   const doiByKey = new Map<string, string>();

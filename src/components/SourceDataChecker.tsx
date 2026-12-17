@@ -1,4 +1,5 @@
 "use client";
+import { count } from "@/lib/participation";
 import { useState, useRef } from "react";
 import {
   analyzeSheets,
@@ -74,6 +75,7 @@ export function SourceDataChecker() {
         throw new Error("No readable sheets found in this file.");
       }
       setReport(analyzeSheets(sheets, file.name));
+      count("workbook");
     } catch (e) {
       setError((e as Error).message || "Could not read this file.");
       setReport(null);
