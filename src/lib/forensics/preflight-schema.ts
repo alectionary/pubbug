@@ -35,6 +35,11 @@ export const PreflightSchema = z.object({
       beforeDisagrees: z.boolean().optional(),
       afterDisagrees: z.boolean().optional(),
       literalCellCount: z.number().int().min(1).optional(),
+      matchesPublishedPlot: z.boolean().optional(),
+      rebuiltFromSiblingSheet: z.boolean().optional(),
+      siblingSheetName: z.string().max(120).optional(),
+      captionUnitVerified: z.boolean().optional(),
+      rowUnit: z.string().max(160).optional(),
     })
     .optional(),
   sourceSha256: z.string().max(128).optional(),

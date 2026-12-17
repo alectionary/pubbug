@@ -174,6 +174,8 @@ export const MCP_TOOLS = [
         paperText: { type: "string" },
         competingExplanationsTested: {
           type: "array",
+          description:
+            "Concrete benign explanations actually tested and their outcomes (e.g. rounding, Source Data assembly vs published plot, sibling-sheet rebuild, shared control). Placeholders like 'none' or 'n/a' do not satisfy the check.",
           items: { type: "string" },
         },
         secondDiffR: { type: "number" },
@@ -220,13 +222,38 @@ export const MCP_TOOLS = [
         spreadsheetEvidence: {
           type: "object",
           description:
-            "Optional literal-cell and boundary verification metadata for Spreadsheet / Source Data findings.",
+            "Optional literal-cell, boundary, published-plot, sibling-sheet rebuild, and caption row-unit verification metadata for Spreadsheet / Source Data findings.",
           properties: {
             hasFormulaCells: { type: "boolean" },
             possibleAxis: { type: "boolean" },
             beforeDisagrees: { type: "boolean" },
             afterDisagrees: { type: "boolean" },
             literalCellCount: { type: "number" },
+            matchesPublishedPlot: {
+              type: "boolean",
+              description:
+                "Whether the flagged spreadsheet columns match the published figure plot (false indicates a Source Data export/assembly error rather than a flaw in the published plot).",
+            },
+            rebuiltFromSiblingSheet: {
+              type: "boolean",
+              description:
+                "Whether distinct raw values on a sibling sheet rebuild the expected derived values and published statistic (true indicates a Source Data tab copy-paste erratum).",
+            },
+            siblingSheetName: {
+              type: "string",
+              description:
+                "Optional name of the sibling tab used to rebuild the derived values (e.g. 'Fig. 2b').",
+            },
+            captionUnitVerified: {
+              type: "boolean",
+              description:
+                "Whether each spreadsheet row's unit of observation (e.g. tumours vs. patients, wells vs. mice) was verified against the figure caption and Methods.",
+            },
+            rowUnit: {
+              type: "string",
+              description:
+                "Optional caption-verified unit of observation for each row (e.g. '55 recurrent tumours from 15 patients').",
+            },
           },
         },
         sourceSha256: {
