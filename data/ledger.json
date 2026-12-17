@@ -37909,7 +37909,7 @@
       "publication": {
         "discoveredAt": null,
         "archive": "https://pubbug.org/proof/BSN-P-18D730A1/e8fc764ebc5d64df8eede019c6c129ced80639f3272f29d1a615550f4cf71476/proof.zip",
-        "sha256": "b4888c1e5b7f2454f386f5ecaf7f077d87d7f9de0e2f4b580a6ef5fa20311d54"
+        "sha256": "713a9900c83347c20518c53ff61a1b64c2ab0cdb7e8b21f80afcf59787a8795f"
       },
       "history": []
     },
@@ -38134,7 +38134,7 @@
       "publication": {
         "discoveredAt": null,
         "archive": "https://pubbug.org/proof/BSN-P-8DE30EA2/a65af8de30f6a48639833fe880b9e484c8dd99b2d8c1564e8be9d2f5a1f617cb/proof.zip",
-        "sha256": "9da182db97041f0233feef84b81526f6edc23ba56b8f2ff2e383a4ff5c905da6"
+        "sha256": "1a14785cf7c391bc5b1b715816d352fb8818079e596a046df8c5e6e6be7abe9f"
       },
       "history": []
     },
@@ -38354,7 +38354,7 @@
       "publication": {
         "discoveredAt": null,
         "archive": "https://pubbug.org/proof/BSN-P-3F1D3400/8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1/proof.zip",
-        "sha256": "8fb8680600d6a044e09d2fcf553ecccc2be804660045490d4ed88541cc0c45aa"
+        "sha256": "8e13911ac979e09ba7c5eceb531ca5ff66a69b69b04fa124401cda8f8d97646f"
       },
       "history": []
     }
