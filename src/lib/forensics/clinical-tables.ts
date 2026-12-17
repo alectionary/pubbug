@@ -1093,6 +1093,8 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
   return findings;
 }
 
+const halfUnit = (value: string) => 0.5 * 10 ** -(value.split(".")[1]?.length ?? 0);
+
 const MEAN_PM_RE =
   /^\s*([+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-|\+-)\s*(\d+(?:\.\d+)?)/;
 
@@ -1169,7 +1171,6 @@ export function scanBoundedScaleVariance(
           continue;
         }
         const impliedSd = isSemTable ? disp * Math.sqrt(nVal) : disp;
-        const halfUnit = (value: string) => 0.5 * 10 ** -(value.split(".")[1]?.length ?? 0);
         const middle = (scaleSpec.min + scaleSpec.max) / 2;
         const closestMean = Math.max(mean - halfUnit(m[1]), Math.min(middle, mean + halfUnit(m[1])));
         const conservativeMax = bhatiaDavisMaxSd(closestMean, scaleSpec.min, scaleSpec.max, nVal);
