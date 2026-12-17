@@ -6613,3 +6613,108 @@ button.idea-tag.active {
     align-items: flex-start;
   }
 }
+.compute-hero-copy {
+  max-width: 680px;
+}
+.compute-big-cta {
+  padding: 11px 18px;
+  font-size: 15px;
+}
+.compute-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.compute-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.compute-step-num {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--action-ink);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+.compute-step strong {
+  display: block;
+  font-size: 14.5px;
+  margin-bottom: 4px;
+}
+.compute-step p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dim);
+  line-height: 1.48;
+}
+.compute-safety-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.compute-safety-card {
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.compute-safety-card svg {
+  color: var(--ok);
+}
+.compute-safety-card h3 {
+  margin: 0;
+  font-size: 14.5px;
+}
+.compute-safety-card p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--dim);
+  line-height: 1.5;
+}
+.compute-details {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.compute-details > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-weight: 600;
+  font-size: 15px;
+}
+.compute-details > summary::-webkit-details-marker {
+  display: none;
+}
+.compute-details-body {
+  padding: 0 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+@media (max-width: 900px) {
+  .compute-steps,
+  .compute-safety-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
