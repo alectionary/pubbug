@@ -5,15 +5,8 @@ import { Nav } from "@/components/Nav";
 import { JsonLd } from "@/components/JsonLd";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { Newsreader } from "next/font/google";
 import { ArrowUpRight } from "lucide-react";
 
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-newsreader",
-  display: "swap",
-});
 import { BrandMark } from "@/components/BrandMark";
 import { repo } from "@/lib/proof";
 import {
@@ -88,9 +81,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable} ${newsreader.variable}`}
+      className={`${GeistSans.variable} ${GeistMono.variable}`}
     >
       <head>
+        <link rel="preload" href="/fonts/newsreader/latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link
           rel="alternate"
           type="text/plain"
