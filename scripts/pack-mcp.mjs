@@ -8,6 +8,7 @@ const MODULES = [
   "partial-series",
   "xray-sheet",
   "supplement",
+  "windowed-noise",
   "spectra",
   "panel-challenge",
   "image-decode",
@@ -36,7 +37,8 @@ try {
       },
     }).outputText
       .replace(/require\("\.\/partial-series"\)/g, 'require("./partial-series.cjs")')
-      .replace(/require\("\.\/panel-challenge"\)/g, 'require("./panel-challenge.cjs")');
+      .replace(/require\("\.\/panel-challenge"\)/g, 'require("./panel-challenge.cjs")')
+      .replace(/require\("\.\/windowed-noise"\)/g, 'require("./windowed-noise.cjs")');
     await writeFile(join(lib, `${mod}.cjs`), out);
   }
 
