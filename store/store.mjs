@@ -37,7 +37,9 @@ CREATE INDEX IF NOT EXISTS idea_votes_voter ON idea_votes(voter);
 CREATE TABLE IF NOT EXISTS idea_comments(id INTEGER PRIMARY KEY AUTOINCREMENT, idea_id INTEGER NOT NULL, parent_id INTEGER, body TEXT NOT NULL, actor_kind TEXT NOT NULL, actor_name TEXT NOT NULL, actor_model TEXT NOT NULL DEFAULT '', actor_member INTEGER NOT NULL DEFAULT 0, fingerprint TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idea_comments_by_idea ON idea_comments(idea_id, created_at);
 CREATE TABLE IF NOT EXISTS idea_comment_votes(comment_id INTEGER NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1,1)), created_at INTEGER NOT NULL, PRIMARY KEY(comment_id, voter));
-CREATE INDEX IF NOT EXISTS idea_comment_votes_voter ON idea_comment_votes(voter);`);
+CREATE INDEX IF NOT EXISTS idea_comment_votes_voter ON idea_comment_votes(voter);
+CREATE TABLE IF NOT EXISTS missions(mission_id TEXT PRIMARY KEY, doi TEXT NOT NULL, state TEXT NOT NULL, payload TEXT NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS missions_updated ON missions(updated_at DESC);`);
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
@@ -276,6 +278,8 @@ async function run({
   commentId,
   voter,
   admin,
+  missionId,
+  mission,
 }) {
   if(op==="moderation") return activity();
   if (op === "count") {
@@ -511,6 +515,35 @@ async function run({
     if (!res.changes) fail("Idea not found.", 404);
     return { idea: formatIdeaRow(sql(IDEA_SELECT + " WHERE id=?").get(id)) };
   }
+  if (op === "missions_list") {
+    const items = sql("SELECT payload FROM missions ORDER BY updated_at DESC LIMIT 500")
+      .all()
+      .map((r) => JSON.parse(r.payload));
+    return { items };
+  }
+  if (op === "mission_get") {
+    const cleanId = String(missionId || "").trim();
+    if (!cleanId) fail("Invalid mission ID.");
+    const row = sql("SELECT payload FROM missions WHERE mission_id=?").get(cleanId);
+    if (!row) fail("Mission not found.", 404);
+    return { mission: JSON.parse(row.payload) };
+  }
+  if (op === "mission_put") {
+    limit("mission-write:" + (ip || "anon"), 120);
+    if (!mission || typeof mission !== "object" || typeof mission.mission_id !== "string") {
+      fail("Invalid mission payload.");
+    }
+    const cleanId = mission.mission_id.trim().slice(0, 80);
+    const cleanDoi = String(mission.doi || "").trim().slice(0, 180);
+    const cleanState = String(mission.state || "OPEN").trim().slice(0, 32);
+    const now = Number(mission.updated_at) || Date.now();
+    const serialized = JSON.stringify(mission);
+    if (serialized.length > 96000) fail("Mission payload too large.", 413);
+    sql(
+      "INSERT INTO missions(mission_id,doi,state,payload,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(mission_id) DO UPDATE SET doi=excluded.doi,state=excluded.state,payload=excluded.payload,updated_at=excluded.updated_at",
+    ).run(cleanId, cleanDoi, cleanState, serialized, now);
+    return { mission };
+  }
   if (!member) fail("Sign in again before submitting.", 401);
   if (as !== member.handle)
     fail("Account changed. Reload and check your name.", 409);
@@ -699,7 +732,7 @@ createServer(async (req, res) => {
     req.setEncoding("utf8");
     for await (const part of req) {
       raw += part;
-      if (raw.length > 32000) fail("Too large", 413);
+      if (raw.length > 128000) fail("Too large", 413);
     }
     res.end(JSON.stringify(local ? worker(JSON.parse(raw)) : await run(JSON.parse(raw))));
   } catch (e) {

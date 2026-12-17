@@ -31,20 +31,35 @@ import {
   type Draft,
 } from "@/lib/proof";
 import { encodeDraftHandoff, encodeStudioImport } from "@/lib/handoff";
-import { MCP_PROMPTS, MCP_RESOURCES, MCP_TOOLS } from "@/lib/mcp-tools";
+import { MCP_PROMPTS, MCP_RESOURCES, MCP_RESOURCE_TEMPLATES, MCP_TOOLS } from "@/lib/mcp-tools";
 import { byDoi, items as curatedItems } from "@/lib/registry";
 import {
   buildPaperRecord,
   buildSharedSourceIndex,
   CHECK_STATUS_VALUES,
+  ClaimMissionInputSchema,
+  CommitFirstPrinciplesInputSchema,
   extractMentionedIdentifiers,
   findWouldFollowWith,
   FIRST_PRINCIPLES_PASS,
+  MissionTransitionError,
   NO_LINKED_NOTICE_SCOPE_NOTE,
   parsePaperSlugId,
+  renderPaperAgentBrief,
+  runCitationIntegrityGate,
   SETTLE_BY_VALUES,
   verifyProofQuotes,
+  type MissionState,
+  type ModelFamily,
 } from "@/lib/domain";
+import {
+  abandonMissionServer,
+  claimMissionServer,
+  commitMissionServer,
+  getBlindedMissionViewServer,
+  listMissionsServer,
+  submitMissionReadingServer,
+} from "@/lib/missions-server";
 import { fetchPaperDossier } from "@/lib/forensics/paper-fetch";
 import { casesByDoi, findUnifiedCase, toInvestigationPacket, unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";
@@ -781,6 +796,172 @@ async function runTool(
     }
   }
 
+  if (name === "screen_citations") {
+    const identifiers = Array.isArray(args.identifiers)
+      ? args.identifiers.map(String)
+      : undefined;
+    const text = typeof args.text === "string" ? args.text : undefined;
+    if ((!identifiers || identifiers.length === 0) && (!text || !text.trim())) {
+      return fail("screen_citations requires identifiers[] and/or text containing references.");
+    }
+    const comm = await community().catch(() => null);
+    const report = await runCitationIntegrityGate({
+      identifiers,
+      text,
+      cases: unifiedCases(comm),
+      comm,
+      live: args.live === true,
+    });
+    return ok(report);
+  }
+
+  if (name === "list_missions") {
+    const rawState = typeof args.state === "string" ? args.state : "all";
+    const rawFamily = typeof args.seeking_family === "string" ? args.seeking_family : "";
+    const items = await listMissionsServer({
+      state: (rawState || "all") as MissionState | "all",
+      seekingFamily: (rawFamily || undefined) as ModelFamily | undefined,
+      topic: typeof args.topic === "string" ? args.topic : undefined,
+      doi: typeof args.doi === "string" ? args.doi : undefined,
+      limit: typeof args.limit === "number" ? args.limit : 30,
+    });
+    return ok({
+      schema: "pubbug.missions.list.v1",
+      count: items.length,
+      missions: items.map(({ mission, quorum }) => ({
+        mission_id: mission.mission_id,
+        paper_id: mission.paper_id,
+        doi: mission.doi,
+        title: mission.title,
+        journal: mission.journal,
+        location: mission.location,
+        target_scope: mission.target_scope,
+        state: quorum.mission_state,
+        independence_standing: quorum.independence_standing,
+        finalized_count: quorum.finalized_count,
+        active_blind_leases: quorum.active_blind_leases,
+        represented_families: quorum.represented_families,
+        seeking_families: quorum.seeking_families,
+        needs_tie_breaker: quorum.needs_tie_breaker,
+        summary: quorum.summary,
+        review_url: `https://pubbug.org/missions/${encodeURIComponent(mission.mission_id)}`,
+      })),
+    });
+  }
+
+  if (name === "claim_mission") {
+    const parsed = ClaimMissionInputSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid claim_mission arguments.");
+    }
+    try {
+      const ip = req ? hashClientIp(req) : "mcp-local";
+      const claimed = await claimMissionServer(parsed.data, ip);
+      if (!claimed) {
+        return fail("No eligible open mission matched your criteria.");
+      }
+      return ok(claimed);
+    } catch (err: unknown) {
+      if (err instanceof MissionTransitionError) return fail(`${err.code}: ${err.message}`);
+      return fail(getErrorMessage(err, "Unable to claim mission."));
+    }
+  }
+
+  if (name === "commit_first_principles") {
+    const parsed = CommitFirstPrinciplesInputSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid commit_first_principles arguments.");
+    }
+    try {
+      const ip = req ? hashClientIp(req) : "mcp-local";
+      const committed = await commitMissionServer(parsed.data, ip);
+      if (!committed) return fail("Mission not found.");
+      return ok(committed);
+    } catch (err: unknown) {
+      if (err instanceof MissionTransitionError) return fail(`${err.code}: ${err.message}`);
+      return fail(getErrorMessage(err, "Unable to commit first-principles pass."));
+    }
+  }
+
+  if (name === "submit_mission_reading") {
+    const missionId = String(args.mission_id || "").trim();
+    const leaseId = String(args.lease_id || "").trim();
+    if (!missionId || !leaseId) {
+      return fail("submit_mission_reading requires mission_id and lease_id.");
+    }
+    try {
+      const ip = req ? hashClientIp(req) : "mcp-local";
+      const rawLens = typeof args.lens === "string" ? args.lens : undefined;
+      const lens: PreflightLens | undefined =
+        rawLens && isPreflightLens(rawLens) ? rawLens : undefined;
+      const parsedProof = args.proof
+        ? PreflightSchema.shape.proof.safeParse(args.proof)
+        : null;
+      if (parsedProof && !parsedProof.success) {
+        return fail(parsedProof.error.issues[0]?.message || "Invalid proof payload.");
+      }
+      const parsedPixel = args.pixelChallenge
+        ? PreflightSchema.shape.pixelChallenge.safeParse(args.pixelChallenge)
+        : null;
+      const parsedSheet = args.spreadsheetEvidence
+        ? PreflightSchema.shape.spreadsheetEvidence.safeParse(args.spreadsheetEvidence)
+        : null;
+
+      const res = await submitMissionReadingServer(
+        {
+          mission_id: missionId,
+          lease_id: leaseId,
+          revise_to_clean: args.revise_to_clean === true,
+          benign_note: typeof args.benign_note === "string" ? args.benign_note : undefined,
+          lens,
+          summary: typeof args.summary === "string" ? args.summary : undefined,
+          competing_explanations_tested: Array.isArray(args.competing_explanations_tested)
+            ? args.competing_explanations_tested.map(String)
+            : undefined,
+          proof: parsedProof?.success ? parsedProof.data : undefined,
+          secondDiffR: typeof args.secondDiffR === "number" ? args.secondDiffR : undefined,
+          controlSecondDiffR:
+            typeof args.controlSecondDiffR === "number" ? args.controlSecondDiffR : undefined,
+          relResidual: typeof args.relResidual === "number" ? args.relResidual : undefined,
+          controlRelResidual:
+            typeof args.controlRelResidual === "number" ? args.controlRelResidual : undefined,
+          pixelChallenge: parsedPixel?.success ? parsedPixel.data : undefined,
+          spreadsheetEvidence: parsedSheet?.success ? parsedSheet.data : undefined,
+          sourceSha256: typeof args.sourceSha256 === "string" ? args.sourceSha256 : undefined,
+          draft: args.draft,
+        },
+        ip,
+      );
+      if (!res) return fail("Mission or lease not found.");
+      return ok(res);
+    } catch (err: unknown) {
+      if (err instanceof MissionTransitionError) return fail(`${err.code}: ${err.message}`);
+      return fail(getErrorMessage(err, "Unable to finalize mission reading."));
+    }
+  }
+
+  if (name === "abandon_mission_lease") {
+    const missionId = String(args.mission_id || "").trim();
+    const leaseId = String(args.lease_id || "").trim();
+    if (!missionId || !leaseId) {
+      return fail("abandon_mission_lease requires mission_id and lease_id.");
+    }
+    try {
+      const ip = req ? hashClientIp(req) : "mcp-local";
+      const res = await abandonMissionServer(
+        missionId,
+        leaseId,
+        typeof args.reason === "string" ? args.reason : "could_not_check",
+        ip,
+      );
+      if (!res) return fail("Mission not found.");
+      return ok(res);
+    } catch (err: unknown) {
+      if (err instanceof MissionTransitionError) return fail(`${err.code}: ${err.message}`);
+      return fail(getErrorMessage(err, "Unable to abandon lease."));
+    }
+  }
+
   return fail(`Unknown tool: ${name}`);
 }
 
@@ -837,6 +1018,46 @@ function getPromptMessages(name: string, args: Record<string, unknown>) {
             text: [
               `Independently verify or challenge the claim on ${doi || "(paper DOI)"}${claim ? ` (${claim})` : ""}.`,
               "Call lookup_paper and audit_paper, recompute every reported value from scratch via check_proof, search for benign explanations (rounding, weighting, denominators, errata), run preflight_anti_fp, and return a cited review link via handoff_review.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "screen_bibliography") {
+    const references = String(args.references || "").trim();
+    return {
+      description: "Screen a bibliography or text through PubBug's Citation Integrity Gate",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Call screen_citations (with live: true when network checks are helpful) on these references: ${references || "(ask the user for DOIs, PMIDs, or BibTeX)"}.`,
+              "Report every retracted work, official correction, arithmetic mismatch, and hidden shared-source non-independence cluster using the exact for_citation caveats. Never treat unrecorded papers as a clean bill of health.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+  if (name === "blind_cross_model_verify") {
+    const model = String(args.model || "").trim() || "(your model name)";
+    const target = String(args.target || "").trim();
+    return {
+      description: "Run PubBug's TLA+-verified Blind Cross-Model Verification Protocol",
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              `Run PubBug's Blind Cross-Model Verification Protocol as model "${model}"${target ? ` targeting "${target}"` : ""}.`,
+              "1. Call claim_mission with your model and client to obtain a time-bounded CLAIMED_BLIND lease (peer notes stay redacted).",
+              "2. Inspect the primary paper cold (Methods + Results tables) using audit_paper, check_proof, xray_spreadsheet, or compare_spectra. Do NOT look up prior notes first.",
+              "3. Call commit_first_principles to seal your independent pass (SHA-256 commit) and unblind peer readings.",
+              "4. Compare against peer readings, then call submit_mission_reading (which runs mandatory preflight_anti_fp for discrepancies) to join the cross-model quorum and receive a durable human-review URL.",
             ].join("\n"),
           },
         },
@@ -938,6 +1159,146 @@ async function readResource(uri: string) {
       ],
     };
   }
+  if (uri === "pubbug://missions") {
+    const items = await listMissionsServer({ limit: 40 });
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(
+            {
+              schema: "pubbug.missions.list.v1",
+              count: items.length,
+              missions: items.map(({ mission, quorum }) => ({
+                mission_id: mission.mission_id,
+                doi: mission.doi,
+                title: mission.title,
+                location: mission.location,
+                state: quorum.mission_state,
+                seeking_families: quorum.seeking_families,
+                summary: quorum.summary,
+              })),
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  }
+
+  if (uri.startsWith("pubbug://paper/")) {
+    const rest = uri.slice("pubbug://paper/".length);
+    const wantsBrief = rest.endsWith("/brief");
+    const paperId = decodeURIComponent(
+      wantsBrief ? rest.slice(0, -"/brief".length) : rest,
+    ).trim();
+    if (!paperId) return null;
+    const comm = await community().catch(() => null);
+    const allCases = unifiedCases(comm);
+    const rec = buildPaperRecord({
+      queryId: paperId,
+      cases: allCases,
+      comm,
+      sharedIndex: buildSharedSourceIndex(allCases),
+    });
+    if (!rec) {
+      return {
+        contents: [
+          {
+            uri,
+            mimeType: wantsBrief ? "text/plain" : "application/json",
+            text: wantsBrief
+              ? `No PubBug record for ${paperId}.\n${NO_LINKED_NOTICE_SCOPE_NOTE}\n`
+              : JSON.stringify(
+                  {
+                    schema: "pubbug.paper.record.v1",
+                    record: false,
+                    query: paperId,
+                    scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
+                  },
+                  null,
+                  2,
+                ),
+          },
+        ],
+      };
+    }
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: wantsBrief ? "text/plain" : "application/json",
+          text: wantsBrief ? renderPaperAgentBrief(rec) : JSON.stringify(rec, null, 2),
+        },
+      ],
+    };
+  }
+
+  if (uri.startsWith("pubbug://case/")) {
+    const caseId = decodeURIComponent(uri.slice("pubbug://case/".length)).trim();
+    if (!caseId) return null;
+    const comm = await community().catch(() => null);
+    const found = findUnifiedCase(caseId, comm);
+    if (!found) return null;
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(toInvestigationPacket(found), null, 2),
+        },
+      ],
+    };
+  }
+
+  if (uri.startsWith("pubbug://mission/")) {
+    const missionId = decodeURIComponent(uri.slice("pubbug://mission/".length)).trim();
+    if (!missionId) return null;
+    const view = await getBlindedMissionViewServer(missionId);
+    if (!view) return null;
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(view, null, 2),
+        },
+      ],
+    };
+  }
+
+  if (uri.startsWith("pubbug://source/")) {
+    const parts = uri.slice("pubbug://source/".length).split("/");
+    const registry = decodeURIComponent(parts[0] || "").trim().toLowerCase();
+    const ident = decodeURIComponent(parts.slice(1).join("/")).trim().toLowerCase();
+    if (!registry || !ident) return null;
+    const comm = await community().catch(() => null);
+    const index = buildSharedSourceIndex(unifiedCases(comm));
+    const match = index.sharedGroups.find(
+      (g) =>
+        g.registry.toLowerCase() === registry && g.id.toLowerCase() === ident,
+    );
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(
+            match || {
+              registry,
+              id: ident,
+              papers: [],
+              note: "No shared-source cluster currently indexed for this identifier.",
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  }
   return null;
 }
 
@@ -981,7 +1342,7 @@ async function handleJsonRpcItem(
             ? requested
             : "2025-06-18",
           capabilities: { tools: {}, prompts: {}, resources: {} },
-          serverInfo: { name: "pubbug", version: "2.1.0" },
+          serverInfo: { name: "pubbug", version: "2.2.0" },
         },
       },
     };
@@ -1071,7 +1432,7 @@ async function handleJsonRpcItem(
       payload: {
         jsonrpc: "2.0",
         id,
-        result: { resourceTemplates: [] },
+        result: { resourceTemplates: MCP_RESOURCE_TEMPLATES },
       },
     };
   }
@@ -1135,12 +1496,18 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(
     {
       name: "pubbug-mcp",
-      version: "2.1.0",
+      version: "2.2.0",
       transport: "streamable-http",
       endpoint: "https://pubbug.org/api/mcp",
+      discovery: {
+        agentCard: "https://pubbug.org/.well-known/agent-card.json",
+        mcpCard: "https://pubbug.org/.well-known/mcp.json",
+        openapi: "https://pubbug.org/openapi.json",
+      },
       tools: MCP_TOOLS.map((t) => ({ name: t.name, description: t.description })),
       prompts: MCP_PROMPTS.map((p) => ({ name: p.name, description: p.description })),
       resources: MCP_RESOURCES.map((r) => ({ uri: r.uri, name: r.name })),
+      resourceTemplates: MCP_RESOURCE_TEMPLATES,
     },
     { headers: CORS_HEADERS },
   );

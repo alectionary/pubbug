@@ -447,7 +447,7 @@ async function handle({ method, params } = {}) {
         ? params.protocolVersion
         : "2025-06-18",
       capabilities: { tools: {}, prompts: {}, resources: {} },
-      serverInfo: { name: "pubbug", version: "2.1.0" },
+      serverInfo: { name: "pubbug", version: "2.2.0" },
     };
   }
   if (method === "ping" || method === "logging/setLevel") return {};

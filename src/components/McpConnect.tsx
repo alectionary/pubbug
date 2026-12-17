@@ -122,7 +122,7 @@ export function McpConnect() {
   const [activeId, setActiveId] = useState<(typeof CLIENTS)[number]["id"]>("claude");
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<
-    | { ok: true; tools: number; prompts: number; version: string }
+    | { ok: true; tools: number; prompts: number; templates: number; version: string }
     | { ok: false; error: string }
     | null
   >(null);
@@ -153,7 +153,7 @@ export function McpConnect() {
       const initData = (await initRes.json()) as {
         result?: { protocolVersion?: string };
       };
-      const [toolsRes, promptsRes] = await Promise.all([
+      const [toolsRes, promptsRes, templatesRes] = await Promise.all([
         fetch("/api/mcp", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -174,6 +174,16 @@ export function McpConnect() {
             params: {},
           }),
         }),
+        fetch("/api/mcp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 4,
+            method: "resources/templates/list",
+            params: {},
+          }),
+        }),
       ]);
       const toolsJson = (await toolsRes.json()) as {
         result?: { tools?: unknown[] };
@@ -181,10 +191,14 @@ export function McpConnect() {
       const promptsJson = (await promptsRes.json()) as {
         result?: { prompts?: unknown[] };
       };
+      const templatesJson = (await templatesRes.json()) as {
+        result?: { resourceTemplates?: unknown[] };
+      };
       setTestResult({
         ok: true,
         tools: toolsJson.result?.tools?.length ?? 0,
         prompts: promptsJson.result?.prompts?.length ?? 0,
+        templates: templatesJson.result?.resourceTemplates?.length ?? 0,
         version: initData.result?.protocolVersion || "2025-06-18",
       });
     } catch (e) {
@@ -235,8 +249,9 @@ export function McpConnect() {
           {testResult.ok ? (
             <>
               <CheckCircle2 size={14} /> MCP endpoint healthy · protocol{" "}
-              <code>{testResult.version}</code> · {testResult.tools} tools &amp;{" "}
-              {testResult.prompts} built-in prompts ready.
+              <code>{testResult.version}</code> · {testResult.tools} tools,{" "}
+              {testResult.prompts} prompts &amp; {testResult.templates} live URI
+              resource templates ready.
             </>
           ) : (
             <>

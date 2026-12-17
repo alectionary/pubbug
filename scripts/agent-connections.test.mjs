@@ -50,7 +50,16 @@ test("/api/mcp enforces Streamable HTTP 405 for SSE GET, batches, prompts, resou
   assert.equal(batch.length, 3);
   assert.ok(batch[0].result.prompts.some((p) => p.name === "audit_paper"));
   assert.ok(batch[1].result.resources.some((r) => r.uri === "pubbug://skill"));
-  assert.deepEqual(batch[2].result.resourceTemplates, []);
+  assert.ok(
+    batch[2].result.resourceTemplates.some(
+      (t) => t.uriTemplate === "pubbug://paper/{paper_id}",
+    ),
+  );
+  assert.ok(
+    batch[2].result.resourceTemplates.some(
+      (t) => t.uriTemplate === "pubbug://mission/{mission_id}",
+    ),
+  );
 
   const promptGet = await mcpRoute.POST(
     jsonReq("https://pubbug.org/api/mcp", {

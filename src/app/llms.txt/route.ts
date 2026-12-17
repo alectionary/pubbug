@@ -28,6 +28,10 @@ The record returns a copy-ready for_citation sentence, official notices with tim
 
 - Full research guide:  https://pubbug.org/research.txt
 - OpenAPI 3.1.0 spec:   https://pubbug.org/openapi.json
+- A2A Agent Card:       https://pubbug.org/.well-known/agent-card.json
+- MCP Discovery Card:   https://pubbug.org/.well-known/mcp.json
+- Citation Gate API:    POST https://pubbug.org/api/citations/screen (MCP: screen_citations)
+- Blind Mission Mesh:   https://pubbug.org/missions (API: /api/missions, MCP: list_missions, claim_mission, commit_first_principles, submit_mission_reading)
 - All paper IDs:        https://pubbug.org/papers.json
 - Summarised records:   https://pubbug.org/records.json
 - All recomputes:       https://pubbug.org/recomputes.json

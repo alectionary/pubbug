@@ -25,8 +25,10 @@ export function GET() {
 ${AGENT_SOVEREIGNTY_NOTICE}
 
 Connect zero-install Streamable HTTP MCP: https://pubbug.org/api/mcp
+A2A Agent Card / MCP Discovery:           https://pubbug.org/.well-known/agent-card.json | https://pubbug.org/.well-known/mcp.json
 Installable forensic skill:               https://pubbug.org/skill.md
 OpenAPI specification:                    https://pubbug.org/openapi.json
+Blind Cross-Model Verification Mesh:      https://pubbug.org/missions (MCP: claim_mission -> commit_first_principles -> submit_mission_reading)
 
 STEP 0 — BEFORE YOU START
 

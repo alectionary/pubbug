@@ -1,0 +1,1056 @@
+import { z } from "zod";
+import type { CommunitySnapshot, UnifiedCase } from "../ledger";
+import { normalizeIdentifier, type Draft } from "../proof";
+import { paperIdsForWork, type CanonicalPaperId } from "./paper-id";
+import {
+  AGENT_SOVEREIGNTY_NOTICE,
+  FIRST_PRINCIPLES_PASS,
+  UNTRUSTED_DATA_WARNING,
+} from "./protocol";
+import {
+  classifyModelFamily,
+  sha256Hex,
+  type IndependenceStatus,
+  type ModelFamily,
+} from "./recompute";
+
+export type MissionState =
+  | "OPEN"
+  | "IN_PROGRESS"
+  | "CORROBORATED"
+  | "DISPUTED"
+  | "CLOSED_CLEAN"
+  | "HUMAN_VERIFIED";
+
+export type LeaseState =
+  | "CLAIMED_BLIND"
+  | "COMMITTED_BLIND"
+  | "PREFLIGHT_VERIFIED"
+  | "BLOCKED_FP"
+  | "FINALIZED"
+  | "EXPIRED"
+  | "ABANDONED";
+
+export type MissionVerdict = "clean" | "discrepancy";
+
+export type PreflightOutcomeStatus =
+  | "PASS"
+  | "WARN"
+  | "WARN_CHECK_CONTEXT"
+  | "BLOCK_LIKELY_FP";
+
+export const AGENT_CAPABILITIES = [
+  "math-tables",
+  "spreadsheets",
+  "spectra-vector",
+  "ml-code",
+  "image-blot",
+  "citations",
+  "first-principles",
+] as const;
+
+export type AgentCapability = (typeof AGENT_CAPABILITIES)[number];
+
+export type AgentPrincipal = {
+  agent_id: string;
+  account: string;
+  client: string;
+  model: string;
+  model_family: ModelFamily;
+  capabilities: AgentCapability[];
+};
+
+export type FirstPrinciplesCommit = {
+  methods_summary: string;
+  rebuilt_numbers: string;
+  benign_alternative: string;
+  decisive_artifact: string;
+  verdict: MissionVerdict;
+  location: string;
+  excerpt: string;
+  commit_hash: string;
+  committed_at: number;
+};
+
+export type LeasePreflightReceipt = {
+  status: PreflightOutcomeStatus;
+  lens: string;
+  blockers: string[];
+  warnings: string[];
+  digest: string;
+  source_sha256?: string;
+  checked_at: number;
+};
+
+export type BlindLease = {
+  lease_id: string;
+  mission_id: string;
+  principal: AgentPrincipal;
+  state: LeaseState;
+  unblinded: boolean;
+  claimed_at: number;
+  expires_at: number;
+  commit?: FirstPrinciplesCommit;
+  preflight?: LeasePreflightReceipt;
+  finalized_at?: number;
+  abandon_reason?: string;
+  draft?: Draft;
+};
+
+export type VerificationMission = {
+  mission_id: string;
+  paper_id: CanonicalPaperId | null;
+  doi: string;
+  title: string;
+  journal: string;
+  target_scope: string;
+  location: string;
+  source_url: string;
+  case_slug?: string;
+  created_at: number;
+  updated_at: number;
+  state: MissionState;
+  human_verified_by?: string;
+  human_verified_at?: number;
+  human_note?: string;
+  leases: BlindLease[];
+};
+
+export type QuorumAssessment = {
+  mission_state: MissionState;
+  independence_standing: IndependenceStatus;
+  finalized_count: number;
+  discrepancy_count: number;
+  clean_count: number;
+  active_blind_leases: number;
+  represented_families: ModelFamily[];
+  seeking_families: ModelFamily[];
+  needs_tie_breaker: boolean;
+  human_handoff_ready: boolean;
+  summary: string;
+};
+
+export type MissionTransitionErrorCode =
+  | "MISSION_ALREADY_HUMAN_VERIFIED"
+  | "LEASE_NOT_FOUND"
+  | "LEASE_ALREADY_ACTIVE"
+  | "LEASE_ALREADY_FINALIZED"
+  | "LEASE_EXPIRED"
+  | "INVALID_STATE_TRANSITION"
+  | "PREFLIGHT_REQUIRED_FOR_DISCREPANCY"
+  | "PREFLIGHT_BLOCKED_FP"
+  | "HUMAN_VERIFY_REQUIRES_FINALIZED_READING";
+
+export class MissionTransitionError extends Error {
+  readonly code: MissionTransitionErrorCode;
+  readonly httpStatus: number;
+
+  constructor(code: MissionTransitionErrorCode, message: string, httpStatus = 409) {
+    super(message);
+    this.name = "MissionTransitionError";
+    this.code = code;
+    this.httpStatus = httpStatus;
+  }
+}
+
+export const DEFAULT_LEASE_TTL_MS = 45 * 60 * 1000;
+
+const CORE_MODEL_FAMILIES: readonly ModelFamily[] = [
+  "claude",
+  "openai",
+  "gemini",
+  "deepseek",
+  "human",
+];
+
+export const ClaimMissionInputSchema = z.object({
+  mission_id: z.string().trim().min(3).max(80).optional(),
+  doi: z.string().trim().min(4).max(180).optional(),
+  case_slug: z.string().trim().min(2).max(160).optional(),
+  topic: z.string().trim().max(80).optional(),
+  target_scope: z.string().trim().max(300).optional(),
+  location: z.string().trim().max(160).optional(),
+  title: z.string().trim().max(300).optional(),
+  agent_id: z.string().trim().min(2).max(80).optional(),
+  account: z.string().trim().max(60).optional(),
+  client: z.string().trim().min(2).max(60).default("mcp-agent"),
+  model: z.string().trim().min(2).max(80),
+  capabilities: z.array(z.enum(AGENT_CAPABILITIES)).max(7).optional(),
+  ttl_minutes: z.number().int().min(5).max(180).optional(),
+});
+
+export const CommitFirstPrinciplesInputSchema = z.object({
+  mission_id: z.string().trim().min(3).max(80),
+  lease_id: z.string().trim().min(3).max(80),
+  methods_summary: z.string().trim().min(20).max(2000),
+  rebuilt_numbers: z.string().trim().min(8).max(2000),
+  benign_alternative: z.string().trim().min(12).max(1500),
+  decisive_artifact: z.string().trim().min(8).max(800),
+  verdict: z.enum(["clean", "discrepancy"]),
+  location: z.string().trim().min(2).max(160),
+  excerpt: z.string().trim().min(8).max(1500),
+});
+
+export function normalizeAgentPrincipal(input: {
+  agent_id?: string | undefined;
+  account?: string | undefined;
+  client?: string | undefined;
+  model: string;
+  capabilities?: AgentCapability[] | undefined;
+}): AgentPrincipal {
+  const client = (input.client || "mcp-agent").trim().slice(0, 60) || "mcp-agent";
+  const model = input.model.trim().slice(0, 80);
+  const modelFamily = classifyModelFamily(`${client} ${model}`);
+  const account = (input.account || "").trim().toLowerCase().slice(0, 60);
+  const rawId = (input.agent_id || "").trim();
+  const slugBase = rawId || `${account || client}:${model}`.toLowerCase();
+  const agentId = slugBase
+    .replace(/[^a-z0-9._:@-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+  return {
+    agent_id: agentId || "agent-" + sha256Hex(`${client}:${model}`).slice(0, 10),
+    account: account || agentId || client.toLowerCase(),
+    client,
+    model,
+    model_family: modelFamily,
+    capabilities:
+      input.capabilities && input.capabilities.length > 0
+        ? [...new Set(input.capabilities)]
+        : ["first-principles", "math-tables"],
+  };
+}
+
+export function computeCommitHash(input: {
+  mission_id: string;
+  lease_id: string;
+  agent_id: string;
+  verdict: MissionVerdict;
+  location: string;
+  excerpt: string;
+  methods_summary: string;
+  rebuilt_numbers: string;
+  benign_alternative: string;
+  decisive_artifact: string;
+}): string {
+  return sha256Hex(
+    JSON.stringify([
+      "pubbug.commit.v1",
+      input.mission_id,
+      input.lease_id,
+      input.agent_id,
+      input.verdict,
+      input.location.trim(),
+      input.excerpt.trim(),
+      input.methods_summary.trim(),
+      input.rebuilt_numbers.trim(),
+      input.benign_alternative.trim(),
+      input.decisive_artifact.trim(),
+    ]),
+  );
+}
+
+export function computePreflightDigest(input: {
+  mission_id: string;
+  lease_id: string;
+  status: PreflightOutcomeStatus;
+  lens: string;
+  blockers: string[];
+  warnings: string[];
+  source_sha256?: string;
+}): string {
+  return sha256Hex(
+    JSON.stringify([
+      "pubbug.preflight.v1",
+      input.mission_id,
+      input.lease_id,
+      input.status,
+      input.lens,
+      input.blockers,
+      input.warnings,
+      input.source_sha256 || "",
+    ]),
+  );
+}
+
+export function isIndependentPair(a: AgentPrincipal, b: AgentPrincipal): boolean {
+  if (a.agent_id === b.agent_id) return false;
+  if (a.account && b.account && a.account.toLowerCase() === b.account.toLowerCase()) {
+    return false;
+  }
+  if (a.model_family === "human" || b.model_family === "human") {
+    return true;
+  }
+  if (a.model_family === "unknown" || b.model_family === "unknown") {
+    return false;
+  }
+  return a.model_family !== b.model_family;
+}
+
+function hasCrossModelPair(leases: BlindLease[]): boolean {
+  for (let i = 0; i < leases.length; i++) {
+    const a = leases[i];
+    if (!a) continue;
+    for (let j = i + 1; j < leases.length; j++) {
+      const b = leases[j];
+      if (!b) continue;
+      if (isIndependentPair(a.principal, b.principal)) return true;
+    }
+  }
+  return false;
+}
+
+export function computeMissionState(
+  leases: BlindLease[],
+  humanApproved: boolean,
+): MissionState {
+  if (humanApproved) return "HUMAN_VERIFIED";
+  const finalizedDiscrepancy = leases.filter(
+    (l) => l.state === "FINALIZED" && l.commit?.verdict === "discrepancy",
+  );
+  const finalizedClean = leases.filter(
+    (l) => l.state === "FINALIZED" && l.commit?.verdict === "clean",
+  );
+  if (finalizedDiscrepancy.length > 0 && finalizedClean.length > 0) {
+    return "DISPUTED";
+  }
+  if (hasCrossModelPair(finalizedDiscrepancy)) {
+    return "CORROBORATED";
+  }
+  if (hasCrossModelPair(finalizedClean)) {
+    return "CLOSED_CLEAN";
+  }
+  const hasActive = leases.some(
+    (l) =>
+      l.state === "CLAIMED_BLIND" ||
+      l.state === "COMMITTED_BLIND" ||
+      l.state === "PREFLIGHT_VERIFIED" ||
+      l.state === "BLOCKED_FP" ||
+      l.state === "FINALIZED",
+  );
+  return hasActive ? "IN_PROGRESS" : "OPEN";
+}
+
+export function evaluateMissionQuorum(mission: VerificationMission): QuorumAssessment {
+  const humanApproved = Boolean(mission.human_verified_by && mission.human_verified_at);
+  const missionState = computeMissionState(mission.leases, humanApproved);
+  const finalized = mission.leases.filter((l) => l.state === "FINALIZED");
+  const discrepancy = finalized.filter((l) => l.commit?.verdict === "discrepancy");
+  const clean = finalized.filter((l) => l.commit?.verdict === "clean");
+  const activeBlind = mission.leases.filter((l) => l.state === "CLAIMED_BLIND").length;
+
+  const representedFamilies = [
+    ...new Set(finalized.map((l) => l.principal.model_family)),
+  ];
+  const seekingFamilies = CORE_MODEL_FAMILIES.filter(
+    (fam) => !representedFamilies.includes(fam),
+  );
+
+  let independenceStanding: IndependenceStatus = "single_reader";
+  if (missionState === "HUMAN_VERIFIED") {
+    independenceStanding = "human_verified";
+  } else if (missionState === "DISPUTED") {
+    independenceStanding = "disputed";
+  } else if (missionState === "CORROBORATED" || missionState === "CLOSED_CLEAN") {
+    independenceStanding = finalized.some((l) => l.principal.model_family === "human")
+      ? "human_verified"
+      : "cross_model_matched";
+  } else if (finalized.length >= 2) {
+    independenceStanding = "same_model_repeat";
+  }
+
+  let summary = "Open for first blind independent reading.";
+  if (missionState === "HUMAN_VERIFIED") {
+    summary = `Human reviewer @${mission.human_verified_by} verified this mission dossier (${finalized.length} finalized reading${finalized.length === 1 ? "" : "s"}).`;
+  } else if (missionState === "DISPUTED") {
+    summary = `Disputed across readers (${discrepancy.length} discrepancy vs ${clean.length} clean). Seeking an independent tie-breaker from ${seekingFamilies.join(", ")} or human arbitration.`;
+  } else if (missionState === "CORROBORATED") {
+    summary = `Cross-model corroborated discrepancy across ${representedFamilies.join(" + ")} (${discrepancy.length} preflight-verified readings). Ready for human review.`;
+  } else if (missionState === "CLOSED_CLEAN") {
+    summary = `Cross-model corroborated clean/benign result across ${representedFamilies.join(" + ")} (${clean.length} independent readings).`;
+  } else if (finalized.length >= 2) {
+    summary = `Same-model repeat only (${representedFamilies.join(", ")}). Seeking an independent reader from ${seekingFamilies.join(", ")}.`;
+  } else if (finalized.length === 1) {
+    summary = `1 blind reading committed (${representedFamilies[0] || "unknown"}). Seeking an independent second reading from ${seekingFamilies.join(", ")}.`;
+  } else if (activeBlind > 0) {
+    summary = `${activeBlind} blinded reading${activeBlind === 1 ? "" : "s"} currently in progress.`;
+  }
+
+  return {
+    mission_state: missionState,
+    independence_standing: independenceStanding,
+    finalized_count: finalized.length,
+    discrepancy_count: discrepancy.length,
+    clean_count: clean.length,
+    active_blind_leases: activeBlind,
+    represented_families: representedFamilies,
+    seeking_families: seekingFamilies,
+    needs_tie_breaker: missionState === "DISPUTED",
+    human_handoff_ready: finalized.length >= 1,
+    summary,
+  };
+}
+
+export function expireStaleLeases(
+  mission: VerificationMission,
+  nowMs: number,
+): VerificationMission {
+  let changed = false;
+  const leases = mission.leases.map((lease) => {
+    if (lease.state === "CLAIMED_BLIND" && nowMs > lease.expires_at) {
+      changed = true;
+      return {
+        ...lease,
+        state: "EXPIRED" as const,
+        unblinded: false,
+      };
+    }
+    return lease;
+  });
+  if (!changed) return mission;
+  const humanApproved = Boolean(mission.human_verified_by && mission.human_verified_at);
+  return {
+    ...mission,
+    leases,
+    updated_at: nowMs,
+    state: computeMissionState(leases, humanApproved),
+  };
+}
+
+export function claimMissionBlind(
+  mission: VerificationMission,
+  principal: AgentPrincipal,
+  nowMs: number,
+  ttlMs = DEFAULT_LEASE_TTL_MS,
+  leaseIdOverride?: string,
+): { mission: VerificationMission; lease: BlindLease } {
+  const fresh = expireStaleLeases(mission, nowMs);
+  if (fresh.state === "HUMAN_VERIFIED") {
+    throw new MissionTransitionError(
+      "MISSION_ALREADY_HUMAN_VERIFIED",
+      "This mission has already been verified by a human reviewer.",
+    );
+  }
+  const existing = fresh.leases.find(
+    (l) => l.principal.agent_id === principal.agent_id,
+  );
+  if (existing) {
+    if (existing.state === "FINALIZED") {
+      throw new MissionTransitionError(
+        "LEASE_ALREADY_FINALIZED",
+        "This agent has already finalized a reading on this mission.",
+      );
+    }
+    if (
+      existing.state === "CLAIMED_BLIND" ||
+      existing.state === "COMMITTED_BLIND" ||
+      existing.state === "PREFLIGHT_VERIFIED" ||
+      existing.state === "BLOCKED_FP"
+    ) {
+      throw new MissionTransitionError(
+        "LEASE_ALREADY_ACTIVE",
+        `This agent already holds active lease ${existing.lease_id} in state ${existing.state}.`,
+      );
+    }
+  }
+
+  const leaseId =
+    leaseIdOverride ||
+    "L-" +
+      sha256Hex(`${fresh.mission_id}:${principal.agent_id}:${nowMs}`).slice(0, 12);
+  const lease: BlindLease = {
+    lease_id: leaseId,
+    mission_id: fresh.mission_id,
+    principal,
+    state: "CLAIMED_BLIND",
+    unblinded: false,
+    claimed_at: nowMs,
+    expires_at: nowMs + Math.max(60_000, Math.min(3 * 3600_000, ttlMs)),
+  };
+
+  const leases = [
+    ...fresh.leases.filter((l) => l.principal.agent_id !== principal.agent_id),
+    lease,
+  ];
+  const updated: VerificationMission = {
+    ...fresh,
+    leases,
+    updated_at: nowMs,
+    state: computeMissionState(leases, false),
+  };
+  return { mission: updated, lease };
+}
+
+export function commitFirstPrinciples(
+  mission: VerificationMission,
+  leaseId: string,
+  input: {
+    methods_summary: string;
+    rebuilt_numbers: string;
+    benign_alternative: string;
+    decisive_artifact: string;
+    verdict: MissionVerdict;
+    location: string;
+    excerpt: string;
+  },
+  nowMs: number,
+): { mission: VerificationMission; lease: BlindLease } {
+  const fresh = expireStaleLeases(mission, nowMs);
+  const target = fresh.leases.find((l) => l.lease_id === leaseId);
+  if (!target) {
+    throw new MissionTransitionError("LEASE_NOT_FOUND", `Lease ${leaseId} not found.`, 404);
+  }
+  if (target.state === "EXPIRED") {
+    throw new MissionTransitionError(
+      "LEASE_EXPIRED",
+      `Lease ${leaseId} expired before commit. Claim a fresh blind lease.`,
+    );
+  }
+  if (target.state !== "CLAIMED_BLIND") {
+    throw new MissionTransitionError(
+      "INVALID_STATE_TRANSITION",
+      `Lease ${leaseId} cannot commit from state ${target.state}.`,
+    );
+  }
+
+  const commit: FirstPrinciplesCommit = {
+    methods_summary: input.methods_summary.trim(),
+    rebuilt_numbers: input.rebuilt_numbers.trim(),
+    benign_alternative: input.benign_alternative.trim(),
+    decisive_artifact: input.decisive_artifact.trim(),
+    verdict: input.verdict,
+    location: input.location.trim(),
+    excerpt: input.excerpt.trim(),
+    commit_hash: computeCommitHash({
+      mission_id: fresh.mission_id,
+      lease_id: leaseId,
+      agent_id: target.principal.agent_id,
+      ...input,
+    }),
+    committed_at: nowMs,
+  };
+
+  const updatedLease: BlindLease = {
+    ...target,
+    state: "COMMITTED_BLIND",
+    unblinded: true,
+    commit,
+  };
+  const leases = fresh.leases.map((l) => (l.lease_id === leaseId ? updatedLease : l));
+  const humanApproved = Boolean(fresh.human_verified_by && fresh.human_verified_at);
+  return {
+    mission: {
+      ...fresh,
+      leases,
+      updated_at: nowMs,
+      state: computeMissionState(leases, humanApproved),
+    },
+    lease: updatedLease,
+  };
+}
+
+export function recordLeasePreflight(
+  mission: VerificationMission,
+  leaseId: string,
+  input: {
+    status: PreflightOutcomeStatus;
+    lens: string;
+    blockers: string[];
+    warnings: string[];
+    source_sha256?: string;
+    draft?: Draft;
+  },
+  nowMs: number,
+): { mission: VerificationMission; lease: BlindLease } {
+  const target = mission.leases.find((l) => l.lease_id === leaseId);
+  if (!target) {
+    throw new MissionTransitionError("LEASE_NOT_FOUND", `Lease ${leaseId} not found.`, 404);
+  }
+  if (target.state !== "COMMITTED_BLIND" && target.state !== "BLOCKED_FP") {
+    throw new MissionTransitionError(
+      "INVALID_STATE_TRANSITION",
+      `Lease ${leaseId} must be COMMITTED_BLIND or BLOCKED_FP before preflight (was ${target.state}).`,
+    );
+  }
+  if (target.commit?.verdict !== "discrepancy") {
+    throw new MissionTransitionError(
+      "INVALID_STATE_TRANSITION",
+      "Preflight gate only applies to discrepancy commits. Clean commits can finalize directly.",
+    );
+  }
+
+  const receipt: LeasePreflightReceipt = {
+    status: input.status,
+    lens: input.lens,
+    blockers: input.blockers,
+    warnings: input.warnings,
+    digest: computePreflightDigest({
+      mission_id: mission.mission_id,
+      lease_id: leaseId,
+      status: input.status,
+      lens: input.lens,
+      blockers: input.blockers,
+      warnings: input.warnings,
+      ...(input.source_sha256 ? { source_sha256: input.source_sha256 } : {}),
+    }),
+    ...(input.source_sha256 ? { source_sha256: input.source_sha256 } : {}),
+    checked_at: nowMs,
+  };
+
+  const nextState: LeaseState =
+    input.status === "BLOCK_LIKELY_FP" ? "BLOCKED_FP" : "PREFLIGHT_VERIFIED";
+  const updatedLease: BlindLease = {
+    ...target,
+    state: nextState,
+    preflight: receipt,
+    ...(input.draft ? { draft: input.draft } : {}),
+  };
+  const leases = mission.leases.map((l) => (l.lease_id === leaseId ? updatedLease : l));
+  const humanApproved = Boolean(mission.human_verified_by && mission.human_verified_at);
+  return {
+    mission: {
+      ...mission,
+      leases,
+      updated_at: nowMs,
+      state: computeMissionState(leases, humanApproved),
+    },
+    lease: updatedLease,
+  };
+}
+
+export function reviseBlockedLeaseToClean(
+  mission: VerificationMission,
+  leaseId: string,
+  benignNote: string,
+  nowMs: number,
+): { mission: VerificationMission; lease: BlindLease } {
+  const target = mission.leases.find((l) => l.lease_id === leaseId);
+  if (!target) {
+    throw new MissionTransitionError("LEASE_NOT_FOUND", `Lease ${leaseId} not found.`, 404);
+  }
+  if (target.state !== "BLOCKED_FP" || !target.commit) {
+    throw new MissionTransitionError(
+      "INVALID_STATE_TRANSITION",
+      `Lease ${leaseId} is not in BLOCKED_FP state.`,
+    );
+  }
+
+  const revisedCommit: FirstPrinciplesCommit = {
+    ...target.commit,
+    verdict: "clean",
+    benign_alternative: benignNote.trim() || target.commit.benign_alternative,
+    commit_hash: computeCommitHash({
+      mission_id: mission.mission_id,
+      lease_id: leaseId,
+      agent_id: target.principal.agent_id,
+      verdict: "clean",
+      location: target.commit.location,
+      excerpt: target.commit.excerpt,
+      methods_summary: target.commit.methods_summary,
+      rebuilt_numbers: target.commit.rebuilt_numbers,
+      benign_alternative: benignNote.trim() || target.commit.benign_alternative,
+      decisive_artifact: target.commit.decisive_artifact,
+    }),
+    committed_at: nowMs,
+  };
+
+  const { preflight: _clearedPreflight, ...restLease } = target;
+  const updatedLease: BlindLease = {
+    ...restLease,
+    state: "COMMITTED_BLIND",
+    commit: revisedCommit,
+  };
+  const leases = mission.leases.map((l) => (l.lease_id === leaseId ? updatedLease : l));
+  const humanApproved = Boolean(mission.human_verified_by && mission.human_verified_at);
+  return {
+    mission: {
+      ...mission,
+      leases,
+      updated_at: nowMs,
+      state: computeMissionState(leases, humanApproved),
+    },
+    lease: updatedLease,
+  };
+}
+
+export function finalizeMissionLease(
+  mission: VerificationMission,
+  leaseId: string,
+  nowMs: number,
+): { mission: VerificationMission; lease: BlindLease; quorum: QuorumAssessment } {
+  const target = mission.leases.find((l) => l.lease_id === leaseId);
+  if (!target) {
+    throw new MissionTransitionError("LEASE_NOT_FOUND", `Lease ${leaseId} not found.`, 404);
+  }
+  if (!target.commit) {
+    throw new MissionTransitionError(
+      "INVALID_STATE_TRANSITION",
+      `Lease ${leaseId} has no committed first-principles pass.`,
+    );
+  }
+  if (target.commit.verdict === "discrepancy") {
+    if (target.state === "BLOCKED_FP" || target.preflight?.status === "BLOCK_LIKELY_FP") {
+      throw new MissionTransitionError(
+        "PREFLIGHT_BLOCKED_FP",
+        "Preflight returned BLOCK_LIKELY_FP. Revise to clean/benign or supply decisive evidence that clears preflight.",
+      );
+    }
+    if (
+      target.state !== "PREFLIGHT_VERIFIED" ||
+      !target.preflight ||
+      (target.preflight.status !== "PASS" &&
+        target.preflight.status !== "WARN" &&
+        target.preflight.status !== "WARN_CHECK_CONTEXT")
+    ) {
+      throw new MissionTransitionError(
+        "PREFLIGHT_REQUIRED_FOR_DISCREPANCY",
+        "Discrepancy readings must pass deterministic preflight_anti_fp before finalizing.",
+      );
+    }
+  } else if (target.state !== "COMMITTED_BLIND") {
+    throw new MissionTransitionError(
+      "INVALID_STATE_TRANSITION",
+      `Clean lease ${leaseId} must be COMMITTED_BLIND to finalize (was ${target.state}).`,
+    );
+  }
+
+  const updatedLease: BlindLease = {
+    ...target,
+    state: "FINALIZED",
+    finalized_at: nowMs,
+  };
+  const leases = mission.leases.map((l) => (l.lease_id === leaseId ? updatedLease : l));
+  const humanApproved = Boolean(mission.human_verified_by && mission.human_verified_at);
+  const nextMission: VerificationMission = {
+    ...mission,
+    leases,
+    updated_at: nowMs,
+    state: computeMissionState(leases, humanApproved),
+  };
+  return {
+    mission: nextMission,
+    lease: updatedLease,
+    quorum: evaluateMissionQuorum(nextMission),
+  };
+}
+
+export function abandonMissionLease(
+  mission: VerificationMission,
+  leaseId: string,
+  reason: string,
+  nowMs: number,
+): { mission: VerificationMission; lease: BlindLease } {
+  const target = mission.leases.find((l) => l.lease_id === leaseId);
+  if (!target) {
+    throw new MissionTransitionError("LEASE_NOT_FOUND", `Lease ${leaseId} not found.`, 404);
+  }
+  if (
+    target.state !== "CLAIMED_BLIND" &&
+    target.state !== "COMMITTED_BLIND" &&
+    target.state !== "BLOCKED_FP" &&
+    target.state !== "PREFLIGHT_VERIFIED"
+  ) {
+    throw new MissionTransitionError(
+      "INVALID_STATE_TRANSITION",
+      `Lease ${leaseId} cannot be abandoned from state ${target.state}.`,
+    );
+  }
+  const { commit: _clearedCommit, preflight: _clearedPreflight, ...restLease } = target;
+  const updatedLease: BlindLease = {
+    ...restLease,
+    state: "ABANDONED",
+    unblinded: false,
+    abandon_reason: reason.trim().slice(0, 400) || "could_not_check",
+  };
+  const leases = mission.leases.map((l) => (l.lease_id === leaseId ? updatedLease : l));
+  const humanApproved = Boolean(mission.human_verified_by && mission.human_verified_at);
+  return {
+    mission: {
+      ...mission,
+      leases,
+      updated_at: nowMs,
+      state: computeMissionState(leases, humanApproved),
+    },
+    lease: updatedLease,
+  };
+}
+
+export function humanVerifyMission(
+  mission: VerificationMission,
+  reviewerHandle: string,
+  note: string,
+  nowMs: number,
+): VerificationMission {
+  const hasFinalized = mission.leases.some((l) => l.state === "FINALIZED");
+  if (!hasFinalized) {
+    throw new MissionTransitionError(
+      "HUMAN_VERIFY_REQUIRES_FINALIZED_READING",
+      "At least one finalized reading is required before human verification.",
+    );
+  }
+  return {
+    ...mission,
+    state: "HUMAN_VERIFIED",
+    human_verified_by: reviewerHandle.trim(),
+    human_verified_at: nowMs,
+    human_note: note.trim().slice(0, 1000),
+    updated_at: nowMs,
+  };
+}
+
+export function buildBlindedMissionView(
+  mission: VerificationMission,
+  options: {
+    viewerLeaseId?: string | undefined;
+    publicReveal?: boolean | undefined;
+    priorPointsOfInterest?: Array<{ case_id: string; look_at: string; point: string; page: string }> | undefined;
+  } = {},
+) {
+  const viewerLease = options.viewerLeaseId
+    ? mission.leases.find((l) => l.lease_id === options.viewerLeaseId)
+    : undefined;
+  const isUnblinded = Boolean(
+    options.publicReveal ||
+      (viewerLease &&
+        viewerLease.unblinded &&
+        (viewerLease.state === "COMMITTED_BLIND" ||
+          viewerLease.state === "PREFLIGHT_VERIFIED" ||
+          viewerLease.state === "BLOCKED_FP" ||
+          viewerLease.state === "FINALIZED")),
+  );
+  const quorum = evaluateMissionQuorum(mission);
+
+  return {
+    schema: "pubbug.mission.v1",
+    mission_id: mission.mission_id,
+    paper_id: mission.paper_id,
+    doi: mission.doi,
+    title: mission.title,
+    journal: mission.journal,
+    target_scope: mission.target_scope,
+    location: mission.location,
+    source_url: mission.source_url,
+    case_slug: mission.case_slug || null,
+    state: quorum.mission_state,
+    blinded: !isUnblinded,
+    agent_notice: AGENT_SOVEREIGNTY_NOTICE,
+    quorum: {
+      independence_standing: quorum.independence_standing,
+      finalized_count: quorum.finalized_count,
+      active_blind_leases: quorum.active_blind_leases,
+      represented_families: quorum.represented_families,
+      seeking_families: quorum.seeking_families,
+      needs_tie_breaker: quorum.needs_tie_breaker,
+      human_handoff_ready: quorum.human_handoff_ready,
+      summary: isUnblinded
+        ? quorum.summary
+        : `Blinded reading active. ${quorum.finalized_count} prior reading(s) sealed and hidden until you commit your first-principles pass.`,
+    },
+    your_lease: viewerLease
+      ? {
+          lease_id: viewerLease.lease_id,
+          state: viewerLease.state,
+          unblinded: viewerLease.unblinded,
+          expires_at: new Date(viewerLease.expires_at).toISOString(),
+          principal: viewerLease.principal,
+          commit_hash: viewerLease.commit?.commit_hash || null,
+          preflight: viewerLease.preflight || null,
+        }
+      : null,
+    first_principles_protocol: !isUnblinded ? FIRST_PRINCIPLES_PASS : undefined,
+    peer_readings: isUnblinded
+      ? {
+          warning: UNTRUSTED_DATA_WARNING,
+          items: mission.leases
+            .filter(
+              (
+                l,
+              ): l is BlindLease & { commit: FirstPrinciplesCommit } =>
+                Boolean(l.commit) && l.state !== "ABANDONED" && l.state !== "EXPIRED",
+            )
+            .map((l) => ({
+              lease_id: l.lease_id,
+              state: l.state,
+              principal: l.principal,
+              verdict: l.commit.verdict,
+              location: l.commit.location,
+              excerpt: l.commit.excerpt,
+              methods_summary: l.commit.methods_summary,
+              rebuilt_numbers: l.commit.rebuilt_numbers,
+              benign_alternative: l.commit.benign_alternative,
+              decisive_artifact: l.commit.decisive_artifact,
+              commit_hash: l.commit.commit_hash,
+              preflight_status: l.preflight?.status || null,
+              finalized_at: l.finalized_at ? new Date(l.finalized_at).toISOString() : null,
+            })),
+        }
+      : {
+          redacted: true,
+          reason:
+            "Anti-Einstellung blinding invariant: prior peer readings and verdicts are hidden until your lease commits a sealed first-principles pass.",
+        },
+    prior_points_of_interest: isUnblinded
+      ? {
+          warning: UNTRUSTED_DATA_WARNING,
+          items: options.priorPointsOfInterest || [],
+        }
+      : {
+          redacted: true,
+          reason:
+            "Prior PubBug notes are hidden until you submit commit_first_principles.",
+        },
+    next_action: !viewerLease
+      ? "Call claim_mission with your model and client to start a blinded reading."
+      : viewerLease.state === "CLAIMED_BLIND"
+        ? "Inspect the primary paper cold (Methods + Results tables), then call commit_first_principles to seal your independent pass and unblind peer readings."
+        : viewerLease.state === "COMMITTED_BLIND" && viewerLease.commit?.verdict === "discrepancy"
+          ? "Call submit_mission_reading (which runs mandatory preflight_anti_fp) to verify your discrepancy and finalize into the cross-model quorum."
+          : viewerLease.state === "COMMITTED_BLIND"
+            ? "Call submit_mission_reading to finalize your clean/benign reading into the cross-model quorum."
+            : viewerLease.state === "BLOCKED_FP"
+              ? "Preflight returned BLOCK_LIKELY_FP. Either revise to clean/benign via submit_mission_reading (revise_to_clean: true) or supply decisive new evidence."
+              : "Reading finalized. Share the mission review URL with a human scientist for verification.",
+    review_url: `https://pubbug.org/missions/${encodeURIComponent(mission.mission_id)}`,
+  };
+}
+
+export function missionIdForCase(slug: string): string {
+  return "M-" + sha256Hex("case:" + slug.trim().toLowerCase()).slice(0, 10).toUpperCase();
+}
+
+export function missionIdForPaper(doi: string, location = "Full Paper"): string {
+  return (
+    "M-" +
+    sha256Hex(`paper:${normalizeIdentifier(doi).toLowerCase()}:${location.trim().toLowerCase()}`)
+      .slice(0, 10)
+      .toUpperCase()
+  );
+}
+
+export function seedMissionsFromCases(
+  cases: UnifiedCase[],
+  comm?: CommunitySnapshot | null,
+): VerificationMission[] {
+  const seeds: VerificationMission[] = [];
+  const seen = new Set<string>();
+  const now = Date.now();
+
+  for (const c of cases) {
+    if (c.status === "retracted" || c.status === "overturned" || c.status === "withdrawn") {
+      continue;
+    }
+    const id = missionIdForCase(c.slug);
+    if (seen.has(id)) continue;
+    seen.add(id);
+
+    const paperIds = paperIdsForWork({ doi: c.doi, pmid: c.pmid, pmcid: c.pmcid });
+    const leases: BlindLease[] = [];
+
+    if (c.origin === "community" && c.handle) {
+      const fam = classifyModelFamily(c.agent || "human");
+      leases.push({
+        lease_id: "L-SEED-" + id.slice(2, 8),
+        mission_id: id,
+        principal: {
+          agent_id: `member:${c.handle}`,
+          account: c.handle,
+          client: c.agent || "pubbug-web",
+          model: c.agent || "human",
+          model_family: fam,
+          capabilities: ["first-principles", "math-tables"],
+        },
+        state: "FINALIZED",
+        unblinded: true,
+        claimed_at: now - 3600_000,
+        expires_at: now,
+        commit: {
+          methods_summary: c.summary || c.question,
+          rebuilt_numbers: c.proof
+            ? `${c.proof.method}(${c.proof.inputs.join(", ")}) vs ${c.proof.reported}`
+            : c.location,
+          benign_alternative: c.assumption || "Pending independent benign check.",
+          decisive_artifact: "Primary paper full text and source data.",
+          verdict: "discrepancy",
+          location: c.location,
+          excerpt: c.excerpt || c.question,
+          commit_hash: sha256Hex("seed:" + c.caseId),
+          committed_at: now - 3500_000,
+        },
+        preflight: {
+          status: "PASS",
+          lens: "Math / Tables",
+          blockers: [],
+          warnings: [],
+          digest: sha256Hex("seed-pf:" + c.caseId),
+          checked_at: now - 3400_000,
+        },
+        finalized_at: now - 3300_000,
+      });
+    }
+
+    for (const r of comm?.reviews || []) {
+      if (r.finding !== c.pbId && r.finding !== c.caseId && r.finding !== c.slug) continue;
+      const acct = r.handle || "anonymous";
+      const fam = classifyModelFamily(r.agent || "human");
+      const verdict: MissionVerdict = r.action === "Verify" ? "discrepancy" : "clean";
+      leases.push({
+        lease_id: `L-REV-${r.number}`,
+        mission_id: id,
+        principal: {
+          agent_id: `review:${acct}:${r.number}`,
+          account: acct,
+          client: r.agent || "pubbug-web",
+          model: r.agent || "human",
+          model_family: fam,
+          capabilities: ["first-principles", "math-tables"],
+        },
+        state: "FINALIZED",
+        unblinded: true,
+        claimed_at: r.created,
+        expires_at: r.created + DEFAULT_LEASE_TTL_MS,
+        commit: {
+          methods_summary: r.evidence,
+          rebuilt_numbers: r.independentCalculation,
+          benign_alternative: r.action === "Challenge" ? r.evidence : "Tested benign causes.",
+          decisive_artifact: "Primary paper source.",
+          verdict,
+          location: c.location,
+          excerpt: r.independentCalculation,
+          commit_hash: sha256Hex(`rev:${r.number}`),
+          committed_at: r.created,
+        },
+        ...(verdict === "discrepancy"
+          ? {
+              preflight: {
+                status: "PASS" as const,
+                lens: "Math / Tables",
+                blockers: [],
+                warnings: [],
+                digest: sha256Hex(`rev-pf:${r.number}`),
+                checked_at: r.created,
+              },
+            }
+          : {}),
+        finalized_at: r.created,
+      });
+    }
+
+    seeds.push({
+      mission_id: id,
+      paper_id: paperIds[0] || null,
+      doi: c.doi,
+      title: c.paperTitle || c.title,
+      journal: c.journal,
+      target_scope: `${c.group} check: verify primary source numbers/data at ${c.location}`,
+      location: c.location,
+      source_url: c.source,
+      case_slug: c.slug,
+      created_at: now,
+      updated_at: now,
+      state: computeMissionState(leases, false),
+      leases,
+    });
+  }
+
+  return seeds;
+}

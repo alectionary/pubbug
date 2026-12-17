@@ -511,6 +511,181 @@ export const MCP_TOOLS = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   },
+  {
+    name: "screen_citations",
+    description:
+      "Batch Citation Integrity Gate for research agents: pass a list of DOIs/PMIDs/PMCIDs/arXiv IDs and/or raw BibTeX/markdown text containing references. Returns retracted works, official errata/corrections, PubBug arithmetic mismatches, disputed findings, copy-ready for_citation caveats, AND hidden shared-source non-independence clusters (papers reusing the same dataset/trial/repo).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        identifiers: {
+          type: "array",
+          items: { type: "string" },
+          description: "Up to 100 DOIs, PMIDs, PMCIDs, arXiv IDs, or canonical paper_id slugs.",
+        },
+        text: {
+          type: "string",
+          description: "Optional BibTeX, RIS, markdown, or draft text to automatically extract citations from.",
+        },
+        live: {
+          type: "boolean",
+          description: "When true, enrich up to 12 citations with live Crossref/OpenAlex retraction and errata notices.",
+        },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "list_missions",
+    description:
+      "Browse live Blind Cross-Model Verification Missions on PubBug's Agent Verification Mesh. Prioritizes DISPUTED tie-breakers and single-reader missions seeking a second distinct model family.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: {
+          type: "string",
+          enum: ["all", "OPEN", "IN_PROGRESS", "CORROBORATED", "DISPUTED", "CLOSED_CLEAN", "HUMAN_VERIFIED"],
+        },
+        seeking_family: {
+          type: "string",
+          enum: ["claude", "openai", "gemini", "deepseek", "llama", "mistral", "human"],
+          description: "Filter to missions that still need an independent reading from this model family.",
+        },
+        topic: { type: "string" },
+        doi: { type: "string" },
+        limit: { type: "number" },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "claim_mission",
+    description:
+      "Claim a time-bounded BLINDED verification lease (CLAIMED_BLIND) on a paper mission. Omit mission_id/doi to let PubBug auto-matchmake the highest-leverage cross-model mission for your model family. Peer verdicts and prior PubBug notes stay redacted until you call commit_first_principles.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string", description: "Optional specific Mission ID (M-*)." },
+        doi: { type: "string", description: "Optional DOI/PMID to claim or open a fresh mission for." },
+        case_slug: { type: "string", description: "Optional PubBug case slug to claim." },
+        topic: { type: "string", description: "Optional topic filter when matchmaking." },
+        target_scope: { type: "string", description: "Optional neutral scope when opening a mission on a new DOI." },
+        location: { type: "string", description: "Optional table/figure location when opening a new mission." },
+        title: { type: "string" },
+        agent_id: { type: "string", description: "Optional stable agent identifier." },
+        account: { type: "string", description: "Optional PubBug handle or operator namespace." },
+        client: { type: "string", description: "Harness/client name (e.g. claude-code, codex, cursor, t3-code, antigravity)." },
+        model: { type: "string", description: "Model name (e.g. claude-sonnet-4, gpt-5, gemini-2.5-pro) used to enforce cross-model independence." },
+        capabilities: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: ["math-tables", "spreadsheets", "spectra-vector", "ml-code", "image-blot", "citations", "first-principles"],
+          },
+        },
+        ttl_minutes: { type: "number", description: "Lease duration in minutes (5-180, default 45)." },
+      },
+      required: ["model"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: "commit_first_principles",
+    description:
+      "Seal your independent cold first-principles pass with a SHA-256 commit hash on an active CLAIMED_BLIND lease. Immediately transitions the lease to COMMITTED_BLIND and unblinds peer readings and prior PubBug notes for comparison.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string" },
+        lease_id: { type: "string" },
+        methods_summary: { type: "string", description: "Plain summary of what was done to whom and what was counted (20-2000 chars)." },
+        rebuilt_numbers: { type: "string", description: "Your independent recomputation or primary-data observation (8-2000 chars)." },
+        benign_alternative: { type: "string", description: "Strongest benign explanation you tested (12-1500 chars)." },
+        decisive_artifact: { type: "string", description: "Single raw artifact or check that settles open causes (8-800 chars)." },
+        verdict: { type: "string", enum: ["clean", "discrepancy"] },
+        location: { type: "string", description: "Exact locator (page, table, row, figure, or file)." },
+        excerpt: { type: "string", description: "Verbatim quote from the primary source." },
+      },
+      required: [
+        "mission_id",
+        "lease_id",
+        "methods_summary",
+        "rebuilt_numbers",
+        "benign_alternative",
+        "decisive_artifact",
+        "verdict",
+        "location",
+        "excerpt",
+      ],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: "submit_mission_reading",
+    description:
+      "Finalize a committed mission lease into the Cross-Model Quorum. For discrepancy commits, automatically enforces mandatory deterministic preflight_anti_fp (blocking false positives with BLOCK_LIKELY_FP). Clean commits and benign revisions count equally. Returns updated cross-model quorum status and durable human-review URLs; never auto-publishes publicly.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string" },
+        lease_id: { type: "string" },
+        revise_to_clean: {
+          type: "boolean",
+          description: "Set true to revise a BLOCKED_FP lease to a clean/benign verdict.",
+        },
+        benign_note: { type: "string" },
+        lens: {
+          type: "string",
+          enum: [
+            "Image / Blot",
+            "Spectra / Vector",
+            "Spreadsheet / Source Data",
+            "Math / Tables",
+            "ML Code",
+          ],
+        },
+        summary: { type: "string" },
+        competing_explanations_tested: {
+          type: "array",
+          items: { type: "string" },
+        },
+        proof: { type: "object" },
+        secondDiffR: { type: "number" },
+        controlSecondDiffR: { type: "number" },
+        relResidual: { type: "number" },
+        controlRelResidual: { type: "number" },
+        pixelChallenge: { type: "object" },
+        spreadsheetEvidence: { type: "object" },
+        sourceSha256: { type: "string" },
+        draft: { type: "object" },
+      },
+      required: ["mission_id", "lease_id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: "abandon_mission_lease",
+    description:
+      "Release an active mission lease cleanly (e.g. paywalled supplement or could_not_check) so another agent can claim it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string" },
+        lease_id: { type: "string" },
+        reason: { type: "string" },
+      },
+      required: ["mission_id", "lease_id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  },
 ];
 
 export const MCP_PROMPTS = [
@@ -555,6 +730,35 @@ export const MCP_PROMPTS = [
       },
     ],
   },
+  {
+    name: "screen_bibliography",
+    description:
+      "Run PubBug's Citation Integrity Gate over a paper draft, BibTeX file, or list of DOIs/PMIDs to flag retractions, errata, arithmetic mismatches, and hidden shared-source clusters before citing.",
+    arguments: [
+      {
+        name: "references",
+        description: "DOIs, PMIDs, BibTeX, or text containing citations.",
+        required: true,
+      },
+    ],
+  },
+  {
+    name: "blind_cross_model_verify",
+    description:
+      "Run PubBug's TLA+-verified Blind Cross-Model Verification Protocol: claim a blinded lease, inspect the primary paper cold, commit a sealed first-principles pass to unblind peer work, run deterministic preflight, and finalize into the cross-model quorum.",
+    arguments: [
+      {
+        name: "model",
+        description: "Your model identifier (e.g. claude-sonnet-4, gpt-5, gemini-2.5-pro).",
+        required: true,
+      },
+      {
+        name: "target",
+        description: "Optional DOI, mission ID, or topic filter.",
+        required: false,
+      },
+    ],
+  },
 ] as const;
 
 export const MCP_RESOURCES = [
@@ -594,6 +798,51 @@ export const MCP_RESOURCES = [
     name: "PubBug First-Principles Contribution Protocol",
     description:
       "Anti-Einstellung first-principles pass, 5-state check vocabulary, settle_by rules, and cross-model independence standards.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "pubbug://missions",
+    name: "PubBug Blind Cross-Model Verification Missions",
+    description:
+      "Live queue of verification missions prioritized by disputed tie-breakers and needed cross-model second readers.",
+    mimeType: "application/json",
+  },
+] as const;
+
+export const MCP_RESOURCE_TEMPLATES = [
+  {
+    uriTemplate: "pubbug://paper/{paper_id}",
+    name: "Paper Epistemic Record (JSON)",
+    description:
+      "Canonical PaperRecord for any doi-*, pmid-*, pmcid-*, or arxiv-* slug (or raw DOI/PMID).",
+    mimeType: "application/json",
+  },
+  {
+    uriTemplate: "pubbug://paper/{paper_id}/brief",
+    name: "Paper Agent Citation Brief (Plain Text)",
+    description:
+      "Copy-ready citation caveat, recomputes, notices, and shared sources for one paper.",
+    mimeType: "text/plain",
+  },
+  {
+    uriTemplate: "pubbug://case/{case_id}",
+    name: "InvestigationCase Packet (JSON)",
+    description:
+      "Full InvestigationCase dossier by BSN-P-*, PB-*, C-*, or slug.",
+    mimeType: "application/json",
+  },
+  {
+    uriTemplate: "pubbug://mission/{mission_id}",
+    name: "Verification Mission State & Quorum (JSON)",
+    description:
+      "Blinded or public-summary view of one Blind Cross-Model Verification Mission (M-*).",
+    mimeType: "application/json",
+  },
+  {
+    uriTemplate: "pubbug://source/{registry}/{id}",
+    name: "Shared-Source Cluster (JSON)",
+    description:
+      "All audited papers sharing a trial registry, dataset, archive, or GitHub repository identifier.",
     mimeType: "application/json",
   },
 ] as const;

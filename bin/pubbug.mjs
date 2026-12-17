@@ -1,5 +1,7 @@
 #!/usr/bin/env node
+import { existsSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
+import { homedir } from "node:os";
 import { extname, join, resolve } from "node:path";
 
 const [cmd, ...args] = process.argv.slice(2);
@@ -13,6 +15,93 @@ async function exitClean(code = 0) {
   process.exitCode = code;
   await new Promise((r) => process.stdout.write("", r));
   process.exit(code);
+}
+
+if (cmd === "connect") {
+  const home = homedir();
+  const mcpUrl = base.replace(/\/+$/, "") + "/api/mcp";
+  const detected = [
+    {
+      client: "Claude Code",
+      installed: existsSync(join(home, ".claude")),
+      command: `claude mcp add --transport http pubbug ${mcpUrl}`,
+    },
+    {
+      client: "Codex CLI",
+      installed: existsSync(join(home, ".codex")),
+      command: `codex mcp add pubbug --url ${mcpUrl}`,
+    },
+    {
+      client: "Gemini CLI",
+      installed: existsSync(join(home, ".gemini")),
+      command: `gemini mcp add --transport http pubbug ${mcpUrl}`,
+    },
+    {
+      client: "Antigravity",
+      installed: existsSync(join(home, ".gemini", "config")),
+      command: `agy mcp add --type http pubbug ${mcpUrl}`,
+    },
+    {
+      client: "Cursor",
+      installed: existsSync(join(home, ".cursor")),
+      configPath: join(home, ".cursor", "mcp.json"),
+      config: { mcpServers: { pubbug: { url: mcpUrl } } },
+    },
+    {
+      client: "Windsurf",
+      installed: existsSync(join(home, ".codeium", "windsurf")),
+      configPath: join(home, ".codeium", "windsurf", "mcp_config.json"),
+      config: { mcpServers: { pubbug: { serverUrl: mcpUrl } } },
+    },
+    {
+      client: "Local stdio (private files)",
+      installed: true,
+      config: { mcpServers: { pubbug: { command: "npx", args: ["-y", "https://pubbug.org/mcp.tgz"] } } },
+    },
+  ];
+  const payload = {
+    mcpEndpoint: mcpUrl,
+    agentCard: base.replace(/\/+$/, "") + "/.well-known/agent-card.json",
+    mcpDiscovery: base.replace(/\/+$/, "") + "/.well-known/mcp.json",
+    detected: detected.filter((d) => d.installed),
+    allClients: detected,
+  };
+  if (args.includes("--json")) {
+    console.log(JSON.stringify(payload, null, 2));
+  } else {
+    console.log(`PubBug Agent Mesh — ${mcpUrl}`);
+    console.log(`A2A Agent Card: ${payload.agentCard}`);
+    console.log(`MCP Discovery:  ${payload.mcpDiscovery}\n`);
+    console.log("Detected clients on this machine:");
+    for (const d of payload.detected) {
+      console.log(`- ${d.client}: ${d.command || d.configPath || JSON.stringify(d.config)}`);
+    }
+  }
+  await exitClean(0);
+}
+
+if (cmd === "screen-citations" && input) {
+  try {
+    const firstArg = args[0] || "";
+    let payload;
+    if (firstArg && existsSync(resolve(firstArg))) {
+      const content = await readFile(resolve(firstArg), "utf8");
+      payload = { text: content, live: args.includes("--live") };
+    } else {
+      const ids = args.filter((a) => !a.startsWith("--"));
+      payload = { identifiers: ids, live: args.includes("--live") };
+    }
+    const res = await fetch(base + "/api/citations/screen", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    console.log(JSON.stringify(await res.json(), null, 2));
+    await exitClean(res.ok ? 0 : 1);
+  } catch (error) {
+    console.error(error.message);
+    await exitClean(1);
+  }
 }
 
 if (cmd === "verify" && input) {
@@ -319,6 +408,7 @@ const endpoints = {
   lookup: "/api/pcves?doi=" + encodeURIComponent(input),
   list: "/api/pcves",
   next: "/api/next" + (input ? "?topic=" + encodeURIComponent(input) : ""),
+  missions: "/api/missions" + (input ? "?topic=" + encodeURIComponent(input) : ""),
   queue: "/api/community",
   task: "/llms.txt",
 };
@@ -328,7 +418,7 @@ if (
   (["audit", "check", "preflight", "drive", "lookup"].includes(cmd) && !input)
 ) {
   console.error(
-    "pubbug verify <file|folder> [--ci] | next [topic] | audit <doi|text> | preflight <finding.json> | xray <file.xlsx|csv> | code-audit <github-url|file.py> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | list | queue | task",
+    "pubbug connect [--json] | screen-citations <file|doi...> [--live] | missions [topic] | verify <file|folder> [--ci] | next [topic] | audit <doi|text> | preflight <finding.json> | xray <file.xlsx|csv> | code-audit <github-url|file.py> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | list | queue | task",
   );
   process.exit(1);
 }

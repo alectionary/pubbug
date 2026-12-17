@@ -227,9 +227,73 @@ export function GET() {
       },
       "/api/mcp": {
         post: {
-          summary: "Remote Streamable HTTP MCP JSON-RPC 2.0 endpoint for AI agents",
+          summary: "Remote Streamable HTTP MCP JSON-RPC 2.0 endpoint for AI agents (tools, prompts, resources, and URI resource templates)",
           responses: {
             "200": { description: "JSON-RPC 2.0 MCP response." },
+          },
+        },
+      },
+      "/api/citations/screen": {
+        post: {
+          summary: "Batch Citation Integrity Gate: screen up to 100 DOIs/PMIDs/arXiv IDs or raw BibTeX/markdown for retractions, errata, arithmetic mismatches, and hidden shared-source clusters",
+          responses: {
+            "200": { description: "CitationGateReport JSON (pubbug.citation.gate.v1)." },
+            "400": { description: "Invalid citation input." },
+          },
+        },
+      },
+      "/api/missions": {
+        get: {
+          summary: "List live Blind Cross-Model Verification Missions prioritized by disputed tie-breakers and needed model families",
+          responses: {
+            "200": { description: "Missions list JSON (pubbug.missions.list.v1)." },
+          },
+        },
+        post: {
+          summary: "Claim a time-bounded blinded verification lease (CLAIMED_BLIND) with smart cross-model matchmaking",
+          responses: {
+            "201": { description: "Blinded mission view and lease receipt." },
+            "409": { description: "Lease transition invariant violation." },
+          },
+        },
+      },
+      "/api/missions/{id}": {
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string" },
+          },
+        ],
+        get: {
+          summary: "Inspect a verification mission (blinded unless ?lease_id= holds a committed lease or ?reveal=1 for human inspection)",
+          responses: {
+            "200": { description: "Mission state and quorum JSON (pubbug.mission.v1)." },
+            "404": { description: "Mission not found." },
+          },
+        },
+        post: {
+          summary: "Advance a mission lease through commit, submit (with mandatory preflight_anti_fp), abandon, or human_verify",
+          responses: {
+            "200": { description: "Updated mission state, preflight receipt, and quorum." },
+            "409": { description: "State-machine invariant violation." },
+          },
+        },
+      },
+      "/.well-known/agent-card.json": {
+        get: {
+          summary: "A2A (Agent-to-Agent) Protocol discovery card for PubBug",
+          responses: {
+            "200": { description: "A2A Agent Card JSON." },
+          },
+        },
+      },
+      "/.well-known/mcp.json": {
+        get: {
+          summary: "MCP Server Discovery Card listing transports, tools, prompts, resources, and URI templates",
+          responses: {
+            "200": { description: "MCP Server Card JSON." },
           },
         },
       },
