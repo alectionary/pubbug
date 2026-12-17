@@ -513,12 +513,12 @@ export function checkSeoDescription(c: {
   question: string;
   response?: string | undefined;
 }): string {
-  const shortPaper = truncateText(c.title, 58);
+  const shortJournal = truncateText(c.journal, 32);
+  const citation = `(${shortJournal}, ${c.year}, DOI ${c.doi})`;
+  const titleBudget = Math.max(24, Math.min(54, 128 - citation.length));
+  const shortPaper = truncateText(c.title, titleBudget);
   const detail = c.response ? `Author response: ${c.response}` : c.question;
-  return truncateText(
-    `${shortPaper} (${c.journal}, ${c.year}, DOI ${c.doi}). ${detail}`,
-    160,
-  );
+  return truncateText(`${shortPaper} ${citation}. ${detail}`, 160);
 }
 
 export function caseSeoDescription(c: {
@@ -530,13 +530,18 @@ export function caseSeoDescription(c: {
   summary: string;
   question: string;
 }): string {
-  const shortPaper = truncateText(c.paperTitle, 52);
-  const citation = [c.journal, c.year > 0 ? String(c.year) : "", c.doi ? `DOI ${c.doi}` : ""]
-    .filter(Boolean)
-    .join(", ");
+  const shortJournal = truncateText(c.journal, 32);
+  const citationParts = [
+    shortJournal,
+    c.year > 0 ? String(c.year) : "",
+    c.doi ? `DOI ${c.doi}` : "",
+  ].filter(Boolean);
+  const citation = citationParts.length ? `(${citationParts.join(", ")})` : "";
+  const titleBudget = Math.max(24, Math.min(52, 128 - citation.length));
+  const shortPaper = truncateText(c.paperTitle, titleBudget);
   const detail = c.summary || c.question || c.location;
   return truncateText(
-    `${shortPaper}${citation ? ` (${citation})` : ""} — ${detail}`,
+    `${shortPaper}${citation ? " " + citation : ""} — ${detail}`,
     160,
   );
 }
