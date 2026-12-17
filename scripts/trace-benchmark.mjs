@@ -14,10 +14,11 @@ for(const c of STATIC_CASES){
       const rows=compareRows(trace,pair,shift);
       const grid=[["Signal A","Signal B"],...rows.map(row=>[Number(row.source),Number(row.raw)])];
       const {findings}=analyzeSheets([{name:"Measurement",rows:grid}],"blind.csv");
-      return {withinTolerance:rows.filter(r=>r.matches).length,total:rows.length,flags:[...new Set(findings.map(f=>f.kind))]};
+      return {withinTolerance:rows.filter(r=>r.matches).length,total:rows.length,full:findings.filter(f=>f.n===rows.length && f.startRow===2 && (f.startRowB??2)===2).map(f=>f.kind),partial:findings.filter(f=>f.n!==rows.length || f.startRow!==2 || (f.startRowB??2)!==2).map(f=>({kind:f.kind,length:f.n,offset:(f.startRowB??f.startRow)-f.startRow}))};
     });
     results.push({caseId:c.caseId,revision:trace.revision,sha256:trace.sha256,pair,partition,aligned:checks[0],shifted:checks[1]});
   }
 }
 if(!results.length) throw new Error("No benchmark pairs");
-console.log(JSON.stringify({scope:"Selected published relationships. The scanner receives only paired values. Shifted controls retain shared segments and are not confirmed negatives. The DOI split is for regression tracking, not external validation.",results}));
+const counts=Object.fromEntries(["aligned","shifted"].map(key=>[key,{full:results.filter(r=>r[key].full.length).length,partialOnly:results.filter(r=>!r[key].full.length && r[key].partial.length).length,unflagged:results.filter(r=>!r[key].full.length && !r[key].partial.length).length}]));
+console.log(JSON.stringify({counts,scope:"Selected published relationships. The scanner receives only paired values. Shifted controls retain shared segments and are not confirmed negatives. The DOI split is for regression tracking, not external validation.",results}));

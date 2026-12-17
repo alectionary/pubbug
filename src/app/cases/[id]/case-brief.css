@@ -450,3 +450,8 @@
 .case-original summary, .publication-record summary {color: var(--green-dark); cursor: pointer}
 .case-original[open] summary, .publication-record[open] summary {margin-bottom: 12px}
 .case-evidence-card .brief-scope-note p, .case-evidence-card .brief-summary {line-height: 1.65; max-width: 68ch}
+
+@keyframes trace-caption {
+  0%, 100% { opacity: 0 }
+  4%, 96% { opacity: 1 }
+}
