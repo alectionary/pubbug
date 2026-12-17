@@ -8,6 +8,12 @@ export function checkDraftKey(doi: string, location: string) {
   return JSON.stringify(["pubbug-check", doi.toLowerCase(), location]);
 }
 
+  function trackInput(passage: string, reasoning: string) {
+    if (!window.location.pathname.startsWith("/cases/") || !(passage.trim() || reasoning.trim())) return;
+    progress("writing");
+    if (passage.trim().length >= 4 && reasoning.trim().length >= 40) progress("ready");
+  }
+
 export function Guided({
   scope,
   doi,
@@ -71,12 +77,6 @@ export function Guided({
     }, 0);
     return () => clearTimeout(timer);
   }, [key]);
-  const isFinding = typeof window !== "undefined" && window.location.pathname.startsWith("/cases/");
-  useEffect(() => {
-    if (!isFinding || !outcome || !(excerpt.trim() || body.trim())) return;
-    progress("writing");
-    if (excerpt.trim().length >= 4 && body.trim().length >= 40) progress("ready");
-  }, [isFinding, outcome, excerpt, body]);
   const comment = {
     ...scope,
     doi,
@@ -149,7 +149,7 @@ export function Guided({
               maxLength={500}
               placeholder="Include the sheet, row, table or page"
               value={excerpt}
-              onChange={(e) => { quote(e.target.value); persist({ outcome, excerpt: e.target.value, body, agent }); }}
+              onChange={(e) => { quote(e.target.value); trackInput(e.target.value, body); persist({ outcome, excerpt: e.target.value, body, agent }); }}
             />
           </label>
           <label>
@@ -158,7 +158,7 @@ export function Guided({
               maxLength={2000}
               placeholder="Explain what the source establishes, any alternatives and what remains uncertain."
               value={body}
-              onChange={(e) => { write(e.target.value); persist({ outcome, excerpt, body: e.target.value, agent }); }}
+              onChange={(e) => { write(e.target.value); trackInput(excerpt, e.target.value); persist({ outcome, excerpt, body: e.target.value, agent }); }}
             />
           </label>
           <label>
@@ -193,7 +193,7 @@ export function Guided({
       )}
       </>}
       {outcome && comment.excerpt.length >= 4 && comment.body.length >= 40 &&
-        <Account body={{ comment }} submitted={() => { if (isFinding) progress("published_review"); submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
+        <Account body={{ comment }} submitted={() => { if (window.location.pathname.startsWith("/cases/")) progress("published_review"); submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
     </article>
   );
 }

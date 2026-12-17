@@ -10,8 +10,37 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       page.setDefaultTimeout(45000);
       const fit = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), page.url());
       const search = page.getByRole("searchbox", { name: "Find a paper" });
+      const local = base.startsWith("http://127.0.0.1:");
+      const stages = [];
+      if (local) {
+        await page.addInitScript(() => Object.defineProperty(navigator,"webdriver",{get:()=>false}));
+        page.on("response",response => {
+          if (response.url().endsWith("/api/participation") && response.status() === 204) {
+            const event = response.request().postDataJSON();
+            assert.deepEqual(Object.keys(event).toSorted(), ["source","stage"]);
+            stages.push(event.stage);
+          }
+        });
+      }
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
+      const first = page.getByRole("region",{name:"Findings"}).locator("article").first();
+      assert.match(await first.innerText(), /black plastic/);
+      assert.equal(await first.locator("button,.math-check").count(),0);
+      await first.locator("h3 a").click();
+      await page.waitForURL(/PB-001$/,{waitUntil:"networkidle"});
+      await page.locator(".case-body").getByText(/actual exposure/).scrollIntoViewIfNeeded();
+      await page.getByRole("button",{name:"I need more context"}).click();
+      await page.getByText("Thanks for the feedback.").waitFor();
+      await page.getByRole("link",{name:"Share your review",exact:true}).click();
+      await page.waitForURL(/PB-001#verify/);
+      await page.getByLabel("Independent calculation").fill("7000 times 60 = 420000");
+      await page.getByLabel("Source and assumptions").fill("Reference dose for a 60 kg adult.");
+      await page.waitForLoadState("networkidle");
+      await fit();
+      if (local) for (const stage of ["feed","opened","finding","story_end","unclear","writing","ready"])
+        assert.equal(stages.filter(s => s === stage).length,1,stage + " in " + stages);
+      await page.goto(base,{waitUntil:"networkidle"});
       await page.getByRole("button", {name:"All papers",exact:true}).click();
       await page.getByRole("button", {name:"Several cases"}).click();
       await search.fill("https://doi.org/10.1016/S1473-3099(20)30831-8");

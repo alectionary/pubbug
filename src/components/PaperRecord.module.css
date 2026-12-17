@@ -178,10 +178,9 @@
 .story h3 a {color:var(--ink)}
 .story p {font-size:16px;line-height:1.55;margin:10px 0}
 .story .byline {justify-content:space-between;font-size:13px}
-.story > details > summary {display:list-item;width:fit-content;color:var(--accent);font-weight:600;cursor:pointer;padding:11px 0}
-.working {border-left:3px solid var(--green);padding:2px 0 2px 16px;margin:6px 0 18px}
+.read {display:inline-block;font-weight:600;padding:10px 0 14px}
 .citation {display:block;font-size:13px;line-height:1.5;color:var(--dim)}
-.feedback {margin-top:16px;font-size:14px;color:var(--dim)}
+.feedback {margin:24px 0;padding:16px 0;border-block:1px solid var(--line);font-size:14px;color:var(--dim)}
 .feedback button {margin:4px 6px 4px 0;white-space:normal;text-align:left}
 @media(max-width:480px) {
   .directory .finder form {flex-wrap:nowrap;padding:5px 5px 5px 10px}

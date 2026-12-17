@@ -2,9 +2,9 @@
   "PB-001": {
     "revision": null,
     "paragraphs": [
-      "The dose is a rate for each kilogram of body weight. At 60 kilograms, the kilograms cancel out and the answer is a daily amount. Converting that amount to micrograms gives 420 a day. The number used in the comparison corresponds to just 42 micrograms.",
+      "The reference dose was 7,000 nanograms per kilogram of body weight per day. Multiply 7,000 by 60 and the daily amount is 420,000 nanograms. That is 420 micrograms, ten times the 42 micrograms used in the original comparison.",
       "That distinction matters whenever the paper expresses an exposure as a share of the reference dose. Divide the same exposure by a benchmark ten times as large and the share falls to a tenth of its former value. The measured exposure itself stays the same.",
-      "The authors corrected the arithmetic in a corrigendum. The calculation changes the benchmark in the original comparison. Assessing health risks from flame retardants in household items would require evidence about actual exposure."
+      "The correction leaves a separate question open. Assessing health risks from flame retardants in household items would require evidence about actual exposure."
     ]
   },
   "BSN-P-4531041C": {
@@ -50,7 +50,7 @@
   "BSN-P-D58EA847": {
     "revision": "8caf3f54796beb339b311a7192051112a0f04851caee9962cebb22989ff7a6b0",
     "paragraphs": [
-      "Follow the placebo row across the four schedules in Table 5. Only the third column records anyone with a grade 3 event during the first 28 days. Adding the columns leaves four of the five people in the total unaccounted for.",
+      "Follow the row for grade 3 adverse events across the four placebo groups in Table 5. The entries are 0, 0, 1 and 0. If each column counts people over the same period, the total should be one. The other four people in the printed total remain unaccounted for.",
       "Counting events and counting people can give different answers. One participant can have several events. A reader needs to know whether each cell counts people with at least one event, separate episodes, or the highest grade each person experienced.",
       "A tally by schedule using the same definition and follow-up window would settle the discrepancy. These are placebo counts. The comparison of injection-site pain among vaccine recipients is a separate question."
     ]

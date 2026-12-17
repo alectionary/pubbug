@@ -33,8 +33,8 @@ export function PaperDirectory({ findings, rows, initial, live }: { findings: Fi
   return (
     <div className={styles.directory}>
       <section className={styles.finder}>
-        <h1>Check the evidence</h1>
-        <p>See what readers spotted in published papers. Try a calculation or share what you found.</p>
+        <h1>What readers found in research papers</h1>
+        <p>Read what changed, what’s still uncertain and how to check the original study.</p>
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (query.trim()) count(results.length ? "paper_search" : "no_match");
@@ -48,9 +48,7 @@ export function PaperDirectory({ findings, rows, initial, live }: { findings: Fi
         </form>
         <div className={styles.shortcuts}>
           <button type="button" onClick={() => {reset(); setBrowse(true);}}>All papers</button>
-          <a href="/validate?mode=pdf">Check a PDF</a>
-          <a href="/validate?mode=text">Paste a result</a>
-
+          <a href="/validate?mode=pdf">I have a PDF</a>
         </div>
       </section>
       {!query.trim() && !browse ? <Findings items={findings} live={live}/> : <>

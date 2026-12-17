@@ -36,7 +36,6 @@ import {
   pubpeerSearchUrl,
 } from "@/lib/forensics/paper-fetch";
 import { byline, source as doiSource, paperLink } from "@/lib/community";
-import { Replay } from "@/components/Replay";
 import { Copy } from "@/components/Submit";
 import { WatchButton } from "@/components/WatchButton";
 import { PaperThread } from "@/components/PaperThread";
@@ -182,10 +181,8 @@ function PaperCase({ c, live }: { c: UnifiedCase; live: boolean }) {
       <h3><a href={c.canonicalPath}>{subject}</a></h3>
       {detail && detail !== subject && <p>{detail}</p>}
       {c.response && <p><b>Author response</b> {c.response}</p>}
-      {c.proof && <Replay proof={c.proof} />}
       <div className={styles.caseFoot}>
-        <a href={c.canonicalPath}>Read the evidence</a>
-        <a href={c.canonicalPath + "#verify"}>Verify or challenge</a>
+        <a href={c.canonicalPath}>Read the full finding</a>
         {c.origin === "community" && <ReaderVote number={Number(c.slug.slice(2))} score={c.score} />}
       </div>
       <details>

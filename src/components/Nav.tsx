@@ -71,7 +71,6 @@ export function Nav() {
         <span>PubBug</span>
       </a>
       {navLink("/", "Findings")}
-      {navLink("/validate", "Check a paper")}
       {navLink("/tools", "Tools")}
       {navLink("/me", "My papers")}
       <details className="nav-more" ref={menuRef}>

@@ -302,8 +302,7 @@ export default async function Page({ params }: Props) {
             <span className={statusPillClass(c.status)}>
               {data || c.corrected || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable"}
             </span>
-            <span className="pill">{EPISTEMIC_LABELS[c.epistemicClass]}</span>
-            <span className="case-id-tag">{c.pbId || c.caseId}</span>
+
             {c.handle && (
               <>
                 <span aria-hidden="true">·</span>
@@ -311,21 +310,7 @@ export default async function Page({ params }: Props) {
               </>
             )}
           </div>
-          <div className="case-primary-actions">
-            {comments && <a className="run" href="#discussion">Comments ({comments.length})</a>}
-            <a
-              className="run"
-              href={c.source}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {c.corrected ? "Read correction" : "Read paper"}{" "}
-              <ExternalLink size={13} aria-hidden="true" />
-            </a>
-            <a className="cta" href={trace ? "#replay" : c.proof && brief ? "#calculation" : "#repeat"}>
-              Check this result
-            </a>
-          </div>
+
         </div>
 
         <article className="case-story" aria-labelledby="case-title">
@@ -337,13 +322,31 @@ export default async function Page({ params }: Props) {
               {paragraphs.map(text => <p key={text}>{text}</p>)}
             </div>
           )}
+          <span aria-hidden="true" style={{display:"block",height:1}}/>
         </article>
-
+          <div className="case-primary-actions">
+            <a href="#verify">Share your review</a>
+            {comments && <a className="run" href="#discussion">Comments ({comments.length})</a>}
+            <a
+              className="run"
+              href={c.source}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {c.corrected ? "Read correction" : "Read paper"}{" "}
+              <ExternalLink size={13} aria-hidden="true" />
+            </a>
+            <a className="cta" href={trace ? "#replay" : c.proof ? "#calculation" : "#repeat"}>
+              See the evidence
+            </a>
+          </div>
+        <Feedback/>
         <div className="case-citation">
           <a className="case-paper-link" href={paperLink(c.doi)}>
             {c.paperTitle}
           </a>
           <div className="case-citation-meta">
+            <span>{c.pbId || c.caseId} · {EPISTEMIC_LABELS[c.epistemicClass]}</span>
             <a href={"/cases?journal=" + encodeURIComponent(c.journal) + "#findings"}>
               {c.journal}
             </a>
@@ -939,7 +942,6 @@ export default async function Page({ params }: Props) {
                 />
               )
             )}
-            <Feedback/>
           </section>
 
           <div className="card case-rail-card">

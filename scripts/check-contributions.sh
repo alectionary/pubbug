@@ -15,6 +15,7 @@ node_modules/.bin/next start -H 127.0.0.1 -p 3973 &
 server=$!
 trap 'kill "$server" "$store"; rm -f "$PUBBUG_DB" "$PUBBUG_DB-wal" "$PUBBUG_DB-shm"' EXIT
 curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_API_URL/api/version"
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/paper-record.cjs
 bash scripts/check-public.sh
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/header.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/ideas-browser.cjs

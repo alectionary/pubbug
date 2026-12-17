@@ -16,7 +16,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await visit("/validate");
       const paperId = page.locator("#paper-id");
       const prior = page.getByRole("region", { name: "Existing PubBug cases" });
-      await page.getByRole("button", { name: "One more success" }).click();
+      await page.getByRole("button", { name: "One more comfortable patient" }).click();
       assert.match(await page.locator(".audit-library output").innerText(), /100.0%/);
       await page.getByRole("button", { name: "Try a published example" }).click();
       await prior.getByText("Read the evidence").waitFor();

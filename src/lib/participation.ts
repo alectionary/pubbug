@@ -1,5 +1,5 @@
 export const channels = ["direct", "bunsen", "invite", "club", "x", "bluesky", "reddit", "github", "google", "bing"] as const;
-export const journey = ["feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","reading_only","paper_search","no_match","math_run"] as const;
+export const journey = ["feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","clear","paper_search","no_match","story_end"] as const;
 export const stages = ["visit", "club", "start", "finish", "draft", "signup", "share", "weekly", "review", "replay", "control", "workbook", ...journey] as const;
 export function referral(raw: string) {
   try {
@@ -41,11 +41,11 @@ export function count(stage: typeof stages[number]) {
   } catch {}
 }
 
-export function progress(stage: "finding" | "writing" | "ready" | "published_review") {
+export function progress(stage: "finding" | "story_end" | "writing" | "ready" | "published_review") {
   try {
     const seen = (step: string) => sessionStorage.getItem(["pubbug-count", new Date().toISOString().slice(0,10), channel(), step].join("/"));
     if (stage === "finding" && seen("feed")) count("opened");
-    const previous = { finding: "", writing: "finding", ready: "writing", published_review: "ready" }[stage];
+    const previous = { finding: "", story_end: "finding", writing: "finding", ready: "writing", published_review: "ready" }[stage];
     if (!previous || seen(previous)) count(stage);
   } catch {}
 }

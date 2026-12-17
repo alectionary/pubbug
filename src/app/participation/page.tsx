@@ -63,9 +63,9 @@ export default async function Page() {
     "Ran a source comparison",
     "Tried a shifted control",
     "Screened a file",
-    "Viewed findings feed", "Opened evidence after feed", "Viewed a finding or expanded evidence", "Entered review text", "Met review length requirements", "Review published in browser",
-    "Feedback · source inaccessible", "Feedback · unclear check", "Feedback · too much work", "Feedback · just reading",
-    "Submitted matching search", "Submitted unmatched search", "Opened a calculation",
+    "Viewed findings feed", "Viewed a finding after the feed", "Viewed a finding", "Entered review text", "Met review length requirements", "Review published in browser",
+    "Feedback · source inaccessible", "Feedback · unclear check", "Feedback · too technical", "Feedback · clear",
+    "Submitted matching search", "Submitted unmatched search", "Reached the end of the explanation",
     "Accounts created",
     "Submissions received",
   ];
@@ -73,8 +73,9 @@ export default async function Page() {
 
   const total = (step: string) => live?.totals.reduce((sum,row) => sum + (row.stage === step ? row.n : 0),0) ?? 0;
   const paths = [
-    ["feed","opened","Feed → evidence"],
-    ["finding","writing","Evidence → wrote a review"],
+    ["feed","opened","Feed → finding"],
+    ["finding","story_end","Finding → end of explanation"],
+    ["finding","writing","Finding → began a review"],
     ["writing","ready","Wrote → met minimum lengths"],
     ["ready","published_review","Ready → published"],
   ] as const;
@@ -182,7 +183,7 @@ export default async function Page() {
 
       {live && <section id="journey" className="card">
         <h2>Where readers stop · 30 days</h2>
-        <p>Each step requires the previous one in the same tab, referral category and UTC day. The review path includes direct visits to findings. A tab can span several papers. These estimates include visits still in progress and can miss events.</p>
+        <p>Each step requires the previous one in the same tab, referral category and UTC day. Reading and reviewing are separate paths. Reaching the end means it appeared on screen. Leaving after reading can be a successful visit. Both paths include direct visits to findings. A tab can span several papers. These estimates include visits still in progress and can miss events.</p>
         <div className="worksheet" style={{overflowX:"auto"}}><table>
           <thead><tr><th>Step</th><th>Started</th><th>Continued</th><th>Didn’t continue</th></tr></thead>
           <tbody>{paths.map(([from,to,label]) => {
@@ -191,7 +192,7 @@ export default async function Page() {
           })}</tbody>
         </table></div>
         <h3>What readers told us</h3>
-        <p>Just reading · {total("reading_only")} · Source inaccessible · {total("source_hard")} · Unclear check · {total("unclear")} · Too much work · {total("too_much")}</p>
+        <p>Clear · {total("clear")} · Source inaccessible · {total("source_hard")} · Unclear check · {total("unclear")} · Too technical · {total("too_much")}</p>
         <p>Feedback is optional. Each reason counts at most once per tab, source and day.</p>
       </section>}
       {live ? (
