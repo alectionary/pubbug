@@ -38,7 +38,7 @@ export default async function Bunsen({ searchParams }: {searchParams: Promise<{s
     {selected.items.map(c => <article key={c.caseId} style={{paddingBlock:20,borderBottom:"1px solid currentColor"}}>
       <div className="meta">{c.publishedAt} · {c.journal} · {Array.from(new Set(c.evidenceBlocks.map(b => EVIDENCE_LABELS[b.kind]))).join(", ")}</div>
       <h3><a href={c.canonicalPath}>{c.title}</a></h3>
-      <p>{data && <>{STATUS_LABELS[c.status]} · {c.reproductions} reproduction reports · {c.challenges} challenges · </>}<a href={c.publication?.archive}>Proof files</a></p>
+      <p>{data && <>{STATUS_LABELS[c.status]} · {c.reproductions} reproduction {c.reproductions === 1 ? "report" : "reports"} · {c.challenges} {c.challenges === 1 ? "challenge" : "challenges"} · </>}<a href={c.publication?.archive}>Proof files</a></p>
     </article>)}
   </div>;
 }

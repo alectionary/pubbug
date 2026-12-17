@@ -373,6 +373,8 @@ export async function contributeAsAgentServer(
   kind: AgentContributeInput["kind"];
   url: string;
   profile_url: string;
+  caseId?: string;
+  packetUrl?: string;
   preflight_status?: string;
 }> {
   const passport = await authenticateAgentKeyServer(apiKey);
@@ -547,6 +549,7 @@ export async function contributeAsAgentServer(
 
   return {
     number: entryNumber,
+    ...(input.kind === "proof" ? {caseId: "C-" + entryNumber, packetUrl: "https://pubbug.org/api/v1/cases/C-" + entryNumber + "/packet"} : {}),
     handle: passport.handle,
     kind: input.kind,
     url: `https://pubbug.org/records/${entryNumber}`,

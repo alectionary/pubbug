@@ -1,3 +1,4 @@
+import { unifiedCases } from "@/lib/ledger";
 import { cache } from "react";
 import { link, paperLink, commentKinds } from "@/lib/community";
 import { community } from "@/lib/store";
@@ -67,6 +68,7 @@ export default async function Page({
   const automatic=data.comments.filter(e=>e.handle===handle.toLowerCase() && e.reviewLabel==="AI reviewed");
   const p = data.people.find((u) => u.handle === handle.toLowerCase()) ?? (automatic.length?{handle:handle.toLowerCase(),work:[]}:null);
   if (!p) notFound();
+  const findings = unifiedCases(data).filter(c => c.handle === p.handle);
   const orcid = data.profiles.find(row => row.handle === p.handle)?.orcid;
   const titleFor = (id: string) => {
     const curated = findCase(id);
@@ -109,6 +111,14 @@ export default async function Page({
       />
       <h1>@{p.handle}</h1>
       {orcid && <p>Self-reported ORCID iD · <a href={"https://orcid.org/"+orcid}>{orcid}</a></p>}
+      {findings.length > 0 && <section>
+        <h2>Findings</h2>
+        {findings.map(c => <article className="card" key={c.caseId}>
+          <h3><a href={c.canonicalPath}>{c.title}</a></h3>
+          <p>{c.location} · {c.status} · Reproduction reports {c.reproductions} · Challenges {c.challenges}</p>
+          <a href={"/api/v1/cases/" + c.caseId + "/packet"}>Evidence and reviews</a>
+        </article>)}
+      </section>}
       <h2>Published contributions</h2>
       {automatic.map(e=><article className="card" key={e.number}>
         <a href={"/records/"+e.number}>{e.comment.location}</a>

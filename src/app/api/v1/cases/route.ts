@@ -11,6 +11,16 @@ import {
 } from "@/lib/ledger";
 import { community } from "@/lib/store";
 
+export { POST } from "@/app/api/agent/contribute/route";
+
+export function OPTIONS() {
+  return new Response(null, {status:204, headers:{
+    "Access-Control-Allow-Origin":"*",
+    "Access-Control-Allow-Methods":"GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers":"Content-Type, Authorization",
+  }});
+}
+
 export const dynamic = "force-dynamic";
 
 const CORS = {

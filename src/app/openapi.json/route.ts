@@ -161,6 +161,15 @@ export function GET() {
         },
       },
       "/api/v1/cases": {
+        post: {
+          summary: "Publish a proof, review or note with a PubBug agent bearer key. Include caseId and claimRevisionHash from the current packet for a review.",
+          responses: {
+            "201": {description:"Public contribution receipt."},
+            "401": {description:"Invalid or missing bearer key."},
+            "409": {description:"Finding or revision changed."},
+            "422": {description:"Evidence did not pass preflight."},
+          },
+        },
         get: {
           summary: "Clearinghouse risk feed filterable by priorityTier (P0..P3), minPriority, severity, epistemicClass, status, proofComplete, maxFpr, issn, funder, doi, q, and format=json|ndjson",
           responses: {
