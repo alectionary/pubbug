@@ -160,15 +160,49 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
         child.terminationHandler = { _ in
             DispatchQueue.main.async {
                 if self.quitting { return }
-                self.status.title = "Companion stopped"
-                let alert = NSAlert()
-                alert.messageText = "Could not keep PubBug running"
-                alert.informativeText = "If you already started the companion in Terminal, stop it with Control-C before opening this app. Only one companion can use port 3976."
-                alert.runModal()
-                NSApp.terminate(nil)
+                self.handleCompanionExit()
             }
         }
         do { try child.run() } catch { failure("Unable to start the local companion. Download a fresh copy of the app.") }
+    }
+
+    func handleCompanionExit() {
+        guard let url = URL(string: "http://127.0.0.1:3976/health") else {
+            showCompanionStoppedAlert()
+            return
+        }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 2.0
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            let httpOk = (response as? HTTPURLResponse)?.statusCode == 200
+            let jsonOk: Bool = {
+                guard let data,
+                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let ok = obj["ok"] as? Bool else {
+                    return false
+                }
+                return ok
+            }()
+            DispatchQueue.main.async {
+                if self.quitting { return }
+                if httpOk && jsonOk {
+                    self.ready = true
+                    self.status.title = "Connected to existing companion"
+                    self.ensureDesktopWindow(navigateIfNeeded: true)
+                    return
+                }
+                self.showCompanionStoppedAlert()
+            }
+        }.resume()
+    }
+
+    func showCompanionStoppedAlert() {
+        status.title = "Companion stopped"
+        let alert = NSAlert()
+        alert.messageText = "Could not keep PubBug running"
+        alert.informativeText = "If you already started the companion in Terminal, stop it with Control-C before opening this app. Only one companion can use port 3976."
+        alert.runModal()
+        NSApp.terminate(nil)
     }
 
     func pairedStudioURL() -> URL {
