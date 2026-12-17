@@ -352,6 +352,55 @@ export function GET() {
           },
         },
       },
+      "/api/compute": {
+        get: {
+          summary: "Public telemetry, active scan campaigns, and donor leaderboard for PubBug's Google Colab volunteer compute pool",
+          responses: {
+            "200": { description: "ComputePoolOverview JSON." },
+          },
+        },
+      },
+      "/api/compute/nodes": {
+        post: {
+          summary: "Register a Google Colab or local GPU/CPU volunteer worker and receive a one-time revocable bearer token and Colab notebook launch snippet",
+          responses: {
+            "201": { description: "Registered node + workerToken + Colab snippet JSON." },
+          },
+        },
+      },
+      "/api/compute/claim": {
+        post: {
+          summary: "Atomically lease one public open-access scan shard with a monotonic fencing epoch (Bearer pb_wk_...)",
+          responses: {
+            "200": { description: "ShardLease or idle reason JSON." },
+          },
+        },
+      },
+      "/api/compute/submit": {
+        post: {
+          summary: "Submit a completed or failed shard attempt with canonical resultDigest and unverified_lead candidates (Bearer pb_wk_...)",
+          responses: {
+            "200": { description: "Updated shard state and quorum standing JSON." },
+            "409": { description: "Stale or expired fencing epoch." },
+          },
+        },
+      },
+      "/api/compute/notebook": {
+        get: {
+          summary: "Download a ready-to-run Google Colab .ipynb donor notebook",
+          responses: {
+            "200": { description: "Jupyter notebook JSON (.ipynb)." },
+          },
+        },
+      },
+      "/api/compute/worker.py": {
+        get: {
+          summary: "Download the open-source Python volunteer worker script executed inside Google Colab",
+          responses: {
+            "200": { description: "Python 3 source file." },
+          },
+        },
+      },
     },
   };
 

@@ -5,6 +5,7 @@ export * from "./protocol";
 export * from "./paper-record";
 export * from "./clearinghouse";
 export * from "./preflight-gate";
+export * from "./compute";
 export * from "./agent-mesh";
 export * from "./citation-gate";
 export * from "./agent-discovery";

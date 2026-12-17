@@ -581,6 +581,18 @@ export const MCP_TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   },
   {
+    name: "compute_pool_status",
+    description:
+      "Inspect PubBug's distributed Google Colab volunteer compute pool: online Colab nodes, effective concurrent shard slots, throughput speedup multiplier, active scan campaigns, donor leaderboard, and notebook/worker join URLs.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
     name: "screen_citations",
     description:
       "Batch Citation Integrity Gate for research agents: pass a list of DOIs/PMIDs/PMCIDs/arXiv IDs and/or raw BibTeX/markdown text containing references. Returns retracted works, official errata/corrections, PubBug arithmetic mismatches, disputed findings, copy-ready for_citation caveats, AND hidden shared-source non-independence clusters (papers reusing the same dataset/trial/repo).",
@@ -880,6 +892,13 @@ export const MCP_RESOURCES = [
     name: "PubBug First-Principles Contribution Protocol",
     description:
       "Anti-Einstellung first-principles pass, 5-state check vocabulary, settle_by rules, and cross-model independence standards.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "pubbug://compute",
+    name: "PubBug Distributed Colab Compute Pool",
+    description:
+      "Live Google Colab volunteer compute telemetry, active open-access scan campaigns, donor leaderboard, and notebook join links.",
     mimeType: "application/json",
   },
   {

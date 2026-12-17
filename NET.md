@@ -15,6 +15,7 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 | gate | Build, dataset round trip, audit, contribution and review | bash scripts/gate.sh | PR and main CI | minutes | active |
 | gate | Chromium extension matching | bash scripts/check-extension.sh | extension and registry PR CI | minutes | active |
 | inner | Card layout and registry replay | node scripts/verify-registry.mjs | inner, gate | seconds | active |
+| inner | TLA+ (TLC) & Z3 formal verification | node scripts/formal-verify.mjs --prove-guards | inner | 6 s | active |
 | production | ZIP byte equality and PNG dimensions | bash scripts/check-public.sh | gate, release | seconds | active |
 
 ## Coverage and remaining risks

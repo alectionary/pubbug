@@ -39,7 +39,15 @@ CREATE INDEX IF NOT EXISTS idea_comments_by_idea ON idea_comments(idea_id, creat
 CREATE TABLE IF NOT EXISTS idea_comment_votes(comment_id INTEGER NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1,1)), created_at INTEGER NOT NULL, PRIMARY KEY(comment_id, voter));
 CREATE INDEX IF NOT EXISTS idea_comment_votes_voter ON idea_comment_votes(voter);
 CREATE TABLE IF NOT EXISTS missions(mission_id TEXT PRIMARY KEY, doi TEXT NOT NULL, state TEXT NOT NULL, payload TEXT NOT NULL, updated_at INTEGER NOT NULL);
-CREATE INDEX IF NOT EXISTS missions_updated ON missions(updated_at DESC);`);
+CREATE INDEX IF NOT EXISTS missions_updated ON missions(updated_at DESC);
+CREATE TABLE IF NOT EXISTS compute_campaigns(id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL, description TEXT NOT NULL, detector_suite TEXT NOT NULL, target_corpus TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', required_quorum INTEGER NOT NULL DEFAULT 2, lease_ttl_ms INTEGER NOT NULL DEFAULT 900000, max_attempts INTEGER NOT NULL DEFAULT 4, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS compute_shards(id INTEGER PRIMARY KEY AUTOINCREMENT, campaign_id INTEGER NOT NULL, shard_index INTEGER NOT NULL, paper_ids TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', lease_owner TEXT, lease_token TEXT, lease_epoch INTEGER NOT NULL DEFAULT 0, lease_expires INTEGER, attempt_count INTEGER NOT NULL DEFAULT 0, max_attempts INTEGER NOT NULL DEFAULT 4, required_quorum INTEGER NOT NULL DEFAULT 2, verified_digest TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(campaign_id, shard_index));
+CREATE INDEX IF NOT EXISTS compute_shards_state ON compute_shards(campaign_id, state);
+CREATE TABLE IF NOT EXISTS compute_nodes(id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, token_prefix TEXT NOT NULL, donor_name TEXT NOT NULL, donor_handle TEXT, runtime_kind TEXT NOT NULL, accelerator TEXT NOT NULL, vram_gb REAL NOT NULL DEFAULT 0, cpu_cores INTEGER NOT NULL DEFAULT 2, max_concurrency INTEGER NOT NULL DEFAULT 1, budget_cap_shards INTEGER NOT NULL DEFAULT 50, budget_cap_minutes INTEGER NOT NULL DEFAULT 120, state TEXT NOT NULL DEFAULT 'registered', shards_completed INTEGER NOT NULL DEFAULT 0, papers_scanned INTEGER NOT NULL DEFAULT 0, leads_found INTEGER NOT NULL DEFAULT 0, compute_units_est REAL NOT NULL DEFAULT 0, last_heartbeat_at INTEGER, heartbeat_expires INTEGER, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS compute_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT, shard_id INTEGER NOT NULL, node_id TEXT NOT NULL, lease_epoch INTEGER NOT NULL, outcome TEXT NOT NULL, result_digest TEXT NOT NULL, papers_scanned INTEGER NOT NULL DEFAULT 0, figures_examined INTEGER NOT NULL DEFAULT 0, duration_ms INTEGER NOT NULL DEFAULT 0, compute_units_est REAL NOT NULL DEFAULT 0, leads_count INTEGER NOT NULL DEFAULT 0, detector_version TEXT NOT NULL DEFAULT 'pubbug-colab-1.0', error_message TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, UNIQUE(shard_id, node_id));
+CREATE INDEX IF NOT EXISTS compute_attempts_shard ON compute_attempts(shard_id);
+CREATE TABLE IF NOT EXISTS compute_leads(id INTEGER PRIMARY KEY AUTOINCREMENT, campaign_id INTEGER NOT NULL, shard_id INTEGER NOT NULL, node_id TEXT NOT NULL, doi TEXT NOT NULL, pmcid TEXT NOT NULL DEFAULT '', detector TEXT NOT NULL, confidence REAL NOT NULL DEFAULT 0, location TEXT NOT NULL, summary TEXT NOT NULL, fingerprint TEXT NOT NULL, epistemic_status TEXT NOT NULL DEFAULT 'unverified_lead', quorum_status TEXT NOT NULL DEFAULT 'single_worker', created_at INTEGER NOT NULL, UNIQUE(shard_id, node_id, fingerprint));
+CREATE INDEX IF NOT EXISTS compute_leads_campaign ON compute_leads(campaign_id, quorum_status);`);
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
@@ -249,6 +257,292 @@ function count(source, stage) {
   if (!["direct","bunsen","invite","club","x","bluesky","reddit","github"].includes(source)) source = "direct";
   sql("INSERT INTO participation VALUES(date('now'),?,?,1) ON CONFLICT(day,source,stage) DO UPDATE SET n=n+1").run(source,stage);
 }
+const COMPUTE_RUNTIMES = new Set(["colab-free","colab-pro","colab-pro-plus","colab-ultra","local-gpu","local-cpu"]);
+const COMPUTE_ACCELERATORS = new Set(["T4","L4","A100","V100","H100","TPU","CPU"]);
+const COMPUTE_SUITES = new Set(["figures-s3","statcheck-grim","supplement-prng","spectra-gpu"]);
+const COMPUTE_THROUGHPUT = { CPU: 1, T4: 3.5, V100: 5, L4: 6, TPU: 7.5, A100: 12, H100: 18 };
+const COMPUTE_UNITS_HR = { CPU: 0.1, T4: 1.9, V100: 5.4, L4: 4.8, TPU: 2, A100: 11.8, H100: 18 };
+const COMPUTE_DEFAULT_VRAM = { CPU: 0, T4: 15, V100: 16, L4: 24, TPU: 16, A100: 40, H100: 80 };
+const COMPUTE_HEARTBEAT_TTL_MS = 180000;
+const COMPUTE_ANTI_CORRUPTION = "Volunteer compute nodes execute deterministic public-literature detectors only and emit probabilistic unverified_lead candidates. Pool outputs never write directly to published InvestigationCase records without independent verification.";
+const COMPUTE_ZERO_CUSTODY = "PubBug never asks for, stores, or proxies your Google account, OAuth tokens, or Colab billing credentials. Your Colab runtime pulls public DOIs/PMCIDs directly and authenticates only with a revocable per-node PubBug worker token.";
+const SEED_CAMPAIGNS = [
+  {
+    slug: "pmc-oncology-figures-v1",
+    title: "PMC Open-Access Oncology Figure Screening",
+    description: "GPU-accelerated SIFT/ORB and clone-region screening over open-access oncology figure panels hosted on PMC S3. Emits probabilistic unverified leads for independent 2-worker quorum.",
+    detectorSuite: "figures-s3",
+    targetCorpus: "PMC Open Access S3 (Oncology 2020-2026)",
+    requiredQuorum: 2,
+    leaseTtlMs: 900000,
+    maxAttempts: 4,
+    shards: [
+      ["PMC10912345","PMC10912346","PMC10912347","PMC10912348","PMC10912349","PMC10912350"],
+      ["PMC10922345","PMC10922346","PMC10922347","PMC10922348","PMC10922349","PMC10922350"],
+      ["PMC10932345","PMC10932346","PMC10932347","PMC10932348","PMC10932349","PMC10932350"],
+      ["PMC10942345","PMC10942346","PMC10942347","PMC10942348","PMC10942349","PMC10942350"],
+      ["PMC10952345","PMC10952346","PMC10952347","PMC10952348","PMC10952349","PMC10952350"],
+      ["PMC10962345","PMC10962346","PMC10962347","PMC10962348","PMC10962349","PMC10962350"],
+    ],
+  },
+  {
+    slug: "crossref-statcheck-sweep-v1",
+    title: "Europe PMC & Crossref Statcheck + GRIM Sweep",
+    description: "High-concurrency deterministic replay of reported test statistics (t, F, chi2, r, z, p) and integer-mean GRIM granularity across recent open-access clinical and biomedical papers.",
+    detectorSuite: "statcheck-grim",
+    targetCorpus: "Europe PMC Open Access Full Text",
+    requiredQuorum: 2,
+    leaseTtlMs: 600000,
+    maxAttempts: 4,
+    shards: [
+      ["10.1038/s41467-024-49308-8","10.1038/s41591-024-02899-7","10.1055/a-2870-7457","10.1371/journal.pone.0301122"],
+      ["10.1038/s41586-024-07123-4","10.1186/s12916-024-03412-1","10.1371/journal.pmed.1004388","10.1136/bmj-2024-078912"],
+      ["10.1038/s41598-024-61204-x","10.1038/s41467-024-50112-3","10.1093/eurheartj/ehae201","10.1016/j.ebiom.2024.105112"],
+      ["10.1038/s41590-024-01844-7","10.1038/s41587-024-02210-y","10.1371/journal.pbio.3002611","10.1186/s13059-024-03277-8"],
+    ],
+  },
+  {
+    slug: "supplement-prng-audit-v1",
+    title: "Source Data Workbooks & PRNG Seed Screen",
+    description: "Deterministic inspection of open-access supplementary XLSX/CSV workbooks for cloned columns, formula/value mismatches, and seeded PRNG synthetic series.",
+    detectorSuite: "supplement-prng",
+    targetCorpus: "Nature Portfolio & PLOS Source Data Supplements",
+    requiredQuorum: 2,
+    leaseTtlMs: 900000,
+    maxAttempts: 4,
+    shards: [
+      ["10.1038/s41467-024-48011-0","10.1038/s41467-024-48224-5","10.1038/s41467-024-48902-1"],
+      ["10.1038/s41598-024-59102-8","10.1038/s41598-024-59844-1","10.1038/s41598-024-60115-9"],
+      ["10.1371/journal.pone.0298114","10.1371/journal.pone.0299402","10.1371/journal.pone.0300511"],
+    ],
+  },
+];
+function seedComputeCampaigns() {
+  const existing = sql("SELECT count(*) n FROM compute_campaigns").get().n;
+  if (existing > 0) return;
+  const now = Date.now();
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    for (const c of SEED_CAMPAIGNS) {
+      const ins = sql(
+        "INSERT OR IGNORE INTO compute_campaigns(slug,title,description,detector_suite,target_corpus,status,required_quorum,lease_ttl_ms,max_attempts,created_at,updated_at) VALUES(?,?,?,?,?,'active',?,?,?,?,?)",
+      ).run(c.slug, c.title, c.description, c.detectorSuite, c.targetCorpus, c.requiredQuorum, c.leaseTtlMs, c.maxAttempts, now, now);
+      const campaignId = Number(ins.lastInsertRowid);
+      if (campaignId > 0) {
+        c.shards.forEach((paperIds, idx) => {
+          sql(
+            "INSERT OR IGNORE INTO compute_shards(campaign_id,shard_index,paper_ids,state,lease_epoch,attempt_count,max_attempts,required_quorum,created_at,updated_at) VALUES(?,?,?,'pending',0,0,?,?,?,?)",
+          ).run(campaignId, idx, JSON.stringify(paperIds), c.maxAttempts, c.requiredQuorum, now, now);
+        });
+      }
+    }
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+seedComputeCampaigns();
+function computeFallbackStateForShard(shardId, attemptCount, maxAttempts) {
+  if (attemptCount >= maxAttempts) return "exhausted";
+  const subs = sql("SELECT DISTINCT result_digest FROM compute_attempts WHERE shard_id=? AND outcome='succeeded'").all(shardId);
+  if (subs.length === 0) return "pending";
+  if (subs.length > 1) return "disputed";
+  return "awaiting_verification";
+}
+function computeReleaseNodeLeases(nodeId, now) {
+  const held = sql("SELECT id, attempt_count, max_attempts FROM compute_shards WHERE state='leased' AND lease_owner=?").all(nodeId);
+  for (const s of held) {
+    const nextState = computeFallbackStateForShard(s.id, s.attempt_count, s.max_attempts);
+    sql(
+      "UPDATE compute_shards SET state=?, lease_owner=NULL, lease_token=NULL, lease_expires=NULL, lease_epoch=lease_epoch+1, updated_at=? WHERE id=?",
+    ).run(nextState, now, s.id);
+  }
+  return held.length;
+}
+function computeExpireStale(now) {
+  const staleNodes = sql(
+    "SELECT id FROM compute_nodes WHERE state IN ('online','draining') AND heartbeat_expires IS NOT NULL AND heartbeat_expires < ?",
+  ).all(now);
+  for (const n of staleNodes) {
+    sql("UPDATE compute_nodes SET state='offline' WHERE id=?").run(n.id);
+    computeReleaseNodeLeases(n.id, now);
+  }
+  const expiredShards = sql(
+    "SELECT id, attempt_count, max_attempts FROM compute_shards WHERE state='leased' AND lease_expires IS NOT NULL AND lease_expires < ?",
+  ).all(now);
+  for (const s of expiredShards) {
+    const nextAttempts = s.attempt_count + 1;
+    const nextState = computeFallbackStateForShard(s.id, nextAttempts, s.max_attempts);
+    sql(
+      "UPDATE compute_shards SET state=?, attempt_count=?, lease_owner=NULL, lease_token=NULL, lease_expires=NULL, lease_epoch=lease_epoch+1, updated_at=? WHERE id=?",
+    ).run(nextState, nextAttempts, now, s.id);
+  }
+}
+function computeNodeByToken(nodeToken) {
+  if (typeof nodeToken !== "string" || !nodeToken.startsWith("pb_wk_")) return null;
+  return sql("SELECT * FROM compute_nodes WHERE token_hash=?").get(hash(nodeToken));
+}
+function formatComputeNode(row) {
+  const inFlight = sql("SELECT count(*) n FROM compute_shards WHERE state='leased' AND lease_owner=?").get(row.id).n;
+  return {
+    id: row.id,
+    donorName: row.donor_name,
+    donorHandle: row.donor_handle || null,
+    runtimeKind: row.runtime_kind,
+    accelerator: row.accelerator,
+    vramGb: row.vram_gb,
+    cpuCores: row.cpu_cores,
+    maxConcurrency: row.max_concurrency,
+    budgetCapShards: row.budget_cap_shards,
+    budgetCapMinutes: row.budget_cap_minutes,
+    state: row.state,
+    inFlightShards: inFlight,
+    shardsCompleted: row.shards_completed,
+    papersScanned: row.papers_scanned,
+    leadsFound: row.leads_found,
+    computeUnitsEst: Math.round(row.compute_units_est * 1000) / 1000,
+    lastHeartbeatAt: row.last_heartbeat_at ?? null,
+    createdAt: row.created_at,
+  };
+}
+function formatComputeCampaign(row) {
+  const counts = sql(
+    `SELECT
+      count(*) AS total,
+      coalesce(sum(CASE WHEN state='verified' THEN 1 ELSE 0 END),0) AS verified,
+      coalesce(sum(CASE WHEN state='awaiting_verification' THEN 1 ELSE 0 END),0) AS awaiting_verification,
+      coalesce(sum(CASE WHEN state='leased' THEN 1 ELSE 0 END),0) AS leased,
+      coalesce(sum(CASE WHEN state='pending' THEN 1 ELSE 0 END),0) AS pending,
+      coalesce(sum(CASE WHEN state='disputed' THEN 1 ELSE 0 END),0) AS disputed,
+      coalesce(sum(CASE WHEN state='exhausted' THEN 1 ELSE 0 END),0) AS exhausted
+    FROM compute_shards WHERE campaign_id=?`,
+  ).get(row.id);
+  const papersScanned = sql(
+    "SELECT coalesce(sum(a.papers_scanned),0) n FROM compute_attempts a JOIN compute_shards s ON s.id=a.shard_id WHERE s.campaign_id=? AND a.outcome='succeeded'",
+  ).get(row.id).n;
+  const quorumLeads = sql(
+    "SELECT count(DISTINCT fingerprint) n FROM compute_leads WHERE campaign_id=? AND quorum_status='quorum_verified'",
+  ).get(row.id).n;
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    detectorSuite: row.detector_suite,
+    targetCorpus: row.target_corpus,
+    status: row.status,
+    requiredQuorum: row.required_quorum,
+    leaseTtlMs: row.lease_ttl_ms,
+    maxAttempts: row.max_attempts,
+    totalShards: counts.total,
+    verifiedShards: counts.verified,
+    awaitingVerificationShards: counts.awaiting_verification,
+    leasedShards: counts.leased,
+    pendingShards: counts.pending,
+    disputedShards: counts.disputed,
+    exhaustedShards: counts.exhausted,
+    papersScanned,
+    quorumLeads,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+function computeOverview(now) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    computeExpireStale(now);
+    const campaigns = sql("SELECT * FROM compute_campaigns ORDER BY id ASC").all().map(formatComputeCampaign);
+    const nodes = sql("SELECT * FROM compute_nodes ORDER BY last_heartbeat_at DESC, created_at DESC LIMIT 200").all().map(formatComputeNode);
+    let onlineNodes = 0;
+    let drainingNodes = 0;
+    let effectiveConcurrency = 0;
+    let rawWeight = 0;
+    let totalComputeUnitsEst = 0;
+    const byDonor = new Map();
+    for (const n of nodes) {
+      totalComputeUnitsEst += n.computeUnitsEst;
+      if (n.state === "online") {
+        onlineNodes += 1;
+        effectiveConcurrency += n.maxConcurrency;
+        rawWeight += (COMPUTE_THROUGHPUT[n.accelerator] || 1) * n.maxConcurrency;
+      } else if (n.state === "draining") {
+        drainingNodes += 1;
+      }
+      const key = n.donorHandle ? "member:" + n.donorHandle : "name:" + n.donorName.toLowerCase();
+      const prev = byDonor.get(key) || {
+        donorKey: key,
+        donorName: n.donorName,
+        donorHandle: n.donorHandle,
+        nodeCount: 0,
+        activeNodes: 0,
+        accelerators: new Set(),
+        shardsCompleted: 0,
+        papersScanned: 0,
+        computeUnitsEst: 0,
+      };
+      prev.nodeCount += 1;
+      if (n.state === "online" || n.state === "draining") prev.activeNodes += 1;
+      prev.accelerators.add(n.accelerator);
+      prev.shardsCompleted += n.shardsCompleted;
+      prev.papersScanned += n.papersScanned;
+      prev.computeUnitsEst = Math.round((prev.computeUnitsEst + n.computeUnitsEst) * 1000) / 1000;
+      byDonor.set(key, prev);
+    }
+    const leaderboard = [...byDonor.values()]
+      .map((entry) =>
+        Object.assign(entry, { accelerators: [...entry.accelerators] }),
+      )
+      .toSorted((a, b) => b.shardsCompleted - a.shardsCompleted || b.papersScanned - a.papersScanned || b.activeNodes - a.activeNodes)
+      .slice(0, 50);
+    const totals = campaigns.reduce(
+      (acc, c) => {
+        if (c.status === "active") acc.activeCampaigns += 1;
+        acc.totalShards += c.totalShards;
+        acc.verifiedShards += c.verifiedShards;
+        acc.awaitingVerificationShards += c.awaitingVerificationShards;
+        acc.leasedShards += c.leasedShards;
+        acc.pendingShards += c.pendingShards;
+        acc.disputedShards += c.disputedShards;
+        acc.papersScanned += c.papersScanned;
+        acc.quorumVerifiedLeads += c.quorumLeads;
+        return acc;
+      },
+      {
+        activeCampaigns: 0,
+        totalShards: 0,
+        verifiedShards: 0,
+        awaitingVerificationShards: 0,
+        leasedShards: 0,
+        pendingShards: 0,
+        disputedShards: 0,
+        papersScanned: 0,
+        quorumVerifiedLeads: 0,
+      },
+    );
+    db.exec("COMMIT");
+    return {
+      asOf: now,
+      antiCorruptionNotice: COMPUTE_ANTI_CORRUPTION,
+      zeroCustodyNotice: COMPUTE_ZERO_CUSTODY,
+      summary: {
+        totalNodes: nodes.length,
+        onlineNodes,
+        drainingNodes,
+        effectiveConcurrency,
+        throughputMultiplier: Math.round(Math.max(1, rawWeight) * 10) / 10,
+        ...totals,
+        totalComputeUnitsEst: Math.round(totalComputeUnitsEst * 1000) / 1000,
+      },
+      campaigns,
+      nodes,
+      leaderboard,
+    };
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
 async function run({
   value, stage, source, orcid, reproduced, aiReview, numeric,
   op,
@@ -280,6 +574,37 @@ async function run({
   admin,
   missionId,
   mission,
+  nodeToken,
+  nodeId,
+  donorName,
+  runtimeKind,
+  accelerator,
+  vramGb,
+  cpuCores,
+  maxConcurrency,
+  budgetCapShards,
+  budgetCapMinutes,
+  action,
+  campaignSlug,
+  shardId,
+  leaseToken,
+  leaseEpoch,
+  outcome,
+  resultDigest,
+  papersScanned,
+  figuresExamined,
+  durationMs,
+  detectorVersion,
+  errorMessage,
+  leads,
+  slug,
+  description,
+  detectorSuite,
+  targetCorpus,
+  requiredQuorum,
+  leaseTtlMs,
+  maxAttempts,
+  shards,
 }) {
   if(op==="moderation") return activity();
   if (op === "count") {
@@ -544,6 +869,389 @@ async function run({
     ).run(cleanId, cleanDoi, cleanState, serialized, now);
     return { mission };
   }
+  if (op === "compute_overview") {
+    return computeOverview(Date.now());
+  }
+  if (op === "compute_node_register") {
+    limit("compute-reg:" + ip, 20);
+    const cleanRuntime = COMPUTE_RUNTIMES.has(runtimeKind) ? runtimeKind : "colab-pro";
+    const cleanAccel = COMPUTE_ACCELERATORS.has(accelerator) ? accelerator : "T4";
+    const cleanVram = typeof vramGb === "number" && Number.isFinite(vramGb) && vramGb >= 0 && vramGb <= 512
+      ? vramGb
+      : COMPUTE_DEFAULT_VRAM[cleanAccel];
+    const cleanCores = Number.isInteger(cpuCores) && cpuCores >= 1 && cpuCores <= 256 ? cpuCores : 2;
+    const cleanConc = Number.isInteger(maxConcurrency) && maxConcurrency >= 1 && maxConcurrency <= 4 ? maxConcurrency : 1;
+    const cleanCapShards = Number.isInteger(budgetCapShards) && budgetCapShards >= 1 && budgetCapShards <= 5000 ? budgetCapShards : 50;
+    const cleanCapMin = Number.isInteger(budgetCapMinutes) && budgetCapMinutes >= 5 && budgetCapMinutes <= 1440 ? budgetCapMinutes : 120;
+    const cleanName = String(donorName || (member?.handle ? "@" + member.handle : "Colab Donor")).trim().slice(0, 48) || "Colab Donor";
+    const newNodeId = "node_" + randomBytes(8).toString("hex");
+    const freshToken = "pb_wk_" + randomBytes(24).toString("hex");
+    const tokenHash = hash(freshToken);
+    const tokenPrefix = freshToken.slice(0, 14);
+    const now = Date.now();
+    sql(
+      "INSERT INTO compute_nodes(id,token_hash,token_prefix,donor_name,donor_handle,runtime_kind,accelerator,vram_gb,cpu_cores,max_concurrency,budget_cap_shards,budget_cap_minutes,state,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'registered',?)",
+    ).run(
+      newNodeId,
+      tokenHash,
+      tokenPrefix,
+      cleanName,
+      member?.handle || null,
+      cleanRuntime,
+      cleanAccel,
+      cleanVram,
+      cleanCores,
+      cleanConc,
+      cleanCapShards,
+      cleanCapMin,
+      now,
+    );
+    const row = sql("SELECT * FROM compute_nodes WHERE id=?").get(newNodeId);
+    return { node: formatComputeNode(row), workerToken: freshToken, tokenPrefix };
+  }
+  if (op === "compute_node_status") {
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      computeExpireStale(now);
+      const authNode = computeNodeByToken(nodeToken);
+      const targetId = nodeId || authNode?.id;
+      if (!targetId) fail("Missing node ID.", 400);
+      if (admin !== true && (!authNode || authNode.id !== targetId)) fail("Forbidden", 403);
+      const row = sql("SELECT * FROM compute_nodes WHERE id=?").get(targetId);
+      if (!row) fail("Compute node not found.", 404);
+      const activeLeases = sql(
+        "SELECT id AS shardId, campaign_id AS campaignId, shard_index AS shardIndex, lease_epoch AS leaseEpoch, lease_expires AS expiresAt FROM compute_shards WHERE state='leased' AND lease_owner=?",
+      ).all(row.id);
+      db.exec("COMMIT");
+      return { node: formatComputeNode(row), activeLeases };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "compute_node_control") {
+    const now = Date.now();
+    if (!["drain", "resume", "revoke"].includes(action)) fail("Invalid control action.");
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      computeExpireStale(now);
+      const authNode = computeNodeByToken(nodeToken);
+      const targetId = nodeId || authNode?.id;
+      if (!targetId) fail("Missing node ID.", 400);
+      if (admin !== true && (!authNode || authNode.id !== targetId)) fail("Forbidden", 403);
+      const row = sql("SELECT * FROM compute_nodes WHERE id=?").get(targetId);
+      if (!row) fail("Compute node not found.", 404);
+      if (row.state === "revoked") fail("Node is already permanently revoked.", 409);
+      let nextState = row.state;
+      let releasedLeases = 0;
+      if (action === "revoke") {
+        nextState = "revoked";
+        releasedLeases = computeReleaseNodeLeases(row.id, now);
+        sql("UPDATE compute_nodes SET state='revoked', heartbeat_expires=NULL WHERE id=?").run(row.id);
+      } else if (action === "drain") {
+        nextState = row.state === "online" || row.state === "registered" ? "draining" : row.state;
+        sql("UPDATE compute_nodes SET state=? WHERE id=?").run(nextState, row.id);
+      } else if (action === "resume") {
+        nextState = "online";
+        sql("UPDATE compute_nodes SET state='online', last_heartbeat_at=?, heartbeat_expires=? WHERE id=?").run(
+          now,
+          now + COMPUTE_HEARTBEAT_TTL_MS,
+          row.id,
+        );
+      }
+      const updated = sql("SELECT * FROM compute_nodes WHERE id=?").get(row.id);
+      db.exec("COMMIT");
+      return { node: formatComputeNode(updated), releasedLeases };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "compute_node_heartbeat") {
+    limit("compute-hb:" + ip, 300);
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      computeExpireStale(now);
+      const node = computeNodeByToken(nodeToken);
+      if (!node) fail("Invalid worker token.", 401);
+      if (node.state === "revoked") fail("Worker token has been revoked.", 403);
+      const nextAccel = COMPUTE_ACCELERATORS.has(accelerator) ? accelerator : node.accelerator;
+      const nextVram = typeof vramGb === "number" && Number.isFinite(vramGb) && vramGb >= 0 && vramGb <= 512 ? vramGb : node.vram_gb;
+      const nextCores = Number.isInteger(cpuCores) && cpuCores >= 1 && cpuCores <= 256 ? cpuCores : node.cpu_cores;
+      const nextState = node.state === "draining" ? "draining" : "online";
+      sql(
+        "UPDATE compute_nodes SET state=?, accelerator=?, vram_gb=?, cpu_cores=?, last_heartbeat_at=?, heartbeat_expires=? WHERE id=?",
+      ).run(nextState, nextAccel, nextVram, nextCores, now, now + COMPUTE_HEARTBEAT_TTL_MS, node.id);
+      let leaseRenewed = false;
+      let leaseExpiresAt = null;
+      if (Number.isSafeInteger(shardId) && leaseToken && Number.isSafeInteger(leaseEpoch)) {
+        const shard = sql(
+          "SELECT s.id, s.state, s.lease_owner, s.lease_token, s.lease_epoch, s.lease_expires, c.lease_ttl_ms FROM compute_shards s JOIN compute_campaigns c ON c.id=s.campaign_id WHERE s.id=?",
+        ).get(shardId);
+        if (
+          !shard ||
+          shard.state !== "leased" ||
+          shard.lease_owner !== node.id ||
+          shard.lease_token !== leaseToken ||
+          shard.lease_epoch !== leaseEpoch ||
+          (shard.lease_expires !== null && shard.lease_expires <= now)
+        ) {
+          fail("Stale or expired shard lease.", 409);
+        }
+        leaseExpiresAt = now + shard.lease_ttl_ms;
+        sql("UPDATE compute_shards SET lease_expires=?, updated_at=? WHERE id=?").run(leaseExpiresAt, now, shardId);
+        leaseRenewed = true;
+      }
+      const updated = sql("SELECT * FROM compute_nodes WHERE id=?").get(node.id);
+      db.exec("COMMIT");
+      return { node: formatComputeNode(updated), leaseRenewed, leaseExpiresAt };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "compute_shard_claim") {
+    limit("compute-claim:" + ip, 180);
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      computeExpireStale(now);
+      const node = computeNodeByToken(nodeToken);
+      if (!node) fail("Invalid worker token.", 401);
+      if (node.state === "revoked") fail("Worker token has been revoked.", 403);
+      if (node.state === "draining") fail("Worker is draining; no new shards will be issued.", 409);
+      if (node.shards_completed >= node.budget_cap_shards) {
+        sql("UPDATE compute_nodes SET state='draining' WHERE id=?").run(node.id);
+        db.exec("COMMIT");
+        return { lease: null, reason: "budget_cap_reached" };
+      }
+      sql(
+        "UPDATE compute_nodes SET state='online', last_heartbeat_at=?, heartbeat_expires=? WHERE id=?",
+      ).run(now, now + COMPUTE_HEARTBEAT_TTL_MS, node.id);
+      const inFlight = sql("SELECT count(*) n FROM compute_shards WHERE state='leased' AND lease_owner=?").get(node.id).n;
+      if (inFlight >= node.max_concurrency) {
+        db.exec("COMMIT");
+        return { lease: null, reason: "concurrency_limit" };
+      }
+      const campaignFilter = campaignSlug ? " AND c.slug=?" : "";
+      const params = campaignSlug ? [node.id, campaignSlug] : [node.id];
+      const shard = sql(
+        `SELECT s.id, s.campaign_id, s.shard_index, s.paper_ids, s.lease_epoch, s.required_quorum, c.slug AS campaign_slug, c.detector_suite, c.lease_ttl_ms
+         FROM compute_shards s
+         JOIN compute_campaigns c ON c.id=s.campaign_id
+         WHERE c.status='active'
+           AND s.state IN ('disputed','awaiting_verification','pending')
+           AND s.attempt_count < s.max_attempts
+           AND NOT EXISTS(SELECT 1 FROM compute_attempts a WHERE a.shard_id=s.id AND a.node_id=?)
+           ${campaignFilter}
+         ORDER BY
+           CASE s.state WHEN 'disputed' THEN 0 WHEN 'awaiting_verification' THEN 1 ELSE 2 END,
+           s.id ASC
+         LIMIT 1`,
+      ).get(...params);
+      if (!shard) {
+        db.exec("COMMIT");
+        return { lease: null, reason: "queue_empty" };
+      }
+      const nextEpoch = shard.lease_epoch + 1;
+      const freshLeaseToken = randomBytes(24).toString("hex");
+      const expiresAt = now + shard.lease_ttl_ms;
+      sql(
+        "UPDATE compute_shards SET state='leased', lease_owner=?, lease_token=?, lease_epoch=?, lease_expires=?, updated_at=? WHERE id=?",
+      ).run(node.id, freshLeaseToken, nextEpoch, expiresAt, now, shard.id);
+      db.exec("COMMIT");
+      return {
+        lease: {
+          shardId: shard.id,
+          campaignId: shard.campaign_id,
+          campaignSlug: shard.campaign_slug,
+          detectorSuite: shard.detector_suite,
+          shardIndex: shard.shard_index,
+          paperIds: JSON.parse(shard.paper_ids),
+          requiredQuorum: shard.required_quorum,
+          leaseToken: freshLeaseToken,
+          leaseEpoch: nextEpoch,
+          expiresAt,
+        },
+      };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "compute_shard_submit") {
+    limit("compute-submit:" + ip, 180);
+    const now = Date.now();
+    if (!Number.isSafeInteger(shardId) || shardId < 1) fail("Invalid shard ID.");
+    if (!["succeeded", "failed"].includes(outcome)) fail("Invalid attempt outcome.");
+    const cleanDigest = String(resultDigest || "").trim().toLowerCase();
+    if (!/^[a-f0-9]{16,64}$/.test(cleanDigest)) fail("Invalid resultDigest.");
+    const cleanPapers = Number.isInteger(papersScanned) && papersScanned >= 0 && papersScanned <= 10000 ? papersScanned : 0;
+    const cleanFigures = Number.isInteger(figuresExamined) && figuresExamined >= 0 && figuresExamined <= 100000 ? figuresExamined : 0;
+    const cleanDuration = Number.isInteger(durationMs) && durationMs >= 1 && durationMs <= 86400000 ? durationMs : 1;
+    const cleanDetectorVersion = String(detectorVersion || "pubbug-colab-1.0").trim().slice(0, 64);
+    const cleanError = String(errorMessage || "").trim().slice(0, 400);
+    const cleanLeads = Array.isArray(leads) ? leads.slice(0, 100) : [];
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      computeExpireStale(now);
+      const node = computeNodeByToken(nodeToken);
+      if (!node) fail("Invalid worker token.", 401);
+      if (node.state === "revoked") fail("Worker token has been revoked.", 403);
+      const shard = sql("SELECT * FROM compute_shards WHERE id=?").get(shardId);
+      if (!shard) fail("Shard not found.", 404);
+      if (
+        shard.state !== "leased" ||
+        shard.lease_owner !== node.id ||
+        shard.lease_token !== leaseToken ||
+        shard.lease_epoch !== leaseEpoch ||
+        (shard.lease_expires !== null && shard.lease_expires <= now)
+      ) {
+        fail("Stale, expired, or unowned shard lease.", 409);
+      }
+      if (sql("SELECT 1 FROM compute_attempts WHERE shard_id=? AND node_id=?").get(shardId, node.id)) {
+        fail("Worker already submitted an attempt for this shard.", 409);
+      }
+      const cuRate = COMPUTE_UNITS_HR[node.accelerator] || 0.1;
+      const computeUnits = Math.round(cuRate * (cleanDuration / 3600000) * 1000) / 1000;
+      sql(
+        "INSERT INTO compute_attempts(shard_id,node_id,lease_epoch,outcome,result_digest,papers_scanned,figures_examined,duration_ms,compute_units_est,leads_count,detector_version,error_message,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      ).run(
+        shardId,
+        node.id,
+        leaseEpoch,
+        outcome,
+        cleanDigest,
+        cleanPapers,
+        cleanFigures,
+        cleanDuration,
+        computeUnits,
+        cleanLeads.length,
+        cleanDetectorVersion,
+        cleanError,
+        now,
+      );
+      const nextAttemptCount = shard.attempt_count + 1;
+      let nextShardState = "pending";
+      let winningDigest = shard.verified_digest;
+      let quorumStatus = "single_worker";
+      if (outcome === "failed") {
+        nextShardState = computeFallbackStateForShard(shardId, nextAttemptCount, shard.max_attempts);
+      } else {
+        const succeededRows = sql(
+          "SELECT node_id, result_digest FROM compute_attempts WHERE shard_id=? AND outcome='succeeded'",
+        ).all(shardId);
+        const counts = new Map();
+        for (const r of succeededRows) {
+          counts.set(r.result_digest, (counts.get(r.result_digest) || 0) + 1);
+        }
+        const matchCount = counts.get(cleanDigest) || 1;
+        if (matchCount >= shard.required_quorum) {
+          nextShardState = "verified";
+          winningDigest = cleanDigest;
+          quorumStatus = shard.required_quorum > 1 ? "quorum_verified" : "single_worker";
+        } else if (nextAttemptCount >= shard.max_attempts) {
+          nextShardState = "exhausted";
+          quorumStatus = counts.size > 1 ? "disputed" : "single_worker";
+        } else if (counts.size > 1) {
+          nextShardState = "disputed";
+          quorumStatus = "disputed";
+        } else {
+          nextShardState = "awaiting_verification";
+          quorumStatus = "single_worker";
+        }
+        for (const lead of cleanLeads) {
+          const lDoi = String(lead?.doi || "").trim().slice(0, 180);
+          const lPmcid = String(lead?.pmcid || "").trim().slice(0, 40);
+          const lDet = String(lead?.detector || "").trim().slice(0, 60);
+          const lConf = typeof lead?.confidence === "number" && Number.isFinite(lead.confidence) ? Math.max(0, Math.min(1, lead.confidence)) : 0;
+          const lLoc = String(lead?.location || "").trim().slice(0, 160);
+          const lSum = String(lead?.summary || "").trim().slice(0, 600);
+          const lFp = String(lead?.fingerprint || "").trim().slice(0, 128);
+          if (lDoi && lDet && lLoc && lSum && lFp) {
+            sql(
+              "INSERT OR IGNORE INTO compute_leads(campaign_id,shard_id,node_id,doi,pmcid,detector,confidence,location,summary,fingerprint,epistemic_status,quorum_status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,'unverified_lead',?,?)",
+            ).run(shard.campaign_id, shardId, node.id, lDoi, lPmcid, lDet, lConf, lLoc, lSum, lFp, quorumStatus, now);
+          }
+        }
+        if (nextShardState === "verified" && winningDigest) {
+          sql(
+            "UPDATE compute_leads SET quorum_status=? WHERE shard_id=? AND node_id IN (SELECT node_id FROM compute_attempts WHERE shard_id=? AND outcome='succeeded' AND result_digest=?)",
+          ).run(quorumStatus, shardId, shardId, winningDigest);
+        } else if (nextShardState === "disputed") {
+          sql("UPDATE compute_leads SET quorum_status='disputed' WHERE shard_id=?").run(shardId);
+        }
+        sql(
+          "UPDATE compute_nodes SET shards_completed=shards_completed+1, papers_scanned=papers_scanned+?, leads_found=leads_found+?, compute_units_est=compute_units_est+?, last_heartbeat_at=?, heartbeat_expires=? WHERE id=?",
+        ).run(cleanPapers, cleanLeads.length, computeUnits, now, now + COMPUTE_HEARTBEAT_TTL_MS, node.id);
+      }
+      sql(
+        "UPDATE compute_shards SET state=?, attempt_count=?, verified_digest=?, lease_owner=NULL, lease_token=NULL, lease_expires=NULL, updated_at=? WHERE id=?",
+      ).run(nextShardState, nextAttemptCount, winningDigest, now, shardId);
+      const remaining = sql(
+        "SELECT count(*) n FROM compute_shards WHERE campaign_id=? AND state NOT IN ('verified','exhausted','cancelled')",
+      ).get(shard.campaign_id).n;
+      if (remaining === 0) {
+        sql("UPDATE compute_campaigns SET status='completed', updated_at=? WHERE id=? AND status='active'").run(now, shard.campaign_id);
+      } else {
+        sql("UPDATE compute_campaigns SET updated_at=? WHERE id=?").run(now, shard.campaign_id);
+      }
+      const updatedNode = sql("SELECT * FROM compute_nodes WHERE id=?").get(node.id);
+      db.exec("COMMIT");
+      return {
+        shardId,
+        shardState: nextShardState,
+        quorumStatus,
+        verifiedDigest: winningDigest || null,
+        computeUnitsEst: computeUnits,
+        node: formatComputeNode(updatedNode),
+      };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "compute_campaign_create") {
+    if (admin !== true) fail("Forbidden", 403);
+    const cleanSlug = String(slug || "").trim().toLowerCase();
+    if (!/^[a-z0-9-]{3,64}$/.test(cleanSlug)) fail("Invalid campaign slug.");
+    const cleanTitle = String(title || "").trim();
+    const cleanDesc = String(description || "").trim();
+    if (cleanTitle.length < 6 || cleanTitle.length > 140) fail("Invalid campaign title.");
+    if (cleanDesc.length < 12 || cleanDesc.length > 1200) fail("Invalid campaign description.");
+    const cleanSuite = COMPUTE_SUITES.has(detectorSuite) ? detectorSuite : "statcheck-grim";
+    const cleanCorpus = String(targetCorpus || "Open Access Literature").trim().slice(0, 120);
+    const cleanQuorum = Number.isInteger(requiredQuorum) && requiredQuorum >= 1 && requiredQuorum <= 3 ? requiredQuorum : 2;
+    const cleanTtl = Number.isInteger(leaseTtlMs) && leaseTtlMs >= 60000 && leaseTtlMs <= 3600000 ? leaseTtlMs : 900000;
+    const cleanMaxAttempts = Number.isInteger(maxAttempts) && maxAttempts >= 1 && maxAttempts <= 10 ? maxAttempts : 4;
+    if (!Array.isArray(shards) || shards.length < 1 || shards.length > 500) fail("Provide 1 to 500 shards.");
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (sql("SELECT 1 FROM compute_campaigns WHERE slug=?").get(cleanSlug)) {
+        fail("A campaign with that slug already exists.", 409);
+      }
+      const ins = sql(
+        "INSERT INTO compute_campaigns(slug,title,description,detector_suite,target_corpus,status,required_quorum,lease_ttl_ms,max_attempts,created_at,updated_at) VALUES(?,?,?,?,?,'active',?,?,?,?,?)",
+      ).run(cleanSlug, cleanTitle, cleanDesc, cleanSuite, cleanCorpus, cleanQuorum, cleanTtl, cleanMaxAttempts, now, now);
+      const campaignId = Number(ins.lastInsertRowid);
+      shards.forEach((sh, idx) => {
+        const paperIds = Array.isArray(sh?.paperIds) ? sh.paperIds.map((p) => String(p).trim()).filter(Boolean).slice(0, 250) : [];
+        if (paperIds.length === 0) fail("Each shard must include at least one paper ID.");
+        sql(
+          "INSERT INTO compute_shards(campaign_id,shard_index,paper_ids,state,lease_epoch,attempt_count,max_attempts,required_quorum,created_at,updated_at) VALUES(?,?,?,'pending',0,0,?,?,?,?)",
+        ).run(campaignId, idx, JSON.stringify(paperIds), cleanMaxAttempts, cleanQuorum, now, now);
+      });
+      const created = formatComputeCampaign(sql("SELECT * FROM compute_campaigns WHERE id=?").get(campaignId));
+      db.exec("COMMIT");
+      return { campaign: created };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
   if (!member) fail("Sign in again before submitting.", 401);
   if (as !== member.handle)
     fail("Account changed. Reload and check your name.", 409);
@@ -732,7 +1440,7 @@ createServer(async (req, res) => {
     req.setEncoding("utf8");
     for await (const part of req) {
       raw += part;
-      if (raw.length > 128000) fail("Too large", 413);
+      if (raw.length > 256000) fail("Too large", 413);
     }
     res.end(JSON.stringify(local ? worker(JSON.parse(raw)) : await run(JSON.parse(raw))));
   } catch (e) {

@@ -101,6 +101,10 @@ import {
   hashClientIp,
   loadIdeasListServer,
 } from "@/lib/ideas-server";
+import {
+  hasComputeStoreConfig,
+  loadComputeOverviewServer,
+} from "@/lib/compute-server";
 
 const JsonRpcRequestSchema = z.object({
   jsonrpc: z.string().optional(),
@@ -1011,6 +1015,23 @@ async function runTool(
     }
   }
 
+  if (name === "compute_pool_status") {
+    if (!hasComputeStoreConfig()) {
+      return fail("Compute pool is temporarily unavailable.");
+    }
+    try {
+      const overview = await loadComputeOverviewServer();
+      return ok({
+        ...overview,
+        joinUrl: "https://pubbug.org/compute",
+        notebookUrl: "https://pubbug.org/api/compute/notebook",
+        workerScriptUrl: "https://pubbug.org/api/compute/worker.py",
+      });
+    } catch {
+      return fail("Compute pool is temporarily unavailable.");
+    }
+  }
+
   return fail(`Unknown tool: ${name}`);
 }
 
@@ -1204,6 +1225,29 @@ async function readResource(uri: string) {
             "Report official notices with dates and the as_of timestamp. Never treat 404 or no linked notice as a clean bill of health.",
             "Full guide: https://pubbug.org/research.txt | OpenAPI: https://pubbug.org/openapi.json",
           ].join("\n"),
+        },
+      ],
+    };
+  }
+  if (uri === "pubbug://compute") {
+    const overview = hasComputeStoreConfig()
+      ? await loadComputeOverviewServer().catch(() => null)
+      : null;
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(
+            {
+              joinUrl: "https://pubbug.org/compute",
+              notebookUrl: "https://pubbug.org/api/compute/notebook",
+              workerScriptUrl: "https://pubbug.org/api/compute/worker.py",
+              overview,
+            },
+            null,
+            2,
+          ),
         },
       ],
     };

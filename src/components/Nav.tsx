@@ -105,6 +105,7 @@ export function Nav() {
           <div className="nav-section nav-project">
             <strong>Desktop, MCP &amp; project</strong>
             {navLink("/agents", "Connect AI agents (MCP)", "mobile-only")}
+            {navLink("/compute", "Donate Colab compute", "")}
             {navLink("/companion", "Desktop companion app", "")}
             {navLink("/extension", "Browser extension", "")}
             <a href={repo} target="_blank" rel="noreferrer" onClick={closeMenu}>
