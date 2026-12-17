@@ -1,3 +1,4 @@
+import { PaperView } from "@/components/Findings";
 import { CitationTrail } from "@/components/CitationTrail";
 import { caseReading } from "@/lib/domain/case-reading";
 import styles from "@/components/PaperRecord.module.css";
@@ -402,6 +403,7 @@ export default async function Page({ params }: Props) {
       </div>
       {!meta && <p role="status">Publisher details could not be retrieved. Check the original source for updates.</p>}
       {!data && <p role="status">Live reviews and discussion are unavailable. Only saved cases are shown.</p>}
+      <PaperView/>
       <div className={styles.tabs} aria-label="On this paper">
         <a href="#cases">Cases ({casesForPaper.length})</a>
         <a href="#updates">Journal updates</a>

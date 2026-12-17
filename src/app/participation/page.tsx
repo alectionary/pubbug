@@ -66,6 +66,7 @@ export default async function Page() {
     "Viewed findings feed", "Viewed a finding after the feed", "Viewed a finding", "Entered review text", "Met review length requirements", "Review published in browser",
     "Feedback · source inaccessible", "Feedback · unclear check", "Feedback · too technical", "Feedback · clear",
     "Submitted matching search", "Submitted unmatched search", "Reached the end of the explanation",
+    "Typed a search", "Viewed a paper after searching", "Opened evidence or source", "Chose to review",
     "Accounts created",
     "Submissions received",
   ];
@@ -75,7 +76,10 @@ export default async function Page() {
   const paths = [
     ["feed","opened","Feed → finding"],
     ["finding","story_end","Finding → end of explanation"],
-    ["finding","writing","Finding → began a review"],
+    ["finding","evidence_open","Finding → chose evidence or source"],
+    ["searching","paper_open","Search → paper record"],
+    ["finding","review_open","Finding → chose to review"],
+    ["finding","writing","Finding → entered review text"],
     ["writing","ready","Wrote → met minimum lengths"],
     ["ready","published_review","Ready → published"],
   ] as const;
@@ -182,10 +186,10 @@ export default async function Page() {
       </div>
 
       {live && <section id="journey" className="card">
-        <h2>Where readers stop · 30 days</h2>
-        <p>Each step requires the previous one in the same tab, referral category and UTC day. Reading and reviewing are separate paths. Reaching the end means it appeared on screen. Leaving after reading can be a successful visit. Both paths include direct visits to findings. A tab can span several papers. These estimates include visits still in progress and can miss events.</p>
+        <h2>Reader activity over 30 days</h2>
+        <p>Each step requires the previous one in the same tab, referral category and UTC day. Reading and reviewing are separate paths. Reaching the end means it appeared on screen. Leaving after reading can be a successful visit. Each row stands alone. Readers can type directly in a visible form without clicking a review link. A tab can span several papers. These estimates include visits still in progress and can miss events.</p>
         <div className="worksheet" style={{overflowX:"auto"}}><table>
-          <thead><tr><th>Step</th><th>Started</th><th>Continued</th><th>Didn’t continue</th></tr></thead>
+          <thead><tr><th>Step</th><th>Started</th><th>Continued</th><th>Didn’t take this step</th></tr></thead>
           <tbody>{paths.map(([from,to,label]) => {
             const start = total(from), finish = total(to);
             return <tr key={from}><th>{label}</th><td>{start}</td><td>{finish}</td><td>{start && start >= finish ? (start-finish) + " (" + Math.round(100*(start-finish)/start) + "%)" : "—"}</td></tr>;

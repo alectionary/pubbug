@@ -30,15 +30,17 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await first.locator("h3 a").click();
       await page.waitForURL(/PB-001$/,{waitUntil:"networkidle"});
       await page.locator(".case-body").getByText(/actual exposure/).scrollIntoViewIfNeeded();
-      await page.getByRole("button",{name:"I need more context"}).click();
-      await page.getByText("Thanks for the feedback.").waitFor();
+      if (local) {
+        await page.getByRole("button",{name:"I need more context"}).click();
+        await page.getByText("Thanks for the feedback.").waitFor();
+      }
       await page.getByRole("link",{name:"Share your review",exact:true}).click();
       await page.waitForURL(/PB-001#verify/);
       await page.getByLabel("Independent calculation").fill("7000 times 60 = 420000");
       await page.getByLabel("Source and assumptions").fill("Reference dose for a 60 kg adult.");
       await page.waitForLoadState("networkidle");
       await fit();
-      if (local) for (const stage of ["feed","opened","finding","story_end","unclear","writing","ready"])
+      if (local) for (const stage of ["feed","opened","finding","story_end","unclear","review_open","writing","ready"])
         assert.equal(stages.filter(s => s === stage).length,1,stage + " in " + stages);
       await page.goto(base,{waitUntil:"networkidle"});
       await page.getByRole("button", {name:"All papers",exact:true}).click();
@@ -50,6 +52,8 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.locator("#cases article").first().waitFor();
       assert.equal(await page.locator("#cases > article").count(), 2);
       await fit();
+      await page.waitForLoadState("networkidle");
+      if (local) assert.ok(stages.includes("paper_open"));
       await page.locator('#cases h3 a[href="/cases/PB-007"]').click();
       await page.locator(".case-back").click();
       await page.locator("#cases article:target").waitFor();

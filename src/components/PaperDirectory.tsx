@@ -42,7 +42,7 @@ export function PaperDirectory({ findings, rows, initial, live }: { findings: Fi
           else { setBrowse(true); requestAnimationFrame(() => document.getElementById("papers")?.focus()); }
         }}>
           <Search size={21} aria-hidden="true"/>
-          <input type="search" aria-label="Find a paper" placeholder="Search by title, DOI or PMID" value={query} onChange={event => { setQuery(event.target.value); setLimit(12); }} />
+          <input type="search" aria-label="Find a paper" placeholder="Search by title, DOI or PMID" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={reset}><X size={17}/></button>}
           <button className="cta" type="submit">{open ? "Open paper" : "Search"}</button>
         </form>

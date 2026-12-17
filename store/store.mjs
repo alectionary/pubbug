@@ -701,7 +701,7 @@ async function run({
 }) {
   if(op==="moderation") return activity();
   if (op === "count") {
-    if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook","feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","clear","paper_search","no_match","story_end"].includes(stage)) fail("Unknown step");
+    if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook","feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","clear","paper_search","no_match","story_end","searching","paper_open","evidence_open","review_open"].includes(stage)) fail("Unknown step");
     count(source, stage);
     return { ok: true };
   }
