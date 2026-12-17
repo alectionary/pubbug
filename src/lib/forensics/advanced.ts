@@ -275,14 +275,15 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const pattern =
-    /\b(OR|aOR|HR|aHR|RR|aRR|IRR)\s*(?:=|:)?\s*(\d+(?:\.\d+)?)\s*\(\s*(?:95%\s*CI\s*[:=]?\s*)?(\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*(\d+(?:\.\d+)?)\s*\)/gi;
+    /\b(relative\s+risk|odds\s+ratio|hazard\s+ratio|risk\s+ratio|rate\s+ratio|OR|aOR|HR|aHR|RR|aRR|IRR)\s*(?:=|:)?\s*(\d+(?:\.\d+)?)\s*(?:\(\s*(?:95%\s*(?:CI|confidence\s+interval(?:\s*\[CI\])?)\s*[:=]?\s*)?(\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*(\d+(?:\.\d+)?)\s*\)|,\s*95%\s*(?:CI|confidence\s+interval(?:\s*\[CI\])?)\s*[:=]?\s*[[(]?\s*(\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*(\d+(?:\.\d+)?)\s*[\])]?)(?:\s*[,;]\s*[pP]\s*=\s*(\d+(?:\.\d+)?))?/gi;
 
   for (const m of text.matchAll(pattern)) {
     const label = m[1];
     if (!label) continue;
     const est = Number(m[2]);
-    const lo = Number(m[3]);
-    const hi = Number(m[4]);
+    const lo = Number(m[3] ?? m[5]);
+    const hi = Number(m[4] ?? m[6]);
+    const repP = m[7] !== undefined ? Number(m[7]) : null;
     if (est <= 0 || lo <= 0 || hi <= 0 || lo >= hi) continue;
     if (est < lo || est > hi) continue;
 
@@ -295,10 +296,16 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
       0.01 / Math.min(lo, est) + 0.01 / Math.min(est, hi);
 
     if (relAsym > 0.28 && Math.abs(dHi - dLo) > Math.max(0.08, roundingSlack * 3)) {
-      const key = `logci:${label}:${est}:${lo}:${hi}`;
+      const key = `logci:${label.toLowerCase()}:${est}:${lo}:${hi}`;
       if (seen.has(key)) continue;
       seen.add(key);
       const geoMid = Math.sqrt(lo * hi);
+      const seCi = (Math.log(hi) - Math.log(lo)) / (2 * 1.959964);
+      const pFromCi = seCi > 0 ? pFromZ(Math.abs(Math.log(est)) / seCi) : null;
+      const pNote =
+        repP !== null && pFromCi !== null
+          ? ` Altman-Bland CI width implies p ≈ ${pFromCi.toFixed(4)} vs printed P = ${repP}.`
+          : "";
       findings.push({
         id: `reg-ci-${findings.length + 1}`,
         detector: "regression_ci",
@@ -306,8 +313,8 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
         severity: relAsym > 0.5 ? "HIGH" : "MEDIUM",
         excerpt: m[0],
         reported: `${est} (${lo}–${hi})`,
-        computed: `Log-midpoint ≈ ${geoMid.toFixed(2)}`,
-        explanation: `Standard Wald 95% CIs for ${label} are symmetric on the log scale (ln(U/${label}) = ${dHi.toFixed(3)} vs ln(${label}/L) = ${dLo.toFixed(3)}, ${(relAsym * 100).toFixed(0)}% asymmetry).`,
+        computed: `Log-midpoint ≈ ${geoMid.toFixed(3)} (${(maxSide / Math.max(minSide, 1e-9)).toFixed(2)}× ratio)`,
+        explanation: `Standard Wald 95% CIs for ${label} are symmetric on the log scale (ln(U/${label}) = ${dHi.toFixed(3)} vs ln(${label}/L) = ${dLo.toFixed(3)}, ${(relAsym * 100).toFixed(0)}% asymmetry).${pNote}`,
         assumption:
           "Applies to Wald log-scale intervals. Profile-likelihood, bootstrap, or exact intervals can be asymmetric.",
       });
