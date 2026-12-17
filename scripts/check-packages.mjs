@@ -9,6 +9,9 @@ const MCP_MODULES = [
   "partial-series",
   "xray-sheet",
   "supplement",
+  "spectra",
+  "panel-challenge",
+  "image-decode",
   "code-audit",
   "bibtex",
   "statcheck",
@@ -57,7 +60,8 @@ try {
           target: ts.ScriptTarget.ES2022,
         },
       })
-      .outputText.replace(/require\("\.\/partial-series"\)/g, 'require("./partial-series.cjs")');
+      .outputText.replace(/require\("\.\/partial-series"\)/g, 'require("./partial-series.cjs")')
+      .replace(/require\("\.\/panel-challenge"\)/g, 'require("./panel-challenge.cjs")');
     const actual = await readFile(join(mcpDir, "package", "lib", `${mod}.cjs`), "utf8");
     assert.equal(
       actual,

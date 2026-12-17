@@ -43,11 +43,63 @@ const LOCAL_TOOLS = [
   {
     name: "xray_local_file",
     description:
-      "Run PubBug's local Source Data X-Ray and PRNG seed scan on a local .xlsx or .csv file on disk (never uploads private files).",
+      "Run PubBug's local Source Data X-Ray, PRNG seed scan, and spectral noise sweep on a local .xlsx or .csv file on disk (never uploads private files).",
     inputSchema: {
       type: "object",
       properties: {
         filePath: { type: "string" },
+      },
+      required: ["filePath"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "compare_local_spectra",
+    description:
+      "Auto-sweep all numeric XY curve pairs in a local .csv, .tsv, or .xlsx file on disk for identical second-difference detector noise (r2) and scale-invariant affine residuals with sibling-control calibration (never uploads private files).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        filePath: { type: "string" },
+      },
+      required: ["filePath"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "scan_local_image",
+    description:
+      "Run headless blot/figure copy-move patch detection and 16-shift displaced-control pixel challenge on a local PNG/JPEG/WebP image on disk, or compare two local images / boxes without opening a browser.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        filePath: { type: "string" },
+        secondFilePath: { type: "string" },
+        boxA: {
+          type: "object",
+          properties: {
+            x: { type: "number" },
+            y: { type: "number" },
+            w: { type: "number" },
+            h: { type: "number" },
+          },
+          required: ["x", "y", "w", "h"],
+        },
+        boxB: {
+          type: "object",
+          properties: {
+            x: { type: "number" },
+            y: { type: "number" },
+            w: { type: "number" },
+            h: { type: "number" },
+          },
+          required: ["x", "y", "w", "h"],
+        },
+        flipH: { type: "boolean" },
+        flipV: { type: "boolean" },
+        maxHits: { type: "number" },
       },
       required: ["filePath"],
       additionalProperties: false,
@@ -85,7 +137,7 @@ const LOCAL_TOOLS = [
   {
     name: "audit_local_dossier",
     description:
-      "Run PubBug's complete offline verification battery across a local manuscript file or folder (.tex, .md, .txt, .xlsx, .csv, .tsv, .py, .ipynb, .bib, .ris) and return a structured Verification Receipt without uploading anything.",
+      "Run PubBug's complete offline verification battery across a local manuscript file or folder (.tex, .md, .txt, .xlsx, .csv, .tsv, .png, .jpg, .webp, .py, .ipynb, .bib, .ris) — spreadsheets, PRNG, spectra noise sweeps, image copy-move, ML code leakage, Statcheck, GRIM, and BibTeX — and return a structured Verification Receipt without uploading anything.",
     inputSchema: {
       type: "object",
       properties: {
@@ -205,6 +257,16 @@ function localFail(msg) {
   };
 }
 
+function parseLocalBox(b) {
+  return b &&
+    typeof b === "object" &&
+    [b.x, b.y, b.w, b.h].every((v) => Number.isFinite(Number(v))) &&
+    Number(b.w) > 0 &&
+    Number(b.h) > 0
+    ? { x: Number(b.x), y: Number(b.y), w: Number(b.w), h: Number(b.h) }
+    : null;
+}
+
 async function runLocalTool(name, args) {
   const ok = localOk;
   const fail = localFail;
@@ -226,8 +288,11 @@ async function runLocalTool(name, args) {
 
   if (name === "xray_local_file") {
     const filePath = resolve(String(args.filePath || "").trim());
-    const xray = await loadForensicModule("xray-sheet");
-    const sup = await loadForensicModule("supplement");
+    const [xray, sup, spectraMod] = await Promise.all([
+      loadForensicModule("xray-sheet"),
+      loadForensicModule("supplement"),
+      loadForensicModule("spectra"),
+    ]);
     const ext = extname(filePath).toLowerCase();
     if (ext === ".xlsx") {
       const buf = await readFile(filePath);
@@ -238,12 +303,33 @@ async function runLocalTool(name, args) {
         fileName: filePath,
         sheetCount: supParsed.sheetCount,
       });
+      const spectraSweeps = parsed.sheets
+        .slice(0, 12)
+        .map((sheet) => {
+          if (sheet.colCount < 3 || sheet.rowCount < 8) return null;
+          const csvLines = sheet.rows
+            .slice(0, 600)
+            .map((r) => r.map((c) => c.value).join(","))
+            .join("\n");
+          const curves = spectraMod.parseCsvCurves(csvLines, `${filePath}:${sheet.name}`);
+          if (curves.length < 2) return null;
+          const sweep = spectraMod.sweepSpectraPairs(curves, 10);
+          if (sweep.flaggedPairs.length === 0) return null;
+          return {
+            sheet: sheet.name,
+            curveCount: sweep.curveCount,
+            normalBaseline: sweep.normalBaseline,
+            flaggedPairs: sweep.flaggedPairs,
+          };
+        })
+        .filter(Boolean);
       return ok({
         filePath,
         summary: parsed.summary,
         anomalies: parsed.anomalies,
         prngHits: prng.prngHits,
         pairHits: prng.pairHits,
+        spectraSweeps,
       });
     }
     const text = await readFile(filePath, "utf8");
@@ -252,12 +338,147 @@ async function runLocalTool(name, args) {
       fileName: filePath,
       sheetCount: 1,
     });
+    const curves = spectraMod.parseCsvCurves(text, filePath);
+    const sweep = curves.length >= 2 ? spectraMod.sweepSpectraPairs(curves, 12) : null;
     return ok({
       filePath,
       summary: parsed.summary,
       anomalies: parsed.anomalies,
       prngHits: prng.prngHits,
       pairHits: prng.pairHits,
+      spectraNormalBaseline: sweep?.normalBaseline ?? null,
+      spectraFlaggedPairs: sweep?.flaggedPairs ?? [],
+    });
+  }
+
+  if (name === "compare_local_spectra") {
+    const filePath = resolve(String(args.filePath || "").trim());
+    const [xray, spectraMod] = await Promise.all([
+      loadForensicModule("xray-sheet"),
+      loadForensicModule("spectra"),
+    ]);
+    const ext = extname(filePath).toLowerCase();
+    if (ext === ".xlsx") {
+      const buf = await readFile(filePath);
+      const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+      const parsed = await xray.analyzeXlsxBuffer(ab, filePath);
+      const sheets = parsed.sheets
+        .slice(0, 20)
+        .map((sheet) => {
+          if (sheet.colCount < 3 || sheet.rowCount < 8) return null;
+          const csvLines = sheet.rows
+            .slice(0, 800)
+            .map((r) => r.map((c) => c.value).join(","))
+            .join("\n");
+          const curves = spectraMod.parseCsvCurves(csvLines, `${filePath}:${sheet.name}`);
+          if (curves.length < 2) return null;
+          const sweep = spectraMod.sweepSpectraPairs(curves, 15);
+          return {
+            sheet: sheet.name,
+            curveCount: sweep.curveCount,
+            pairsChecked: sweep.pairsChecked,
+            normalBaseline: sweep.normalBaseline,
+            flaggedPairs: sweep.flaggedPairs,
+          };
+        })
+        .filter(Boolean);
+      return ok({ filePath, sheetsAnalyzed: sheets.length, sheets });
+    }
+    const text = await readFile(filePath, "utf8");
+    const curves = spectraMod.parseCsvCurves(text, filePath);
+    if (curves.length < 2) {
+      return fail("Need at least 2 numeric Y columns (plus X in column 1) with >= 8 rows.");
+    }
+    const sweep = spectraMod.sweepSpectraPairs(curves, 20);
+    return ok({
+      filePath,
+      curveCount: sweep.curveCount,
+      pairsChecked: sweep.pairsChecked,
+      normalBaseline: sweep.normalBaseline,
+      flaggedPairs: sweep.flaggedPairs,
+    });
+  }
+
+  if (name === "scan_local_image") {
+    const filePath = resolve(String(args.filePath || "").trim());
+    const [panelMod, decodeMod] = await Promise.all([
+      loadForensicModule("panel-challenge"),
+      loadForensicModule("image-decode"),
+    ]);
+    const bufA = await readFile(filePath);
+    const grayA = await decodeMod.decodeImageBufferToGray(
+      new Uint8Array(bufA.buffer, bufA.byteOffset, bufA.byteLength),
+    );
+    let grayB = grayA;
+    let sameImage = true;
+    if (typeof args.secondFilePath === "string" && args.secondFilePath.trim()) {
+      const bufB = await readFile(resolve(args.secondFilePath.trim()));
+      grayB = await decodeMod.decodeImageBufferToGray(
+        new Uint8Array(bufB.buffer, bufB.byteOffset, bufB.byteLength),
+      );
+      sameImage = false;
+    }
+    const boxA = parseLocalBox(args.boxA);
+    const boxB = parseLocalBox(args.boxB);
+    if (boxA && boxB) {
+      const challenge = panelMod.challengePanelMatch(grayA, grayB, boxA, boxB, {
+        sameImage,
+        flipH: args.flipH === true,
+        flipV: args.flipV === true,
+      });
+      return ok({
+        mode: "panel_challenge",
+        filePath,
+        width: grayA.width,
+        height: grayA.height,
+        challenge,
+      });
+    }
+    if (!sameImage) {
+      const w = Math.min(grayA.width, grayB.width);
+      const h = Math.min(grayA.height, grayB.height);
+      const padX = Math.min(16, Math.floor(w * 0.05));
+      const padY = Math.min(16, Math.floor(h * 0.05));
+      const fullBox = {
+        x: padX,
+        y: padY,
+        w: Math.max(16, w - padX * 2),
+        h: Math.max(16, h - padY * 2),
+      };
+      const challenge = panelMod.challengePanelMatch(grayA, grayB, fullBox, fullBox, {
+        sameImage: false,
+        flipH: args.flipH === true,
+        flipV: args.flipV === true,
+      });
+      return ok({
+        mode: "pair_challenge",
+        filePath,
+        width: grayA.width,
+        height: grayA.height,
+        challenge,
+      });
+    }
+    const maxHits =
+      typeof args.maxHits === "number" && Number.isFinite(args.maxHits) ? args.maxHits : 8;
+    const hits = panelMod.scanGrayCopyMove(grayA, { maxHits });
+    const strongHits = hits.filter(
+      (h) => h.challenge.status === "beats_displaced_controls",
+    );
+    return ok({
+      mode: "copy_move",
+      filePath,
+      width: grayA.width,
+      height: grayA.height,
+      hitCount: hits.length,
+      strongHitCount: strongHits.length,
+      hits: hits.map((h) => ({
+        boxA: { x: Math.round(h.x1), y: Math.round(h.y1), w: Math.round(h.w), h: Math.round(h.h) },
+        boxB: { x: Math.round(h.x2), y: Math.round(h.y2), w: Math.round(h.w), h: Math.round(h.h) },
+        ncc: Number(h.score.toFixed(4)),
+        flipH: h.flipped,
+        flipV: h.flippedV,
+        challenge: h.challenge,
+      })),
     });
   }
 
@@ -283,18 +504,24 @@ async function runLocalTool(name, args) {
       ? await walkFolder(targetPath, Math.min(200, Number(args.maxFiles || 80)))
       : [{ path: targetPath, name: targetPath, ext: extname(targetPath).slice(1).toLowerCase(), bytes: st.size }];
 
-    const [xray, sup, codeMod, bibMod, statMod, grimMod] = await Promise.all([
-      loadForensicModule("xray-sheet"),
-      loadForensicModule("supplement"),
-      loadForensicModule("code-audit"),
-      loadForensicModule("bibtex"),
-      loadForensicModule("statcheck"),
-      loadForensicModule("grim"),
-    ]);
+    const [xray, sup, spectraMod, panelMod, decodeMod, codeMod, bibMod, statMod, grimMod] =
+      await Promise.all([
+        loadForensicModule("xray-sheet"),
+        loadForensicModule("supplement"),
+        loadForensicModule("spectra"),
+        loadForensicModule("panel-challenge"),
+        loadForensicModule("image-decode"),
+        loadForensicModule("code-audit"),
+        loadForensicModule("bibtex"),
+        loadForensicModule("statcheck"),
+        loadForensicModule("grim"),
+      ]);
 
     let consistentCount = 0;
     let flaggedCount = 0;
     const spreadsheetReports = [];
+    const spectraFindings = [];
+    const imageFindings = [];
     const codeFindings = [];
     const textFindings = [];
     const bibFiles = [];
@@ -314,6 +541,22 @@ async function runLocalTool(name, args) {
             anomalies: parsed.anomalies,
             prngHits: prng.prngHits,
           });
+          for (const sheet of parsed.sheets.slice(0, 8)) {
+            if (sheet.colCount < 3 || sheet.rowCount < 8) continue;
+            const csvLines = sheet.rows.slice(0, 500).map((r) => r.map((c) => c.value).join(",")).join("\n");
+            const curves = spectraMod.parseCsvCurves(csvLines, `${f.path}:${sheet.name}`);
+            if (curves.length < 2) continue;
+            const sweep = spectraMod.sweepSpectraPairs(curves, 8);
+            if (sweep.flaggedPairs.length > 0) {
+              flaggedCount += sweep.flaggedPairs.length;
+              spectraFindings.push({
+                file: f.path,
+                sheet: sheet.name,
+                normalBaseline: sweep.normalBaseline,
+                flaggedPairs: sweep.flaggedPairs,
+              });
+            }
+          }
         } else if (f.ext === "csv" || f.ext === "tsv") {
           const text = await readFile(f.path, "utf8");
           const parsed = xray.analyzeCsvText(text, f.path);
@@ -325,6 +568,42 @@ async function runLocalTool(name, args) {
             anomalies: parsed.anomalies,
             prngHits: prng.prngHits,
           });
+          const curves = spectraMod.parseCsvCurves(text, f.path);
+          if (curves.length >= 2) {
+            const sweep = spectraMod.sweepSpectraPairs(curves, 8);
+            if (sweep.flaggedPairs.length > 0) {
+              flaggedCount += sweep.flaggedPairs.length;
+              spectraFindings.push({
+                file: f.path,
+                normalBaseline: sweep.normalBaseline,
+                flaggedPairs: sweep.flaggedPairs,
+              });
+            }
+          }
+        } else if (f.ext === "png" || f.ext === "jpg" || f.ext === "jpeg" || f.ext === "webp") {
+          const buf = await readFile(f.path);
+          const gray = await decodeMod.decodeImageBufferToGray(
+            new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength),
+          );
+          const hits = panelMod
+            .scanGrayCopyMove(gray, { maxHits: 5 })
+            .filter((h) => h.challenge.status === "beats_displaced_controls");
+          if (hits.length > 0) {
+            flaggedCount += hits.length;
+            imageFindings.push({
+              file: f.path,
+              width: gray.width,
+              height: gray.height,
+              strongHits: hits.map((h) => ({
+                boxA: { x: Math.round(h.x1), y: Math.round(h.y1), w: Math.round(h.w), h: Math.round(h.h) },
+                boxB: { x: Math.round(h.x2), y: Math.round(h.y2), w: Math.round(h.w), h: Math.round(h.h) },
+                ncc: Number(h.score.toFixed(4)),
+                flipH: h.flipped,
+                flipV: h.flippedV,
+                note: h.challenge.note,
+              })),
+            });
+          }
         } else if (f.ext === "py" || f.ext === "ipynb") {
           const content = await readFile(f.path, "utf8");
           const rep = codeMod.auditMlCodeFiles([{ name: f.path, content }], f.path);
@@ -363,6 +642,8 @@ async function runLocalTool(name, args) {
       },
       textFindings,
       spreadsheetReports,
+      spectraFindings,
+      imageFindings,
       codeFindings,
       bibFiles,
     });

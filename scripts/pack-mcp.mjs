@@ -8,6 +8,9 @@ const MODULES = [
   "partial-series",
   "xray-sheet",
   "supplement",
+  "spectra",
+  "panel-challenge",
+  "image-decode",
   "code-audit",
   "bibtex",
   "statcheck",
@@ -31,7 +34,9 @@ try {
         esModuleInterop: true,
         target: ts.ScriptTarget.ES2022,
       },
-    }).outputText.replace(/require\("\.\/partial-series"\)/g, 'require("./partial-series.cjs")');
+    }).outputText
+      .replace(/require\("\.\/partial-series"\)/g, 'require("./partial-series.cjs")')
+      .replace(/require\("\.\/panel-challenge"\)/g, 'require("./panel-challenge.cjs")');
     await writeFile(join(lib, `${mod}.cjs`), out);
   }
 

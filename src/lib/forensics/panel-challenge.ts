@@ -309,3 +309,198 @@ export function challengePanelMatch(
     note,
   };
 }
+
+export interface CopyMoveHit {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  w: number;
+  h: number;
+  score: number;
+  flipped: boolean;
+  flippedV: boolean;
+  challenge: PixelChallengeResult;
+}
+
+export function resizeGrayImage(
+  img: GrayImage,
+  targetW: number,
+  targetH: number,
+): GrayImage {
+  const w = Math.max(1, Math.round(targetW));
+  const h = Math.max(1, Math.round(targetH));
+  if (w === img.width && h === img.height) return img;
+  const out = new Float32Array(w * h);
+  const scaleX = img.width / w;
+  const scaleY = img.height / h;
+  for (let y = 0; y < h; y++) {
+    const sy = Math.min(img.height - 1, Math.max(0, (y + 0.5) * scaleY - 0.5));
+    for (let x = 0; x < w; x++) {
+      const sx = Math.min(img.width - 1, Math.max(0, (x + 0.5) * scaleX - 0.5));
+      out[y * w + x] = sampleBilinear(img, sx, sy);
+    }
+  }
+  return { width: w, height: h, data: out };
+}
+
+export function scanGrayCopyMove(
+  source: GrayImage,
+  options?: {
+    maxHits?: number;
+    minScore?: number;
+  },
+): CopyMoveHit[] {
+  if (source.width < 32 || source.height < 32) return [];
+  const maxHits = Math.max(1, Math.min(20, options?.maxHits ?? 8));
+  const minScore = options?.minScore ?? 0.92;
+  const maxW = 240;
+  const scale = Math.min(1, maxW / source.width);
+  const w = Math.max(48, Math.round(source.width * scale));
+  const h = Math.max(48, Math.round(source.height * scale));
+  const small = resizeGrayImage(source, w, h);
+
+  const pw = Math.max(16, Math.round(w * 0.14));
+  const ph = Math.max(16, Math.round(h * 0.14));
+  const step = Math.max(8, Math.round(pw * 0.5));
+
+  const patches: Array<{
+    x: number;
+    y: number;
+    vec: Float32Array;
+    flipHVec: Float32Array;
+    flipVVec: Float32Array;
+    norm: number;
+  }> = [];
+
+  for (let y = 4; y <= h - ph - 4; y += step) {
+    for (let x = 4; x <= w - pw - 4; x += step) {
+      const vec = new Float32Array(pw * ph);
+      const flipHVec = new Float32Array(pw * ph);
+      const flipVVec = new Float32Array(pw * ph);
+      let mean = 0;
+      for (let py = 0; py < ph; py++) {
+        for (let px = 0; px < pw; px++) {
+          const val = small.data[(y + py) * w + (x + px)] ?? 0;
+          vec[py * pw + px] = val;
+          mean += val;
+        }
+      }
+      mean /= vec.length;
+      let ss = 0;
+      for (let py = 0; py < ph; py++) {
+        for (let px = 0; px < pw; px++) {
+          const d = (vec[py * pw + px] ?? 0) - mean;
+          vec[py * pw + px] = d;
+          flipHVec[py * pw + (pw - 1 - px)] = d;
+          flipVVec[(ph - 1 - py) * pw + px] = d;
+          ss += d * d;
+        }
+      }
+      const norm = Math.sqrt(ss);
+      if (norm > pw * ph * 0.65) {
+        patches.push({ x, y, vec, flipHVec, flipVVec, norm });
+      }
+    }
+  }
+
+  const rawHits: Array<{
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    w: number;
+    h: number;
+    score: number;
+    flipped: boolean;
+    flippedV: boolean;
+  }> = [];
+
+  for (let i = 0; i < patches.length; i++) {
+    const a = patches[i];
+    if (!a) continue;
+    for (let j = i + 1; j < patches.length; j++) {
+      const b = patches[j];
+      if (!b) continue;
+      if (Math.abs(a.x - b.x) < pw * 1.15 && Math.abs(a.y - b.y) < ph * 1.15) {
+        continue;
+      }
+      let dot = 0;
+      let dotFlipH = 0;
+      let dotFlipV = 0;
+      for (let k = 0; k < a.vec.length; k++) {
+        const av = a.vec[k] ?? 0;
+        dot += av * (b.vec[k] ?? 0);
+        dotFlipH += av * (b.flipHVec[k] ?? 0);
+        dotFlipV += av * (b.flipVVec[k] ?? 0);
+      }
+      const denom = a.norm * b.norm;
+      const ncc = dot / denom;
+      const nccFlipH = dotFlipH / denom;
+      const nccFlipV = dotFlipV / denom;
+      const best = Math.max(ncc, nccFlipH, nccFlipV);
+      if (best > minScore) {
+        rawHits.push({
+          x1: a.x / scale,
+          y1: a.y / scale,
+          x2: b.x / scale,
+          y2: b.y / scale,
+          w: pw / scale,
+          h: ph / scale,
+          score: best,
+          flipped: nccFlipH === best && nccFlipH > ncc,
+          flippedV: nccFlipV === best && nccFlipV > ncc && nccFlipV > nccFlipH,
+        });
+      }
+    }
+  }
+
+  const sortedHits = rawHits.toSorted((a, b) => b.score - a.score);
+  const fullScale = Math.min(1, 640 / Math.max(source.width, 1));
+  const fw = Math.max(64, Math.round(source.width * fullScale));
+  const fh = Math.max(64, Math.round(source.height * fullScale));
+  const fullGray = resizeGrayImage(source, fw, fh);
+
+  const deduped: CopyMoveHit[] = [];
+  for (const hItem of sortedHits) {
+    const overlap = deduped.some(
+      (d) =>
+        Math.abs(d.x1 - hItem.x1) < d.w * 0.8 &&
+        Math.abs(d.y1 - hItem.y1) < d.h * 0.8 &&
+        Math.abs(d.x2 - hItem.x2) < d.w * 0.8 &&
+        Math.abs(d.y2 - hItem.y2) < d.h * 0.8,
+    );
+    if (overlap) continue;
+    const challenge = challengePanelMatch(
+      fullGray,
+      fullGray,
+      {
+        x: hItem.x1 * fullScale,
+        y: hItem.y1 * fullScale,
+        w: hItem.w * fullScale,
+        h: hItem.h * fullScale,
+      },
+      {
+        x: hItem.x2 * fullScale,
+        y: hItem.y2 * fullScale,
+        w: hItem.w * fullScale,
+        h: hItem.h * fullScale,
+      },
+      {
+        sameImage: true,
+        flipH: hItem.flipped,
+        flipV: hItem.flippedV,
+        minSupport: 160,
+      },
+    );
+    deduped.push({ ...hItem, challenge });
+    if (deduped.length >= maxHits) break;
+  }
+
+  return deduped.toSorted((a, b) => {
+    const aBeat = a.challenge.status === "beats_displaced_controls" ? 1 : 0;
+    const bBeat = b.challenge.status === "beats_displaced_controls" ? 1 : 0;
+    if (aBeat !== bBeat) return bBeat - aBeat;
+    return b.score - a.score;
+  });
+}

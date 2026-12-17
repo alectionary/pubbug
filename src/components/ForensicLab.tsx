@@ -2,11 +2,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
+  Bot,
+  Check,
   Code2,
+  Copy,
   FileSpreadsheet,
   FolderOpen,
   Image as ImageIcon,
-  Lock,
   Search,
   Upload,
   X,
@@ -101,6 +103,8 @@ export function ForensicLab({
     hash: string;
   } | null>(null);
   const [proofBundle, setProofBundle] = useState<ProofBundleInput | null>(null);
+  const [showAgentPanel, setShowAgentPanel] = useState(false);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
 
   const folderInputRef = useRef<HTMLInputElement>(null);
   const ranInitial = useRef(false);
@@ -452,6 +456,37 @@ export function ForensicLab({
     });
   }
 
+  const agentPrompt = (() => {
+    const target = intakeInput.trim() || sourceMeta?.name || "";
+    if (activeTab === "images") {
+      return target
+        ? `Connect to PubBug MCP (https://pubbug.org/api/mcp or local npx -y https://pubbug.org/mcp.tgz) and run scan_image / scan_local_image on "${target}" to detect duplicated bands or flipped panels with 16-shift displaced controls, then verify any hit with preflight_anti_fp.`
+        : `Connect to PubBug MCP (https://pubbug.org/api/mcp or local npx -y https://pubbug.org/mcp.tgz) and run scan_local_image (or audit_local_dossier on my paper folder) to scan all figures for copy-move duplication with 16-shift displaced controls.`;
+    }
+    if (activeTab === "spectra") {
+      return target
+        ? `Connect to PubBug MCP and run compare_spectra / compare_local_spectra (sweepAllPairs: true) on "${target}" to check second-difference noise correlation r2 against sibling controls, then run preflight_anti_fp on any outlier.`
+        : `Connect to PubBug MCP and run compare_local_spectra on my CSV/XLSX spectra files to sweep all curve pairs for cloned detector noise calibrated against sibling controls.`;
+    }
+    if (activeTab === "sheet") {
+      return target
+        ? `Connect to PubBug MCP and call xray_spreadsheet (url or local xray_local_file) on "${target}" to scan every sheet for hidden tabs, RAND/scaled formulas, cloned columns, cross-sheet splices, PRNG seeds, and cloned spectra.`
+        : `Connect to PubBug MCP and call xray_spreadsheet on the paper's Source Data .xlsx URL (or xray_local_file on disk) to automatically check all sheets for formulas, cloned columns, splices, and PRNG seeds.`;
+    }
+    return target
+      ? `Connect to PubBug MCP (https://pubbug.org/api/mcp) and audit "${target}" with audit_paper, scan_tables, and audit_code; check any linked Source Data .xlsx with xray_spreadsheet and verify findings via preflight_anti_fp.`
+      : `Connect to PubBug MCP (https://pubbug.org/api/mcp or local npx -y https://pubbug.org/mcp.tgz) and run audit_local_dossier on my paper folder (or audit_paper + scan_tables + audit_code on a DOI/GitHub repo), then verify any lead with preflight_anti_fp.`;
+  })();
+
+  async function copyAgentPrompt() {
+    try {
+      await navigator.clipboard.writeText(agentPrompt);
+      setCopiedPrompt(true);
+      setTimeout(() => setCopiedPrompt(false), 1800);
+    } catch {
+    }
+  }
+
   return (
     <div
       className={"lab-root" + (dragging ? " lab-dragging" : "")}
@@ -474,14 +509,55 @@ export function ForensicLab({
         <div className="lab-header-copy">
           <h1>Forensic Lab</h1>
           <p className="lab-header-sub">
-            Drop a figure, PDF, spreadsheet, spectrum, or repo to inspect raw evidence locally.
+            Visual microscope for spot-checking raw evidence — or let your AI agent run these same detectors automatically via MCP.
           </p>
         </div>
-        <span className="lab-privacy-note">
-          <Lock size={12} aria-hidden="true" />
-          Local files stay in your browser
-        </span>
+        <button
+          type="button"
+          className={showAgentPanel ? "cta lab-agent-toggle" : "run lab-agent-toggle"}
+          aria-expanded={showAgentPanel}
+          onClick={() => setShowAgentPanel((v) => !v)}
+        >
+          <Bot size={14} aria-hidden="true" />
+          Run with AI agent
+        </button>
       </div>
+
+      {showAgentPanel && (
+        <section className="card lab-agent-panel" aria-label="AI agent forensic MCP tools">
+          <div className="lab-agent-panel-head">
+            <div>
+              <strong>Automate this analysis with your AI agent</strong>
+              <p>
+                Every detector here is exposed as a deterministic MCP tool so Claude Code, Codex, Cursor, Gemini CLI, or Antigravity can scan whole papers and folders in seconds.
+              </p>
+            </div>
+            <a className="run" href="/agents">
+              MCP setup →
+            </a>
+          </div>
+          <div className="lab-agent-tools">
+            <code>audit_paper</code>
+            <code>xray_spreadsheet</code>
+            <code>compare_spectra</code>
+            <code>scan_image</code>
+            <code>scan_tables</code>
+            <code>audit_code</code>
+            <code>audit_local_dossier</code>
+            <code>preflight_anti_fp</code>
+          </div>
+          <pre className="lab-agent-prompt">{agentPrompt}</pre>
+          <div className="lab-agent-actions">
+            <button type="button" className="run" onClick={() => void copyAgentPrompt()}>
+              {copiedPrompt ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              {copiedPrompt ? "Copied prompt" : "Copy agent prompt"}
+            </button>
+            <small>
+              Remote MCP: <code>https://pubbug.org/api/mcp</code> · Offline local MCP: <code>npx -y https://pubbug.org/mcp.tgz</code>
+            </small>
+          </div>
+        </section>
+      )}
 
       <div className="lab-intake-bar">
         <form onSubmit={(e) => void handleUniversalSubmit(e)} className="search">
