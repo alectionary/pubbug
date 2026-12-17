@@ -1,15 +1,23 @@
 import { ReaderVote } from "@/components/ReaderVote";
 import { cache } from "react";
+import { notFound } from "next/navigation";
 import { leads } from "@/lib/checks";
 import { byDoi } from "@/lib/registry";
 import { community } from "@/lib/store";
 import { methods, normalizeIdentifier } from "@/lib/proof";
 import { fetchPaperDossier } from "@/lib/forensics/paper-fetch";
-import { source as doiSource, paperLink } from "@/lib/community";
+import { byline, source as doiSource, paperLink } from "@/lib/community";
 import { Replay } from "@/components/Replay";
 import { Copy } from "@/components/Submit";
 import { WatchButton } from "@/components/WatchButton";
 import { PaperThread } from "@/components/PaperThread";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  scholarlyPaperJsonLd,
+  truncateText,
+} from "@/lib/seo";
 import {
   AlertTriangle,
   ArrowRight,
@@ -24,40 +32,113 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string[] }> };
 
 const dossier = cache((id: string) => fetchPaperDossier(id).catch(() => null));
+const loadCommunity = cache(() => community().catch(() => null));
 
 function decodePaperIdentifier(segments: string[]) {
   const joined = segments.join("/");
   return normalizeIdentifier(joined);
 }
 
+function isPlausibleIdentifier(id: string) {
+  return /^(?:10\.\d{4,9}\/\S+|PMID:\d{4,10}|PMC\d{4,10}|\d{4}\.\d{4,5}(?:v\d+)?)$/i.test(
+    id.trim(),
+  );
+}
+
 export async function generateMetadata({ params }: Props) {
   const identifier = decodePaperIdentifier((await params).id);
-  const curated = byDoi(identifier);
-  const meta = await dossier(identifier);
-  const title = meta?.title || curated[0]?.paperTitle || identifier;
-  const desc = [
-    meta?.journal || curated[0]?.journal,
-    meta?.year || curated[0]?.year,
-    identifier,
-    curated.length
-      ? `${curated.length} reproducible finding${curated.length === 1 ? "" : "s"} on PubBug.`
-      : "Post-publication peer review and automated verification on PubBug.",
-  ]
+  const [data, meta] = await Promise.all([loadCommunity(), dossier(identifier)]);
+  const canonicalDoi = meta?.doi || identifier;
+  const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
+  const inputNorm = normalizeIdentifier(identifier).toLowerCase();
+  const curated = [
+    ...new Map(
+      [
+        ...byDoi(identifier),
+        ...(norm !== inputNorm ? byDoi(canonicalDoi) : []),
+      ].map((c) => [c.id, c]),
+    ).values(),
+  ];
+  const questions = leads.filter((c) =>
+    [norm, inputNorm].includes(c.doi.toLowerCase()),
+  );
+  const commCount = (data?.queue || []).filter((e) =>
+    [norm, inputNorm].includes(normalizeIdentifier(e.draft.doi).toLowerCase()),
+  ).length;
+  const commentCount = (data?.comments || []).filter((e) =>
+    [norm, inputNorm].includes(normalizeIdentifier(e.comment.doi).toLowerCase()),
+  ).length;
+
+  const hasContent =
+    Boolean(meta) ||
+    curated.length > 0 ||
+    questions.length > 0 ||
+    commCount > 0 ||
+    commentCount > 0;
+
+  const paperTitle =
+    meta?.title ||
+    curated[0]?.paperTitle ||
+    questions[0]?.title ||
+    canonicalDoi;
+  const journal = meta?.journal || curated[0]?.journal || questions[0]?.journal;
+  const year = meta?.year || curated[0]?.year || questions[0]?.year;
+  const totalProofs = curated.length + commCount;
+
+  const statusParts: string[] = [];
+  if (meta?.isRetracted) statusParts.push("Retracted");
+  if (totalProofs > 0) {
+    statusParts.push(
+      `${totalProofs} reproducible finding${totalProofs === 1 ? "" : "s"}`,
+    );
+  }
+  if (questions.length > 0) {
+    statusParts.push(
+      `${questions.length} open check${questions.length === 1 ? "" : "s"}`,
+    );
+  }
+  if (commentCount > 0) {
+    statusParts.push(
+      `${commentCount} comment${commentCount === 1 ? "" : "s"}`,
+    );
+  }
+  if (statusParts.length === 0) {
+    statusParts.push("Post-publication peer review and automated verification");
+  }
+
+  const desc = [journal, year, canonicalDoi, statusParts.join(", ") + " on PubBug."]
     .filter(Boolean)
     .join(" · ");
-  return {
-    title,
+
+  const ogCardId = curated[0]?.id ?? questions[0]?.slug;
+  const canonicalPath = paperLink(canonicalDoi);
+
+  return buildMetadata({
+    title: `${truncateText(paperTitle, 64)} · Paper Review`,
     description: desc,
-    alternates: { canonical: paperLink(meta?.doi || identifier) },
-  };
+    path: canonicalPath,
+    canonical: canonicalPath,
+    ogType: "article",
+    ogTitle: paperTitle,
+    ogDescription: desc,
+    ...(ogCardId
+      ? {
+          ogImage: {
+            url: "/api/og/" + ogCardId,
+            width: 1200,
+            height: 630,
+            type: "image/png",
+            alt: paperTitle,
+          },
+        }
+      : {}),
+    ...(!hasContent ? { robots: { index: false, follow: true } } : {}),
+  });
 }
 
 export default async function Page({ params }: Props) {
   const identifier = decodePaperIdentifier((await params).id);
-  const [data, meta] = await Promise.all([
-    community().catch(() => null),
-    dossier(identifier),
-  ]);
+  const [data, meta] = await Promise.all([loadCommunity(), dossier(identifier)]);
 
   const canonicalDoi = meta?.doi || identifier;
   const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
@@ -95,6 +176,17 @@ export default async function Page({ params }: Props) {
       return true;
     return false;
   });
+
+  if (
+    !meta &&
+    curated.length === 0 &&
+    questions.length === 0 &&
+    commFindings.length === 0 &&
+    paperComments.length === 0 &&
+    !isPlausibleIdentifier(identifier)
+  ) {
+    notFound();
+  }
 
   const reviews = data?.reviews || [];
   const challengedIds = new Set(
@@ -136,12 +228,40 @@ export default async function Page({ params }: Props) {
   ).length;
   const badgeUrl =
     "https://pubbug.org/api/badge?doi=" + encodeURIComponent(canonicalDoi);
-  const canonicalUrl = "https://pubbug.org" + paperLink(canonicalDoi);
+  const canonicalPath = paperLink(canonicalDoi);
+  const canonicalUrl = "https://pubbug.org" + canonicalPath;
   const rssUrl = "/feed.xml?doi=" + encodeURIComponent(canonicalDoi);
   const badgeMarkdown = `[![PubBug](${badgeUrl})](${canonicalUrl})`;
 
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          scholarlyPaperJsonLd({
+            title,
+            path: canonicalPath,
+            doi: canonicalDoi,
+            ...(journal ? { journal } : {}),
+            ...(year ? { year } : {}),
+            ...(meta?.authors.length ? { authors: meta.authors } : {}),
+            ...(meta?.abstract ? { abstract: meta.abstract } : {}),
+            sourceUrl,
+            ...(pmid ? { pmid } : {}),
+            ...(pmcid ? { pmcid } : {}),
+            comments: paperComments.map((entry) => ({
+              id: entry.number,
+              author: byline(entry.handle),
+              body: entry.comment.body,
+              created: entry.created,
+            })),
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Findings", path: "/#findings" },
+            { name: truncateText(title, 60), path: canonicalPath },
+          ]),
+        ]}
+      />
       <div className="paper-hero card">
         <div className="meta">
           {journal && (

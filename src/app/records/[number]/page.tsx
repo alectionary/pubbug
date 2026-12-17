@@ -9,6 +9,13 @@ import { Invite } from "@/components/Invite";
 import { ShareNote } from "@/components/ShareNote";
 import { Copy } from "@/components/Submit";
 import { byline, source } from "@/lib/community";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  recordPostingJsonLd,
+  truncateText,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ number: string }> };
@@ -20,18 +27,39 @@ const lookup = cache(async (id: string) => {
     notFound()
   );
 });
+
 export async function generateMetadata({ params }: Props) {
   const { number } = await params;
   const r = await lookup(number);
-  const title = r.label + " by " + byline(r.entry.handle) + " · " + r.doi;
-  const images = ["/api/og/record-" + number];
-  return {
+  const e = r.entry;
+  const title = r.label + " by " + byline(e.handle) + " · " + r.doi;
+  const snippet = e.comment
+    ? `${e.comment.location}: ${e.comment.body}`
+    : e.draft
+      ? `${e.draft.location}: ${e.draft.excerpt} ${e.draft.assumption}`
+      : `${e.independentCalculation} ${e.evidence}`;
+  const description = truncateText(
+    `${r.label} on DOI ${r.doi} by ${byline(e.handle)}. ${snippet}`,
+    160,
+  );
+  return buildMetadata({
     title,
-    alternates: { canonical: r.url },
-    openGraph: { title, url: r.url, images },
-    twitter: { card: "summary_large_image", title, images },
-  };
+    description,
+    path: "/records/" + number,
+    canonical: r.url,
+    ogType: "article",
+    ogTitle: title,
+    ogDescription: description,
+    ogImage: {
+      url: "/api/og/record-" + number,
+      width: 1200,
+      height: 630,
+      type: "image/png",
+      alt: title,
+    },
+  });
 }
+
 export default async function Page({ params }: Props) {
   const r = await lookup((await params).number);
   const e = r.entry;
@@ -43,8 +71,34 @@ export default async function Page({ params }: Props) {
   });
   const date = new Date(r.date).toISOString().slice(0, 10);
   const citation = `${byline(e.handle)} (${date}). ${r.label} on ${r.doi}. PubBug #${e.number}. ${r.url}`;
+  const bodyText = e.comment
+    ? `${e.comment.location}. ${e.comment.body}`
+    : e.draft
+      ? `${e.draft.location}. ${e.draft.excerpt} ${e.draft.assumption}`
+      : `${e.independentCalculation} ${e.evidence}`;
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          recordPostingJsonLd({
+            number: e.number,
+            headline: `${r.label} on ${r.doi}`,
+            text: bodyText,
+            path: "/records/" + e.number,
+            author: byline(e.handle),
+            ...(e.handle ? { authorHandle: e.handle } : {}),
+            datePublished: new Date(r.date).toISOString(),
+            doi: r.doi,
+            imageUrl: "/api/og/record-" + e.number,
+            ...(typeof e.score === "number" ? { score: e.score } : {}),
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Community", path: "/community" },
+            { name: `Record #${e.number}`, path: "/records/" + e.number },
+          ]),
+        ]}
+      />
       <div className="meta">
         <a href="/community">Community review</a> / Record #{e.number} ·{" "}
         {date}

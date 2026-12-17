@@ -1,43 +1,77 @@
 import "./globals.css";
+import type { Metadata } from "next";
 import { Inbox } from "@/components/Inbox";
 import { Nav } from "@/components/Nav";
+import { JsonLd } from "@/components/JsonLd";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Bug, ArrowUpRight } from "lucide-react";
 import { repo } from "@/lib/proof";
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_NAME,
+  SITE_URL,
+  organizationAndWebsiteJsonLd,
+} from "@/lib/seo";
 
-const ogImage = {
-  url: "/og.jpg?v=badde13d",
-  width: 1200,
-  height: 630,
-  type: "image/jpeg",
-  alt: "PubBug: audit published calculations and share reproducible evidence.",
-};
+const defaultTitle =
+  "PubBug · Free Scientific Paper Checker & Statistical Forensics";
+const defaultDescription =
+  "Check scientific paper numbers, p-values, GRIM means, and source spreadsheets locally in your browser. Review published research with reproducible math.";
 
-export const metadata = {
-  alternates: { types: { "application/rss+xml": "/feed.xml" } },
-  metadataBase: new URL("https://pubbug.org"),
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  category: "Science",
+  authors: [{ name: "PubBug", url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  keywords: [
+    "scientific paper checker",
+    "post-publication peer review",
+    "GRIM test calculator",
+    "p-value checker",
+    "statcheck online",
+    "source data forensics",
+    "reproducible science",
+    "statistical consistency check",
+    "retraction checker",
+    "scientific integrity",
+  ],
+  alternates: {
+    canonical: SITE_URL,
+    types: { "application/rss+xml": "/feed.xml" },
+  },
   title: {
-    default: "PubBug · Audit a research paper",
+    default: defaultTitle,
     template: "%s · PubBug",
   },
-  description:
-    "Check a paper’s numbers in your browser. Review the evidence with Codex or Claude and share findings for others to check.",
+  description: defaultDescription,
   openGraph: {
     type: "website",
-    siteName: "PubBug",
-    url: "https://pubbug.org",
-    title: "PubBug · Audit a research paper",
-    description:
-      "Check a paper’s numbers in your browser. Review the evidence with Codex or Claude and share findings for others to check.",
-    images: [ogImage],
+    locale: "en_US",
+    siteName: SITE_NAME,
+    url: SITE_URL,
+    title: defaultTitle,
+    description: defaultDescription,
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: "PubBug · Audit a research paper",
-    description:
-      "Check a paper’s numbers in your browser. Review the evidence with Codex or Claude and share findings for others to check.",
-    images: [ogImage.url],
+    title: defaultTitle,
+    description: defaultDescription,
+    images: [DEFAULT_OG_IMAGE.url],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
 };
 
@@ -45,6 +79,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={GeistSans.variable + " " + GeistMono.variable}>
       <body>
+        <JsonLd data={organizationAndWebsiteJsonLd()} />
         <a className="skip-link" href="#main-content">
           Skip to main content
         </a>

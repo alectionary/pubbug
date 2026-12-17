@@ -11,6 +11,13 @@ import { notFound } from "next/navigation";
 import { Review } from "@/components/Review";
 import { methods, type Proof } from "@/lib/proof";
 import { source as doiSource, paperLink } from "@/lib/community";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  findingReportJsonLd,
+  truncateText,
+} from "@/lib/seo";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -88,24 +95,25 @@ async function resolveFinding(id: string): Promise<{
 export async function generateMetadata({ params }: Props) {
   const { finding: c } = await resolveFinding((await params).id);
   if (!c) return {};
-  const description = c.location + " · " + c.excerpt + " " + c.question;
-  return {
-    description,
-    alternates: { canonical: "/pcve/" + c.id },
-    twitter: {
-      card: "summary_large_image",
-      title: c.title,
-      description,
-      images: ["/api/og/" + c.id],
-    },
+  const description = truncateText(
+    `${c.paperTitle} (${c.journal}, ${c.year}, DOI ${c.doi}) — ${c.location}: ${c.excerpt}. ${c.question}`,
+    160,
+  );
+  return buildMetadata({
     title: c.title,
-    openGraph: {
-      title: c.title,
-      description,
-      url: "/pcve/" + c.id,
-      images: ["/api/og/" + c.id],
+    description,
+    path: "/pcve/" + c.id,
+    ogType: "article",
+    ogTitle: c.title,
+    ogDescription: description,
+    ogImage: {
+      url: "/api/og/" + c.id,
+      width: 1200,
+      height: 630,
+      type: "image/png",
+      alt: c.title,
     },
-  };
+  });
 }
 
 export default async function Page({ params }: Props) {
@@ -114,6 +122,14 @@ export default async function Page({ params }: Props) {
   const url = "https://pubbug.org/pcve/" + c.id;
   const curatedIdx = items.findIndex((i) => i.id === c.id);
   const next = items[(curatedIdx + 1) % items.length];
+  const related = items
+    .filter(
+      (i) =>
+        i.id !== c.id &&
+        i.id !== next?.id &&
+        (i.category === c.category || i.journal === c.journal),
+    )
+    .slice(0, 3);
   const record = JSON.stringify(c, null, 2);
   const verifications =
     responses?.filter((r) => r.action === "Verify").length || 0;
@@ -121,6 +137,29 @@ export default async function Page({ params }: Props) {
     responses?.filter((r) => r.action === "Challenge").length || 0;
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          findingReportJsonLd({
+            id: c.id,
+            title: c.title,
+            description: `${c.location}: ${c.excerpt}. ${c.assumption} ${c.question}`,
+            path: "/pcve/" + c.id,
+            paperTitle: c.paperTitle,
+            doi: c.doi,
+            journal: c.journal,
+            year: c.year,
+            sourceUrl: c.source,
+            imageUrl: "/api/og/" + c.id,
+            category: c.category,
+            ...(c.handle ? { author: "@" + c.handle } : {}),
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Findings", path: "/#findings" },
+            { name: c.id, path: "/pcve/" + c.id },
+          ]),
+        ]}
+      />
       <div className="meta">
         <span>{c.category}</span>
         {c.id}{" "}
@@ -244,6 +283,25 @@ export default async function Page({ params }: Props) {
             <a href={"/pcve/" + next.id}>{next.title} →</a>
           </h3>
         </article>
+      )}
+      {related.length > 0 && (
+        <section className="section-block">
+          <h2>Related findings</h2>
+          {related.map((item) => (
+            <article key={item.id} className="card">
+              <div className="meta">
+                <span className="pill">{item.category}</span>
+                <span>
+                  {item.journal} · {item.year}
+                </span>
+              </div>
+              <h3>
+                <a href={"/pcve/" + item.id}>{item.title}</a>
+              </h3>
+              <p>{item.paperTitle}</p>
+            </article>
+          ))}
+        </section>
       )}
     </div>
   );

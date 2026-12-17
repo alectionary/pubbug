@@ -1,11 +1,25 @@
 import { Copy } from "@/components/Submit";
 import { repo } from "@/lib/proof";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  webApplicationJsonLd,
+} from "@/lib/seo";
 
-export const metadata = {
-  title: "PubBug Desktop & Companion",
+export const metadata = buildMetadata({
+  title: "PubBug Desktop & Companion App for Mac & Windows",
   description:
-    "Download PubBug for Mac or Windows, connect Codex, Claude Code, Gemini CLI, OpenCode, or Antigravity locally with zero-click pairing, and review privacy and code signing details.",
-};
+    "Download PubBug for Mac or Windows, connect Codex, Claude Code, Gemini CLI, OpenCode, or Antigravity locally with zero-click pairing, and review privacy details.",
+  path: "/companion",
+  ogImage: {
+    url: "/api/og/page-companion",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "PubBug Desktop and Companion App for Mac and Windows",
+  },
+});
 
 const terminalCmd = "npx -y https://pubbug.org/companion.tgz --open";
 const ciCmd = "node bin/pubbug.mjs verify ./manuscript --ci";
@@ -13,6 +27,25 @@ const ciCmd = "node bin/pubbug.mjs verify ./manuscript --ci";
 export default function Page() {
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          webApplicationJsonLd({
+            name: "PubBug Desktop & Companion",
+            description:
+              "Local desktop companion for macOS and Windows that connects Codex, Claude Code, Gemini CLI, OpenCode, and Antigravity to PubBug Audit Studio.",
+            path: "/companion",
+            category: "UtilitiesApplication",
+            operatingSystem: "macOS 14+, Windows 10/11, Linux",
+            softwareVersion: "1.1.0",
+            downloadUrl:
+              repo + "/releases/download/companion-v1.1.0/PubBug-Companion.dmg",
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Desktop Companion", path: "/companion" },
+          ]),
+        ]}
+      />
       <a className="kicker" href="/studio">
         ← Audit Studio
       </a>

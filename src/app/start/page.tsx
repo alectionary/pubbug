@@ -2,18 +2,34 @@ import { notFound } from "next/navigation";
 import { FirstAudit } from "@/components/FirstAudit";
 import { feature, workbook } from "@/lib/challenge";
 import { leads } from "@/lib/checks";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Your first paper audit",
-  description: "Inspect the offset between the two XPS spectra in Figure 1G and review the published methods.",
-  alternates: { canonical: "/start" },
-};
+export const metadata = buildMetadata({
+  title: "Guided Paper Audit · Inspect Figure 1G Spectra",
+  description:
+    "Walk through a real published Source Data audit: inspect the offset between two XPS spectra in Feng et al. (2024) Figure 1G and check the original workbook.",
+  path: "/start",
+  ogImage: {
+    url: "/api/og/challenge",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "Guided Paper Audit on PubBug",
+  },
+});
 
 export default function Page() {
   const check = leads.find(c => c.slug === feature);
   if (!check) notFound();
   return (
     <div className="narrow first-audit">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Guided audit", path: "/start" },
+        ])}
+      />
       <div className="meta"><span className="pill">Guided audit</span><a href="/notebook">Check your own paper privately →</a></div>
       <h1>What explains the offset between the two spectra?</h1>
       <p className="page-lead">Feng et al. (2024) · Figure 1G compares La-Cu HS and Cu HS. PubBug calculates the differences from the published spreadsheet. The open question is how the samples were measured and displayed.</p>

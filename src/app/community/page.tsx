@@ -1,8 +1,28 @@
 import { Queue } from "@/components/Queue";
 import { community } from "@/lib/store";
 import { reviewQueue } from "@/lib/registry";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "Community Post-Publication Peer Review & Verifications",
+  description:
+    "Independently recalculate published scientific findings, verify or challenge reported assumptions, and browse PubBug's open community review queue.",
+  path: "/community",
+  ogImage: {
+    url: "/api/og/page-community",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "PubBug Community Review",
+  },
+});
 
 export default async function Page() {
   const data = await community().catch(() => null);
@@ -11,6 +31,25 @@ export default async function Page() {
   const pendingCount = data?.pendingCount || 0;
   return (
     <>
+      <JsonLd
+        data={[
+          collectionListJsonLd({
+            name: "PubBug Community Review Queue",
+            description:
+              "Curated and community-submitted scientific calculations awaiting independent verification or challenge.",
+            path: "/community",
+            items: order.slice(0, 30).map((c) => ({
+              name: c.title,
+              path: "/pcve/" + c.id,
+              description: c.question,
+            })),
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Community", path: "/community" },
+          ]),
+        ]}
+      />
       <h1>Community review</h1>
       <p className="page-lead">
         Recalculate a result, challenge an assumption or add a source. Published reviews can appear anonymously or under your chosen name.

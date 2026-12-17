@@ -1,18 +1,52 @@
-import { board } from "@/lib/checks";
+import { board, leads } from "@/lib/checks";
 import { community } from "@/lib/store";
 import { Board } from "@/components/Board";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
-  title: "Open research checks",
+
+export const metadata = buildMetadata({
+  title: "Open Research Checks & Post-Publication Questions",
   description:
-    "Pick a figure, table or calculation to check with the PubBug community.",
-};
+    "Browse open figures, tables, spectra, and source-data verification checks across Nature, Science, Cell, and medical journals on PubBug.",
+  path: "/checks",
+  ogImage: {
+    url: "/api/og/page-checks",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "Open Research Checks on PubBug",
+  },
+});
 
 export default async function Page() {
   const data = await community().catch(() => null);
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          collectionListJsonLd({
+            name: "Open Research Checks on PubBug",
+            description:
+              "Published figures, tables, spreadsheets, and calculations open for independent verification.",
+            path: "/checks",
+            items: leads.slice(0, 40).map((c) => ({
+              name: `${c.title} (${c.journal}, ${c.year})`,
+              path: "/checks/" + c.slug,
+              description: c.question,
+            })),
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Open checks", path: "/checks" },
+          ]),
+        ]}
+      />
       <a className="kicker" href="/start">
         Try a guided audit →
       </a>

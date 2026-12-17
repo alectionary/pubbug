@@ -1,29 +1,121 @@
+import type { MetadataRoute } from "next";
 import { leads } from "@/lib/checks";
 import { calculators } from "@/lib/tools";
 import { items } from "@/lib/registry";
 import { paperLink } from "@/lib/community";
-export default function sitemap() {
-  const uniqueDois = [...new Set(items.map((c) => c.doi))];
-  return [
-    "/",
-    "/start", "/weekly", "/join", "/notebook",
-    "/lab",
-    "/journal-club",
-    "/checks",
-    ...leads.map(c => "/checks/" + c.slug),
-    "/workbench",
-    "/studio",
-    "/screen",
-    "/community",
-    "/agents",
-    "/contribute",
-    "/extension",
-    "/audit",
-    "/tools",
-    "/tools/source-data-checker",
-    "/supplements",
-    ...calculators.map((t) => "/tools/" + t.slug),
-    ...items.map((c) => "/pcve/" + c.id),
-    ...uniqueDois.map((doi) => paperLink(doi)),
-  ].map((path) => ({ url: "https://pubbug.org" + path }));
+import { community } from "@/lib/store";
+import { records } from "@/lib/challenge";
+import { normalizeIdentifier } from "@/lib/proof";
+import { SITE_URL } from "@/lib/seo";
+
+const staticRoutes: readonly {
+  path: string;
+  changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
+  priority: number;
+}[] = [
+  { path: "/", changeFrequency: "daily", priority: 1.0 },
+  { path: "/audit", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/tools", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/tools/source-data-checker", changeFrequency: "weekly", priority: 0.85 },
+  { path: "/studio", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/lab", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/checks", changeFrequency: "daily", priority: 0.9 },
+  { path: "/supplements", changeFrequency: "weekly", priority: 0.85 },
+  { path: "/screen", changeFrequency: "weekly", priority: 0.85 },
+  { path: "/notebook", changeFrequency: "weekly", priority: 0.85 },
+  { path: "/extension", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/companion", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/agents", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/community", changeFrequency: "daily", priority: 0.8 },
+  { path: "/workbench", changeFrequency: "monthly", priority: 0.75 },
+  { path: "/start", changeFrequency: "monthly", priority: 0.75 },
+  { path: "/journal-club", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/contribute", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/join", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/moderation", changeFrequency: "monthly", priority: 0.6 },
+  { path: "/participation", changeFrequency: "daily", priority: 0.5 },
+];
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const live = await community().catch(() => null);
+  const now = new Date();
+  const seen = new Set<string>();
+  const entries: MetadataRoute.Sitemap = [];
+
+  const push = (
+    path: string,
+    priority: number,
+    changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"],
+    lastModified?: Date,
+  ) => {
+    const url = SITE_URL + path;
+    if (seen.has(url)) return;
+    seen.add(url);
+    entries.push({
+      url,
+      changeFrequency,
+      priority,
+      ...(lastModified ? { lastModified } : {}),
+    });
+  };
+
+  for (const route of staticRoutes) {
+    push(route.path, route.priority, route.changeFrequency, now);
+  }
+
+  for (const tool of calculators) {
+    push("/tools/" + tool.slug, 0.85, "monthly", now);
+  }
+
+  for (const finding of items) {
+    push("/pcve/" + finding.id, 0.8, "weekly");
+  }
+
+  for (const check of leads) {
+    push("/checks/" + check.slug, 0.8, "weekly");
+  }
+
+  const doiByKey = new Map<string, string>();
+  const addDoi = (raw: string | undefined) => {
+    if (!raw) return;
+    const norm = normalizeIdentifier(raw);
+    if (!norm) return;
+    const key = norm.toLowerCase();
+    if (!doiByKey.has(key)) doiByKey.set(key, norm);
+  };
+
+  for (const finding of items) addDoi(finding.doi);
+  for (const check of leads) addDoi(check.doi);
+
+  if (live) {
+    for (const entry of live.queue) {
+      addDoi(entry.draft.doi);
+      push(
+        "/pcve/C-" + entry.number,
+        0.75,
+        "weekly",
+        new Date(entry.publishedAt ?? entry.created),
+      );
+    }
+    for (const entry of live.comments) {
+      addDoi(entry.comment.doi);
+    }
+    for (const rec of records(live)) {
+      push(
+        "/records/" + rec.entry.number,
+        0.65,
+        "monthly",
+        new Date(rec.date),
+      );
+    }
+    for (const person of live.people) {
+      push("/people/" + person.handle, 0.5, "weekly");
+    }
+  }
+
+  for (const doi of doiByKey.values()) {
+    push(paperLink(doi), 0.75, "weekly");
+  }
+
+  return entries;
 }

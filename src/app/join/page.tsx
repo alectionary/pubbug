@@ -1,6 +1,21 @@
-export const metadata = { title: "How to contribute" };
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+
+export const metadata = buildMetadata({
+  title: "How to Contribute a Scientific Paper Review",
+  description:
+    "Learn how to inspect an open research question, verify calculations from source data, disclose AI assistance, and publish a citable review on PubBug.",
+  path: "/join",
+});
+
 export default function Page() {
   return <div className="narrow">
+    <JsonLd
+      data={breadcrumbJsonLd([
+        { name: "PubBug", path: "/" },
+        { name: "How to contribute", path: "/join" },
+      ])}
+    />
     <h1>Contribute to a paper review</h1>
     <p className="page-lead">A useful review gives another reader a source they can inspect and a reason to reconsider or confirm a conclusion.</p>
     <article className="card">

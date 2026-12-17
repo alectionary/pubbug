@@ -1,23 +1,54 @@
 import { calculators } from "@/lib/tools";
 import { SourceDataChecker } from "@/components/SourceDataChecker";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  webApplicationJsonLd,
+} from "@/lib/seo";
 import checksData from "../../../../data/checks.json";
 
-export const metadata = {
-  title: "Source Data Forensics Checker",
+export const metadata = buildMetadata({
+  title: "Source Data Forensics Checker (.xlsx, .csv, .tsv)",
   description:
-    "Screen a published .xlsx, .csv, or .tsv Source Data workbook in your browser for exact duplicate columns, constant offsets, affine-scaled noisy curves, and power density discrepancies.",
-  alternates: { canonical: "/tools/source-data-checker" },
-  openGraph: {
-    title: "Source Data Forensics Checker · PubBug",
-    description:
-      "Drop a supported workbook to scan locally for identical columns, constant shifts, and linear curve scaling.",
-    url: "/tools/source-data-checker",
+    "Screen published .xlsx, .csv, or .tsv Source Data workbooks locally in your browser for duplicate columns, constant offsets, affine-scaled curves, and P = J × V errors.",
+  path: "/tools/source-data-checker",
+  ogTitle: "Source Data Forensics Checker · PubBug",
+  ogDescription:
+    "Drop a supported workbook to scan locally for identical columns, constant shifts, and linear curve scaling.",
+  ogImage: {
+    url: "/api/og/tool-source-data-checker",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "Source Data Forensics Checker on PubBug",
   },
-};
+});
 
 export default function Page() {
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          webApplicationJsonLd({
+            name: "PubBug Source Data Forensics Checker",
+            description:
+              "Browser-local forensics checker for published .xlsx, .csv, and .tsv Source Data workbooks.",
+            path: "/tools/source-data-checker",
+            featureList: [
+              "Exact duplicate column detection",
+              "Approximate constant offset detection",
+              "Affine-scaled noisy curve screening",
+              "Fuel-cell power density (P = J × V) verification",
+            ],
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Tools", path: "/tools" },
+            { name: "Source Data Checker", path: "/tools/source-data-checker" },
+          ]),
+        ]}
+      />
       <div className="tool-links">
         <a aria-current="page" href="/tools/source-data-checker">
           Source Data checker

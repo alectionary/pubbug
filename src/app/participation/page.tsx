@@ -1,7 +1,17 @@
 import { store } from "@/lib/store";
 import { channels, stages } from "@/lib/participation";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "Participation & Open Review Metrics",
+  description:
+    "Public 30-day participation metrics for PubBug: registrations, submitted scientific checks, published verifications, and active independent reviewers.",
+  path: "/participation",
+});
+
 export default async function Page() {
   const response = await store({ op: "participation" }).catch(() => null);
   if (!response?.ok) return <p>Participation counts are temporarily unavailable.</p>;
@@ -10,6 +20,12 @@ export default async function Page() {
   const events = [...stages, "registered", "submitted"];
   labels.push("Accounts created", "Submissions received");
   return <div className="narrow">
+    <JsonLd
+      data={breadcrumbJsonLd([
+        { name: "PubBug", path: "/" },
+        { name: "Participation", path: "/participation" },
+      ])}
+    />
     <h1>Participation</h1>
     <p>Last 30 UTC dates. {registrations} registrations · {submissions} submissions · {published} published contributions by {people} people · {repeat} with multiple publications.</p>
     <p>Right now, {pending} pending · {reviewers} accounts have accepted reviewer responsibilities.</p>

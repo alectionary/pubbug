@@ -7,15 +7,45 @@ import { Invite } from "@/components/Invite";
 import { community } from "@/lib/store";
 import { records } from "@/lib/challenge";
 import { WatchButton } from "@/components/WatchButton";
+import {
+  buildMetadata,
+  checkSeoDescription,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-type Props = {params:Promise<{slug:string}>};
-export async function generateMetadata({params}:Props) {
-  const {slug} = await params;
-  return { title: leads.find(row => row.slug === slug)?.question ?? "Independent paper check", alternates: { canonical: "/weekly/"+slug } };
+type Props = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  const { slug } = await params;
+  const c = leads.find((row) => row.slug === slug);
+  if (!c) {
+    return buildMetadata({
+      title: "Independent paper check",
+      description: "Weekly independent scientific paper verification on PubBug.",
+      path: "/weekly/" + slug,
+      canonical: "/checks",
+      robots: { index: false, follow: true },
+    });
+  }
+  return buildMetadata({
+    title: `Weekly review: ${c.question}`,
+    description: checkSeoDescription(c),
+    path: "/weekly/" + slug,
+    canonical: "/checks/" + slug,
+    ogTitle: c.question,
+    ogDescription: checkSeoDescription(c),
+    ogImage: {
+      url: "/api/og/" + slug,
+      width: 1200,
+      height: 630,
+      type: "image/png",
+      alt: c.question,
+    },
+  });
 }
-export default async function Page({params}:Props) {
-  const {slug} = await params;
+
+export default async function Page({ params }: Props) {
+  const { slug } = await params;
   const week = currentWeek();
   const c = leads.find(row => row.slug === slug);
   if (!c) notFound();

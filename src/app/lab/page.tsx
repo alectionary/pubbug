@@ -1,26 +1,27 @@
-import type { Metadata } from "next";
 import { ForensicLab } from "@/components/ForensicLab";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  webApplicationJsonLd,
+} from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Forensic Lab · PubBug",
+export const metadata = buildMetadata({
+  title: "Forensic Lab · Blots, Spectra, Source Data & ML Code",
   description:
-    "Unified scientific integrity workbench: pre-staged paper queue, Google Drive folder sync, image/blot microscope, spectra noise alignment, Source Data .xlsx X-ray, math/RCT checks, and ML code leakage audit.",
-  alternates: { canonical: "/lab" },
-  openGraph: {
-    title: "PubBug Forensic Lab · Blots, Spectra, Source Data & ML Code",
-    description:
-      "Line up papers from the open queue or Google Drive, run 5 local forensic lenses, and pass the anti-false-flag preflight gate before posting.",
-    url: "https://pubbug.org/lab",
-    images: ["/api/og/lab"],
+    "Unified scientific integrity workbench: pre-staged paper queue, Google Drive sync, image/blot microscope, spectra alignment, Source Data .xlsx X-ray, and ML code leakage audit.",
+  path: "/lab",
+  ogTitle: "PubBug Forensic Lab · Blots, Spectra, Source Data & ML Code",
+  ogDescription:
+    "Line up papers from the open queue or Google Drive, run 5 local forensic lenses, and pass the anti-false-flag preflight gate before posting.",
+  ogImage: {
+    url: "/api/og/lab",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "PubBug Forensic Lab",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "PubBug Forensic Lab · Blots, Spectra, Source Data & ML Code",
-    description:
-      "Line up papers from the open queue or Google Drive, run 5 local forensic lenses, and pass the anti-false-flag preflight gate before posting.",
-    images: ["/api/og/lab"],
-  },
-};
+});
 
 export default async function LabPage({
   searchParams,
@@ -28,5 +29,30 @@ export default async function LabPage({
   searchParams: Promise<{ q?: string; lens?: string }>;
 }) {
   const { q, lens } = await searchParams;
-  return <ForensicLab initialQuery={q || ""} initialLens={lens} />;
+  return (
+    <>
+      <JsonLd
+        data={[
+          webApplicationJsonLd({
+            name: "PubBug Forensic Lab",
+            description:
+              "Scientific integrity workbench with image/blot microscope, spectra noise alignment, Source Data spreadsheet X-ray, statistical checks, and ML code leakage audit.",
+            path: "/lab",
+            featureList: [
+              "Image and blot forensic microscope",
+              "Spectra second-difference noise alignment",
+              "Source Data .xlsx formula and curve X-ray",
+              "Statistical consistency and RCT checks",
+              "Machine learning train/test code leakage audit",
+            ],
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Forensic Lab", path: "/lab" },
+          ]),
+        ]}
+      />
+      <ForensicLab initialQuery={q || ""} initialLens={lens} />
+    </>
+  );
 }

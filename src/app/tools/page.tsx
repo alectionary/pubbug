@@ -1,11 +1,25 @@
 import { ArrowUpRight, FileSearch, FolderSearch, Images, Sheet, Library, GitCompareArrows } from "lucide-react";
 import { calculators } from "@/lib/tools";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
 
-export const metadata = {
-  title: "Tools and statistical calculators",
-  description: "Choose a paper checker, a figure or spreadsheet tool, or a statistical calculator with a worked example.",
-  alternates: { canonical: "/tools" },
-};
+export const metadata = buildMetadata({
+  title: "Scientific Paper Forensics Tools & Statistical Calculators",
+  description:
+    "Free browser-local tools for checking scientific papers: GRIM test, p-value checker, 2×2 Fisher & OR, PPV/NPV, source data spreadsheets, and retraction screening.",
+  path: "/tools",
+  ogImage: {
+    url: "/api/og/page-tools",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "PubBug Tools and Statistical Calculators",
+  },
+});
 
 const tools = [
   ["/audit", FileSearch, "Check a paper", "Scan a DOI, PubMed ID or public results text for numerical inconsistencies."],
@@ -19,6 +33,38 @@ const tools = [
 export default function Tools() {
   return (
     <div className="tool-directory">
+      <JsonLd
+        data={[
+          collectionListJsonLd({
+            name: "PubBug Scientific Forensics Tools & Statistical Calculators",
+            description:
+              "Browser-local calculators and paper checking tools for verifying published research.",
+            path: "/tools",
+            items: [
+              ...tools.map(([href, , name, description]) => ({
+                name,
+                path: href,
+                description,
+              })),
+              {
+                name: "Source Data Forensics Checker",
+                path: "/tools/source-data-checker",
+                description:
+                  "Screen .xlsx, .csv, or .tsv Source Data workbooks locally for duplicated or shifted curves.",
+              },
+              ...calculators.map((t) => ({
+                name: t.title,
+                path: "/tools/" + t.slug,
+                description: t.summary,
+              })),
+            ],
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Tools", path: "/tools" },
+          ]),
+        ]}
+      />
       <h1>What are you checking?</h1>
       <p className="page-lead">Choose a source below or <a href="#calculators">jump to a calculator</a>.</p>
       <div className="tool-grid">

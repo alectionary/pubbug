@@ -3,16 +3,50 @@ import { community } from "@/lib/store";
 import { feature, workbook } from "@/lib/challenge";
 import { isWorkflowMode } from "@/lib/studio";
 import { Studio } from "@/components/Studio";
-export const metadata = {
-  title: "Audit Studio",
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  webApplicationJsonLd,
+} from "@/lib/seo";
+
+export const metadata = buildMetadata({
+  title: "Audit Studio · Local Scientific Paper & Manuscript Verification",
   description:
     "Pre-check your manuscript, assist a peer review, or verify a published paper locally with Codex, Claude Code, Gemini, or Antigravity.",
-};
+  path: "/studio",
+  ogImage: {
+    url: "/api/og/page-studio",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "PubBug Audit Studio",
+  },
+});
+
 export default async function Page({ searchParams }: {
   searchParams: Promise<{ check?: string; agent?: string; mode?: string }>;
 }) {
   const { check, agent, mode } = await searchParams;
   const initialWorkflow = isWorkflowMode(mode) ? mode : undefined;
+  const schema = [
+    webApplicationJsonLd({
+      name: "PubBug Audit Studio",
+      description:
+        "Local-first workspace for pre-submission manuscript checks, peer review assistance, and reproducible paper verification.",
+      path: "/studio",
+      featureList: [
+        "Browser-local PDF and LaTeX extraction",
+        "Statistical and spreadsheet verification",
+        "Bring-your-own AI agent or API key",
+        "Exportable verification receipts",
+      ],
+    }),
+    breadcrumbJsonLd([
+      { name: "PubBug", path: "/" },
+      { name: "Audit Studio", path: "/studio" },
+    ]),
+  ];
   if (!check) {
     const initialAgent =
       agent === "claude" ||
@@ -28,22 +62,30 @@ export default async function Page({ searchParams }: {
         ? agent
         : undefined;
     return (
-      <Studio
-        {...(initialAgent ? { initialAgent } : {})}
-        {...(initialWorkflow ? { initialWorkflow } : {})}
-      />
+      <>
+        <JsonLd data={schema} />
+        <Studio
+          {...(initialAgent ? { initialAgent } : {})}
+          {...(initialWorkflow ? { initialWorkflow } : {})}
+        />
+      </>
     );
   }
   const data = typeof check === "string" && check.startsWith("C-")
     ? await community().catch(() => null) : null;
   const row = board(data).find(c => ("slug" in c ? c.slug : c.id) === check);
   if (!row) return <p role="alert">This check is unavailable. <a href="/checks">Choose another question →</a></p>;
-  return <Studio assignment={{
-    key: check,
-    kind: "slug" in row ? "checks" : "pcve",
-    doi: row.doi,
-    location: row.location,
-    question: row.question,
-    ...(check === feature ? { workbook } : {}),
-  }} />;
+  return (
+    <>
+      <JsonLd data={schema} />
+      <Studio assignment={{
+        key: check,
+        kind: "slug" in row ? "checks" : "pcve",
+        doi: row.doi,
+        location: row.location,
+        question: row.question,
+        ...(check === feature ? { workbook } : {}),
+      }} />
+    </>
+  );
 }

@@ -1,10 +1,27 @@
 import { store } from "@/lib/store";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+
 export const dynamic="force-dynamic";
-export const metadata={title:"How moderation works"};
+
+export const metadata = buildMetadata({
+  title: "How PubBug Moderation & Independent Review Works",
+  description:
+    "How PubBug moderates post-publication peer review submissions: human consensus voting, conflict-of-interest checks, and transparent AI-reviewed numerical checks.",
+  path: "/moderation",
+});
+
 export default async function Page(){
   const status=await store({op:"moderation"}).then(r=>r.ok?r.json():null).catch(()=>null);
   const online=status?.lastRun && Date.now()-status.lastRun<240000;
   return <div className="narrow">
+    <JsonLd
+      data={breadcrumbJsonLd([
+        { name: "PubBug", path: "/" },
+        { name: "Community", path: "/community" },
+        { name: "Moderation", path: "/moderation" },
+      ])}
+    />
     <div className="meta"><a href="/community">Community</a> / Moderation</div>
     <h1>Who checked the evidence?</h1>
     <article className="card">

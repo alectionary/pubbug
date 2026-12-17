@@ -1,8 +1,14 @@
 import { Desk } from "@/components/Desk";
-export const metadata = {
-  title: "Moderate submissions",
-  robots: { index: false },
-};
+import { buildMetadata } from "@/lib/seo";
+
+export const metadata = buildMetadata({
+  title: "Moderate Submissions",
+  description:
+    "Independent moderation queue for reviewing submitted scientific calculations and evidence on PubBug.",
+  path: "/review",
+  robots: { index: false, follow: false },
+});
+
 export default function Page() {
   return (
     <div className="narrow">

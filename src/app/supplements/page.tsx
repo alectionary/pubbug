@@ -1,26 +1,52 @@
 import { SupplementCheck } from "@/components/SupplementCheck";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  webApplicationJsonLd,
+} from "@/lib/seo";
 
-export const metadata = {
-  title: "Supplement & PRNG seed screener",
+export const metadata = buildMetadata({
+  title: "Supplement & PRNG Seed Screener (.xlsx, .csv, .tsv)",
   description:
     "Screen .xlsx, .csv, and .tsv source data 100% locally in your browser for NumPy/Python PRNG seeds, cloned or constant-shifted columns, live RAND() formulas, and hidden sheets.",
-  alternates: { canonical: "/supplements" },
-  openGraph: {
-    title: "Screen source spreadsheets & PRNG seeds locally · PubBug",
-    description:
-      "Check .xlsx or .csv source data locally for NumPy/Python PRNG seeds, cloned curves, and live RAND() formulas. Nothing leaves your browser.",
-    url: "https://pubbug.org/supplements",
-    images: ["/api/og/supplements"],
+  path: "/supplements",
+  ogTitle: "Screen source spreadsheets & PRNG seeds locally · PubBug",
+  ogDescription:
+    "Check .xlsx or .csv source data locally for NumPy/Python PRNG seeds, cloned curves, and live RAND() formulas. Nothing leaves your browser.",
+  ogImage: {
+    url: "/api/og/supplements",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "PubBug Supplement and PRNG Seed Screener",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "Screen source spreadsheets & PRNG seeds locally · PubBug",
-    description:
-      "Check .xlsx or .csv source data locally for NumPy/Python PRNG seeds, cloned curves, and live RAND() formulas. Nothing leaves your browser.",
-    images: ["/api/og/supplements"],
-  },
-};
+});
 
 export default function Page() {
-  return <SupplementCheck />;
+  return (
+    <>
+      <JsonLd
+        data={[
+          webApplicationJsonLd({
+            name: "PubBug Supplement & PRNG Seed Screener",
+            description:
+              "Browser-local forensic screener for .xlsx, .csv, and .tsv scientific supplement spreadsheets.",
+            path: "/supplements",
+            featureList: [
+              "NumPy and Python PRNG seed detection",
+              "Cloned and constant-shifted column screening",
+              "Live RAND() and RANDBETWEEN() formula detection",
+              "Hidden sheet inspection without uploading files",
+            ],
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Supplement screener", path: "/supplements" },
+          ]),
+        ]}
+      />
+      <SupplementCheck />
+    </>
+  );
 }

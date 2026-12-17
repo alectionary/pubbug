@@ -8,42 +8,49 @@ import { feature, workbook } from "@/lib/challenge";
 import { notFound } from "next/navigation";
 import { leads } from "@/lib/checks";
 import { community } from "@/lib/store";
-import { paperLink } from "@/lib/community";
+import { byline, paperLink } from "@/lib/community";
 import { PaperThread } from "@/components/PaperThread";
 import { WatchButton } from "@/components/WatchButton";
 import { Invite } from "@/components/Invite";
 import { ShareNote } from "@/components/ShareNote";
 import { Copy } from "@/components/Submit";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  checkQaJsonLd,
+  checkSeoDescription,
+  checkSeoTitle,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
+
 async function lookup({ params }: Props) {
   const { slug } = await params;
   return leads.find((c) => c.slug === slug) ?? notFound();
 }
+
 export async function generateMetadata(props: Props) {
   const c = await lookup(props);
-  return {
-    title: c.question,
-    description: c.response ?? c.steps,
-    alternates: { canonical: c.url },
-    twitter: {
-      card: "summary_large_image",
-      title: c.question,
-      description: c.response ?? c.steps,
-      images: ["/api/og/" + c.slug],
+  return buildMetadata({
+    title: checkSeoTitle(c),
+    description: checkSeoDescription(c),
+    path: "/checks/" + c.slug,
+    canonical: c.url,
+    ogType: "article",
+    ogTitle: c.question,
+    ogDescription: checkSeoDescription(c),
+    ogImage: {
+      url: "/api/og/" + c.slug,
+      width: 1200,
+      height: 630,
+      type: "image/png",
+      alt: c.question,
     },
-    openGraph: {
-      title: c.question,
-      description: c.response ?? c.steps,
-      url: c.url,
-      siteName: "PubBug",
-      images: [
-        { url: "/api/og/" + c.slug, width: 1200, height: 630, alt: c.question },
-      ],
-    },
-  };
+  });
 }
+
 export default async function Page(props: Props) {
   const c = await lookup(props);
   const data = await community().catch(() => null);
@@ -51,6 +58,19 @@ export default async function Page(props: Props) {
     (x) => x.comment.doi.toLowerCase() === c.doi.toLowerCase(),
   );
   const next = leads[(leads.indexOf(c) + 1) % leads.length];
+  const related = leads
+    .filter(
+      (item) =>
+        item.slug !== c.slug &&
+        item.slug !== next?.slug &&
+        (item.journal === c.journal || item.group === c.group),
+    )
+    .toSorted(
+      (a, b) =>
+        Number(b.journal === c.journal) - Number(a.journal === c.journal) ||
+        b.year - a.year,
+    )
+    .slice(0, 3);
   const replay = (replays as Record<string, string>)[c.slug] === c.doi;
   const command = "python3 replay.py --only " + c.slug;
   const script = "https://bunsen.science/audits/corrections/replay.py";
@@ -68,6 +88,32 @@ export default async function Page(props: Props) {
   ].join("\n");
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          checkQaJsonLd({
+            question: c.question,
+            text: `${c.title} (${c.journal}, ${c.year}) · ${c.location}. ${c.steps}`,
+            path: "/checks/" + c.slug,
+            paperTitle: c.title,
+            doi: c.doi,
+            journal: c.journal,
+            year: c.year,
+            sourceUrl: c.source,
+            answers: comments?.map((entry) => ({
+              id: entry.number,
+              author: byline(entry.handle),
+              body: entry.comment.body,
+              created: entry.created,
+              score: entry.score,
+            })),
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Open checks", path: "/checks" },
+            { name: c.location, path: "/checks/" + c.slug },
+          ]),
+        ]}
+      />
       <div className="meta">
         <a href="/checks">All checks</a>
         <span>/</span>
@@ -199,6 +245,25 @@ export default async function Page(props: Props) {
             <a href={"/checks/" + next.slug}>{next.question} →</a>
           </h3>
         </article>
+      )}
+      {related.length > 0 && (
+        <section className="section-block">
+          <h2>Related open checks</h2>
+          {related.map((item) => (
+            <article key={item.slug} className="card">
+              <div className="meta">
+                <span className="pill">{item.group}</span>
+                <span>
+                  {item.journal} · {item.year}
+                </span>
+              </div>
+              <h3>
+                <a href={"/checks/" + item.slug}>{item.question}</a>
+              </h3>
+              <p>{item.title}</p>
+            </article>
+          ))}
+        </section>
       )}
     </div>
   );

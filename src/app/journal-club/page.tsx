@@ -1,14 +1,31 @@
 import { feature, workbook } from "@/lib/challenge";
 import { Invite } from "@/components/Invite";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "A 30-minute journal club on Figure 1G",
+export const metadata = buildMetadata({
+  title: "30-Minute Scientific Journal Club Guide · Figure 1G",
   description:
-    "Compare two published spectra in pairs. Check the original workbook and publish a reproducible observation.",
-};
+    "Run a 30-minute lab journal club on published Source Data: compare two XPS spectra in pairs, check the original workbook, and publish a reproducible observation.",
+  path: "/journal-club",
+  ogImage: {
+    url: "/api/og/page-journal-club",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "30-Minute Journal Club Guide on PubBug",
+  },
+});
+
 export default function Page() {
   return (
     <div className="narrow">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Journal club", path: "/journal-club" },
+        ])}
+      />
       <h1>One figure, two reviewers</h1>
       <a href="/weekly?via=club">Review this week’s paper →</a>
       <div className="meta">

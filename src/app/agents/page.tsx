@@ -4,6 +4,26 @@ import { McpConnect } from "@/components/McpConnect";
 import { blank, methods } from "@/lib/proof";
 import { task } from "@/lib/task";
 import { MCP_PROMPTS, MCP_TOOLS } from "@/lib/mcp-tools";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  webApplicationJsonLd,
+} from "@/lib/seo";
+
+export const metadata = buildMetadata({
+  title: "Connect AI Agents via MCP, API & Offline CLI",
+  description:
+    "Connect Claude Code, Codex, Cursor, Gemini CLI, T3 Code, or Antigravity to PubBug's remote Streamable HTTP MCP server, local stdio MCP, or offline CLI.",
+  path: "/agents",
+  ogImage: {
+    url: "/api/og/page-agents",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "Connect AI Agents to PubBug via MCP and CLI",
+  },
+});
 
 const localMcpConfig = JSON.stringify(
   {
@@ -37,6 +57,27 @@ curl -X POST https://pubbug.org/api/check -H 'Content-Type: application/json' -d
 export default function Page() {
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          webApplicationJsonLd({
+            name: "PubBug MCP Server & Offline Verification CLI",
+            description:
+              "Remote Streamable HTTP MCP server, local stdio MCP bundle, and offline CLI for AI-assisted scientific paper auditing.",
+            path: "/agents",
+            category: "DeveloperApplication",
+            featureList: [
+              "Streamable HTTP MCP server at pubbug.org/api/mcp",
+              "Local stdio MCP for private PDFs, spreadsheets, and code",
+              "Built-in anti-false-positive preflight gate",
+              "Offline manuscript verification CLI",
+            ],
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Agents & MCP", path: "/agents" },
+          ]),
+        ]}
+      />
       <div className="page-head">
         <h1>Connect AI agents</h1>
         <div className="actions">

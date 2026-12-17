@@ -1,10 +1,19 @@
+import { cache } from "react";
 import { link, paperLink, commentKinds } from "@/lib/community";
 import { community } from "@/lib/store";
 import { findCase } from "@/lib/registry";
 import { methods } from "@/lib/proof";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  profilePageJsonLd,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+const loadCommunity = cache(() => community().catch(() => null));
 
 function hrefFor(id: string, doi?: string, issue?: number) {
   if (id.startsWith("D-") && doi) {
@@ -13,13 +22,40 @@ function hrefFor(id: string, doi?: string, issue?: number) {
   return link(id);
 }
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ handle: string }>;
+}) {
+  const { handle } = await params;
+  const clean = handle.toLowerCase();
+  const data = await loadCommunity();
+  const automatic =
+    data?.comments.filter(
+      (e) => e.handle === clean && e.reviewLabel === "AI reviewed",
+    ) ?? [];
+  const p =
+    data?.people.find((u) => u.handle === clean) ??
+    (automatic.length ? { handle: clean, work: [] } : null);
+  const total = (p?.work.length ?? 0) + automatic.length;
+  return buildMetadata({
+    title: `@${p?.handle ?? clean} · Contributor Profile`,
+    description: total
+      ? `Published post-publication peer reviews, reproducible calculations, and verifications by @${p?.handle ?? clean} (${total} contribution${total === 1 ? "" : "s"}) on PubBug.`
+      : `Contributor profile for @${clean} on PubBug.`,
+    path: "/people/" + (p?.handle ?? clean),
+    ogType: "profile",
+    ...(!p ? { robots: { index: false, follow: true } } : {}),
+  });
+}
+
 export default async function Page({
   params,
 }: {
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  const data = await community().catch(() => null);
+  const data = await loadCommunity();
   if (!data) {
     return (
       <div className="narrow">
@@ -57,6 +93,20 @@ export default async function Page({
   };
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          profilePageJsonLd({
+            handle: p.handle,
+            ...(orcid ? { orcid } : {}),
+            contributionCount: p.work.length + automatic.length,
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Community", path: "/community" },
+            { name: "@" + p.handle, path: "/people/" + p.handle },
+          ]),
+        ]}
+      />
       <h1>@{p.handle}</h1>
       {orcid && <p>Self-reported ORCID iD · <a href={"https://orcid.org/"+orcid}>{orcid}</a></p>}
       <h2>Published contributions</h2>

@@ -1,17 +1,48 @@
 import { Download } from "lucide-react";
 import { repo } from "@/lib/proof";
 import manifest from "../../../extension/manifest.json";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  webApplicationJsonLd,
+} from "@/lib/seo";
 
-export const metadata = {
-  title: "PubBug for Chrome | Scientific paper alerts on PubMed and journals",
+export const metadata = buildMetadata({
+  title: "Chrome Extension for PubMed, Google Scholar & Journals",
   description:
-    "See published findings as you read papers on PubMed, PMC and supported journals. Open the calculation behind each finding. Paper matching runs locally.",
-  alternates: { canonical: "/extension" },
-};
+    "See reproducible findings and post-publication comments inline on Google Scholar, PubMed, Europe PMC, arXiv, and 35+ journal sites. Matching runs locally.",
+  path: "/extension",
+  ogImage: {
+    url: "/api/og/page-extension",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "PubBug Chrome Extension for PubMed and Google Scholar",
+  },
+});
 
 export default function Page() {
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          webApplicationJsonLd({
+            name: "PubBug for Chrome",
+            description:
+              "Browser extension that surfaces reproducible PubBug findings inline on Google Scholar, PubMed, PMC, arXiv, and 35+ scientific journal sites.",
+            path: "/extension",
+            category: "BrowserApplication",
+            operatingSystem: "Chrome (Desktop)",
+            softwareVersion: manifest.version,
+            downloadUrl: "https://pubbug.org/pubbug-extension.zip",
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Chrome extension", path: "/extension" },
+          ]),
+        ]}
+      />
       <h1>See findings &amp; discussions while you read</h1>
       <p>
         PubBug marks papers inline on Google Scholar and PubMed search results

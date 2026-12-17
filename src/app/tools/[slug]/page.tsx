@@ -2,40 +2,75 @@ import { notFound } from "next/navigation";
 import { calculators } from "@/lib/tools";
 import { findCase } from "@/lib/registry";
 import { Calculator } from "@/components/Calculator";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  webApplicationJsonLd,
+} from "@/lib/seo";
+
 type Props = { params: Promise<{ slug: string }> };
+
 export function generateStaticParams() {
   return calculators.map(({ slug }) => ({ slug }));
 }
+
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const t = calculators.find((c) => c.slug === slug);
   if (!t) return {};
-  return {
-    title: t.title,
-    description: t.summary,
-    alternates: { canonical: "/tools/" + slug },
-    openGraph: {
-      title: t.title,
-      description: t.summary,
-      url: "/tools/" + slug,
-      images: [{ url: "/og.jpg?v=badde13d", width: 1200, height: 630, type: "image/jpeg" }],
+  return buildMetadata({
+    title: t.seoTitle,
+    description: t.seoDescription,
+    path: "/tools/" + slug,
+    ogTitle: `${t.title} · PubBug`,
+    ogDescription: t.summary,
+    ogImage: {
+      url: "/api/og/tool-" + slug,
+      width: 1200,
+      height: 630,
+      type: "image/png",
+      alt: t.title,
     },
-    twitter: {
-      card: "summary_large_image",
-      title: t.title,
-      description: t.summary,
-      images: ["/og.jpg?v=badde13d"],
-    },
-  };
+  });
 }
+
 export default async function Page({ params }: Props) {
   const { slug } = await params;
   const t = calculators.find((c) => c.slug === slug);
   if (!t) notFound();
   const record = findCase(t.caseId);
   if (!record) notFound();
+  const path = "/tools/" + slug;
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          webApplicationJsonLd({
+            name: t.title,
+            description: t.seoDescription,
+            path,
+            category: "EducationalApplication",
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Tools", path: "/tools" },
+            { name: t.title, path },
+          ]),
+        ]}
+      />
+      <div className="tool-links">
+        <a href="/tools/source-data-checker">Source Data checker</a>
+        {calculators.map((c) => (
+          <a
+            key={c.slug}
+            href={"/tools/" + c.slug}
+            aria-current={c.slug === slug ? "page" : undefined}
+          >
+            {c.label}
+          </a>
+        ))}
+      </div>
       <a className="back-link" href="/tools#calculators">← All calculators</a>
       <h1>{t.title}</h1>
       <p>{t.summary}</p>
@@ -50,6 +85,10 @@ export default async function Page({ params }: Props) {
           <p>{t.limits}</p>
         </section>
       </div>
+      <section className="card">
+        <h2>How the calculation works</h2>
+        <p>{t.formula}</p>
+      </section>
       <article className="card">
         <div className="meta">
           <span className="pill">
