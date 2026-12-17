@@ -221,3 +221,59 @@ test("public/mcp.tgz runs standalone local tools without repo checkout", async (
     await rm(work, { recursive: true, force: true });
   }
 });
+
+test("PUBBUG_LOCAL_FORENSICS=1 runs forensic MCP tools locally while keeping remote tools routed to PUBBUG_API_URL", async () => {
+  const mcpBin = join(process.cwd(), "bin", "pubbug-mcp.mjs");
+  const child = spawn(process.execPath, [mcpBin], {
+    env: {
+      ...process.env,
+      PUBBUG_API_URL: "http://127.0.0.1:9",
+      PUBBUG_LOCAL_FORENSICS: "1",
+    },
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+
+  const lines = [];
+  let stdoutBuf = "";
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", (chunk) => {
+    stdoutBuf += chunk;
+    const parts = stdoutBuf.split("\n");
+    stdoutBuf = parts.pop() ?? "";
+    for (const p of parts) {
+      if (p.trim()) lines.push(JSON.parse(p));
+    }
+  });
+
+  const requests = [
+    { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
+    { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "instructions", arguments: {} } },
+    {
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: {
+        name: "check_proof",
+        arguments: { proof: { method: "product", inputs: [6, 7], reported: "42", operator: "=" } },
+      },
+    },
+    { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "next_paper", arguments: {} } },
+  ];
+  child.stdin.end(requests.map((r) => JSON.stringify(r)).join("\n") + "\n");
+
+  await new Promise((resolve) => child.once("close", resolve));
+  assert.equal(lines.length, 4);
+
+  const toolNames = new Set(lines[0].result.tools.map((t) => t.name));
+  assert.ok(toolNames.has("audit_paper"));
+  assert.ok(toolNames.has("preflight_anti_fp"));
+  assert.ok(toolNames.has("compare_local_spectra"));
+
+  const instrText = lines[1].result.content[0].text;
+  assert.ok(instrText.includes("within-group replicate duplicates"));
+
+  const proofOut = JSON.parse(lines[2].result.content[0].text);
+  assert.equal(proofOut.mismatch, false);
+
+  assert.ok(lines[3].error, "non-forensic remote tools should still route to PUBBUG_API_URL");
+});
