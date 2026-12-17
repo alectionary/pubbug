@@ -254,7 +254,7 @@ export function Audit({ query }: { query: string }) {
               <div>
                 <b>Retraction recorded</b>
                 <p>
-                  OpenAlex marks this paper as retracted. Check the publisher’s
+                  OpenAlex marks this paper as retracted. Check the publisher's
                   notice.
                 </p>
               </div>

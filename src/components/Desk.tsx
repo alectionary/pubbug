@@ -163,7 +163,7 @@ export function Desk() {
         }}>
           <h2>Before viewing unpublished work</h2>
           <p>Reviewers can see private submissions. Only review work you can assess independently. You can skip any submission.</p>
-          <label className="attest"><input required type="checkbox" name="confidentiality"/>I will keep submissions private and won’t paste them into external tools.</label>
+          <label className="attest"><input required type="checkbox" name="confidentiality"/>I will keep submissions private and won't paste them into external tools.</label>
           <label className="attest"><input required type="checkbox" name="scope"/>I will check primary sources, disclose conflicts by stepping aside and stay within my expertise.</label>
           <button disabled={busy}>Open moderation queue</button>
         </form>
@@ -316,7 +316,7 @@ export function Desk() {
         </article>
       ) : data ? (
         <section className="panel">
-          <h2>You’re caught up</h2>
+          <h2>You're caught up</h2>
           <p>
             No eligible submissions are waiting for moderation. You can still
             verify or challenge a published finding.

@@ -20,7 +20,7 @@ BEFORE YOU RELY ON A PAPER
                   Example: pmid-32214244
    From a DOI:    doi- followed by the DOI in lower case with every run of characters
                   that are not ASCII letters or digits turned into one hyphen
-                  Example: 10.1055/a-2870-7457 -> doi-10-1055-a-2870-7457
+                  Example: 10.1055/a-2870-7457 becomes doi-10-1055-a-2870-7457
    From a PMCID:  pmcid-pmc<number>
                   Example: pmcid-pmc5101263
    From an arXiv: arxiv-<yymm>-<number>

@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Sign in with a funded PubBug account or enter a paid shot token to run a hosted deep audit — or connect your own agent for free.",
+          "Sign in with a funded PubBug account or enter a paid shot token to run a hosted deep audit, or connect your own agent for free.",
       },
       { status: 401, headers: NO_STORE },
     );

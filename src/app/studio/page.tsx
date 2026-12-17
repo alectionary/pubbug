@@ -11,7 +11,7 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Audit Studio · Local Scientific Paper & Manuscript Verification",
+  title: "Audit Studio · Local scientific paper and manuscript verification",
   description:
     "Pre-check your manuscript, assist a peer review, or verify a published paper locally with Codex, Claude Code, Gemini, or Antigravity.",
   path: "/studio",

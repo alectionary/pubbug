@@ -4,7 +4,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "30-Minute Scientific Journal Club Guide · Figure 1G",
+  title: "30-minute scientific journal club guide · Figure 1G",
   description:
     "Run a 30-minute lab journal club on published Source Data: compare two XPS spectra in pairs, check the original workbook, and publish a reproducible observation.",
   path: "/journal-club",
@@ -45,7 +45,7 @@ export default function Page() {
         </div>
         <div className="actions">
           <a className="run" href="/weekly?via=club">
-            This week’s paper →
+            This week's paper →
           </a>
           <a className="cta" href={workbook}>
             Download workbook
@@ -73,7 +73,7 @@ export default function Page() {
 
       <section className="lane-grid" style={{ marginBottom: 18 }}>
         <div className="card" style={{ marginBottom: 0 }}>
-          <span className="pill">0–10 minutes</span>
+          <span className="pill">0 to 10 minutes</span>
           <h2 style={{ fontSize: 17, marginTop: 10 }}>1. Work separately</h2>
           <p style={{ fontSize: 14 }}>
             Reviewer A inspects the <a href="/start">calculation and traces</a> to see whether the two samples share energy coordinates or depend on row alignment.
@@ -84,7 +84,7 @@ export default function Page() {
         </div>
 
         <div className="card" style={{ marginBottom: 0 }}>
-          <span className="pill">10–20 minutes</span>
+          <span className="pill">10 to 20 minutes</span>
           <h2 style={{ fontSize: 17, marginTop: 10 }}>2. Compare notes</h2>
           <p style={{ fontSize: 14, marginBottom: 0 }}>
             Open the <a href="/start">source comparison</a> together. Compare the row-by-row result against the workbook. Discuss how aligning by energy changes the difference and which benign explanations could fit.
@@ -92,7 +92,7 @@ export default function Page() {
         </div>
 
         <div className="card" style={{ marginBottom: 0 }}>
-          <span className="pill pill-verified">20–30 minutes</span>
+          <span className="pill pill-verified">20 to 30 minutes</span>
           <h2 style={{ fontSize: 17, marginTop: 10 }}>3. Write one note</h2>
           <p style={{ fontSize: 14, marginBottom: 0 }}>
             Include sheet and cell coordinates, your method, what you observed, and one limitation. Disclose any AI assistance and agree who submits on behalf of the pair.

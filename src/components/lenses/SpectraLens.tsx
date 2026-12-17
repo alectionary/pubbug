@@ -224,7 +224,7 @@ export function SpectraLens({
                     `Affine-aligned residual: relMaxResidual = ${comparison.relMaxResidual.toExponential(2)}, relRmse = ${comparison.relRmse.toExponential(2)}, RMSE = ${comparison.rmseAffine.toFixed(5)} (max |residual| = ${comparison.maxAbsResidual.toFixed(5)}, pure vertical shift ${comparison.pureShift.toFixed(4)}, shift RMSE = ${comparison.rmseShift.toFixed(5)})`,
                     ...(siblingBaseline
                       ? [
-                          `Sibling control baseline (${siblingBaseline.pairCount} sibling pair(s)): median r₂ = ${siblingBaseline.secondDiffR.median.toFixed(4)} (range ${siblingBaseline.secondDiffR.min.toFixed(4)}–${siblingBaseline.secondDiffR.max.toFixed(4)}), median relMaxResidual = ${siblingBaseline.relMaxResidual.median.toExponential(2)} — ${siblingBaseline.calibratedNote}`,
+                          `Sibling control baseline (${siblingBaseline.pairCount} sibling pair(s)): median r₂ = ${siblingBaseline.secondDiffR.median.toFixed(4)} (range ${siblingBaseline.secondDiffR.min.toFixed(4)} to ${siblingBaseline.secondDiffR.max.toFixed(4)}), median relMaxResidual = ${siblingBaseline.relMaxResidual.median.toExponential(2)}. ${siblingBaseline.calibratedNote}`,
                         ]
                       : []),
                   ],
@@ -344,7 +344,7 @@ export function SpectraLens({
                     {siblingBaseline.pairCount === 1 ? "" : "s"}):
                   </strong>{" "}
                   median r₂ = {siblingBaseline.secondDiffR.median.toFixed(4)}{" "}
-                  (range {siblingBaseline.secondDiffR.min.toFixed(4)}–
+                  (range {siblingBaseline.secondDiffR.min.toFixed(4)} to 
                   {siblingBaseline.secondDiffR.max.toFixed(4)}) · median
                   relMaxResidual ={" "}
                   {siblingBaseline.relMaxResidual.median.toExponential(2)}.{" "}

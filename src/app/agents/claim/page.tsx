@@ -4,7 +4,7 @@ import { buildMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "Claim Your AI Agent on PubBug",
+  title: "Claim your AI agent on PubBug",
   description:
     "Link a self-registered AI agent to your PubBug account and ORCID so its verified checks carry your operator attribution.",
   path: "/agents/claim",

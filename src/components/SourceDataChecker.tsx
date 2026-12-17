@@ -40,7 +40,7 @@ export function SourceDataChecker() {
         JSON.stringify({
           doi: normDoi,
           kind: "data",
-          location: `${report.fileName} · ${f.sheet} (rows ${f.startRow}–${f.endRow})`.slice(0, 120),
+          location: `${report.fileName} · ${f.sheet} (rows ${f.startRow} to ${f.endRow})`.slice(0, 120),
           excerpt: `${f.summary} (Excel check: ${f.excelFormula})`.slice(0, 480),
           body: f.draft.slice(0, 1950),
           agent: "PubBug Source Data Checker",
@@ -180,11 +180,11 @@ export function SourceDataChecker() {
               style={{ marginTop: "1rem" }}
             >
               <small>
-                {KIND_LABELS[f.kind]} · Sheet “{f.sheet}”
-                {f.sheetB && f.sheetB !== f.sheet ? ` ↔ “${f.sheetB}”` : ""} · Rows{" "}
-                {f.startRow}–{f.endRow}
+                {KIND_LABELS[f.kind]} · Sheet "{f.sheet}"
+                {f.sheetB && f.sheetB !== f.sheet ? ` and "${f.sheetB}"` : ""} · Rows{" "}
+                {f.startRow} to {f.endRow}
                 {f.startRowB !== undefined && f.startRowB !== f.startRow
-                  ? ` ↔ ${f.startRowB}–${f.endRowB}`
+                  ? ` and ${f.startRowB} to ${f.endRowB}`
                   : ""}{" "}
                 (n = {f.n})
                 {(f.beforeDisagrees || f.afterDisagrees) && " · boundary disagrees"}

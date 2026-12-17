@@ -325,10 +325,10 @@ export function DeepAuditRunner({
     <div className="sv-deep-wrap">
       <div className="sv-deep-head">
         <div>
-          <span className="pill pill-verified">2-Pass Deep AI Super Validator</span>
-          <h3>Go beyond deterministic checks: logical contradictions, design flaws &amp; Overturn Challenge</h3>
+          <span className="pill pill-verified">2-pass deep AI validator</span>
+          <h3>Check logical contradictions, design flaws, and benign explanations</h3>
           <p>
-            Run our full 2-pass adversarial audit (Pass 1 forensic &amp; logical hunt + Pass 2 hostile anti-false-positive challenge). Let PubBug run it for you per shot/credits, or connect your own agent for free.
+            Run a 2-pass adversarial audit. Pass 1 looks for forensic, statistical, and logical issues, and Pass 2 tests benign explanations. Run it through PubBug credits or connect your own agent for free.
           </p>
         </div>
         <div className="actions">
@@ -433,7 +433,7 @@ export function DeepAuditRunner({
           {hostedError && <p role="alert">{hostedError}</p>}
           {credits && !credits.capabilities.hostedRunEnabled && (
             <small className="sv-muted">
-              Hosted billing &amp; server models are ready to activate. Use the free “Connect your own agent” panel on the right right now with zero markup.
+              Hosted billing and server models are ready to activate. Use the free "Connect your own agent" panel on the right with zero markup.
             </small>
           )}
         </section>

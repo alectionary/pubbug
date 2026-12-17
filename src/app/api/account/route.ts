@@ -134,12 +134,12 @@ const fail = (error: string, status = 400) =>
 
 function validationHint(op: unknown) {
   if (op === "register" || op === "login")
-    return "Check your fields. Names use 3–24 letters, numbers or hyphens and start with a letter. Passwords need 12–128 characters.";
+    return "Check your fields. Names use 3 to 24 letters, numbers, or hyphens and start with a letter. Passwords need 12 to 128 characters.";
   if (op === "profile") return "Enter a valid 16-digit ORCID iD with hyphens, or clear the field to remove it.";
   if (op === "submit" || op === "submitAnonymous")
-    return "Check your submission fields. Calculations and evidence need 8–500 characters.";
+    return "Check your submission fields. Calculations and evidence need 8 to 500 characters.";
   if (op === "decide")
-    return "Give a source note of 12–600 characters, choose a decision and confirm your independence.";
+    return "Give a source note of 12 to 600 characters, choose a decision, and confirm your independence.";
   if (op === "qualify")
     return "Confirm both reviewer responsibilities before continuing.";
   return "Check the submitted fields and try again.";

@@ -10,7 +10,7 @@ import {
 import checksData from "../../../../data/checks.json";
 
 export const metadata = buildMetadata({
-  title: "Source Data Forensics Checker (.xlsx, .csv, .tsv)",
+  title: "Source data forensics checker (.xlsx, .csv, .tsv)",
   description:
     "Screen published .xlsx, .csv, or .tsv Source Data workbooks locally in your browser for duplicate columns, constant offsets, affine-scaled curves, and P = J × V errors.",
   path: "/tools/source-data-checker",
@@ -59,7 +59,7 @@ export default function Page() {
         <PrivacyBadge boundary="local-browser" />
         <span className="pill">Up to 50,000 rows × 200 cols</span>
       </div>
-      <h1>Source Data Forensics Checker</h1>
+      <h1>Source data forensics checker</h1>
       <p className="page-lead">
         Drop a published <code>.xlsx</code>, <code>.csv</code>, or{" "}
         <code>.tsv</code> Source Data file to detect duplicate columns, constant offsets, affine-scaled noisy curves, and fuel-cell{" "}

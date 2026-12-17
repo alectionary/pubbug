@@ -980,7 +980,7 @@ export function ImageLens({
                   Quadrant r (TL / TR / BL / BR):{" "}
                   <code>
                     {pairChallenge.quadrants
-                      .map((q) => (q !== null ? q.toFixed(3) : "—"))
+                      .map((q) => (q !== null ? q.toFixed(3) : "-"))
                       .join(" · ")}
                   </code>
                 </small>
@@ -1021,7 +1021,7 @@ export function ImageLens({
                     {hit.challenge.centerR?.toFixed(3) ?? "n/a"} vs max control{" "}
                     {hit.challenge.maxControlR?.toFixed(3) ?? "n/a"} · Quadrants:{" "}
                     {hit.challenge.quadrants
-                      .map((q) => (q !== null ? q.toFixed(2) : "—"))
+                      .map((q) => (q !== null ? q.toFixed(2) : "-"))
                       .join("/")}
                   </small>
                 </div>

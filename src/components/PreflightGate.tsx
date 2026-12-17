@@ -72,7 +72,7 @@ export function PreflightGate() {
         <span className="pill">No public ledger writes</span>
       </div>
 
-      <h1>Pre-Publication Gate</h1>
+      <h1>Pre-publication gate</h1>
       <p className="page-lead">
         Run deterministic JATS XML, Excel, CSV, and PRNG checks privately in your browser before peer review or acceptance. Emits a signed local receipt with zero server uploads.
       </p>

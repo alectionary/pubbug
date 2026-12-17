@@ -898,7 +898,7 @@ export function ForensicLab({
 
           {activeTab === "overview" && (
             <section className="card">
-              <h2>Auto-Triage Summary &amp; False-Positive Guardrails</h2>
+              <h2>Auto-triage summary and false-positive guardrails</h2>
               {auditReport ? (
                 <>
                   <p>
@@ -980,7 +980,7 @@ export function ForensicLab({
                         <div key={g.id} className="notice">
                           <strong>{g.label}</strong>
                           <p style={{ margin: "4px 0" }}>{g.advice}</p>
-                          <small>“{g.snippet}”</small>
+                          <small>"{g.snippet}"</small>
                         </div>
                       ))}
                     </div>
@@ -992,7 +992,7 @@ export function ForensicLab({
                     Ready to inspect {currentCheck ? currentCheck.journal : "a paper"} locally
                   </p>
                   <p style={{ margin: "0 0 14px", fontSize: 13.5 }}>
-                    Pull the paper’s open full text, figures, and source files into this browser, or drop local PDFs, images, and <code>.xlsx</code> workbooks anywhere on this panel.
+                    Pull the paper's open full text, figures, and source files into this browser, or drop local PDFs, images, and <code>.xlsx</code> workbooks anywhere on this panel.
                   </p>
                   {currentCheck && (
                     <div className="actions">

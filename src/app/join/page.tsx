@@ -2,7 +2,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "How to Contribute a Scientific Paper Review",
+  title: "How to contribute a scientific paper review",
   description:
     "Learn how to inspect an open research question, verify calculations from source data, disclose AI assistance, and publish a citable review on PubBug.",
   path: "/join",

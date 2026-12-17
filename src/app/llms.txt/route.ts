@@ -4,7 +4,7 @@ import { calculators } from "@/lib/tools";
 
 export function GET() {
   const calcLines = calculators
-    .map((t) => `- ${t.title}: https://pubbug.org/tools/${t.slug} — ${t.summary}`)
+    .map((t) => `- ${t.title}: https://pubbug.org/tools/${t.slug} (${t.summary})`)
     .join("\n");
 
   const body = `# PubBug

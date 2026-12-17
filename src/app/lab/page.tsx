@@ -7,7 +7,7 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Forensic Lab · Blots, Spectra, Source Data & ML Code",
+  title: "Forensic Lab · Blots, spectra, source data, and ML code",
   description:
     "Unified scientific integrity workbench: pre-staged paper queue, Google Drive sync, image/blot microscope, spectra alignment, Source Data .xlsx X-ray, and ML code leakage audit.",
   path: "/lab",

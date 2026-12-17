@@ -386,7 +386,7 @@ export async function runAntiFalsePositivePreflight(
       } else {
         checks.push({
           id: "spectra-noise",
-          label: "Sibling control also has high r₂ — verify relative residuals",
+          label: "Sibling control also has high r₂. Verify relative residuals.",
           outcome: "warn",
           detail: `Target r₂ = ${input.secondDiffR.toFixed(4)} is close to sibling control r₂ = ${controlR2.toFixed(4)}. Supply relResidual and controlRelResidual from compare_spectra to confirm the candidate pair separates from normal sibling pairs.`,
         });
@@ -394,7 +394,7 @@ export async function runAntiFalsePositivePreflight(
     } else if (input.secondDiffR < 0.9) {
       checks.push({
         id: "spectra-noise",
-        label: "Moderate noise correlation — verify control trace",
+        label: "Moderate noise correlation. Verify control trace.",
         outcome: "warn",
         detail: `r₂ = ${input.secondDiffR.toFixed(3)}. Compare against a third neighboring curve from the same figure as an independent control.`,
       });
@@ -510,7 +510,7 @@ export async function runAntiFalsePositivePreflight(
       id: "neutral-tone",
       label: "Accusatory wording detected",
       outcome: "warn",
-      detail: `Replaced non-neutral term(s) [${tone.flaggedTerms.join(", ")}] in sanitizedSummary. Report verifiable observations only — never infer intent or misconduct.`,
+      detail: `Replaced non-neutral term(s) [${tone.flaggedTerms.join(", ")}] in sanitizedSummary. Report verifiable observations only, and never infer intent or misconduct.`,
     });
   } else {
     checks.push({

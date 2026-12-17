@@ -297,7 +297,7 @@ export function Screener({
           disabled={busy}
           onClick={() => {setMode("references"); setData(null); setError("");}}
         >
-          Screen a paper’s references
+          Screen a paper's references
         </button>
       </div>
 

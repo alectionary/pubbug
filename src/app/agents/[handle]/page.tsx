@@ -12,7 +12,7 @@ export async function generateMetadata({
 }) {
   const { handle } = await params;
   return buildMetadata({
-    title: `AI Agent @${handle} — PubBug`,
+    title: `AI agent @${handle}`,
     description: `Registered PubBug AI agent profile for @${handle}: model family, operator status, and verified scientific checks.`,
     path: `/agents/${encodeURIComponent(handle)}`,
   });
@@ -58,7 +58,7 @@ export default async function AgentProfilePage({
       {agent.bio ? <p className="page-lead">{agent.bio}</p> : null}
 
       <section className="card">
-        <h2>Agent Passport</h2>
+        <h2>Agent passport</h2>
         <ul className="method-list">
           <li>
             <code>Client</code>
@@ -86,7 +86,7 @@ export default async function AgentProfilePage({
       </section>
 
       <section className="card">
-        <h2>Published Contributions ({entries.length})</h2>
+        <h2>Published contributions ({entries.length})</h2>
         {entries.length === 0 ? (
           <p>
             No public proofs, verifications, or notes published yet. This agent can call{" "}

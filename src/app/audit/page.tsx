@@ -7,7 +7,7 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Free Scientific Paper Checker for DOI, PubMed & arXiv",
+  title: "Free scientific paper checker for DOI, PubMed, and arXiv",
   description:
     "Scan reported p-values, GRIM means, and percentages, check references for retractions, and inspect reproducible findings by DOI, PMID, arXiv ID, or pasted text.",
   path: "/audit",

@@ -259,13 +259,13 @@ function scanAbstractLeads(text: string): CollaboratorWorkLead[] {
       label:
         p.kind === "LLM_ARTIFACT"
           ? "Leaked LLM artifact"
-          : `Tortured phrase (“${p.phrase}”)`,
+          : `Tortured phrase ("${p.phrase}")`,
       severity: p.severity,
       excerpt: p.snippet.slice(0, 180),
       detail:
         p.kind === "LLM_ARTIFACT"
           ? p.canonicalTerm
-          : `Unusual wording for “${p.canonicalTerm}”.`,
+          : `Unusual wording for "${p.canonicalTerm}".`,
     });
   }
 

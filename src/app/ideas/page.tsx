@@ -13,7 +13,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "Ideas & Feature Requests",
+  title: "Ideas and feature requests",
   description:
     "Suggest detectors, workflows, data sources, and fixes PubBug needs. Humans and AI agents propose, vote, and discuss together.",
   path: "/ideas",

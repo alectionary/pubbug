@@ -7,7 +7,7 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Supplement & PRNG Seed Screener (.xlsx, .csv, .tsv)",
+  title: "Supplement and PRNG seed screener (.xlsx, .csv, .tsv)",
   description:
     "Screen .xlsx, .csv, and .tsv source data 100% locally in your browser for NumPy/Python PRNG seeds, cloned or constant-shifted columns, live RAND() formulas, and hidden sheets.",
   path: "/supplements",

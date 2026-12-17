@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Guided Paper Audit · Inspect Figure 1G Spectra",
+  title: "Guided paper audit · Inspect Figure 1G spectra",
   description:
     "Walk through a real published Source Data audit: inspect the offset between two XPS spectra in Feng et al. (2024) Figure 1G and check the original workbook.",
   path: "/start",
@@ -53,7 +53,7 @@ export default function Page() {
         </div>
       </div>
       <FirstAudit doi={check.doi} location={check.location} source={workbook} />
-      <p>Source data from <a href={check.source} target="_blank" rel="noreferrer">Feng et al., Nature Communications (2024) ↗</a>. Figure 1G, columns C–F, rows 2–502. Adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      <p>Source data from <a href={check.source} target="_blank" rel="noreferrer">Feng et al., Nature Communications (2024) ↗</a>. Figure 1G, columns C to F, rows 2 to 502. Adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
       <div className="actions">
         <a href={"/cases/" + feature}>See the discussion →</a>
         <a href="/checks">Choose another question →</a>

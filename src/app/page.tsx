@@ -2,10 +2,10 @@ import { Explorer } from "@/components/Explorer";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "PubBug · Super Paper Validator for Science",
+  title: "PubBug · Paper validator for science",
   absoluteTitle: true,
   description:
-    "Validate any research paper, collaborator, or unpublished draft for math, statistical, spreadsheet, code, and logical errors. Pay per shot or connect your own AI agent.",
+    "Check any research paper, collaborator, or unpublished draft for math, statistical, spreadsheet, code, and logic errors. Pay per run or connect your own AI agent.",
   path: "/",
 });
 

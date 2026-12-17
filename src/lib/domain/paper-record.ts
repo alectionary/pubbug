@@ -522,7 +522,7 @@ export function renderPaperAgentBrief(record: PaperRecord): string {
       lines.push(
         `- [${r.result.toUpperCase()}] ${r.case_id} (${r.where}): ${r.working}`,
       );
-      lines.push(`  Standing: ${r.mismatch_standing.status} — ${r.mismatch_standing.summary}`);
+      lines.push(`  Standing: ${r.mismatch_standing.status}. ${r.mismatch_standing.summary}`);
       if (r.would_follow_with.length > 0) {
         const alts = r.would_follow_with
           .map((w) => `${w.slot_label}=${w.candidate_value} (${w.recomputed_result})`)

@@ -542,7 +542,7 @@ export function caseSeoDescription(c: {
   const shortPaper = truncateText(c.paperTitle, titleBudget);
   const detail = c.summary || c.question || c.location;
   return truncateText(
-    `${shortPaper}${citation ? " " + citation : ""} — ${detail}`,
+    `${shortPaper}${citation ? " " + citation : ""}. ${detail}`,
     160,
   );
 }

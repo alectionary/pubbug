@@ -322,7 +322,7 @@ export function Submit({
         </p>
       )}
       <details className="disclosure-clean">
-        <summary>Import an agent’s JSON draft</summary>
+        <summary>Import an agent's JSON draft</summary>
         <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
           <textarea
             aria-label="Agent draft"
@@ -407,9 +407,9 @@ export function Submit({
       </div>
       <small>
         Keep printed trailing zeros. For GRIM use one integer observation per
-        participant. For percentages use 0–100.{" "}
+        participant. For percentages use 0 to 100.{" "}
         {p.method === "accuracyRange" &&
-          "Use the same scale for all rates (0–1 or 0–100) and a single binary confusion matrix."}
+          "Use the same scale for all rates (0 to 1 or 0 to 100) and a single binary confusion matrix."}
         {p.method === "f1Bound" &&
           "Use fractions for all three metrics and the same weights across observations."}
       </small>

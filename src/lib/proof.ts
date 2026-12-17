@@ -16,8 +16,8 @@ export const methods = {
   sum4: ["Four-group total", "Group 1", "Group 2", "Group 3", "Group 4"],
   f1Bound: [
     "Mean F1 upper bound",
-    "Precision (0–1)",
-    "Recall (0–1)",
+    "Precision (0 to 1)",
+    "Recall (0 to 1)",
     "Input decimal places",
   ],
   accuracyRange: [
@@ -315,7 +315,7 @@ export function calculate(p: Proof): ProofResult {
     const isPercent = Math.max(a, b, c, y) > 1;
     const scale = isPercent ? 100 : 1;
     if ([a, b, c, y].some((n) => n > scale))
-      throw new Error("Use one scale throughout (either 0–1 or 0–100).");
+      throw new Error("Use one scale throughout (either 0 to 1 or 0 to 100).");
     const sens = a / scale;
     const spec = b / scale;
     const prev = c / scale;
@@ -393,7 +393,7 @@ export function calculate(p: Proof): ProofResult {
         (Math.min(a, b) <= 1 && Math.max(a, b) > 1 && Math.max(a, b) >= 10)
       )
         throw new Error(
-          "Use one scale throughout for sensitivity, specificity and accuracy (either 0–1 or 0–100).",
+          "Use one scale throughout for sensitivity, specificity, and accuracy (either 0 to 1 or 0 to 100).",
         );
       scale = Math.max(a, b, y) <= 1 ? 1 : 100;
     }

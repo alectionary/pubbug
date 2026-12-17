@@ -86,7 +86,7 @@ export const WORKFLOW_MODES: readonly WorkflowMeta[] = [
     id: "presubmit",
     label: "Pre-submission check",
     shortLabel: "Pre-submit",
-    privacyNote: "Private & local — draft stays on your machine",
+    privacyNote: "Private and local. Draft stays on your machine.",
     defaultPlaybook: "presubmit",
     description:
       "Check your own manuscript, Excel source data, figures, and code before submitting to a journal or preprint server.",
@@ -95,7 +95,7 @@ export const WORKFLOW_MODES: readonly WorkflowMeta[] = [
     id: "peer-review",
     label: "Peer review co-pilot",
     shortLabel: "Peer review",
-    privacyNote: "Private & local — unpublished manuscript stays on your machine",
+    privacyNote: "Private and local. Unpublished manuscript stays on your machine.",
     defaultPlaybook: "referee",
     description:
       "Verify numbers, denominators, source spreadsheets, and code while refereeing, then export constructive review notes.",
@@ -1216,7 +1216,7 @@ export function exportWorkflowReport(
         activeItems.forEach((entry, i) => lines.push(formatItem(entry, i), ""));
       } else {
         for (const h of hits) {
-          lines.push(`- **[${h.label}]** "${h.excerpt}" — ${h.detail}`);
+          lines.push(`- **[${h.label}]** "${h.excerpt}". ${h.detail}`);
         }
         lines.push("");
       }
@@ -1260,7 +1260,7 @@ export function exportWorkflowReport(
     } else if (hits.length > 0) {
       lines.push("## Automated leads for manual verification", "");
       for (const h of hits) {
-        lines.push(`- **${h.label}**: "${h.excerpt}" — ${h.detail}`);
+        lines.push(`- **${h.label}**: "${h.excerpt}". ${h.detail}`);
       }
       lines.push("");
     } else {
@@ -1314,7 +1314,7 @@ export function exportWorkflowReport(
     activeItems.forEach((entry, i) => lines.push(formatItem(entry, i), ""));
   } else if (hits.length > 0) {
     for (const h of hits.slice(0, 6)) {
-      lines.push(`- **${h.label}**: "${h.excerpt}" — ${h.detail}`);
+      lines.push(`- **${h.label}**: "${h.excerpt}". ${h.detail}`);
     }
     lines.push("");
   }
@@ -1351,7 +1351,7 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false) {
         `- **Sources**: ${sources.join(", ")}`,
         `- **Reviewer decision**: ${decision} · ${located ? "Quote located" : "Quote missing from loaded text"}`,
         `- **Calculation**: ${calcSummary}`,
-        ...(span ? [`- **Source range**: UTF-16 offsets ${span.start}–${span.end} (end excluded)`] : []),
+        ...(span ? [`- **Source range**: UTF-16 offsets ${span.start} to ${span.end} (end excluded)`] : []),
         `- **Excerpt**: > ${draft.excerpt}`,
         `- **Assumptions**: ${draft.assumption}`,
         "",
@@ -1364,7 +1364,7 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false) {
   if (forensics.length > 0) {
     lines.push(`## Deterministic Forensic Screen (${forensics.length} leads)`, "");
     for (const f of forensics) {
-      lines.push(`- **[${f.severity.toUpperCase()}] ${f.label}**: \`${f.excerpt}\` — ${f.detail}`);
+      lines.push(`- **[${f.severity.toUpperCase()}] ${f.label}**: \`${f.excerpt}\`. ${f.detail}`);
     }
     lines.push("");
   }

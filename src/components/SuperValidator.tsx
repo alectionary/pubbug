@@ -246,7 +246,7 @@ export function SuperValidator({
         setPaperCodeReport(codeData);
       }
       setStatusLine(
-        `Scanned ${auditData.scannedCharCount.toLocaleString()} chars · ${auditData.coverage.detectorsRun} deterministic detectors run.`,
+        `Scanned ${auditData.scannedCharCount.toLocaleString()} characters across ${auditData.coverage.detectorsRun} deterministic detectors.`,
       );
     } catch (e) {
       warn(e instanceof Error ? e.message : "Super validation failed.");
@@ -373,7 +373,7 @@ export function SuperValidator({
           const pages = await readPages(f, (msg) => setStatusLine(`${f.name}: ${msg}`));
           textParts.push(pages.join("\n\n"));
         } else if (lower.endsWith(".xlsx")) {
-          setStatusLine(`X-raying spreadsheet ${f.name} locally…`);
+          setStatusLine(`Checking spreadsheet ${f.name} locally…`);
           sheets.push(await analyzeXlsxBuffer(await f.arrayBuffer(), f.name));
         } else if (lower.endsWith(".csv") || lower.endsWith(".tsv")) {
           sheets.push(analyzeCsvText(await f.text(), f.name));
@@ -506,14 +506,14 @@ export function SuperValidator({
         <div className="opening">
           <div>
             <p className="hero-kicker">
-              Super Paper Validator · Free instant scan · Pay-per-shot or connect your own agent
+              Super Paper Validator · Free instant scan · Pay per run or connect your own agent
             </p>
-            <h1>Validate any paper, collaborator, or draft.</h1>
+            <h1>Check any paper, collaborator, or draft.</h1>
             <p>
-              Hit a published paper, a prospective collaborator, or your own unpublished manuscript with every forensic, statistical, spreadsheet, code, and logic check we’ve built.
+              Run every statistical, spreadsheet, code, citation, and logic check on a published paper, a prospective collaborator, or your own unpublished manuscript.
             </p>
             <p className="author-link">
-              Submitting a paper? <a href="/notebook">Check your manuscript privately with AI →</a> Bring your own AI key or use zero-retention credits.
+              Submitting a paper? <a href="/notebook">Check your manuscript privately with AI</a>. Bring your own AI key or use zero-retention credits.
             </p>
 
             <div className="sv-target-tabs" role="tablist" aria-label="What do you want to validate?">
@@ -816,7 +816,7 @@ export function SuperValidator({
                   </button>
                 </div>
                 <p className="entry-note">
-                  Checks their OpenAlex publication record against indexed retractions, PubBug’s public case ledger, co-author overlap on flagged papers, and automated math/stat/logic checks across available abstracts.
+                  Checks their OpenAlex publication record against indexed retractions, PubBug's public case ledger, co-author overlap on flagged papers, and automated math, statistics, and logic checks across available abstracts.
                 </p>
               </form>
             )}
@@ -826,7 +826,7 @@ export function SuperValidator({
                 <div className="sv-privacy-banner">
                   <LockKeyhole size={15} />
                   <span>
-                    <strong>100% private in-browser check.</strong> Your unpublished PDF, Excel/CSV source data, JATS XML, Python/Jupyter code, and BibTeX stay inside this tab — zero bytes are uploaded.
+                    <strong>100% private in-browser check.</strong> Your unpublished PDF, Excel or CSV source data, JATS XML, Python or Jupyter code, and BibTeX stay inside this tab. Zero bytes are uploaded.
                   </span>
                 </div>
                 <label className="studio-drop">
@@ -912,9 +912,9 @@ export function SuperValidator({
             {target === "paper" && (
               <p className="entry-note">
                 {agent === "local" ? (
-                  "Instant deterministic checks run free. Upgrade any report to a 2-pass deep AI audit per shot, or connect your own agent."
+                  "Instant deterministic checks run free. Upgrade any report to a 2-pass deep AI audit per run, or connect your own agent."
                 ) : agent === "hosted" ? (
-                  "Runs the free deterministic scan first, then lets you fire our managed 2-pass Overturn-Challenged AI audit (1 credit / $9)."
+                  "Runs the free deterministic scan first, then lets you run our managed 2-pass Overturn-Challenged AI audit (1 credit / $9)."
                 ) : ["openai", "anthropic", "gemini-api", "openrouter", "custom"].includes(agent) ? (
                   <>
                     Uses your {PROVIDER_NAMES[agent as Provider]} key directly from your browser via{" "}
@@ -975,7 +975,7 @@ export function SuperValidator({
                     <small className="sv-muted">
                       {activeAudit.paper.doi ? `DOI: ${activeAudit.paper.doi} · ` : ""}
                       {activeAudit.paper.journal ? `${activeAudit.paper.journal} · ` : ""}
-                      {activeAudit.scannedCharCount.toLocaleString()} chars scanned ·{" "}
+                      {activeAudit.scannedCharCount.toLocaleString()} characters scanned ·{" "}
                       {activeAudit.coverage.tablesParsed} table(s) parsed
                     </small>
                   </div>
@@ -1156,7 +1156,7 @@ export function SuperValidator({
                           <div className="meta">
                             <span className="pill pill-challenge">{p.kind}</span>
                             <span>
-                              “{p.phrase}” → {p.canonicalTerm}
+                              "{p.phrase}" instead of "{p.canonicalTerm}"
                             </span>
                           </div>
                           <blockquote>{p.snippet}</blockquote>
@@ -1275,7 +1275,7 @@ export function SuperValidator({
                       <div>
                         <strong>0 automated deterministic flags in the checked text.</strong>
                         <p>
-                          Absence of deterministic flags is not a clean bill of health — subtle logical contradictions, protocol switching, figure splices, and hidden confounders require the 2-pass Deep AI Super Validator below or Forensic Lab.
+                          Zero deterministic flags does not mean the paper has no errors. Subtle logical contradictions, protocol switching, figure splices, and hidden confounders require the 2-pass deep AI audit below or Forensic Lab.
                         </p>
                       </div>
                     </div>
@@ -1367,7 +1367,7 @@ export function SuperValidator({
                   </div>
                   <div>
                     <strong>{collabReport.summary.papersWithAutomatedLeads}</strong>
-                    <small>Papers w/ math/logic leads</small>
+                    <small>Papers with math or logic leads</small>
                   </div>
                 </div>
 
@@ -1466,27 +1466,27 @@ export function SuperValidator({
           </div>
           <div className="sv-suite-grid">
             <article className="card sv-suite-card">
-              <strong>Math &amp; Statistics</strong>
+              <strong>Math and statistics</strong>
               <p>
-                StatCheck p-value recomputation, GRIM integer means, whole-person percentages, ANOVA partial η², OR/HR log-CI symmetry, Carlisle RCT balance, and clinical 2×2 Bayes checks.
+                StatCheck p-value recomputation, GRIM integer means, whole-person percentages, ANOVA partial η², OR and HR log-CI symmetry, Carlisle RCT balance, and clinical 2×2 Bayes checks.
               </p>
             </article>
             <article className="card sv-suite-card">
-              <strong>Logical &amp; Structural Contradictions</strong>
+              <strong>Logical and structural contradictions</strong>
               <p>
-                Sample-size N drift vs degrees of freedom, impossible metric bounds (p&gt;1, |r|&gt;1, SD&lt;0, inverted CIs), duplicate table rows, sex percentages &gt;100%, and 2-pass Overturn-Challenged AI logic audit.
+                Sample-size N drift against degrees of freedom, impossible metric bounds (p&gt;1, |r|&gt;1, SD&lt;0, inverted CIs), duplicate table rows, sex percentages over 100%, and 2-pass Overturn-Challenged AI logic checks.
               </p>
             </article>
             <article className="card sv-suite-card">
-              <strong>Source Data, Code &amp; Figures</strong>
+              <strong>Source data, code, and figures</strong>
               <p>
-                Excel/CSV X-Ray (live RAND formulas, hidden sheets, cloned/shifted columns, partial-series reuse), ML code leakage (pre-split SMOTE/scaling), JATS XML tables, and Forensic Lab blot/spectra lenses.
+                Excel and CSV checks for live RAND formulas, hidden sheets, cloned or shifted columns, and partial-series reuse, plus ML code leakage checks, JATS XML table checks, and Forensic Lab blot and spectra lenses.
               </p>
             </article>
             <article className="card sv-suite-card">
-              <strong>Collaborators &amp; Citations</strong>
+              <strong>Collaborators and citations</strong>
               <p>
-                Screen any researcher by name or ORCID across OpenAlex retractions, PubBug cases, co-author overlap, and abstract math — or screen full BibTeX reference lists before citing.
+                Screen any researcher by name or ORCID across OpenAlex retractions, PubBug cases, co-author overlap, and abstract math, or screen full BibTeX reference lists before citing.
               </p>
             </article>
           </div>
@@ -1495,13 +1495,13 @@ export function SuperValidator({
             <article className="card sv-lane-card">
               <div className="sv-exec-top">
                 <span className="pill">
-                  <CreditCard size={13} /> Managed runs · Pay per shot or credits
+                  <CreditCard size={13} /> Managed runs · Pay per run or credits
                 </span>
                 <strong>From $5 / deep audit</strong>
               </div>
-              <h3>Want us to run the full 2-pass AI Super Validator for you?</h3>
+              <h3>Want PubBug to run the 2-pass AI audit for you?</h3>
               <p>
-                Deterministic scanning is always free. When you want deep logical, methodological, and hostile Overturn-Challenge AI verification with zero setup, pay per shot (${CREDIT_PACKS[0]?.priceUsd}) or grab a credit pack (5 for ${CREDIT_PACKS[1]?.priceUsd}, 20 for ${CREDIT_PACKS[3]?.priceUsd}).
+                Deterministic checks are always free. When you want a 2-pass AI audit with hostile Overturn Challenge and zero setup, pay per run (${CREDIT_PACKS[0]?.priceUsd}) or buy a credit pack (5 for ${CREDIT_PACKS[1]?.priceUsd}, 20 for ${CREDIT_PACKS[3]?.priceUsd}).
               </p>
               <div className="workflow-card-links">
                 <a href="/validate">Start a validation →</a>

@@ -12,7 +12,7 @@ import {
 
 export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
-  title: "Open Checks in Published Papers",
+  title: "Open checks in published papers",
   description:
     "Browse open figure, spreadsheet, and math checks across Nature, Science, Cell, and medical journals on PubBug. Reproduce a discrepancy or post a benign explanation.",
   path: "/checks",

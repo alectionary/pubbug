@@ -174,7 +174,7 @@ export default async function Page({ params }: Props) {
       : []),
     ...(replayMatch
       ? [
-          `After your independent check, compare with Bunsen’s workbook check (${replayScript}): ${replayCommand}`,
+          `After your independent check, compare with Bunsen's workbook check (${replayScript}): ${replayCommand}`,
         ]
       : []),
     "Check for errata, test competing benign explanations, record exact coordinates and calculations, and return a short verification or challenge draft for human review.",
@@ -438,7 +438,7 @@ export default async function Page({ params }: Props) {
 
               {replayMatch && (
                 <details>
-                  <summary>Compare with Bunsen’s workbook reproducer</summary>
+                  <summary>Compare with Bunsen's workbook reproducer</summary>
                   <p>
                     Calculate independently first. Then inspect{" "}
                     <a href={replayScript} target="_blank" rel="noreferrer">

@@ -303,7 +303,7 @@ export function Studio({
         doi: "10.1038/s41467-024-49308-8",
         journal: "Nature Communications",
         year: 2024,
-        coverage: "Spreadsheet only · columns C–F, rows 2–502 · excludes methods and figure legend",
+        coverage: "Spreadsheet only · columns C to F, rows 2 to 502 · excludes methods and figure legend",
         existing: [],
         text: [
           "Figure 1G · Feng et al. (2024) · Adapted as TSV under https://creativecommons.org/licenses/by/4.0/",
@@ -922,7 +922,7 @@ export function Studio({
       if (!companion.current) {
         setConnectTab("companion");
         setShowSetup(true);
-        warn("Popup blocked — enter the 6-digit pairing code in the panel below (no popup needed), or allow popups for PubBug.");
+        warn("Popup blocked. Enter the 6-digit pairing code in the panel below (no popup needed), or allow popups for PubBug.");
       }
       pair(Boolean(companion.current));
     })();
@@ -1807,7 +1807,7 @@ export function Studio({
       {(showSetup || pending) && companionSetupCard}
       {sessions.filter(s => saves[s.id] === "failed").map(s => (
         <div className="notice" role="alert" key={s.id}>
-          Couldn’t save “{s.title}” in this browser. Export the session before leaving.{" "}
+          Couldn't save "{s.title}" in this browser. Export the session before leaving.{" "}
           <button className="run" onClick={() => persistSession(s)}>Retry save</button>
         </div>
       ))}

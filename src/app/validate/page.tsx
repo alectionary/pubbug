@@ -7,7 +7,7 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Super Paper Validator · Check a Paper, Collaborator, or Draft",
+  title: "Super Paper Validator · Check a paper, collaborator, or draft",
   description:
     "Run every forensic, statistical, spreadsheet, ML code, citation, and logical check on any paper, collaborator, or private draft. Pay per shot or connect your own agent.",
   path: "/validate",

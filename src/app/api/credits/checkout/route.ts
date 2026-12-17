@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
   form.set("line_items[0][price_data][unit_amount]", String(pack.priceCents));
   form.set(
     "line_items[0][price_data][product_data][name]",
-    `PubBug Super Paper Validator — ${pack.name}`,
+    `PubBug Super Paper Validator: ${pack.name}`,
   );
   form.set(
     "line_items[0][price_data][product_data][description]",

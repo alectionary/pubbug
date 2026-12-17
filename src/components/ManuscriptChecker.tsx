@@ -746,7 +746,7 @@ export function ManuscriptChecker({
             spellCheck={false}
             autoComplete="off"
             value={text}
-            placeholder="Paste Abstract, Results, or Tables — e.g. 3 of 8 (75.0%), t(28) = 1.20, p = .004"
+            placeholder="Paste Abstract, Results, or Tables. Example: 3 of 8 (75.0%), t(28) = 1.20, p = .004"
             onChange={(e) => changeText(e.target.value)}
           />
         </label>
@@ -802,8 +802,8 @@ export function ManuscriptChecker({
         )}
         <small>
           Instant local pre-scan checks counts, percentages, confidence intervals,
-          p-values, means, model metrics, and wording completely offline — then
-          feeds context to the AI review below. Checking Excel/CSV Source Data or
+          p-values, means, model metrics, and wording offline, then
+          passes context to the AI review below. Checking Excel or CSV source data or
           figures too?{" "}
           <a href="/lab?lens=sheet">
             Scan spreadsheets locally in Forensic Lab →
@@ -1068,7 +1068,7 @@ export function ManuscriptChecker({
               <span>
                 <b>Zero-retention managed relay:</b> Your draft is processed in
                 memory and discarded immediately. PubBug records only your credit
-                debit receipt — never your manuscript, filename, or findings.
+                debit receipt, never your manuscript, filename, or findings.
                 Failed runs auto-refund immediately. Shares the same balance as
                 Super Paper Validator.
               </span>
@@ -1077,7 +1077,7 @@ export function ManuscriptChecker({
             {!capabilities.managedAiConfigured && (
               <div className="notice" role="status">
                 <b>Managed AI relay is standing by on this deployment.</b> Server
-                provider keys have not been attached yet — once configured, prepaid
+                provider keys have not been attached yet. Once configured, prepaid
                 credits unlock instant 1-click single-model and dual-blind reviews
                 here.{" "}
                 <button
@@ -1144,7 +1144,7 @@ export function ManuscriptChecker({
                       {wallet.tokenBalance === 1 ? "credit" : "credits"}
                     </span>
                   ) : (
-                    <span>Not signed in — buy as guest or sign in below</span>
+                    <span>Not signed in. Buy as guest or sign in below</span>
                   )}
                 </div>
                 <button

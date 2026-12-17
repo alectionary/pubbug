@@ -77,7 +77,7 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
         setWatched(!watched);
         setNote(
           watched
-            ? "Removed from this browser’s watchlist."
+            ? "Removed from this browser's watchlist."
             : "Saved in this browser. Sign in to sync across devices.",
         );
       }

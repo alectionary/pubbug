@@ -2,7 +2,7 @@ import { Desk } from "@/components/Desk";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Moderate Submissions",
+  title: "Moderate submissions",
   description:
     "Independent moderation queue for reviewing submitted scientific calculations and evidence on PubBug.",
   path: "/review",

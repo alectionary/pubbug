@@ -165,7 +165,7 @@ export function ConnectPanel({
         <div>
           <strong>
             {pending
-              ? "Choose “Connect this tab” in the local approval window."
+              ? 'Choose "Connect this tab" in the local approval window.'
               : initialAgent
                 ? "Connect " + PROVIDER_NAMES[initialAgent]
                 : "Connect Codex, Claude Code, Gemini CLI, OpenCode, or Antigravity"}
@@ -219,11 +219,11 @@ export function ConnectPanel({
             )}
           </div>
           <small>
-            Windows may show “Unknown publisher” because the installer is unsigned.{" "}
+            Windows may show "Unknown publisher" because the installer is unsigned.{" "}
             <a href={repo + "/releases/tag/windows-v1.1.0"}>
               Check the release and SHA-256
             </a>
-            . Can’t run installers on this machine? Use the{" "}
+            . Can't run installers on this machine? Use the{" "}
             <button type="button" className="journal-link" onClick={() => setTab("api")}>
               Browser API Key
             </button>{" "}
@@ -296,7 +296,7 @@ export function ConnectPanel({
           <strong>Connect directly with an API key or local Ollama server</strong>
           <p>
             Zero download, works on every OS and university laptop. Requests go{" "}
-            <b>directly from your browser</b> to your provider — your API key and manuscript text never touch PubBug’s servers.
+            <b>directly from your browser</b> to your provider. Your API key and manuscript text never touch PubBug's servers.
           </p>
 
           <div className="byok-provider-grid">
@@ -423,7 +423,7 @@ export function ConnectPanel({
           <strong>Bring your own agent to PubBug via Remote MCP</strong>
           <p>
             Already use Claude Code, Codex, Cursor, Claude Desktop, T3 Code, Gemini CLI, or OpenCode?
-            Connect it directly to PubBug’s remote MCP server — no companion app or API key needed.
+            Connect it directly to PubBug's remote MCP server, with no companion app or API key needed.
             When your agent finishes an audit, it calls <code>handoff_review</code> and gives you a 1-click link back into Audit Studio or Contribute.
           </p>
           <pre>https://pubbug.org/api/mcp</pre>

@@ -73,7 +73,7 @@ export function buildDossierSummary(assets: DossierAssets): string {
       `Spreadsheet (${assets.sheetReport.filename}): ${s.sheetCount} sheet(s), ${s.formulaCount} formula cell(s), ${s.anomalyCount} anomaly flag(s) (hiddenSheets=${s.hiddenSheetCount}, partialReuse=${s.partialReuseCount}).`,
     );
     for (const a of assets.sheetReport.anomalies.slice(0, 6)) {
-      lines.push(`- [${a.severity}] ${a.sheet} ${a.location}: ${a.title} — ${a.detail}`);
+      lines.push(`- [${a.severity}] ${a.sheet} ${a.location}: ${a.title}. ${a.detail}`);
     }
   }
   if (assets.curves.length > 0) {
@@ -91,7 +91,7 @@ export function buildDossierSummary(assets: DossierAssets): string {
       `Code audit (${assets.codeReport.source}): ${assets.codeReport.filesScanned} file(s) scanned, ${assets.codeReport.findings.length} leakage finding(s).`,
     );
     for (const f of assets.codeReport.findings.slice(0, 6)) {
-      lines.push(`- [${f.severity}] ${f.file}:${f.line} (${f.rule}): ${f.title} — ${f.explanation}`);
+      lines.push(`- [${f.severity}] ${f.file}:${f.line} (${f.rule}): ${f.title}. ${f.explanation}`);
     }
   }
   if (assets.bibResult) {

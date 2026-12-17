@@ -7,7 +7,7 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Scientific Audit Workbench · Interactive Proof Replay",
+  title: "Scientific audit workbench · Interactive proof replay",
   description:
     "Edit denominators, test competing assumptions, and replay published statistical calculations live in your browser on PubBug.",
   path: "/workbench",

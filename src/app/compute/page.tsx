@@ -6,7 +6,7 @@ import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "Donate Google Colab Compute",
+  title: "Donate Google Colab compute",
   description:
     "Connect idle Google Colab GPUs and CPUs to accelerate PubBug's large-scale open-access forensic literature scans with zero Google credential sharing and quorum verification.",
   path: "/compute",

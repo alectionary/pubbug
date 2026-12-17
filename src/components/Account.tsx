@@ -216,7 +216,7 @@ export function Account({
           <p>
             {login
               ? "Use your PubBug name and password."
-              : "You can publish anonymously or use a pseudonym. No email or external account needed. Save your password in a password manager. There’s no email reset."}
+              : "You can publish anonymously or use a pseudonym. No email or external account needed. Save your password in a password manager. There's no email reset."}
           </p>
           <div className="credentials">
             <div className="field-group">
@@ -276,7 +276,7 @@ export function Account({
           </div>
           {body && (
             <small>
-              Signing in keeps your draft on this page. You’ll confirm before submitting.
+              Signing in keeps your draft on this page. You'll confirm before submitting.
             </small>
           )}
         </form>
@@ -305,7 +305,7 @@ export function Account({
               </label>
               <p>
                 Public byline · <b>{anonymous ? "Anonymous" : byline(handle)}</b>.{" "}
-                {anonymous && "Your profile won’t link to this post. PubBug keeps your account linked privately for peer review. "}
+                {anonymous && "Your profile won't link to this post. PubBug keeps your account linked privately for peer review. "}
                 Publishes immediately as Open · Unverified. Peers can reproduce, challenge, or remove unsupported claims. Remove identifying details, private data and claims about intent.
               </p>
               {numeric ? <p>Submitting sends this check to OpenAI without your account name. If the workbook matches and all three Codex reviews agree, it may publish automatically as <a href="/moderation">AI reviewed</a>.</p> :

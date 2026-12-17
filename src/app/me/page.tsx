@@ -3,7 +3,7 @@ import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "My Contributions",
+  title: "My contributions",
   description:
     "Track private submission receipts, moderation outcomes, watched papers, and replies to your published PubBug work.",
   path: "/me",

@@ -653,9 +653,9 @@ export function PaperInspector({
             {selectedExcerpt && (
               <div className="paper-selection-bar">
                 <span>
-                  Selected ({selectedExcerpt.length} chars): “
+                  Selected ({selectedExcerpt.length} chars): "
                   {selectedExcerpt.slice(0, 72)}
-                  {selectedExcerpt.length > 72 ? "…" : ""}”
+                  {selectedExcerpt.length > 72 ? "…" : ""}"
                 </span>
                 <div className="forensic-actions">
                   <button

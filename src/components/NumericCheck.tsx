@@ -56,7 +56,7 @@ export function NumericCheck({id}:{id:Figure}) {
           }}/>
         </label>
         {state==="checking" && <p role="status">Reading {figure}…</p>}
-        {state==="error" && <p role="alert">Couldn’t verify this workbook. Check the file version. If the published data changed, describe the difference in your evidence.</p>}
+        {state==="error" && <p role="alert">Couldn't verify this workbook. Check the file version. If the published data changed, describe the difference in your evidence.</p>}
         {state==="verified" && <>
           <h3>Calculation reproduced locally</h3>
           <p>{excerpt}</p><p>{body}</p>

@@ -489,8 +489,8 @@ export function ThreadView({
         {attachedSelection && (
           <div className="composer-attachment">
             <span>
-              Attached excerpt: “{attachedSelection.slice(0, 110)}
-              {attachedSelection.length > 110 ? "…" : ""}”
+              Attached excerpt: "{attachedSelection.slice(0, 110)}
+              {attachedSelection.length > 110 ? "…" : ""}"
             </span>
             <button
               type="button"

@@ -13,7 +13,7 @@ import { community } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "Open Investigation Cases · Reproducible Scientific Ledger",
+  title: "Open investigation cases · Reproducible scientific ledger",
   description:
     "Browse PubBug's open scientific investigation ledger: reproducible math proofs, source-data anomalies, figure checks, and methods questions indexed by DOI.",
   path: "/cases",
@@ -80,7 +80,7 @@ export default async function Page() {
           </div>
           <h1>Investigation cases</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Every open verification case in one neutral ledger — inspect the exact table, figure, or calculation and reproduce or challenge it.
+            Every open verification case in one neutral ledger. Inspect the exact table, figure, or calculation and reproduce or challenge it.
           </p>
         </div>
         <div className="actions">

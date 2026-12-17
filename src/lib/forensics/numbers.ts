@@ -408,9 +408,9 @@ function scanPercentOfN(
           add(
             sentence.trim(),
             proof,
-            "Assumes an unweighted percentage of the group identified by “" +
+            "Assumes an unweighted percentage of the group identified by \"" +
               named.source +
-              "”. No whole count fits any denominator up to " +
+              "\". No whole count fits any denominator up to " +
               n +
               " under rounding or truncation.",
           );

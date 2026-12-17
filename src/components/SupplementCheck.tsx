@@ -289,7 +289,7 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
             type="text"
             value={seedInput}
             onChange={(e) => setSeedInput(e.target.value)}
-            placeholder="Default tests 0–100 + common seeds (42, 1234, 1337, 2024–2026, 12345...)"
+            placeholder="Default tests 0 to 100 plus common seeds (42, 1234, 1337, 2024 to 2026, 12345...)"
           />
         </label>
 

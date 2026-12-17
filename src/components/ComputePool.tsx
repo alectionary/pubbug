@@ -181,7 +181,7 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
             <span className="compute-eyebrow">Volunteer Google Colab Compute</span>
             <h1>Help PubBug scan papers with spare Google Colab credits</h1>
             <p className="page-lead">
-              Open our public notebook in Google Colab and press <strong>Run all</strong>. No PubBug account, no token copying, and no Google sign-in shared with us. It checks batches of public open-access papers and stops automatically after 30 minutes—or the second you close the tab.
+              Open our public notebook in Google Colab and press <strong>Run all</strong>. No PubBug account, no token copying, and no Google sign-in shared with us. It checks batches of public open-access papers and stops automatically after 30 minutes, or as soon as you close the tab.
             </p>
           </div>
           <div className="compute-hero-actions">
@@ -211,14 +211,14 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
           <div className="compute-step">
             <span className="compute-step-num">1</span>
             <div>
-              <strong>Click “Open in Google Colab”</strong>
-              <p>Opens our open-source notebook directly from GitHub—nothing to download or upload.</p>
+              <strong>Click "Open in Google Colab"</strong>
+              <p>Opens our open-source notebook directly from GitHub, with nothing to download or upload.</p>
             </div>
           </div>
           <div className="compute-step">
             <span className="compute-step-num">2</span>
             <div>
-              <strong>Press Runtime → Run all (⌘F9 / Ctrl+F9)</strong>
+              <strong>Press Runtime, then Run all (Cmd+F9 / Ctrl+F9)</strong>
               <p>Connects automatically with no key to paste. Optionally type your name or adjust the 30-minute slider.</p>
             </div>
           </div>
@@ -243,14 +243,14 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
         <div className="compute-kpi-grid" aria-label="Live pool telemetry">
           <div className="compute-kpi">
             <span className="compute-kpi-label">Active Colab tabs</span>
-            <strong className="compute-kpi-value">{summary ? summary.onlineNodes : "—"}</strong>
+            <strong className="compute-kpi-value">{summary ? summary.onlineNodes : "-"}</strong>
             <span className="compute-kpi-sub">
               {summary ? `${summary.throughputMultiplier}x scan speed vs. 1 worker` : "Telemetry offline"}
             </span>
           </div>
           <div className="compute-kpi">
             <span className="compute-kpi-label">Parallel slots</span>
-            <strong className="compute-kpi-value">{summary ? summary.effectiveConcurrency : "—"}</strong>
+            <strong className="compute-kpi-value">{summary ? summary.effectiveConcurrency : "-"}</strong>
             <span className="compute-kpi-sub">
               {summary ? `${summary.leasedShards} batch(es) running right now` : "Telemetry offline"}
             </span>
@@ -258,7 +258,7 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
           <div className="compute-kpi">
             <span className="compute-kpi-label">Batches verified</span>
             <strong className="compute-kpi-value">
-              {summary ? `${summary.verifiedShards} / ${summary.totalShards}` : "—"}
+              {summary ? `${summary.verifiedShards} / ${summary.totalShards}` : "-"}
             </strong>
             <span className="compute-kpi-sub">
               {summary ? `${summary.awaitingVerificationShards} awaiting 2nd independent check` : "Telemetry offline"}
@@ -266,7 +266,7 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
           </div>
           <div className="compute-kpi">
             <span className="compute-kpi-label">Papers screened</span>
-            <strong className="compute-kpi-value">{summary ? summary.papersScanned : "—"}</strong>
+            <strong className="compute-kpi-value">{summary ? summary.papersScanned : "-"}</strong>
             <span className="compute-kpi-sub">
               {summary ? `${summary.quorumVerifiedLeads} verified leads · ${summary.totalComputeUnitsEst} est. CU` : "Telemetry offline"}
             </span>
@@ -279,7 +279,7 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
           <div>
             <h2>Is this safe for my Google account and Colab credits?</h2>
             <p className="compute-muted">
-              Yes. Google Colab credits can’t be transferred between accounts, so your browser runs an open Python notebook inside Google’s normal Colab sandbox with hard limits built in.
+              Yes. Google Colab credits cannot be transferred between accounts, so your browser runs an open Python notebook inside Google's normal Colab sandbox with hard limits built in.
             </p>
           </div>
           <span className="compute-pill is-ok">
@@ -300,14 +300,14 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
             <Clock size={17} aria-hidden="true" />
             <h3>Hard 30-minute auto-stop</h3>
             <p>
-              Stops automatically after 30 minutes (or your slider limit) so you can’t burn credits overnight. Text sweeps work on <strong>Free Colab CPU (~0.1 CU/hr)</strong>—no need to spend paid A100 credits unless you want to.
+              Stops automatically after 30 minutes (or your slider limit) so you cannot burn credits overnight. Text sweeps work on <strong>Free Colab CPU (~0.1 CU/hr)</strong>. You do not need to spend paid A100 credits unless you want to.
             </p>
           </div>
           <div className="compute-safety-card">
             <Eye size={17} aria-hidden="true" />
             <h3>Every line visible before you click Run</h3>
             <p>
-              The full Python script is embedded directly inside the GitHub-hosted notebook—no hidden remote downloads. Read every line in Colab before pressing Run.
+              The full Python script is embedded inside the GitHub-hosted notebook with no hidden remote downloads. Read every line in Colab before pressing Run.
             </p>
           </div>
           <div className="compute-safety-card">
@@ -399,7 +399,7 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
             <div>
               <h2>Contributors leaderboard</h2>
               <p className="compute-muted">
-                Counts completed batches and papers screened equally—whether or not any issue is found—so there’s zero incentive to inflate flags.
+                Counts completed batches and papers screened equally, whether or not any issue is found, so there is no incentive to inflate flags.
               </p>
             </div>
           </div>
@@ -454,7 +454,7 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
 
           {nodes.length === 0 ? (
             <p className="compute-empty">
-              No Colab tabs connected right now. Click “Open in Google Colab” above to start one.
+              No Colab tabs connected right now. Click "Open in Google Colab" above to start one.
             </p>
           ) : (
             <ul className="compute-node-list">
@@ -481,7 +481,7 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
       <details className="compute-details">
         <summary>
           <span>Advanced: headless CLI, <code>colab-job</code>, or persistent worker key</span>
-          <span className="compute-muted">Optional — normal Colab users don’t need this</span>
+          <span className="compute-muted">Optional. Normal Colab users do not need this</span>
         </summary>
         <div className="compute-details-body">
           <p className="compute-muted">
@@ -682,15 +682,15 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
         <div className="compute-details-body">
           <div className="compute-invariants">
             <div className="compute-invariant-card">
-              <h3>Anti-Corruption Boundary</h3>
+              <h3>Anti-corruption boundary</h3>
               <p>{overview?.antiCorruptionNotice ?? COMPUTE_ANTI_CORRUPTION_NOTICE}</p>
             </div>
             <div className="compute-invariant-card">
-              <h3>Zero Google Credential Custody</h3>
+              <h3>Zero Google credential custody</h3>
               <p>{overview?.zeroCustodyNotice ?? COMPUTE_ZERO_CUSTODY_NOTICE}</p>
             </div>
             <div className="compute-invariant-card">
-              <h3>Fencing Epochs &amp; Quorum</h3>
+              <h3>Fencing epochs and quorum</h3>
               <p>
                 Each lease increments a monotonic <code>leaseEpoch</code>. Stale workers returning after a disconnect are rejected with HTTP 409, and <code>UNIQUE(shard_id, node_id)</code> enforces distinct-worker corroboration before a shard enters <code>verified</code> (verified in <code>docs/formal/ComputePool.tla</code>).
               </p>
@@ -699,32 +699,32 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
 
           <div className="compute-statechart-grid">
             <div className="compute-statechart-box">
-              <h3>ComputeNode Lifecycle</h3>
+              <h3>ComputeNode lifecycle</h3>
               <div className="compute-flow">
                 <span className="compute-node-pill">registered</span>
-                <span className="compute-arrow">→ heartbeat →</span>
+                <span className="compute-arrow">heartbeat</span>
                 <span className="compute-node-pill is-ok">online</span>
-                <span className="compute-arrow">⇄ drain / resume ⇄</span>
+                <span className="compute-arrow">drain or resume</span>
                 <span className="compute-node-pill is-warn">draining</span>
-                <span className="compute-arrow">→ TTL expiry →</span>
+                <span className="compute-arrow">TTL expiry</span>
                 <span className="compute-node-pill">offline</span>
-                <span className="compute-arrow">→ revoke →</span>
+                <span className="compute-arrow">revoke</span>
                 <span className="compute-node-pill is-danger">revoked</span>
               </div>
             </div>
             <div className="compute-statechart-box">
-              <h3>ScanShard Lifecycle</h3>
+              <h3>ScanShard lifecycle</h3>
               <div className="compute-flow">
                 <span className="compute-node-pill">pending</span>
-                <span className="compute-arrow">→ claim (epoch++) →</span>
+                <span className="compute-arrow">claim (epoch++)</span>
                 <span className="compute-node-pill is-warn">leased</span>
-                <span className="compute-arrow">→ 1st submit →</span>
+                <span className="compute-arrow">1st submit</span>
                 <span className="compute-node-pill is-warn">awaiting_verification</span>
-                <span className="compute-arrow">→ 2nd distinct worker →</span>
+                <span className="compute-arrow">2nd distinct worker</span>
                 <span className="compute-node-pill is-ok">verified</span>
-                <span className="compute-arrow">| conflict →</span>
+                <span className="compute-arrow">conflict</span>
                 <span className="compute-node-pill is-danger">disputed</span>
-                <span className="compute-arrow">| max attempts →</span>
+                <span className="compute-arrow">max attempts</span>
                 <span className="compute-node-pill is-danger">exhausted</span>
               </div>
             </div>

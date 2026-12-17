@@ -16,12 +16,12 @@ const sample = (i: number) => "row " + (i + 2) + " (C, D, E, F) = " + (rows[i] ?
 export function FirstAudit(props: { doi: string; location: string; source: string }) {
   const [index, select] = useState(0);
   const row = rows[index] ?? firstRow;
-  const excerpt = "Figure 1G, " + sample(0) + (index ? "; " + sample(index) : "") + ". Compared rows 2–502 with PubBug’s guided worksheet.";
+  const excerpt = "Figure 1G, " + sample(0) + (index ? "; " + sample(index) : "") + ". Compared rows 2 to 502 with PubBug's guided worksheet.";
   return (
     <>
       <article className="card worksheet">
         <h2>What the source data show</h2>
-        <p><b>{counts(energy)} of {rows.length} energy gaps</b> match the first difference ({energy(firstRow).toFixed(2)} eV). The intensity difference is {Math.round(intensity(firstRow)).toLocaleString("en-US")} counts across {counts(intensity)} rows. Both comparisons use a tolerance of 0.000001 in the column’s units.</p>
+        <p><b>{counts(energy)} of {rows.length} energy gaps</b> match the first difference ({energy(firstRow).toFixed(2)} eV). The intensity difference is {Math.round(intensity(firstRow)).toLocaleString("en-US")} counts across {counts(intensity)} rows. Both comparisons use a tolerance of 0.000001 in the column's units.</p>
         <Trace/>
         <p>Compare the figure legend with the <a href={"https://doi.org/"+props.doi} target="_blank" rel="noreferrer">methods and corrections</a>. Are the spectra shifted for display? What would distinguish a plotting convention from a shared source trace?</p>
         <div className="actions"><a href={props.source}>Download workbook</a><a href="#evidence">Add a source check →</a></div>

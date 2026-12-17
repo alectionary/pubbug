@@ -201,7 +201,7 @@ export function EvidencePane({
                     assets.codeReport.findings.map((f) => (
                       <div key={f.id} style={{ marginTop: 6 }}>
                         <span className="pill pill-challenge">{f.rule}</span>{" "}
-                        <strong>{f.file}:{f.line}</strong> — {f.explanation}
+                        <strong>{f.file}:{f.line}</strong>: {f.explanation}
                       </div>
                     ))
                   )}

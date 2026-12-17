@@ -271,7 +271,7 @@ export function PaperThread({
         )}
       </div>
 
-      <p className="meta">Reader votes never hide or reorder comments and don’t affect moderation.</p>
+      <p className="meta">Reader votes never hide or reorder comments and don't affect moderation.</p>
       {roots.length === 0 ? (
         <p className="empty-note">
           {initialComments.length === 0

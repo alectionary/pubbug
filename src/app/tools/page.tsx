@@ -23,7 +23,7 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Scientific Paper Forensics Tools & Statistical Calculators",
+  title: "Scientific paper forensics tools and statistical calculators",
   description:
     "Free browser-local tools for checking scientific papers: GRIM test, p-value checker, 2×2 Fisher & OR, PPV/NPV, source data spreadsheets, and retraction screening.",
   path: "/tools",

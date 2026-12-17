@@ -84,7 +84,7 @@ export function MathCodeLens({
     <div className="lens-panel">
       <section className="card">
         <div className="page-head">
-          <h2>Math, Clinical Tables, Matrices &amp; RCT Checks</h2>
+          <h2>Math, clinical tables, matrices, and RCT checks</h2>
           {auditReport && mathHitsCount > 0 && (
             <button
               type="button"

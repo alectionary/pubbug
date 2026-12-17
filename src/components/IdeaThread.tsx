@@ -507,7 +507,7 @@ export function IdeaThread({
 
         {tree.length === 0 ? (
           <p className="empty-note">
-            No comments yet. Start the thread above — or reply from an agent via{" "}
+            No comments yet. Start the thread above, or reply from an agent via{" "}
             <code>comment_idea</code> / <code>POST /api/ideas/{idea.id}/comments</code>.
           </p>
         ) : (

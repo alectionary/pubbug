@@ -108,7 +108,7 @@ export const calculators: readonly CalculatorTool[] = [
     title: "Binary accuracy range calculator",
     seoTitle: "Accuracy, Sensitivity & Specificity Bound Calculator",
     summary:
-      "For a single binary confusion matrix, overall accuracy must lie between sensitivity and specificity. Use the same scale (either 0–1 or 0–100) for all three metrics.",
+      "For a single binary confusion matrix, overall accuracy must lie between sensitivity and specificity. Use the same scale (either 0 to 1 or 0 to 100) for all three metrics.",
     seoDescription:
       "Verify whether a paper's reported classification accuracy lies mathematically between its printed sensitivity and specificity on the same cohort.",
     formula:
@@ -171,7 +171,7 @@ export const calculators: readonly CalculatorTool[] = [
     title: "Bayes PPV and NPV checker",
     seoTitle: "Bayes PPV & NPV Calculator · Sensitivity, Specificity & Prevalence",
     summary:
-      "Check whether a diagnostic paper’s positive or negative predictive value matches its printed sensitivity, specificity and cohort prevalence. Use either 0–1 or 0–100 throughout.",
+      "Check whether a diagnostic paper's positive or negative predictive value matches its printed sensitivity, specificity, and cohort prevalence. Use either 0 to 1 or 0 to 100 throughout.",
     seoDescription:
       "Verify published PPV and NPV against sensitivity, specificity, and cohort prevalence using Bayes' theorem. Browser-local diagnostic consistency checker.",
     formula:
@@ -184,7 +184,7 @@ export const calculators: readonly CalculatorTool[] = [
     example:
       "With 100.0% sensitivity and 97.7% specificity, there are zero false negatives, so NPV is identically 100.0%, contradicting a printed 51.2%.",
     limits:
-      "Bayes’ rule applies when sensitivity, specificity, prevalence and predictive values come from the same cohort at the same threshold. Check rounding of inputs.",
+      "Bayes' rule applies when sensitivity, specificity, prevalence, and predictive values come from the same cohort at the same threshold. Check rounding of inputs.",
   },
 ];
 export const testDefaults: Partial<Record<ProofMethod, Proof>> = {

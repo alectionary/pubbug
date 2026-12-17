@@ -104,7 +104,7 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
         expected: isPct ? "0% to 100%" : "0 to 1",
         explanation: `Reported ${m[0].trim()} exceeds the mathematical ceiling of ${maxVal}${isPct ? "%" : ""}.`,
         assumption:
-          "Check whether the value was reported on a 0–100 percentage scale without a % symbol.",
+          "Check whether the value was reported on a 0 to 100 percentage scale without a % symbol.",
       });
     }
   }

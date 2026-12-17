@@ -9,7 +9,7 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "PubBug Desktop & Companion App for Mac & Windows",
+  title: "PubBug desktop and companion app for Mac and Windows",
   description:
     "Download PubBug for Mac or Windows, connect Codex, Claude Code, Gemini CLI, OpenCode, or Antigravity locally with zero-click pairing, and review privacy details.",
   path: "/companion",
@@ -56,7 +56,7 @@ export default function Page() {
         <PrivacyBadge boundary="local-browser" />
         <span className="pill">Zero API markup · macOS &amp; Windows</span>
       </div>
-      <h1>PubBug Desktop &amp; Companion</h1>
+      <h1>PubBug desktop and companion</h1>
       <p className="page-lead">
         Run full-paper AI cross-checks locally using your existing{" "}
         <strong>Codex</strong>, <strong>Claude Code</strong>,{" "}
@@ -178,7 +178,7 @@ export default function Page() {
           release currently carries that signature.
         </p>
         <p>
-          <a href="https://github.com/dnncha">Donncha O’Toole</a> is the
+          <a href="https://github.com/dnncha">Donncha O'Toole</a> is the
           committer, reviewer and release approver. External changes require
           maintainer review, including changes to dependencies and build
           scripts. Only builds from the{" "}

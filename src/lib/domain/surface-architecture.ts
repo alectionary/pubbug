@@ -89,8 +89,8 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
   {
     id: "preflight",
     href: "/preflight",
-    title: "Pre-Publication Gate",
-    summary: "Deterministic Excel, CSV, PRNG, and JATS XML copyediting before peer review or acceptance.",
+    title: "Pre-publication gate",
+    summary: "Run deterministic Excel, CSV, PRNG, and JATS XML checks before peer review or acceptance.",
     inputs: ".xlsx, .csv, .xml, .nxml",
     pillar: "workbench",
     privacy: "isolated-preflight",
@@ -100,8 +100,8 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
   {
     id: "notebook",
     href: "/notebook",
-    title: "Private AI Manuscript Check",
-    summary: "Run a private AI pre-submission audit backed by deterministic math replay — using your own API key, local CLI, or zero-retention credits.",
+    title: "Private AI manuscript check",
+    summary: "Run a private AI pre-submission check backed by deterministic math replay. Use your own API key, a local CLI, or zero-retention credits.",
     inputs: "PDF or pasted text · BYOK or credits",
     pillar: "workbench",
     privacy: "isolated-preflight",
@@ -111,7 +111,7 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
   {
     id: "source-data",
     href: "/tools/source-data-checker",
-    title: "Source Data Forensics",
+    title: "Source data forensics",
     summary: "Detect cloned columns, constant offsets, affine-scaled curves, and formula anomalies in published spreadsheets.",
     inputs: ".xlsx, .csv, .tsv",
     pillar: "workbench",
@@ -122,7 +122,7 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
   {
     id: "screen",
     href: "/screen",
-    title: "Reference & BibTeX Screener",
+    title: "Reference and BibTeX screener",
     summary: "Screen up to 100 citations at once for retractions, PubBug cases, and hidden shared-source clusters.",
     inputs: "BibTeX, RIS, DOI list",
     pillar: "workbench",
@@ -133,7 +133,7 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
   {
     id: "supplements",
     href: "/supplements",
-    title: "PRNG & Supplement Screener",
+    title: "PRNG and supplement screener",
     summary: "Replay common NumPy/Python random seeds, cloned curves, hidden sheets, and live RAND() formulas locally.",
     inputs: ".xlsx, .csv, .tsv, pasted columns",
     pillar: "workbench",
@@ -143,7 +143,7 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
   {
     id: "workbench",
     href: "/workbench",
-    title: "Assumption Workbench",
+    title: "Assumption workbench",
     summary: "Edit a published denominator, sample size, or test parameter to see whether a reported discrepancy still holds.",
     inputs: "Curated cases & numeric inputs",
     pillar: "workbench",
@@ -153,7 +153,7 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
   {
     id: "audit",
     href: "/audit",
-    title: "Quick Published Paper Scan",
+    title: "Quick published paper scan",
     summary: "Enter a public DOI or paste published results for a fast server-side arithmetic and retraction check.",
     inputs: "DOI, PMID, arXiv, public text",
     pillar: "workbench",

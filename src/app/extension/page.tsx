@@ -10,7 +10,7 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Chrome Extension for PubMed, Google Scholar & Journals",
+  title: "Chrome extension for PubMed, Google Scholar, and journals",
   description:
     "See reported paper bugs inline while browsing Google Scholar, PubMed, Europe PMC, arXiv, and 35+ journal sites. Matching runs locally.",
   path: "/extension",
@@ -31,7 +31,7 @@ export default function Page() {
           webApplicationJsonLd({
             name: "PubBug for Chrome",
             description:
-              "Browser extension that surfaces reproducible PubBug findings inline on Google Scholar, PubMed, PMC, arXiv, and 35+ scientific journal sites.",
+              "Browser extension that shows reproducible PubBug findings inline on Google Scholar, PubMed, PMC, arXiv, and 35+ scientific journal sites.",
             path: "/extension",
             category: "BrowserApplication",
             operatingSystem: "Chrome (Desktop)",
@@ -110,9 +110,9 @@ export default function Page() {
         </div>
       </div>
       <p>
-        Pin PubBug from Chrome’s Extensions menu to check a paper even when
-        there’s no alert. To update the extension itself, replace the files in
-        the same folder and click Reload in Chrome’s extension manager.
+        Pin PubBug from Chrome's Extensions menu to check a paper even when
+        there is no alert. To update the extension, replace the files in
+        the same folder and click Reload in Chrome's extension manager.
       </p>
       <h2>Which papers are covered?</h2>
       <p>
@@ -140,7 +140,7 @@ export default function Page() {
         requests expose your IP address to PubBug and its hosting provider.
       </p>
       <p>
-        Opening a finding sends its link to PubBug. Choosing “Check this paper”
+        Opening a finding sends its link to PubBug. Choosing "Check this paper"
         sends the detected identifier to the <a href="/audit">paper checker</a>.
       </p>
       <a href={repo + "/tree/main/extension"}>Read the extension source</a>

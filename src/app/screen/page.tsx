@@ -7,9 +7,9 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Bulk Reference, BibTeX & Retraction Screener",
+  title: "Bulk reference, BibTeX, and retraction screener",
   description:
-    "Screen up to 100 DOIs, PMIDs, BibTeX or RIS exports from Zotero, or a paper’s reference list for PubBug findings, comments, and retractions for free.",
+    "Screen up to 100 DOIs, PMIDs, BibTeX or RIS exports from Zotero, or a paper's reference list for PubBug findings, comments, and retractions for free.",
   path: "/screen",
   ogImage: {
     url: "/api/og/page-screen",

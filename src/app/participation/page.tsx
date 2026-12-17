@@ -14,7 +14,7 @@ import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "Participation & Open Ledger Metrics",
+  title: "Participation and open ledger metrics",
   description:
     "Public participation and verification ledger metrics for PubBug: indexed cases, journals covered, epistemic classes, and active independent reviewers.",
   path: "/participation",
@@ -90,7 +90,7 @@ export default async function Page() {
           </div>
           <h1>Participation &amp; open ledger metrics</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Public coverage of PubBug’s verification ledger alongside privacy-preserving 30-day community review counters.
+            Public coverage of PubBug's verification ledger alongside privacy-preserving 30-day community review counters.
           </p>
         </div>
         <div className="actions">
@@ -121,7 +121,7 @@ export default async function Page() {
         </div>
         <div className="metric-card">
           <span className="metric-card-label">Active reviewers</span>
-          <strong className="metric-card-value">{live ? live.reviewers : "—"}</strong>
+          <strong className="metric-card-value">{live ? live.reviewers : "-"}</strong>
           <span className="metric-card-sub">
             {live ? `${live.pending} pending in queue` : "Live store offline"}
           </span>
@@ -209,7 +209,7 @@ export default async function Page() {
       )}
 
       <p style={{ fontSize: 13.5 }}>
-        Activity counters record only the UTC day, referral category, and workflow step — never a manuscript, DOI, draft, account identifier, or URL. Browser reporting respects Do Not Track.
+        Activity counters record only the UTC day, referral category, and workflow step. They never record a manuscript, DOI, draft, account identifier, or URL. Browser reporting respects Do Not Track.
       </p>
     </div>
   );

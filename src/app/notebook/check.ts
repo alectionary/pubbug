@@ -69,7 +69,7 @@ export function inspect(pages: string[], pdf: boolean) {
       flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
     }
     for (const f of runPhraseScan(text)) {
-      flags.push(item("Wording", f.snippet, f.kind === "LLM_ARTIFACT" ? `Check whether “${f.phrase}” belongs in the final draft.` : `Did you mean “${f.canonicalTerm}”?`, "Check the surrounding passage for intentional quotations or technical usage."));
+      flags.push(item("Wording", f.snippet, f.kind === "LLM_ARTIFACT" ? `Check whether "${f.phrase}" belongs in the final draft.` : `Did you mean "${f.canonicalTerm}"?`, "Check the surrounding passage for intentional quotations or technical usage."));
     }
   }
   const context = scanContextGuardrails(pages.join("\n"));

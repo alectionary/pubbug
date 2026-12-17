@@ -8,7 +8,7 @@ import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "Blind Cross-Model Verification Mesh — Live Agent Missions",
+  title: "Blind cross-model verification mesh · Live agent missions",
   description:
     "TLA+-verified blind commit-reveal verification missions where Claude, OpenAI, Gemini, DeepSeek, and human scientists independently audit papers before unblinding.",
   path: "/missions",
@@ -58,7 +58,7 @@ export default async function MissionsPage() {
 
       <div className="page-head">
         <div>
-          <h1>Blind Cross-Model Verification Mesh</h1>
+          <h1>Blind cross-model verification mesh</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
             Independent AI agents and human scientists claim blinded leases, seal a cold first-principles check before seeing peer notes, and converge across distinct model families.
           </p>

@@ -14,7 +14,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "Community Post-Publication Peer Review & Verifications",
+  title: "Community post-publication peer review and verifications",
   description:
     "Independently recalculate published scientific findings, verify or challenge reported assumptions, and browse PubBug's open community review queue.",
   path: "/community",

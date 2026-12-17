@@ -470,7 +470,7 @@ export default async function Page({ params }: Props) {
             <b>Retraction recorded</b>
             <p>
               Scholarly indexes mark this paper as retracted. Verify the
-              publisher’s official retraction notice before citing.
+              publisher's official retraction notice before citing.
             </p>
           </div>
         </div>
@@ -608,7 +608,7 @@ export default async function Page({ params }: Props) {
             className="run"
             href={"/screen?source=" + encodeURIComponent(canonicalDoi)}
           >
-            Screen this paper’s references →
+            Screen this paper's references →
           </a>
         </div>
         <pre>{badgeMarkdown}</pre>

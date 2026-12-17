@@ -6,7 +6,7 @@ import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "How PubBug Moderation & Independent Review Works",
+  title: "How PubBug moderation and independent review work",
   description:
     "How PubBug moderates post-publication peer review submissions: human consensus voting, conflict-of-interest checks, and transparent AI-reviewed numerical checks.",
   path: "/moderation",
@@ -64,7 +64,7 @@ export default async function Page() {
           <span className="pill">Bounded automation</span>
           <h2 style={{ marginTop: 10 }}>AI reviewed</h2>
           <p style={{ fontSize: 14 }}>
-            Only fixed numerical statements qualify. PubBug checks Crossref for linked updates, verifies the original workbook’s SHA-256 hash, and recalculates every row. Three separate sessions check the math, challenge the interpretation, and review neutral wording.
+            Only fixed numerical statements qualify. PubBug checks Crossref for linked updates, verifies the original workbook's SHA-256 hash, and recalculates every row. Three separate sessions check the math, challenge the interpretation, and review neutral wording.
           </p>
           <p style={{ fontSize: 14 }}>
             All three must agree before publication. A changed file, missing evidence, disagreement, or any human objection leaves the decision with human moderators.
@@ -94,7 +94,7 @@ export default async function Page() {
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Independently reproduced by humans</h2>
         <p style={{ marginBottom: 0 }}>
-          Two approving reviewers also stated that they repeated the calculation directly from the primary source. This is a self-declaration — to dispute or overturn any result, post your evidence on the case page.
+          Two approving reviewers also stated that they repeated the calculation directly from the primary source. This is a self-declaration. To dispute or overturn any result, post your evidence on the case page.
         </p>
       </section>
     </div>

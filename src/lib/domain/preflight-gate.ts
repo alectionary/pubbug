@@ -170,7 +170,7 @@ export function toSarif(receipt: PreflightReceipt) {
         results: receipt.findings.map((f) => ({
           ruleId: f.ruleId || `pubbug.${f.kind}`,
           level: f.severity === "HIGH" ? "error" : f.severity === "MEDIUM" ? "warning" : "note",
-          message: { text: `${f.location} — ${f.detail}` },
+          message: { text: `${f.location}: ${f.detail}` },
           locations: [
             {
               physicalLocation: {

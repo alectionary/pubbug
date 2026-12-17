@@ -16,9 +16,9 @@ import {
 } from "@/lib/seo";
 
 const defaultTitle =
-  "PubBug · Catch Bugs in Research Papers";
+  "PubBug · Catch bugs in research papers";
 const defaultDescription =
-  "An open bug tracker for published science and a private browser checker for manuscripts. Check math, p-values, spreadsheets, figures, and code locally.";
+  "Open bug tracker for published science and private browser checker for manuscripts. Check math, p-values, spreadsheets, figures, and code locally.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

@@ -314,7 +314,7 @@ export function SpreadsheetLens({
                   : selectedCell.value || "(empty)"}
               </code>
               {selectedCell.comment && (
-                <span> · Comment: “{selectedCell.comment}”</span>
+                <span> · Comment: "{selectedCell.comment}"</span>
               )}
             </div>
           )}
