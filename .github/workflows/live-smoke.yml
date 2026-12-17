@@ -1,0 +1,50 @@
+name: Production Smoke
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Live Site & Store Health
+    if: github.repository == 'dnncha/pubbug'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+      - name: Check live endpoints
+        run: |
+          curl -fsS --retry 3 --retry-delay 2 https://pubbug.org/api/version
+          echo ""
+          curl -fsS --retry 3 --retry-delay 2 https://store.pubbug.org/health
+          echo ""
+          curl -fsS --retry 3 --retry-delay 2 https://pubbug.org/api/dataset | node -e 'const d = JSON.parse(require("node:fs").readFileSync(0, "utf8")); if (!Array.isArray(d.items) || d.items.length < 10) process.exit(1);'
+          curl -fsS --retry 3 --retry-delay 2 https://pubbug.org/robots.txt > /dev/null
+          curl -fsS --retry 3 --retry-delay 2 https://pubbug.org/sitemap.xml > /dev/null
+          curl -fsS --retry 3 --retry-delay 2 https://pubbug.org/llms.txt > /dev/null
+          curl -fsS --retry 3 --retry-delay 2 https://pubbug.org/openapi.json | node -e 'const d = JSON.parse(require("node:fs").readFileSync(0, "utf8")); if (!d.openapi || !d.paths) process.exit(1);'
+      - name: Check live Clearinghouse API v1
+        run: |
+          node --input-type=module -e "
+            const cal = await fetch('https://pubbug.org/api/v1/calibrations').then(r => { if (!r.ok) throw new Error('cal HTTP ' + r.status); return r.json(); });
+            if (cal.schema !== 'bunsen.calibrations.v1' || cal.count < 7) throw new Error('bad calibrations');
+            const cs = await fetch('https://pubbug.org/api/v1/cases?priorityTier=P0').then(r => { if (!r.ok) throw new Error('cases HTTP ' + r.status); return r.json(); });
+            if (cs.schema !== 'pubbug.clearinghouse.v1' || cs.count < 1) throw new Error('bad cases');
+            const lu = await fetch('https://pubbug.org/api/v1/lookup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dois: [cs.cases[0].doi, '10.9999/not-a-paper'] }) }).then(r => { if (!r.ok) throw new Error('lookup HTTP ' + r.status); return r.json(); });
+            if (lu.matched < 1 || lu.unmatched !== 1) throw new Error('bad lookup');
+          "
+      - name: Check live extension ZIP and OG cards
+        run: bash scripts/check-public.sh

@@ -11,12 +11,14 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 | inner | Unit, API route, contract, and registry tests | pnpm test | inner, gate | seconds | active |
 | inner | Feedback log structure and triggers | python3 scripts/netcheck.py NET.md | inner, gate | <1 s | active |
 | inner | Extension index and ZIP from source | python3 scripts/package-extension.py --check | inner, gate | 0.03 s | active |
+| inner | Companion and MCP tarballs from source | node scripts/check-packages.mjs | inner, gate | 0.2 s | active |
 | inner | SQLite review lifecycle | node scripts/moderation.mjs | inner, gate | seconds | active |
 | gate | Build, dataset round trip, audit, contribution and review | bash scripts/gate.sh | PR and main CI | minutes | active |
-| gate | Chromium extension matching | bash scripts/check-extension.sh | extension and registry PR CI | minutes | active |
+| gate | Chromium extension matching | bash scripts/check-extension.sh | extension and registry PR and main CI | minutes | active |
+| gate | Native companion builds (Windows and macOS) | companion/windows/build.ps1, companion/mac/main.swift | companion PR and main CI | minutes | active |
 | inner | Card layout and registry replay | node scripts/verify-registry.mjs | inner, gate | seconds | active |
-| inner | TLA+ (TLC) & Z3 formal verification | node scripts/formal-verify.mjs --prove-guards | inner | 6 s | active |
-| production | ZIP byte equality and PNG dimensions | bash scripts/check-public.sh | gate, release | seconds | active |
+| inner | TLA+ (TLC) & Z3 formal verification | node scripts/formal-verify.mjs --prove-guards && bash formal/run-tlc.sh | inner, PR and main CI | seconds | active |
+| production | ZIP byte equality, API health and PNG dimensions | bash scripts/check-public.sh | gate, release, scheduled every 6 h | seconds | active |
 
 ## Coverage and remaining risks
 

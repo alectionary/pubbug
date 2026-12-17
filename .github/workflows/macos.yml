@@ -1,0 +1,37 @@
+name: macOS Companion
+
+on:
+  pull_request:
+    paths:
+      - companion/mac/**
+      - .github/workflows/macos.yml
+  push:
+    branches: [main]
+    paths:
+      - companion/mac/**
+      - .github/workflows/macos.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  compile:
+    name: Universal Swift Build
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Lint Info.plist and compile universal binary
+        run: |
+          plutil -lint companion/mac/Info.plist
+          xcrun swiftc -target arm64-apple-macosx14.0 companion/mac/main.swift -o /tmp/PubBug-arm64
+          xcrun swiftc -target x86_64-apple-macosx14.0 companion/mac/main.swift -o /tmp/PubBug-x64
+          lipo -create /tmp/PubBug-arm64 /tmp/PubBug-x64 -output /tmp/PubBug
+          lipo -info /tmp/PubBug
