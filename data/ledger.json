@@ -31048,6 +31048,228 @@
         "sha256": "c55800ea8e47c79ce7a29d843889cfea2f499d459a7393891a1617cf63cfb583"
       },
       "history": []
+    },
+    {
+      "caseId": "BSN-P-EDEFA460",
+      "type": "paper",
+      "slug": "wei-2022-tpvb-elderly-delirium-rct",
+      "publicSlug": "wei-2022-tpvb-elderly-delirium-rct",
+      "canonicalUrl": "https://bunsen.science/audits/wei-2022-tpvb-elderly-delirium-rct/",
+      "aliases": [
+        "/audits/wei-2022-tpvb-elderly-delirium-rct/"
+      ],
+      "doi": "10.1186/s12871-021-01532-1",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s12871-021-01532-1",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Wei et al. (2022)",
+          "title": "Effect of general anesthesia with thoracic paravertebral block on postoperative delirium in elderly patients undergoing thoracoscopic lobectomy: a randomized-controlled trial",
+          "journal": "BMC Anesthesiology",
+          "year": 2022,
+          "citations": 48,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Three claimed delirium and recovery gains turn non-significant and all 19 CIs fail",
+      "summary": "A 338-patient lung-surgery trial in BMC Anesthesiology, cited by the 2026 ASA Practice Guideline and 12 meta-analyses, claimed chest nerve blocks cut delirium. Recomputing every table shows zero of five reproduce from the printed numbers. Three claimed clinical gains turn non-significant, identical counts yield P = 0.065, all 19 confidence intervals fail, and one 170-patient arm holds 180 patients.",
+      "claimRevisionHash": "a23b3e6f05b9b0ae825d5246041f595b9275d371538b31e0bdf67683181fc894",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Day 3 delirium (21/168 vs 15/170) exact 2x2 tests and Wald RR CI",
+            "Table 1 ASA arm sum and Age Bhatia-Davis ceiling on [65, 80]",
+            "Table 3 overall delirium primary endpoint CI and Table 4 VAS 48h t-test"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 3,
+          "metaAnalysisCitations": 12,
+          "totalCitations": 48,
+          "citationsPerYear": 9.6
+        },
+        "priorityTier": "P0",
+        "impactTier": "high",
+        "impactRank": 2.667,
+        "impactOutcome": "reverses-headline",
+        "coreOverturn": true,
+        "impactNote": "Zero of five tables reproduce in a 338-patient surgery delirium trial cited by the 2026 ASA Practice Guideline and 12 meta-analyses",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (48 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/wei-2022-tpvb-elderly-delirium-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC8722018.1.pdf",
+              "artifactSha256": "2b5bd9f7b7435711e631f7042c6a90d5736fb47727f0909dbf15d3643230c61a",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 6, Table 3 (Postoperative complications) and Table 5 (QoR-40 recovery; n = 168 vs 170)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC8722018.1.pdf",
+              "artifactSha256": "2b5bd9f7b7435711e631f7042c6a90d5736fb47727f0909dbf15d3643230c61a",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 6, Table 2 (8 continuous intervals) and Table 3 (11 relative risk intervals)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC8722018.1.pdf",
+              "artifactSha256": "2b5bd9f7b7435711e631f7042c6a90d5736fb47727f0909dbf15d3643230c61a",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 5-7, Table 1, Table 2, Table 4, Table 5, and Figure 3",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": "Figure 3"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "overturn_kill_gate",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 24,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.11735,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "reverses-headline",
+          "counterfactualSummary": "Zero of five tables reproduce from printed numbers: three claimed significant outcomes collapse under every standard test (Day 3 delirium 0.034->0.2733, D7 Physiology 0.021->0.1278, D7 ADL 0.043->0.1435), all 19/19 95% CIs are impossible, Table 1 PBA ASA sums to 180 in an n=170 arm, and even overall delirium carries an impossible CI and p-value despite face-value chi2 P = 0.0109.",
+          "whatStillStands": "Taken strictly at face value, the printed overall delirium counts (47 of 168 vs 28 of 170) still give chi-square P = 0.0109, and Day 7 counts (26 vs 13) give P = 0.0243. Yet even those primary rows carry impossible confidence intervals and p-values, three claimed gains collapse under every test, and zero of five tables reproduce. Raw patient-level data and editorial review are needed before this trial guides clinical practice.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": true,
+          "scope": "isolated-paper",
+          "firstAuthorPapersChecked": 8,
+          "firstAuthorMatches": 1,
+          "seniorAuthorPapersChecked": 12,
+          "seniorAuthorMatches": 1,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 5,
+          "total": 5,
+          "complete": true,
+          "missing": []
+        }
+      },
+      "investigationPacket": {
+        "question": "Three claimed delirium and recovery gains turn non-significant and all 19 CIs fail",
+        "location": "Official PDF p. 6, Table 3 (Postoperative complications) and Table 5 (QoR-40 recovery; n = 168 vs 170); Official PDF p. 6, Table 2 (8 continuous intervals) and Table 3 (11 relative risk intervals); Official PDF pp. 5-7, Table 1, Table 2, Table 4, Table 5, and Figure 3",
+        "whatStillStands": "Taken strictly at face value, the printed overall delirium counts (47 of 168 vs 28 of 170) still give chi-square P = 0.0109, and Day 7 counts (26 vs 13) give P = 0.0243. Yet even those primary rows carry impossible confidence intervals and p-values, three claimed gains collapse under every test, and zero of five tables reproduce. Raw patient-level data and editorial review are needed before this trial guides clinical practice.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC8722018.1.pdf",
+            "url": null,
+            "sha256": "2b5bd9f7b7435711e631f7042c6a90d5736fb47727f0909dbf15d3643230c61a"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "cff9aeffb7c1584abae822d99ccccc43445c512697a6f60e0a808913a9c3081d"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "6419379f192caf79aaadb52187389747b88a364c47a8a5296a7dec4d5ef9409c"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "00f2f6ecebabc3f3fcdd46afdaff71d4623ff10fcf68c20083d86f9f738fb21c"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-EDEFA460/a23b3e6f05b9b0ae825d5246041f595b9275d371538b31e0bdf67683181fc894/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-EDEFA460/a23b3e6f05b9b0ae825d5246041f595b9275d371538b31e0bdf67683181fc894/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": true,
+        "xEligible": true
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "14f3b5381f477d37bdec19b1f66780392f4abdf0aec5deda7b44307027241ee0",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-EDEFA460/a23b3e6f05b9b0ae825d5246041f595b9275d371538b31e0bdf67683181fc894/proof.zip",
+        "sha256": "659ec0f2ae8190543f8d5e6d64011192ab669a9faee05a91380b633216fa90af"
+      },
+      "history": []
     }
   ]
 }
