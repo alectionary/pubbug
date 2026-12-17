@@ -97,3 +97,6 @@
   .other {gap: 4px 12px}
   .paths {align-items: start; flex-direction: column}
 }
+.picker summary {color: var(--dim); cursor: pointer; font-size: 14px; padding-block: 8px}
+.picker[open] {width: 100%}
+.picker .agent {margin-top: 6px}

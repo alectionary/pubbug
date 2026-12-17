@@ -273,7 +273,7 @@ export function SuperValidator({
       const [auditRes, codeRes] = await Promise.all([auditPromise, codePromise]);
       const auditData = (await auditRes.json()) as PaperAuditReport & { error?: string };
       if (!auditRes.ok) {
-        throw new Error(auditData.error || "Could not validate this paper.");
+        throw new Error(auditData.error || "Could not check this paper.");
       }
       setPaperReport(auditData);
       if (repoTrim && !codeRes?.ok) {
@@ -571,7 +571,9 @@ export function SuperValidator({
                       </button>
                     ))}
                   </div>
-                  <label className={styles.agent}>
+                  <details className={styles.picker}>
+                    <summary>{agent === "local" ? "Use an AI assistant" : "Change assistant"}</summary>
+                    <label className={styles.agent}>
                     Review with
                     <select value={agent} disabled={busy} onChange={(e) => selectAgent(e.target.value)}>
                       <option value="local">PubBug · free</option>
@@ -585,7 +587,8 @@ export function SuperValidator({
                       <option value="gemini-api">Gemini API key</option>
                       <option value="openrouter">OpenRouter API key</option>
                     </select>
-                  </label>
+                    </label>
+                  </details>
                 </div>
 
                 {mode === "Paper ID" ? (
@@ -697,7 +700,8 @@ export function SuperValidator({
                         onKeyDown={(e) => {
                           if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && text.trim()) {
                             e.preventDefault();
-                            runPastedTextSuperValidate();
+                            if (agent === "local") runPastedTextSuperValidate();
+                          else transferToStudio("passage", text);
                           }
                         }}
                         onChange={(e) => {
@@ -861,7 +865,7 @@ export function SuperValidator({
                     disabled={busy || !draftText.trim()}
                     onClick={() => void runPrivateDraftFiles([])}
                   >
-                    Validate draft locally
+                    Check my draft
                   </button>
                   <button
                     type="button"
@@ -927,7 +931,7 @@ export function SuperValidator({
                       </span>
                       <span className="pill">{activeAudit.coverage.scope.replaceAll("_", " ")}</span>
                       <span className="pill">
-                        {activeAudit.coverage.detectorsRun} deterministic detectors
+                        {activeAudit.coverage.detectorsRun} checks
                       </span>
                       {activeAudit.paper.isRetracted && (
                         <span className="pill pill-challenge">RETRACTED</span>
@@ -937,8 +941,7 @@ export function SuperValidator({
                     <small className="sv-muted">
                       {activeAudit.paper.doi ? `DOI: ${activeAudit.paper.doi} · ` : ""}
                       {activeAudit.paper.journal ? `${activeAudit.paper.journal} · ` : ""}
-                      {activeAudit.scannedCharCount.toLocaleString()} characters scanned ·{" "}
-                      {activeAudit.coverage.tablesParsed} table(s) parsed
+                      {activeAudit.scannedCharCount.toLocaleString()} characters checked
                     </small>
                   </div>
                   <div className="actions">

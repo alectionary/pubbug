@@ -3,7 +3,7 @@ import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "My contributions",
+  title: "My papers and contributions",
   description:
     "Track private submission receipts, moderation outcomes, watched papers, and replies to your published PubBug work.",
   path: "/me",
@@ -22,9 +22,9 @@ export default function Page() {
         <PrivacyBadge boundary="local-browser" compact />
         <span className="pill">No account needed for local tools</span>
       </div>
-      <h1>My contributions</h1>
+      <h1>My papers and contributions</h1>
       <p className="page-lead">
-        Sign in to track submission receipts, moderation outcomes, watched papers, and replies. Local PDF and spreadsheet checks in Studio and Forensic Lab never require an account.
+        Watch a paper to see new responses here. Sign in to follow your reports and see who has checked your work.
       </p>
       <Account />
       <div className="tracker-footer-tools" style={{ marginTop: 18 }}>

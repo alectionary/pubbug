@@ -183,6 +183,7 @@ export default async function Page({ params }: Props) {
       r.finding === c.caseId,
   );
 
+  const reviewers = [...new Set(responses?.map((row) => row.handle).filter(Boolean))];
   const replayMatch =
     (replays as Record<string, string>)[c.slug] === c.doi ||
     (replays as Record<string, string>)[c.publicSlug] === c.doi;
@@ -848,6 +849,11 @@ export default async function Page({ params }: Props) {
             <span className="case-section-label">Independent check</span>
             <h2 id="review">Check this independently</h2>
             <p className="question case-question">{c.question}</p>
+            {reviewers.length > 0 && (
+              <div className="actions">Reviewed by {reviewers.map((handle) => (
+                <a key={handle} href={"/people/" + encodeURIComponent(handle)}>@{handle}</a>
+              ))}</div>
+            )}
             <small className="case-tally">
               {c.reproductions + c.challenges === 0
                 ? "No independent checks yet. Describe what you could reproduce or explain. Your response will be public."

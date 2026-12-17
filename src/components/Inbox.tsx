@@ -19,12 +19,17 @@ export function Inbox() {
       const res = await fetch("/api/account", { cache: "no-store" });
       if (!res.ok) return;
       const me: { handle: string | null; entries: Entry[]; watchlist?: WatchItem[] } = await res.json();
-      if (!me.handle) return;
+      if (!me.handle) {
+        const saved = JSON.parse(localStorage.getItem("pubbug_local_watchlist") || "[]");
+        if (!Array.isArray(saved) || !saved.length) return;
+        me.watchlist = saved;
+        me.entries = [];
+      }
       const mine = new Set(me.entries.map((e) => e.number));
       const feed = await fetch("/api/community");
       if (!feed.ok) return;
       const data: CommunityFeed = await feed.json();
-      const key = "pubbug_seen_" + me.handle;
+      const key = me.handle ? "pubbug_seen_" + me.handle : "pubbug_seen:browser";
       const seen = Number(localStorage.getItem(key) || 0);
       const events = [
         ...data.comments.filter(
