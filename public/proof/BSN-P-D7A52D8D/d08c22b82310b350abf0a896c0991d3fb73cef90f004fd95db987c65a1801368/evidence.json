@@ -1,0 +1,253 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T13:11:20.992Z",
+  "findings": [
+    {
+      "title": "Table 3's ANCOVA tested the group gap at 0 kg baseline, reversing all four body-composition conclusions",
+      "location": "Abstract, Results p. 9, Table 2, Table 3, and published participant dataset (n = 26)",
+      "published": "Table 3 ANCOVA p-values: Weight P = 0.397, BMI P = 0.963, Fat Mass P = 0.811, Body Fat % P = 0.733 (no group difference)",
+      "required": "Exact ANCOVA on authors' raw data: Weight -1.96 kg (P = 0.0061), BMI -0.70 (P = 0.0086), Fat Mass -1.59 kg (P = 0.0040), Body Fat -1.28% (P = 0.0201)",
+      "delta": "All 4 fat-loss verdicts flip from null to P <= 0.020",
+      "printLabel": "Printed Table 3 (at 0 kg)",
+      "checkLabel": "True baseline ANCOVA",
+      "explanation": "Kong et al. randomized 26 young women with obesity into five weeks of short interval cycling or longer steady cycling. In Table 2, steady cardio lost 1.26 kg of weight and 1.20 kg of fat while intervals gained 0.60 kg and 0.31 kg. Repeated-measures tests favored steady cardio on Weight, BMI, and Fat Mass. Yet the Abstract claimed no difference because Table 3 printed null ANCOVA p-values from 0.397 to 0.963.\n\nRe-analyzing the published participant spreadsheet pinpoints the exact software bug. Fitting an uncentered full-factorial General Linear Model with a Group-by-Baseline interaction reproduces 10 of 12 Table 3 p-values within 0.002, including Weight at 0.397 and BMI at 0.963. Without centering, SPSS tests the Group main effect where Baseline equals zero.\n\nThat means Table 3 asked whether the two programs differed for a person weighing 0 kg with 0% body fat. That point lies more than eight standard deviations outside the data, where standard errors explode and wipe out real differences.\n\nRegression slopes are parallel across all four body-composition outcomes, with interaction p-values from 0.234 to 0.848. Standard baseline-adjusted ANCOVA therefore applies cleanly. It flips all four verdicts to favor steady cardio: -1.96 kg in Weight at P = 0.0061, -0.70 in BMI, -1.59 kg in Fat Mass at P = 0.0040, and -1.28% in Body Fat. The authors' pre-specified protocol t-tests agree completely.",
+      "takeaway": "Exact 3-decimal reconstruction proves Table 3 tested the between-group intercept at 0 kg body weight; true ANCOVA on the authors' raw data reverses all four fat-loss conclusions in favor of continuous training.",
+      "steps": [
+        "Load all 26 completers from the official PLOS ONE supplementary dataset (13 HIIT, 13 MVCT).",
+        "Fit uncentered Type III GLM (Change ~ Group * Baseline): confirm the Group row reproduces 10 of 12 Table 3 p-values to within 0.002 (Weight 0.397, BMI 0.963, Fat Mass 0.810, Body Fat 0.733).",
+        "Check homogeneity of slopes (P = 0.234 to 0.848) and fit standard baseline-adjusted ANCOVA (Change ~ Group + Baseline): confirm MVCT beats HIIT on Weight (-1.96 kg, P = 0.0061), BMI (-0.70, P = 0.0086), Fat Mass (-1.59 kg, P = 0.0040), and Body Fat (-1.28%, P = 0.0201)."
+      ]
+    },
+    {
+      "title": "Table 3 inflates HIIT fat-change standard deviations by 56% to 90%, distorting meta-analysis weights",
+      "location": "Results p. 9, Table 3 HIIT change column, and published participant dataset",
+      "published": "HIIT Fat Mass change = 0.3 +/- 2.6 kg (paired P = 0.514); HIIT Body Fat % change = 0.2 +/- 3.5% (paired P = 0.713)",
+      "required": "Raw data: HIIT Fat Mass change = 0.31 +/- 1.67 kg (P = 0.5137); HIIT Body Fat % change = 0.19 +/- 1.84% (P = 0.7129)",
+      "delta": "2.4x to 3.6x variance inflation",
+      "printLabel": "Printed Table 3 HIIT SD",
+      "checkLabel": "Exact raw dataset SD",
+      "explanation": "Even without opening the raw spreadsheet, two cells in Table 3 fail basic paired t-test arithmetic. At n = 13, a mean change of 0.3 with an SD of 2.6 cannot produce a paired p-value of 0.514; even under maximum rounding it requires P >= 0.630. Likewise, 0.2 +/- 3.5 requires P >= 0.798, not the printed 0.713.\n\nChecking the published participant spreadsheet explains the mismatch immediately. The true HIIT Fat Mass change SD is 1.67 kg rather than 2.6 kg, which yields exact paired P = 0.5137. The true HIIT Body Fat % change SD is 1.84% rather than 3.5%, matching the printed P = 0.713.\n\nSystematic reviews extract change-score means and SDs straight from Table 3. Printing SDs that are 56% and 90% too wide inflates HIIT variance 2.4-fold for Fat Mass and 3.6-fold for Body Fat %. That error dilutes pooled standardized mean differences across the 31+ meta-analyses citing this trial.",
+      "takeaway": "Table 3 prints HIIT fat-change SDs 56% to 90% wider than the raw spreadsheet and incompatible with its own paired p-values, inflating change-score variance 2.4x to 3.6x for meta-analyses.",
+      "steps": [
+        "Recompute HIIT within-group changes from raw Pre and Post columns (n = 13): confirm Fat Mass delta = +0.31 +/- 1.67 kg (paired P = 0.5137) vs printed 0.3 +/- 2.6.",
+        "Confirm Body Fat % delta = +0.19 +/- 1.84% (paired P = 0.7129) vs printed 0.2 +/- 3.5, representing 2.42x and 3.62x variance inflation."
+      ]
+    },
+    {
+      "title": "Table 1 heart-rate p-value, VO2peak percentages, hormone tests, correlations, and trial registry fail checks",
+      "location": "Abstract, Tables 1-3, Results pp. 7-10, Discussion pp. 10-12, trial protocol, and CONSORT checklist",
+      "published": "Table 1 HR P = 0.009; VO2peak +9.1%/+10.3% (P = 0.010); 4 hormone paired p-values (n = 13/13); PBF correlation P = 0.038; registered in protocol",
+      "required": "Raw HR P = 0.2944; VO2peak +7.1%/+12.0% (P = 0.0004); hormones n = 12/12 with 0/4 matching; PBF r = -0.246 (P = 0.225); zero public registry ID",
+      "delta": "33x HR p-value error; 0/4 hormone tests match",
+      "printLabel": "Published tables & text",
+      "checkLabel": "Exact raw dataset & files",
+      "explanation": "Several secondary errors compound the Table 3 reversal. Table 1 prints training heart rate as 162 +/- 8 bpm in HIIT versus 158 +/- 12 bpm in MVCT with P = 0.009, even though the text calls heart rate similar. Raw data give Student P = 0.2944, a 33-fold discrepancy. In Table 2, Weight Time P = 0.530 clashes with its own effect size of 0.04, which corresponds to P = 0.330.\n\nThe Abstract and Results also misstate aerobic fitness improvements. They print VO2peak Time P = 0.010 alongside partial eta-squared = 0.41, whereas exact recomputation gives P = 0.0004. They report relative VO2peak gains of +9.1% and +10.3% rather than the raw +7.1% and +12.0%.\n\nHormone and correlation results also fail verification. Tables 2 and 3 label Testosterone and Estradiol as n = 13 per group, yet two participants are missing and none of the four printed paired p-values match parametric or nonparametric tests. The reported correlation between energy expenditure and Body Fat % change drops from r = -0.43 at P = 0.038 to non-significant r = -0.246 at P = 0.225.\n\nFinally, the published CONSORT checklist points to the supplementary protocol for the trial registration number and says randomization details appear on pages 8 to 9. Neither appears in the published paper, and the supplementary protocol holds only an internal university ethics form with no public registry identifier.",
+      "takeaway": "Raw-data checks expose a 33-fold Table 1 heart-rate p-value error, misstated VO2peak percentages, undisclosed missing hormone data with 0/4 matching paired tests, a non-significant fat-expenditure correlation, and no public trial registration.",
+      "steps": [
+        "Verify Table 1 training HR from raw values: HIIT 161.92 +/- 8.21 vs MVCT 157.69 +/- 11.62 bpm gives Student P = 0.2944 (printed 0.009).",
+        "Recompute relative VO2peak gains (+7.10% vs +11.98%, Time P = 0.0004), hormone sample sizes (n = 12/12) and paired tests (0/4 match), and energy-expenditure vs Body Fat % correlation (r = -0.246, P = 0.225 vs printed -0.43, P = 0.038).",
+        "Inspect the published trial protocol and CONSORT checklist: confirm zero public registry ID (no NCT, ChiCTR, ISRCTN, or ANZCTR number) and absent randomization details."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In July 2016, researchers at the University of Macau reported in PLOS ONE a 5-week randomized trial (n = 26 completers) comparing high-intensity interval training (HIIT) against moderate-to-vigorous continuous training (MVCT) in young women with obesity. Cited 271 times, the study feeds at least 31 systematic reviews and meta-analyses.",
+    "whatWeChecked": "We re-analyzed every participant row in the authors' official published dataset alongside the PLOS ONE PDF, XML, trial protocol, and CONSORT checklist, fitting both uncentered Type III full-factorial GLM and standard baseline-adjusted ANCOVA across all 12 outcomes and auditing Tables 1 to 3.",
+    "whatStillStands": "Three conclusions survive intact. First, cardiorespiratory fitness (VO2peak) improved significantly in both groups with no statistically significant between-group gap (ANCOVA P = 0.3155) despite HIIT taking less than half the weekly time, though true gains were +7.1% versus +12.0% rather than +9.1% versus +10.3%. Second, weekly in-session exercise enjoyment remained higher in HIIT even after adjusting for an undisclosed 10.5-point baseline imbalance (ANCOVA P = 0.0097). Third, blood lipids were genuinely unchanged across all valid tests (P = 0.179 to 0.945). However, the paper's headline body-composition parity claim reverses completely in favor of continuous training."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/kong-2016-hiit-mvct-body-composition-ancova-rct/",
+  "verdict": "Uncentered ANCOVA evaluated fat loss at 0 kg, reversing all four body-composition conclusions",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Zhaowei Kong, Xitao Fan, Shengyan Sun, Lili Song, Qingde Shi, Jinlei Nie",
+    "shortCitation": "Kong et al. (2016)",
+    "title": "Comparison of High-Intensity Interval Training and Moderate-to-Vigorous Continuous Training for Cardiometabolic Health and Exercise Enjoyment in Obese Young Women: A Randomized Controlled Trial",
+    "journal": "PLOS ONE",
+    "year": 2016,
+    "volume": "11(7)",
+    "pages": "e0158589",
+    "publishedDate": "2016-07-01",
+    "doi": "10.1371/journal.pone.0158589",
+    "citations": 271,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "University of Macau, Macao Polytechnic Institute, and Huzhou University",
+    "sampleDesign": "Five-week randomized controlled trial (n = 26 completers: 13 HIIT, 13 MVCT) comparing high-intensity interval cycling against moderate-to-vigorous continuous cycling in young women with obesity",
+    "software": "Official PLOS ONE Version of Record PDF and XML (PMC4930190), published raw dataset, trial protocol, and CONSORT checklist",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T13:11:20.992Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 155,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 271,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2471534553"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments, PLOS ONE showed zero reader comments, and Crossref, PubMed, and OpenAlex returned no linked correction or retraction for DOI 10.1371/journal.pone.0158589 (271 OpenAlex and 155 Crossref citations, including 31 systematic reviews and meta-analyses). Every statistic was recomputed from the authors' own published participant dataset (n = 26) and official PLOS ONE files. We make no claim of intent.",
+  "references": [
+    [
+      "Kong et al. (2016), PLOS ONE Version of Record (PMC4930190)",
+      "https://doi.org/10.1371/journal.pone.0158589"
+    ],
+    [
+      "Official PLOS ONE S1 Dataset (participant-level Excel file)",
+      "https://doi.org/10.1371/journal.pone.0158589.s002"
+    ],
+    [
+      "Official PLOS ONE S1 Protocol and S1 CONSORT Checklist",
+      "https://doi.org/10.1371/journal.pone.0158589.s003"
+    ]
+  ],
+  "sourceHashes": {
+    "PLOS_ONE_10.1371_journal.pone.0158589.pdf": "90885ee94a96e92ca025cbfb548d1daee184dd8fa2fb3a0d95109541713cf243",
+    "S1_Dataset.xlsx": "2314f2fe0b5075ee521b306723dd581640888575bf70ffe8a084f5507d41a7d0",
+    "comparison.jpg": "1be5aea8cb14bdd1dfc362c7609e748bd883ce8cd73797d544a2a355db9eeed3",
+    "comparison.mp4": "2e178d42a4e96ee419b0b949e46890ebb38ebe7aa24229e3bed082f0a9b8ab05",
+    "reproduce.py": "b988a40f45b320bf94bc1d66439a45b7d99abfda12ccf091b569ea6a3be15844"
+  },
+  "tldr": {
+    "summary": "Pooled into 31 systematic reviews, this 271-citation trial claimed short HIIT matched longer steady cardio for fat loss. Re-analyzing the authors' raw data proves Table 3's ANCOVA tested the group gap at 0 kg body weight. Standard baseline-adjusted ANCOVA flips all four fat-loss endpoints to favor steady cardio, led by a -1.96 kg weight advantage at P = 0.0061.",
+    "metrics": [
+      {
+        "value": "4 of 4 flip",
+        "label": "Body-composition endpoints reverse to favor MVCT"
+      },
+      {
+        "value": "-1.96 kg",
+        "label": "True ANCOVA weight advantage for MVCT (P = 0.0061)"
+      },
+      {
+        "value": "31+ reviews",
+        "label": "Meta-analyses citing this 271-citation trial"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact raw-data re-analysis across Kong et al. (2016, PLOS ONE 11(7):e0158589)",
+    "columns": [
+      "Table or text check",
+      "Published in PLOS ONE",
+      "Exact result from raw dataset (n = 26)"
+    ],
+    "rows": [
+      [
+        "Table 3 ANCOVA: Weight (kg)",
+        "p^b = 0.397 (null)",
+        "Uncentered Pre=0 gives 0.397; true ANCOVA -1.96 kg, P = 0.0061"
+      ],
+      [
+        "Table 3 ANCOVA: BMI (kg/m2)",
+        "p^b = 0.963 (null)",
+        "Uncentered Pre=0 gives 0.963; true ANCOVA -0.70, P = 0.0086"
+      ],
+      [
+        "Table 3 ANCOVA: Fat Mass (kg)",
+        "p^b = 0.811 (null)",
+        "Uncentered Pre=0 gives 0.810; true ANCOVA -1.59 kg, P = 0.0040"
+      ],
+      [
+        "Table 3 ANCOVA: Body Fat (%)",
+        "p^b = 0.733 (null)",
+        "Uncentered Pre=0 gives 0.733; true ANCOVA -1.28%, P = 0.0201"
+      ],
+      [
+        "Table 3 HIIT change SDs (FM, PBF)",
+        "FM +/- 2.6 kg; PBF +/- 3.5%",
+        "Raw FM +/- 1.67 kg; PBF +/- 1.84% (2.4x to 3.6x variance boost)"
+      ],
+      [
+        "Table 1 Training HR (bpm)",
+        "162 +/- 8 vs 158 +/- 12, P = 0.009",
+        "Student t(24) = 1.072, P = 0.2944 (Welch 0.2955, MW 0.1811)"
+      ],
+      [
+        "Abstract & Table 2 VO2peak",
+        "+9.1% / +10.3%; Time P = 0.010",
+        "Raw +7.10% / +11.98%; Time P = 0.0004 (partial eta^2 = 0.411)"
+      ],
+      [
+        "Tables 2-3 Sex hormones & EE corr",
+        "n = 13/13; 4 paired p^a; PBF r = -0.43",
+        "n = 12/12; 0/4 paired p^a match; PBF r = -0.246 (P = 0.225)"
+      ]
+    ],
+    "note": "VO2peak cardiorespiratory fitness parity (ANCOVA P = 0.3155), higher weekly in-session HIIT enjoyment after baseline PAES adjustment (P = 0.0097), and null blood lipid changes (P = 0.179 to 0.945) all hold cleanly."
+  },
+  "comparisons": [
+    {
+      "id": "kong-2016-ancova-zero-kg-reversal",
+      "title": "Printed uncentered Table 3 p-values versus exact baseline-adjusted ANCOVA in Kong et al. (2016)",
+      "description": "Every value is recomputed directly from the authors' published participant spreadsheet (n = 26) and official PLOS ONE tables.",
+      "columns": [
+        "Endpoint",
+        "Printed Table 3 (at Pre = 0)",
+        "True ANCOVA (MVCT - HIIT)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fat mass (kg)",
+            "p^b = 0.811 (reproduced 0.810)",
+            "-1.59 kg [-2.62, -0.56], P = 0.0040"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Body weight (kg)",
+            "p^b = 0.397 (reproduced 0.397)",
+            "-1.96 kg [-3.30, -0.62], P = 0.0061"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "BMI (kg/m2)",
+            "p^b = 0.963 (reproduced 0.963)",
+            "-0.70 [-1.20, -0.20], P = 0.0086"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Body fat (%)",
+            "p^b = 0.733 (reproduced 0.733)",
+            "-1.28% [-2.34, -0.22], P = 0.0201"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 Training HR & HIIT SDs",
+            "HR P = 0.009; FM SD 2.6; PBF SD 3.5",
+            "Raw HR P = 0.2944; FM SD 1.67; PBF SD 1.84"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Table 3 uncentered SPSS GLM bug vs standard ANCOVA",
+      "expression": "Uncentered GLM: Delta ~ Group + Pre + Group * Pre (Group tested at Pre = 0)\nHomogeneity of slopes holds across all 4 endpoints (P = 0.234 to 0.848)\nTrue ANCOVA (Delta ~ Group + Pre): Weight P = 0.0061, BMI P = 0.0086\nTrue ANCOVA: Fat Mass P = 0.0040, Body Fat % P = 0.0201"
+    },
+    {
+      "name": "Table 1 training heart rate exact two-sample t-test (n = 13 per group)",
+      "expression": "Raw HIIT 161.92 +/- 8.21 vs MVCT 157.69 +/- 11.62 bpm -> t(24) = 1.072, P = 0.2944\nSummary rounded 162 +/- 8 vs 158 +/- 12 -> t(24) = 1.000, P = 0.3273 (printed P = 0.009)"
+    }
+  ],
+  "pythonScript": "import math\nt_hr = (162 - 158) / math.sqrt((8**2 + 12**2) / 13)\nassert abs(t_hr - 1.0) < 1e-9\nt_fm_printed = 0.3 / (2.6 / math.sqrt(13))\nt_fm_raw = 0.31 / (1.67 / math.sqrt(13))\nvar_boost_fm = (2.6 / 1.67) ** 2\nvar_boost_pbf = (3.5 / 1.84) ** 2\nassert var_boost_fm > 2.4 and var_boost_pbf > 3.6\nprint(f'Table 1 HR t(24)={t_hr:.3f} (P=0.327 vs printed 0.009); HIIT variance boost: FM {var_boost_fm:.2f}x, PBF {var_boost_pbf:.2f}x')\n",
+  "pythonVerificationStdout": "Table 1 HR t(24)=1.000 (P=0.327 vs printed 0.009); HIIT variance boost: FM 2.42x, PBF 3.62x"
+}
