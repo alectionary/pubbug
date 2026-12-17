@@ -4662,6 +4662,68 @@ nav .studio-link[aria-current="page"] {
   color: var(--muted);
   white-space: nowrap;
 }
+.lab-agent-toggle {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.lab-agent-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  margin-bottom: 0;
+}
+.lab-agent-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.lab-agent-panel-head strong {
+  display: block;
+  font-size: 14.5px;
+  margin-bottom: 3px;
+}
+.lab-agent-panel-head p {
+  margin: 0;
+  font-size: 13.5px;
+  max-width: 66ch;
+}
+.lab-agent-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lab-agent-tools code {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.lab-agent-prompt {
+  margin: 0;
+  padding: 11px 13px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: 400 12.5px/1.5 var(--mono);
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lab-agent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.lab-agent-actions small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
 .lab-intake-bar {
   display: flex;
   flex-wrap: wrap;

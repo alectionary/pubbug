@@ -243,14 +243,99 @@ export const MCP_TOOLS = [
   {
     name: "xray_spreadsheet",
     description:
-      "Scan CSV or TSV source data text for live RAND/RANDBETWEEN formulas, tweaked AVERAGE formulas, exact cloned columns, constant-shifted/affine columns, partial-range row-shifted splices (with before/after boundary disagreement and possible-axis tagging), and seeded PRNG sequences (NumPy/Python).",
+      "X-ray a Source Data .xlsx, .csv, or .tsv file from a public URL (e.g., publisher supplementary .xlsx), base64 .xlsx bytes, or raw CSV/TSV text. Detects hidden sheets, live RAND/RANDBETWEEN or scaled formulas, exact/shifted columns, cross-sheet literal splices, seeded PRNG sequences, and (optionally) sweeps numeric columns for cloned spectral noise.",
     inputSchema: {
       type: "object",
       properties: {
-        csvText: { type: "string" },
+        url: {
+          type: "string",
+          description: "Public HTTPS URL to a .xlsx, .csv, or .tsv source data file.",
+        },
+        xlsxBase64: {
+          type: "string",
+          description: "Base64-encoded .xlsx workbook bytes.",
+        },
+        csvText: {
+          type: "string",
+          description: "Raw CSV or TSV text.",
+        },
         filename: { type: "string" },
+        sweepSpectra: {
+          type: "boolean",
+          description:
+            "Also sweep numeric columns for identical second-difference spectral noise (default true).",
+        },
       },
-      required: ["csvText"],
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "scan_tables",
+    description:
+      "Run PubBug's deterministic table and statistics battery on pasted Results text, clinical tables, regression tables, or correlation matrices: Bayes Sens/Spec/PPV/NPV prevalence bounds, 95% CI vs p-value contradictions, 2x2 RCT event counts, exp(beta) vs OR/HR, extreme SMDs, non-PSD correlation matrices, ML accuracy/F1 bounds, ANOVA partial eta-squared, Statcheck, GRIM, and arithmetic checks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: {
+          type: "string",
+          description: "Tab-, pipe-, or space-aligned table text or Results prose.",
+        },
+      },
+      required: ["text"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "scan_image",
+    description:
+      "Headless forensic image/blot scanner for AI agents. Fetches a public figure URL or decodes base64 PNG/JPEG/WebP bytes, runs automated non-overlapping copy-move patch detection (direct, horizontal flip, vertical flip) challenged against 16 displaced shift controls, or runs a targeted pixel challenge between two panels/boxes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: {
+          type: "string",
+          description: "Public HTTPS URL to a figure image (PNG, JPEG, or WebP).",
+        },
+        imageBase64: {
+          type: "string",
+          description: "Base64-encoded image bytes (with or without data: URL prefix).",
+        },
+        secondUrl: {
+          type: "string",
+          description: "Optional second public image URL to compare Panel A against Panel B.",
+        },
+        secondImageBase64: {
+          type: "string",
+          description: "Optional second base64-encoded image to compare against the first.",
+        },
+        boxA: {
+          type: "object",
+          properties: {
+            x: { type: "number" },
+            y: { type: "number" },
+            w: { type: "number" },
+            h: { type: "number" },
+          },
+          required: ["x", "y", "w", "h"],
+        },
+        boxB: {
+          type: "object",
+          properties: {
+            x: { type: "number" },
+            y: { type: "number" },
+            w: { type: "number" },
+            h: { type: "number" },
+          },
+          required: ["x", "y", "w", "h"],
+        },
+        flipH: { type: "boolean" },
+        flipV: { type: "boolean" },
+        maxHits: { type: "number" },
+      },
+      required: [],
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true },

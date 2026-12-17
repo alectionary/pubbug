@@ -11,8 +11,28 @@ import {
   validatePreflightProof,
   type PreflightLens,
 } from "@/lib/forensics/anti-fp";
-import { analyzeCsvText } from "@/lib/forensics/xray-sheet";
-import { analyzeColumns, parseDelimitedText } from "@/lib/forensics/supplement";
+import { analyzeCsvText, analyzeXlsxBuffer } from "@/lib/forensics/xray-sheet";
+import {
+  analyzeColumns,
+  parseDelimitedText,
+  parseXlsxBuffer,
+} from "@/lib/forensics/supplement";
+import { scanClinicalAndMatrixTables } from "@/lib/forensics/clinical-tables";
+import {
+  scanAnovaEta,
+  scanCarlisleBaseline,
+  scanMlMetrics,
+  scanRegressionCi,
+} from "@/lib/forensics/advanced";
+import { scanNumbers } from "@/lib/forensics/numbers";
+import { runStatCheck } from "@/lib/forensics/statcheck";
+import { runGrimScan } from "@/lib/forensics/grim";
+import {
+  challengePanelMatch,
+  scanGrayCopyMove,
+  type PixelBox,
+} from "@/lib/forensics/panel-challenge";
+import { decodeImageBufferToGray } from "@/lib/forensics/image-decode";
 import {
   compareSpectraCurves,
   computeSiblingBaseline,
@@ -176,6 +196,84 @@ function mcpFail(message: string): {
     isError: true,
     content: [{ type: "text" as const, text: JSON.stringify({ error: message }) }],
   };
+}
+
+function assertSafePublicUrl(raw: string): URL {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    throw new Error("Invalid URL.");
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("Only http and https URLs are allowed.");
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    host === "localhost" ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host === "::1" ||
+    host.startsWith("fc") ||
+    host.startsWith("fd") ||
+    host.startsWith("fe80") ||
+    host.startsWith("::ffff:") ||
+    host.startsWith("127.") ||
+    host.startsWith("10.") ||
+    host.startsWith("192.168.") ||
+    host.startsWith("169.254.") ||
+    host.startsWith("0.") ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host)
+  ) {
+    throw new Error("Private or loopback URLs are not allowed.");
+  }
+  return parsed;
+}
+
+async function fetchPublicBytes(
+  rawUrl: string,
+  maxBytes = 15 * 1024 * 1024,
+): Promise<{ bytes: Uint8Array; filename: string; contentType: string }> {
+  const safe = assertSafePublicUrl(rawUrl);
+  const res = await fetch(safe.toString(), {
+    headers: { "User-Agent": "PubBug-MCP/2.2 (+https://pubbug.org)" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (res.url) assertSafePublicUrl(res.url);
+  if (!res.ok) {
+    throw new Error(`Upstream returned HTTP ${res.status} for ${safe.hostname}`);
+  }
+  const contentLen = Number(res.headers.get("content-length") || 0);
+  if (contentLen > maxBytes) {
+    throw new Error(`Remote file exceeds ${Math.round(maxBytes / (1024 * 1024))} MB limit.`);
+  }
+  const ab = await res.arrayBuffer();
+  if (ab.byteLength > maxBytes) {
+    throw new Error(`Remote file exceeds ${Math.round(maxBytes / (1024 * 1024))} MB limit.`);
+  }
+  const pathSegments = safe.pathname.split("/");
+  const pathPart = pathSegments.findLast(Boolean) || "remote-file";
+  return {
+    bytes: new Uint8Array(ab),
+    filename: decodeURIComponent(pathPart),
+    contentType: (res.headers.get("content-type") || "").toLowerCase(),
+  };
+}
+
+function decodeBase64Input(raw: string): Uint8Array {
+  const cleaned = raw.trim().replace(/^data:[^;]+;base64,/i, "");
+  return new Uint8Array(Buffer.from(cleaned, "base64"));
+}
+
+function parsePixelBox(raw: unknown): PixelBox | null {
+  if (!isRecord(raw)) return null;
+  const x = Number(raw.x);
+  const y = Number(raw.y);
+  const w = Number(raw.w);
+  const h = Number(raw.h);
+  if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return null;
+  return { x, y, w, h };
 }
 
 async function runTool(
@@ -384,14 +482,87 @@ async function runTool(
   }
 
   if (name === "xray_spreadsheet") {
-    const csvText = String(args.csvText || "");
-    if (!csvText.trim()) return fail("csvText is required.");
-    const filename = String(args.filename || "source_data.csv");
+    const sweepSpectra = args.sweepSpectra !== false;
+    let filename = String(args.filename || "").trim();
+    let isXlsx = false;
+    let xlsxAb: ArrayBuffer | null = null;
+    let csvText = typeof args.csvText === "string" ? args.csvText : "";
+
+    if (typeof args.url === "string" && args.url.trim()) {
+      try {
+        const fetched = await fetchPublicBytes(args.url.trim());
+        filename = filename || fetched.filename || "source_data.xlsx";
+        const isZip =
+          fetched.bytes.length >= 4 &&
+          fetched.bytes[0] === 0x50 &&
+          fetched.bytes[1] === 0x4b;
+        if (isZip || filename.toLowerCase().endsWith(".xlsx") || fetched.contentType.includes("spreadsheet")) {
+          isXlsx = true;
+          xlsxAb = new Uint8Array(fetched.bytes).buffer;
+        } else {
+          csvText = new TextDecoder("utf-8").decode(fetched.bytes);
+        }
+      } catch (e) {
+        return fail(getErrorMessage(e, "Failed to fetch spreadsheet URL."));
+      }
+    } else if (typeof args.xlsxBase64 === "string" && args.xlsxBase64.trim()) {
+      const bytes = decodeBase64Input(args.xlsxBase64);
+      isXlsx = true;
+      filename = filename || "source_data.xlsx";
+      xlsxAb = new Uint8Array(bytes).buffer;
+    }
+
+    if (isXlsx && xlsxAb) {
+      const xray = await analyzeXlsxBuffer(xlsxAb, filename);
+      const supParsed = await parseXlsxBuffer(xlsxAb).catch(() => null);
+      const prng = supParsed
+        ? analyzeColumns(supParsed.columns, {
+            fileName: filename,
+            sheetCount: supParsed.sheetCount,
+          })
+        : { prngHits: [], pairHits: [] };
+      const spectraSweeps = sweepSpectra
+        ? xray.sheets
+            .slice(0, 12)
+            .map((sheet) => {
+              if (sheet.colCount < 3 || sheet.rowCount < 8) return null;
+              const lines = sheet.rows
+                .slice(0, 600)
+                .map((r) => r.map((c) => c.value).join(","))
+                .join("\n");
+              const curves = parseCsvCurves(lines, `${filename}:${sheet.name}`);
+              if (curves.length < 2) return null;
+              const sweep = sweepSpectraPairs(curves, 10);
+              if (sweep.flaggedPairs.length === 0) return null;
+              return {
+                sheet: sheet.name,
+                curveCount: sweep.curveCount,
+                normalBaseline: sweep.normalBaseline,
+                flaggedPairs: sweep.flaggedPairs,
+              };
+            })
+            .filter(Boolean)
+        : [];
+      return ok({
+        filename,
+        summary: xray.summary,
+        anomalies: xray.anomalies,
+        partialMatches: xray.partialMatches,
+        prngHits: prng.prngHits,
+        pairHits: prng.pairHits,
+        spectraSweeps,
+      });
+    }
+
+    if (!csvText.trim()) return fail("Provide url, xlsxBase64, or csvText.");
+    filename = filename || "source_data.csv";
     const xray = analyzeCsvText(csvText, filename);
     const prng = analyzeColumns(parseDelimitedText(csvText, filename), {
       fileName: filename,
       sheetCount: 1,
     });
+    const curves = sweepSpectra ? parseCsvCurves(csvText, filename) : [];
+    const spectraSweep = curves.length >= 2 ? sweepSpectraPairs(curves, 12) : undefined;
     return ok({
       filename,
       summary: xray.summary,
@@ -399,7 +570,159 @@ async function runTool(
       partialMatches: xray.partialMatches,
       prngHits: prng.prngHits,
       pairHits: prng.pairHits,
+      ...(spectraSweep
+        ? {
+            spectraNormalBaseline: spectraSweep.normalBaseline,
+            spectraFlaggedPairs: spectraSweep.flaggedPairs,
+          }
+        : {}),
     });
+  }
+
+  if (name === "scan_tables") {
+    const text = String(args.text || "");
+    if (!text.trim()) return fail("text is required.");
+    const tableScan = scanClinicalAndMatrixTables(text);
+    const advanced = [
+      ...scanMlMetrics(text),
+      ...scanAnovaEta(text),
+      ...scanRegressionCi(text),
+      ...scanCarlisleBaseline(text),
+    ];
+    const statChecks = runStatCheck(text);
+    const grimChecks = runGrimScan(text);
+    const numberChecks = scanNumbers(text);
+    const seenIds = new Set(tableScan.findings.map((f) => f.id));
+    const mergedAdvanced = [
+      ...tableScan.findings,
+      ...advanced.filter((a) => !seenIds.has(a.id)),
+    ];
+    return ok({
+      tablesParsed: tableScan.tablesParsed,
+      totalFlags:
+        mergedAdvanced.length + statChecks.length + grimChecks.length + numberChecks.length,
+      tableAndAdvancedFindings: mergedAdvanced,
+      statChecks,
+      grimChecks,
+      numberChecks,
+      nextStep:
+        "Inspect flagged rows against the published PDF footnotes, then call preflight_anti_fp with the returned proof object before reporting.",
+    });
+  }
+
+  if (name === "scan_image") {
+    try {
+      let bytesA: Uint8Array | null = null;
+      let labelA = "image-a";
+      if (typeof args.url === "string" && args.url.trim()) {
+        const fetched = await fetchPublicBytes(args.url.trim(), 12 * 1024 * 1024);
+        bytesA = fetched.bytes;
+        labelA = fetched.filename;
+      } else if (typeof args.imageBase64 === "string" && args.imageBase64.trim()) {
+        bytesA = decodeBase64Input(args.imageBase64);
+      }
+      if (!bytesA || bytesA.length === 0) {
+        return fail("Provide url or imageBase64.");
+      }
+      const grayA = await decodeImageBufferToGray(bytesA);
+
+      let grayB = grayA;
+      let sameImage = true;
+      if (typeof args.secondUrl === "string" && args.secondUrl.trim()) {
+        const fetchedB = await fetchPublicBytes(args.secondUrl.trim(), 12 * 1024 * 1024);
+        grayB = await decodeImageBufferToGray(fetchedB.bytes);
+        sameImage = false;
+      } else if (typeof args.secondImageBase64 === "string" && args.secondImageBase64.trim()) {
+        grayB = await decodeImageBufferToGray(decodeBase64Input(args.secondImageBase64));
+        sameImage = false;
+      }
+
+      const boxA = parsePixelBox(args.boxA);
+      const boxB = parsePixelBox(args.boxB);
+      if (boxA && boxB) {
+        const challenge = challengePanelMatch(grayA, grayB, boxA, boxB, {
+          sameImage,
+          flipH: args.flipH === true,
+          flipV: args.flipV === true,
+        });
+        return ok({
+          mode: "panel_challenge",
+          imageA: { name: labelA, width: grayA.width, height: grayA.height },
+          imageB: { width: grayB.width, height: grayB.height },
+          challenge,
+          preflightPixelChallenge:
+            challenge.centerR !== null && challenge.maxControlR !== null
+              ? {
+                  centerR: challenge.centerR,
+                  maxControlR: challenge.maxControlR,
+                  quadrantMinR: challenge.quadrantMinR ?? undefined,
+                  overlapping: challenge.status === "overlapping_bounds",
+                }
+              : undefined,
+        });
+      }
+
+      if (!sameImage) {
+        const w = Math.min(grayA.width, grayB.width);
+        const h = Math.min(grayA.height, grayB.height);
+        const padX = Math.min(16, Math.floor(w * 0.05));
+        const padY = Math.min(16, Math.floor(h * 0.05));
+        const fullBox: PixelBox = {
+          x: padX,
+          y: padY,
+          w: Math.max(16, w - padX * 2),
+          h: Math.max(16, h - padY * 2),
+        };
+        const challenge = challengePanelMatch(grayA, grayB, fullBox, fullBox, {
+          sameImage: false,
+          flipH: args.flipH === true,
+          flipV: args.flipV === true,
+        });
+        return ok({
+          mode: "pair_challenge",
+          imageA: { name: labelA, width: grayA.width, height: grayA.height },
+          imageB: { width: grayB.width, height: grayB.height },
+          challenge,
+        });
+      }
+
+      const maxHits =
+        typeof args.maxHits === "number" && Number.isFinite(args.maxHits) ? args.maxHits : 8;
+      const hits = scanGrayCopyMove(grayA, { maxHits });
+      const strongHits = hits.filter(
+        (h) => h.challenge.status === "beats_displaced_controls",
+      );
+      return ok({
+        mode: "copy_move",
+        image: { name: labelA, width: grayA.width, height: grayA.height },
+        hitCount: hits.length,
+        strongHitCount: strongHits.length,
+        hits: hits.map((h) => ({
+          boxA: {
+            x: Math.round(h.x1),
+            y: Math.round(h.y1),
+            w: Math.round(h.w),
+            h: Math.round(h.h),
+          },
+          boxB: {
+            x: Math.round(h.x2),
+            y: Math.round(h.y2),
+            w: Math.round(h.w),
+            h: Math.round(h.h),
+          },
+          ncc: Number(h.score.toFixed(4)),
+          flipH: h.flipped,
+          flipV: h.flippedV,
+          challenge: h.challenge,
+        })),
+        nextStep:
+          strongHits.length > 0
+            ? "Visually verify the flagged bounding boxes against the original high-resolution figure and caption, then call preflight_anti_fp with pixelChallenge."
+            : "No non-overlapping patches beat all 16 displaced shift controls. Try passing explicit boxA/boxB coordinates or inspect visually in /lab.",
+      });
+    } catch (e) {
+      return fail(getErrorMessage(e, "Image scan failed."));
+    }
   }
 
   if (name === "compare_spectra") {
