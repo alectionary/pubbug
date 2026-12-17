@@ -1,7 +1,9 @@
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
 import replays from "../../../../data/workbook-replays.json";
+import "./case-brief.css";
 import { Guided } from "@/components/Guided";
+import { ImageCompare } from "@/components/ImageCompare";
 import { InlineWorkbench } from "@/components/InlineWorkbench";
 import { Invite } from "@/components/Invite";
 import { JsonLd } from "@/components/JsonLd";
@@ -22,6 +24,11 @@ import {
   source as doiSource,
   type CommentKind,
 } from "@/lib/community";
+import {
+  buildFindingBrief,
+  PRIORITY_META,
+  SEVERITY_META,
+} from "@/lib/domain/finding-brief";
 import {
   EPISTEMIC_LABELS,
   EVIDENCE_LABELS,
@@ -65,6 +72,12 @@ function commentKindFor(group: string): CommentKind {
   return "statistical";
 }
 
+function formatFpr(value: number): string {
+  if (value === 0) return "0%";
+  const pct = value * 100;
+  return pct < 0.1 ? `${pct.toFixed(3)}%` : `${pct.toFixed(2)}%`;
+}
+
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
   const data = await community().catch(() => null);
@@ -103,6 +116,37 @@ export default async function Page({ params }: Props) {
   const c = findUnifiedCase(decoded, data);
   if (!c) notFound();
   if (c.slug !== decoded) permanentRedirect(c.canonicalPath);
+
+  const brief = buildFindingBrief(c);
+  const priorityMeta = brief.study.priorityTier
+    ? PRIORITY_META[brief.study.priorityTier]
+    : null;
+  const severityMeta = c.triage
+    ? SEVERITY_META[c.triage.structuralSeverity]
+    : null;
+  const hasCitations =
+    brief.study.citations !== null && brief.study.citations > 0;
+  const hasTriagePills = Boolean(
+    priorityMeta ||
+      brief.study.severityShortLabel ||
+      hasCitations ||
+      brief.study.domainRiskLabel,
+  );
+  const hasRichStudyContext = Boolean(
+    brief.study.rationale ||
+      brief.study.domainRiskLabel ||
+      brief.study.severityLabel ||
+      hasCitations,
+  );
+  const hasCalibrationMeta = Boolean(
+    brief.technical.detectorId ||
+      brief.technical.negativeControlsTested !== null ||
+      brief.technical.empiricalFpr !== null ||
+      brief.technical.fprUpper95Ci !== null ||
+      brief.technical.calibrationStatus ||
+      brief.technical.clusterScopeLabel ||
+      brief.technical.openScriptUrl,
+  );
 
   const allCases = unifiedCases(data);
   const currentIdx = allCases.findIndex((item) => item.slug === c.slug);
@@ -304,6 +348,41 @@ export default async function Page({ params }: Props) {
           </div>
         </div>
 
+        {hasTriagePills && (
+          <div className="case-triage-strip">
+            {priorityMeta && (
+              <span
+                className={`pill brief-priority-${priorityMeta.tone}`}
+                title={priorityMeta.description}
+              >
+                {priorityMeta.shortLabel}
+              </span>
+            )}
+            {brief.study.severityShortLabel && (
+              <span
+                className={
+                  severityMeta?.isHeadline || brief.study.isHeadline
+                    ? "pill brief-severity-headline"
+                    : "pill brief-severity-standard"
+                }
+                title={severityMeta?.description}
+              >
+                {brief.study.severityShortLabel}
+              </span>
+            )}
+            {hasCitations && brief.study.citations !== null && (
+              <span className="pill brief-citation-pill">
+                {brief.study.citations.toLocaleString()} citations
+              </span>
+            )}
+            {brief.study.domainRiskLabel && (
+              <span className="pill brief-domain-pill">
+                {brief.study.domainRiskLabel}
+              </span>
+            )}
+          </div>
+        )}
+
         {isCommunityProof && (
           <div className="actions" style={{ marginTop: 10 }}>
             {!c.handle && <span className="inline-meta">Anonymous</span>}
@@ -325,149 +404,377 @@ export default async function Page({ params }: Props) {
       <div className="case-workspace">
         <div className="case-canvas">
           <article className="card case-evidence-card">
-            <div className="case-evidence-head">
-              <div>
-                <span className="case-section-label">Evidence &amp; analysis</span>
-                <h2>{c.location}</h2>
-              </div>
-              <div className="case-evidence-pills">
-                {c.evidenceBlocks.map((b) => (
-                  <span
-                    key={
-                      b.kind +
-                      ":" +
-                      (b.url || b.sheet || b.locations?.join("|") || "block")
-                    }
-                    className="pill"
-                  >
-                    {EVIDENCE_LABELS[b.kind]}
+            {hasRichStudyContext && (
+              <section
+                className="brief-act brief-act-study"
+                aria-labelledby="act-study-heading"
+              >
+                <span className="brief-act-kicker" id="act-study-heading">
+                  Act 1 · The study
+                </span>
+                <div className="brief-study-facts">
+                  <span className="brief-study-fact">
+                    <strong>{brief.study.journal}</strong>
+                    {brief.study.year > 0 && <span>({brief.study.year})</span>}
                   </span>
-                ))}
-                {c.reproductions > 0 && (
-                  <span className="pill pill-verified">
-                    {c.reproductions} reproduced
-                  </span>
+                  {hasCitations && brief.study.citations !== null && (
+                    <span className="brief-study-fact">
+                      <strong>{brief.study.citations.toLocaleString()}</strong>
+                      <span>
+                        citations
+                        {brief.study.citationsPerYear !== null &&
+                        brief.study.citationsPerYear > 0
+                          ? ` (${brief.study.citationsPerYear}/yr)`
+                          : ""}
+                      </span>
+                    </span>
+                  )}
+                  {brief.study.domainRiskLabel && (
+                    <span className="brief-study-fact">
+                      <span>Domain:</span>
+                      <strong>{brief.study.domainRiskLabel}</strong>
+                    </span>
+                  )}
+                  {brief.study.severityLabel && (
+                    <span className="brief-study-fact">
+                      <span>Class:</span>
+                      <strong>{brief.study.severityLabel}</strong>
+                    </span>
+                  )}
+                </div>
+                {brief.study.rationale && (
+                  <p className="brief-study-rationale">
+                    {brief.study.rationale}
+                  </p>
                 )}
-                {c.challenges > 0 && (
-                  <span className="pill pill-challenge">
-                    {c.challenges} challenged
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {c.response && (
-              <p className="notice">
-                <strong>Author response</strong> · {c.response}{" "}
-                {c.credit && (
-                  <a href={c.credit} target="_blank" rel="noreferrer">
-                    Read update on Bunsen ↗
-                  </a>
-                )}
-              </p>
-            )}
-            {c.revised && c.revisionNote && (
-              <p className="notice">
-                <strong>Claim revision</strong> · {c.revisionNote}
-              </p>
-            )}
-            {c.excerpt && <blockquote>{c.excerpt}</blockquote>}
-
-            {c.proof && (
-              <div className="case-math-section">
-                <Replay proof={c.proof} defaultOpen />
-                <InlineWorkbench proof={c.proof} />
-              </div>
+              </section>
             )}
 
-            {c.summary && <p>{c.summary}</p>}
-            {c.assumption && c.assumption !== c.summary && <p>{c.assumption}</p>}
-            {c.investigationPacket.whatStillStands &&
-              c.investigationPacket.whatStillStands !== c.assumption && (
-                <p>
-                  <strong>Limits &amp; what still stands:</strong>{" "}
-                  {c.investigationPacket.whatStillStands}
+            <section
+              className="brief-act brief-act-finding"
+              aria-labelledby="act-finding-heading"
+            >
+              <div className="case-evidence-head">
+                <div>
+                  <span className="brief-act-kicker" id="act-finding-heading">
+                    {hasRichStudyContext
+                      ? "Act 2 · What we found"
+                      : "What we found"}
+                  </span>
+                  <h2>{brief.finding.location || c.location}</h2>
+                </div>
+                <div className="case-evidence-pills">
+                  {c.evidenceBlocks.map((b) => (
+                    <span
+                      key={
+                        b.kind +
+                        ":" +
+                        (b.url || b.sheet || b.locations?.join("|") || "block")
+                      }
+                      className="pill"
+                    >
+                      {EVIDENCE_LABELS[b.kind]}
+                    </span>
+                  ))}
+                  {c.reproductions > 0 && (
+                    <span className="pill pill-verified">
+                      {c.reproductions} reproduced
+                    </span>
+                  )}
+                  {c.challenges > 0 && (
+                    <span className="pill pill-challenge">
+                      {c.challenges} challenged
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {c.response && (
+                <p className="notice">
+                  <strong>Author response</strong> · {c.response}{" "}
+                  {c.credit && (
+                    <a href={c.credit} target="_blank" rel="noreferrer">
+                      Read update on Bunsen ↗
+                    </a>
+                  )}
                 </p>
               )}
-            {c.agent && <small>Agent declared · {c.agent}</small>}
+              {c.revised && c.revisionNote && (
+                <p className="notice">
+                  <strong>Claim revision</strong> · {c.revisionNote}
+                </p>
+              )}
+              {brief.finding.excerpt && (
+                <blockquote>{brief.finding.excerpt}</blockquote>
+              )}
 
-            {c.slug === first && (
-              <div style={{ marginTop: 12 }}>
-                <a className="run" href={workbook7}>
-                  Download Figure 7A workbook
-                </a>
-              </div>
-            )}
+              {brief.finding.summary && (
+                <p className="brief-summary">{brief.finding.summary}</p>
+              )}
 
-            <div className="case-disclosures">
-              {c.investigationPacket.sourceArtifacts.length > 0 && (
-                <details>
-                  <summary>
-                    Source artifacts &amp; SHA-256 hashes (
-                    {c.investigationPacket.sourceArtifacts.length})
-                  </summary>
-                  <ul>
-                    {c.investigationPacket.sourceArtifacts.map((a) => (
+              {c.proof && (
+                <div className="case-math-section">
+                  <Replay proof={c.proof} defaultOpen />
+                  <InlineWorkbench proof={c.proof} />
+                </div>
+              )}
+
+              {brief.finding.figureCompare && (
+                <ImageCompare
+                  panelALabel={brief.finding.figureCompare.panelALabel}
+                  panelBLabel={brief.finding.figureCompare.panelBLabel}
+                  panelAUrl={brief.finding.figureCompare.panelAUrl}
+                  panelBUrl={brief.finding.figureCompare.panelBUrl}
+                  caption={brief.finding.figureCompare.caption}
+                  sourceUrl={brief.finding.figureCompare.sourceUrl}
+                  location={brief.finding.figureCompare.location}
+                />
+              )}
+
+              {c.agent && (
+                <small className="brief-agent-note">
+                  Agent declared · {c.agent}
+                </small>
+              )}
+
+              {c.slug === first && (
+                <div className="brief-workbook-action">
+                  <a className="run" href={workbook7}>
+                    Download Figure 7A workbook
+                  </a>
+                </div>
+              )}
+            </section>
+
+            <section
+              className="brief-act brief-act-scope"
+              aria-labelledby="act-scope-heading"
+            >
+              <span className="brief-act-kicker" id="act-scope-heading">
+                {hasRichStudyContext
+                  ? "Act 3 · Scope & limits"
+                  : "Scope & limits"}
+              </span>
+              <h2 className="brief-scope-heading">
+                How much does this actually matter?
+              </h2>
+
+              {(brief.scope.outcomeLabel ||
+                brief.scope.counterfactualSummary) && (
+                <div className="brief-outcome-box">
+                  {brief.scope.outcomeLabel && (
+                    <span
+                      className={`pill brief-outcome-pill brief-outcome-${brief.scope.outcomeTone}`}
+                    >
+                      {brief.scope.outcomeLabel}
+                    </span>
+                  )}
+                  {brief.scope.counterfactualSummary && (
+                    <p className="brief-counterfactual">
+                      {brief.scope.counterfactualSummary}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {brief.scope.evidenceMap.length > 0 && (
+                <>
+                  <h3 className="brief-subhead">Evidence map</h3>
+                  <ul className="brief-evidence-map">
+                    {brief.scope.evidenceMap.map((entry) => (
                       <li
-                        key={
-                          (a.sha256 || "") +
-                          "|" +
-                          (a.url || "") +
-                          "|" +
-                          (a.name || "artifact")
-                        }
+                        key={`${entry.status}:${entry.name}:${entry.detail}`}
+                        className="brief-evidence-row"
                       >
-                        {a.url ? (
-                          <a href={a.url} target="_blank" rel="noreferrer">
-                            {a.name || a.url} ↗
-                          </a>
-                        ) : (
-                          <span>{a.name || "Publisher file"}</span>
-                        )}
-                        {a.sha256 && (
-                          <>
-                            {" "}
-                            · <code>sha256:{a.sha256.slice(0, 16)}…</code>
-                          </>
+                        <span
+                          className={`pill brief-map-status brief-map-${entry.status}`}
+                        >
+                          {entry.statusLabel}
+                        </span>
+                        <div className="brief-map-main">
+                          <span className="brief-map-name">{entry.name}</span>
+                          <span className="brief-map-detail">
+                            {entry.detail}
+                          </span>
+                        </div>
+                        {entry.sha256Prefix && (
+                          <code className="brief-map-hash">
+                            sha256:{entry.sha256Prefix}
+                          </code>
                         )}
                       </li>
                     ))}
                   </ul>
-                </details>
+                </>
               )}
 
-              {replayMatch && (
-                <details>
-                  <summary>Compare with Bunsen's workbook reproducer</summary>
-                  <p>
-                    Calculate independently first. Then inspect{" "}
-                    <a href={replayScript} target="_blank" rel="noreferrer">
-                      replay.py ↗
-                    </a>{" "}
-                    and run:
-                  </p>
-                  <pre
-                    style={{
-                      whiteSpace: "pre-wrap",
-                      overflowWrap: "anywhere",
-                    }}
-                  >
-                    <code>{replayCommand}</code>
-                  </pre>
-                  <Copy value={replayCommand} label="Copy command" />
-                </details>
-              )}
+              <div className="brief-scope-notes">
+                {brief.scope.alternativeExplanation && (
+                  <div className="brief-scope-note">
+                    <span className="brief-scope-note-title">
+                      Alternative explanation &amp; assumptions
+                    </span>
+                    <p>{brief.scope.alternativeExplanation}</p>
+                  </div>
+                )}
 
-              <details>
-                <summary>Agent investigation packet &amp; prompt</summary>
-                <div className="actions">
-                  <Copy value={agentPrompt} label="Copy agent prompt" />
-                  <Copy value={packetJson} label="Copy packet JSON" />
+                {brief.scope.whatStillStands && (
+                  <div className="brief-scope-note">
+                    <span className="brief-scope-note-title">
+                      What still stands
+                    </span>
+                    <p>{brief.scope.whatStillStands}</p>
+                  </div>
+                )}
+
+                <div className="brief-scope-note brief-scope-note-settle">
+                  <span className="brief-scope-note-title">
+                    What would settle this
+                  </span>
+                  <p>{brief.scope.whatWouldSettle}</p>
                 </div>
-                <pre>{agentPrompt}</pre>
-                <pre>{packetJson}</pre>
-              </details>
-            </div>
+              </div>
+            </section>
+
+            <details className="brief-technical">
+              <summary className="brief-technical-summary">
+                <span>
+                  Technical &amp; reproducibility appendix
+                  {brief.technical.completenessScore !== null
+                    ? ` · ${brief.technical.completenessScore}/${brief.technical.completenessTotal} checks`
+                    : ""}
+                </span>
+                <span className="brief-technical-score">
+                  {brief.technical.completenessScore !== null
+                    ? `${brief.technical.completenessScore}/${brief.technical.completenessTotal}`
+                    : `${c.investigationPacket.sourceArtifacts.length} artifacts`}
+                </span>
+              </summary>
+
+              <div className="brief-technical-body">
+                {hasCalibrationMeta && (
+                  <div className="brief-tech-section">
+                    <h3>Calibration &amp; scope metadata</h3>
+                    <dl className="brief-tech-grid">
+                      {brief.technical.detectorId && (
+                        <div className="brief-tech-metric">
+                          <dt>Detector</dt>
+                          <dd>{brief.technical.detectorId}</dd>
+                        </div>
+                      )}
+                      {brief.technical.negativeControlsTested !== null && (
+                        <div className="brief-tech-metric">
+                          <dt>Negative controls</dt>
+                          <dd>
+                            {brief.technical.negativeControlsTested.toLocaleString()}
+                          </dd>
+                        </div>
+                      )}
+                      {brief.technical.empiricalFpr !== null && (
+                        <div className="brief-tech-metric">
+                          <dt>Empirical FPR</dt>
+                          <dd>{formatFpr(brief.technical.empiricalFpr)}</dd>
+                        </div>
+                      )}
+                      {brief.technical.fprUpper95Ci !== null && (
+                        <div className="brief-tech-metric">
+                          <dt>FPR 95% upper CI</dt>
+                          <dd>{formatFpr(brief.technical.fprUpper95Ci)}</dd>
+                        </div>
+                      )}
+                      {brief.technical.calibrationStatus && (
+                        <div className="brief-tech-metric">
+                          <dt>Calibration</dt>
+                          <dd>{brief.technical.calibrationStatus}</dd>
+                        </div>
+                      )}
+                      {brief.technical.clusterScopeLabel && (
+                        <div className="brief-tech-metric">
+                          <dt>Cluster scope</dt>
+                          <dd>{brief.technical.clusterScopeLabel}</dd>
+                        </div>
+                      )}
+                    </dl>
+                    {brief.technical.openScriptUrl && (
+                      <div className="brief-tech-script">
+                        <a
+                          className="run"
+                          href={brief.technical.openScriptUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Open reproducer script{" "}
+                          <ExternalLink size={13} aria-hidden="true" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {c.investigationPacket.sourceArtifacts.length > 0 && (
+                  <div className="brief-tech-section">
+                    <h3>
+                      Source artifacts &amp; SHA-256 hashes (
+                      {c.investigationPacket.sourceArtifacts.length})
+                    </h3>
+                    <ul className="brief-artifact-list">
+                      {c.investigationPacket.sourceArtifacts.map((a) => (
+                        <li
+                          key={
+                            (a.sha256 || "") +
+                            "|" +
+                            (a.url || "") +
+                            "|" +
+                            (a.name || "artifact")
+                          }
+                        >
+                          {a.url ? (
+                            <a href={a.url} target="_blank" rel="noreferrer">
+                              {a.name || a.url} ↗
+                            </a>
+                          ) : (
+                            <span>{a.name || "Publisher file"}</span>
+                          )}
+                          {a.sha256 && (
+                            <>
+                              {" "}
+                              · <code>sha256:{a.sha256.slice(0, 16)}…</code>
+                            </>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {replayMatch && (
+                  <div className="brief-tech-section">
+                    <h3>Bunsen workbook reproducer</h3>
+                    <p>
+                      Calculate independently first. Then inspect{" "}
+                      <a href={replayScript} target="_blank" rel="noreferrer">
+                        replay.py ↗
+                      </a>{" "}
+                      and run:
+                    </p>
+                    <pre className="brief-replay-pre">
+                      <code>{replayCommand}</code>
+                    </pre>
+                    <Copy value={replayCommand} label="Copy command" />
+                  </div>
+                )}
+
+                <details className="brief-tech-subdetails">
+                  <summary>Agent investigation packet &amp; prompt</summary>
+                  <div className="actions">
+                    <Copy value={agentPrompt} label="Copy agent prompt" />
+                    <Copy value={packetJson} label="Copy packet JSON" />
+                  </div>
+                  <pre>{agentPrompt}</pre>
+                  <pre>{packetJson}</pre>
+                </details>
+              </div>
+            </details>
           </article>
 
           {c.slug === first && <NumericCheck id="figure7a" />}
