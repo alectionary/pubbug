@@ -96,6 +96,7 @@ export function SourceDataChecker() {
       <div
         role="button"
         tabIndex={0}
+        className="dropzone-box"
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") inputRef.current?.click();
@@ -112,14 +113,8 @@ export function SourceDataChecker() {
           if (f) void handleFile(f);
         }}
         style={{
-          border: dragging
-            ? "2px dashed var(--accent, #006553)"
-            : "1.5px dashed currentColor",
-          borderRadius: 10,
-          padding: "1.6rem 1.2rem",
-          textAlign: "center",
-          cursor: "pointer",
           marginBottom: "1rem",
+          borderColor: dragging ? "var(--green)" : undefined,
           opacity: busy ? 0.6 : 1,
         }}
       >
@@ -134,21 +129,21 @@ export function SourceDataChecker() {
             e.target.value = "";
           }}
         />
-        <strong>
+        <span className="dropzone-title">
           {busy
             ? "Scanning workbook in your browser…"
             : "Drop a Source Data workbook (.xlsx, .csv, .tsv) or click to pick one"}
-        </strong>
-        <p style={{ margin: "0.45rem 0 0", fontSize: "0.92rem", opacity: 0.8 }}>
-          100% local in your browser. Files never leave your device.
-        </p>
+        </span>
+        <span className="dropzone-sub">
+          100% local in your browser · files never leave your device
+        </span>
       </div>
 
       <div className="actions" style={{ marginBottom: "1rem" }}>
-        <button type="button" onClick={() => runDemo("xps")}>
+        <button type="button" className="run" onClick={() => runDemo("xps")}>
           Try XPS offset demo
         </button>
-        <button type="button" onClick={() => runDemo("cv")}>
+        <button type="button" className="run" onClick={() => runDemo("cv")}>
           Try 1.05× scaling + clone demo
         </button>
       </div>

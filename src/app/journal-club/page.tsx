@@ -19,34 +19,41 @@ export const metadata = buildMetadata({
 
 export default function Page() {
   return (
-    <div className="narrow">
+    <div className="narrow-wide">
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "PubBug", path: "/" },
           { name: "Journal club", path: "/journal-club" },
         ])}
       />
-      <h1>One figure, two reviewers</h1>
-      <a href="/weekly?via=club">Review this week’s paper →</a>
-      <div className="meta">
-        <span className="pill">30 minutes</span>
-        <span>Pairs</span>
-        <span>·</span>
-        <span>Spreadsheet or browser</span>
-        <span>·</span>
-        <span>No account needed to start</span>
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/community">Community</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Journal club guide</span>
+      </nav>
+
+      <div className="page-head">
+        <div>
+          <div className="eyebrow-row">
+            <span className="pill">30 minutes</span>
+            <span className="pill">Pairs · No account needed</span>
+          </div>
+          <h1>One figure, two reviewers</h1>
+          <p className="page-lead" style={{ marginBottom: 0 }}>
+            Figure 1G shows a constant difference of 255,000 counts across 501 paired rows, while energy axes differ by 0.05 eV. Inspect the workbook in pairs and check what the paper says.
+          </p>
+        </div>
+        <div className="actions">
+          <a className="run" href="/weekly?via=club">
+            This week’s paper →
+          </a>
+          <a className="cta" href={workbook}>
+            Download workbook
+          </a>
+        </div>
       </div>
-      <p className="page-lead">
-        Figure 1G shows a constant difference of 255,000 counts across 501 paired rows. The energy axes also differ by 0.05 eV. What does the paper tell us about how these spectra were processed?
-      </p>
-      <details>
-        <summary>Running a group on shared Wi-Fi?</summary>
-        <p>Everyone can work privately without signing in. For groups larger than six, invite people who want to publish to create accounts before the session. A shared network can register six accounts per 15 minutes. Moderators must use separate networks from the submitter and each other.</p>
-      </details>
-      <div className="actions">
-        <a className="cta" href={workbook}>
-          Download the workbook
-        </a>
+
+      <div className="actions" style={{ marginBottom: 16 }}>
         <a
           className="run"
           href="https://doi.org/10.1038/s41467-024-49308-8"
@@ -55,48 +62,7 @@ export default function Page() {
         >
           Feng et al. (2024) ↗
         </a>
-      </div>
-
-      <section className="section-block">
-        <div className="step-card">
-          <span className="pill">0–10 minutes</span>
-          <h3>Work separately</h3>
-          <p>
-            One reviewer inspects the <a href="/start">calculation and original traces</a>. Check whether the two samples share the same energy coordinates and whether the comparison depends on aligning by row.
-          </p>
-          <p>
-            The other person reads the figure legend, methods and any
-            corrections. Look for an explanation of how the traces were
-            collected, calibrated, processed and displayed. Save the exact
-            wording.
-          </p>
-        </div>
-
-        <div className="step-card">
-          <span className="pill">10–20 minutes</span>
-          <h3>Compare notes</h3>
-          <p>
-            Open the <a href="/start">source comparison</a>. Compare the
-            row-by-row result with the workbook. Discuss how alignment by energy
-            would change the comparison. What could explain the observation?
-            What further information would distinguish the alternatives?
-          </p>
-        </div>
-
-        <div className="step-card">
-          <span className="pill">20–30 minutes</span>
-          <h3>Write one response</h3>
-          <p>
-            Include the sheet and cells, your method, what you observed, and one
-            limitation. Describe any agent assistance. Agree who will submit on
-            behalf of the pair. Avoid duplicate posts, private details and
-            claims about intent.
-          </p>
-        </div>
-      </section>
-
-      <div className="actions">
-        <a className="cta" href={"/cases/" + feature + "#evidence"}>
+        <a className="run" href={"/cases/" + feature + "#evidence"}>
           Share your evidence →
         </a>
         <Invite
@@ -104,9 +70,47 @@ export default function Page() {
           url="https://pubbug.org/journal-club"
         />
       </div>
-      <p style={{ marginTop: 18 }}>
-        Moderators must be independent. Colleagues on the same network may be
-        excluded from voting on your submission.{" "}
+
+      <section className="lane-grid" style={{ marginBottom: 18 }}>
+        <div className="card" style={{ marginBottom: 0 }}>
+          <span className="pill">0–10 minutes</span>
+          <h2 style={{ fontSize: 17, marginTop: 10 }}>1. Work separately</h2>
+          <p style={{ fontSize: 14 }}>
+            Reviewer A inspects the <a href="/start">calculation and traces</a> to see whether the two samples share energy coordinates or depend on row alignment.
+          </p>
+          <p style={{ fontSize: 14, marginBottom: 0 }}>
+            Reviewer B reads the figure legend, methods, and corrections for how traces were calibrated and displayed, saving exact wording.
+          </p>
+        </div>
+
+        <div className="card" style={{ marginBottom: 0 }}>
+          <span className="pill">10–20 minutes</span>
+          <h2 style={{ fontSize: 17, marginTop: 10 }}>2. Compare notes</h2>
+          <p style={{ fontSize: 14, marginBottom: 0 }}>
+            Open the <a href="/start">source comparison</a> together. Compare the row-by-row result against the workbook. Discuss how aligning by energy changes the difference and which benign explanations could fit.
+          </p>
+        </div>
+
+        <div className="card" style={{ marginBottom: 0 }}>
+          <span className="pill pill-verified">20–30 minutes</span>
+          <h2 style={{ fontSize: 17, marginTop: 10 }}>3. Write one note</h2>
+          <p style={{ fontSize: 14, marginBottom: 0 }}>
+            Include sheet and cell coordinates, your method, what you observed, and one limitation. Disclose any AI assistance and agree who submits on behalf of the pair.
+          </p>
+        </div>
+      </section>
+
+      <details className="disclosure-clean">
+        <summary>Running a group on shared lab Wi-Fi?</summary>
+        <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+          <p style={{ marginBottom: 0 }}>
+            Everyone can inspect the workbook privately without signing in. For groups larger than six who want to publish, ask members to create accounts beforehand (shared networks allow six new accounts per 15 minutes). Moderators must vote from a separate network from the submitter.
+          </p>
+        </div>
+      </details>
+
+      <p style={{ marginTop: 14, fontSize: 13.5 }}>
+        Moderators must be independent. Colleagues on the same network may be excluded from voting on your submission.{" "}
         <a href="/review">Review a different paper →</a>
       </p>
     </div>

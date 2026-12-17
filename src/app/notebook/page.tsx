@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { LockKeyhole, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
+import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { inspect, limit, readPages } from "./check";
 
 const fields = ["Claim and source location", "Methods, controls and exclusions", "Alternative explanations and uncertainty", "Questions for the authors"];
@@ -68,12 +69,22 @@ export default function Page() {
   }
 
   return <div className="narrow manuscript">
-    <span className="pill"><LockKeyhole size={14}/> Private · Browser only</span>
+    <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+      <a href="/tools">Tools</a>
+      <span aria-hidden="true">/</span>
+      <span className="breadcrumb-id">Private manuscript check</span>
+    </nav>
+    <div className="eyebrow-row">
+      <PrivacyBadge boundary="local-browser" />
+      <span className="pill">Nothing uploaded or saved</span>
+    </div>
     <h1>Check your manuscript privately</h1>
-    <p className="page-lead">Catch arithmetic slips, impossible p-values, and stat mismatches before reviewers do. Your PDF and notes stay in this tab, never uploaded, saved, or sent to AI.</p>
+    <p className="page-lead">Catch arithmetic slips, impossible p-values, and stat mismatches before reviewers do. Your PDF and notes stay strictly in this browser tab.</p>
     <article className="card">
-      <label className="studio-drop">
-        <FileText size={20}/> Choose a PDF to check · up to 30 MB
+      <label className="dropzone-box" style={{ marginBottom: 16 }}>
+        <FileText size={20} aria-hidden="true" />
+        <span className="dropzone-title">Choose a manuscript PDF to check · up to 30 MB</span>
+        <span className="dropzone-sub">Parsed locally in your browser · never sent to a server or AI</span>
         <input type="file" accept=".pdf,application/pdf" disabled={!!busy} onChange={e => {
           const file = e.target.files?.[0];
           e.target.value = "";
@@ -105,10 +116,12 @@ export default function Page() {
         <Findings items={result.matches}/>
       </details>}
     </section>}
-    <details>
+    <details className="disclosure-clean">
       <summary>Review notes and manual checks</summary>
-      <p>Compare sample sizes across the abstract, tables and participant flow. Check figure labels against the source files and confirm that exclusions and primary outcomes match the protocol.</p>
-      {fields.map((f, i) => <label key={f}>{f}<textarea spellCheck={false} autoComplete="off" value={notes[i]} onChange={e => write(notes.map((v, j) => j === i ? e.target.value : v))}/></label>)}
+      <div className="disclosure-clean-body">
+        <p style={{ marginTop: 12 }}>Compare sample sizes across the abstract, tables and participant flow. Check figure labels against the source files and confirm that exclusions and primary outcomes match the protocol.</p>
+        {fields.map((f, i) => <label key={f}>{f}<textarea spellCheck={false} autoComplete="off" value={notes[i]} onChange={e => write(notes.map((v, j) => j === i ? e.target.value : v))}/></label>)}
+      </div>
     </details>
     <div className="actions">
       <button disabled={!!busy || !(result || notes.some(Boolean))} onClick={download}>Download review</button>

@@ -111,9 +111,9 @@ export function Submit({
         }
         if (persist && initial === blank) {
           const saved = sessionStorage.getItem(STORAGE_KEY);
-          if (saved) {
+          if (saved && saved !== JSON.stringify(blank)) {
             const parsed = JSON.parse(saved) as Draft;
-            if (parsed?.proof) {
+            if (parsed?.proof && (parsed.doi || parsed.location || parsed.excerpt || parsed.assumption)) {
               set(parsed);
               markRestored(true);
             }
@@ -126,8 +126,10 @@ export function Submit({
 
   useEffect(() => {
     if (!persist) return;
+    const serialized = JSON.stringify(d);
+    if (serialized === JSON.stringify(blank)) return;
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+      sessionStorage.setItem(STORAGE_KEY, serialized);
     } catch {}
   }, [d, persist]);
 
@@ -319,20 +321,22 @@ export function Submit({
           </button>
         </p>
       )}
-      <details>
-        <summary>Import an agent’s JSON</summary>
-        <textarea
-          aria-label="Agent draft"
-          value={raw}
-          onChange={(e) => edit(e.target.value)}
-        />
-        <button onClick={load}>Load draft</button>
-        <p role="status">{error}</p>
-        {dossierRedirect && (
-          <a className="cta" href={dossierRedirect}>
-            Open prefilled Paper Dossier form →
-          </a>
-        )}
+      <details className="disclosure-clean">
+        <summary>Import an agent’s JSON draft</summary>
+        <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+          <textarea
+            aria-label="Agent draft"
+            value={raw}
+            onChange={(e) => edit(e.target.value)}
+          />
+          <button onClick={load}>Load draft</button>
+          <p role="status">{error}</p>
+          {dossierRedirect && (
+            <a className="cta" href={dossierRedirect}>
+              Open prefilled Paper Dossier form →
+            </a>
+          )}
+        </div>
       </details>
       <label>
         Calculation

@@ -1,5 +1,20 @@
-import { ArrowUpRight, FileSearch, FolderSearch, Images, Sheet, Library, GitCompareArrows } from "lucide-react";
+import {
+  ArrowUpRight,
+  FileSearch,
+  FolderSearch,
+  GitCompareArrows,
+  Images,
+  Library,
+  Lock,
+  Sheet,
+  ShieldCheck,
+} from "lucide-react";
 import { calculators } from "@/lib/tools";
+import {
+  WORKBENCH_TOOLS,
+  type WorkbenchToolSpec,
+} from "@/lib/domain/surface-architecture";
+import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { JsonLd } from "@/components/JsonLd";
 import {
   breadcrumbJsonLd,
@@ -21,18 +36,20 @@ export const metadata = buildMetadata({
   },
 });
 
-const tools = [
-  ["/audit", FileSearch, "Scan a published paper", "Enter a DOI, PubMed ID, arXiv ID, or results text to flag math errors and retractions."],
-  ["/lab", Images, "Inspect figures & spectra", "Compare blots, images, spectra, spreadsheets, and ML code side by side locally."],
-  ["/supplements", Sheet, "Check a source spreadsheet", "Inspect an Excel or CSV file locally for copied columns, shifted curves, and RAND() formulas."],
-  ["/screen", Library, "Screen your references", "Upload Zotero BibTeX/RIS or paste up to 100 DOIs to flag known bugs and retractions before citing."],
-  ["/workbench#PB-003", GitCompareArrows, "Test a competing assumption", "Change a reported denominator or sample size and re-run the calculation live."],
-  ["/studio", FolderSearch, "Audit a full PDF in Studio", "Read a local PDF, pin quoted evidence, and run optional local checks with Codex or Claude."],
-] as const;
+function ToolIcon({ kind }: { kind: WorkbenchToolSpec["icon"] }) {
+  if (kind === "studio") return <FolderSearch size={16} aria-hidden="true" />;
+  if (kind === "lab") return <Images size={16} aria-hidden="true" />;
+  if (kind === "preflight") return <ShieldCheck size={16} aria-hidden="true" />;
+  if (kind === "notebook") return <Lock size={16} aria-hidden="true" />;
+  if (kind === "spreadsheet") return <Sheet size={16} aria-hidden="true" />;
+  if (kind === "references") return <Library size={16} aria-hidden="true" />;
+  if (kind === "workbench") return <GitCompareArrows size={16} aria-hidden="true" />;
+  return <FileSearch size={16} aria-hidden="true" />;
+}
 
 export default function Tools() {
   return (
-    <div className="tool-directory">
+    <div className="narrow-wide">
       <JsonLd
         data={[
           collectionListJsonLd({
@@ -41,17 +58,11 @@ export default function Tools() {
               "Browser-local calculators and paper checking tools for verifying published research.",
             path: "/tools",
             items: [
-              ...tools.map(([href, , name, description]) => ({
-                name,
-                path: href,
-                description,
+              ...WORKBENCH_TOOLS.map((t) => ({
+                name: t.title,
+                path: t.href,
+                description: t.summary,
               })),
-              {
-                name: "Source Data Forensics Checker",
-                path: "/tools/source-data-checker",
-                description:
-                  "Screen .xlsx, .csv, or .tsv Source Data workbooks locally for duplicated or shifted curves.",
-              },
               ...calculators.map((t) => ({
                 name: t.title,
                 path: "/tools/" + t.slug,
@@ -65,22 +76,51 @@ export default function Tools() {
           ]),
         ]}
       />
-      <h1>What do you want to check?</h1>
-      <p className="page-lead">Pick a tool below, or <a href="#calculators">jump straight to a statistical calculator</a>. Local checks never leave your browser.</p>
-      <div className="tool-grid">
-        {tools.map(([href, Icon, title, detail]) => (
-          <a href={href} key={href}>
-            <Icon size={22} aria-hidden="true" />
-            <strong>{title}</strong>
-            <span>{detail}</span>
+
+      <div className="page-head">
+        <div>
+          <div className="eyebrow-row">
+            <PrivacyBadge boundary="local-browser" />
+            <span className="pill">No account required</span>
+          </div>
+          <h1>What do you want to check?</h1>
+          <p className="page-lead" style={{ marginBottom: 0 }}>
+            Every tool declares its exact privacy boundary up front. Pick a workflow below, or{" "}
+            <a href="#calculators">jump to statistical calculators</a>.
+          </p>
+        </div>
+        <div className="actions">
+          <a className="run" href="/preflight">
+            Pre-Publication Gate
+          </a>
+          <a className="cta" href="/studio">
+            Open Audit Studio →
+          </a>
+        </div>
+      </div>
+
+      <div className="tools-grid-polished">
+        {WORKBENCH_TOOLS.map((t) => (
+          <a href={t.href} key={t.id} className="tool-tile">
+            <div className="tool-tile-head">
+              <span className="tool-tile-icon">
+                <ToolIcon kind={t.icon} />
+              </span>
+              <PrivacyBadge boundary={t.privacy} compact />
+            </div>
+            <h3>{t.title}</h3>
+            <p>{t.summary}</p>
+            <span className="tool-tile-inputs">{t.inputs}</span>
           </a>
         ))}
       </div>
-      <p><a href="/notebook">Submitting a paper? Check your manuscript privately in this tab →</a></p>
+
       <h2 id="calculators">Statistical calculators</h2>
-      <p>Each opens with a worked example. Edit the values to run the calculation in your browser.</p>
+      <p>
+        Each calculator runs locally in your browser with a real worked example. Edit any input to test an assumption live.
+      </p>
       <div className="calc-directory">
-        {calculators.map(t => (
+        {calculators.map((t) => (
           <a href={"/tools/" + t.slug} key={t.slug}>
             <strong>{t.label}</strong>
             <span>{t.summary}</span>
@@ -88,7 +128,6 @@ export default function Tools() {
           </a>
         ))}
       </div>
-      <p>Working with a publisher’s workbook? <a href="/tools/source-data-checker">Open the source data checker →</a></p>
     </div>
   );
 }

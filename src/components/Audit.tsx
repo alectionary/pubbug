@@ -5,6 +5,7 @@ import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { blank, methods, type Proof, type Draft } from "@/lib/proof";
 import { paperLink, source } from "@/lib/community";
 import { Submit, Copy } from "./Submit";
+import { PrivacyBadge } from "./SurfaceChrome";
 
 const EXAMPLE_TEXT =
   "Example only. For the 12 students, M = 3.43, n = 12. The test gave t(28) = 1.20, p = .004.";
@@ -78,9 +79,17 @@ export function Audit({ query }: { query: string }) {
   }
   return (
     <div className="narrow">
-      <h1>Check a paper</h1>
-      <p className="page-lead">Enter a DOI, PubMed ID or arXiv ID, or paste public results to check the arithmetic.</p>
-      <p>This scan sends text to PubBug. For unpublished work, <a href="/notebook">check your manuscript privately</a>.</p>
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/tools">Tools</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Quick paper scan</span>
+      </nav>
+      <div className="eyebrow-row">
+        <PrivacyBadge boundary="server-analyzed" />
+        <a className="pill" href="/notebook">Unpublished manuscript? Check locally →</a>
+      </div>
+      <h1>Quick published paper scan</h1>
+      <p className="page-lead">Enter a public DOI, PubMed ID, or arXiv ID, or paste published results to screen p-values, GRIM means, percentages, and retraction alerts.</p>
       <form
         className="card"
         onSubmit={(e) => {
@@ -99,20 +108,22 @@ export function Audit({ query }: { query: string }) {
             set(e.target.value);
             invalidate();
           }}
-          placeholder="10.1055/a-2870-7457 or paste results here"
+          placeholder="10.1055/a-2870-7457 or paste published results here"
         />
-        <details>
+        <details className="disclosure-clean">
           <summary>Add text from the paper or supplement</summary>
-          <textarea
-            aria-label="Supplement"
-            value={extra}
-            maxLength={40000}
-            disabled={busy}
-            onChange={(e) => {
-              add(e.target.value);
-              invalidate();
-            }}
-          />
+          <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+            <textarea
+              aria-label="Supplement"
+              value={extra}
+              maxLength={40000}
+              disabled={busy}
+              onChange={(e) => {
+                add(e.target.value);
+                invalidate();
+              }}
+            />
+          </div>
         </details>
         <div className="actions">
           <button disabled={busy || input.trim().length < 3}>{busy ? "Checking…" : "Run checks"}</button>

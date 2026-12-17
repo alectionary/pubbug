@@ -19,6 +19,7 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
+import { SyncStatus } from "@/components/SurfaceChrome";
 import {
   ACCELERATOR_SPECS,
   COLAB_GITHUB_NOTEBOOK_URL,
@@ -185,22 +186,22 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
           </div>
           <div className="compute-hero-actions">
             <a
-              className="button primary compute-big-cta"
+              className="cta compute-big-cta"
               href={COLAB_GITHUB_NOTEBOOK_URL}
               target="_blank"
               rel="noreferrer"
             >
-              <Zap size={17} aria-hidden="true" />
+              <Zap size={16} aria-hidden="true" />
               Open in Google Colab
               <ExternalLink size={14} aria-hidden="true" />
             </a>
             <button
               type="button"
-              className="button ghost"
+              className="run"
               onClick={refreshOverview}
               disabled={refreshing}
             >
-              <RefreshCw size={15} aria-hidden="true" />
+              <RefreshCw size={14} aria-hidden="true" />
               {refreshing ? "Refreshing…" : "Refresh"}
             </button>
           </div>
@@ -231,44 +232,43 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
         </div>
 
         {unavailable && !overview ? (
-          <div className="compute-alert">
-            Live pool numbers are temporarily offline. You can still inspect the full notebook directly on{" "}
-            <a href={COLAB_GITHUB_NOTEBOOK_URL} target="_blank" rel="noreferrer">
-              Google Colab / GitHub ↗
-            </a>
-            .
+          <div className="eyebrow-row" style={{ marginTop: 14, marginBottom: 10 }}>
+            <SyncStatus
+              state="offline"
+              label="Live pool telemetry offline · notebook ready on Google Colab"
+            />
           </div>
         ) : null}
 
         <div className="compute-kpi-grid" aria-label="Live pool telemetry">
           <div className="compute-kpi">
             <span className="compute-kpi-label">Active Colab tabs</span>
-            <strong className="compute-kpi-value">{summary?.onlineNodes ?? 0}</strong>
+            <strong className="compute-kpi-value">{summary ? summary.onlineNodes : "—"}</strong>
             <span className="compute-kpi-sub">
-              {summary ? `${summary.throughputMultiplier}x` : "1.0x"} scan speed vs. 1 worker
+              {summary ? `${summary.throughputMultiplier}x scan speed vs. 1 worker` : "Telemetry offline"}
             </span>
           </div>
           <div className="compute-kpi">
             <span className="compute-kpi-label">Parallel slots</span>
-            <strong className="compute-kpi-value">{summary?.effectiveConcurrency ?? 0}</strong>
+            <strong className="compute-kpi-value">{summary ? summary.effectiveConcurrency : "—"}</strong>
             <span className="compute-kpi-sub">
-              {summary?.leasedShards ?? 0} batch(es) running right now
+              {summary ? `${summary.leasedShards} batch(es) running right now` : "Telemetry offline"}
             </span>
           </div>
           <div className="compute-kpi">
             <span className="compute-kpi-label">Batches verified</span>
             <strong className="compute-kpi-value">
-              {summary?.verifiedShards ?? 0} / {summary?.totalShards ?? 0}
+              {summary ? `${summary.verifiedShards} / ${summary.totalShards}` : "—"}
             </strong>
             <span className="compute-kpi-sub">
-              {summary?.awaitingVerificationShards ?? 0} awaiting 2nd independent check
+              {summary ? `${summary.awaitingVerificationShards} awaiting 2nd independent check` : "Telemetry offline"}
             </span>
           </div>
           <div className="compute-kpi">
             <span className="compute-kpi-label">Papers screened</span>
-            <strong className="compute-kpi-value">{summary?.papersScanned ?? 0}</strong>
+            <strong className="compute-kpi-value">{summary ? summary.papersScanned : "—"}</strong>
             <span className="compute-kpi-sub">
-              {summary?.quorumVerifiedLeads ?? 0} verified leads · {summary?.totalComputeUnitsEst ?? 0} est. CU
+              {summary ? `${summary.quorumVerifiedLeads} verified leads · ${summary.totalComputeUnitsEst} est. CU` : "Telemetry offline"}
             </span>
           </div>
         </div>

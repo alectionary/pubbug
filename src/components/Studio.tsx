@@ -15,6 +15,7 @@ import {
   Upload,
 } from "lucide-react";
 import { normalizeIdentifier, type Draft } from "@/lib/proof";
+import { PrivacyBadge } from "./SurfaceChrome";
 import {
   API_PROVIDERS,
   CLI_PROVIDERS,
@@ -2058,6 +2059,11 @@ export function Studio({
           ) : null}
           {!session ? (
             <section className="studio-launchpad">
+              <div className="eyebrow-row" style={{ marginBottom: 8 }}>
+                <PrivacyBadge
+                  boundary={workflowMode === "presubmit" ? "local-browser" : "identifier-lookup"}
+                />
+              </div>
               <h2>Start a paper audit</h2>
               <p>
                 {WORKFLOW_MODES.find((w) => w.id === workflowMode)?.description ||
@@ -2102,15 +2108,6 @@ export function Studio({
                     placeholder="e.g. 10.1055/a-2870-7457"
                   />
                   <button disabled={busy || !input.trim()}>Load paper</button>
-                </div>
-                <div className="actions" style={{ marginTop: 10 }}>
-                  <button
-                    type="button"
-                    className="run"
-                    onClick={() => edit("10.1055/a-2870-7457")}
-                  >
-                    Use example DOI
-                  </button>
                 </div>
               </form>
               )}

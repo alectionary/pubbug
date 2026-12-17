@@ -1,4 +1,5 @@
 import { Copy } from "@/components/Submit";
+import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { repo } from "@/lib/proof";
 import { JsonLd } from "@/components/JsonLd";
 import {
@@ -46,52 +47,54 @@ export default function Page() {
           ]),
         ]}
       />
-      <a className="kicker" href="/studio">
-        ← Audit Studio
-      </a>
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/studio">Audit Studio</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Desktop Companion</span>
+      </nav>
+      <div className="eyebrow-row">
+        <PrivacyBadge boundary="local-browser" />
+        <span className="pill">Zero API markup · macOS &amp; Windows</span>
+      </div>
       <h1>PubBug Desktop &amp; Companion</h1>
       <p className="page-lead">
         Run full-paper AI cross-checks locally using your existing{" "}
         <strong>Codex</strong>, <strong>Claude Code</strong>,{" "}
         <strong>Gemini CLI</strong>, <strong>OpenCode</strong>, or{" "}
-        <strong>Antigravity</strong> login. No PubBug account, no API markup,
-        and zero-click pairing on launch.
+        <strong>Antigravity</strong> login. No PubBug account and zero-click pairing on launch.
       </p>
 
       <section className="card">
-        <h2>Download for your computer</h2>
+        <h2 style={{ marginTop: 0 }}>Download for your computer</h2>
         <p>
-          Both installers bundle Node and Codex so you can sign in with ChatGPT
-          immediately. If you already use Claude Code, Gemini CLI, OpenCode, or
-          Antigravity on your machine, PubBug detects them automatically.
+          Both installers bundle Node and Codex so you can start immediately, and auto-detect Claude Code, Gemini CLI, OpenCode, or Antigravity already installed on your machine.
         </p>
-        <div className="companion-downloads">
-          <div>
+        <div className="comparison-grid" style={{ marginTop: 14, marginBottom: 14 }}>
+          <div className="card" style={{ marginBottom: 0, background: "var(--canvas)" }}>
+            <strong style={{ display: "block", marginBottom: 4 }}>macOS 14+</strong>
+            <small style={{ marginBottom: 12 }}>Apple silicon &amp; Intel · signed &amp; notarized</small>
             <a
-              className="cta"
+              className="cta companion-dl-btn"
               href={repo + "/releases/download/companion-v1.1.0/PubBug-Companion.dmg"}
             >
               Download for Mac ↓
             </a>
-            <small>macOS 14+ · Apple silicon &amp; Intel · signed &amp; notarized</small>
           </div>
-          <div>
+          <div className="card" style={{ marginBottom: 0, background: "var(--canvas)" }}>
+            <strong style={{ display: "block", marginBottom: 4 }}>Windows 10/11 x64</strong>
+            <small style={{ marginBottom: 12 }}>Unsigned installer (SHA-256 checksums below)</small>
             <a
-              className="run"
+              className="run companion-dl-btn"
               href={repo + "/releases/download/windows-v1.1.0/PubBug-Setup.exe"}
             >
               Download for Windows ↓
             </a>
-            <small>Windows 10/11 x64 · unsigned (SHA-256 below)</small>
           </div>
         </div>
-        <div className="actions" style={{ marginTop: 12 }}>
-          <a className="run" href="/studio?mode=presubmit">
-            Open Pre-submission Studio →
-          </a>
-          <a className="run" href="/agents">
-            Connect via MCP (T3 Code, Claude, Codex) →
-          </a>
+        <div className="tracker-footer-tools" style={{ marginTop: 8 }}>
+          <span className="tracker-footer-label">Next</span>
+          <a href="/studio?mode=presubmit">Open Pre-submission Studio →</a>
+          <a href="/agents">Connect via MCP (T3 Code, Claude, Codex) →</a>
         </div>
       </section>
 

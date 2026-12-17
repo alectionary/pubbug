@@ -377,18 +377,18 @@ export default async function Page({ params }: Props) {
           </div>
         </div>
 
-        <div className="actions">
+        <div className="actions paper-primary-actions">
           <a
             className="cta"
-            href={"/audit?q=" + encodeURIComponent(canonicalDoi)}
-          >
-            <FlaskConical size={16} /> Run automated scan
-          </a>
-          <a
-            className="run"
             href={"/studio?q=" + encodeURIComponent(canonicalDoi)}
           >
             Audit in Studio
+          </a>
+          <a
+            className="run"
+            href={"/audit?q=" + encodeURIComponent(canonicalDoi)}
+          >
+            <FlaskConical size={15} /> Automated scan
           </a>
           <a
             className="run"
@@ -397,19 +397,19 @@ export default async function Page({ params }: Props) {
             Report math proof
           </a>
           <WatchButton doi={canonicalDoi} title={title} />
-          <a className="run" href={rssUrl}>
-            <Rss size={14} /> Paper RSS
-          </a>
+        </div>
+
+        <div className="paper-utility-bar">
+          <span className="tracker-footer-label">Machine &amp; feeds</span>
           {recordJsonHref && (
-            <a className="run" href={recordJsonHref}>
-              JSON record
-            </a>
+            <a href={recordJsonHref}>JSON record</a>
           )}
           {agentBriefHref && (
-            <a className="run" href={agentBriefHref}>
-              Agent brief
-            </a>
+            <a href={agentBriefHref}>Agent brief</a>
           )}
+          <a href={rssUrl}>
+            <Rss size={12} aria-hidden="true" /> Paper RSS
+          </a>
           <Copy label="Copy link" value={canonicalUrl} />
         </div>
       </div>

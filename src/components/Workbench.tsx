@@ -5,6 +5,7 @@ import { comparison, replay } from "@/lib/dataset";
 import { items } from "@/lib/registry";
 import { calculate, methods, repo, type Proof } from "@/lib/proof";
 import { Copy } from "./Submit";
+import { PrivacyBadge } from "./SurfaceChrome";
 
 function verdict(run: ReturnType<typeof calculate>) {
   return run.inconclusive ? "Inconclusive" : run.mismatch ? "Discrepancy" : "Consistent";
@@ -93,8 +94,17 @@ function WorkbenchView({ firstItem }: { firstItem: (typeof items)[number] }) {
     }
   }
   return <div className="bench">
-    <h1>Audit workbench</h1>
-    <p>Change an input to see whether a finding holds. Edits stay in this tab. A shared link includes your numbers.</p>
+    <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+      <a href="/tools">Tools</a>
+      <span aria-hidden="true">/</span>
+      <span className="breadcrumb-id">Assumption workbench</span>
+    </nav>
+    <div className="eyebrow-row">
+      <PrivacyBadge boundary="local-browser" />
+      <span className="pill">{items.length} curated cases</span>
+    </div>
+    <h1>Assumption workbench</h1>
+    <p className="page-lead">Edit a denominator, sample size, or test parameter to see whether a reported discrepancy still holds. All changes stay in this tab.</p>
     <label>Curated finding
       <select value={item.id} onChange={e => { location.hash = e.target.value; }}>
         {items.map(i => <option key={i.id} value={i.id}>{i.id} · {i.title}</option>)}

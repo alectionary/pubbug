@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { calculators } from "@/lib/tools";
 import { findCase } from "@/lib/registry";
 import { Calculator } from "@/components/Calculator";
+import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { JsonLd } from "@/components/JsonLd";
 import {
   breadcrumbJsonLd,
@@ -59,8 +60,17 @@ export default async function Page({ params }: Props) {
           ]),
         ]}
       />
-      <div className="tool-links">
-        <a href="/tools/source-data-checker">Source Data checker</a>
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/tools#calculators">Tools &amp; calculators</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">{t.label}</span>
+      </nav>
+      <div className="eyebrow-row">
+        <PrivacyBadge boundary="local-browser" />
+      </div>
+      <h1>{t.title}</h1>
+      <p className="page-lead">{t.summary}</p>
+      <div className="tool-links" aria-label="Switch calculator">
         {calculators.map((c) => (
           <a
             key={c.slug}
@@ -70,10 +80,8 @@ export default async function Page({ params }: Props) {
             {c.label}
           </a>
         ))}
+        <a href="/tools/source-data-checker">Source Data</a>
       </div>
-      <a className="back-link" href="/tools#calculators">← All calculators</a>
-      <h1>{t.title}</h1>
-      <p>{t.summary}</p>
       <Calculator slug={slug} />
       <div className="info-grid">
         <section>

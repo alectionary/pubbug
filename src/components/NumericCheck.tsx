@@ -35,31 +35,35 @@ export function NumericCheck({id}:{id:Figure}) {
   const [checked,confirm]=useState(false);
   const {doi,location,evidenceUrl,excerpt,body}=specs[id];
   const figure = id==="figure7a" ? "Figure 7A" : "Figure 1G";
-  return <details className="card" id="numerical">
-    <summary>Reproduce the calculation from the {figure} workbook</summary>
-    <p><a href={evidenceUrl}>Download the original workbook</a> and select the unedited file below. Your browser checks the file hash and {id==="figure7a"?"compares W with X and V with W across all 51 wavelengths":"calculates C − E and D − F for all 501 rows"}. The file stays on this device.</p>
-    <label>Source workbook (.xlsx)
-      <input type="file" accept=".xlsx" disabled={state==="checking"} onChange={async event=>{
-        const file=event.target.files?.[0];
-        confirm(false);
-        if(!file) return set("idle");
-        count("start");
-        set("checking");
-        try {
-          const verified=await reproduce(file,id);
-          if(verified) count("finish");
-          set(verified ? "verified":"error");
-        }
-        catch { set("error"); }
-      }}/>
-    </label>
-    {state==="checking" && <p role="status">Reading {figure}…</p>}
-    {state==="error" && <p role="alert">Couldn’t verify this workbook. Check the file version. If the published data changed, describe the difference in your evidence.</p>}
-    {state==="verified" && <>
-      <h3>Calculation reproduced locally</h3>
-      <p>{excerpt}</p><p>{body}</p>
-      <label className="attest"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>I reviewed the source and want to submit this numerical statement under my name.</label>
-      {checked && <Account numeric body={{comment:{doi,location,evidenceUrl,excerpt,body,kind:"data",outcome:"Verify",agent:""}}}/>}
-    </>}
-  </details>;
+  return (
+    <details className="disclosure-clean" id="numerical">
+      <summary>Reproduce the calculation from the {figure} workbook</summary>
+      <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+        <p><a href={evidenceUrl}>Download the original workbook</a> and select the unedited file below. Your browser checks the file hash and {id==="figure7a"?"compares W with X and V with W across all 51 wavelengths":"calculates C − E and D − F for all 501 rows"}. The file stays on this device.</p>
+        <label>Source workbook (.xlsx)
+          <input type="file" accept=".xlsx" disabled={state==="checking"} onChange={async event=>{
+            const file=event.target.files?.[0];
+            confirm(false);
+            if(!file) return set("idle");
+            count("start");
+            set("checking");
+            try {
+              const verified=await reproduce(file,id);
+              if(verified) count("finish");
+              set(verified ? "verified":"error");
+            }
+            catch { set("error"); }
+          }}/>
+        </label>
+        {state==="checking" && <p role="status">Reading {figure}…</p>}
+        {state==="error" && <p role="alert">Couldn’t verify this workbook. Check the file version. If the published data changed, describe the difference in your evidence.</p>}
+        {state==="verified" && <>
+          <h3>Calculation reproduced locally</h3>
+          <p>{excerpt}</p><p>{body}</p>
+          <label className="attest"><input type="checkbox" checked={checked} onChange={e=>confirm(e.target.checked)}/>I reviewed the source and want to submit this numerical statement under my name.</label>
+          {checked && <Account numeric body={{comment:{doi,location,evidenceUrl,excerpt,body,kind:"data",outcome:"Verify",agent:""}}}/>}
+        </>}
+      </div>
+    </details>
+  );
 }

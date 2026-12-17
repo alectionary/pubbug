@@ -298,7 +298,7 @@ export function Explorer() {
     q || journalFilter || statusFilter !== "all" || group !== "all",
   );
   const visibleCases =
-    showAll || hasFilters ? matchingCases : matchingCases.slice(0, 36);
+    showAll || hasFilters ? matchingCases : matchingCases.slice(0, 24);
   const totalMatches = matchingCases.length + matchingComments.length;
 
   return (

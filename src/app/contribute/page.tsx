@@ -41,10 +41,27 @@ export default async function Page({
           { name: "Report a bug", path: "/contribute" },
         ])}
       />
-      <h1>Report a bug in a paper</h1>
-      <p className="page-lead">
-        Spotted a number that does not add up, a duplicated figure, or a broken source file? Submit a reproducible check below, or <a href="/start">try a 2-minute guided check</a> first.
-      </p>
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/cases">Cases</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Report a case</span>
+      </nav>
+      <div className="page-head">
+        <div>
+          <div className="eyebrow-row">
+            <span className="pill">Publishes immediately as Open · Peer verified</span>
+          </div>
+          <h1>Report a reproducible case</h1>
+          <p className="page-lead" style={{ marginBottom: 0 }}>
+            Spotted a number that does not follow, a duplicated figure, or a broken source file? Build a reproducible calculation below, or <a href="/start">try a 2-minute guided audit</a> first.
+          </p>
+        </div>
+        <div className="actions">
+          <a className="run" href="/studio">
+            Check in Studio first
+          </a>
+        </div>
+      </div>
       {initial ? <Submit persist={false} initial={initial} /> : <Submit persist={true} />}
     </div>
   );

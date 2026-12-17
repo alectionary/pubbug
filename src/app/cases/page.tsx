@@ -1,11 +1,8 @@
-import { ArrowRight } from "lucide-react";
+import { Plus } from "lucide-react";
+import { CasesDirectory } from "@/components/CasesDirectory";
 import { JsonLd } from "@/components/JsonLd";
-import {
-  EPISTEMIC_LABELS,
-  STATUS_LABELS,
-  unifiedCases,
-  type CaseStatus,
-} from "@/lib/ledger";
+import { SyncStatus } from "@/components/SurfaceChrome";
+import { unifiedCases } from "@/lib/ledger";
 import {
   breadcrumbJsonLd,
   buildMetadata,
@@ -14,36 +11,6 @@ import {
 import { community } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
-
-const SHORT_STATUS: Record<CaseStatus, string> = {
-  open: "Needs check",
-  reproduced: "Reproduced",
-  disputed: "Disputed",
-  overturned: "Overturned",
-  withdrawn: "Withdrawn",
-  corrected: "Corrected",
-  retracted: "Retracted",
-};
-
-function statusPillClass(status: CaseStatus) {
-  if (status === "disputed" || status === "overturned" || status === "withdrawn") {
-    return "pill pill-challenge";
-  }
-  if (status === "reproduced") return "pill pill-verified";
-  if (status === "corrected") return "pill pill-corrected";
-  if (status === "retracted") return "pill pill-retracted";
-  return "pill";
-}
-
-function statusDotClass(status: CaseStatus) {
-  if (status === "reproduced") return "tracker-dot dot-verified";
-  if (status === "disputed" || status === "overturned" || status === "withdrawn") {
-    return "tracker-dot dot-challenge";
-  }
-  if (status === "corrected") return "tracker-dot dot-corrected";
-  if (status === "retracted") return "tracker-dot dot-retracted";
-  return "tracker-dot dot-open";
-}
 
 export const metadata = buildMetadata({
   title: "Open Investigation Cases · Reproducible Scientific Ledger",
@@ -62,12 +29,24 @@ export const metadata = buildMetadata({
 export default async function Page() {
   const data = await community().catch(() => null);
   const cases = unifiedCases(data);
-  const byClass = new Map<string, number>();
-  for (const c of cases) {
-    byClass.set(c.epistemicClass, 1 + (byClass.get(c.epistemicClass) ?? 0));
-  }
+  const rows = cases.map((c) => ({
+    slug: c.slug,
+    caseId: c.caseId,
+    pbId: c.pbId,
+    canonicalPath: c.canonicalPath,
+    title: c.title,
+    paperTitle: c.paperTitle,
+    doi: c.doi,
+    journal: c.journal,
+    year: c.year,
+    location: c.location,
+    status: c.status,
+    epistemicClass: c.epistemicClass,
+    hasProof: Boolean(c.proof),
+  }));
+
   return (
-    <div className="narrow">
+    <div className="narrow-wide">
       <JsonLd
         data={[
           collectionListJsonLd({
@@ -87,78 +66,37 @@ export default async function Page() {
           ]),
         ]}
       />
-      <a className="kicker" href="/checks">
-        Filter by topic or journal →
-      </a>
-      <h1>Investigation cases ({cases.length})</h1>
-      <p className="page-lead">
-        Every scientific verification case in one neutral ledger — from open
-        questions to reproduced calculations, corrections, and author responses.
-      </p>
-      <div className="meta" style={{ marginBottom: 16 }}>
-        {(Object.keys(EPISTEMIC_LABELS) as (keyof typeof EPISTEMIC_LABELS)[]).map(
-          (key) => {
-            const count = byClass.get(key) ?? 0;
-            if (!count) return null;
-            return (
-              <span key={key} className="pill">
-                {EPISTEMIC_LABELS[key]}: {count}
-              </span>
-            );
-          },
-        )}
-      </div>
-      <div className="actions" style={{ marginBottom: 20 }}>
-        <a className="cta" href="/checks">
-          Search &amp; filter checks →
-        </a>
-        <a className="run" href="/contribute">
-          Report a case →
-        </a>
-        <a className="run" href="/api/cases">
-          JSON ledger
-        </a>
-      </div>
-      <div className="tracker-box">
-        <div className="tracker-list">
-          {cases.map((c) => (
-            <article key={c.slug} className="tracker-row">
-              <span
-                className={statusDotClass(c.status)}
-                title={STATUS_LABELS[c.status]}
-                aria-hidden="true"
-              />
-              <div className="tracker-main">
-                <h3>
-                  <a href={c.canonicalPath}>{c.title}</a>
-                </h3>
-                <div className="tracker-meta">
-                  <span>
-                    {c.journal}
-                    {c.year > 0 ? ` · ${c.year}` : ""}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{EPISTEMIC_LABELS[c.epistemicClass]}</span>
-                  {c.pbId && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="tracker-id">{c.pbId}</span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <span className={statusPillClass(c.status) + " tracker-status"}>
-                {SHORT_STATUS[c.status]}
-              </span>
-              <ArrowRight
-                size={15}
-                className="tracker-chevron"
-                aria-hidden="true"
-              />
-            </article>
-          ))}
+      <div className="page-head">
+        <div>
+          <div className="eyebrow-row">
+            <SyncStatus
+              state={data ? "live" : "static-ledger"}
+              label={
+                data
+                  ? "Canonical DOI ledger · Live"
+                  : "Canonical DOI ledger · Synced snapshot"
+              }
+            />
+          </div>
+          <h1>Investigation cases</h1>
+          <p className="page-lead" style={{ marginBottom: 0 }}>
+            Every open verification case in one neutral ledger — inspect the exact table, figure, or calculation and reproduce or challenge it.
+          </p>
+        </div>
+        <div className="actions">
+          <a className="run" href="/checks">
+            Question queue
+          </a>
+          <a className="run" href="/api/cases">
+            JSON API
+          </a>
+          <a className="cta" href="/contribute">
+            <Plus size={15} aria-hidden="true" /> Report a case
+          </a>
         </div>
       </div>
+
+      <CasesDirectory cases={rows} />
     </div>
   );
 }

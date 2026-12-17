@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ArrowUpRight } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
+import { NAV_MENU_GROUPS } from "@/lib/domain/surface-architecture";
 import { repo } from "@/lib/proof";
 
 function isActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(href + "/");
+  const clean = href.split("?")[0]?.split("#")[0] || "/";
+  if (clean === "/") return pathname === "/";
+  return pathname === clean || pathname.startsWith(clean + "/");
 }
 
 export function Nav() {
@@ -68,7 +70,7 @@ export function Nav() {
         <BrandMark size={22} />
         <span>PubBug</span>
       </a>
-      {navLink("/checks", "Open bugs")}
+      {navLink("/cases", "Cases")}
       {navLink("/lab", "Forensic Lab")}
       {navLink("/tools", "Tools")}
       {navLink("/ideas", "Ideas")}
@@ -78,44 +80,31 @@ export function Nav() {
           <span>Menu</span>
           <ChevronDown size={14} className="nav-chevron" aria-hidden="true" />
         </summary>
-        <div className="nav-menu-panel">
-          <div className="nav-section">
-            <strong>Check a paper</strong>
-            {navLink("/validate", "Super Paper Validator", "")}
-            {navLink("/validate?mode=collaborator", "Check a collaborator", "")}
-            {navLink("/validate?mode=draft", "Check your own draft (private)", "")}
-            {navLink("/studio?mode=presubmit", "Pre-submission self-check", "")}
-            {navLink("/studio?mode=peer-review", "Peer review co-pilot", "")}
-            {navLink("/notebook", "Private manuscript check", "")}
-            {navLink("/lab", "Forensic Lab", "mobile-only")}
-            {navLink("/tools", "All tools", "mobile-only")}
-            {navLink("/audit", "Quick paper scan", "")}
-            {navLink("/screen", "Reference & BibTeX screener", "")}
-            {navLink("/tools/source-data-checker", "Source data checker", "")}
-            {navLink("/tools#calculators", "Statistical calculators", "")}
-          </div>
-          <div className="nav-section">
-            <strong>Public bug tracker</strong>
-            {navLink("/#findings", "All open bugs", "")}
-            {navLink("/checks", "Open bugs", "mobile-only")}
-            {navLink("/community", "Community", "")}
-            {navLink("/ideas", "Ideas & roadmap", "mobile-only")}
-            {navLink("/contribute", "Report a bug", "")}
-            {navLink("/review", "Review submissions", "")}
-            {navLink("/journal-club", "Journal club", "")}
-            {navLink("/me", "My work", "")}
-          </div>
-          <div className="nav-section nav-project">
-            <strong>Desktop, MCP &amp; project</strong>
-            {navLink("/agents", "Connect AI agents (MCP)", "mobile-only")}
-            {navLink("/compute", "Donate Colab compute", "")}
-            {navLink("/companion", "Desktop companion app", "")}
-            {navLink("/extension", "Browser extension", "")}
+        <div className="nav-menu-panel nav-menu-grid">
+          {NAV_MENU_GROUPS.map((group) => (
+            <div key={group.title} className="nav-section">
+              <strong>{group.title}</strong>
+              {group.items.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  aria-label={item.label}
+                  className={item.mobileOnly ? "nav-menu-item mobile-only" : "nav-menu-item"}
+                  aria-current={isActive(pathname, item.href) ? "page" : undefined}
+                  onClick={closeMenu}
+                >
+                  <span className="nav-item-label">{item.label}</span>
+                  <span className="nav-item-hint">{item.hint}</span>
+                </a>
+              ))}
+            </div>
+          ))}
+          <div className="nav-menu-footer">
             <a href={repo} target="_blank" rel="noreferrer" onClick={closeMenu}>
-              GitHub ↗
+              GitHub <ArrowUpRight size={13} aria-hidden="true" />
             </a>
             <a href="https://bunsen.science/" target="_blank" rel="noreferrer" onClick={closeMenu}>
-              Bunsen ↗
+              Bunsen <ArrowUpRight size={13} aria-hidden="true" />
             </a>
           </div>
         </div>

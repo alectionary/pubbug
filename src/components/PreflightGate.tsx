@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Download, FileCode2, Sheet, Upload } from "lucide-react";
 import { SupplementCheck } from "@/components/SupplementCheck";
+import { PrivacyBadge } from "@/components/SurfaceChrome";
 import {
   buildPreflightReceipt,
   screenJatsXml,
@@ -16,6 +18,7 @@ async function sha256Hex(buffer: ArrayBuffer): Promise<string> {
 }
 
 export function PreflightGate() {
+  const [tab, setTab] = useState<"xml" | "spreadsheet">("xml");
   const [xmlReceipt, setXmlReceipt] = useState<PreflightReceipt | null>(null);
   const [xmlError, setXmlError] = useState<string | null>(null);
   const [tablesChecked, setTablesChecked] = useState(0);
@@ -57,87 +60,120 @@ export function PreflightGate() {
   }
 
   return (
-    <div className="space-y-10">
-      <section className="mx-auto max-w-4xl px-4 pt-8">
-        <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">
-          Pre-Publication Gate · Zero-Retention Local Copyediting
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-          Deterministic Excel &amp; JATS XML Preflight Before Acceptance
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-neutral-600">
-          Run deterministic spreadsheet, PRNG, and JATS XML table-arithmetic checks privately in
-          your browser before peer review or publication. Nothing is uploaded, logged, or written to
-          the public clearinghouse.
-        </p>
+    <div className="narrow">
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/tools">Tools</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Pre-Publication Gate</span>
+      </nav>
 
-        <div className="mt-6 rounded-xl border border-neutral-200 bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="eyebrow-row">
+        <PrivacyBadge boundary="isolated-preflight" />
+        <span className="pill">No public ledger writes</span>
+      </div>
+
+      <h1>Pre-Publication Gate</h1>
+      <p className="page-lead">
+        Run deterministic JATS XML, Excel, CSV, and PRNG checks privately in your browser before peer review or acceptance. Emits a signed local receipt with zero server uploads.
+      </p>
+
+      <div className="segmented-tabs" role="tablist" aria-label="Preflight mode" style={{ marginBottom: 18 }}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "xml"}
+          onClick={() => setTab("xml")}
+        >
+          <FileCode2 size={14} aria-hidden="true" /> JATS XML / NXML tables
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "spreadsheet"}
+          onClick={() => setTab("spreadsheet")}
+        >
+          <Sheet size={14} aria-hidden="true" /> Source spreadsheets &amp; PRNG
+        </button>
+      </div>
+
+      {tab === "xml" ? (
+        <div className="card">
+          <div className="page-head" style={{ marginBottom: 12 }}>
             <div>
-              <h2 className="text-base font-semibold">JATS XML / NXML Manuscript Screener</h2>
-              <p className="mt-1 text-xs text-neutral-600">
-                Extracts <code>&lt;table-wrap&gt;</code> blocks and body statistics locally and runs
-                GRIM, Statcheck, and arithmetic consistency checks.
+              <h2 style={{ margin: "0 0 4px" }}>JATS XML / NXML manuscript screener</h2>
+              <p style={{ margin: 0, fontSize: 14 }}>
+                Extracts <code>&lt;table-wrap&gt;</code> blocks and body statistics locally and runs GRIM, Statcheck, and arithmetic consistency checks.
               </p>
             </div>
-            <label className="cursor-pointer rounded-lg bg-neutral-900 px-4 py-2 text-xs font-medium text-white hover:bg-neutral-800">
-              Select .xml / .nxml
-              <input
-                type="file"
-                accept=".xml,.nxml,application/xml,text/xml"
-                className="sr-only"
-                onChange={(e) => void onXmlFile(e.target.files?.[0] || null)}
-              />
-            </label>
           </div>
 
+          <label className="dropzone-box">
+            <Upload size={20} aria-hidden="true" />
+            <span className="dropzone-title">Drop a .xml or .nxml manuscript, or click to select</span>
+            <span className="dropzone-sub">Runs 100% in this tab · produces pubbug.preflight.v1 JSON receipt</span>
+            <input
+              type="file"
+              accept=".xml,.nxml,application/xml,text/xml"
+              onChange={(e) => void onXmlFile(e.target.files?.[0] || null)}
+            />
+          </label>
+
           {xmlError && (
-            <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">{xmlError}</p>
+            <p className="notice" role="alert" style={{ marginTop: 14 }}>
+              {xmlError}
+            </p>
           )}
 
           {xmlReceipt && (
-            <div className="mt-4 space-y-3 border-t border-neutral-100 pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex flex-wrap gap-3">
-                  <span className="font-semibold">
-                    Status:{" "}
+            <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--line)" }}>
+              <div className="page-head" style={{ marginBottom: 12 }}>
+                <div className="meta" style={{ marginBottom: 0 }}>
+                  <span className={xmlReceipt.status === "clean" ? "pill pill-verified" : "pill pill-challenge"}>
                     {xmlReceipt.status === "clean"
-                      ? "Clean (0 deterministic flags)"
-                      : `${xmlReceipt.flagged} flag(s) to review`}
+                      ? "Clean · 0 flags"
+                      : `${xmlReceipt.flagged} flag${xmlReceipt.flagged === 1 ? "" : "s"} to review`}
                   </span>
                   <span>Tables parsed: {tablesChecked}</span>
-                  <span>Consistent checks: {xmlReceipt.consistent}</span>
-                  <span>Isolation: {xmlReceipt.isolationGuarantee}</span>
+                  <span>· Consistent: {xmlReceipt.consistent}</span>
+                  <span>· {xmlReceipt.isolationGuarantee}</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={downloadReceipt}
-                  className="rounded-md border border-neutral-300 px-3 py-1 font-medium hover:bg-neutral-50"
-                >
-                  Download PreflightReceipt JSON
+                <button type="button" className="run" onClick={downloadReceipt}>
+                  <Download size={14} aria-hidden="true" /> Download receipt JSON
                 </button>
               </div>
               {xmlReceipt.findings.length > 0 && (
-                <ul className="space-y-2 text-xs">
-                  {xmlReceipt.findings.map((f) => (
-                    <li
-                      key={`${f.file}:${f.kind}:${f.location}:${f.detail}`}
-                      className="rounded-md border border-amber-200 bg-amber-50 p-3"
-                    >
-                      <div className="font-semibold text-amber-950">
-                        [{f.severity}] {f.location}
+                <div className="tracker-box">
+                  <div className="tracker-list">
+                    {xmlReceipt.findings.map((f) => (
+                      <div
+                        key={`${f.file}:${f.kind}:${f.location}:${f.detail}`}
+                        className="tracker-row"
+                        style={{ cursor: "default" }}
+                      >
+                        <span className="tracker-dot dot-challenge" aria-hidden="true" />
+                        <div className="tracker-main">
+                          <h3>{f.location}</h3>
+                          <p style={{ margin: "2px 0 0", fontSize: 13.5 }}>{f.detail}</p>
+                        </div>
+                        <span className="pill pill-challenge">{f.severity}</span>
                       </div>
-                      <div className="mt-1 text-amber-900">{f.detail}</div>
-                    </li>
-                  ))}
-                </ul>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           )}
         </div>
-      </section>
+      ) : (
+        <SupplementCheck embedded />
+      )}
 
-      <SupplementCheck />
+      <div className="tracker-footer-tools">
+        <span className="tracker-footer-label">Also private &amp; local</span>
+        <a href="/notebook">Manuscript PDF check</a>
+        <a href="/studio?mode=presubmit">Pre-submission Studio</a>
+        <a href="/screen">Reference &amp; BibTeX screener</a>
+      </div>
     </div>
   );
 }

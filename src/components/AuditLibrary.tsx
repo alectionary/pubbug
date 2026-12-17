@@ -58,9 +58,12 @@ export function AuditLibrary({studio}: {studio: string}) {
         <strong>100.0%</strong>
       </div>
     </>}
-    <a className="library-paper" href={studio+"#figure1g"}>
-      <strong>Open Figure 1G source data →</strong>
-      <small>Feng et al. · Nature Communications · 501 rows shifted identically</small>
-    </a>
+    <div className="example-footer-sep">
+      <span className="example-footer-kicker">Spreadsheet demo</span>
+      <a className="library-paper" href={studio+"#figure1g"}>
+        <strong>Open Figure 1G source data →</strong>
+        <small>Feng et al. · Nature Communications · 501 rows shifted identically</small>
+      </a>
+    </div>
   </section>;
 }

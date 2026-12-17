@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, FileUp, ListChecks, ShieldAlert } from "lucide-react";
 import { paperLink } from "@/lib/community";
+import { PrivacyBadge } from "./SurfaceChrome";
 
 type LookupFinding = {
   id: string;
@@ -263,29 +264,36 @@ export function Screener({
 
   return (
     <div className="narrow">
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/tools">Tools</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Reference screener</span>
+      </nav>
       <div className="intro-compact">
+        <div className="eyebrow-row">
+          <PrivacyBadge boundary="identifier-lookup" />
+          <span className="pill">Up to 100 references per run</span>
+        </div>
         <h1>Screen a reference list or library</h1>
         <p className="page-lead">
-          Check up to 100 papers at once for PubBug findings, post-publication
-          comments, and OpenAlex retractions. Accepts Zotero, EndNote, and
-          Mendeley exports.
+          Check up to 100 papers at once for PubBug cases, shared-source clusters, and OpenAlex retractions. Accepts Zotero, EndNote, and Mendeley exports.
         </p>
       </div>
 
-      <div className="filter-pills" role="group" aria-label="Screening mode">
+      <div className="segmented-tabs" role="tablist" aria-label="Screening mode" style={{ marginBottom: 16 }}>
         <button
           type="button"
-          aria-pressed={mode === "list"}
-          className={mode === "list" ? "pill-btn active" : "pill-btn"}
+          role="tab"
+          aria-selected={mode === "list"}
           disabled={busy}
           onClick={() => {setMode("list"); setData(null); setError("");}}
         >
-          <ListChecks size={15} /> Paste DOIs / Upload BibTeX or RIS
+          <ListChecks size={14} aria-hidden="true" /> Paste DOIs / Upload BibTeX or RIS
         </button>
         <button
           type="button"
-          aria-pressed={mode === "references"}
-          className={mode === "references" ? "pill-btn active" : "pill-btn"}
+          role="tab"
+          aria-selected={mode === "references"}
           disabled={busy}
           onClick={() => {setMode("references"); setData(null); setError("");}}
         >
@@ -507,15 +515,17 @@ export function Screener({
         </section>
       )}
 
-      <details>
+      <details className="disclosure-clean">
         <summary>Public batch API for Zotero, publishers &amp; CI</summary>
-        <p>
-          Query up to 100 DOIs, PMIDs or arXiv IDs in one CORS-enabled request
-          with no API key:
+        <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+          <p>
+            Query up to 100 DOIs, PMIDs or arXiv IDs in one CORS-enabled request
+            with no API key:
         </p>
         <pre>{`curl -X POST https://pubbug.org/api/lookup \\
   -H 'Content-Type: application/json' \\
   -d '{"identifiers":["10.1055/a-2870-7457","10.1161/CIR.0000000000001193"],"checkRetractions":true}'`}</pre>
+        </div>
       </details>
     </div>
   );

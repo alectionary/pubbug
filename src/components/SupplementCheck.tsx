@@ -13,6 +13,8 @@ import {
   type SupplementReport,
 } from "@/lib/forensics/supplement";
 
+import { PrivacyBadge } from "./SurfaceChrome";
+
 const PRNG_DEMO_CSV = (() => {
   const vals = generatePrngSequence("numpy_randn", 42, 15).map((x) =>
     (55.2 + 4.8 * x).toFixed(3),
@@ -77,7 +79,7 @@ function buildShareSummary(report: SupplementReport): string {
   return lines.join("\n");
 }
 
-export function SupplementCheck() {
+export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
   const [text, setText] = useState("");
   const [seedInput, setSeedInput] = useState("");
   const [paperDoi, setPaperDoi] = useState("");
@@ -219,18 +221,26 @@ export function SupplementCheck() {
     : 0;
 
   return (
-    <div className="narrow">
-      <div className="meta">
-        <span className="pill">100% browser-local</span>
-        <span>Safe for unpublished lab data</span>
-      </div>
-      <h1>Screen source spreadsheets &amp; PRNG seeds</h1>
-      <p>
-        Drop an <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code>{" "}
-        source file (or paste numeric columns) to check locally for NumPy and
-        Python PRNG seeds (including rescaled data), cloned or constant-shifted
-        curves, live <code>=RAND()</code> formulas, and hidden sheets.
-      </p>
+    <div className={embedded ? undefined : "narrow"}>
+      {!embedded && (
+        <>
+          <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+            <a href="/tools">Tools</a>
+            <span aria-hidden="true">/</span>
+            <span className="breadcrumb-id">Spreadsheets &amp; PRNG</span>
+          </nav>
+          <div className="eyebrow-row">
+            <PrivacyBadge boundary="local-browser" />
+            <span className="pill">Safe for unpublished lab data</span>
+          </div>
+          <h1>Screen source spreadsheets &amp; PRNG seeds</h1>
+          <p className="page-lead">
+            Drop an <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code>{" "}
+            source file (or paste numeric columns) to check locally for NumPy and
+            Python PRNG seeds, cloned or shifted curves, live <code>=RAND()</code> formulas, and hidden sheets.
+          </p>
+        </>
+      )}
 
       <div className="card">
         <div className="meta">

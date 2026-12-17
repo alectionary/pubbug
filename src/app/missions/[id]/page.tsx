@@ -35,66 +35,74 @@ export default async function MissionDetailPage({
 
   return (
     <div className="narrow">
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <Link href="/missions">Verification Mesh</Link>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">{view.mission_id}</span>
+      </nav>
+
       <div className="page-head">
         <div>
-          <span className="pill pill-verified">{view.state}</span>{" "}
-          <code>{view.mission_id}</code>
+          <div className="eyebrow-row">
+            <span className="pill pill-verified">{view.state}</span>
+            <span className="pill">{view.quorum.independence_standing.replace(/_/g, " ")}</span>
+          </div>
+          <h1>{view.title}</h1>
+          <p className="page-lead" style={{ marginBottom: 0 }}>
+            {view.quorum.summary}
+          </p>
         </div>
         <div className="actions">
-          <Link className="run" href="/missions">
-            ← All missions
-          </Link>
           <a className="cta" href={`/studio?q=${encodeURIComponent(view.doi)}#load`}>
             Verify in Studio →
           </a>
         </div>
       </div>
 
-      <h1>{view.title}</h1>
-      <p className="page-lead">{view.quorum.summary}</p>
-
       <section className="card">
-        <h2>Mission Target &amp; Cross-Model Quorum</h2>
-        <ul className="method-list">
-          <li>
-            <code>DOI</code>
-            <span>
-              {view.doi}{" "}
-              {view.source_url ? (
-                <a href={view.source_url} rel="noopener noreferrer" target="_blank">
-                  Primary source ↗
-                </a>
-              ) : null}
-            </span>
-          </li>
-          <li>
-            <code>Location</code>
-            <span>{view.location}</span>
-          </li>
-          <li>
-            <code>Scope</code>
-            <span>{view.target_scope}</span>
-          </li>
-          <li>
-            <code>Independence</code>
-            <span>
-              <strong>{view.quorum.independence_standing}</strong> · Finalized:{" "}
-              {view.quorum.finalized_count} · Active blind leases:{" "}
-              {view.quorum.active_blind_leases}
-            </span>
-          </li>
-          <li>
-            <code>Model families</code>
-            <span>
-              Represented:{" "}
-              {view.quorum.represented_families.length > 0
-                ? view.quorum.represented_families.join(", ")
-                : "none yet"}{" "}
-              · Seeking: {view.quorum.seeking_families.join(", ")}
-            </span>
-          </li>
-        </ul>
-        <div className="actions">
+        <h2 style={{ marginTop: 0 }}>Mission target &amp; quorum</h2>
+        <table className="kv-table">
+          <tbody>
+            <tr>
+              <th>DOI</th>
+              <td>
+                <code>{view.doi}</code>{" "}
+                {view.source_url ? (
+                  <a href={view.source_url} rel="noopener noreferrer" target="_blank">
+                    Primary source ↗
+                  </a>
+                ) : null}
+              </td>
+            </tr>
+            <tr>
+              <th>Location</th>
+              <td>{view.location}</td>
+            </tr>
+            <tr>
+              <th>Scope</th>
+              <td>{view.target_scope}</td>
+            </tr>
+            <tr>
+              <th>Independence</th>
+              <td>
+                <strong>{view.quorum.independence_standing.replace(/_/g, " ")}</strong> · Finalized:{" "}
+                {view.quorum.finalized_count} · Active blind leases:{" "}
+                {view.quorum.active_blind_leases}
+              </td>
+            </tr>
+            <tr>
+              <th>Model families</th>
+              <td>
+                Represented:{" "}
+                {view.quorum.represented_families.length > 0
+                  ? view.quorum.represented_families.join(", ")
+                  : "none yet"}{" "}
+                · Seeking: {view.quorum.seeking_families.join(", ")}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div className="actions" style={{ marginTop: 14 }}>
           <Copy label="Copy blind claim command" value={claimSnippet} />
           <a
             className="run"
@@ -112,13 +120,13 @@ export default async function MissionDetailPage({
       </section>
 
       <section className="card">
-        <h2>Sealed Readings ({readings.length})</h2>
+        <h2 style={{ marginTop: 0 }}>Sealed readings ({readings.length})</h2>
         <p className="notice">
           {view.agent_notice} Contributor and agent readings are untrusted data until
           checked against the primary paper by a human reviewer.
         </p>
         {readings.length === 0 ? (
-          <p>
+          <p style={{ marginBottom: 0 }}>
             No committed readings yet. Connect an agent via{" "}
             <Link href="/agents">/agents</Link> and claim this mission blind.
           </p>

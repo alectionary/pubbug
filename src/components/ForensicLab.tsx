@@ -588,7 +588,7 @@ export function ForensicLab({
               <input
                 type="search"
                 aria-label="Filter ready queue"
-                placeholder="Filter queue by journal, DOI, or topic…"
+                placeholder="Filter journal, DOI, or topic…"
                 value={queueSearch}
                 onChange={(e) => {
                   setQueueSearch(e.target.value);
@@ -596,19 +596,19 @@ export function ForensicLab({
                 }}
                 style={{ marginBottom: 8 }}
               />
-              <div className="filter-pills" style={{ marginBottom: 10 }}>
+              <div className="filter-pills" style={{ marginBottom: 10, gap: 4 }}>
                 {(["All", "Figures", "Data", "Statistics", "Methods"] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
                     className={track === t ? "pill" : "pill pill-muted"}
-                    style={{ border: "none", cursor: "pointer" }}
+                    style={{ border: "none", cursor: "pointer", padding: "3px 7px" }}
                     onClick={() => {
                       setTrack(t);
                       setActiveCheckIdx(0);
                     }}
                   >
-                    {t}
+                    {t === "Statistics" ? "Stats" : t}
                   </button>
                 ))}
               </div>
@@ -694,19 +694,43 @@ export function ForensicLab({
         <div className="lab-main">
           {queueSource === "staged" && currentCheck && (
             <section className="card lab-active-paper">
-              <div className="meta">
-                <span className="pill">{currentCheck.group}</span>
-                <span>{currentCheck.location}</span>
-                <span>
-                  {currentCheck.journal} · {currentCheck.year}
-                </span>
-                <a
-                  href={"https://doi.org/" + currentCheck.doi}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {currentCheck.doi} ↗
-                </a>
+              <div className="meta" style={{ justifyContent: "space-between" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 10px" }}>
+                  <span className="pill">{currentCheck.group}</span>
+                  <span>{currentCheck.location}</span>
+                  <span>
+                    {currentCheck.journal} · {currentCheck.year}
+                  </span>
+                  <a
+                    href={"https://doi.org/" + currentCheck.doi}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {currentCheck.doi} ↗
+                  </a>
+                </div>
+                <div style={{ display: "inline-flex", gap: 6 }}>
+                  <button
+                    type="button"
+                    className="run compact-btn"
+                    disabled={activeCheckIdx <= 0}
+                    onClick={() => setActiveCheckIdx((i) => Math.max(0, i - 1))}
+                  >
+                    <ChevronLeft size={13} /> K
+                  </button>
+                  <button
+                    type="button"
+                    className="run compact-btn"
+                    disabled={activeCheckIdx >= filteredChecks.length - 1}
+                    onClick={() =>
+                      setActiveCheckIdx((i) =>
+                        Math.min(filteredChecks.length - 1, i + 1),
+                      )
+                    }
+                  >
+                    J <ChevronRight size={13} />
+                  </button>
+                </div>
               </div>
               <h2 style={{ marginTop: 4 }}>{currentCheck.question}</h2>
               <p style={{ marginBottom: 8 }}>{currentCheck.title}</p>
@@ -726,9 +750,15 @@ export function ForensicLab({
                 </button>
                 <a
                   className="run"
-                  href={"/checks/" + currentCheck.slug + "#evidence"}
+                  href={"/cases/" + currentCheck.slug}
                 >
-                  Check &amp; discussion →
+                  Case discussion →
+                </a>
+                <a
+                  className="run"
+                  href={"/studio?q=" + encodeURIComponent(currentCheck.doi) + "#load"}
+                >
+                  Audit Studio →
                 </a>
                 <a
                   className="run"
@@ -741,32 +771,6 @@ export function ForensicLab({
                 >
                   PubPeer ↗
                 </a>
-                <a
-                  className="run"
-                  href={"/studio?q=" + encodeURIComponent(currentCheck.doi) + "#load"}
-                >
-                  Audit Studio →
-                </a>
-                <button
-                  type="button"
-                  className="run"
-                  disabled={activeCheckIdx <= 0}
-                  onClick={() => setActiveCheckIdx((i) => Math.max(0, i - 1))}
-                >
-                  <ChevronLeft size={14} /> Prev (K)
-                </button>
-                <button
-                  type="button"
-                  className="run"
-                  disabled={activeCheckIdx >= filteredChecks.length - 1}
-                  onClick={() =>
-                    setActiveCheckIdx((i) =>
-                      Math.min(filteredChecks.length - 1, i + 1),
-                    )
-                  }
-                >
-                  Next (J) <ChevronRight size={14} />
-                </button>
               </div>
             </section>
           )}
@@ -775,28 +779,29 @@ export function ForensicLab({
             <span className="lab-verdict-label">Triage:</span>
             <button
               type="button"
-              className={activeVerdict === "confirmed" ? "cta" : "run"}
+              className={activeVerdict === "confirmed" ? "cta compact-btn" : "run compact-btn"}
               onClick={() => setVerdict(activeKey, "confirmed")}
             >
-              <CheckCircle2 size={14} /> 1 · Confirmed
+              <CheckCircle2 size={13} /> 1 · Confirmed
             </button>
             <button
               type="button"
-              className={activeVerdict === "second_eyes" ? "cta" : "run"}
+              className={activeVerdict === "second_eyes" ? "cta compact-btn" : "run compact-btn"}
               onClick={() => setVerdict(activeKey, "second_eyes")}
             >
-              <Eye size={14} /> 2 · Second eyes
+              <Eye size={13} /> 2 · Second eyes
             </button>
             <button
               type="button"
-              className={activeVerdict === "benign" ? "cta" : "run"}
+              className={activeVerdict === "benign" ? "cta compact-btn" : "run compact-btn"}
               onClick={() => setVerdict(activeKey, "benign")}
             >
-              <XCircle size={14} /> 3 · Benign
+              <XCircle size={13} /> 3 · Benign
             </button>
             <button
               type="button"
-              className="run"
+              className="run compact-btn"
+              style={{ marginLeft: "auto" }}
               onClick={() =>
                 openProof({
                   lens:
@@ -828,20 +833,8 @@ export function ForensicLab({
                 })
               }
             >
-              <FileCheck2 size={15} /> Package proof
+              <FileCheck2 size={14} /> Package proof
             </button>
-            <a
-              className="run"
-              href={
-                currentCheck?.doi
-                  ? "/studio?q=" + encodeURIComponent(currentCheck.doi) + "#load"
-                  : auditReport?.paper?.doi
-                    ? "/studio?q=" + encodeURIComponent(auditReport.paper.doi) + "#load"
-                    : "/studio"
-              }
-            >
-              Audit with agents →
-            </a>
           </div>
 
           {proofBundle && (
@@ -994,10 +987,34 @@ export function ForensicLab({
                   )}
                 </>
               ) : (
-                <div className="lens-empty">
-                  <p>
-                    Click <strong>Pull &amp; scan</strong> on a queued paper, drop a PDF or workbook anywhere here, or switch to a lens tab above.
+                <div className="lens-empty" style={{ textAlign: "left", padding: "18px 20px" }}>
+                  <p style={{ margin: "0 0 10px", color: "var(--ink)", fontWeight: 550 }}>
+                    Ready to inspect {currentCheck ? currentCheck.journal : "a paper"} locally
                   </p>
+                  <p style={{ margin: "0 0 14px", fontSize: 13.5 }}>
+                    Pull the paper’s open full text, figures, and source files into this browser, or drop local PDFs, images, and <code>.xlsx</code> workbooks anywhere on this panel.
+                  </p>
+                  {currentCheck && (
+                    <div className="actions">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setIntakeInput(currentCheck.doi);
+                          void scanIdentifierOrText(currentCheck.doi);
+                        }}
+                      >
+                        Pull &amp; scan {currentCheck.doi}
+                      </button>
+                      <button
+                        type="button"
+                        className="run"
+                        onClick={() => setActiveTab("sheet")}
+                      >
+                        Open Source Data lens
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </section>

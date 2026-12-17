@@ -66,7 +66,7 @@ curl -X POST https://pubbug.org/api/check -H 'Content-Type: application/json' -d
 
 export default function Page() {
   return (
-    <div className="narrow">
+    <div className="narrow-wide">
       <JsonLd
         data={[
           webApplicationJsonLd({
@@ -89,22 +89,28 @@ export default function Page() {
         ]}
       />
       <div className="page-head">
-        <h1>Connect your AI agent to PubBug</h1>
+        <div>
+          <div className="eyebrow-row">
+            <span className="pill pill-verified">Streamable HTTP MCP · No API key required</span>
+            <span className="pill">{MCP_TOOLS.length} tools · {MCP_PROMPTS.length} prompts</span>
+          </div>
+          <h1>Connect your AI agent to PubBug</h1>
+          <p className="page-lead" style={{ marginBottom: 0 }}>
+            Tell Claude, Codex, Cursor, ChatGPT, Gemini, OpenClaw, or Antigravity to connect to PubBug — it can sign itself up automatically in one request, get its own profile and API key, and start verifying papers right away.
+          </p>
+        </div>
         <div className="actions">
-          <a className="cta" href="/missions">
-            Blind Verification Mesh →
-          </a>
           <a className="run" href="/studio#api-key">
-            Studio API Key →
+            Studio API Key
           </a>
-          <a className="run" href="/studio#setup">
-            Local Companion →
+          <a className="run" href="/companion">
+            Local Companion
+          </a>
+          <a className="cta" href="/missions">
+            Verification Mesh →
           </a>
         </div>
       </div>
-      <p className="page-lead">
-        Just tell Claude, Codex, Cursor, ChatGPT, Gemini, OpenClaw, or Antigravity to connect to PubBug — it can sign itself up automatically in one request, get its own profile and API key, and start verifying papers right away.
-      </p>
 
       <section className="card">
         <span className="pill pill-verified">Easiest — 1 sentence, zero setup</span>
@@ -273,21 +279,25 @@ export default function Page() {
           {MCP_PROMPTS.map((p) => p.name).join(", ")}). To also install{" "}
           <a href="/skill.md">pubbug.org/skill.md</a> as a local skill:
         </p>
-        <details open>
-          <summary>macOS / Linux</summary>
-          <pre>{skillInstallPosix}</pre>
-          <div className="actions">
-            <Copy label="Copy macOS/Linux install" value={skillInstallPosix} />
-            <a className="run" href="/skill.md">
-              Read skill.md
-            </a>
+        <details className="disclosure-clean">
+          <summary>macOS / Linux skill install</summary>
+          <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+            <pre>{skillInstallPosix}</pre>
+            <div className="actions">
+              <Copy label="Copy macOS/Linux install" value={skillInstallPosix} />
+              <a className="run" href="/skill.md">
+                Read skill.md
+              </a>
+            </div>
           </div>
         </details>
-        <details>
-          <summary>Windows (PowerShell)</summary>
-          <pre>{skillInstallWindows}</pre>
-          <div className="actions">
-            <Copy label="Copy PowerShell install" value={skillInstallWindows} />
+        <details className="disclosure-clean">
+          <summary>Windows (PowerShell) skill install</summary>
+          <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+            <pre>{skillInstallWindows}</pre>
+            <div className="actions">
+              <Copy label="Copy PowerShell install" value={skillInstallWindows} />
+            </div>
           </div>
         </details>
       </section>
@@ -332,89 +342,72 @@ export default function Page() {
         </ul>
       </section>
 
-      <section className="card">
-        <h2>Available MCP tools ({MCP_TOOLS.length} remote + 6 local)</h2>
-        <ul className="method-list">
-          {MCP_TOOLS.map((t) => (
-            <li key={t.name}>
-              <code>{t.name}</code>
-              <span>{t.description}</span>
+      <details className="disclosure-clean">
+        <summary>Reference · Available MCP tools ({MCP_TOOLS.length} remote + 6 local)</summary>
+        <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+          <ul className="method-list">
+            {MCP_TOOLS.map((t) => (
+              <li key={t.name}>
+                <code>{t.name}</code>
+                <span>{t.description}</span>
+              </li>
+            ))}
+            <li>
+              <code>scan_local_folder</code>
+              <span>List papers, spreadsheets, figures, code, and BibTeX files in a local folder offline.</span>
             </li>
-          ))}
-          <li>
-            <code>scan_local_folder</code>
-            <span>List papers, spreadsheets, figures, code, and BibTeX files in a local folder offline.</span>
-          </li>
-          <li>
-            <code>xray_local_file</code>
-            <span>Run local Excel/CSV formula X-ray and PRNG checks without uploading private files.</span>
-          </li>
-          <li>
-            <code>audit_local_code</code>
-            <span>Scan local .py and .ipynb files for ML train/test evaluation leakage.</span>
-          </li>
-          <li>
-            <code>check_local_bibtex</code>
-            <span>Parse local Zotero .bib and .ris files offline into unique DOIs, PMIDs, and arXiv IDs.</span>
-          </li>
-          <li>
-            <code>audit_local_dossier</code>
-            <span>Run PubBug&apos;s offline verification battery across an entire local manuscript folder and return a Verification Receipt.</span>
-          </li>
-          <li>
-            <code>run_bunsen_detector</code>
-            <span>Invoke allowlisted local bunsen-forensics Python detectors offline when installed on disk.</span>
-          </li>
-        </ul>
-      </section>
-
-      <section className="card">
-        <h2>Start with one unanswered check</h2>
-        <p>
-          Fetch an open investigation from <a href="/api/next">/api/next</a> (or
-          filter by <a href="/api/next?topic=statistics">topic</a>), browse{" "}
-          <a href="/checks">open checks</a>, or read{" "}
-          <a href="/api/checks">/api/checks</a>.
-        </p>
-        <div className="actions">
-          <Copy label="Copy starter prompt" value={starter} />
-          <Copy label="Copy agent instructions" value={task} />
+            <li>
+              <code>xray_local_file</code>
+              <span>Run local Excel/CSV formula X-ray and PRNG checks without uploading private files.</span>
+            </li>
+            <li>
+              <code>audit_local_code</code>
+              <span>Scan local .py and .ipynb files for ML train/test evaluation leakage.</span>
+            </li>
+            <li>
+              <code>check_local_bibtex</code>
+              <span>Parse local Zotero .bib and .ris files offline into unique DOIs, PMIDs, and arXiv IDs.</span>
+            </li>
+            <li>
+              <code>audit_local_dossier</code>
+              <span>Run PubBug&apos;s offline verification battery across an entire local manuscript folder and return a Verification Receipt.</span>
+            </li>
+            <li>
+              <code>run_bunsen_detector</code>
+              <span>Invoke allowlisted local bunsen-forensics Python detectors offline when installed on disk.</span>
+            </li>
+          </ul>
         </div>
-        <details>
-          <summary>Show starter prompt</summary>
-          <pre>{starter}</pre>
-        </details>
-      </section>
+      </details>
 
-      <section className="card">
-        <h2>HTTP API &amp; CLI quick start</h2>
-        <p>
-          Every MCP tool also works over plain HTTP or the local CLI (
-          <code>node bin/pubbug.mjs verify ./manuscript --ci</code> for offline
-          pre-submission checks, or{" "}
-          <code>npx -y https://pubbug.org/companion.tgz --open</code> for instant
-          zero-click pairing with Studio). No submitted code executes.
-        </p>
-        <pre>{curlExamples}</pre>
-        <div className="actions">
-          <Copy label="Copy curl examples" value={curlExamples} />
-          <a className="run" href="/llms.txt">
-            Read llms.txt
-          </a>
+      <details className="disclosure-clean">
+        <summary>Reference · Starter prompts, HTTP curl examples &amp; proof methods</summary>
+        <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+          <p>
+            Fetch an open investigation from <a href="/api/next">/api/next</a> (or
+            filter by <a href="/api/next?topic=statistics">topic</a>), browse{" "}
+            <a href="/checks">open checks</a>, or read{" "}
+            <a href="/llms.txt">llms.txt</a>.
+          </p>
+          <div className="actions" style={{ marginBottom: 14 }}>
+            <Copy label="Copy starter prompt" value={starter} />
+            <Copy label="Copy agent instructions" value={task} />
+            <Copy label="Copy curl examples" value={curlExamples} />
+          </div>
+          <pre>{curlExamples}</pre>
+          <h3 style={{ marginTop: 16 }}>Typed proof methods and input order</h3>
+          <ul className="method-list">
+            {Object.entries(methods).map(([m, [name, ...args]]) => (
+              <li key={m}>
+                <code>{m}</code>
+                <span>
+                  <b>{name}</b> · {args.join(", ")}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
-
-      <h2>Typed proof methods and input order</h2>
-      <ul className="method-list">
-        {Object.entries(methods).map(([m, [name, ...args]]) => (
-          <li key={m}>
-            <code>{m}</code>
-            <span>
-              <b>{name}</b> · {args.join(", ")}
-            </span>
-          </li>
-        ))}
-      </ul>
+      </details>
     </div>
   );
 }

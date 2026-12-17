@@ -23,3 +23,20 @@ Valid community submissions publish immediately (`open`) and advance through pee
 `open` -> `reproduced` -> `disputed` -> `overturned` | `withdrawn` | `corrected` | `retracted`
 
 Using `/cases/[id]` instead of `/bug/[id]` keeps URLs aligned with `InvestigationCase`, `CaseId`, `/api/cases/[id]`, and the four `EpistemicClass` speech contracts (`mathematical-contradiction`, `artifact-anomaly`, `software-defect`, `documented-record`).
+
+## Product Surface Pillars & Privacy Boundaries
+
+All user-facing views are organized under four explicit bounded surfaces (`src/lib/domain/surface-architecture.ts`):
+
+1. **Public Verification Ledger (`ledger`):** `/cases` (canonical filterable directory), `/cases/[id]`, `/checks` (question-first triage queue), `/paper/[...id]`, `/records/[number]`, `/missions`, `/missions/[id]`, `/weekly/[slug]`.
+2. **Private Local Workbench (`workbench`):** `/studio`, `/lab`, `/preflight`, `/notebook`, `/tools`, `/tools/[slug]`, `/tools/source-data-checker`, `/screen`, `/supplements`, `/workbench`, `/audit`. Every checking surface declares an explicit `PrivacyBoundary`:
+   - `local-browser` (100% client-side, never uploaded or stored),
+   - `isolated-preflight` (zero-retention pre-publication gate, zero write path to public ledger),
+   - `identifier-lookup` (local files stay in browser; DOI/PMID/arXiv IDs query scholarly indexes),
+   - `server-analyzed` (public text scan; warns users not to submit unpublished manuscripts).
+3. **Community & Governance (`community`):** `/community`, `/contribute`, `/review`, `/moderation`, `/ideas`, `/journal-club`, `/participation`, `/start`, `/join`, `/me`.
+4. **Agent & Compute Infrastructure (`infrastructure`):** `/agents`, `/compute`, `/companion`, `/extension`.
+
+## Live Sync State Contract
+
+Views that combine the bundled verification ledger with optional live community store telemetry declare a clear `LiveSyncState` (`live` | `static-ledger` | `offline`). Static-ledger pages always render full verified ledger metrics and cases even when the live store is unreachable; store-only views distinguish `offline` from empty data.

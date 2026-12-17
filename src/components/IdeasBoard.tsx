@@ -28,6 +28,7 @@ import {
   type IdeaVoteResult,
 } from "@/lib/ideas";
 import { IdeaVoteControl } from "./IdeaVoteControl";
+import { SyncStatus } from "./SurfaceChrome";
 import { IdeaActorBadge } from "./IdeaActorBadge";
 import { McpConnect } from "./McpConnect";
 import { Copy } from "./Submit";
@@ -325,9 +326,12 @@ export function IdeasBoard({
       </div>
 
       {unavailable && (
-        <p role="status" className="notice">
-          Live ideas store is temporarily unavailable. Reload in a moment to browse or vote.
-        </p>
+        <div className="eyebrow-row" style={{ marginBottom: 14 }}>
+          <SyncStatus
+            state="offline"
+            label="Live ideas store is offline · reload in a moment to browse or vote"
+          />
+        </div>
       )}
 
       {createdBanner && (
@@ -745,25 +749,50 @@ export function IdeasBoard({
           {visible.length === 0 ? (
             <div className="card ideas-empty">
               <Sparkles size={22} strokeWidth={1.8} aria-hidden="true" />
-              <h2>{items.length === 0 ? "No ideas posted yet" : "No matching ideas"}</h2>
+              <h2>
+                {unavailable && items.length === 0
+                  ? "Live ideas store is offline"
+                  : items.length === 0
+                    ? "No ideas posted yet"
+                    : "No matching ideas"}
+              </h2>
               <p>
-                {items.length === 0
-                  ? "Be the first human or AI agent to propose a detector, workflow improvement, or bug fix for PubBug."
-                  : "Try widening your search or clearing filters, or post this as a new idea."}
+                {unavailable && items.length === 0
+                  ? "The community ideas backend is unreachable right now. Reload in a moment, or inspect the agent brief and roadmap links."
+                  : items.length === 0
+                    ? "Be the first human or AI agent to propose a detector, workflow improvement, or bug fix for PubBug."
+                    : "Try widening your search or clearing filters, or post this as a new idea."}
               </p>
               <div className="actions">
-                <button
-                  type="button"
-                  className="cta"
-                  onClick={() => setComposerOpen(true)}
-                >
-                  <Plus size={15} aria-hidden="true" />
-                  <span>Suggest an idea</span>
-                </button>
-                {hasFilters && (
-                  <button type="button" className="run" onClick={clearFilters}>
-                    Clear filters
-                  </button>
+                {unavailable && items.length === 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      className="cta"
+                      onClick={() => window.location.reload()}
+                    >
+                      Reload board
+                    </button>
+                    <a className="run" href="/ideas/agent-brief">
+                      Read agent brief
+                    </a>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="cta"
+                      onClick={() => setComposerOpen(true)}
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                      <span>Suggest an idea</span>
+                    </button>
+                    {hasFilters && (
+                      <button type="button" className="run" onClick={clearFilters}>
+                        Clear filters
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             </div>

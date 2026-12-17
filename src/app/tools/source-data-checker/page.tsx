@@ -1,5 +1,6 @@
 import { calculators } from "@/lib/tools";
 import { SourceDataChecker } from "@/components/SourceDataChecker";
+import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { JsonLd } from "@/components/JsonLd";
 import {
   breadcrumbJsonLd,
@@ -49,9 +50,24 @@ export default function Page() {
           ]),
         ]}
       />
-      <div className="tool-links">
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/tools">Tools</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Source Data Forensics</span>
+      </nav>
+      <div className="eyebrow-row">
+        <PrivacyBadge boundary="local-browser" />
+        <span className="pill">Up to 50,000 rows × 200 cols</span>
+      </div>
+      <h1>Source Data Forensics Checker</h1>
+      <p className="page-lead">
+        Drop a published <code>.xlsx</code>, <code>.csv</code>, or{" "}
+        <code>.tsv</code> Source Data file to detect duplicate columns, constant offsets, affine-scaled noisy curves, and fuel-cell{" "}
+        <code>P = J × V</code> mismatches locally in your browser.
+      </p>
+      <div className="tool-links" aria-label="Switch tool">
         <a aria-current="page" href="/tools/source-data-checker">
-          Source Data checker
+          Source Data
         </a>
         {calculators.map((c) => (
           <a key={c.slug} href={"/tools/" + c.slug}>
@@ -59,16 +75,6 @@ export default function Page() {
           </a>
         ))}
       </div>
-      <h1>Source Data Forensics Checker</h1>
-      <p>
-        Drop a published <code>.xlsx</code>, <code>.csv</code>, or{" "}
-        <code>.tsv</code> Source Data file to check for identical columns under
-        different labels, approximate offsets, affine-scaled noisy curves
-        (filtered by second-difference correlation), and fuel-cell{" "}
-        <code>P = J × V</code> mismatches. Everything runs locally in your
-        browser.
-      </p>
-      <p>Each sheet supports up to 50,000 rows and 200 columns. The checker shows up to 60 flags. It uses stored numeric values at browser precision and does not recalculate formulas. Large files can take longer. A screen with no flags cannot rule out errors.</p>
       <SourceDataChecker />
       <h2>What this checks</h2>
       <ul>
