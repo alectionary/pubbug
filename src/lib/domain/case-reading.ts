@@ -800,6 +800,21 @@ const readings: Record<string, [string | undefined, string, string]> = {
     "79b3fb905522dcbb12dfd9f4e833c118c87e9c16db38a5760f0dc95da2deed7b",
     "Fewer heart events and better survival are different claims",
     "In the colchicine trial, eight of 120 patients on treatment and 28 of 129 on placebo had a major cardiovascular event. The death counts ran in the other direction, four on treatment and two on placebo."
+  ],
+  "doaei-2021-omega3-covid19-icu-rct": [
+    "59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133",
+    "Two ICU trial columns share 22 of 25 lab results",
+    "The control group’s results at admission match the omega-3 group’s results after treatment for 22 of 25 measures. The tables describe different patients at different times."
+  ],
+  "majeed-2016-lactospore-ibs-probiotic-rct": [
+    "38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84",
+    "A six-point limit rules out eleven reported symptom summaries",
+    "The irritable bowel syndrome trial asked patients to rate symptoms from zero to six. In 11 of the 20 entries checked in Table 4, the scores could not vary as widely as the paper reports at the given average."
+  ],
+  "sangouni-2022-curcumin-coq10-mets-rct": [
+    "162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1",
+    "Three triglyceride measurements imply a correlation above one",
+    "In the coenzyme Q10 group, the reported variation in triglyceride levels before treatment, after treatment and in the change between visits cannot all describe the same paired observations."
   ]
 };
 

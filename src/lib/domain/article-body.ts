@@ -963,6 +963,24 @@ const articles: Record<string, readonly [string | undefined, ...string[]]> = {
     "The six component ratios in Table 2 pose a second question. They can be reproduced by grouping the counts according to outcome and comparing the shares in each treatment arm. A hazard ratio instead uses the times of events and the patients still at risk when each occurred.",
     "A two-sided Fisher test on the combined event counts gives about 0.001. That supports a difference in the combined outcome. The claim about survival needs a separate analysis of deaths and follow-up times."
   ],
+  "doaei-2021-omega3-covid19-icu-rct": [
+    "59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133",
+    "Table 1 is where a reader would look to see how similar the groups were before treatment. Table 2 describes what happened afterward. Reading the control column of the first table alongside the treated column of the second reveals the same numbers down to the last printed digit for most tests.",
+    "The survival analysis raises a separate question. Fourteen people who died early appear among those lost to follow-up. The paper also gives two counts for one-month survival, five in one place and six in another. Whether a death enters the analysis changes both the count and the population being compared.",
+    "The admission and follow-up records could establish which lab results belong in each column. A separate account of everyone assigned to treatment, including the early deaths, would let readers reconstruct survival from the date of enrolment."
+  ],
+  "majeed-2016-lactospore-ibs-probiotic-rct": [
+    "38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84",
+    "Consider a group whose average is close to six. Most scores must be near the top because no one can score seven or eight to offset a low score. A similar constraint applies when the average is close to zero.",
+    "For each printed average, the widest possible spread comes from pushing scores as far toward the two ends of the scale as the total permits. Even allowing for sample size, eleven entries exceed that limit. The five final comparisons also give different p-values when repeated from the table.",
+    "The symptom forms and scoring instructions would show whether the researchers combined several ratings, used a different scale or printed the wrong measure of variation. Those possibilities have different consequences for the estimated benefit of the probiotic."
+  ],
+  "sangouni-2022-curcumin-coq10-mets-rct": [
+    "162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1",
+    "Every participant’s change is the final reading minus the initial one. If people with high readings at the start tend to have high readings at the end, their individual changes can vary less than the readings at either visit. There is a limit to how small that spread can become.",
+    "Table 3 goes past that limit. Working backwards from the three reported spreads gives a correlation of 1.292. Perfect agreement in standardized values would give one. Reading all three spreads as standard errors would multiply them by the same factor and leave the impossible correlation in place.",
+    "The paired laboratory results would show whether the same people contributed to all three summaries. This check concerns the coenzyme Q10 group. The lipid changes reported for participants taking curcumin alone require their own comparison."
+  ],
 };
 
 export function articleBody(id: string | undefined, revision: string | undefined) {
