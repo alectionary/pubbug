@@ -108,12 +108,12 @@ export function Account({
   },[body,pending]);
   const [activity, setActivity] = useState<CommunityFeed>();
   useEffect(() => {
-    if (body || !user?.handle) return;
+    if (body || (!user?.handle && !localWatch.length)) return;
     fetch("/api/community")
       .then((r) => (r.ok ? r.json() : undefined))
       .then(setActivity)
       .catch(() => setActivity(undefined));
-  }, [body, user?.handle]);
+  }, [body, user?.handle, localWatch.length]);
   const joinedRef = useRef(joined);
   const hasBodyRef = useRef(Boolean(body));
   useEffect(() => {
@@ -194,9 +194,66 @@ export function Account({
     );
   const handle = user?.handle;
   const publications = activity?.updates || [];
+  const saved = user?.watchlist ?? [];
+  const papers = [...saved, ...localWatch.filter((w) => !saved.some((item) => item.doi.toLowerCase() === w.doi.toLowerCase()))];
   const published = user?.entries.some(e => e.status === "published" && !e.anonymous);
   return (
     <section className={body ? "account" : "account account-standalone"}>
+      {!body && papers.length > 0 && (
+        <section className="section-block">
+          <h2>Watched papers</h2>
+          {!handle && <p>Saved on this browser. Recent responses appear under each paper.</p>}
+          {papers.map(
+            (w) => (
+              <article key={w.doi} className="card">
+                <div className="meta">
+                  <code>{w.doi}</code> ·{" "}
+                  {new Date(w.created).toLocaleDateString()}
+                </div>
+                <h3>
+                  <a href={paperLink(w.doi)}>{w.title}</a>
+                </h3>
+                <div className="actions">
+                  {publications.filter(r => r.doi.toLowerCase() === w.doi.toLowerCase() && r.date > w.created).slice(0,5).map(r =>
+                    <a key={r.number} href={r.url}>{r.label} by {byline(r.handle)}</a>)}
+                  <a href={paperLink(w.doi)}>View paper</a>
+                  <a
+                    href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}
+                  >
+                    RSS
+                  </a>
+                  <button
+                    type="button"
+                    className="run"
+                    disabled={busy}
+                    onClick={() => {
+                      if (handle && user?.watchlist?.includes(w)) {
+                        void perform({
+                          op: "unwatch",
+                          as: handle,
+                          doi: w.doi,
+                        });
+                      } else {
+                        const next = localWatch.filter(
+                          (x) =>
+                            x.doi.toLowerCase() !== w.doi.toLowerCase(),
+                        );
+                        localStorage.setItem(
+                          LOCAL_WATCH_KEY,
+                          JSON.stringify(next),
+                        );
+                        setLocalWatch(next);
+                      }
+                    }}
+                  >
+                    Unwatch
+                  </button>
+                </div>
+              </article>
+            ),
+          )}
+        </section>
+      )}
       {!user ? (
         !error && <p>Loading account…</p>
       ) : !handle ? (
@@ -352,61 +409,6 @@ export function Account({
                   <button disabled={busy}>Save profile</button>
                 </form>
               </details>
-              {((user.watchlist && user.watchlist.length > 0) ||
-                localWatch.length > 0) && (
-                <section className="section-block">
-                  <h2>Watched papers</h2>
-                  {(user.watchlist?.length ? user.watchlist : localWatch).map(
-                    (w) => (
-                      <article key={w.doi} className="card">
-                        <div className="meta">
-                          <code>{w.doi}</code> ·{" "}
-                          {new Date(w.created).toLocaleDateString()}
-                        </div>
-                        <h3>
-                          <a href={paperLink(w.doi)}>{w.title}</a>
-                        </h3>
-                        <div className="actions">
-                          {publications.filter(r => r.doi.toLowerCase() === w.doi.toLowerCase() && r.date > w.created).slice(0,5).map(r =>
-                            <a key={r.number} href={r.url}>{r.label} by {byline(r.handle)}</a>)}
-                          <a href={paperLink(w.doi)}>Open dossier</a>
-                          <a
-                            href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}
-                          >
-                            RSS
-                          </a>
-                          <button
-                            type="button"
-                            className="run"
-                            disabled={busy}
-                            onClick={() => {
-                              if (user.watchlist?.length) {
-                                void perform({
-                                  op: "unwatch",
-                                  as: handle,
-                                  doi: w.doi,
-                                });
-                              } else {
-                                const next = localWatch.filter(
-                                  (x) =>
-                                    x.doi.toLowerCase() !== w.doi.toLowerCase(),
-                                );
-                                localStorage.setItem(
-                                  LOCAL_WATCH_KEY,
-                                  JSON.stringify(next),
-                                );
-                                setLocalWatch(next);
-                              }
-                            }}
-                          >
-                            Unwatch
-                          </button>
-                        </div>
-                      </article>
-                    ),
-                  )}
-                </section>
-              )}
               {activity && <Responses activity={activity} user={user} />}
               <h2>Submission history</h2>
               {!user.entries.length && (

@@ -242,7 +242,7 @@ export function DeepAuditRunner({
         onProgress: (m) => setByokStage(`Pass 1/2: ${m}`),
         onDelta: () => {},
       });
-      setByokStage("Pass 2/2: Running hostile Overturn & anti-false-positive challenge…");
+      setByokStage("Checking alternative explanations…");
       const pass2Prompt = `${SUPER_VALIDATOR_SYSTEM_PROMPT}\n\n${buildSuperValidatorChallengePrompt(input, pass1Text)}`;
       const pass2Text = await runByokStream(cfg, pass2Prompt, {
         onProgress: (m) => setByokStage(`Pass 2/2: ${m}`),
@@ -321,9 +321,9 @@ export function DeepAuditRunner({
     <div className="sv-deep-wrap">
       <div className="sv-deep-head">
         <div>
-          <h3>Deep 2-pass AI audit</h3>
+          <h3>Review the evidence with AI</h3>
           <p>
-            Pass 1 checks for forensic, statistical, and logical issues. Pass 2 tests benign explanations. Run it through PubBug credits or connect your own agent.
+            The first review looks for discrepancies. A second review checks for other explanations.
           </p>
         </div>
         <div className="actions">
@@ -346,7 +346,7 @@ export function DeepAuditRunner({
             </span>
           </div>
           <p className="sv-muted">
-            PubBug runs the 2-pass audit and Overturn Challenge on frontier models, and refunds your credit if an upstream call fails.
+            PubBug runs both reviews and refunds your credit if the provider fails.
           </p>
 
           <div className="sv-pack-grid">
@@ -379,8 +379,8 @@ export function DeepAuditRunner({
               onClick={() => void runHostedDeepAudit()}
             >
               {hostedBusy
-                ? "Running 2-pass hosted audit…"
-                : "Run hosted 2-pass audit (1 credit)"}
+                ? "Reviewing…"
+                : "Start review (1 credit)"}
             </button>
             {credits?.capabilities.hostedModel && (
               <small>Model: {credits.capabilities.hostedModel}</small>
@@ -492,7 +492,7 @@ export function DeepAuditRunner({
                 disabled={byokBusy}
                 onClick={() => void runByokDeepAudit()}
               >
-                {byokBusy ? "Running 2-pass BYOK audit…" : "Run 2-pass audit with my key"}
+                {byokBusy ? "Reviewing…" : "Review with my key"}
               </button>
             </div>
             {byokStage && <small role="status">{byokStage}</small>}
@@ -550,7 +550,7 @@ export function DeepAuditRunner({
                       </span>
                       <span className="pill pill-verified">
                         {f.verdict === "SURVIVES_CHALLENGE"
-                          ? "Survives Overturn Challenge"
+                          ? "Still needs investigation"
                           : "Needs source check"}
                       </span>
                       <span>{f.location}</span>
@@ -577,7 +577,7 @@ export function DeepAuditRunner({
             </div>
           ) : (
             <p className="notice">
-              No candidate discrepancies survived the Pass 2 hostile Overturn Challenge in the provided text.
+              The second review found a possible explanation for each flagged result.
             </p>
           )}
 

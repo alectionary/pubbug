@@ -7,16 +7,16 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Super Paper Validator · Check a paper, collaborator, or draft",
+  title: "Check a paper, passage or private draft",
   description:
-    "Run every forensic, statistical, spreadsheet, ML code, citation, and logical check on any paper, collaborator, or private draft. Pay per shot or connect your own agent.",
+    "Look up a paper, check a calculation or read the evidence behind published findings.",
   path: "/validate",
   ogImage: {
     url: "/api/og/page-audit",
     width: 1200,
     height: 630,
     type: "image/png",
-    alt: "PubBug Super Paper Validator",
+    alt: "PubBug Paper check",
   },
 });
 
@@ -34,25 +34,26 @@ export default async function Page({
       <JsonLd
         data={[
           webApplicationJsonLd({
-            name: "PubBug Super Paper Validator",
+            name: "PubBug Paper check",
             description:
-              "All-in-one scientific paper, collaborator, and unpublished draft validator covering statistics, logic, spreadsheets, ML code, citations, and 2-pass Overturn-Challenged AI audits.",
+              "Check a paper and see the evidence behind each result.",
             path: "/validate",
             featureList: [
               "Paper validation by DOI, PMID, arXiv ID, PDF, or text",
               "Collaborator portfolio due diligence via OpenAlex, retractions, and PubBug ledger",
               "Private zero-upload draft validation for PDF, Excel/CSV, JATS XML, Python/Jupyter, and BibTeX",
-              "Pay-per-shot hosted 2-pass Overturn-Challenged AI audits or free BYO-agent MCP/API execution",
+              "Optional review with Codex, Claude Code or a hosted model",
             ],
           }),
           breadcrumbJsonLd([
             { name: "PubBug", path: "/" },
-            { name: "Super Paper Validator", path: "/validate" },
+            { name: "Paper check", path: "/validate" },
           ]),
         ]}
       />
       <SuperValidator
         initialTarget={initialTarget}
+        initialMode={mode === "text" ? "Paste text" : mode === "pdf" ? "PDF" : "Paper ID"}
         initialQuery={typeof q === "string" ? q : ""}
         showOverviewBand
       />

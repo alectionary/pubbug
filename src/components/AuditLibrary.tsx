@@ -1,9 +1,11 @@
 "use client";
+import styles from "./PaperEntry.module.css";
 import { useEffect, useState } from "react";
 
 type Recent = { id: string; title: string; reviews: number; threads: number };
 
 export function AuditLibrary({studio}: {studio: string}) {
+  const [count, setCount] = useState(51);
   const [papers, setPapers] = useState<Recent[]>([]);
   useEffect(() => {
     void (async () => {
@@ -40,29 +42,29 @@ export function AuditLibrary({studio}: {studio: string}) {
       </a>)}
     </> : <>
       <div className="example-top">
-        <span>PB-003</span>
-        <a href="/cases/PB-003">Inspect proof</a>
+        <span>Try it yourself</span>
+        <a href="/cases/PB-003">Read the evidence</a>
       </div>
-      <h2>99.7% cannot be a whole-patient count out of 52</h2>
-      <p>Endoscopy International Open (2026) reported 99.7% success across 52 patients. Whole-patient counts jump straight from 51/52 to 52/52.</p>
-      <div className="example-row">
-        <small>Reported in paper</small>
-        <strong className="example-mismatch">99.7%</strong>
+      <h2>Can 99.7% of 52 patients be a whole number?</h2>
+      <p>The paper reports 99.7% success. Change the number of successes to see which percentages are possible if each patient counts once.</p>
+      <div className={styles.numbers}>
+        <button className="run" type="button" aria-label="One fewer success" disabled={count === 0} onClick={() => setCount(count - 1)}>−</button>
+        <output aria-live="polite">{count} of 52 = <strong>{(count / 52 * 100).toFixed(1)}%</strong></output>
+        <button className="run" type="button" aria-label="One more success" disabled={count === 52} onClick={() => setCount(count + 1)}>+</button>
       </div>
-      <div className="example-row">
-        <small>51 of 52 patients</small>
-        <strong>98.1%</strong>
+      <div className={styles.dots} aria-hidden="true">
+        {Array.from({ length: 52 }, (_, i) => <span key={i} data-empty={i >= count} />)}
       </div>
-      <div className="example-row">
-        <small>52 of 52 patients</small>
-        <strong>100.0%</strong>
+      <p>One patient takes the rate from 98.1% to 100%. Could a different denominator or a weighted estimate explain the result?</p>
+      <div className={styles.paths}>
+        <a href="/cases/PB-003#verify">Offer an explanation</a>
+        <a href="/start">Try a guided check</a>
       </div>
     </>}
-    <div className="example-footer-sep">
-      <a className="library-paper" href={studio+"#figure1g"}>
-        <strong>Open Figure 1G source data</strong>
-        <small>Feng et al., Nature Communications: 501 rows shifted identically</small>
-      </a>
+    <div className={styles.paths}>
+      <a href={studio+"#figure1g"}>Open Figure 1G source data</a>
+      <a href="/journal-club">Run a journal club</a>
+      <a href="/extension">Check papers as you browse</a>
     </div>
   </section>;
 }

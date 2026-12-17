@@ -1233,14 +1233,14 @@ function getPromptMessages(name: string, args: Record<string, unknown>) {
     const target = String(args.target || "").trim() || "(provide DOI, collaborator name/ORCID, or draft)";
     const mode = String(args.mode || "paper").trim().toLowerCase();
     return {
-      description: "Run PubBug's 2-pass Super Paper Validator + Overturn Challenge",
+      description: "Check a paper and test alternative explanations",
       messages: [
         {
           role: "user" as const,
           content: {
             type: "text" as const,
             text: [
-              `Run PubBug's 2-pass Super Paper Validator (${mode} mode) on: ${target}`,
+              `Review ${target} in ${mode} mode and test other explanations.`,
               mode === "collaborator"
                 ? "1. Call screen_collaborator on the target to inspect retractions, PubBug cases, co-author overlap, and abstract math leads. Then run audit_paper on any top flagged DOIs."
                 : "1. Call audit_paper (and audit_code / xray_spreadsheet / screen_citations if code, source data, or references are present). Check coverage.scope and logicChecks.",

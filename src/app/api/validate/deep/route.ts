@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Hosted deep AI execution is not configured on this server yet. Connect your own AI agent or paste a browser API key to run the exact same 2-pass Super Validator for free.",
+          "Hosted review is unavailable. You can connect an assistant or use your own API key.",
         hostedRunEnabled: false,
       },
       { status: 503, headers: NO_STORE },
