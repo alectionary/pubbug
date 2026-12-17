@@ -9,7 +9,7 @@ This skill checks the core safety and label-integrity promises of PubBug's SQLit
 
 ## Coverage record
 
-- **Sync commit:** `e8d6f111de0affd48d547f9f6b7e37c248c3f040`
+- **Sync commit:** `05b0f42648fb9d4512a98e490b198782b9bfed38`
 - **Model files:**
   - `formal/moderation/Moderation.tla`
   - `formal/moderation/Moderation.cfg`
@@ -29,7 +29,7 @@ This skill checks the core safety and label-integrity promises of PubBug's SQLit
 Run:
 
 ```sh
-git diff --stat e8d6f111de0affd48d547f9f6b7e37c248c3f040 -- store/store.mjs store/rules.mjs
+git diff --stat 05b0f42648fb9d4512a98e490b198782b9bfed38 -- store/store.mjs store/rules.mjs
 ```
 
 If that diff is non-empty (or if you have uncommitted edits in `store/store.mjs` or `store/rules.mjs`), inspect every changed transaction or guard in `rows`, `worker`, `eligible`, `decide`, `withdraw`, `submit`, or `decision`, and update `formal/moderation/Moderation.tla` so every action stays 1:1 with the SQLite `BEGIN IMMEDIATE` transactions and `rows` derivation in the code before running the check.
@@ -59,12 +59,12 @@ Read the generated `report.md` and `chart.mmd` produced by `/statechart`.
 4. **`TerminalDecline`**
    - Promise: Once net peer votes reach `score <= -2` (`status = "declined"`), the entry never returns to `published`, accepts no further votes, and cannot be claimed or finished by a worker.
    - Harm if broken: Declined submissions could silently reappear on the public feed.
-5. **`HumanDissentClearsAiLabel`** *(known live finding at sync commit `e8d6f11`)*
+5. **`HumanDissentClearsAiLabel`**
    - Promise: Any human dissent vote (`-1`) on a published entry clears `"AI reviewed"` regardless of vote arrival order.
-   - Harm if broken: A contested entry with votes `[+1, -1]` (`score = 0`) still displays `"AI reviewed"`, whereas `[-1, +1]` displays `"Open · Unverified"`.
-6. **`ReproducedLabelRequiresApproval`** *(known live finding at sync commit `e8d6f11`)*
+   - Harm if broken: A contested entry with votes `[+1, -1]` (`score = 0`) would still display `"AI reviewed"`, whereas `[-1, +1]` displays `"Open · Unverified"`.
+6. **`ReproducedLabelRequiresApproval`**
    - Promise: The public `"Independently reproduced by humans"` badge is shown only when net peer votes reach approval (`score >= 2`).
-   - Harm if broken: A still-pending (`score = 1`) or net-negative (`score = -1`) contested entry with 2 reproduction marks displays `"Independently reproduced by humans"`.
+   - Harm if broken: A still-pending (`score = 1`) or net-negative (`score = -1`) contested entry with 2 reproduction marks would display `"Independently reproduced by humans"`.
 
 ## Step 4: Distinguish a real bug from a modeling error
 
@@ -85,6 +85,6 @@ When you intentionally change moderation behavior or fix a finding in `store/sto
 
 ## Scope, bounds, and what this does NOT cover
 
-- **Bounds checked:** 1 submission lifecycle, 3 distinct qualified reviewers on distinct networks (`Reviewers = {r1, r2, r3}`), 2 concurrent AI workers (`Workers = {w1, w2}`), up to 2 worker leases (`MaxLease = 2`), under `SYMMETRY` over reviewers and workers (197 symmetry-reduced states, 514 transitions).
+- **Bounds checked:** 1 submission lifecycle, 3 distinct qualified reviewers on distinct networks (`Reviewers = {r1, r2, r3}`), 2 concurrent AI workers (`Workers = {w1, w2}`), up to 2 worker leases (`MaxLease = 2`), under `SYMMETRY` over reviewers and workers (179 symmetry-reduced states, 484 transitions; all invariants and `NoDeadlock` pass at sync commit `05b0f42`).
 - **Assumptions:** Every `BEGIN IMMEDIATE ... COMMIT` block in `store/store.mjs` executes atomically under SQLite single-writer locking; distinct reviewers map to distinct network digests.
 - **Not covered:** Multi-entry interactions (such as `C-` parent-entry conflict checks across two entries), 14-day `activity().enabled` rolling reviewer-count cutover, SQLite crash recovery, rate limiting (`attempts`), password/session auth, reader upvotes (`reader_votes`), and Ideas board operations.

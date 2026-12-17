@@ -64,7 +64,7 @@ const rows = (where, ...args) =>
       const voteSummary=sql("SELECT count(*) n,coalesce(sum(decision),0) score FROM votes WHERE entry=?").get(row.number);
       const reproCount=sql("SELECT count(*) n FROM reproductions WHERE entry=?").get(row.number).n;
       const reviewLabel=row.status!=="published" ? undefined :
-        reproCount>=2 ? "Independently reproduced by humans" :
+        voteSummary.score>=2 && reproCount>=2 ? "Independently reproduced by humans" :
         voteSummary.score>=2 ? "Human reviewed" :
         moderation?.state==="auto" ? "AI reviewed" :
         "Open · Unverified";
@@ -168,9 +168,13 @@ function decide(member, ip, number, reason, reproduced, basis) {
     const status = score <= -2 ? "declined" : "published";
     const reviewState = status === "declined" ? "declined" : score >= 2 ? "verified" : "open";
     sql("UPDATE entries SET status=? WHERE number=?").run(status, number);
+    const hasDissent=reason!=="supported" || Boolean(sql("SELECT 1 FROM votes WHERE entry=? AND decision=-1").get(number));
     const auto=sql("SELECT 1 FROM assessments WHERE entry=? AND state='auto'").get(number);
-    if(auto && (status==="declined" || score < 0 || score >= 2)){
+    if(auto && (status==="declined" || hasDissent || score >= 2)){
       sql("UPDATE assessments SET state='human',lease=NULL,posted=CASE WHEN ?='declined' THEN NULL ELSE posted END WHERE entry=?").run(status,number);
+    }
+    if(status==="declined"){
+      sql("UPDATE assessments SET state='human',lease=NULL,expires=NULL,posted=NULL WHERE entry=? AND state IN ('queued','running')").run(number);
     }
     db.exec("COMMIT");
     return { status, reviewState };
