@@ -199,12 +199,13 @@ async function runZ3(z3Bin, mutateFn) {
 async function main() {
   const selected = only
     ? new Set(only.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean))
-    : new Set(["clearinghouse", "moderation", "ideas", "antifp"]);
+    : new Set(["clearinghouse", "moderation", "ideas", "credits", "antifp"]);
 
   const needTlc =
     selected.has("clearinghouse") ||
     selected.has("moderation") ||
-    selected.has("ideas");
+    selected.has("ideas") ||
+    selected.has("credits");
   const needZ3 = selected.has("antifp");
 
   const javaBin = needTlc
@@ -323,6 +324,41 @@ async function main() {
         !mut.ok && mut.violatedInvariant === "CommentParentSameIdeaAndAcyclic";
       results.push({
         model: "PubBugIdeas:mutation(allow-cross-idea-reply)",
+        engine: "TLC",
+        ok: guardCaught,
+        durationMs: mut.durationMs,
+        violatedInvariant: mut.violatedInvariant,
+      });
+      if (!guardCaught) allPassed = false;
+    }
+  }
+
+  if (selected.has("credits")) {
+    const res = await runTlc(javaBin, jarPath, "PrivateAuditCredits");
+    results.push({
+      model: "PrivateAuditCredits",
+      engine: "TLC",
+      ok: res.ok,
+      durationMs: res.durationMs,
+      statesGenerated: res.statesGenerated,
+      distinctStates: res.distinctStates,
+      violatedInvariant: res.violatedInvariant || null,
+    });
+    if (!res.ok) {
+      allPassed = false;
+      if (!asJson) console.error(res.output);
+    }
+    if (proveGuards) {
+      const mut = await runTlc(javaBin, jarPath, "PrivateAuditCredits", (src) =>
+        src.replace(
+          'RefundRun(r) ==\n    /\\ r \\in Runs\n    /\\ runState[r] = "reserved"',
+          'RefundRun(r) ==\n    /\\ r \\in Runs\n    /\\ runState[r] \\in {"reserved", "refunded"}',
+        ),
+      );
+      const guardCaught =
+        !mut.ok && mut.violatedInvariant === "InvAccountingConservation";
+      results.push({
+        model: "PrivateAuditCredits:mutation(double-refund)",
         engine: "TLC",
         ok: guardCaught,
         durationMs: mut.durationMs,

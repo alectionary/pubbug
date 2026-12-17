@@ -54,7 +54,9 @@ CREATE INDEX IF NOT EXISTS compute_leads_campaign ON compute_leads(campaign_id, 
 CREATE TABLE IF NOT EXISTS validator_credits(handle TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS validator_credit_txns(id TEXT PRIMARY KEY, handle TEXT NOT NULL, delta INTEGER NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS validator_credit_txns_handle ON validator_credit_txns(handle, created_at DESC);
-CREATE TABLE IF NOT EXISTS validator_shot_tokens(token_hash TEXT PRIMARY KEY, token_preview TEXT NOT NULL, credits_remaining INTEGER NOT NULL DEFAULT 0, stripe_session_id TEXT UNIQUE, email TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);`);
+CREATE TABLE IF NOT EXISTS validator_shot_tokens(token_hash TEXT PRIMARY KEY, token_preview TEXT NOT NULL, credits_remaining INTEGER NOT NULL DEFAULT 0, stripe_session_id TEXT UNIQUE, email TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS credit_runs(run_id TEXT PRIMARY KEY, source TEXT NOT NULL CHECK(source IN ('account','token')), handle TEXT NOT NULL DEFAULT '', token_hash TEXT NOT NULL DEFAULT '', tier TEXT NOT NULL CHECK(tier IN ('standard','cross_model')), cost INTEGER NOT NULL CHECK(cost > 0), state TEXT NOT NULL CHECK(state IN ('reserved','settled','refunded')), model TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS credit_runs_handle ON credit_runs(handle, created_at DESC);`);
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
@@ -586,6 +588,37 @@ function computeOverview(now) {
     throw e;
   }
 }
+const CREDIT_RESERVE_TTL_MS = 600000;
+function reapStaleCreditRuns(now) {
+  const stale = sql(
+    "SELECT run_id,source,handle,token_hash,tier,cost FROM credit_runs WHERE state='reserved' AND created_at<?",
+  ).all(now - CREDIT_RESERVE_TTL_MS);
+  for (const row of stale) {
+    const changed = sql(
+      "UPDATE credit_runs SET state='refunded',reason='Reservation timed out',updated_at=? WHERE run_id=? AND state='reserved'",
+    ).run(now, row.run_id);
+    if (!changed.changes) continue;
+    if (row.source === "token" && row.token_hash) {
+      sql(
+        "UPDATE validator_shot_tokens SET credits_remaining=credits_remaining+?, updated_at=? WHERE token_hash=?",
+      ).run(row.cost, now, row.token_hash);
+    } else if (row.handle) {
+      sql(
+        "INSERT INTO validator_credits(handle,balance,updated_at) VALUES(?,?,?) ON CONFLICT(handle) DO UPDATE SET balance=balance+excluded.balance, updated_at=excluded.updated_at",
+      ).run(row.handle, row.cost, now);
+      sql(
+        "INSERT OR IGNORE INTO validator_credit_txns(id,handle,delta,kind,ref,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(
+        hash("refund:" + row.run_id),
+        row.handle,
+        row.cost,
+        "refund",
+        "timeout:" + row.run_id,
+        now,
+      );
+    }
+  }
+}
 async function run({
   value, stage, source, orcid, reproduced, aiReview, numeric,
   op,
@@ -662,6 +695,9 @@ async function run({
   leaseTtlMs,
   maxAttempts,
   shards,
+  runId,
+  tier,
+  cost: runCost,
 }) {
   if(op==="moderation") return activity();
   if (op === "count") {
@@ -1552,6 +1588,14 @@ async function run({
     }
   }
   if (op === "credits_balance") {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      reapStaleCreditRuns(Date.now());
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
     const out = {
       handle: member ? member.handle : null,
       balance: 0,
@@ -1702,6 +1746,214 @@ async function run({
       const row = sql("SELECT balance FROM validator_credits WHERE handle=?").get(targetHandle);
       db.exec("COMMIT");
       return { source: "account", remaining: row ? Number(row.balance) : cost };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "credit_reserve") {
+    const cleanRunId = String(runId || "").trim().slice(0, 80);
+    const cleanTier =
+      tier === "cross_model" ? "cross_model" : tier === "standard" ? "standard" : "";
+    const expectedCost = cleanTier === "cross_model" ? 2 : 1;
+    const cleanCost = Number(runCost || expectedCost);
+    if (!cleanRunId || !cleanTier || cleanCost !== expectedCost) {
+      fail("Invalid private audit credit reservation.");
+    }
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      reapStaleCreditRuns(now);
+      const existing = sql(
+        "SELECT run_id,source,handle,token_hash,state FROM credit_runs WHERE run_id=?",
+      ).get(cleanRunId);
+      if (existing) {
+        const remaining =
+          existing.source === "token"
+            ? Number(
+                sql("SELECT credits_remaining FROM validator_shot_tokens WHERE token_hash=?")
+                  .get(existing.token_hash)?.credits_remaining || 0,
+              )
+            : Number(
+                sql("SELECT balance FROM validator_credits WHERE handle=?")
+                  .get(existing.handle)?.balance || 0,
+              );
+        db.exec("COMMIT");
+        return {
+          runId: existing.run_id,
+          source: existing.source,
+          state: existing.state,
+          remaining,
+          duplicate: true,
+        };
+      }
+      if (typeof shotToken === "string" && shotToken.trim()) {
+        const th = hash(shotToken.trim());
+        const tRow = sql(
+          "SELECT credits_remaining AS creditsRemaining FROM validator_shot_tokens WHERE token_hash=?",
+        ).get(th);
+        const current = tRow ? Number(tRow.creditsRemaining) : 0;
+        if (!tRow || current < cleanCost) {
+          fail(
+            `Not enough shot token credits (${current} available, ${cleanCost} required).`,
+            402,
+          );
+        }
+        sql(
+          "UPDATE validator_shot_tokens SET credits_remaining=credits_remaining-?, updated_at=? WHERE token_hash=?",
+        ).run(cleanCost, now, th);
+        sql(
+          "INSERT INTO credit_runs(run_id,source,handle,token_hash,tier,cost,state,model,reason,created_at,updated_at) VALUES(?,'token','',?,?,?,'reserved','','',?,?)",
+        ).run(cleanRunId, th, cleanTier, cleanCost, now, now);
+        db.exec("COMMIT");
+        return {
+          runId: cleanRunId,
+          source: "token",
+          state: "reserved",
+          remaining: current - cleanCost,
+        };
+      }
+      if (!member) {
+        fail("Sign in or enter a paid credit token to use PubBug Managed AI.", 401);
+      }
+      const row = sql("SELECT balance FROM validator_credits WHERE handle=?").get(
+        member.handle,
+      );
+      const current = row ? Number(row.balance) : 0;
+      if (current < cleanCost) {
+        fail(
+          `Not enough credits (${current} available, ${cleanCost} required). Buy a credit pack or use your own API key.`,
+          402,
+        );
+      }
+      sql(
+        "UPDATE validator_credits SET balance=balance-?, updated_at=? WHERE handle=?",
+      ).run(cleanCost, now, member.handle);
+      sql(
+        "INSERT INTO validator_credit_txns(id,handle,delta,kind,ref,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(
+        hash("reserve:" + cleanRunId),
+        member.handle,
+        -cleanCost,
+        "private-audit",
+        `${cleanTier}:${cleanRunId}`,
+        now,
+      );
+      sql(
+        "INSERT INTO credit_runs(run_id,source,handle,token_hash,tier,cost,state,model,reason,created_at,updated_at) VALUES(?,'account',?,'',?,?,'reserved','','',?,?)",
+      ).run(cleanRunId, member.handle, cleanTier, cleanCost, now, now);
+      db.exec("COMMIT");
+      return {
+        runId: cleanRunId,
+        source: "account",
+        handle: member.handle,
+        state: "reserved",
+        remaining: current - cleanCost,
+      };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "credit_settle") {
+    const cleanRunId = String(runId || "").trim().slice(0, 80);
+    const cleanModel = String(model || "").trim().slice(0, 120);
+    if (!cleanRunId) fail("Missing runId.");
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const row = sql(
+        "SELECT run_id,source,handle,token_hash,cost,state FROM credit_runs WHERE run_id=?",
+      ).get(cleanRunId);
+      if (!row) fail("Unknown credit run.", 404);
+      const remaining =
+        row.source === "token"
+          ? Number(
+              sql("SELECT credits_remaining FROM validator_shot_tokens WHERE token_hash=?")
+                .get(row.token_hash)?.credits_remaining || 0,
+            )
+          : Number(
+              sql("SELECT balance FROM validator_credits WHERE handle=?")
+                .get(row.handle)?.balance || 0,
+            );
+      if (row.state === "settled") {
+        db.exec("COMMIT");
+        return { runId: row.run_id, state: "settled", remaining, duplicate: true };
+      }
+      if (row.state === "refunded") {
+        fail("Cannot settle an already refunded credit run.", 409);
+      }
+      sql(
+        "UPDATE credit_runs SET state='settled',model=?,updated_at=? WHERE run_id=? AND state='reserved'",
+      ).run(cleanModel, now, cleanRunId);
+      db.exec("COMMIT");
+      return { runId: row.run_id, state: "settled", remaining };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "credit_refund") {
+    const cleanRunId = String(runId || "").trim().slice(0, 80);
+    const cleanReason = String(reason || "Provider error").trim().slice(0, 120);
+    if (!cleanRunId) fail("Missing runId.");
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const row = sql(
+        "SELECT run_id,source,handle,token_hash,tier,cost,state FROM credit_runs WHERE run_id=?",
+      ).get(cleanRunId);
+      if (!row) fail("Unknown credit run.", 404);
+      if (row.state === "refunded") {
+        const remaining =
+          row.source === "token"
+            ? Number(
+                sql("SELECT credits_remaining FROM validator_shot_tokens WHERE token_hash=?")
+                  .get(row.token_hash)?.credits_remaining || 0,
+              )
+            : Number(
+                sql("SELECT balance FROM validator_credits WHERE handle=?")
+                  .get(row.handle)?.balance || 0,
+              );
+        db.exec("COMMIT");
+        return { runId: row.run_id, state: "refunded", remaining, duplicate: true };
+      }
+      if (row.state === "settled") {
+        fail("Cannot refund an already settled credit run.", 409);
+      }
+      sql(
+        "UPDATE credit_runs SET state='refunded',reason=?,updated_at=? WHERE run_id=? AND state='reserved'",
+      ).run(cleanReason, now, cleanRunId);
+      if (row.source === "token" && row.token_hash) {
+        sql(
+          "UPDATE validator_shot_tokens SET credits_remaining=credits_remaining+?, updated_at=? WHERE token_hash=?",
+        ).run(row.cost, now, row.token_hash);
+        const remaining = Number(
+          sql("SELECT credits_remaining FROM validator_shot_tokens WHERE token_hash=?")
+            .get(row.token_hash)?.credits_remaining || 0,
+        );
+        db.exec("COMMIT");
+        return { runId: row.run_id, state: "refunded", remaining };
+      }
+      sql(
+        "INSERT INTO validator_credits(handle,balance,updated_at) VALUES(?,?,?) ON CONFLICT(handle) DO UPDATE SET balance=balance+excluded.balance, updated_at=excluded.updated_at",
+      ).run(row.handle, row.cost, now);
+      sql(
+        "INSERT OR IGNORE INTO validator_credit_txns(id,handle,delta,kind,ref,created_at) VALUES(?,?,?,?,?,?)",
+      ).run(
+        hash("refund:" + cleanRunId),
+        row.handle,
+        row.cost,
+        "refund",
+        `refund:${cleanRunId}`,
+        now,
+      );
+      const remaining = Number(
+        sql("SELECT balance FROM validator_credits WHERE handle=?")
+          .get(row.handle)?.balance || 0,
+      );
+      db.exec("COMMIT");
+      return { runId: row.run_id, state: "refunded", remaining };
     } catch (e) {
       db.exec("ROLLBACK");
       throw e;

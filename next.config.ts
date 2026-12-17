@@ -26,6 +26,7 @@ const nonIndexedApiRoutes = [
   "/api/participation",
   "/api/pcves",
   "/api/preflight",
+  "/api/private-audit",
   "/api/version",
 ];
 

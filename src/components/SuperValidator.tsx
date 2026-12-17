@@ -513,7 +513,7 @@ export function SuperValidator({
               Hit a published paper, a prospective collaborator, or your own unpublished manuscript with every forensic, statistical, spreadsheet, code, and logic check we’ve built.
             </p>
             <p className="author-link">
-              Submitting a paper? <a href="/notebook">Open private manuscript notebook →</a> Nothing is uploaded or saved.
+              Submitting a paper? <a href="/notebook">Check your manuscript privately with AI →</a> Bring your own AI key or use zero-retention credits.
             </p>
 
             <div className="sv-target-tabs" role="tablist" aria-label="What do you want to validate?">

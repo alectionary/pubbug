@@ -4784,6 +4784,212 @@ nav .studio-link[aria-current="page"] {
   border-top: 1px solid var(--line);
   margin-top: 16px;
 }
+.private-ai-card {
+  display: grid;
+  gap: 14px;
+}
+.private-ai-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  margin: 0 0 6px;
+}
+.private-ai-sub {
+  margin: 0;
+  color: var(--dim);
+  font-size: 14px;
+}
+.custody-lane-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+.custody-lane {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--wash);
+  color: var(--ink);
+  cursor: pointer;
+}
+.custody-lane:hover {
+  border-color: var(--control);
+}
+.custody-lane.active {
+  background: var(--surface);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.custody-lane-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.custody-lane small {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.private-focus-bar {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.private-focus-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.private-question-label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.private-question-label input {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.private-lane-body {
+  display: grid;
+  gap: 12px;
+}
+.custody-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.custody-banner svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--green);
+}
+.byok-ready-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.credit-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+.credit-tier-card {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--wash);
+  color: var(--ink);
+  cursor: pointer;
+}
+.credit-tier-card.active {
+  background: var(--surface);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.credit-tier-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.credit-tier-top,
+.credit-pack-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.credit-auth-box,
+.credit-wallet-box {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--wash);
+}
+.credit-auth-head,
+.credit-wallet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.credit-auth-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.credit-auth-fields label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.credit-auth-fields input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.credit-pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+.credit-pack-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.private-ai-results {
+  display: grid;
+  gap: 12px;
+  margin-block: 16px;
+}
+.private-ai-result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.private-reviewer-list {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
 
 .reader-vote {
   display: inline-flex;

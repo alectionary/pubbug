@@ -86,7 +86,7 @@ export function Audit({ query }: { query: string }) {
       </nav>
       <div className="eyebrow-row">
         <PrivacyBadge boundary="server-analyzed" />
-        <a className="pill" href="/notebook">Unpublished manuscript? Check locally →</a>
+        <a className="pill" href="/notebook">Unpublished manuscript? Check privately with AI →</a>
       </div>
       <h1>Quick published paper scan</h1>
       <p className="page-lead">Enter a public DOI, PubMed ID, or arXiv ID, or paste published results to screen p-values, GRIM means, percentages, and retraction alerts.</p>

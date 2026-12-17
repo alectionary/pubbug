@@ -123,3 +123,15 @@ stateDiagram-v2
 | `InvClearinghouseVersionParity` | Visible clearinghouse record matches `caseVer` | `InvP5` | `Init -> DriftClearinghouseRevision` (2 states) |
 | `InvDisputeOverridesStanding` | `disputed` status always overrides standing to `disputed` | `InvP6` | `Init -> IgnoreDisputeStanding` (2 states) |
 | `InvProofBadgeAccurate` | Bunsen-originated clearinghouse cases carry `proofScore = 5` | Hardened spec | Exhaustively verified |
+
+---
+
+## Part 3: Private AI Manuscript Check & Credit Ledger (`PrivateAuditCredits.tla`)
+
+Exhaustively verified by TLC via `node scripts/formal-verify.mjs --only credits --prove-guards`. Models both direct user-managed AI (`RunByokDirect`) and prepaid zero-retention managed AI credit runs (`PurchaseCredits`, `ReserveRun`, `SettleRun`, `RefundRun`):
+
+- `InvNoNegativeBalance`: wallet balance never goes negative.
+- `InvAccountingConservation`: `balance + reserved + settled = purchasedTotal` across all interleaved purchases, retries, settlements, and provider-failure refunds.
+- `InvZeroManuscriptRetention`: `retainedManuscripts = 0` in every state.
+- `InvZeroPublicLedgerWrite`: `publicLedgerWrites = 0` in every state.
+- Guard mutation (`double-refund`): dropping the `runState[r] = "reserved"` guard to allow re-refunding a `refunded` run is caught immediately by TLC (`InvAccountingConservation` violated).

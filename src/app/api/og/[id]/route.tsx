@@ -96,9 +96,9 @@ const staticCards: Record<string, CardSpec> = {
     year: 2026,
   },
   "page-notebook": {
-    id: "Private Pre-submission",
-    title: "Check your manuscript statistics & percentages before submitting",
-    journal: "PubBug · 100% local · No upload",
+    id: "Private AI Pre-submission",
+    title: "Check your manuscript privately with AI before submitting",
+    journal: "PubBug · Your own AI key or zero-retention credits",
     year: 2026,
   },
   "page-community": {
