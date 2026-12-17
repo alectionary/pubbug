@@ -189,7 +189,7 @@ async function main() {
           .getByText("Isolated check of aligned rows for browser test " + width)
           .waitFor();
         console.log("Published independent paper check at", width);
-        await page.getByText("All checks", { exact: true }).click();
+        await page.getByText("All cases", { exact: true }).click();
         await fit();
         await page.context().clearCookies();
       }
