@@ -1341,5 +1341,16 @@
     "title": "Broadly diminished proinflammatory chemokine receptor expression on blood mononuclear cells in severe COVID-19",
     "journal": "PLOS Pathogens",
     "year": 2026
+  },
+  {
+    "slug": "zhang-2021-sgb-sah-brain-injury-rct",
+    "group": "Statistics",
+    "question": "Can you verify whether this holds: Headline recovery and paralysis claims turn non-significant and randomization stops at 100?",
+    "steps": "A 46-citation BMC Anesthesiology trial claimed neck nerve blocks cut brain-bleed paralysis and improved 6-month recovery. Recomputing Table 2 shows all seven clinical p-values fail every standard statistical test, turning hemiplegia and GOS III non-significant. Table 1 baseline age is mathematically impossible, and the uploaded randomization sheet stops at 100 patients for a 110-patient trial. Because the authors published no numerical tables or raw data for the surrogate blood-flow (Fig. 2) or serum cytokine (Fig. 3) bar charts, those continuous surrogate p-values cannot be directly recomputed from published tables, though Fig. 3B-C asterisks contradict the text p-values. The trial's 6-month clinical outcome claims in Table 2 are directly overturned, Table 1's baseline and operative statistics are unconditionally impossible, and the 100-patient randomization file cannot support the 110-patient enrollment. Check the primary source, supplementary files and any publisher corrections.",
+    "location": "Official PDF p. 8, Table 2 (6-month Glasgow Outcome Scale and neurological deficits; n = 50 vs 52); Official PDF p. 6, T",
+    "doi": "10.1186/s12871-020-01215-3",
+    "title": "Effects of stellate ganglion block on early brain injury in patients with subarachnoid hemorrhage: a randomised control trial",
+    "journal": "BMC Anesthesiology",
+    "year": 2021
   }
 ]

@@ -114,30 +114,30 @@
     }
   ],
   "summary": {
-    "totalCases": 209,
-    "paperCases": 142,
+    "totalCases": 210,
+    "paperCases": 143,
     "softwareCases": 67,
     "byEpistemicClass": {
       "mathematical-contradiction": 22,
-      "artifact-anomaly": 119,
+      "artifact-anomaly": 120,
       "software-defect": 67,
       "documented-record": 1
     },
     "byPriorityTier": {
-      "P0": 91,
+      "P0": 92,
       "P1": 95,
       "P2": 15,
       "P3": 8
     },
-    "stamped": 142,
-    "revisionNotarized": 142,
-    "ogApproved": 138,
+    "stamped": 143,
+    "revisionNotarized": 143,
+    "ogApproved": 139,
     "waybackArchived": 69,
-    "pubbugSynced": 115,
-    "editorialPassed": 138,
-    "magazineGrade": 49,
+    "pubbugSynced": 142,
+    "editorialPassed": 139,
+    "magazineGrade": 50,
     "proofStandardComplete": 10,
-    "xEligibleCount": 127,
+    "xEligibleCount": 128,
     "calibrationsCount": 7,
     "unstampedSlugs": [],
     "driftedStampSlugs": [],
@@ -148,33 +148,7 @@
       "zhang-2023-catalyst-curves"
     ],
     "unsyncedPubbugSlugs": [
-      "ali-2016-nmnat2-hsp90-tau-source-data",
-      "ayoub-2026-clinical-llm-source-data",
-      "bahn-2023-cdk4-e2f3-muscle-source-data",
-      "cherif-2020-senolytic-disc-sasp-source-data",
-      "dave-2021-tcmscs-growth-curve-source-data",
-      "feng-2025-plos-genetics-asna1-heart-source-data",
-      "imai-2008-lung-image-overlap",
-      "li-2025-transgenerational-hormesis-source-data",
-      "li-2026-plos-biology-lysosome-source-data",
-      "luo-2025-pil13-rice-drought-source-data",
-      "maurya-2023-ppef-topoisomerase-source-data",
-      "mukherjee-2024-trf2-il1r1-source-data",
-      "nguyen-2021-iapp-amyloid-spectra-source-data",
-      "reinhart-rogoff-2010-debt-growth",
-      "shu-2012-insurance-mileage",
-      "smith-2021-galectin9-bcell-source-data",
-      "tan-2018-hat1-drought-source-data",
-      "van-doremalen-2021-intranasal-chadox1-swab-source-data",
-      "virani-2021-aha-years-of-life-lost",
-      "xu-2022-hip-fracture-delirium-rct",
-      "yang-2024-crop-rotation-soil-carbon-source-data",
-      "yang-2024-mecp2-quiescence-source-data",
-      "yang-2024-mir802-adipose-source-data",
-      "zeng-2025-ferroelectric-capacitor-fatigue-source-data",
-      "zhang-2019-rapamycin-trpml1-source-data",
-      "zhang-2026-covid-chemokine-plasma-mixing-source-data",
-      "zhou-2025-micelle-sirna-source-data"
+      "zhang-2021-sgb-sah-brain-injury-rct"
     ],
     "editorialBlockerSlugs": [
       "petris-2020-rgo-afm-topography-duplication",
@@ -306,6 +280,7 @@
       "zeng-2025-ferroelectric-capacitor-fatigue-source-data",
       "zhang-2019-raman-tags-scaled-replicates",
       "zhang-2019-rapamycin-trpml1-source-data",
+      "zhang-2021-sgb-sah-brain-injury-rct",
       "zhang-2022-pancreatic-migration",
       "zhang-2023-catalyst-curves",
       "zhang-2023-ni-carbon-nitride-raman",
@@ -722,7 +697,8 @@
       "publicSlug": "ali-2016-nmnat2-hsp90-tau-source-data",
       "canonicalUrl": "https://bunsen.science/audits/ali-2016-nmnat2-hsp90-tau-source-data/",
       "aliases": [
-        "/audits/ali-2016-nmnat2-hsp90-tau-source-data/"
+        "/audits/ali-2016-nmnat2-hsp90-tau-source-data/",
+        "/checks/ali-2016-nmnat2-hsp90-tau-source-data"
       ],
       "doi": "10.1371/journal.pbio.1002472",
       "pmcid": null,
@@ -865,8 +841,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Keyboard runs, 15-decimal keypad patterns, and cloned rows span 10 charts",
-        "location": "pbio.1002472.s001.xlsx: Figure 3 (rows 28-51) and Figure S4 (rows 4-10); published g003.png and s005.tif; pbio.1002472.s001.xlsx: Figure 6, Figure S11 (S10 Fig), Figure 4 (rows 84-89), Figure S8, and Figure S9; pbio.1002472.s001.xlsx: Figure 5 (rows 3-24) and Figure S3 (23 curves x 103 timepoints); published g005.png and s004.tif",
+        "question": "Can you verify whether this holds: Literal 0.112345 and 0.0987643 runs, 15-decimal numpad patterns, and cloned blocks span Figures 3D, 4F, 5B, 6A-B, and S3-S10?",
+        "location": "pbio.1002472.s001.xlsx: Figure 3 (rows 28-51) and Figure S4 (rows 4-10); published g003.png and s005.tif; pbio.1002472.s",
         "whatStillStands": "The human brain correlation in Figure 1A to 1D came independently from Rush University and Broad Institute collaborators outside S1 Data and stays unaffected. Inside the workbook, all six Western blot sheets and the August 2012 control show normal instrument precision. Every core mechanistic pillar unique to the paper (tau clearance, neuron survival, ATPase activation, mutant validation, Ataxin1 aggregates, and kinetics), however, rests on the affected sheets and requires raw instrument exports.",
         "sourceArtifacts": [
           {
@@ -899,7 +875,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -934,9 +910,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-BADA4DB4",
@@ -1517,7 +1491,8 @@
       "publicSlug": "ayoub-2026-clinical-llm-source-data",
       "canonicalUrl": "https://bunsen.science/audits/ayoub-2026-clinical-llm-source-data/",
       "aliases": [
-        "/audits/ayoub-2026-clinical-llm-source-data/"
+        "/audits/ayoub-2026-clinical-llm-source-data/",
+        "/checks/ayoub-2026-clinical-llm-source-data"
       ],
       "doi": "10.1038/s43856-025-01348-x",
       "pmcid": null,
@@ -1671,8 +1646,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Three sex totals for one cohort and constant offsets across five metrics",
-        "location": "Supplementary Fig. 4b (MOESM1 p. 5) and Source Data 4 (MOESM6, sheet Fig. 7 (b)); Main text Dataset description, Supplementary Fig. 2 (MOESM1 p. 3), and Source Data 1 (MOESM3); Main Fig. 6 (MOESM9, sheets Fig. 10 (a) and Fig. 10 (b)); Main Fig. 3 (MOESM4) and Main Fig. 5 (MOESM8)",
+        "question": "Can you verify whether this holds: Three sex totals for one cohort and constant offsets across five metrics?",
+        "location": "Supplementary Fig. 4b (MOESM1 p. 5) and Source Data 4 (MOESM6, sheet Fig. 7 (b)); Main text Dataset description, Supplem",
         "whatStillStands": "The conceptual prompting pipeline does not depend on the disputed tables, and the hallucination summary in Main Fig. 4 (MOESM7) shows no internal arithmetic conflict. However, every main empirical benchmark, specialty breakdown, human rating table, and hospital cohort summary contains unresolved arithmetic or cross-file contradictions. Raw patient records, model outputs, and scoring logs are required to verify the reported performance.",
         "sourceArtifacts": [
           {
@@ -1740,7 +1715,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": false,
@@ -1775,9 +1750,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-516D5B97",
@@ -1786,7 +1759,8 @@
       "publicSlug": "bahn-2023-cdk4-e2f3-muscle-source-data",
       "canonicalUrl": "https://bunsen.science/audits/bahn-2023-cdk4-e2f3-muscle-source-data/",
       "aliases": [
-        "/audits/bahn-2023-cdk4-e2f3-muscle-source-data/"
+        "/audits/bahn-2023-cdk4-e2f3-muscle-source-data/",
+        "/checks/bahn-2023-cdk4-e2f3-muscle-source-data"
       ],
       "doi": "10.1172/JCI162479",
       "pmcid": "PMC10313363",
@@ -1891,8 +1865,8 @@
         }
       },
       "investigationPacket": {
-        "question": "0.987654, 47.2% adjacent-key walks, and two hand clusters across 19 JCI sheets vs clean Fig. 9C",
-        "location": null,
+        "question": "Can you verify whether this holds: 0.987654, 47.2% adjacent-key walks, and two hand clusters across 19 JCI sheets vs clean Fig. 9C?",
+        "location": "0.987654, 47.2% adjacent-key walks, and two hand clusters across 19 JCI sheets vs clean Fig. 9C",
         "whatStillStands": "Metabolic phenotyping panels in Fig. 1 (including Fig. 1O RER, p = 0.223), Fig. 2A (p = 0.486), mouse body weights in Fig. 5K to 5M, RNA-seq datasets in Figs. 2F and 6C, and the NIDDK human vastus lateralis biopsy cohort in Fig. 9C (p = 0.825) show no digit-clustering anomalies. Raw qPCR Ct exports, luminometer files, and bench logs for the 19 mouse mechanistic sheets would resolve these entries. We make no claim of intent.",
         "sourceArtifacts": [
           {
@@ -1925,7 +1899,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": false,
@@ -1960,9 +1934,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-C516830B",
@@ -3273,7 +3245,8 @@
       "publicSlug": "cherif-2020-senolytic-disc-sasp-source-data",
       "canonicalUrl": "https://bunsen.science/audits/cherif-2020-senolytic-disc-sasp-source-data/",
       "aliases": [
-        "/audits/cherif-2020-senolytic-disc-sasp-source-data/"
+        "/audits/cherif-2020-senolytic-disc-sasp-source-data/",
+        "/checks/cherif-2020-senolytic-disc-sasp-source-data"
       ],
       "doi": "10.7554/eLife.54693",
       "pmcid": null,
@@ -3416,8 +3389,8 @@
         }
       },
       "investigationPacket": {
-        "question": "IL-6/IL-8 read 654.321789654321 and 102 keyboard-typed cells fill missing donors in Figs. 3 and 5",
-        "location": "elife-54693-fig3-data1-v1.xlsx: Figure 3B!F3:G19 (IL-6, IL-8) and Figure 3C!B3:K14; elife-54693-fig3-figsupp1-data1-v1.xlsx: Figure S3-B & S3-C (B3:F82) and Figure 3A-a..e; elife-54693-fig5-figsupp1-data1-v1.xlsx: Figure S4A, S4B, S4C (B3:E82) and Figure 5A/5B",
+        "question": "Can you verify whether this holds: IL-6/IL-8 read 654.321789654321 and 102 keyboard-typed cells fill missing donors in Figs. 3 and 5?",
+        "location": "elife-54693-fig3-data1-v1.xlsx: Figure 3B!F3:G19 (IL-6, IL-8) and Figure 3C!B3:K14; elife-54693-fig3-figsupp1-data1-v1.x",
         "whatStillStands": "Seven of the ten workbooks show clean instrument-precision data matching the 18.0% random-digit baseline, including Figures 1B to 1D, S1, 2A to 2G, S2, S3-D, 4B/4E/4F, 5C/5D, and S4D (as well as the 17 non-IL-6/IL-8 cytokines on Figure 3B). Because SASP suppression in Figures 3 and 5 is one of the two central pillars of the paper and rests on keyboard-sequence Luminex values and 102 undisclosed backfilled array cells, unedited Luminex instrument exports and raw RayBio array spot-intensity files are required to verify the anti-inflammatory claims.",
         "sourceArtifacts": [
           {
@@ -3465,7 +3438,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": false,
@@ -3500,9 +3473,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-50300A40",
@@ -3885,7 +3856,8 @@
       "publicSlug": "dave-2021-tcmscs-growth-curve-source-data",
       "canonicalUrl": "https://bunsen.science/audits/dave-2021-tcmscs-growth-curve-source-data/",
       "aliases": [
-        "/audits/dave-2021-tcmscs-growth-curve-source-data/"
+        "/audits/dave-2021-tcmscs-growth-curve-source-data/",
+        "/checks/dave-2021-tcmscs-growth-curve-source-data"
       ],
       "doi": "10.7554/eLife.67449",
       "pmcid": null,
@@ -4039,8 +4011,8 @@
         }
       },
       "investigationPacket": {
-        "question": "42 live =S4*1.35 formulas fill Days 5 and 6 while Cas9 control is labeled TcMscS KD",
-        "location": "elife-67449-fig5-data1-v2.xlsx: Fig 5 C!V4:AA18 and elife-67449-fig5-figsupp3-data1-v2.xlsx: Fig 5 Suppl 3 B!B3:H3; elife-67449-fig5-data1-v2.xlsx: Fig 5 C!A4:AN10 vs A15:AN18 and xl/charts/chart1.xml; Published Figure 5C image, xl/charts/chart1.xml, and Fig 5C stats tab; elife-67449-fig3-data1-v2.xlsx (All data), elife-67449-fig5-data1-v2.xlsx (Fig 5D), and fig5-figsupp2-data1-v2.xlsx",
+        "question": "Can you verify whether this holds: 42 live =S4*1.35 formulas fill Days 5 and 6 while Cas9 control is labeled TcMscS KD?",
+        "location": "elife-67449-fig5-data1-v2.xlsx: Fig 5 C!V4:AA18 and elife-67449-fig5-figsupp3-data1-v2.xlsx: Fig 5 Suppl 3 B!B3:H3; elif",
         "whatStillStands": "The patch-clamp electrophysiology of recombinant TcMscS in Figure 2 (recorded at the University of Maryland) and the qualitative PCR, Western, and immunofluorescence evidence confirming loss of TcMscS in the knockout allele (Figures 5B, 5E, and 5-figure supplement 2A) are not refuted here. Clean internal control workbooks include Figures 2, 6-figure supplement 2, and 7. Raw Coulter Counter exports and unedited RT-qPCR Ct tables from all independent experiments are required to reassess the growth-curve and knockdown claims.",
         "sourceArtifacts": [
           {
@@ -4088,7 +4060,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -4123,9 +4095,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-6D506554",
@@ -5100,7 +5070,8 @@
       "publicSlug": "feng-2025-plos-genetics-asna1-heart-source-data",
       "canonicalUrl": "https://bunsen.science/audits/feng-2025-plos-genetics-asna1-heart-source-data/",
       "aliases": [
-        "/audits/feng-2025-plos-genetics-asna1-heart-source-data/"
+        "/audits/feng-2025-plos-genetics-asna1-heart-source-data/",
+        "/checks/feng-2025-plos-genetics-asna1-heart-source-data"
       ],
       "doi": "10.1371/journal.pgen.1011964",
       "pmcid": null,
@@ -5243,8 +5214,8 @@
         }
       },
       "investigationPacket": {
-        "question": "All 18 Fig. 6B controls double by ×0.98, UBL4A copies BAG6 verbatim, and Figs. 6D/6F hit exact synthetic constraints",
-        "location": "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6B (B2:O7) and published Fig 6B; 10.1371/journal.pgen.1011964.s007.xlsx: Fig 6D (B2:P5) and published Fig 6D; 10.1371/journal.pgen.1011964.s007.xlsx: Fig 6F, Fig 1H, Fig 1I, Fig 5C, and Fig 5H",
+        "question": "Can you verify whether this holds: All 18 Fig. 6B controls double by ×0.98, UBL4A copies BAG6 verbatim, and Figs. 6D/6F hit exact synthetic constraints?",
+        "location": "10.1371/journal.pgen.1011964.s007.xlsx: Fig 6B (B2:O7) and published Fig 6B; 10.1371/journal.pgen.1011964.s007.xlsx: Fig",
         "whatStillStands": "Embryonic lethality, ventricular thinning at E16.5 (p <= 0.0011 after removing two duplicated E14.5 embryos), embryonic Western blots (Figs. 1C, 2D, 2F), RNA-seq (Fig. 3D, S3), and adult heart-failure echocardiography (Figs. 5D-G) remain clean and consistent. However, all 234 cells across Figures 6B, 6D, and 6F represent the entire adult mechanistic quantification and require original uncropped Western blot densitometry exports and raw replicate tables to be re-established.",
         "sourceArtifacts": [
           {
@@ -5277,7 +5248,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": false,
@@ -5312,9 +5283,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-E8A13889",
@@ -7890,7 +7859,8 @@
       "publicSlug": "imai-2008-lung-image-overlap",
       "canonicalUrl": "https://bunsen.science/audits/imai-2008-lung-image-overlap/",
       "aliases": [
-        "/audits/imai-2008-lung-image-overlap/"
+        "/audits/imai-2008-lung-image-overlap/",
+        "/checks/imai-2008-lung-image-overlap"
       ],
       "doi": "10.1016/j.cell.2008.02.043",
       "pmcid": "PMC7112336",
@@ -8012,8 +7982,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Two lung images share the same patch of tissue",
-        "location": "Figures 1F and 2E, journal pages 237 and 238",
+        "question": "Do the two control photographs in Figures 1F and 2E show separate areas of lung tissue?",
+        "location": "Figure 1F, WT BM → WT, and Figure 2E, TRAF6 MC-WT",
         "whatStillStands": "The overlap means readers cannot count these areas as two separate views of lung injury. Both panels show controls. The authors may have used one illustration for both, or a mix-up may have occurred when assembling the figures. The original slides and specimen labels could settle that question. The images alone tell us neither why this happened nor whether any numerical result would change.",
         "sourceArtifacts": [
           {
@@ -8056,7 +8026,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": true,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -8091,9 +8061,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-11FA48FF",
@@ -10737,7 +10705,8 @@
       "publicSlug": "li-2025-transgenerational-hormesis-source-data",
       "canonicalUrl": "https://bunsen.science/audits/li-2025-transgenerational-hormesis-source-data/",
       "aliases": [
-        "/audits/li-2025-transgenerational-hormesis-source-data/"
+        "/audits/li-2025-transgenerational-hormesis-source-data/",
+        "/checks/li-2025-transgenerational-hormesis-source-data"
       ],
       "doi": "10.1016/j.redox.2025.103598",
       "pmcid": "PMC11979432",
@@ -10883,8 +10852,8 @@
         }
       },
       "investigationPacket": {
-        "question": "24 cloned 29-30 worm fluorescence columns across 7 figures in Redox Biology",
-        "location": "Main Fig. 2D-E (mmc3.xlsx, sheet Fig. 2D-E, 0 formulas); Main Fig. 3D and Fig. 3E (mmc3.xlsx, sheets Fig. 3D and Fig. 3E, 0 formulas); Main Fig. 4D-E and Supp. Figs. 6D, 7D, 8D (mmc3.xlsx)",
+        "question": "Can you verify whether this holds: 24 cloned 29-30 worm fluorescence columns across 7 figures in Redox Biology?",
+        "location": "Main Fig. 2D-E (mmc3.xlsx, sheet Fig. 2D-E, 0 formulas); Main Fig. 3D and Fig. 3E (mmc3.xlsx, sheets Fig. 3D and Fig. 3E",
         "whatStillStands": "Kaplan-Meier lifespan survival tables (Figs. 1A-G, 2A-B, 3A-B, 4A-B) and qPCR/ChIP assays were not flagged for column-scaling duplication. Original uncropped fluorescence micrographs and raw ImageJ quantification tables from the authors are needed to verify the hsp-6p::GFP inheritance experiments in Figs. 2D-E, 3D, 3E, 4D-E, S6D, S7D, and S8D.",
         "sourceArtifacts": [
           {
@@ -10922,7 +10891,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -10957,9 +10926,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-86780896",
@@ -10968,7 +10935,8 @@
       "publicSlug": "li-2026-plos-biology-lysosome-source-data",
       "canonicalUrl": "https://bunsen.science/audits/li-2026-plos-biology-lysosome-source-data/",
       "aliases": [
-        "/audits/li-2026-plos-biology-lysosome-source-data/"
+        "/audits/li-2026-plos-biology-lysosome-source-data/",
+        "/checks/li-2026-plos-biology-lysosome-source-data"
       ],
       "doi": "10.1371/journal.pbio.3004016",
       "pmcid": null,
@@ -11111,8 +11079,8 @@
         }
       },
       "investigationPacket": {
-        "question": "58 of 60 Fig. 2E control sizes cycle 1.23456 and 1.98765, and row-102 runs flip Fig. 7C",
-        "location": "10.1371/journal.pbio.3004016.s027.xlsx: Fig 2E (B3:B62 vs C3:C62) and published Fig 2E; 10.1371/journal.pbio.3004016.s027.xlsx: Fig 7C (B3:E152, H3:K152, N2:N6) and published Fig 7C; 10.1371/journal.pbio.3004016.s028.xlsx (S15C Fig, S22E Fig) and s027.xlsx (Fig 3C)",
+        "question": "Can you verify whether this holds: 58 of 60 Fig. 2E control sizes cycle 1.23456 and 1.98765, and row-102 runs flip Fig. 7C?",
+        "location": "10.1371/journal.pbio.3004016.s027.xlsx: Fig 2E (B3:B62 vs C3:C62) and published Fig 2E; 10.1371/journal.pbio.3004016.s02",
         "whatStillStands": "Mass spectrometry (S1 Table), RNA-seq (S2 Table), enrichment (S3 Table), Fig. 1D qPCR, Fig. 2E PA14, and most other supplementary sheets show genuine instrument precision, and the surviving unpadded subsets in Fig. 3C (n = 50) and Fig. 7C (n = 99) still trend in the same biological direction. However, because nearly 900 anomalous cells span five figures across all three pillars of the paper's mechanism and directly enter the published plots and statistics, raw microscope images and unedited qPCR instrument exports are needed to re-establish the quantitative claims.",
         "sourceArtifacts": [
           {
@@ -11150,7 +11118,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": false,
@@ -11185,9 +11153,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-BDC266A1",
@@ -11958,7 +11924,8 @@
       "publicSlug": "luo-2025-pil13-rice-drought-source-data",
       "canonicalUrl": "https://bunsen.science/audits/luo-2025-pil13-rice-drought-source-data/",
       "aliases": [
-        "/audits/luo-2025-pil13-rice-drought-source-data/"
+        "/audits/luo-2025-pil13-rice-drought-source-data/",
+        "/checks/luo-2025-pil13-rice-drought-source-data"
       ],
       "doi": "10.1038/s42003-025-08605-8",
       "pmcid": "PMC12381223",
@@ -12103,8 +12070,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Integer-shifted drought data, Fig. 6H midpoints, and 7 sheets on keys 2 to 6",
-        "location": "Main Fig. 4D (MOESM3, sheet Fig. 4D, cells B4:G13, 0 formulas); Main Fig. 6H (MOESM3, sheet Fig. 6H, cells B3:D12); Main Figs. 5D-G and Supp. Figs. S5C, S5D, S6, S8C-E, S17B-D (MOESM3 & MOESM4)",
+        "question": "Can you verify whether this holds: Integer-shifted drought data, Fig. 6H midpoints, and 7 sheets on keys 2 to 6?",
+        "location": "Main Fig. 4D (MOESM3, sheet Fig. 4D, cells B4:G13, 0 formulas); Main Fig. 6H (MOESM3, sheet Fig. 6H, cells B3:D12); Main",
         "whatStillStands": "Clean molecular and physiological sheets in the same workbooks (including Fig. 5B-C and Fig. 6C, both p = 0.74 on trailing digits) show normal uniform digit distributions. Raw LI-6800 gas-exchange instrument exports and primary qPCR/LUC-REN files from the authors are needed to verify Figs. 4D, 5D-G, 6H, S5C-D, S6, S8C-E, and S17B-D.",
         "sourceArtifacts": [
           {
@@ -12147,7 +12114,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -12182,9 +12149,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-D3C7E382",
@@ -12948,7 +12913,8 @@
       "publicSlug": "maurya-2023-ppef-topoisomerase-source-data",
       "canonicalUrl": "https://bunsen.science/audits/maurya-2023-ppef-topoisomerase-source-data/",
       "aliases": [
-        "/audits/maurya-2023-ppef-topoisomerase-source-data/"
+        "/audits/maurya-2023-ppef-topoisomerase-source-data/",
+        "/checks/maurya-2023-ppef-topoisomerase-source-data"
       ],
       "doi": "10.1038/s42003-023-04412-1",
       "pmcid": "PMC9938908",
@@ -13053,8 +13019,8 @@
         }
       },
       "investigationPacket": {
-        "question": "232 live =H3*0.9/=H3*1.2 formulas, 432-cell 1.6x Fig. 5C clone, and scaled Fig. 4B microscopy",
-        "location": null,
+        "question": "Can you verify whether this holds: 232 live =H3*0.9/=H3*1.2 formulas, 432-cell 1.6x Fig. 5C clone, and scaled Fig. 4B microscopy?",
+        "location": "232 live =H3*0.9/=H3*1.2 formulas, 432-cell 1.6x Fig. 5C clone, and scaled Fig. 4B microscopy",
         "whatStillStands": "Molecular dynamics trajectories (MOESM3, Fig. 1), in vitro enzyme assays (MOESM4 and MOESM5, Figs. 2 and 3), time-kill and resistance curves (Fig. 4f to 4i), biofilm assays (Fig. 5d and 5e), and mouse PK/infection workbooks (MOESM8, Fig. 6) show normal independent structure. Raw plate-reader fluorescence exports and original ImageJ measurement tables for Figs. 4b and 5a to 5c would be required to evaluate the uptake, efflux, and filamentation claims. We make no claim of intent.",
         "sourceArtifacts": [
           {
@@ -13087,7 +13053,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -13122,9 +13088,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-B626A826",
@@ -13750,7 +13714,8 @@
       "publicSlug": "mukherjee-2024-trf2-il1r1-source-data",
       "canonicalUrl": "https://bunsen.science/audits/mukherjee-2024-trf2-il1r1-source-data/",
       "aliases": [
-        "/audits/mukherjee-2024-trf2-il1r1-source-data/"
+        "/audits/mukherjee-2024-trf2-il1r1-source-data/",
+        "/checks/mukherjee-2024-trf2-il1r1-source-data"
       ],
       "doi": "10.7554/eLife.95106",
       "pmcid": null,
@@ -13904,8 +13869,8 @@
         }
       },
       "investigationPacket": {
-        "question": "85% five-digit clustering, 24-cell ChIP clones, and a Fig. 3G mismatch",
-        "location": "Sheets S1G, 2A, 2C, S2B, S2C, 3D, 3E, 3F, 3G, S4D, S5B (plus partial 6A, S6B, 8F); Fig. 1-fig supp 2H (S1H, E2:G9 vs K2:M9) and Fig. 5E (H2:J9 vs X2:Z9); Fig. 6D (T2:V4) vs Fig. 6-fig supp 1B (S6B, E2:G4), plus Fig. 1G vs Fig. 7J; Fig. 3G (elife-95106-fig3-data1-v2.xlsx, sheet 3G, B2:C4 vs embedded Prism output)",
+        "question": "Can you verify whether this holds: 85% five-digit clustering, 24-cell ChIP clones, and a Fig. 3G mismatch?",
+        "location": "Sheets S1G, 2A, 2C, S2B, S2C, 3D, 3E, 3F, 3G, S4D, S5B (plus partial 6A, S6B, 8F); Fig. 1-fig supp 2H (S1H, E2:G9 vs K2:",
         "whatStillStands": "The high-throughput and observational datasets (HT1080 RNA-seq supp1, TRF2 ChIP-seq supp2, 94-patient TNBC telomere qPCR supp3/Fig. 7A, TCGA BRCA tables supp4 and supp5, and 9 clean experimental sheets including 1A to 1F, 4A to 4D, 5F, 7D, and 7H) show normal digit distributions and no workbook cloning. However, the affected sheets cover core mechanistic experiments in Figs. 2, 3, 5, 6, and 8F; primary qPCR, ChIP, and organoid exports are needed to verify those results.",
         "sourceArtifacts": [
           {
@@ -13993,7 +13958,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -14028,9 +13993,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-27B95CBB",
@@ -14236,7 +14199,8 @@
       "publicSlug": "nguyen-2021-iapp-amyloid-spectra-source-data",
       "canonicalUrl": "https://bunsen.science/audits/nguyen-2021-iapp-amyloid-spectra-source-data/",
       "aliases": [
-        "/audits/nguyen-2021-iapp-amyloid-spectra-source-data/"
+        "/audits/nguyen-2021-iapp-amyloid-spectra-source-data/",
+        "/checks/nguyen-2021-iapp-amyloid-spectra-source-data"
       ],
       "doi": "10.1038/s42003-021-02466-7",
       "pmcid": "PMC8342456",
@@ -14342,8 +14306,8 @@
         }
       },
       "investigationPacket": {
-        "question": "36/63 sheets copy spectra, cell survival, and cell rupture via keyboard runs and exact integers",
-        "location": null,
+        "question": "Can you verify whether this holds: 36/63 sheets copy spectra, cell survival, and cell rupture via keyboard runs and exact integers?",
+        "location": "36/63 sheets copy spectra, cell survival, and cell rupture via keyboard runs and exact integers",
         "whatStillStands": "ATR-FTIR spectra (Fig. 2d), X-ray diffraction profiles (Fig. 2h), ThT and FlAsH plate-reader kinetics (Fig. 4a-b), fresh Fig. 1c cell viability, Fig. 7e viability, and non-workbook imaging and solid-state NMR panels were not flagged by constant-ratio or integer-shift cloning. Note that Fig. 3 relies on the freeze-drying controls in Fig. S7b-d, which are among the cloned sheets. Raw spectrometer and plate-reader exports would resolve these 36 sheets. We make no claim of intent.",
         "sourceArtifacts": [
           {
@@ -14376,7 +14340,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -14411,9 +14375,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-C26CAE38",
@@ -15988,7 +15950,8 @@
       "publicSlug": "reinhart-rogoff-2010-debt-growth",
       "canonicalUrl": "https://bunsen.science/audits/reinhart-rogoff-2010-debt-growth/",
       "aliases": [
-        "/audits/reinhart-rogoff-2010-debt-growth/"
+        "/audits/reinhart-rogoff-2010-debt-growth/",
+        "/checks/reinhart-rogoff-2010-debt-growth"
       ],
       "doi": "10.1257/aer.100.2.573",
       "pmcid": null,
@@ -16130,8 +16093,8 @@
         }
       },
       "investigationPacket": {
-        "question": "The Excel error that flipped high-debt growth above zero",
-        "location": "Figure 2 and the RR.R spreadsheet reconstruction; RR.csv, New Zealand and the United Kingdom; RR.csv, all available country-years with growth data",
+        "question": "How much does fixing the spreadsheet range alone change the high-debt growth estimate?",
+        "location": "Figure 2, advanced economies, 1946 to 2009, highest debt group",
         "whatStillStands": "The authors acknowledged the coding error in their May 2013 errata. They defended giving countries equal weight and stressed that median growth remained positive. This check covers the postwar mean in Figure 2. It leaves the longer historical series and emerging markets aside.",
         "sourceArtifacts": [
           {
@@ -16169,7 +16132,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": true,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -16204,9 +16167,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-26E89F1D",
@@ -18165,7 +18126,8 @@
       "publicSlug": "shu-2012-insurance-mileage",
       "canonicalUrl": "https://bunsen.science/audits/shu-2012-insurance-mileage/",
       "aliases": [
-        "/audits/shu-2012-insurance-mileage/"
+        "/audits/shu-2012-insurance-mileage/",
+        "/checks/shu-2012-insurance-mileage"
       ],
       "doi": "10.1073/pnas.1209746109",
       "pmcid": "PMC3458378",
@@ -18310,8 +18272,8 @@
         }
       },
       "investigationPacket": {
-        "question": "The insurance study with a 15,342-mile starting gap",
-        "location": "Study 3, Data columns A and K; Data columns K, L and M; Data, column C, sorted separately within each font",
+        "question": "Were the two insurance groups already different before drivers signed the form?",
+        "location": "Study 3, Data rows 2 to 13489",
         "whatStillStands": "The reported difference is in the spreadsheet. The file cannot tell us how far anyone actually drove. A reporting rule could limit the range. Neither the distribution nor the formatting identifies who prepared the entries.",
         "sourceArtifacts": [
           {
@@ -18349,7 +18311,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": true,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": false,
@@ -18384,9 +18346,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-FFA42054",
@@ -18778,7 +18738,8 @@
       "publicSlug": "smith-2021-galectin9-bcell-source-data",
       "canonicalUrl": "https://bunsen.science/audits/smith-2021-galectin9-bcell-source-data/",
       "aliases": [
-        "/audits/smith-2021-galectin9-bcell-source-data/"
+        "/audits/smith-2021-galectin9-bcell-source-data/",
+        "/checks/smith-2021-galectin9-bcell-source-data"
       ],
       "doi": "10.7554/eLife.64557",
       "pmcid": null,
@@ -18932,8 +18893,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Live =P47*0.973 formulas, 14/16 inflated sheets, WT-shifted KO curve, and r=1.0 assay clones",
-        "location": "elife-64557-data1-v1.xlsx: 14 of 16 sheets (all 8 main figures and 6 of 8 supplements); elife-64557-data1-v1.xlsx: Figure 1!C14:V22 (Panel 1F % CD86+) and C28:D37 (Panel 1G EC50); elife-64557-data1-v1.xlsx: Figure 2!B5:N84 (Panels 2B and 2C across all 6 arms); elife-64557-data1-v1.xlsx: Figure 8!H31:AN38 (8F, 8H, 8L), Figure 7!Q5:T14 (7I, 7K), Figure 1s2!B47:AZ103",
+        "question": "Can you verify whether this holds: Live =P47*0.973 formulas, 14/16 inflated sheets, WT-shifted KO curve, and r=1.0 assay clones?",
+        "location": "elife-64557-data1-v1.xlsx: 14 of 16 sheets (all 8 main figures and 6 of 8 supplements); elife-64557-data1-v1.xlsx: Figur",
         "whatStillStands": "Panels without replicate-multiplier chains or assay clones in this workbook include Fig. 1-fig supp 1B (Nur77-eGFP), Fig. 3I to 3K (autoantibody ELISAs), Fig. 4B, 4F, 4G, and 4K, Fig. 5D, 5I, 5K, and 5M, Fig. 7M to 7P, and longitudinal lupus curves in Fig. 8A and 8B. Because every core mechanistic pillar across Figs. 1 through 8 relies on inflated replicates, shifted dose rows, or linear assay clones, raw flow-cytometry FCS files, TIRF microscopy exports, and unedited bench sheets are needed to verify the study's conclusions.",
         "sourceArtifacts": [
           {
@@ -18966,7 +18927,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -19001,9 +18962,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-23D59126",
@@ -19216,7 +19175,8 @@
       "publicSlug": "tan-2018-hat1-drought-source-data",
       "canonicalUrl": "https://bunsen.science/audits/tan-2018-hat1-drought-source-data/",
       "aliases": [
-        "/audits/tan-2018-hat1-drought-source-data/"
+        "/audits/tan-2018-hat1-drought-source-data/",
+        "/checks/tan-2018-hat1-drought-source-data"
       ],
       "doi": "10.1371/journal.pgen.1007336",
       "pmcid": null,
@@ -19359,8 +19319,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Live Excel formulas synthesize qPCR replicates and ELISA ODs backwards while Fig. 3B clones leaf water loss across transgenic lines",
-        "location": "pgen.1007336.s010.xlsx: Fig3B, 3D and 3E (rows 5-21) and published Fig. 3B (g003.png); pgen.1007336.s010.xlsx (Fig 1A/1B/S3A/S3B, Fig 4A-H, Fig 7D/7E, Fig8G-8J) and s011.xlsx (Fig S8); pgen.1007336.s010.xlsx (Fig 4A-H rows 78-97) and s011.xlsx (Fig S5B and 5C rows 23-29)",
+        "question": "Can you verify whether this holds: Live Excel formulas synthesize qPCR replicates and ELISA ODs backwards while Fig. 3B clones leaf water loss across transgenic lines?",
+        "location": "pgen.1007336.s010.xlsx: Fig3B, 3D and 3E (rows 5-21) and published Fig. 3B (g003.png); pgen.1007336.s010.xlsx (Fig 1A/1B",
         "whatStillStands": "Eight other worksheets in S1 and S2 Data (Figs. 1D-F, 2B/2D, 3E, 5B, 8B-F, S3D-F, S4, S9, and the 2,102-cell Blinded stomatal dataset) are verified clean, and qualitative biochemical assays (Y2H, Co-IP, EMSA, GST pull-down, and kinase blots) sit outside the numerical workbooks. Even in Fig. 3B, qualitative ordering persists while HAT1OX#13 loses significance at 4 of 7 time points after removing two cloned replicates. Original instrument exports are required to re-establish Figs. 1A-B, 3B, 4, 7D-E, 8G-J, S3A-B, and S8.",
         "sourceArtifacts": [
           {
@@ -19398,7 +19358,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": false,
@@ -19433,9 +19393,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-7038A279",
@@ -19629,7 +19587,8 @@
       "publicSlug": "van-doremalen-2021-intranasal-chadox1-swab-source-data",
       "canonicalUrl": "https://bunsen.science/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/",
       "aliases": [
-        "/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/"
+        "/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/",
+        "/checks/van-doremalen-2021-intranasal-chadox1-swab-source-data"
       ],
       "doi": "10.1126/scitranslmed.abh0755",
       "pmcid": null,
@@ -19772,8 +19731,8 @@
         }
       },
       "investigationPacket": {
-        "question": "An accidental x214.29 formula drag overwrote 3 of 7 days in Figure 1D and Figure 1E",
-        "location": "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf p. 2 Fig. 1D; Data file S1: sheet 1E (rows 3-8, cols A-C); published PMC9267380.1.pdf p. 2 Fig. 1E & Results text; Data file S1: sheets 1A-1C, 1D-1E bottom (TCID50), 1F, 3B-3G, 5A-5I, 6A-6F, 8B, 8D, 8E, S1",
+        "question": "Can you verify whether this holds: An accidental x214.29 formula drag overwrote 3 of 7 days in Figure 1D and Figure 1E?",
+        "location": "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf p. 2 Fi",
         "whatStillStands": "This is clearly an accidental spreadsheet conversion-factor formula bug, not deliberate misconduct, and it does not overturn the study's core vaccine efficacy conclusion. Live infectious virus shedding in Study 1 (Fig. 1D-E bottom, P = 0.0020), Day 5 lung viral loads and pathology (Figs. 1F and 2), the independent 30-hamster transmission study (Figs. 3-4, swab RNA max 5.0 x 10^8, P < 0.0001), and all 18 rhesus macaque sheets (Figs. 5-8) are clean and intact. Only Study 1's throat-swab viral RNA in Figures 1D and 1E requires an erratum restoring Days 2, 3, and 4/5.",
         "sourceArtifacts": [
           {
@@ -19806,7 +19765,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": false,
@@ -19841,9 +19800,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-0CC860AC",
@@ -20242,7 +20199,8 @@
       "publicSlug": "virani-2021-aha-years-of-life-lost",
       "canonicalUrl": "https://bunsen.science/audits/virani-2021-aha-years-of-life-lost/",
       "aliases": [
-        "/audits/virani-2021-aha-years-of-life-lost/"
+        "/audits/virani-2021-aha-years-of-life-lost/",
+        "/checks/virani-2021-aha-years-of-life-lost"
       ],
       "doi": "10.1161/CIR.0000000000000950",
       "pmcid": "PMC13036842",
@@ -20377,8 +20335,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Two million years apart in one AHA table",
-        "location": "Table 2-4, rank 4; Table 2-4, rank 7; Table 2-4, ranks among the 20 listed causes",
+        "question": "Do the 2019 totals for years of life lost agree with the rankings and percentage changes in the American Heart Association reports?",
+        "location": "Chapter 2, Table 2-4, US years of life lost, 1990 and 2019",
         "whatStillStands": "The journal’s indexed 2024 PDF text gives 2,286.80 and 1,339.08 thousand years on page e382. Both agree with the reported changes after rounding. We could not inspect that page visually. The 2025 edition uses a different year.",
         "sourceArtifacts": [
           {
@@ -20441,7 +20399,7 @@
         "revisionNotarized": true,
         "ogApproved": false,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": false,
         "magazineGrade": false,
@@ -20478,7 +20436,6 @@
       "postCorrections": [],
       "drift": [
         "revised-og-unapproved",
-        "pubbug-unsynced",
         "editorial-blockers"
       ]
     },
@@ -22067,8 +22024,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Do the sample labels explain the matching Treg measurements in Extended Data Figure 1c?",
-        "location": "Extended Data Fig. 1c · TIL Treg",
+        "question": "Which columns match in the original Source Data for Extended Data Figure 1c?",
+        "location": "Extended Data Fig. 1c · Source Data",
         "whatStillStands": "On 16 December the public file still matched the original byte for byte. The lab mentioned a column without specifying which of the seven pairs its explanation covers. We need the corrected file and a record linking measurements to the analysis to tell what changed.",
         "sourceArtifacts": [
           {
@@ -23677,7 +23634,7 @@
       },
       "investigationPacket": {
         "question": "Do the SW620 pictures with and without the inhibitor show separate microscope fields?",
-        "location": "Compare the SW620 cells without the inhibitor in Figure 4F with those given the inhibitor in Figure 7D.",
+        "location": "Figure 4F, SW620 si-circ, and Figure 7D, SW620 si-circ + in-miR",
         "whatStillStands": "The growth, cell death and protein tests provide separate evidence. The team reports counting cells in at least five randomly chosen areas. To check the counts, we need to match each original photo to its well, treatment and count sheet. The paper offers data on request. The published figures do not include the count sheets.",
         "sourceArtifacts": [
           {
@@ -24156,7 +24113,8 @@
       "publicSlug": "xu-2022-hip-fracture-delirium-rct",
       "canonicalUrl": "https://bunsen.science/audits/xu-2022-hip-fracture-delirium-rct/",
       "aliases": [
-        "/audits/xu-2022-hip-fracture-delirium-rct/"
+        "/audits/xu-2022-hip-fracture-delirium-rct/",
+        "/checks/xu-2022-hip-fracture-delirium-rct"
       ],
       "doi": "10.1186/s12871-022-01677-7",
       "pmcid": "PMC9044775",
@@ -24261,8 +24219,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Delirium 2/35 vs 6/33 is p = 0.145 (not P < 0.05); Table 1 fails SD, SEM, and Bhatia-Davis",
-        "location": null,
+        "question": "Can you verify whether this holds: Delirium 2/35 vs 6/33 is p = 0.145 (not P < 0.05); Table 1 fails SD, SEM, and Bhatia-Davis?",
+        "location": "Delirium 2/35 vs 6/33 is p = 0.145 (not P < 0.05); Table 1 fails SD, SEM, and Bhatia-Davis",
         "whatStillStands": "If Table 2 values are read as mean +/- SEM rather than the printed mean +/- SD, all 12 pain (VAS), comfort (BCS), and delirium-severity (DRS-r98) significance flags in Table 2 align with standard t-tests. However, the headline categorical delirium claim (Table 3) is non-significant under every 2x2 test, and de-identified patient-level trial data are needed to resolve both Table 1 baseline imbalances and the SD/SEM labeling discrepancies. We make no claim of intent.",
         "sourceArtifacts": [
           {
@@ -24295,7 +24253,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": false,
@@ -24330,9 +24288,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-3E3DA9DE",
@@ -24948,7 +24904,8 @@
       "publicSlug": "yang-2024-crop-rotation-soil-carbon-source-data",
       "canonicalUrl": "https://bunsen.science/audits/yang-2024-crop-rotation-soil-carbon-source-data/",
       "aliases": [
-        "/audits/yang-2024-crop-rotation-soil-carbon-source-data/"
+        "/audits/yang-2024-crop-rotation-soil-carbon-source-data/",
+        "/checks/yang-2024-crop-rotation-soil-carbon-source-data"
       ],
       "doi": "10.1038/s41467-023-44464-9",
       "pmcid": "PMC10764956",
@@ -25105,8 +25062,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Fixed 67/13/15/5% soil depth shares and exact 3.00% SDs in Nature Communications",
-        "location": "Main Fig. 3e (MOESM5, sheet Figure 3e, cells C4:F9 and L4:S9, 0 formulas); Main Fig. 3e (MOESM5, sheet Figure 3e, cells C4:H9); Main Fig. 3f (MOESM5, sheet Figure 3f, cells E4:H9); Main Fig. 2d-f (MOESM5, sheet Figure 2d-f, cells B6:G12)",
+        "question": "Can you verify whether this holds: Fixed 67/13/15/5% soil depth shares and exact 3.00% SDs in Nature Communications?",
+        "location": "Main Fig. 3e (MOESM5, sheet Figure 3e, cells C4:F9 and L4:S9, 0 formulas); Main Fig. 3e (MOESM5, sheet Figure 3e, cells ",
         "whatStillStands": "Direct N2O and CH4 chamber flux sheets (Fig. 3a-c), indirect GHG budgets (Fig. 3d), and soil health and microbial sheets (Fig. 5a-d, Supplementary Figs. S3 and S4) contain real replicate spread and live =STDEV() formulas. Raw 2016 and 2022 CNS elemental analyzer outputs, per-plot gravimetric bulk density logs, and raw 2018 plot harvest weights from the authors are needed to verify the soil carbon gains and headline 88% net GHG reduction.",
         "sourceArtifacts": [
           {
@@ -25144,7 +25101,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -25179,9 +25136,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-C8FCBE74",
@@ -25190,7 +25145,8 @@
       "publicSlug": "yang-2024-mecp2-quiescence-source-data",
       "canonicalUrl": "https://bunsen.science/audits/yang-2024-mecp2-quiescence-source-data/",
       "aliases": [
-        "/audits/yang-2024-mecp2-quiescence-source-data/"
+        "/audits/yang-2024-mecp2-quiescence-source-data/",
+        "/checks/yang-2024-mecp2-quiescence-source-data"
       ],
       "doi": "10.7554/eLife.89912",
       "pmcid": null,
@@ -25344,8 +25300,8 @@
         }
       },
       "investigationPacket": {
-        "question": "0.6x scaled Fig. 2I, split-sheet Fig. 6D clones, and mRNA-to-blot reuse",
-        "location": "elife-89912-fig2-data1-v1.xlsx (Figs. 2E, 2I, 2A, 2D, 2H, 2L) and fig2-figsupp1 (Fig. S2F); elife-89912-fig6-data1-v1.xlsx, sheet Fig 6D (cols C,D,E,H,I,J vs cols F,G,K,L); elife-89912-fig3-data1-v1.xlsx (Fig 3C vs 3D) and fig3-figsupp1 (S3G vs S3H; S3P; S3L); Figs. 1A, S1B, 3H, S3C, S3K, S3O, and 6D (R4-5) vs clean controls (4A, 4E, 6D R1-3, 7E, S2C, S3D, 3C, 7A)",
+        "question": "Can you verify whether this holds: 0.6x scaled Fig. 2I, split-sheet Fig. 6D clones, and mRNA-to-blot reuse?",
+        "location": "elife-89912-fig2-data1-v1.xlsx (Figs. 2E, 2I, 2A, 2D, 2H, 2L) and fig2-figsupp1 (Fig. S2F); elife-89912-fig6-data1-v1.xl",
         "whatStillStands": "Excel sheets for Fig. 4 (4A, 4D, 4E, 4H, S4A, S4B), Fig. 5 (5C, 5F, 5G, 5J), Figs. S2C, S2H to S2J, S3D, 7D, 7E, and the unpadded Replicates 1 to 3 subset of Fig. 6D show uniform digit distributions and no workbook cloning; external sequencing and mass-spectrometry deposits (GSE227723, GSE227727, PXD042085) were not audited here. Because the affected sheets span five of seven main figures (Figs. 1, 2, 3, 6, and 7) and four supplements, primary instrument exports are needed to verify the paper's conclusions.",
         "sourceArtifacts": [
           {
@@ -25413,7 +25369,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -25448,9 +25404,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-F2E3BEF6",
@@ -25459,7 +25413,8 @@
       "publicSlug": "yang-2024-mir802-adipose-source-data",
       "canonicalUrl": "https://bunsen.science/audits/yang-2024-mir802-adipose-source-data/",
       "aliases": [
-        "/audits/yang-2024-mir802-adipose-source-data/"
+        "/audits/yang-2024-mir802-adipose-source-data/",
+        "/checks/yang-2024-mir802-adipose-source-data"
       ],
       "doi": "10.7554/eLife.99162",
       "pmcid": null,
@@ -25613,8 +25568,8 @@
         }
       },
       "investigationPacket": {
-        "question": "513/573 exact blot formulas, scaled KO mice, and collapsing HOMA-IR",
-        "location": "elife-99162-data2-v2.xls: Figs. 5H (22/24), 5s1B-D (36/36), 6A-J (330/330), 6s1B-D (54/54), 7B-I (71/71); elife-99162-data1-v2.xlsx: Figs. 3A-E and 3s1C-H vs Figs. 2I-M and 2s1C-H; elife-99162-data1-v2.xlsx: Figs. 1A-C, 1K, 1s1F, 4F, 5B, 5H, 5K, 5s1F, 6K, 7F-J; elife-99162-data1-v2.xlsx: Fig. 2Q (vs 2J and 2P) and Fig. 5P (vs 5M and 5s1K)",
+        "question": "Can you verify whether this holds: 513/573 exact blot formulas, scaled KO mice, and collapsing HOMA-IR?",
+        "location": "elife-99162-data2-v2.xls: Figs. 5H (22/24), 5s1B-D (36/36), 6A-J (330/330), 6s1B-D (54/54), 7B-I (71/71); elife-99162-da",
         "whatStillStands": "Western blot densitometry in Figs. 5B, 5C, 5D, and 5F (data2-v2.xls) and experimental tables in Figs. 2E to 2H, 3H, 3I, 4H, 5E, 5G, and 7s1A to 7s1B (data1-v2.xlsx) do not exhibit the affine formula, cohort-scaling, or digit-clustering patterns. Because the remaining figures cover the core human correlations, gain-of-function and loss-of-function mouse phenotypes, TRAF3 rescue, NF-kB signaling, and SREBP1 regulation, raw instrument exports and uncropped blot densitometry files are needed to verify the study's conclusions.",
         "sourceArtifacts": [
           {
@@ -25652,7 +25607,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -25687,9 +25642,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-53D873B1",
@@ -26491,7 +26444,8 @@
       "publicSlug": "zeng-2025-ferroelectric-capacitor-fatigue-source-data",
       "canonicalUrl": "https://bunsen.science/audits/zeng-2025-ferroelectric-capacitor-fatigue-source-data/",
       "aliases": [
-        "/audits/zeng-2025-ferroelectric-capacitor-fatigue-source-data/"
+        "/audits/zeng-2025-ferroelectric-capacitor-fatigue-source-data/",
+        "/checks/zeng-2025-ferroelectric-capacitor-fatigue-source-data"
       ],
       "doi": "10.1038/s41467-025-57139-4",
       "pmcid": "PMC11845462",
@@ -26636,8 +26590,8 @@
         }
       },
       "investigationPacket": {
-        "question": "All four fatigue loops past 50k copy earlier loops in Nature Communications",
-        "location": "Main Fig. 4l (MOESM4, sheet Figure 4, cols BH:BW, rows 4:404, 0 formulas); Main Fig. 4k and 4l (MOESM4, sheet Figure 4, cols AY:AZ vs BB:BC, rows 4:404); Main Fig. 3b and 3h (MOESM4, sheet Figure 3, cols AA:AC, BZ:CA, CH:CJ, 0 formulas)",
+        "question": "Can you verify whether this holds: All four fatigue loops past 50k copy earlier loops in Nature Communications?",
+        "location": "Main Fig. 4l (MOESM4, sheet Figure 4, cols BH:BW, rows 4:404, 0 formulas); Main Fig. 4k and 4l (MOESM4, sheet Figure 4, ",
         "whatStillStands": "Early fatigue sweeps (1 through 50,000 cycles, which show normal 0.094 to 0.123 kV/cm E-field jitter), XRD/TEM structural characterization, and lower-field dielectric curves are not flagged by this check. Original ferroelectric tester and RLC discharge export files from the authors are needed to verify the 100,000 to 1,000,000 cycle endurance and peak 670 and 300 kV/cm performance claims.",
         "sourceArtifacts": [
           {
@@ -26675,7 +26629,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -26710,9 +26664,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-1636163F",
@@ -26914,7 +26866,8 @@
       "publicSlug": "zhang-2019-rapamycin-trpml1-source-data",
       "canonicalUrl": "https://bunsen.science/audits/zhang-2019-rapamycin-trpml1-source-data/",
       "aliases": [
-        "/audits/zhang-2019-rapamycin-trpml1-source-data/"
+        "/audits/zhang-2019-rapamycin-trpml1-source-data/",
+        "/checks/zhang-2019-rapamycin-trpml1-source-data"
       ],
       "doi": "10.1371/journal.pbio.3000252",
       "pmcid": null,
@@ -27057,8 +27010,8 @@
         }
       },
       "investigationPacket": {
-        "question": "868 of 880 bottom-half cells across Fig. 4B-G and S4E clone the top 20 cells via one fixed multiplier template, including 15-digit ImageJ edits",
-        "location": "pbio.3000252.s008.xlsx: Fig. 4B, Fig. 4D, Fig. 4E, Fig. 4F, Fig. 4G, and S4E Fig; pbio.3000252.s008.xlsx: Fig. 4G column I (I3:I42, ML-SA1 ml3 oe); Published Fig. 4 PNG (g004.png), S4 Fig PDF, and embedded summary rows in pbio.3000252.s008.xlsx",
+        "question": "Can you verify whether this holds: 868 of 880 bottom-half cells across Fig. 4B-G and S4E clone the top 20 cells via one fixed multiplier template, including 15-digit ImageJ edits?",
+        "location": "pbio.3000252.s008.xlsx: Fig. 4B, Fig. 4D, Fig. 4E, Fig. 4F, Fig. 4G, and S4E Fig; pbio.3000252.s008.xlsx: Fig. 4G column",
         "whatStillStands": "All 28 other worksheets in S1 Data are clean, including whole-endolysosome patch-clamp recordings (Figs. 1-2), in vitro BLI binding (Fig. 3F), endogenous TFEB and lysosomal assays across 4,061 human fibroblast cells (Figs. 5 and S5), and LC3-II autophagy blots (Fig. 6). Within Figure 4 itself, the main four-to-fivefold agonist responses still survive on the uncloned top half (n = 18-20), and later cryo-EM work (PNAS 2022) independently supported direct rapamycin binding to TRPML1. This audit does not overturn the biophysical mechanism; it documents that all quantitative bar charts in Figure 4 and S4E rely on 868 systematically cloned and edited cell measurements.",
         "sourceArtifacts": [
           {
@@ -27091,7 +27044,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": false,
@@ -27113,6 +27066,217 @@
           "plainMetrics": false,
           "segregatedProse": false,
           "breathableParagraphs": false,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": []
+    },
+    {
+      "caseId": "BSN-P-495784A9",
+      "type": "paper",
+      "slug": "zhang-2021-sgb-sah-brain-injury-rct",
+      "publicSlug": "zhang-2021-sgb-sah-brain-injury-rct",
+      "canonicalUrl": "https://bunsen.science/audits/zhang-2021-sgb-sah-brain-injury-rct/",
+      "aliases": [
+        "/audits/zhang-2021-sgb-sah-brain-injury-rct/"
+      ],
+      "doi": "10.1186/s12871-020-01215-3",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s12871-020-01215-3",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Zhang et al. (2021)",
+          "title": "Effects of stellate ganglion block on early brain injury in patients with subarachnoid hemorrhage: a randomised control trial",
+          "journal": "BMC Anesthesiology",
+          "year": 2021,
+          "citations": 46,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Headline recovery and paralysis claims turn non-significant and randomization stops at 100",
+      "summary": "A 46-citation BMC Anesthesiology trial claimed neck nerve blocks cut brain-bleed paralysis and improved 6-month recovery. Recomputing Table 2 shows all seven clinical p-values fail every standard statistical test, turning hemiplegia and GOS III non-significant. Table 1 baseline age is mathematically impossible, and the uploaded randomization sheet stops at 100 patients for a 110-patient trial.",
+      "claimRevisionHash": "c38a5acfa227e4e887466b8a9cc7d3644c320fd27ed2b4de600b9918f5ad4fd8",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Table 2 GOS III (16/50 vs 24/52) and Hemiplegia (10/50 vs 18/52) exact 2x2 tests",
+            "Table 1 Age exact weighted mean and pooled SD bounds (n1 = 50, n2 = 52)",
+            "Pre-exclusion cohort variance lower bound (N = 108, 110, 117)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 46,
+          "citationsPerYear": 7.7
+        },
+        "priorityTier": "P0",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (46 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/zhang-2021-sgb-sah-brain-injury-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC7816408.1.pdf",
+              "artifactSha256": "6d4cfebbdeeee8df4cd0bb1d3c95e4746d2f60c00419ed630f28202dccf44af9",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 8, Table 2 (6-month Glasgow Outcome Scale and neurological deficits; n = 50 vs 52)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC7816408.1.pdf",
+              "artifactSha256": "6d4cfebbdeeee8df4cd0bb1d3c95e4746d2f60c00419ed630f28202dccf44af9",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 6, Table 1 (Age, Anesthesia time, Operation time, and Admission-to-surgery time)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC7816408.1.pdf",
+              "artifactSha256": "6d4cfebbdeeee8df4cd0bb1d3c95e4746d2f60c00419ed630f28202dccf44af9",
+              "artifactType": "jats-xml",
+              "location": "Additional file 1 (12871_2020_1215_MOESM1_ESM.doc), Methods pp. 2-3, and Fig. 3 vs Results p. 7",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig. 3"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Because the authors published no numerical tables or raw data for the surrogate blood-flow (Fig. 2) or serum cytokine (Fig. 3) bar charts, those continuous surrogate p-values cannot be directly recomputed from published tables, though Fig. 3B-C asterisks contradict the text p-values. The trial's 6-month clinical outcome claims in Table 2 are directly overturned, Table 1's baseline and operative statistics are unconditionally impossible, and the 100-patient randomization file cannot support the 110-patient enrollment.",
+          "whatStillStands": "Because the authors published no numerical tables or raw data for the surrogate blood-flow (Fig. 2) or serum cytokine (Fig. 3) bar charts, those continuous surrogate p-values cannot be directly recomputed from published tables, though Fig. 3B-C asterisks contradict the text p-values. The trial's 6-month clinical outcome claims in Table 2 are directly overturned, Table 1's baseline and operative statistics are unconditionally impossible, and the 100-patient randomization file cannot support the 110-patient enrollment.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Headline recovery and paralysis claims turn non-significant and randomization stops at 100",
+        "location": "Official PDF p. 8, Table 2 (6-month Glasgow Outcome Scale and neurological deficits; n = 50 vs 52); Official PDF p. 6, Table 1 (Age, Anesthesia time, Operation time, and Admission-to-surgery time); Additional file 1 (12871_2020_1215_MOESM1_ESM.doc), Methods pp. 2-3, and Fig. 3 vs Results p. 7",
+        "whatStillStands": "Because the authors published no numerical tables or raw data for the surrogate blood-flow (Fig. 2) or serum cytokine (Fig. 3) bar charts, those continuous surrogate p-values cannot be directly recomputed from published tables, though Fig. 3B-C asterisks contradict the text p-values. The trial's 6-month clinical outcome claims in Table 2 are directly overturned, Table 1's baseline and operative statistics are unconditionally impossible, and the 100-patient randomization file cannot support the 110-patient enrollment.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC7816408.1.pdf",
+            "url": null,
+            "sha256": "6d4cfebbdeeee8df4cd0bb1d3c95e4746d2f60c00419ed630f28202dccf44af9"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "99ca0247deefb6ce1cec04a402b6a8098409c09f7fdb0556e50a57324f4b7810"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "24755ef5c4d173bf72ca52293000a4ea934aa971909bc428c6a3c260fa719177"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "8c375397d6e95b864f44232b260798089c4166b0481510f386921ba38eaa0e26"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/zhang-2021-sgb-sah-brain-injury-rct/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/zhang-2021-sgb-sah-brain-injury-rct/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "07421bfd688cc2a5cc25f6875f62b2d83443a467edb27188048fc6171c2361bd",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
           "whatStillStands": true,
           "datedPublicRecord": true
         }
@@ -27272,7 +27436,7 @@
       },
       "investigationPacket": {
         "question": "Do the genetic and drug tests show different fields of migrating pancreatic cancer cells?",
-        "location": "Compare the pancreatic cancer cells in the genetic test in Figure 3I with those in the drug test in Figure 5B.",
+        "location": "Figure 3I, BxPC-3 with RSC96 shATG7, and Figure 5B, BxPC-3 with RO",
         "whatStillStands": "The animal studies and biochemical tests provide separate evidence. The article does not include the original photos and count sheets for each repeat. To check the counts, we need to match each original photo to its well, treatment and count sheet.",
         "sourceArtifacts": [
           {
@@ -27798,7 +27962,8 @@
       "publicSlug": "zhang-2026-covid-chemokine-plasma-mixing-source-data",
       "canonicalUrl": "https://bunsen.science/audits/zhang-2026-covid-chemokine-plasma-mixing-source-data/",
       "aliases": [
-        "/audits/zhang-2026-covid-chemokine-plasma-mixing-source-data/"
+        "/audits/zhang-2026-covid-chemokine-plasma-mixing-source-data/",
+        "/checks/zhang-2026-covid-chemokine-plasma-mixing-source-data"
       ],
       "doi": "10.1371/journal.ppat.1014814",
       "pmcid": null,
@@ -27941,8 +28106,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Ten plasma controls are 3-donor linear mixtures, collapsing Figure 5 from 8/33 to 0/33 hits",
-        "location": "10.1371/journal.ppat.1014814.s001.xlsx: S19 Fig & S9 Table (rows 34-46) and Fig.5 (rows 4-16); 10.1371/journal.ppat.1014814.s001.xlsx: sheet Fig.5 (rows 4-33, 33 published analytes); 10.1371/journal.ppat.1014814.s001.xlsx: sheet S10 Table (rows 46-66 & 308-327) vs clean Figs. 1-4",
+        "question": "Can you verify whether this holds: Ten plasma controls are 3-donor linear mixtures, collapsing Figure 5 from 8/33 to 0/33 hits?",
+        "location": "10.1371/journal.ppat.1014814.s001.xlsx: S19 Fig & S9 Table (rows 34-46) and Fig.5 (rows 4-16); 10.1371/journal.ppat.1014",
         "whatStillStands": "The paper's core flow-cytometry phenotype in Figures 1 to 4 (17 severe COVID-19 patients vs 17 healthy donors) is verified clean across all 50 remaining worksheets, with full-rank donor variation and zero duplication. The 16 COVID-19 patients on the exact same two Olink plates also pass every independence check. However, Main Figure 5 and S9 Table require primary Olink NPX files and sample provenance records to resolve why 10 of 13 healthy controls behave as graded mixtures of HD-11, HD-12, and HD-13, and S10 Table requires correcting the two live retention-multiplier formulas.",
         "sourceArtifacts": [
           {
@@ -27975,7 +28140,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -28010,9 +28175,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-CB35ABAB",
@@ -28385,7 +28548,8 @@
       "publicSlug": "zhou-2025-micelle-sirna-source-data",
       "canonicalUrl": "https://bunsen.science/audits/zhou-2025-micelle-sirna-source-data/",
       "aliases": [
-        "/audits/zhou-2025-micelle-sirna-source-data/"
+        "/audits/zhou-2025-micelle-sirna-source-data/",
+        "/checks/zhou-2025-micelle-sirna-source-data"
       ],
       "doi": "10.1038/s41467-024-55721-w",
       "pmcid": null,
@@ -28539,8 +28703,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Fixed ratios across four figures and a 59% LNP corona sum gap",
-        "location": "Main Fig. 7c-f (MOESM7, sheet Fig. 7, cells C2:K19 and C22:E24); Main Fig. 6e-f (MOESM7, sheet Fig. 6, cells C3:K31); Main Fig. 6i-l (MOESM7, sheet Fig. 6, cells B48:AL54 and C57:H62); Main Fig. 5m, 5q and 5r (MOESM7, sheet Fig. 5, O46:X62 and A67:N119)",
+        "question": "Can you verify whether this holds: Fixed ratios across four figures and a 59% LNP corona sum gap?",
+        "location": "Main Fig. 7c-f (MOESM7, sheet Fig. 7, cells C2:K19 and C22:E24); Main Fig. 6e-f (MOESM7, sheet Fig. 6, cells C3:K31); Ma",
         "whatStillStands": "Nanoparticle characterization (Fig. 2d-f), in vitro targeting and silencing (Fig. 4), anti-PEG IgM ELISA curves (Fig. S8), and the other Fig. 5 fibrosis endpoints (Masson collagen Fig. 5d, IHC Fig. 5f/5h, serum TNF-alpha, ALT, AST Fig. 5i-k, and Western blot densitometry Fig. 5o-p) show natural biological variation and no workbook scaling artifacts. Primary instrument exports and raw plate/FlowJo/qPCR files are needed to verify the affected experiments in Figs. 3g, 5m, 5q-r, 6e-f, 6i-l, and 7c-f.",
         "sourceArtifacts": [
           {
@@ -28578,7 +28742,7 @@
         "revisionNotarized": true,
         "ogApproved": true,
         "waybackArchived": false,
-        "pubbugSynced": false,
+        "pubbugSynced": true,
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
@@ -28613,9 +28777,7 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [
-        "pubbug-unsynced"
-      ]
+      "drift": []
     },
     {
       "caseId": "BSN-P-B1965392",
