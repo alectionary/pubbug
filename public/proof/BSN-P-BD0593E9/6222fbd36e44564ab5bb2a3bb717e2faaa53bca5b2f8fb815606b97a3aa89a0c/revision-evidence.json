@@ -1,0 +1,161 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "van-doremalen-2021-intranasal-chadox1-swab-source-data",
+  "caseId": "BSN-P-BD0593E9",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "e4a8963cb0fd2ccb6b7756bd42eccef406da7b84b72b58de172cace292770567",
+  "claimRevisionHash": "6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c",
+  "recordedAtUtc": "2026-12-17T10:13:53.155Z",
+  "canonicalUrl": "https://bunsen.science/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/",
+  "verdict": "Accidental 1500/7 drag inflated Fig. 1D by 45,918x; TCID50, Study 2, and macaques stay clean",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1126/scitranslmed.abh0755",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "van Doremalen et al. (2021)"
+  },
+  "tldr": {
+    "summary": "A 272-citation Oxford and NIH study tested an intranasal AstraZeneca COVID-19 vaccine in hamsters and monkeys. In Figure 1D, an accidental spreadsheet multiplier inflated Day 1 by 45,918x onto Day 3, plotting 37.2 trillion copies in one throat swab. Live virus titers, the transmission study, and all monkey data stay clean.",
+    "metrics": [
+      {
+        "value": "37.2 trillion",
+        "label": "Peak Day 3 copies in one swab"
+      },
+      {
+        "value": "3 of 7 days",
+        "label": "Missing swab days overwritten by x214.29"
+      },
+      {
+        "value": "99.5% Day 1",
+        "label": "Share of Fig. 1E AUC from Day 1"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Dragging the 1500/7 qPCR conversion factor multiplied Day 1 by 45,918x onto Day 3 in Figure 1D",
+      "location": "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf p. 2 Fig. 1D",
+      "published": "Daily throat-swab viral RNA across 7 days (Fig. 1D top, 10^3 to 10^15) in 18 hamsters",
+      "required": "Days 1-3 scale by 1500/7 each day (45,918x) to 3.72e13; Day 5 = Day 4 / (1500/7)",
+      "delta": "Days 1-3 scale x214.29/day (45,918x) to 37.2T copies",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "A lab spreadsheet converts a tiny RT-qPCR sample into a full throat swab by multiplying by 214.29, which is the exact Qiagen extraction factor of 1500 divided by 7. Instead of multiplying each day's separate reading once, the sheet multiplied Day 1 by 214.29 to make Day 2. Then it multiplied Day 2 by 214.29 again to make Day 3.\n\nThis exact pattern hits all 18 hamsters across the intranasal, intramuscular, and control groups. Day 2 equals Day 1 times 214.29, and Day 3 equals Day 1 times 45,918.37 to GraphPad Prism's seven-digit limit. One throat swab hits 37.2 trillion viral copies on Day 3, which is 74,404 times higher than the peak swab the same lab measured two pages later in Figure 3E.\n\nThe same factor links Days 4 and 5 across all 17 hamsters above the detection limit. Day 5 equals Day 4 divided by 214.29 to 15 significant digits. Three of the seven daily measurements were overwritten by scaled copies, and printed Figure 1D plots that staircase directly on a 10^3 to 10^15 y-axis.",
+      "takeaway": "The exact 1500/7 extraction ratio points to a spreadsheet formula-drag error, leaving published Figure 1D missing three days of viral RNA data and needing an erratum.",
+      "steps": [
+        "Open Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx), sheet 1D, rows 3-9 (Days 1-7), cols B-S (18 hamsters).",
+        "Compute log10(Day 2) - log10(Day 1) and log10(Day 3) - log10(Day 2): every one of the 18 hamsters equals +2.330993 = log10(1500/7), peaking at 3.7217e13 copies/swab.",
+        "Compute log10(Day 5) - log10(Day 4): all 17 non-LOD hamsters equal -2.330993219 to 15 significant digits, while published Fig. 1D top (PMC9267380.1.pdf p. 2) plots this exact 10^3 to 10^15 ramp."
+      ]
+    },
+    {
+      "title": "The published 7-day RNA AUC test (P = 0.0074) in Figure 1E is 99.5% scaled Day 1",
+      "location": "Data file S1: sheet 1E (rows 3-8, cols A-C); published PMC9267380.1.pdf p. 2 Fig. 1E & Results text",
+      "published": "7-day viral RNA area under the curve (Fig. 1E, P = 0.0074) and Fig. 1D Days 1-3 stars",
+      "required": "Scaled Day 3 is 99.5% of AUC; H = 9.1696 and P = 0.0074 match Day 1 alone (0 rank shifts)",
+      "delta": "99.5% of 7-day AUC is Day 1; H=9.17, P=0.0074 identical",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Because the repeated multiplication inflates Day 3 to 45,918 times Day 1, that single day swamps the entire weekly total. In 17 of the 18 hamsters, scaled Day 3 supplies 99.3% to 99.5% of the full 7-day Area Under the Curve.\n\nRe-running the Kruskal-Wallis and Dunn's test on Sheet 1E reproduces the published P = 0.0074 to four decimals. Running the exact same test on Day 1 alone gives the identical H = 9.1696, the identical P = 0.00738, and zero rank changes across all 18 hamsters. Figure 1D's three significance stars on Days 1, 2, and 3 likewise test Day 1 three times.\n\nDay 1 itself is authentic. It correlates tightly with Day 1 live virus titers at Spearman rho = +0.851. By contrast, shifted Day 2 loses correlation with Day 2 live virus at rho = +0.316. Dropping duplicated days leaves the partial AUC non-significant if Day 4 is kept, so raw Day 2 to 4 qPCR exports are needed to restore Figure 1D and 1E.",
+      "takeaway": "Published Figure 1E tests Day 1 rather than a 7-day sum; an erratum restoring Days 2, 3, and 4/5 from raw qPCR runs is needed.",
+      "steps": [
+        "Open sheet 1E, rows 3-8, cols A-C (IN, IM, Control): compute Kruskal-Wallis H = 9.1696 and Dunn's Bonferroni-adjusted IN vs Control P = 0.00738 (published 0.0074).",
+        "Repeat the exact test on sheet 1D row 3 (Day 1 alone): verify identical H = 9.1696, P = 0.00738, and identical ranks across all 18 animals.",
+        "Check sheet 1D bottom (TCID50) and sheet 1E bottom (infectious AUC, P = 0.0020): verify normal biological curves with zero constant-ratio scaling."
+      ]
+    },
+    {
+      "title": "All 29 other sheets, including live virus titers, Study 2, and rhesus macaques, pass clean",
+      "location": "Data file S1: sheets 1A-1C, 1D-1E bottom (TCID50), 1F, 3B-3G, 5A-5I, 6A-6F, 8B, 8D, 8E, S1",
+      "published": "Live-virus, lung pathology, hamster transmission, and rhesus macaque protection data",
+      "required": "Anomaly is confined strictly to Sheets 1D top and 1E top; 29 of 31 sheets pass clean",
+      "delta": "Error confined to 2 of 31 sheets; 29 sheets pass clean",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Auditing all 31 worksheets isolates the error strictly to the viral RNA section of Study 1 in sheets 1D and 1E. Live infectious virus swabs in Figure 1D and 1E stay clean at P = 0.0020. Lung viral loads, neutralizing antibodies, body weights, and Day 1, 6, and 7 RNA values are also intact.\n\nTwo independent experiments in the same paper pass every check. The 30-hamster transmission study in Figures 3 and 4 shows clean swab RNA capping at 5.0 x 10^8 with P < 0.0001. All 18 rhesus macaque sheets in Figures 5 through 8 are clean, and identical correlation rows in Sheet 8E arise mathematically because only one of four vaccinated monkeys tested positive per site.\n\nBecause those clean experiments independently establish intranasal protection, this audit does not overturn the core vaccine conclusion. It documents a prominent 45,918x spreadsheet drag error that passed peer review and warrants an erratum.",
+      "takeaway": "The paper's overall vaccine efficacy conclusion still stands on clean TCID50, transmission, and macaque datasets; Figure 1D-E RNA requires an erratum.",
+      "steps": [
+        "Inspect sheet 3E and 3F (hamster transmission study): confirm swab RNA spans 1.07e3 to 5.00e8 with baseline-subtracted trapezoidal AUC matching sheet 3F within 0.15%.",
+        "Inspect macaque sheets 5A-5I, 6A-6F, 8B, 8D, 8E: confirm zero constant-ratio drag and verify that Sheet 8E matching correlation rows reflect single-responder binary ranks in sheets 6B, 6D, and 6F."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "vandoremalen-2021-study1-vs-study2",
+      "title": "Figure 1D-E RNA formula drag versus clean internal controls in the same paper",
+      "description": "Every value comes directly from official PMC9267380 Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx) and published Figure 1 and Figure 3.",
+      "columns": [
+        "Experiment & panel",
+        "Verified measurement in Data file S1",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Study 1 Fig. 1D RNA (Days 1-3)",
+            "Exact x(1500/7) per day across 18/18 hamsters; peak 3.72 x 10^13 copies/swab",
+            "Overwritten by formula drag (erratum needed)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Study 1 Fig. 1D RNA (Days 4-5)",
+            "Exact /(1500/7) across 17/17 non-LOD hamsters (15 sig figs); H11 = 1000 both days",
+            "One day overwritten by formula drag (erratum needed)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Study 1 Fig. 1E RNA AUC",
+            "H = 9.1696, Dunn P = 0.00738 (99.5% Day 3 = identical ranks to Day 1 alone)",
+            "Tests Day 1 instead of 7-day curve (erratum needed)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Study 1 Fig. 1D-E TCID50 & Fig. 1F lungs",
+            "Normal biological titers; infectious AUC P = 0.0020; lung gRNA/sgRNA/TCID50 clean",
+            "Clean internal control (stands)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Study 2 Figs. 3-4 & Study 3 Figs. 5-8",
+            "Fig. 3E swab RNA max 5.00 x 10^8 (P < 0.0001); all 18 macaque sheets clean",
+            "Clean independent experiments (core vaccine conclusion stands)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Qiagen QIAamp swab-to-RT-qPCR dilution factor dragged recursively across Days 1-3",
+      "expression": "factor = (1000 uL / 140 uL) × (150 uL / 5 uL) = 1500 / 7\n1500 / 7 = 214.285714...  (log10 = 2.330993219)"
+    },
+    {
+      "name": "Cumulative Day 3 inflation across all 18 hamsters (IN, IM, Control)",
+      "expression": "Day 3 = Day 1 × (1500 / 7)^2 = Day 1 × 45,918.37\nPeak Hamster 10 = 3.72 × 10^13 copies/swab"
+    },
+    {
+      "name": "Figure 1E 7-day RNA AUC equivalence to Day 1 alone",
+      "expression": "Kruskal-Wallis H(AUC) = H(Day 1) = 9.1696\nDunn IN vs Control P = 0.00738 (published 0.0074; 0 rank changes)"
+    }
+  ],
+  "sourceHashes": {
+    "scitranslmed.abh0755_Data_file_S1.xlsx": "f9bc24f73cbb9899cd6a7a8802ed98c6a6695eb595bd8d4e8f1bfbcaef881822",
+    "comparison.jpg": "426f9a709623b795776daab27e214ae52ac5eca48039e9bad74a4c436dc5ca42",
+    "comparison.mp4": "34bb54bd6d8d313a68e9a5308e2466891ec37cedf36970b24c9e5bfce44ca9f2",
+    "reproduce.py": "59e02b9cdb4b4046fd1e668cc09aa79ee6c4c85b35d8a72f2db6616ba21543d9"
+  },
+  "pythonScript": "import math\nd1, d2, d3 = 14167166.565518491, 3035819875.74571, 650534000321.4601\nd4, d5 = 38510715.095551424, 179716.6704630488\nf = 1500 / 7\nassert abs(math.log10(d2 / d1) - math.log10(f)) < 1e-5\nassert abs(math.log10(d3 / d2) - math.log10(f)) < 1e-5\nassert abs(d4 / d5 - f) < 1e-6\nprint('Exact 1500/7 recursive drag verified across Days 1-5')\n",
+  "pythonVerificationStdout": "Exact 1500/7 recursive drag verified across Days 1-5"
+}

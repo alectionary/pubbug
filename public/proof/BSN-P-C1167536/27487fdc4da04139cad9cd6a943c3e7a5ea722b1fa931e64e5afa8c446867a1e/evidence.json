@@ -1,0 +1,186 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T16:58:24.680Z",
+  "imageComparison": {
+    "labels": [
+      "3B · PD-1, AAT alone",
+      "4B · PD-L1, untreated"
+    ],
+    "size": [
+      1216,
+      348
+    ],
+    "views": [
+      [
+        0,
+        0,
+        608,
+        348
+      ],
+      [
+        608,
+        0,
+        608,
+        348
+      ]
+    ],
+    "url": "https://journal.waocp.org/article_91826_f52a3ffe8a21e9cbfd8ee0b35603a2d8.pdf#page=4",
+    "caption": "From pages 4 and 5 of the journal PDF, resized to the same dimensions for comparison.",
+    "resized": true
+  },
+  "findings": [
+    {
+      "title": "The same nuclei appear in both photographs",
+      "location": "Figures 3B and 4B",
+      "printLabel": "First image",
+      "published": "3B · PD-1, AAT alone",
+      "required": "4B · PD-L1, untreated",
+      "checkLabel": "Second image",
+      "delta": "Shared image",
+      "explanation": "The two photographs have different proportions in print. We adjusted the width, height and position using only the top half of each pair. We then held those settings fixed and compared a separate area lower down. The glands and the fine outlines of the nuclei still line up.\n\nWe tried all 16 ways to pair the four photographs in Figure 3 with the four in Figure 4. Only B against B gave a green channel correlation above 0.15 in that lower area. Moving one image eight pixels in any of four directions brought the score down to 0.216 or less.\n\nAdjacent sections could show similar anatomy, but the labels assign these photographs to different groups. A photograph or label could have been selected twice in error. The original slides and specimen identifiers would settle which group each photograph belongs to."
+    }
+  ],
+  "context": {
+    "about": "The researchers studied whether alpha-1 antitrypsin, or AAT, changes the amounts of several proteins in mouse colon tissue.",
+    "whatWeChecked": "The two highest green channel scores among 16 pairs. For the fine detail check, we subtracted a blurred version from each colour image before measuring the match.",
+    "whatStillStands": "Readers cannot use these two photographs as independent examples of the groups. The graph in Figure 4E compares two other groups. This check cannot tell us whether any score in that graph would change."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/al-omari-2025-colon-image-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Mariam M. Al-Omari, Ayman Okour, Khaled M. Al-Qaoud, Tareq Al-Omari, Roaa H Marashdeh, Nesreen M. Bataineh",
+    "shortCitation": "Al-Omari et al. (2025)",
+    "title": "Effect of Alpha1 Antitrypsin on PD-1/PD-L1 and EGFR in Colitis-Associated Colorectal Cancer BALB/c Mouse Model",
+    "journal": "Asian Pacific Journal of Cancer Prevention",
+    "year": 2025,
+    "publishedDate": "2025-09-12",
+    "doi": "10.31557/apjcp.2025.26.9.3229",
+    "pmid": "40952277",
+    "pmcid": "PMC12862409",
+    "citations": 0,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Figures 3B and 4B",
+    "software": "PyMuPDF, NumPy and SciPy",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=12862409&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "c7f2e611f95a6216b22a4b93df0bbbdd0ec92c8faf9430604438d89255ca41c3",
+    "sourceXmlBytes": 65124
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T16:58:24.680Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": null,
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4414167574"
+    }
+  },
+  "record": "On 15 December 2026 a DOI search returned no PubPeer entries. Crossref listed no linked update and OpenAlex did not flag a retraction. These checks can miss earlier reports. The images do not establish intent.",
+  "references": [
+    [
+      "Journal PDF, page 4",
+      "https://journal.waocp.org/article_91826_f52a3ffe8a21e9cbfd8ee0b35603a2d8.pdf#page=4"
+    ],
+    [
+      "Journal PDF, page 5",
+      "https://journal.waocp.org/article_91826_f52a3ffe8a21e9cbfd8ee0b35603a2d8.pdf#page=5"
+    ],
+    [
+      "Article",
+      "https://doi.org/10.31557/apjcp.2025.26.9.3229"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/40952277/"
+    ]
+  ],
+  "sourceHashes": {
+    "article_91826_f52a3ffe8a21e9cbfd8ee0b35603a2d8.pdf": "bb9d0835f3be3efc557db80547ae63da86c6f9bdaf3bdc2cdbb5be08d6f9312c",
+    "source.jpg": "c641608025fa10fc0caf53bff7c0d9cf5ef480ced410ec2427f1f971cf609ad2",
+    "reproduce.py": "1196c14537e9ea93d9778df29c2edbac0e4bcc2d6c5c11cf94ee37f2f9a90f30",
+    "comparison.mp4": "eac78fa9972c2c55452a1532737ac4d4b57da8e46f2dc6b4d70affe1938dbe49",
+    "square.mp4": "e6ff007dc21d114f038cf52daa21c1de9ac0f22c6942b097a3fed58f8c8452df",
+    "comparison.jpg": "1d299c0a2260e3eb8c7c61dc6d71d054b3dad3b5f2ec2e5724127378945e7b69"
+  },
+  "tldr": {
+    "summary": "Figure 3B labels the tissue as a mouse given alpha-1 antitrypsin alone. Figure 4B labels it as an untreated control. The marker changes too, from PD-1 to PD-L1. Follow the row of pale glands and the purple nuclei between them.",
+    "metrics": [
+      {
+        "value": "16",
+        "label": "Pairs checked"
+      },
+      {
+        "value": "0.9954",
+        "label": "Highest correlation"
+      },
+      {
+        "value": "0.1463",
+        "label": "Second highest"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "The lower area, one colour at a time",
+    "columns": [
+      "Channel",
+      "Correlation"
+    ],
+    "rows": [
+      [
+        "Red",
+        "0.9940"
+      ],
+      [
+        "Green",
+        "0.9954"
+      ],
+      [
+        "Blue",
+        "0.9658"
+      ]
+    ],
+    "note": "The same 392 by 112 pixels in each comparison. The fit used only the upper area."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How closely do the images match?",
+      "description": "A correlation of 1 means perfect agreement in the pattern of pixel values. These scores describe the published images. They are not probabilities.",
+      "columns": [
+        "Panels",
+        "Green channel",
+        "Fine detail in colour"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "3B and 4B",
+            "0.9954",
+            "0.9451"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "3C and 4A",
+            "0.1463",
+            "0.0084"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'A/A': -0.026, 'A/B': 0.0315, 'A/C': -0.0014, 'A/D': -0.0577, 'B/A': -0.0283, 'B/B': 0.9954, 'B/C': -0.0572, 'B/D': -0.0667, 'C/A': 0.1463, 'C/B': -0.0217, 'C/C': 0.0151, 'C/D': 0.0785, 'D/A': -0.0384, 'D/B': -0.0496, 'D/C': 0.0403, 'D/D': -0.0495}\nfor pair, score in sorted(scores.items(), key=lambda item: -item[1]):\n    print(pair, score)",
+  "pythonVerificationStdout": "B/B 0.9954\nC/A 0.1463\nC/D 0.0785\nD/C 0.0403\nA/B 0.0315\nC/C 0.0151\nA/C -0.0014\nC/B -0.0217\nA/A -0.026\nB/A -0.0283\nD/A -0.0384\nD/D -0.0495\nD/B -0.0496\nB/C -0.0572\nA/D -0.0577\nB/D -0.0667"
+}

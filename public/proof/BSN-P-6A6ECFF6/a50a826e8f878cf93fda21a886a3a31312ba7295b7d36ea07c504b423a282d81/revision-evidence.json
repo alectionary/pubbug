@@ -1,0 +1,148 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "luo-2025-pil13-rice-drought-source-data",
+  "caseId": "BSN-P-6A6ECFF6",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "0f756f96a6772bf6f29979cb9d56f7c2cb325ee9df3ff703cf49cfd03ad4cb48",
+  "claimRevisionHash": "a50a826e8f878cf93fda21a886a3a31312ba7295b7d36ea07c504b423a282d81",
+  "recordedAtUtc": "2026-12-17T10:13:48.168Z",
+  "canonicalUrl": "https://bunsen.science/audits/luo-2025-pil13-rice-drought-source-data/",
+  "verdict": "30 integer-shifted drought cells, 10 exact midpoints, and 7 sheets on keys 2-6",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s42003-025-08605-8",
+    "pmcid": "PMC12381223",
+    "pmid": "40859024",
+    "shortCitation": "Luo et al. (2025)"
+  },
+  "tldr": {
+    "summary": "A Communications Biology study claimed gene PIL13 improves drought water use in rice and soybean. In the published Source Data, all 30 Day 10 and Day 20 drought readings shift earlier columns by exact whole numbers while keeping all five decimals. Figure 6H hits 10/10 exact midpoints, and 7 sheets cluster 83% to 96% on keys 2 to 6.",
+    "metrics": [
+      {
+        "value": "30 / 30",
+        "label": "Later drought readings keep exact five-decimal tails"
+      },
+      {
+        "value": "10 / 10",
+        "label": "Second-trial plants sit at exact arithmetic midpoints"
+      },
+      {
+        "value": "83% to 96%",
+        "label": "Trailing digits land on keys 2 to 6"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "All 30 cells in Main Fig. 4D (DAT 10 and DAT 20) shift earlier columns by exact integers keeping 5 decimals",
+      "location": "Main Fig. 4D (MOESM3, sheet Fig. 4D, cells B4:G13, 0 formulas)",
+      "published": "Independent LI-6800 gas-exchange water-use efficiency at DAT 0, 10, 20",
+      "required": "All 30 DAT 10 and 20 cells shift earlier cols by exact integers (-10 to +5)",
+      "delta": "30/30 cells shift by exact integers keeping all 5 decimals",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Real gas-exchange meters record five-decimal readings that never repeat cleanly across separate days of drought. Yet in the published data for Figure 4D, all 30 Day 10 and Day 20 measurements differ from an earlier column by an exact whole number, leaving all five decimal places untouched.\n\nFor example, a Day 10 reading of 40.52767 drops by exactly 10 to 30.52767 on Day 20, while 39.96312 shifts by exactly 1 to 38.96312. Those whole-number shifts directly create the paper's printed drought separation and its visible outlier dots.",
+      "steps": [
+        "Open sheet Fig. 4D in 42003_2025_8605_MOESM3_ESM.xlsx (rows 4 to 13).",
+        "Subtract col B from col E, col C from col F, and col D from col G.",
+        "All 30 differences are exact whole integers within 10^-5, leaving all five decimal places unchanged."
+      ]
+    },
+    {
+      "title": "Main Fig. 6H recycles Fig. 4D's decimals for a separate transgenic trial and sets 10/10 OsNHX1 rows to exact midpoints",
+      "location": "Main Fig. 6H (MOESM3, sheet Fig. 6H, cells B3:D12)",
+      "published": "Separate OsNHX1 and double-overexpression OsPIL13-OsNHX1 rice lines",
+      "required": "10/10 OsNHX1 sit at exact midpoints; double line shifts Fig. 4D by integers",
+      "delta": "10/10 exact midpoints; double line shifts Fig. 4D integers",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Main Figure 6H reports fluctuating-light water use for a separate gene-stacking trial comparing wild-type rice against single and double transgenic lines. Independent plant cohorts measured in a new trial cannot inherit exact five-decimal tails from an earlier drought table.\n\nYet all 10 wild-type plants match Figure 4D's decimals, and all 10 double-overexpression plants shift Figure 4D Day 10 values by exact whole numbers. Every OsNHX1 plant sits at the exact arithmetic midpoint of the other two groups to machine precision. In replicate 1, the average of 39.58682 and 43.46667 lands on 41.526745.",
+      "steps": [
+        "Open sheet Fig. 6H in MOESM3_ESM.xlsx (rows 3 to 12).",
+        "Compute (col B + col D) / 2 and compare to col C (OsNHX1); all 10 rows match within 7.1 x 10^-15.",
+        "Subtract Fig. 4D col D (DAT 10 WYG7) from Fig. 6H col D (OsPIL13-OsNHX1); all 10 differences are exact integers."
+      ]
+    },
+    {
+      "title": "Seven formula-free sheets cluster 82.5% to 95.7% of literal tail digits on left-hand keys {2, 3, 4, 5, 6}",
+      "location": "Main Figs. 5D-G and Supp. Figs. S5C, S5D, S6, S8C-E, S17B-D (MOESM3 & MOESM4)",
+      "published": "Independent qPCR, LUC/REN, and physiological assays across 7 panels",
+      "required": "82.5% to 95.7% of literal tail digits land on keys 2 to 6 vs 49% controls",
+      "delta": "82.5% to 95.7% of tail digits fall on keys 2 to 6",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Across seven sheets of qPCR and physiology data, 83% to 96% of trailing digits land on the five adjacent keyboard keys 2, 3, 4, 5, and 6. Entries such as 1.04524, 1.24524, and 1.452524 repeat that narrow key cluster far beyond chance, peaking at 95.7% in Supplementary Figure S5C.\n\nTo prevent Excel rounding artifacts from skewing the test, this check excludes every formula cell and inspects only literal numbers typed into the raw XML. Two clean control sheets inside the exact same workbook behave normally, splitting trailing digits evenly at 49.1% and 48.5%.",
+      "steps": [
+        "Read only non-formula literal floats from MOESM3 and MOESM4 XML and extract fractional digits after the first decimal place.",
+        "Count the share in {2, 3, 4, 5, 6} and compute chi-square uniformity against 10% per digit.",
+        "Compare the seven affected sheets (82.5% to 95.7%, chi2 77.5 to 228.0) against Fig. 5B-C (49.1%) and Fig. 6C (48.5%)."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "luo-checks",
+      "title": "Reproducible checks across MOESM3 and MOESM4",
+      "description": "Every value comes directly from official Communications Biology workbooks MOESM3_ESM.xlsx (SHA-256 f2adec7bd70e455c...) and MOESM4_ESM.xlsx (467bcf1a75272c89...).",
+      "columns": [
+        "Check",
+        "Scope",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 4D drought iWUEFL (DAT 10 & DAT 20)",
+            "30 of 30 cells (0 formulas)",
+            "Exact integer shifts preserving all 5 decimal places"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 6H OsNHX1 & OsPIL13-OsNHX1 stacking",
+            "10 of 10 rows",
+            "Exact midpoints (err 7.1e-15) & integer shifts from Fig. 4D"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "7 formula-free sheets (5D-G, S5C-D, S6, S8C-E, S17B-D)",
+            "925 literal tail digits",
+            "82.5% to 95.7% in {2,3,4,5,6} (chi2 77.5 to 228.0)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Clean controls in MOESM3 (Fig. 5B-C & Fig. 6C)",
+            "400 literal tail digits",
+            "49.1% & 48.5% in {2,3,4,5,6} (chi2 = 6.0, p = 0.74)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Fig. 4D integer shifts (all 30 cells)",
+      "expression": "DAT20_PIL13v3m - DAT10_WYG7 = [-3, -1, -3, -1, -5, -6, -10, -5, -3, -3]\nAll 5 decimal places remain identical across all 30 shifted cells"
+    },
+    {
+      "name": "Fig. 6H exact midpoint and cross-figure shift (all 10 rows)",
+      "expression": "OsNHX1 = (WYG7 + OsPIL13_OsNHX1) / 2  (max err 7.11 × 10^-15)\nOsPIL13_OsNHX1 - Fig4D_DAT10_WYG7 ∈ Z"
+    }
+  ],
+  "sourceHashes": {
+    "42003_2025_8605_MOESM3_ESM.xlsx": "f2adec7bd70e455c0072aa6ec7a9c65b044a47d49f441c9ba144c2215ba7d5ef",
+    "42003_2025_8605_MOESM4_ESM.xlsx": "467bcf1a75272c896437aefb9f013b64e052fd2f3d3b566d1458a372f1ed3973",
+    "comparison.jpg": "195761f60a39029953f34ce1269d8ec18908f171bb0ef32aec6213831a5ec115",
+    "comparison.mp4": "d28de2be6ed722096ec2014d707adb6355e1bca825cbe747ab8f14edc1d428b7",
+    "reproduce.py": "c3f57cae9df0237dcaba3d75816ebafad512b5ead3ab564e412b792c77a78c65"
+  },
+  "pythonScript": "f4_d10 = [36.46667, 36.10070, 36.73992, 39.96312, 39.02242, 39.13744, 40.52767, 38.12204, 36.24101, 36.57499]\nf4_d20 = [33.46667, 35.10070, 33.73992, 38.96312, 34.02242, 33.13744, 30.52767, 33.12204, 33.24101, 33.57499]\ndiffs = [round(b - a, 6) for a, b in zip(f4_d10, f4_d20)]\nprint('Fig. 4D DAT20 PIL13v3m - DAT10 WYG7:', diffs)\nassert all(d == int(d) for d in diffs)\nw1, nhx1, dbl1 = 39.58682, 41.526745, 43.46667\nprint('Fig. 6H rep.1 midpoint check:', (w1 + dbl1) / 2.0, 'vs published', nhx1, '| dbl1 - f4_d10[0] =', round(dbl1 - f4_d10[0], 6))\nassert abs((w1 + dbl1) / 2.0 - nhx1) < 1e-12 and round(dbl1 - f4_d10[0], 6) == 7.0\nsamples = ['0.015242', '0.02463245', '0.0252424', '0.0624524']\ntails = ''.join(s.split('.')[1][1:] for s in samples)\nin23456 = sum(ch in '23456' for ch in tails)\nprint(f'Fig. 5F-G sample tail digits in {{2,3,4,5,6}}: {in23456}/{len(tails)} ({100*in23456/len(tails):.1f}%)')\n",
+  "pythonVerificationStdout": "Fig. 4D DAT20 PIL13v3m - DAT10 WYG7: [-3.0, -1.0, -3.0, -1.0, -5.0, -6.0, -10.0, -5.0, -3.0, -3.0]\nFig. 6H rep.1 midpoint check: 41.526745000000005 vs published 41.526745 | dbl1 - f4_d10[0] = 7.0\nFig. 5F-G sample tail digits in {2,3,4,5,6}: 23/24 (95.8%)"
+}

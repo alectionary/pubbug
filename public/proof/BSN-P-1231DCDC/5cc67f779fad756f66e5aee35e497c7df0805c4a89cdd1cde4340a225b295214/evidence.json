@@ -1,0 +1,182 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T03:09:31.482Z",
+  "canonicalUrl": "https://bunsen.science/audits/hu-2024-electrolyzer-hfr-voltage-formula/",
+  "verdict": "Linear-Formula HFR Fabrication Across Both 2,501 h & 163 h Durability Runs",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Xu Hu, Bin Hu, Chengyuan Niu, Jin Yao, Min Liu, Huabing Tao, Yingda Huang, Shuanyan Kang, Kang Geng, Nanwen Li",
+    "shortCitation": "Hu et al. (2024)",
+    "title": "An operationally broadened alkaline water electrolyser enabled by highly stable poly(oxindole biphenylene) ion-solvating membranes",
+    "journal": "Nature Energy",
+    "year": 2024,
+    "publishedDate": "2024-01-15",
+    "doi": "10.1038/s41560-023-01447-w",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 127,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "In situ alkaline water electrolyzer durability runs at 500 mA cm-2 and 80 C in 6 M KOH plotting cell potential V(t) and high-frequency ohmic resistance HFR(t) across 2,501 hourly readings for POBP-ISM (0 to 2,500 h) and 163 hourly readings for mPBI-ISM (0 to 162 h) in Main Figure 5a",
+    "software": "Published Nature Energy Source Data Excel workbook (41560_2023_1447_MOESM7_ESM.xlsx, sheet 'Sheet1') and published Figure 5",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T03:09:31.482Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 127,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 144,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4390880464"
+    }
+  },
+  "sourceHashes": {
+    "41560_2023_1447_MOESM7_ESM.xlsx": "48031b57c1730ad7e9419a7d82ed0b83b783ad9792d92665466ddf9aad8c0534"
+  },
+  "tldr": {
+    "summary": "This 127-citation Nature Energy paper (144 OpenAlex citations) presents a 2,500-hour alkaline electrolyzer durability test in Main Figure 5a alongside a 163-hour mPBI control. In Nature's Excel workbook, both high-frequency resistance (HFR) traces are exact linear formulas of cell voltage: POBP-ISM equals 0.10*V + 0.0526 (with exact +-0.010000 manual block offsets) and mPBI-ISM equals 0.25*V minus 0.25 to 0.000005 error.",
+    "metrics": [
+      {
+        "value": "2,664 hrs",
+        "label": "Combined durability readings (2,501 h POBP-ISM + 163 h mPBI-ISM) generated linearly from Voltage"
+      },
+      {
+        "value": "0.000005",
+        "label": "Maximum Ohm cm2 residual on mPBI-ISM HFR = 0.25*V minus 0.25 across all 163 hours (d2 r = 0.99999986)"
+      },
+      {
+        "value": "+-0.010000",
+        "label": "Exact rectangular staircase steps added to POBP-ISM HFR = 0.10*V + 0.0526 between hours 1,200 and 2,200"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Voltage and HFR readings from Main Figure 5a (POBP-ISM & mPBI-ISM)",
+    "note": "Exact published values from 41560_2023_1447_MOESM7_ESM.xlsx (SHA-256 48031b57c1730ad7e9419a7d82ed0b83b783ad9792d92665466ddf9aad8c0534). POBP-ISM matches 0.10*V + 0.0526 (with exact +-0.01 steps) and mPBI-ISM matches 0.25*V minus 0.25.",
+    "columns": [
+      "Cell & Hour",
+      "Voltage (V)",
+      "Published HFR (Ohm cm2)",
+      "Exact Linear Formula",
+      "Residual"
+    ],
+    "rows": [
+      [
+        "POBP-ISM · 0 h",
+        "2.2740",
+        "0.28000",
+        "0.10*2.2740 + 0.0526 = 0.28000",
+        "0.000000"
+      ],
+      [
+        "POBP-ISM · 1 h",
+        "2.3004",
+        "0.28264",
+        "0.10*2.3004 + 0.0526 = 0.28264",
+        "0.000000"
+      ],
+      [
+        "POBP-ISM · 2,500 h",
+        "2.4097",
+        "0.29357",
+        "0.10*2.4097 + 0.0526 = 0.29357",
+        "0.000000"
+      ],
+      [
+        "mPBI-ISM · 0 h",
+        "1.9190",
+        "0.22975",
+        "0.25*1.9190 - 0.25 = 0.22975",
+        "0.000000"
+      ],
+      [
+        "mPBI-ISM · 162 h",
+        "2.9910",
+        "0.49775",
+        "0.25*2.9910 - 0.25 = 0.49775",
+        "0.000000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig5a-both-hfr-formulas",
+      "title": "Check 1: Complete accounting of all 2,664 hourly HFR points in Main Figure 5a",
+      "description": "Every durability curve in Main Figure 5a obeys a deterministic linear formula of cell voltage with zero independent AC impedance noise.",
+      "columns": [
+        "Membrane & Time Segment",
+        "Hours (n)",
+        "Exact Formula",
+        "Max Error"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "POBP-ISM · base blocks (0-1199, 1450-1458, 1598-1650, 1660-1791*, 2201-2500 h)",
+            "1,693*",
+            "HFR = 0.10*V + 0.052600",
+            "0.000000 (*h=1680: 3e-6)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "POBP-ISM · +0.01 step (1200-1449, 1651-1659 h)",
+            "259",
+            "HFR = 0.10*V + 0.062600",
+            "0.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "POBP-ISM · +0.02 step (1459-1597 h)",
+            "139",
+            "HFR = 0.10*V + 0.072600",
+            "0.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "POBP-ISM · -0.01 step (1792-2200 h)",
+            "409",
+            "HFR = 0.10*V + 0.042600",
+            "0.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "mPBI-ISM · entire control run (0-162 h)",
+            "163",
+            "HFR = 0.25*V minus 0.250000",
+            "0.000005 | d2 r = 0.9999999"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "POBP-ISM 2,501-Hour HFR Formula (Main Figure 5a)",
+      "expression": "HFR(t) = 0.10 * V(t) + c_block,   c_block in {0.0426, 0.0526, 0.0626, 0.0726}   (exact on 2,500/2,501 hours)"
+    },
+    {
+      "name": "mPBI-ISM 163-Hour HFR Formula (Main Figure 5a)",
+      "expression": "HFR(t) = 0.25 * V(t) - 0.25   (max err = 0.000005 Ohm cm2 across all 163/163 hours)"
+    }
+  ],
+  "pythonScript": "pobp = [(0, 2.2740, 0.28000), (1, 2.3004, 0.28264), (2, 2.3557, 0.28817), (1000, 2.3198, 0.28458), (2500, 2.4097, 0.29357)]\nfor h, v, r in pobp:\n    print(f'POBP h={h:4d} | err(0.10V+0.0526)={abs(r - (0.10*v + 0.0526)):.6f}')\nmpbi = [(0, 1.9190, 0.22975), (1, 1.9798, 0.24495), (3, 2.0000, 0.25000), (162, 2.9910, 0.49775)]\nfor h, v, r in mpbi:\n    print(f'mPBI h={h:4d} | err(0.25V-0.2500)={abs(r - (0.25*v - 0.25)):.6f}')",
+  "pythonVerificationStdout": "POBP h=   0 | err(0.10V+0.0526)=0.000000\nPOBP h=   1 | err(0.10V+0.0526)=0.000000\nPOBP h=   2 | err(0.10V+0.0526)=0.000000\nPOBP h=1000 | err(0.10V+0.0526)=0.000000\nPOBP h=2500 | err(0.10V+0.0526)=0.000000\nmPBI h=   0 | err(0.25V-0.2500)=0.000000\nmPBI h=   1 | err(0.25V-0.2500)=0.000000\nmPBI h=   3 | err(0.25V-0.2500)=0.000000\nmPBI h= 162 | err(0.25V-0.2500)=0.000000"
+}

@@ -1,0 +1,198 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T18:51:31.129Z",
+  "findings": [
+    {
+      "title": "Five missing rows, one extra country in this group",
+      "location": "Figure 2 and the RR.R spreadsheet reconstruction",
+      "published": "−0.06%",
+      "required": "+0.27%",
+      "delta": "About 0.33 percentage points",
+      "explanation": "Keep the same early-year exclusions and the original New Zealand value. Of the five omitted rows, only Belgium adds usable observations above 90% debt. Its 25 years contribute one country average. Belgium has no growth value for 1946.",
+      "printLabel": "Short range",
+      "checkLabel": "Full range"
+    },
+    {
+      "title": "One year had as much weight as nineteen",
+      "location": "RR.csv, New Zealand and the United Kingdom",
+      "published": "1 New Zealand year",
+      "required": "19 UK years",
+      "delta": "Equal weight per country",
+      "explanation": "In the reconstruction, New Zealand contributes only 1951. The UK contributes 19 years. Restoring early observations changes which years count. Weighting years equally then changes the question from how the average country grew to how the average economy grew in a given year.",
+      "printLabel": "New Zealand",
+      "checkLabel": "United Kingdom"
+    },
+    {
+      "title": "Growth stays lower in the highest debt group",
+      "location": "RR.csv, all available country-years with growth data",
+      "published": "3.19%",
+      "required": "2.17%",
+      "delta": "About one percentage point lower",
+      "explanation": "The adjacent group includes 200 observations and the highest group has 110. A positive average can still be lower than its neighbour. This comparison cannot tell us whether debt slowed growth or slow growth raised debt.",
+      "printLabel": "60% to 90%",
+      "checkLabel": "Above 90%"
+    }
+  ],
+  "context": {
+    "about": "In 2010 Carmen Reinhart and Kenneth Rogoff grouped 20 advanced economies by government debt relative to GDP. Figure 2 put average annual growth just below zero in the highest debt group after World War II. Thomas Herndon, Michael Ash and Robert Pollin reconstructed the calculation.",
+    "whatWeChecked": "We used the replication team's rounded export and analysis code. For the range fix alone, keep New Zealand at the original −7.9%. That gives +0.2665%. Using −7.64% for 1951 brings the mean to +0.2990%. Both print as +0.3%. Restoring the 14 early observations puts the country average at +1.93%.",
+    "whatStillStands": "The authors acknowledged the coding error in their May 2013 errata. They defended giving countries equal weight and stressed that median growth remained positive. This check covers the postwar mean in Figure 2. It leaves the longer historical series and emerging markets aside."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/reinhart-rogoff-2010-debt-growth/",
+  "verdict": "The range fix changes the sign",
+  "previouslyUnknown": null,
+  "paper": {
+    "title": "Growth in a Time of Debt",
+    "doi": "10.1257/aer.100.2.573",
+    "year": 2010,
+    "journal": "American Economic Review",
+    "citationCheckedAt": "2026-12-15",
+    "citationSource": "Crossref",
+    "citations": 1847,
+    "software": "Python 3",
+    "authors": "Carmen M. Reinhart and Kenneth S. Rogoff",
+    "shortCitation": "Reinhart and Rogoff (2010)",
+    "publishedDate": "2010-05-01",
+    "volume": "100",
+    "pages": "573-578",
+    "sampleDesign": "20 advanced economies, 1946 to 2009",
+    "institution": "University of Maryland and Harvard University",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T18:51:31.129Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 1847,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 4405,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2157028860"
+    }
+  },
+  "record": "Thomas Herndon, Michael Ash and Robert Pollin reported this in 2013. Reinhart and Rogoff acknowledged the spreadsheet error and defended their weighting choices. Their paper also discussed medians. This replay concerns the postwar mean in Figure 2.",
+  "references": [
+    [
+      "Original article",
+      "https://doi.org/10.1257/aer.100.2.573"
+    ],
+    [
+      "Herndon, Ash and Pollin, replication paper",
+      "https://doi.org/10.1093/cje/bet075"
+    ],
+    [
+      "Replication data, RR.csv",
+      "https://github.com/michaelaoash/HAP-RR-git/blob/b9c34472da97465050780dae5a4dab9ab7c69a63/RR.csv"
+    ],
+    [
+      "Replication choices in RR.R",
+      "https://github.com/michaelaoash/HAP-RR-git/blob/b9c34472da97465050780dae5a4dab9ab7c69a63/RR.R"
+    ],
+    [
+      "Reinhart and Rogoff respond",
+      "https://rogoff.scholars.harvard.edu/publications/reinhart-and-rogoff-responding-our-critics"
+    ],
+    [
+      "Replication archive on Zenodo",
+      "https://zenodo.org/records/4017423"
+    ]
+  ],
+  "sourceHashes": {
+    "RR.csv": "6a447f35450c1ea947eeb1b2a2f60136fe946302c098fd6f2df9b03772eff786",
+    "comparison.mp4": "a0aac50b78c200cfe4ad26ab740c7fdc7df1fc5d2549d5c41eb686883518c25a",
+    "comparison.jpg": "8715ffa5695a07f3589b898dda3d30f953801be75763fac5b94493f399d18f18",
+    "reproduce.py": "b9ba95ee63477aab5af82204d949a882b772a2699d67ec2c36a3680445032d31",
+    "RR.R": "f58a24f37ad06d688adff8710cdfc2bcb6833df76f7384e0e62d86a61bdae09d"
+  },
+  "tldr": {
+    "metrics": [
+      {
+        "value": "−0.1%",
+        "label": "Published mean"
+      },
+      {
+        "value": "+0.3%",
+        "label": "Range fixed alone"
+      },
+      {
+        "value": "+2.2%",
+        "label": "All available country-years"
+      }
+    ],
+    "summary": "A famous spreadsheet error left five countries out of an average. Putting them back turns a small contraction into modest growth. How did the estimate climb all the way to 2.2%? Start with New Zealand. One bad year there carried the same weight as 19 years in the UK."
+  },
+  "sourceTable": null,
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "Change one choice at a time",
+      "description": "Starting with the replication team's reconstruction, each row keeps all the changes above it. The contribution of each step depends on the order.",
+      "columns": [
+        "Calculation",
+        "Growth observations",
+        "Mean growth"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Published setup",
+            "71",
+            "−0.06%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Extend the range",
+            "96",
+            "+0.27%"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Use the file's New Zealand value",
+            "96",
+            "+0.30%"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Include the earlier years",
+            "110",
+            "+1.93%"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Give every country-year equal weight",
+            "110",
+            "+2.17%"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Restore Belgium to the seven-country average",
+      "expression": "(7 × −0.06221 + 2.5672) ÷ 8 ≈ 0.27%"
+    },
+    {
+      "name": "Give every observed year the same weight",
+      "expression": "238.46 ÷ 110 ≈ 2.17%"
+    }
+  ],
+  "pythonScript": "from statistics import mean\ncountries = [2.91, 2.43, 1.03, 0.69, -7.9, 2.40, -1.99]\nprint('Original reconstruction, rounded inputs', round(mean(countries), 1))\nprint('Restore Belgium', round(mean(countries + [2.57]), 1))\nprint('Weight each country-year equally in the full sample', round(238.46/110, 1))",
+  "pythonVerificationStdout": "Original reconstruction, rounded inputs -0.1\nRestore Belgium 0.3\nWeight each country-year equally in the full sample 2.2"
+}

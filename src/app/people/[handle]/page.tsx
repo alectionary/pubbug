@@ -1,10 +1,20 @@
+import { unifiedCases } from "@/lib/ledger";
+import { cache } from "react";
 import { link, paperLink, commentKinds } from "@/lib/community";
 import { community } from "@/lib/store";
 import { findCase } from "@/lib/registry";
 import { methods } from "@/lib/proof";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  profilePageJsonLd,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+const loadCommunity = cache(() => community().catch(() => null));
 
 function hrefFor(id: string, doi?: string, issue?: number) {
   if (id.startsWith("D-") && doi) {
@@ -13,13 +23,40 @@ function hrefFor(id: string, doi?: string, issue?: number) {
   return link(id);
 }
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ handle: string }>;
+}) {
+  const { handle } = await params;
+  const clean = handle.toLowerCase();
+  const data = await loadCommunity();
+  const automatic =
+    data?.comments.filter(
+      (e) => e.handle === clean && e.reviewLabel === "AI reviewed",
+    ) ?? [];
+  const p =
+    data?.people.find((u) => u.handle === clean) ??
+    (automatic.length ? { handle: clean, work: [] } : null);
+  const total = (p?.work.length ?? 0) + automatic.length;
+  return buildMetadata({
+    title: `@${p?.handle ?? clean} · Contributor Profile`,
+    description: total
+      ? `Published post-publication peer reviews, reproducible calculations, and verifications by @${p?.handle ?? clean} (${total} contribution${total === 1 ? "" : "s"}) on PubBug.`
+      : `Contributor profile for @${clean} on PubBug.`,
+    path: "/people/" + (p?.handle ?? clean),
+    ogType: "profile",
+    ...(!p ? { robots: { index: false, follow: true } } : {}),
+  });
+}
+
 export default async function Page({
   params,
 }: {
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  const data = await community().catch(() => null);
+  const data = await loadCommunity();
   if (!data) {
     return (
       <div className="narrow">
@@ -31,6 +68,7 @@ export default async function Page({
   const automatic=data.comments.filter(e=>e.handle===handle.toLowerCase() && e.reviewLabel==="AI reviewed");
   const p = data.people.find((u) => u.handle === handle.toLowerCase()) ?? (automatic.length?{handle:handle.toLowerCase(),work:[]}:null);
   if (!p) notFound();
+  const findings = unifiedCases(data).filter(c => c.handle === p.handle);
   const orcid = data.profiles.find(row => row.handle === p.handle)?.orcid;
   const titleFor = (id: string) => {
     const curated = findCase(id);
@@ -57,9 +95,32 @@ export default async function Page({
   };
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          profilePageJsonLd({
+            handle: p.handle,
+            ...(orcid ? { orcid } : {}),
+            contributionCount: p.work.length + automatic.length,
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Community", path: "/community" },
+            { name: "@" + p.handle, path: "/people/" + p.handle },
+          ]),
+        ]}
+      />
       <h1>@{p.handle}</h1>
       {orcid && <p>Self-reported ORCID iD · <a href={"https://orcid.org/"+orcid}>{orcid}</a></p>}
+      {findings.length > 0 && <section>
+        <h2>Findings</h2>
+        {findings.map(c => <article className="card" key={c.caseId}>
+          <h3><a href={c.canonicalPath}>{c.title}</a></h3>
+          <p>{c.location} · {c.status} · Reproduction reports {c.reproductions} · Challenges {c.challenges}</p>
+          <a href={"/api/v1/cases/" + c.caseId + "/packet"}>Evidence and reviews</a>
+        </article>)}
+      </section>}
       <h2>Published contributions</h2>
+      <p>{p.work.filter(w => w.role === "verify").length} verifications · {p.work.filter(w => w.role === "correct").length} challenges · {p.work.filter(w => w.role === "report").length} reports</p>
       {automatic.map(e=><article className="card" key={e.number}>
         <a href={"/records/"+e.number}>{e.comment.location}</a>
         <p>AI reviewed</p>
@@ -76,7 +137,7 @@ export default async function Page({
               : w.role === "comment"
                 ? "Paper comment"
                 : "Verification"}
-          <p><a href={"/records/"+w.issue}>Cite or share #{w.issue} →</a></p>
+          <p><a href={"/records/"+w.issue}>Cite or share #{w.issue}</a></p>
         </article>
       ))}
     </div>

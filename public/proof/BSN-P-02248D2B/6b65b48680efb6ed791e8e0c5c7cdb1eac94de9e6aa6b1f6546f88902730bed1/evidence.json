@@ -1,0 +1,219 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:03:15.863Z",
+  "canonicalUrl": "https://bunsen.science/audits/mochizuki-2007-jikei-heart/",
+  "verdict": "Retracted trial",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Mochizuki et al.",
+    "shortCitation": "Mochizuki et al. (2007)",
+    "title": "RETRACTED: Valsartan in a Japanese population with hypertension and other cardiovascular disease (Jikei Heart Study): a randomised, open-label, blinded endpoint morbidity-mortality study",
+    "journal": "The Lancet",
+    "year": 2007,
+    "publishedDate": "2007-04-28",
+    "doi": "10.1016/s0140-6736(07)60669-2",
+    "pmid": "17467513",
+    "citations": 358,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Jikei Heart Study, retracted randomized trial",
+    "software": "Python 3",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:03:15.863Z",
+    "pubpeerPostsAtDiscovery": null,
+    "crossref": {
+      "citedByCount": 265,
+      "updateTo": [
+        {
+          "DOI": "10.1016/s0140-6736(07)60643-6",
+          "type": "retraction",
+          "label": "Retraction",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2007,
+                4,
+                28
+              ]
+            ],
+            "date-time": "2007-04-28T00:00:00Z",
+            "timestamp": 1177718400000
+          }
+        },
+        {
+          "DOI": "10.1016/s0140-6736(13)61847-4",
+          "type": "retraction",
+          "label": "Retraction",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2007,
+                4,
+                28
+              ]
+            ],
+            "date-time": "2007-04-28T00:00:00Z",
+            "timestamp": 1177718400000
+          }
+        }
+      ],
+      "updatedBy": [
+        {
+          "DOI": "10.1016/s0140-6736(13)61847-4",
+          "type": "retraction",
+          "label": "Retraction",
+          "source": "retraction-watch",
+          "updated": {
+            "date-parts": [
+              [
+                2011,
+                9,
+                7
+              ]
+            ],
+            "date-time": "2011-09-07T00:00:00Z",
+            "timestamp": 1315353600000
+          },
+          "record-id": "4037"
+        }
+      ]
+    },
+    "openalex": {
+      "citedByCount": 358,
+      "isRetracted": true,
+      "id": "https://openalex.org/W2160654062"
+    }
+  },
+  "record": "The Lancet retracted the article in 2013. Jikei University published the breakdown in Japanese in December 2014. This is a reconstruction of its investigation. We checked Crossref and OpenAlex on 13 December 2026. PubPeer coverage remains unverified. We make no priority claim.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1016/s0140-6736(07)60669-2"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/17467513/"
+    ],
+    [
+      "Jikei University final report in Japanese, PDF pages 11 to 15",
+      "https://www.jikei.ac.jp/news/pdf/jhs.pdf"
+    ],
+    [
+      "Lancet retraction, page 6 of ministry copy",
+      "https://www.mhlw.go.jp/file/05-Shingikai-10801000-Iseikyoku-Soumuka/0000033838.pdf#page=6"
+    ],
+    [
+      "Retraction record",
+      "https://doi.org/10.1016/S0140-6736(13)61847-4"
+    ]
+  ],
+  "sourceHashes": {
+    "https://www.jikei.ac.jp/news/pdf/jhs.pdf": "a2b15322566c2fa522012412533a0ea749d4966efdb14f1bb5dff26471339e2c",
+    "https://www.mhlw.go.jp/file/05-Shingikai-10801000-Iseikyoku-Soumuka/0000033838.pdf": "b0c59da7716021c33588b3a489c03051f1db208db64568a29eb6db8b04d4f670",
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=17467513&retmode=xml": "4bc3e3fe5394e5d4bb4c158fcdbac9a57633f1e02f35618d7af97737825fd676"
+  },
+  "tldr": {
+    "summary": "Jikei University found that one doctor accounted for the entire difference in event counts in a trial dataset. The other doctors recorded 84 events in each group. Investigators also found that someone had altered blood pressure readings.",
+    "metrics": [
+      {
+        "value": "9 vs 90",
+        "label": "Events attributed to one doctor"
+      },
+      {
+        "value": "84 vs 84",
+        "label": "Events attributed to all other doctors"
+      },
+      {
+        "value": "86",
+        "label": "Baseline readings that differed"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "People reaching the published combined outcome",
+    "note": "These figures come from the retracted abstract. They cannot establish efficacy.",
+    "columns": [
+      "Measure",
+      "Valsartan",
+      "Comparison"
+    ],
+    "rows": [
+      [
+        "Patients with an outcome",
+        "92",
+        "149"
+      ],
+      [
+        "Rate per 1,000 patient years",
+        "21.3",
+        "34.5"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "check",
+      "title": "Events in the university file",
+      "description": "The committee thought this file supplied the final analysis. Its counts refer to events. No rates can be inferred from this table alone.",
+      "columns": [
+        "Registering doctors",
+        "Valsartan",
+        "Comparison",
+        "Difference"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Doctor B",
+            "9",
+            "90",
+            "81"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "All others",
+            "84",
+            "84",
+            "0"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "All doctors",
+            "93",
+            "174",
+            "81"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Event balance",
+      "expression": "174 − 93 = 90 − 9 = 81"
+    },
+    {
+      "name": "Other doctors",
+      "expression": "93 − 9 = 174 − 90 = 84"
+    },
+    {
+      "name": "Patient count difference",
+      "expression": "149 − 92 = 57"
+    }
+  ],
+  "pythonScript": "print('Event gap, all doctors and Doctor B:',174-93,90-9)\nprint('Events for other doctors:',93-9,174-90)\nprint('Published patient gap:',149-92)\nprint('Baseline mismatch percent:',round(100*86/671,1))\nassert 93-9 == 174-90 == 84",
+  "pythonVerificationStdout": "Event gap, all doctors and Doctor B: 81 81\nEvents for other doctors: 84 84\nPublished patient gap: 57\nBaseline mismatch percent: 12.8"
+}

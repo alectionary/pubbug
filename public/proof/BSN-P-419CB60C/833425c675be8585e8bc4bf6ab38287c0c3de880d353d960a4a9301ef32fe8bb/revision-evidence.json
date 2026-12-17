@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "atanasov-2021-fuel-cell-hfr-mirror-formula",
+  "caseId": "BSN-P-419CB60C",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "2eb2990ba5cc784d6413c79021d4127a4f52a253e4908d37907f805b1260ab8d",
+  "claimRevisionHash": "833425c675be8585e8bc4bf6ab38287c0c3de880d353d960a4a9301ef32fe8bb",
+  "recordedAtUtc": "2026-12-17T00:42:47.718Z",
+  "canonicalUrl": "https://bunsen.science/audits/atanasov-2021-fuel-cell-hfr-mirror-formula/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We withdraw the inference that someone generated resistance from voltage. The largest fitted residual slightly exceeds 0.000010.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41563-020-00841-z",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Atanasov et al. (2021)"
+  },
+  "tldr": {
+    "summary": "Separate straight lines fit the eleven traces with R² from 0.99931 to approximately 1. The slopes vary across traces.",
+    "metrics": [
+      {
+        "value": "129,822",
+        "label": "Numeric pairs"
+      },
+      {
+        "value": "0.00001014 or less",
+        "label": "Largest absolute residual"
+      },
+      {
+        "value": "4 of 11",
+        "label": "Near-zero residual fits"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Eleven resistance curves closely track voltage across 129,822 readings",
+      "location": "Figure 5a to 5d, numeric voltage and resistance pairs",
+      "published": "Numeric pairs",
+      "required": "129,822",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Separate straight lines fit the eleven traces with R² from 0.99931 to approximately 1. The slopes vary across traces. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Use columns C and D, G and H, and K and L in Figures 5a to 5c. In Figure 5d use the first two pairs. Start at row 3 and skip nonnumeric entries.",
+        "Fit resistance against voltage with an intercept separately in each series. The largest residual occurs in Figure 5c, columns C and D.",
+        "Check K and L in 5a, C and D in 5b, G and H in 5c and C and D in 5d. Each maximum absolute residual is below 10⁻¹⁴."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig5-all-11-formulas",
+      "title": "How to check the result",
+      "description": "Figure 5a to 5d, numeric voltage and resistance pairs",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Use columns C and D, G and H, and K and L in Figures 5a to 5c. In Figure 5d use the first two pairs. Start at row 3 and skip nonnumeric entries.",
+            "129,822"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fit resistance against voltage with an intercept separately in each series. The largest residual occurs in Figure 5c, columns C and D.",
+            "0.00001014 or less"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Check K and L in 5a, C and D in 5b, G and H in 5c and C and D in 5d. Each maximum absolute residual is below 10⁻¹⁴.",
+            "4 of 11"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Numeric pairs",
+      "expression": "Use columns C and D, G and H, and K and L in Figures 5a to 5c. In Figure 5d use the first two pairs. Start at row 3 and skip nonnumeric entries."
+    },
+    {
+      "name": "Largest absolute residual",
+      "expression": "Fit resistance against voltage with an intercept separately in each series. The largest residual occurs in Figure 5c, columns C and D."
+    },
+    {
+      "name": "Near-zero residual fits",
+      "expression": "Check K and L in 5a, C and D in 5b, G and H in 5c and C and D in 5d. Each maximum absolute residual is below 10⁻¹⁴."
+    }
+  ],
+  "sourceHashes": {
+    "41563_2020_841_MOESM5_ESM.xlsx": "789a79ce935710f92198d4867711a3c5e3d6c23408039c01f25a64cb5a165b67"
+  },
+  "pythonScript": "c5_mea3 = [(0.66266, 0.08734), (0.66256, 0.08744), (0.66285, 0.08715), (0.66284, 0.08716)]\nd5_mea3 = [(0.672, 0.07872), (0.680, 0.07680), (0.688, 0.07488), (0.696, 0.07296)]\nprint('Fig. 5c MEA3 (V + HFR):', [round(v + h, 6) for v, h in c5_mea3])\nprint('Fig. 5d MEA3 (HFR - 0.24*(1-V)):', [round(h - 0.24 * (1 - v), 8) for v, h in d5_mea3])",
+  "pythonVerificationStdout": "Fig. 5c MEA3 (V + HFR): [0.75, 0.75, 0.75, 0.75]\nFig. 5d MEA3 (HFR - 0.24*(1-V)): [0.0, 0.0, -0.0, -0.0]"
+}

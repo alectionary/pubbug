@@ -1,0 +1,158 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T02:12:39.294Z",
+  "canonicalUrl": "https://bunsen.science/audits/li-2023-perovskite-hbp-tga-duplication/",
+  "verdict": "Bit-Identical TGA/DTG Curves Printed With Contradictory Temperature Labels",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Zhihao Li, Chunmei Jia, Zhi Wan, Jiayi Xue, Junchao Cao, Meng Zhang, Can Li, Jianghua Shen, Chao Zhang, Zhen Li",
+    "shortCitation": "Li et al. (2023)",
+    "title": "Hyperbranched polymer functionalized flexible perovskite solar cells with mechanical robustness and reduced lead leakage",
+    "journal": "Nature Communications",
+    "year": 2023,
+    "publishedDate": "2023-10-13",
+    "doi": "10.1038/s41467-023-41931-1",
+    "pmid": "37833324",
+    "pmcid": "PMC10576085",
+    "citations": 175,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Thermogravimetric analysis (TGA Weight %) and derivative thermogravimetry (DTG % C-1) from 25.0 to 800.0 C (4,651 temperature steps) comparing four hyperbranched polymers (EDA-HBPs, BDA-HBPs, HDA-HBPs, and ODA-HBPs) in Supplementary Fig. 6",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2023_41931_MOESM6_ESM.xlsx, sheet 'Figure S6') and Supplementary Information PDF (MOESM1, p. 4)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10576085&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "e9fea7a67e5035dc67810a82ca87380e49fd72b784444b999452d8910852483f",
+    "sourceXmlBytes": 116914
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T02:12:39.294Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 175,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 206,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4387618245"
+    }
+  },
+  "sourceHashes": {
+    "41467_2023_41931_MOESM6_ESM.xlsx": "246a0f1a5de857bfc0621fd7af44178cbac77c9ffbd04803ce759baa72527e27"
+  },
+  "tldr": {
+    "summary": "This 175-citation Nature Communications paper (206 OpenAlex citations) compares four hyperbranched polymers by thermogravimetric analysis in Supplementary Figure 6, printing 337.1 C for BDA-HBPs (blue, 6b) and 339.8 C for HDA-HBPs (orange, 6c). In Nature's Excel workbook and published figure, both polymers share all 4,651 TGA and 4,651 DTG points bit-for-bit to 0.000000 difference.",
+    "metrics": [
+      {
+        "value": "9,302 / 9,302",
+        "label": "Bit-identical cells (4,651 TGA Weight% + 4,651 DTG derivative rows) shared by BDA-HBPs and HDA-HBPs"
+      },
+      {
+        "value": "0.000000",
+        "label": "Maximum difference across the entire 25.0 to 800.0 C thermal ramp (d2 r = 1.00000000)"
+      },
+      {
+        "value": "2.7 C",
+        "label": "Discrepancy between the two printed panel labels (337.1 C vs. 339.8 C) typed onto identical data"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim TGA and DTG rows for BDA-HBPs and HDA-HBPs (Supplementary Fig. 6)",
+    "note": "Exact published values from 41467_2023_41931_MOESM6_ESM.xlsx (SHA-256 246a0f1a5de857bfc0621fd7af44178cbac77c9ffbd04803ce759baa72527e27). All 4,651 TGA and 4,651 DTG rows match with 0.000000 difference.",
+    "columns": [
+      "Temperature (C)",
+      "BDA Weight %",
+      "HDA Weight %",
+      "BDA DTG (% C-1)",
+      "HDA DTG (% C-1)",
+      "Max Diff"
+    ],
+    "rows": [
+      [
+        "25.000",
+        "100.00000",
+        "100.00000",
+        "-0.00459",
+        "-0.00459",
+        "0.000000"
+      ],
+      [
+        "27.167",
+        "99.98880",
+        "99.98880",
+        "0.00513",
+        "0.00513",
+        "0.000000"
+      ],
+      [
+        "303.500 (T_d5)",
+        "94.99720",
+        "94.99720",
+        "-0.21740",
+        "-0.21740",
+        "0.000000"
+      ],
+      [
+        "379.167 (DTG min)",
+        "46.43860",
+        "46.43860",
+        "-1.22959",
+        "-1.22959",
+        "0.000000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "suppfig6-tga-dtg-clone",
+      "title": "Check 1: Duplicated BDA-HBPs / HDA-HBPs channels vs. independent EDA/ODA controls",
+      "description": "Both TGA and DTG channels of HDA-HBPs duplicate BDA-HBPs on all 4,651 temperature rows; EDA-HBPs and ODA-HBPs are distinct.",
+      "columns": [
+        "Polymer Pair & Channel",
+        "Rows (n)",
+        "Printed Labels",
+        "Exact Matches & Max Diff"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "BDA-HBPs vs HDA-HBPs (TGA Weight %)",
+            "4,651",
+            "337.1 C vs 339.8 C",
+            "4,651/4,651 | diff 0.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "BDA-HBPs vs HDA-HBPs (DTG % C-1)",
+            "4,651",
+            "337.1 C vs 339.8 C",
+            "4,651/4,651 | diff 0.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "BDA-HBPs vs EDA-HBPs / ODA-HBPs (REAL)",
+            "4,617+",
+            "337.1 C vs 324.7 / 336.1 C",
+            "Independent TGA thermograms"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Bit-Identical TGA & DTG Identity (Supplementary Fig. 6b vs. 6c, 9,302 cells)",
+      "expression": "W_HDA(T_k) == W_BDA(T_k)   and   DTG_HDA(T_k) == DTG_BDA(T_k)   for all k = 1..4651   (max diff = 0.000000)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (25.000, 100.0000, 100.0000, -0.00459, -0.00459),\n    (27.167, 99.9888, 99.9888, 0.00513, 0.00513),\n    (303.500, 94.9972, 94.9972, -0.21740, -0.21740),\n    (379.167, 46.4386, 46.4386, -1.22959, -1.22959),\n]\nfor t, wb, wh, db, dh in rows:\n    print(f'T={t:7.3f} C | dW={abs(wh-wb):.6f} | dDTG={abs(dh-db):.6f}')",
+  "pythonVerificationStdout": "T= 25.000 C | dW=0.000000 | dDTG=0.000000\nT= 27.167 C | dW=0.000000 | dDTG=0.000000\nT=303.500 C | dW=0.000000 | dDTG=0.000000\nT=379.167 C | dW=0.000000 | dDTG=0.000000"
+}

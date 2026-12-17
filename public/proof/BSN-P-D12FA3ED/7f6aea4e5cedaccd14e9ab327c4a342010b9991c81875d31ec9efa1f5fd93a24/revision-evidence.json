@@ -1,0 +1,117 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "yu-2022-lithium-pouch-cell-replicate-duplication",
+  "caseId": "BSN-P-D12FA3ED",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "570392e28fba86d513e7ea8dda54e4f475f22d3b12a67be1f9838ba6f2b80e49",
+  "claimRevisionHash": "7f6aea4e5cedaccd14e9ab327c4a342010b9991c81875d31ec9efa1f5fd93a24",
+  "recordedAtUtc": "2026-12-17T00:43:29.544Z",
+  "canonicalUrl": "https://bunsen.science/audits/yu-2022-lithium-pouch-cell-replicate-duplication/",
+  "verdict": "Source comparison",
+  "revision": "Columns B and H match in rows 3 to 103. The file cannot establish how many batteries were tested. We withdraw our inference that only three physical cells contributed. Our stated comparison range missed a 15.24783 mAh difference between B and D. We now give the largest difference for this specific pair.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41560-021-00962-y",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Yu et al. (2022)"
+  },
+  "tldr": {
+    "summary": "Every reading in the shorter series matches the start of the longer series. The original cycling records could clarify the cell assignments.",
+    "metrics": [
+      {
+        "value": "101 / 101",
+        "label": "B and H, matching rows"
+      },
+      {
+        "value": "0 / 101",
+        "label": "B and D, matching rows"
+      },
+      {
+        "value": "0 / 100",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two battery columns in Figure 5j share their first 101 readings",
+      "location": "Fig. 5j, rows 3 to 103",
+      "published": "B and H, matching rows",
+      "required": "101 / 101",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Every reading in the shorter series matches the start of the longer series. The original cycling records could clarify the cell assignments. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare B and H in rows 3 to 103 using the stored numbers.",
+        "As a comparison, count matches between B and D in those same rows.",
+        "Compare B4 through B103 with H3 through H102. Count equal numbers.",
+        "Take the largest absolute difference between B and D over the first 101 cycles."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig5j-pouch-clone",
+      "title": "How to check the result",
+      "description": "Fig. 5j, rows 3 to 103",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare B and H in rows 3 to 103 using the stored numbers.",
+            "101 / 101"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "As a comparison, count matches between B and D in those same rows.",
+            "0 / 101"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compare B4 through B103 with H3 through H102. Count equal numbers.",
+            "0 / 100"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Take the largest absolute difference between B and D over the first 101 cycles.",
+            "≈ 15.24783 mAh"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "B and H, matching rows",
+      "expression": "Compare B and H in rows 3 to 103 using the stored numbers."
+    },
+    {
+      "name": "B and D, matching rows",
+      "expression": "As a comparison, count matches between B and D in those same rows."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "Compare B4 through B103 with H3 through H102. Count equal numbers."
+    },
+    {
+      "name": "Maximum gap, B and D",
+      "expression": "Take the largest absolute difference between B and D over the first 101 cycles."
+    }
+  ],
+  "sourceHashes": {
+    "41560_2021_962_MOESM4_ESM.xlsx": "4b2df05b2a17ef45758339d368f17b8aff002db63a982f87809cecf390b035d9"
+  },
+  "pythonScript": "rows = [\n    (1, 156.53444, 156.53444, 161.38216),\n    (2, 152.67021, 152.67021, 158.00594),\n    (3, 150.93107, 150.93107, 157.02609),\n    (50, 151.65218, 151.65218, 150.83300),\n    (100, 128.37037, 128.37037, 124.04731),\n    (101, 124.39658, 124.39658, 121.50029),\n]\nprint('Cycle | F4DEE-1   | F4DEE-4   | Diff 1-4  | Diff 2-4')\nfor cyc, c1, c4, c2 in rows:\n    print(f'{cyc:5d} | {c1:9.5f} | {c4:9.5f} | {c1 - c4:+9.5f} | {c2 - c4:+8.5f}')",
+  "pythonVerificationStdout": "Cycle | F4DEE-1   | F4DEE-4   | Diff 1-4  | Diff 2-4\n    1 | 156.53444 | 156.53444 |  +0.00000 | +4.84772\n    2 | 152.67021 | 152.67021 |  +0.00000 | +5.33573\n    3 | 150.93107 | 150.93107 |  +0.00000 | +6.09502\n   50 | 151.65218 | 151.65218 |  +0.00000 | -0.81918\n  100 | 128.37037 | 128.37037 |  +0.00000 | -4.32306\n  101 | 124.39658 | 124.39658 |  +0.00000 | -2.89629"
+}

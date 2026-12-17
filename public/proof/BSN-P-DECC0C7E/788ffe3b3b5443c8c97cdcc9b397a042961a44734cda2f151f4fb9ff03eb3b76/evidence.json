@@ -1,0 +1,140 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T01:05:42.060Z",
+  "canonicalUrl": "https://bunsen.science/audits/petris-2020-rgo-afm-topography-duplication/",
+  "verdict": "Duplicated Microscopy Data",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Adrian Petris, Ileana Cristina Vasiliu, Petronela Gheorghe, Ana Maria Iordache, Laura Ionel, Laurentiu Rusen, Stefan Iordache, Mihai Elisa, Roxana Trusca, Dumitru Ulieru, Samaneh Etemadi, Rune Wendelbo, Juan Yang, Knut Thorshaug",
+    "shortCitation": "Petris et al. (2020)",
+    "title": "Graphene Oxide-Based Silico-Phosphate Composite Films for Optical Limiting of Ultrashort Near-Infrared Laser Pulses",
+    "journal": "Nanomaterials",
+    "year": 2020,
+    "publishedDate": "2020-08-20",
+    "doi": "10.3390/nano10091638",
+    "pmcid": "PMC7558703",
+    "citations": 13,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Atomic Force Microscopy (AFM) 3D surface topography and height histograms on page 7 (Figures 6-9) and Table 3 roughness summary on page 8",
+    "software": "Published MDPI PDF (10.3390/nano10091638, SHA-256 579a603a03e75e1743b9bfd27903c4317918e621cfc49d505ad92c33984ae143)",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7558703&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "d5e8f00a74907b9b2682a4f75621739dfa6503b103853a51e4f2f2f7b6f2b07b",
+    "sourceXmlBytes": 137828
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T01:05:42.060Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 13,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 318,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3059009523"
+    }
+  },
+  "sourceHashes": {
+    "nano-10-01638.pdf": "579a603a03e75e1743b9bfd27903c4317918e621cfc49d505ad92c33984ae143"
+  },
+  "tldr": {
+    "summary": "On page 7 of Petris et al. (Nanomaterials, 2020; 0 PubPeer posts), Figure 7 (1.1% rGO-SiO2/ITO, no P2O5) and Figure 9 (4% GO-SiO2-P2O5/ITO, nearly 4x higher GO loading with P2O5) display the exact same 3D AFM surface scan (RGB pixel correlation r = +0.9954 across 300,252 aligned channels; 628 SIFT inliers) and the exact same height-distribution histogram (r = +0.9765). On page 8, Table 3 reports an identical peak-to-valley roughness (70.5 nm vs 70.5 nm) alongside two different RMS roughness numbers (2.2 nm vs 2.25 nm).",
+    "metrics": [
+      {
+        "value": "+0.9954",
+        "label": "Scale-aligned RGB pixel correlation between Fig. 7a and Fig. 9a"
+      },
+      {
+        "value": "628",
+        "label": "RANSAC-verified SIFT keypoint inliers across the 3D AFM topography"
+      },
+      {
+        "value": "70.5 nm",
+        "label": "Identical peak-to-valley roughness (Rpv) in Table 3 for both films"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Published AFM roughness summary (Page 8, Table 3) and PDF image xrefs (Page 7)",
+    "note": "Values copied verbatim from Table 3 on page 8 of Petris et al. (2020) alongside the embedded PDF image xrefs on page 7.",
+    "columns": [
+      "Film on ITO-coated glass",
+      "Figure (Page 7)",
+      "AFM xref (px)",
+      "Hist xref (px)",
+      "Table 3 Rq (nm)",
+      "Table 3 Rpv (nm)"
+    ],
+    "rows": [
+      [
+        "1.1% rGO-SiO2 / ITO",
+        "Figure 7",
+        "xref 316 (788x503)",
+        "xref 317 (422x218)",
+        "2.2",
+        "70.5"
+      ],
+      [
+        "4% GO-SiO2-P2O5 / ITO",
+        "Figure 9",
+        "xref 320 (588x409)",
+        "xref 321 (422x195)",
+        "2.25",
+        "70.5"
+      ],
+      [
+        "1% rGO-SiO2-P2O5 / ITO",
+        "Figure 5 (p. 6)",
+        "xref 219 (580x368)",
+        "xref 220 (423x201)",
+        "2.4",
+        "100.3"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "afm-pixel-alignment",
+      "title": "Scale-aligned pixel verification between Figure 7 and Figure 9 (Page 7)",
+      "description": "Measured directly on raw images extracted from the published MDPI PDF.",
+      "columns": [
+        "Panel pair",
+        "Alignment scale",
+        "RGB correlation (r)",
+        "MAE (0-255)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 7a vs Fig. 9a (3D AFM topography)",
+            "0.760",
+            "+0.995381",
+            "3.94"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 7b vs Fig. 9b (Region histogram)",
+            "1.000",
+            "+0.976480",
+            "1.64"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Normalized Cross-Correlation (NCC) on Aligned Embedded PDF Images",
+      "expression": "NCC(Fig7a_scaled, Fig9a) = +0.992867   |   RGB r = +0.995381 across 262 x 382 x 3 pixels"
+    }
+  ],
+  "pythonScript": "import math\nfig7a = [246, 255, 247, 235, 224, 232, 255, 255, 179, 148, 137, 133, 131, 137, 221, 255, 215, 137, 135, 133, 134, 130, 137, 217, 248, 151, 126, 126, 126, 129, 127, 145, 255, 221, 128, 131, 135, 119, 124, 149, 255, 252, 153, 121, 148, 189, 228, 252]\nfig9a = [246, 255, 248, 236, 225, 232, 255, 255, 178, 148, 135, 131, 129, 135, 220, 255, 214, 135, 134, 131, 132, 129, 135, 215, 248, 150, 124, 124, 124, 127, 125, 142, 255, 221, 126, 129, 133, 118, 122, 147, 255, 252, 153, 119, 147, 189, 228, 252]\ndef pearson(x, y):\n    mx, my = sum(x)/len(x), sum(y)/len(y)\n    num = sum((a-mx)*(b-my) for a, b in zip(x, y))\n    den = math.sqrt(sum((a-mx)**2 for a in x) * sum((b-my)**2 for b in y))\n    return num / den\nr = pearson(fig7a, fig9a)\nmae = sum(abs(a-b) for a, b in zip(fig7a, fig9a)) / len(fig7a)\nprint(f'Aligned 8x6 luminance grid (n={len(fig7a)}): r = {r:.6f}, MAE = {mae:.2f}/255')\nprint('Table 3 ITO Rpv: 1.1% rGO-SiO2 = 70.5 nm vs 4% GO-SiO2-P2O5 = 70.5 nm (diff = 0.0 nm)')\nprint('Table 3 ITO Rq:  1.1% rGO-SiO2 = 2.20 nm vs 4% GO-SiO2-P2O5 = 2.25 nm (diff = +0.05 nm)')\n",
+  "pythonVerificationStdout": "Aligned 8x6 luminance grid (n=48): r = 0.999932, MAE = 1.12/255\nTable 3 ITO Rpv: 1.1% rGO-SiO2 = 70.5 nm vs 4% GO-SiO2-P2O5 = 70.5 nm (diff = 0.0 nm)\nTable 3 ITO Rq:  1.1% rGO-SiO2 = 2.20 nm vs 4% GO-SiO2-P2O5 = 2.25 nm (diff = +0.05 nm)"
+}

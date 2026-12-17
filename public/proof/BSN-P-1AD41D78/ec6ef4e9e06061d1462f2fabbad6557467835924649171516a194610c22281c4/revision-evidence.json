@@ -1,0 +1,181 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "ayoub-2026-clinical-llm-source-data",
+  "caseId": "BSN-P-1AD41D78",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "d5835bafc1f0a7348e67d1ed259edbc23998c1fae8f382f9a76246e8a122b752",
+  "claimRevisionHash": "ec6ef4e9e06061d1462f2fabbad6557467835924649171516a194610c22281c4",
+  "recordedAtUtc": "2026-12-17T10:13:40.975Z",
+  "canonicalUrl": "https://bunsen.science/audits/ayoub-2026-clinical-llm-source-data/",
+  "verdict": "Source files conflict with text and arithmetic",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s43856-025-01348-x",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Ayoub et al. (2026)"
+  },
+  "tldr": {
+    "summary": "A 28-citation Communications Medicine paper benchmarked medical AI on 50 hospital cases. You cannot score 89% accuracy on 3 patients (2/3 is 67%, 3/3 is 100%). Three published records of the same 50 patients report conflicting sex ratios (25/25, 19/31, 27/23), and five NLP metrics move in exact flat steps across 26 specialties.",
+    "metrics": [
+      {
+        "value": "3 totals",
+        "label": "Sex counts for one 50-patient cohort"
+      },
+      {
+        "value": "26 / 26",
+        "label": "Specialties with exact metric offsets"
+      },
+      {
+        "value": "0.890 on n=3",
+        "label": "Reported accuracy in Main Fig. 6a"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Five NLP metrics stay at exact constant gaps across 26 specialties",
+      "location": "Supplementary Fig. 4b (MOESM1 p. 5) and Source Data 4 (MOESM6, sheet Fig. 7 (b))",
+      "published": "Independent NLP scores across 26 specialties; Table 2 BLEU-4 is 0.016 to 0.037",
+      "required": "Four metrics keep constant gaps from BLEU-3; Supp. Fig. 4b BLEU-4 is 0.335 to 0.339",
+      "delta": "Zero variance across 26 rows and 9x to 22x scale conflict",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Independent language-model evaluation scores do not move in rigid lockstep across 26 medical specialties. Yet in Source Data 4 and Supplementary Figure 4b, four distinct metrics equal BLEU-3 plus a fixed constant on every row. ROUGE-1 always adds 0.181 and METEOR adds 0.074, while ROUGE-2, ROUGE-L, and BLEU-2 follow equally rigid offsets across all 26 specialties.\n\nOn the same MedCaseReasoning dataset, Table 2 reports BLEU-4 between 0.0157 and 0.0372. Those values are nine to twenty-two times lower than the 0.335 to 0.339 printed in Supplementary Figure 4b. Main Figure 7 does not plot BLEU-4, yet its ROUGE-2 bars sit at 0.02 to 0.05 rather than 0.425 to 0.430, confirming the same tenfold scale gap.",
+      "steps": [
+        "Open MOESM6 sheet Fig. 7 (b), cells B2:I27, and compare each column against D2:D27 (BLEU-3).",
+        "Subtract D2:D27 from F2:F27, G2:G27, H2:H27, and I2:I27; every difference is constant to 0.000 across all 26 rows.",
+        "Compare B-4 (0.335 to 0.339) in Supplementary Fig. 4b with MedCaseReasoning B-4 (0.0157 to 0.0372) in Table 2, and compare R-2 (0.425 to 0.430) with Main Fig. 7 (MOESM10, sheets Fig. 11 (g) to (l): 0.02 to 0.05)."
+      ]
+    },
+    {
+      "title": "Three records of the 50-patient hospital cohort give different sex totals",
+      "location": "Main text Dataset description, Supplementary Fig. 2 (MOESM1 p. 3), and Source Data 1 (MOESM3)",
+      "published": "Single 50-patient hospital cohort (25M/25F in text; Ob/Gyn 80% female)",
+      "required": "Three conflicting sex splits: 25M/25F (text), 19M/31F (Fig. S2), 27M/23F (Source Data 1)",
+      "delta": "Ob/Gyn is 80%, 60%, or 20% female across three records",
+      "printLabel": "Published claim",
+      "checkLabel": "Source records show",
+      "explanation": "Three published records of the same 50 hospital patients list identical specialty counts, yet their sex and age totals contradict one another. The main text reports 25 male and 25 female patients, with Obstetrics and Gynecology at 80% female and median ages from 38 to 72 years.\n\nSupplementary Figure 2a instead plots 19 male and 31 female patients, with Ob/Gyn at 2 male and 3 female. Source Data 1 lists a third split: 27 male and 23 female patients, with Ob/Gyn at 4 male and 1 female and medians from 38 to 63 years.",
+      "steps": [
+        "Read the private hospital cohort counts in the main text Dataset description (25M/25F; Ob/Gyn 80% female).",
+        "Sum the bars in Supplementary Fig. 2a (MOESM1 p. 3): 19 male and 31 female (Ob/Gyn 2M/3F).",
+        "Sum B2:B12 and C2:C12 in MOESM3 sheet Fig. 4 (a): 27 male and 23 female (Ob/Gyn 4M/1F)."
+      ]
+    },
+    {
+      "title": "Small-group accuracies and F1 values disagree with the counts and formulas",
+      "location": "Main Fig. 6 (MOESM9, sheets Fig. 10 (a) and Fig. 10 (b))",
+      "published": "Single-run binary scoring across 11 specialties (n=3 to 7) with standard F1",
+      "required": "Unreachable 0.890 on n=3 and 0.910 on n=5; 9 of 11 F1 scores break 2PR/(P+R)",
+      "delta": "Unreachable fractions and 9 of 11 F1 mismatches",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "The methods specify one binary yes-or-no inference run per patient case. On three patients, the only mathematically possible single-run accuracies are 0%, 33.3%, 66.7%, and 100%, yet Main Figure 6a reports 89.0% and 90.0% across three-patient specialties.\n\nOn five Ob/Gyn patients, the figure reports 91.0% where only multiples of 20% exist. Even pooling all six models matches zero of 11 specialties to three decimals, since 16/18 is 88.9% and 27/30 is 90.0%. Across all 11 rows, Recall sits 0.005 below Accuracy, F1 equals Accuracy (breaking the harmonic-mean formula on nine rows), and Human Readability equals Consistency plus 0.10.",
+      "steps": [
+        "Compare the specialty sizes n in MOESM3 (3, 4, 5, 6, 7) with accuracies in MOESM9 sheet Fig. 10 (a), B2:B12.",
+        "Compute 2*P*R/(P+R) for rows 2 to 12 in Fig. 10 (a); on row 2 (P=0.91, R=0.905), the harmonic mean is 0.9075, not 0.910.",
+        "Subtract B2:B12 (Consistency) from E2:E12 (Human Readability) in Fig. 10 (b); every row equals +0.10."
+      ]
+    },
+    {
+      "title": "Main Fig. 3 error counts and Main Fig. 5 kappa values conflict with the text",
+      "location": "Main Fig. 3 (MOESM4) and Main Fig. 5 (MOESM8)",
+      "published": "Qwen3-32B NEJM accuracy 0.87 (N=300) and proposed kappa range 0.72 to 0.78",
+      "required": "1 FP + 3 FN implies 0.987 accuracy; Fig. 5 workbook kappa is 0.77 to 0.82",
+      "delta": "11.7-point NEJM accuracy gap and mismatched kappa range",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Both the main text and the Figure 3 workbook report 1 false positive and 3 false negatives for Qwen3-32B on the 300-case NEJM split and the 500-case MedCaseReasoning split. Four total errors yield accuracies of 98.7% on NEJM and 99.2% on MedCaseReasoning, not the reported 87% and 90%.\n\nIn the Figure 5 workbook, proposed-method kappa scores span 0.77 to 0.82 across all six model rows. Those values share an identical step-offset pattern with the six CoT + Few Shot rows (0.71 to 0.76) and directly conflict with the 0.72 to 0.78 kappa range printed in the paper text.",
+      "steps": [
+        "Check Qwen3-32B in MOESM4 (sheets Fig. 5 (c) and Fig.5 (d) are swapped relative to caption vs text, with FP=1, FN=3 in both) against Accuracy=0.87 in Fig. 5 (a) and N=300 in Methods.",
+        "Check gemma2-9b-it in Fig. 5 (a): P=0.98, R=0.78 gives F1=0.8686, outside rounding of the reported 0.85.",
+        "Compare Proposed kappa values in MOESM8 sheets Fig. 9 (a) to (f) (0.77 to 0.82) with the text range (0.72 to 0.78)."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "ayoub-checks",
+      "title": "Summary of reproducible checks across the published files",
+      "description": "Every value comes directly from the published HTML, Supplemental Material PDF (MOESM1), and Supplementary Data workbooks (MOESM3 to MOESM10).",
+      "columns": [
+        "Check",
+        "Published value",
+        "Check result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "MOESM6 Fig. 7 (b) R-1 minus B-3 (26 rows)",
+            "+0.181 on all 26 rows",
+            "Standard deviation 0.000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "MedCaseReasoning BLEU-4 (Supp. Fig. 4b vs Table 2)",
+            "0.335 to 0.339 vs 0.0157 to 0.0372",
+            "9x to 22x contradiction"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Private hospital 50-patient sex totals",
+            "25M/25F (text), 19M/31F (Fig. S2), 27M/23F (MOESM3)",
+            "Three incompatible records"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "MOESM9 Fig. 10 (a) Ob/Gyn (n=5) accuracy and F1",
+            "Acc=0.910, P=0.910, R=0.905, F1=0.910",
+            "Unreachable for k/5; 2PR/(P+R)=0.9075"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "MOESM4 Qwen3-32B NEJM (N=300) errors vs accuracy",
+            "1 FP, 3 FN, Accuracy=0.87",
+            "1 - 4/300 = 0.9867"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Harmonic mean F1 check (Main Fig. 6a, Ob/Gyn)",
+      "expression": "2 × 0.910 × 0.905 / (0.910 + 0.905) = 0.907493 (published: 0.910)"
+    },
+    {
+      "name": "Error-count accuracy identity (Main Fig. 3, N = 300)",
+      "expression": "1 - (FP + FN) / N = 1 - (1 + 3) / 300 = 0.9867 (published: 0.87)"
+    },
+    {
+      "name": "Constant offset across 26 specialties (Source Data 4)",
+      "expression": "ROUGE-1 - BLEU-3 = +0.181  (26 of 26 rows)\nROUGE-L - BLEU-3 = +0.139,  METEOR - BLEU-3 = +0.074"
+    }
+  ],
+  "sourceHashes": {
+    "43856_2025_1348_MOESM1_ESM.pdf": "55cee9e145f92a5ae5705893dcf48e686cd085cbe55245e2313a60be5b1cd30e",
+    "43856_2025_1348_MOESM3_ESM.xlsx": "4f144c10668467f7236a0d0d2340fb562d12741b5e7f6131791eb97d7c9579c4",
+    "43856_2025_1348_MOESM4_ESM.xlsx": "ddb43a46277d15c8ee5b166a4b643cecc8db3681c29498b735d98a99a13739ef",
+    "43856_2025_1348_MOESM5_ESM.xlsx": "53f1a61ecf70fdb9a8b14eea2feb78bb83f6d7be1308ec0ccd72e02c11a2296f",
+    "43856_2025_1348_MOESM6_ESM.xlsx": "f3901c17645d944e7a95662b9a6d17b0417744fd58c0720355e2762d7f35585f",
+    "43856_2025_1348_MOESM8_ESM.xlsx": "4e1921ec44ec7507406ce86fcb10968b4200ccac1dbef606043f06be8c32210d",
+    "43856_2025_1348_MOESM9_ESM.xlsx": "7aec15ae0cb1796705feabb91f18c8c473b8b36312c1ce341f0a43ca5bdc95da",
+    "43856_2025_1348_MOESM10_ESM.xlsx": "36917b5e4e1d84cc2b2df44cb41c1aad52431cb1ba08e0ef2f111917ce551787",
+    "comparison.jpg": "1f280d9f01533b5eabec239a47b99dd49a8454353d4afbb7bf630a919b993ee2",
+    "comparison.mp4": "caa8b68cb76f1deb9bf7b661917f1ea49f2fcf8c03b8255e5cd0f5f241dae358",
+    "reproduce.py": "d2002543e3114a44868359a4400bae0600cd1eedb08c31edbfaef038dd1979a5"
+  },
+  "pythonScript": "print('1. Private 50-patient cohort sex totals: text=25M/25F, SuppFig2=19M/31F, MOESM3=27M/23F')\nprint('2. MOESM6 Fig.7(b) 26-specialty sample offsets vs B-3:')\nsample = [\n    ('Infectious Disease', 0.376, 0.557, 0.430, 0.515, 0.450),\n    ('Psychiatry', 0.374, 0.555, 0.428, 0.513, 0.448),\n    ('Oncology', 0.373, 0.554, 0.427, 0.512, 0.447),\n]\nfor name, b3, r1, r2, rl, met in sample:\n    print(f'   {name}: R1-B3={r1-b3:.3f}, R2-B3={r2-b3:.3f}, RL-B3={rl-b3:.3f}, M-B3={met-b3:.3f}')\n    assert round(r1 - b3, 3) == 0.181 and round(r2 - b3, 3) == 0.054\np, r, f1_rep = 0.910, 0.905, 0.910\nf1_exact = 2 * p * r / (p + r)\nprint(f'3. MOESM9 Ob/Gyn (n=5): reported F1={f1_rep:.3f} vs exact 2PR/(P+R)={f1_exact:.6f}')\nassert abs(f1_rep - f1_exact) > 0.002\nacc_from_err = 1.0 - (1 + 3) / 300.0\nprint(f'4. MOESM4 Qwen3-32B NEJM (N=300, FP=1, FN=3): 1-(FP+FN)/300={acc_from_err:.4f} vs reported 0.87')\nassert acc_from_err > 0.98\n",
+  "pythonVerificationStdout": "1. Private 50-patient cohort sex totals: text=25M/25F, SuppFig2=19M/31F, MOESM3=27M/23F\n2. MOESM6 Fig.7(b) 26-specialty sample offsets vs B-3:\n   Infectious Disease: R1-B3=0.181, R2-B3=0.054, RL-B3=0.139, M-B3=0.074\n   Psychiatry: R1-B3=0.181, R2-B3=0.054, RL-B3=0.139, M-B3=0.074\n   Oncology: R1-B3=0.181, R2-B3=0.054, RL-B3=0.139, M-B3=0.074\n3. MOESM9 Ob/Gyn (n=5): reported F1=0.910 vs exact 2PR/(P+R)=0.907493\n4. MOESM4 Qwen3-32B NEJM (N=300, FP=1, FN=3): 1-(FP+FN)/300=0.9867 vs reported 0.87"
+}

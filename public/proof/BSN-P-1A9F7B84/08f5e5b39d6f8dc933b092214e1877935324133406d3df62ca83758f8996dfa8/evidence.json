@@ -1,0 +1,67 @@
+{
+  "schema": "pubbug.survey.v1",
+  "reviewedAt": "2026-12-17",
+  "previouslyUnknown": null,
+  "canonicalUrl": "https://pubbug.org/cases/gao-2020-social-media-odds",
+  "paper": {
+    "role": "primary",
+    "doi": "10.1371/journal.pone.0231924",
+    "pmcid": "PMC7162477",
+    "pmid": "32298385",
+    "shortCitation": "Gao et al. (2020)",
+    "title": "Mental health problems and social media exposure during COVID-19 outbreak",
+    "journal": "PLOS ONE",
+    "year": 2020,
+    "citations": 3318,
+    "issn": null,
+    "funders": [],
+    "openAccessUrls": [
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7162477/",
+      "https://pubmed.ncbi.nlm.nih.gov/32298385/"
+    ]
+  },
+  "sourceArtifacts": [
+    {
+      "name": "Published PDF",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7162477/pdf/",
+      "sha256": "1951b89924fc08d95057de16a67895da6ebbf1eafcfdbe9aae06eb01609ed798"
+    },
+    {
+      "name": "S1 Data · Sheet1, rows 2–4828",
+      "url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0231924.s002&type=supplementary",
+      "sha256": "1b9814a7877960086d8a7438a19292f29df0840654a1bc60d40c34e017c81520"
+    }
+  ],
+  "review": {
+    "slug": "gao-2020-social-media-odds",
+    "headline": "The survey counts and Figure 3’s estimates cannot all fit the same model",
+    "summary": "Gao and colleagues reported 91% higher adjusted odds of screening positive for both anxiety and depression among frequent viewers than among those with little exposure. With the other estimates in Figure 3 held within rounding, the increase would have to be below 80%.",
+    "location": "Figure 3 · Combined anxiety and depression",
+    "question": "Can the authors share the exact model specification, group counts used in the fit and the original regression output for Figure 3?",
+    "assumption": "This check assumes ordinary unweighted logistic regression with the categories in Figure 3, no interactions and the full survey sample. A different sample or model could change the bound.",
+    "impact": "The reported estimates cannot all be correct together under this model. The bound is a limit on what can fit the table, not a replacement estimate.",
+    "stands": "A simpler model using the six available covariates still finds a positive association. Its odds ratio is 1.47 with a 95% interval of 1.11 to 1.95. The survey cannot establish whether exposure caused the symptoms.",
+    "detail": [
+      "The spreadsheet and Results cover 4,827 people. The Methods section reports 4,872. The spreadsheet records both outcomes in 66 of 424 people with little exposure and 787 of 3,959 with frequent exposure. A fitted logistic model with an indicator for each exposure group must reproduce those counts in expectation.",
+      "The file omits sex and self-rated health. Table 1 gives the totals for both, so we allowed every way of assigning those characteristics to participants. We even allowed incompatible assignments when they helped the printed estimate fit.",
+      "Even with that extra freedom, the frequent group’s baseline odds must be below 0.604 and the low group’s above 0.336. Dividing gives an upper limit of 1.798. The paper reports 1.91. Both exposure intervals in Figure 3 are also narrower than ordinary model-based Wald intervals allow."
+    ],
+    "links": [
+      [
+        "Inspect Figure 3",
+        "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0231924#pone-0231924-g003"
+      ],
+      [
+        "Download the authors’ spreadsheet",
+        "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0231924.s002&type=supplementary"
+      ]
+    ]
+  },
+  "pubpeerComments": 0,
+  "files": {
+    "bound.py": "04be983da6a942c025100909cc6114992677662ed51a45342303803d5026cb17",
+    "refit.py": "95cdb600ce4a4f233ce4c4a70520c01965e22676ed61c48ffbf6ded4cfeaded8",
+    "reproduce.py": "239363f53deffefc795ee3b51fcfb71d9e5bb969ba303cdcca35a1e9637a972e",
+    "results.txt": "c115d1d4eb03374f92529b125e8cdf6e220a574c528965903ecfda73b500576d"
+  }
+}

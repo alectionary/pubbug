@@ -11,7 +11,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       await page.setContent('<p>PRIVATE-TEST 3 of 8 (75.0%)</p><p style="break-before:page">2 of 8 (25.0%)</p>');
       const buffer = await page.pdf();
       await page.goto(base, { waitUntil: "networkidle" });
-      await page.locator(".author-link a").click();
+      await page.locator('.author-link a[href="/notebook"]').click();
       await page.waitForLoadState("networkidle");
       const requests = [];
       page.on("request", r => requests.push(r.url() + (r.postData() || "")));

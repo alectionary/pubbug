@@ -1,0 +1,123 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "han-2023-nitrate-ammonia-xrd-splice",
+  "caseId": "BSN-P-2ED8A993",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "57b6404996400c7d8c5c37c93181b6fc299f127280173be9cea8dc7ed3761360",
+  "claimRevisionHash": "6659c52c554a2e47ceb20457940f055d3acea2537c0c9b5608a4f78e02c22c19",
+  "recordedAtUtc": "2026-12-17T00:42:58.102Z",
+  "canonicalUrl": "https://bunsen.science/audits/han-2023-nitrate-ammonia-xrd-splice/",
+  "verdict": "Source data comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We described the intensities as counts and attributed the differences to Poisson noise. The worksheet gives arbitrary units. The measured correlation cannot identify the source of the variation.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41929-023-00951-2",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Han et al. (2023)"
+  },
+  "tldr": {
+    "summary": "The first 1,000 readings agree from 20.00 to 29.99 degrees. The two traces diverge at the next angle.",
+    "metrics": [
+      {
+        "value": "1,000 / 1,000",
+        "label": "Matching intensities from 20.00° to 29.99°"
+      },
+      {
+        "value": "+934.8 a.u.",
+        "label": "0 V minus −0.1 V at 30.00°"
+      },
+      {
+        "value": "r = -0.0065",
+        "label": "First-difference correlation from 30.00° through 80.00°"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The pattern of matching diffraction readings changes at 30 degrees in Figure 4d",
+      "location": "Figure 4d, 41929_2023_951_MOESM6_ESM.xlsx (Sheet1, cols AF, AL, AP; rows 4-6004)",
+      "published": "Rows 4-1003 (20.00-29.99 deg): 0 V == -0.1 V exactly (max diff 0.0000); splits at 30.00 deg",
+      "required": "A record of which measurements and processing steps produced each trace",
+      "explanation": "The worksheet covers 20° to 80°. The plotted panel ends at 70°. The shared segment lies outside the starred peak regions. The comparison does not determine whether the low-angle data were shared deliberately or by mistake.",
+      "steps": [
+        "Open 41929_2023_951_MOESM6_ESM.xlsx (Sheet1), where Figure 4d occupies columns AF (2theta) and AG through AP.",
+        "Subtract col AL (-0.1 V vs. RHE) from col AP (0 V vs. RHE) across rows 4 to 1003 (20.00 to 29.99 deg): all 1,000 differences equal 0.0000.",
+        "At row 1004 the two intensities differ by 934.7992 arbitrary units. None of the 5,001 pairs from 30° through 80° match. The other 44 pairs of intensity columns have no exact matches anywhere on the grid."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    },
+    {
+      "title": "Figure 4d header block",
+      "location": "Figure 4d header block, 41929_2023_951_MOESM6_ESM.xlsx (Sheet1, cols AG-AP, row 2)",
+      "published": "Columns run +0.5, +0.4, +0.3, +0.2, +0.1, -0.1, -0.2, -0.3, -0.4 V, then 0 V at col AP",
+      "required": "Monotonic potential sweep (+0.5 V down to -0.4 V) with full 20-80 deg scans",
+      "explanation": "",
+      "steps": [
+        "Read row 2 across columns AG to AP in Sheet1 to observe 0 V placed after -0.4 V rather than between +0.1 V and -0.1 V.",
+        "Run pairwise exact-equality checks across all 45 pairs of the 10 Fig. 4d potential columns.",
+        "Confirm that AL (-0.1 V) vs. AP (0 V) is the sole pair with an identical prefix (1,000 exact rows ending at 29.99 deg)."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "xrd-splice-split",
+      "title": "Check 1: Before vs. after the exact 30.00-degree boundary (col AP vs. col AL)",
+      "description": "Figure 4d, 41929_2023_951_MOESM6_ESM.xlsx (Sheet1, cols AF, AL, AP; rows 4-6004)",
+      "columns": [
+        "2theta Range",
+        "Rows (n)",
+        "Exact Matches",
+        "Max |Diff| & First-Diff r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "20.00 to 29.99 deg (rows 4-1003)",
+            "1,000",
+            "1,000 / 1,000 (100%)",
+            "0.0000 | d1 r = +1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "30.00 to 80.00 deg (rows 1004-6004)",
+            "5,001",
+            "0 / 5,001 (0%)",
+            "2,594.70 | d1 r = -0.006485"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Boundary jump (29.99 -> 30.00 deg)",
+            "2",
+            "1 -> 0",
+            "0.0000 → +934.7992 a.u."
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Identical Prefix Below 30.00 deg (Rows 4-1003)",
+      "expression": "AP[i] - AL[i] = 0.0000 for all i in 0..999 (20.00 to 29.99 deg, d1 r = +1.000000)"
+    },
+    {
+      "name": "From 30.00° through 80.00° (rows 1004–6004)",
+      "expression": "Root mean square difference ≈ 620.35 a.u. Correlation between successive changes ≈ −0.006485."
+    }
+  ],
+  "sourceHashes": {
+    "41929_2023_951_MOESM6_ESM.xlsx": "60cc667c8eaadda1b9e3fc1fcfd645f4b626b18a480567d9276d649fc1fd604c"
+  },
+  "pythonScript": "rows = [\n    (20.00, 34815.2506, 34815.2506),\n    (26.29, 27209.4950, 27209.4950),\n    (29.98, 14984.1532, 14984.1532),\n    (29.99, 15438.6404, 15438.6404),\n    (30.00, 14733.3334, 15668.1326),\n    (30.01, 14872.2820, 14388.1552),\n    (30.02, 15060.6354, 15698.9542),\n    (30.03, 15040.7522, 14729.4982),\n]\nprint('2theta | -0.1V (AL)  |  0V (AP)    | Diff (AP - AL)')\nfor th, m01, v0 in rows:\n    print(f'{th:6.2f} | {m01:11.4f} | {v0:11.4f} | {v0 - m01:+10.4f}')",
+  "pythonVerificationStdout": "2theta | -0.1V (AL)  |  0V (AP)    | Diff (AP - AL)\n 20.00 |  34815.2506 |  34815.2506 |    +0.0000\n 26.29 |  27209.4950 |  27209.4950 |    +0.0000\n 29.98 |  14984.1532 |  14984.1532 |    +0.0000\n 29.99 |  15438.6404 |  15438.6404 |    +0.0000\n 30.00 |  14733.3334 |  15668.1326 |  +934.7992\n 30.01 |  14872.2820 |  14388.1552 |  -484.1268\n 30.02 |  15060.6354 |  15698.9542 |  +638.3188\n 30.03 |  15040.7522 |  14729.4982 |  -311.2540"
+}

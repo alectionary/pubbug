@@ -1,1 +1,11 @@
-Run `corepack pnpm validate` while editing and `bash scripts/gate.sh` before merging in a disposable Linux checkout. See [NET.md](NET.md) for focused checks and known gaps.
+Run `corepack pnpm validate` while editing and `bash scripts/gate.sh` before merging in a disposable Linux checkout. Run `node scripts/formal-verify.mjs --prove-guards` (see [.agents/skills/pubbug-formal-verify/SKILL.md](.agents/skills/pubbug-formal-verify/SKILL.md)) whenever changing `store/store.mjs`, `store/rules.mjs`, `src/lib/forensics/anti-fp.ts`, `src/lib/domain/recompute.ts`, or `src/lib/ideas*.ts`. See [NET.md](NET.md) for focused checks and known gaps.
+
+## Writing PubBug articles
+
+Every new paper case and every changed claim needs a complete reader article in the same commit as the evidence. Before running the importer, use the incoming caseId as the key in data/article-openings.json and data/article-bodies.json. Set both revision fields to the claimRevisionHash you checked. For a revision, reread the evidence and correct every affected sentence before updating either hash. Preserve the signed report, attribution, author responses and correction history separately.
+
+Read PB-001 and the article on the 2022 personalized diet trial as examples. Write for a curious reader who has never seen the paper. Give the headline one concrete finding. Open with what the researchers reported and what the check found. Then write at least three original paragraphs. Walk through a specific count, cell, figure or comparison so readers can follow it. Explain why the difference matters, which conclusion survives and what evidence could settle any uncertainty. Adapt the order and length to the story. Define technical terms when they first matter.
+
+Check every number, direction, unit and time point against the cited record. Distinguish an observed mismatch from its possible cause. Credit prior discoveries. Avoid accusations, citation-count openings, canned headings, filler and generic requests for more data. Read the entire article aloud and cut repeated points. The automated checks catch missing or stale prose. The writer is responsible for clarity and factual accuracy.
+
+Run node scripts/check-articles.mjs after importing. Check the rendered case from the headline through the last paragraph and open the supporting evidence. Community submissions remain in the contributor’s words.

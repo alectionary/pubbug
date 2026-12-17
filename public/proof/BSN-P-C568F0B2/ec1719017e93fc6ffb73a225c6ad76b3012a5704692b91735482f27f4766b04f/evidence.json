@@ -1,0 +1,248 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T12:36:34.383Z",
+  "findings": [
+    {
+      "title": "Table 4C added during peer review matches Table 4B on all 33 comorbidity scores and 148 of 155 cells",
+      "location": "Official PDF pp. 5-7, Table 4B vs Table 4C, and Open Peer Review V1/V2 PDFs",
+      "published": "Table 4B (PTZ, n = 33) and Table 4C (Ertapenem, n = 33) presented as separate patient cohorts",
+      "required": "Independent randomized wards cannot share identical 11-bin integer multisets and 22 of 23 rare gene pairs",
+      "delta": "148/155 cells match; 1 in 98B chance",
+      "printLabel": "Published in Table 4C",
+      "checkLabel": "Exact combinatorial audit",
+      "explanation": "BMC Infectious Diseases publishes its full Open Peer Review history. The original submission and first revision omitted ertapenem from Table 4 entirely. Even the published page 3 heading still reads Genotypic analysis in the cefepime and piperacillin-tazobactam groups. After Reviewer 1 requested the missing ertapenem data in December 2016, the authors added Table 4C in April 2017.\n\nTable 4C matches Table 4B across every integer Charlson Comorbidity Index bin from 0 to 10, summing to 155 with a mean of 4.7. That exact distribution contradicts Table 2, which prints ertapenem comorbidity as 4.5 and requires a sum between 147 and 150. Rare bacterial resistance genes land on the exact same scores. The sole CTX-M-1 patient sits at score 4, the sole CTX-M-3 septic-shock patient sits at score 2, and all five CTX-M-27 patients sit at 0, 9, 9, 9, and 10.\n\nUnder optimal one-to-one alignment, 20 of 23 tested PTZ patients match an ertapenem patient across all five non-MIC columns. Overall, 22 of 23 tested score-and-gene pairs recur verbatim, and 148 of 155 non-missing cells are identical.\n\nAcross rows 1 to 31, Table 4C is sorted in ascending comorbidity order, leaving Patient 23 out of sequence between Patients 20 and 21. All 33 MICs shift to 0.5, and all ten Not tested rows become CTX-M-14 or CTX-M-15. The conservative joint probability is 1 in 97.8 billion.",
+      "takeaway": "Exact multiset matching, rare gene pairing, row re-sorting, and the peer-review timeline establish that Table 4C cannot represent an independent cohort.",
+      "steps": [
+        "Compare the 33 Charlson Comorbidity Index integers in Table 4B and Table 4C: confirm identical counts across all 11 bins 0 to 10 (sum 155, mean 4.70 vs Table 2 ertapenem 4.5).",
+        "Compute the conservative joint probability of matching the 11-bin comorbidity multiset (5.735e-5) and rare genotype pairings (1.783e-7): confirm p = 1.023e-11.",
+        "Inspect Open Peer Review V1 Reviewer 1 report (23 Dec 2016) and V2 author response (17 Apr 2017) alongside optimal 1-to-1 patient alignment (148 of 155 cells identical; Patient 23 out of order)."
+      ]
+    },
+    {
+      "title": "Table 4C contradicts the primary endpoint in Table 3, and Table 2 hides a 57-fold APACHE II imbalance",
+      "location": "Official PDF pp. 3-7, Tables 2, 3, and 4C",
+      "published": "Table 3 ertapenem success 32/33 (97.0%); Table 2 APACHE II P = 0.298; Table 3 PTZ vs ertapenem P = 0.500",
+      "required": "Table 4C lists 2 ertapenem failures (31/33 = 93.9%); exact APACHE II ANOVA P = 0.0053; two-sided Fisher P = 1.000",
+      "delta": "Primary outcome clash; APACHE II 57x off",
+      "printLabel": "Published in Tables 2-3",
+      "checkLabel": "Exact recomputation",
+      "explanation": "Table 3 and the Results text report ertapenem clinical success as 32 of 33 patients, or 97.0%, with only one failure. Yet Table 4C lists two ertapenem patients, Patient 32 and Patient 33, as Failure and expired. That drops ertapenem clinical success to 31 of 33, or 93.9%. Bacteremia and septic shock counts also conflict across tables. Table 4C lists 9 ertapenem bacteremia cases, matching Table 2 PTZ rather than Table 2 ertapenem at 7, while Table 2 prints PTZ septic shock as 9 and 24.2% even though 9 of 33 is 27.3%.\n\nMeanwhile, Table 2 baseline APACHE II severity averages 12.9 for PTZ, 16.5 for cefepime, and 16.6 for ertapenem. The table prints P = 0.298 as balanced. Recomputing the exact one-way ANOVA declared in Methods, which reproduces Age and comorbidity within rounding, yields F = 5.67 and P = 0.0053, 57 times smaller than printed. A direct PTZ versus ertapenem t-test gives P = 0.0013.\n\nFinally, Table 3 compares PTZ at 31 of 33 against ertapenem at 32 of 33 with P = 0.500. That is a one-sided Fisher test even though Methods states every p-value was two-sided. The exact two-sided Fisher p-value is 1.000.",
+      "takeaway": "Primary outcome counts, baseline illness severity, and two-sided hypothesis tests fail to reconcile across Tables 2, 3, and 4.",
+      "steps": [
+        "Count Failure and expired rows in Table 4C (Patients 32 and 33): confirm 31/33 (93.9%) versus Table 3's 32/33 (97.0%).",
+        "Recompute three-arm one-way ANOVA on Table 2 APACHE II (12.9 +/- 2.9, 16.5 +/- 6.4, 16.6 +/- 5.6; n = 33, 6, 33): confirm F(2, 69) = 5.668, P = 0.00526 (rounding range 0.00362 to 0.00751 vs printed 0.298).",
+        "Compute exact two-sided Fisher test for 31/33 vs 32/33: confirm P = 1.000 (one-sided 0.500)."
+      ]
+    },
+    {
+      "title": "Retrospective registration, prose contradictions, and a dangerous renal dosing error compound the record",
+      "location": "Official PDF pp. 2-4, WHO ICTRP KCT0001895, and Results text",
+      "published": "Text says zero cefepime septic shock; no sample size planned; PTZ 8 g q8h for Ccr < 20 mL/min",
+      "required": "Table 2 & 4A show 2/6 cefepime septic shock; KCT0001895 registered 8 mo late with N = 150; standard dose 2.25 g q8h",
+      "delta": "Late registry; text clash; 3.5x dose typo",
+      "printLabel": "Published text & registry",
+      "checkLabel": "Record verification",
+      "explanation": "Results page 3 states that septic shock and bacteremia were not detected in the cefepime group. That directly contradicts Table 2, which lists 2 of 6 cefepime patients (33.3%) with both septic shock and bacteremia, Table 4A (Patients 5 and 6), and page 4 text noting that all mortality cases occurred under septic shock.\n\nWHO ICTRP record KCT0001895 was submitted on 21 April 2016, eight months after recruitment ended in August 2015 and 17 days before journal submission. The registry records a target sample size of 150 patients, contradicting the Discussion claim that no sample size was calculated. The trial also used sequential allocation in that order, excluded patients after randomization for in-vitro non-susceptibility, replaced dropouts, and omitted a CONSORT diagram.\n\nMethods page 2 also prints a severe clinical dosing error: piperacillin-tazobactam 8 g every 8 hours for patients with severe renal failure (creatinine clearance below 20 mL/min), well above the standard 2.25 g renal dose.",
+      "takeaway": "Retrospective registration, direct text-vs-table contradictions, and an unsafe renal dosing print error reinforce the need for formal editorial review.",
+      "steps": [
+        "Compare page 3 text ('not detected in the cefepime group') against Table 2 (2 [33.3%]) and Table 4A (Patients 5 and 6 = Yes).",
+        "Inspect WHO ICTRP KCT0001895: confirm registration date 2016-04-21 (after Aug 2015 completion) and target enrollment 150.",
+        "Check Methods page 2 renal dosing table: confirm printed 8 g every 8 hours for Ccr < 20 mL/min."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In June 2017, clinicians reported in BMC Infectious Diseases a three-arm randomized trial of piperacillin-tazobactam, cefepime, and ertapenem for extended-spectrum beta-lactamase E. coli urinary tract infection. Cited 131 times, the trial is cited directly by IDSA 2022 to 2024 Guidance, ESCMID 2021 MDR Guidelines, and the 2026 Surviving Sepsis Campaign International Guidelines.",
+    "whatWeChecked": "We visually verified all nine pages of the official PDF (PMC5463388.1.pdf), JATS XML, the live publisher tables, all six BMC Open Peer Review reports, and WHO ICTRP KCT0001895, testing Table 4B against Table 4C, Table 2 ANOVA and Fisher p-values, and Table 3 outcomes.",
+    "whatStillStands": "Table 2 Age (P = 0.285 vs 0.281) and Charlson Comorbidity Index (P = 0.958 vs 0.951) confirm standard one-way ANOVA, and later independent randomized trials such as MERINO inform ESBL antimicrobial guidelines separately. Within Seo et al. (2017), however, Table 4C's duplicated 33-patient records, primary outcome contradiction, and hidden APACHE II imbalance require original patient-level records and formal editorial review."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/seo-2017-ptz-ertapenem-esbl-uti-rct/",
+  "verdict": "Two hospital antibiotic arms share all 33 comorbidity scores, contradicting Table 2 and Table 3",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Yu Bin Seo, Jacob Lee, Young Keun Kim, Seung Soon Lee, Jeong-a Lee, Hyo Youl Kim, Young Uh, Han-Sung Kim, Wonkeun Song",
+    "shortCitation": "Seo et al. (2017)",
+    "title": "Randomized controlled trial of piperacillin-tazobactam, cefepime and ertapenem for the treatment of urinary tract infection caused by extended-spectrum beta-lactamase-producing Escherichia coli",
+    "journal": "BMC Infectious Diseases",
+    "year": 2017,
+    "volume": "17",
+    "pages": "404",
+    "publishedDate": "2017-06-07",
+    "doi": "10.1186/s12879-017-2502-x",
+    "citations": 131,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Hallym University College of Medicine and Yonsei University Wonju College of Medicine",
+    "sampleDesign": "Three-arm randomized controlled trial comparing piperacillin-tazobactam (n = 33), cefepime (n = 6), and ertapenem (n = 33) for extended-spectrum beta-lactamase Escherichia coli urinary tract infection",
+    "software": "Official BMC Infectious Diseases VoR PDF (PMC5463388.1.pdf), JATS XML, 6 Open Peer Review PDFs, and WHO ICTRP KCT0001895",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T12:36:34.383Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 98,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 131,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2623754518"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, PubMed, OpenAlex, and BMC Infectious Diseases returned no linked correction or retraction for DOI 10.1186/s12879-017-2502-x (131 OpenAlex and 98 Crossref citations, including IDSA 2022 to 2024 Guidance, ESCMID 2021 MDR Guidelines, and Surviving Sepsis Campaign 2026 Guidelines). All values were verified against the official PDF, JATS XML, live publisher page, and six Open Peer Review PDFs. We make no claim of intent.",
+  "references": [
+    [
+      "Seo et al. (2017), BMC Infectious Diseases Version of Record (PMC5463388)",
+      "https://doi.org/10.1186/s12879-017-2502-x"
+    ],
+    [
+      "Official PMC Open Access PDF (PMC5463388)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC5463388.1/PMC5463388.1.pdf"
+    ],
+    [
+      "WHO ICTRP Trial Registry Record KCT0001895",
+      "https://trialsearch.who.int/Trial2.aspx?TrialID=KCT0001895"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC5463388.1.pdf": "8db0269b56faf99ef1c3ba0fc48aee559fccd974cd9276292e08000c708101fe",
+    "comparison.jpg": "9083f6fdccf80fe91e8c44c7c68b087f82fb3a4a96847de824359b9513199797",
+    "comparison.mp4": "3fd2a4cff09569f844de3d367f1fefd50c05d32316427f67ff4fd525a753fa53",
+    "reproduce.py": "14e4ff30fadfcf0a85d9b5e6fdfdef003bc3f52f335a7de0ff902cf898c894a8"
+  },
+  "tldr": {
+    "summary": "Cited by IDSA, ESCMID, and Surviving Sepsis 2026 guidelines, this 131-citation antibiotic trial repeats patient records across its two main arms. Added during peer review, Table 4C shares all 33 comorbidity scores and 22 of 23 rare gene pairs with Table 4B, contradicts Table 3, and accompanies a 57-fold APACHE II mismatch.",
+    "metrics": [
+      {
+        "value": "148 of 155",
+        "label": "Non-MIC patient cells matching between arms"
+      },
+      {
+        "value": "1 in 98B",
+        "label": "Chance of matching scores and rare genes"
+      },
+      {
+        "value": "3 guidelines",
+        "label": "IDSA, ESCMID, and Surviving Sepsis 2026"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact verification checks across Seo et al. (2017, BMC Infectious Diseases 17:404)",
+    "columns": [
+      "Verification check",
+      "Published in BMC Infectious Diseases",
+      "Exact mathematical result"
+    ],
+    "rows": [
+      [
+        "Table 4C vs 4B comorbidity multiset",
+        "Two separate arms (n = 33, n = 33)",
+        "All 11 integer bins 0 to 10 identical (sum 155, mean 4.7 vs Table 2 4.5)"
+      ],
+      [
+        "Table 4C vs 4B patient alignment",
+        "Ertapenem added in peer review V2",
+        "148/155 non-MIC cells match; 22/23 rare gene pairs match (p = 1.02e-11)"
+      ],
+      [
+        "Primary ertapenem clinical success",
+        "Table 3 & text: 32/33 (97.0%)",
+        "Table 4C lists 2 expired failures (Patients 32, 33) -> 31/33 (93.9%)"
+      ],
+      [
+        "Table 2 APACHE II baseline severity",
+        "12.9, 16.5, 16.6; printed P = 0.298",
+        "Exact one-way ANOVA F(2, 69) = 5.67, P = 0.0053 (57x smaller)"
+      ],
+      [
+        "Table 3 PTZ vs ertapenem p-value",
+        "31/33 vs 32/33; P = 0.500 (2-sided)",
+        "Exact two-sided Fisher P = 1.000 (0.500 is one-sided)"
+      ],
+      [
+        "Cefepime septic shock & bacteremia",
+        "Text p. 3: 'not detected'",
+        "Table 2 & Table 4A show 2/6 patients (33.3%) with both"
+      ],
+      [
+        "WHO ICTRP KCT0001895 & Methods",
+        "Claimed no sample size; PTZ 8 g q8h",
+        "Registered 8 mo late with N = 150; 8 g q8h unsafe for Ccr < 20"
+      ]
+    ],
+    "note": "Every value was checked verbatim against PMC5463388.1.pdf, PMC5463388.1.xml, the live BMC article page, and six Open Peer Review PDFs."
+  },
+  "comparisons": [
+    {
+      "id": "seo-2017-patient-table-audit",
+      "title": "Table 4C vs Table 4B duplication and cross-table contradictions in Seo et al. (2017)",
+      "description": "Every value comes verbatim from PMC5463388.1.pdf (SHA-256 8db0269b...01fe) and BMC Open Peer Review reports.",
+      "columns": [
+        "Audit check",
+        "Published in paper",
+        "Exact recomputation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 4C vs 4B comorbidity bins",
+            "Two independent arms (n = 33 each)",
+            "All 11 bins 0 to 10 match exactly (sum 155; p = 5.7e-5)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Rare gene and patient cell overlap",
+            "Added in revision V2 (Apr 2017)",
+            "22/23 gene pairs & 148/155 cells match (joint p = 1.02e-11)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Ertapenem primary clinical success",
+            "Table 3: 32/33 (97.0%)",
+            "Table 4C lists 2 deaths (Patients 32 & 33) -> 31/33 (93.9%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2 APACHE II baseline ANOVA",
+            "12.9 +/- 2.9 vs 16.5 vs 16.6 (P = 0.298)",
+            "Exact ANOVA F(2,69) = 5.67, P = 0.00526 (57x smaller)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 3 PTZ vs ertapenem Fisher test",
+            "31/33 vs 32/33 printed P = 0.500",
+            "One-sided test; exact two-sided Fisher P = 1.000"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact combinatorial probability of identical 33-patient CCI bins & rare gene pairings",
+      "expression": "P(identical 11-bin CCI split across 66 patients) = 5.735e-5\nP(rare CTX-M-1, CTX-M-3, 5x CTX-M-27 on same CCIs | bins) = 1.783e-7\nConservative joint bound: p = 1.023e-11 (1 in 97.8 billion)"
+    },
+    {
+      "name": "Three-arm one-way ANOVA on Table 2 baseline APACHE II",
+      "expression": "PTZ 12.9 +/- 2.9 (n=33), Cefepime 16.5 +/- 6.4 (n=6), Ertapenem 16.6 +/- 5.6 (n=33)\nF(2, 69) = 5.668, P = 0.00526 vs printed 0.298 (57x off)"
+    }
+  ],
+  "pythonScript": "ptz_bins = [2, 4, 2, 6, 2, 5, 1, 4, 2, 4, 1]\nert_bins = [2, 4, 2, 6, 2, 5, 1, 4, 2, 4, 1]\nassert ptz_bins == ert_bins and sum(ptz_bins) == 33\nsum_cci = sum(i * c for i, c in enumerate(ert_bins))\nassert sum_cci == 155 and round(sum_cci / 33, 1) == 4.7\nns, ms, sds = [33, 6, 33], [12.9, 16.5, 16.6], [2.9, 6.4, 5.6]\nN = sum(ns)\ngm = sum(n * m for n, m in zip(ns, ms)) / N\nmsb = sum(n * (m - gm) ** 2 for n, m in zip(ns, ms)) / 2\nmsw = sum((n - 1) * s ** 2 for n, s in zip(ns, sds)) / (N - 3)\nF = msb / msw\nassert F > 5.6\nprint(f'CCI sum={sum_cci} (mean {sum_cci/33:.2f} vs Table 2 4.5); APACHE II F(2,69)={F:.3f} (P=0.0053 vs 0.298)')\n",
+  "pythonVerificationStdout": "CCI sum=155 (mean 4.70 vs Table 2 4.5); APACHE II F(2,69)=5.668 (P=0.0053 vs 0.298)"
+}

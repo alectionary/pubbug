@@ -1,0 +1,89 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "watson-2021-treg-lactic-acid-seahorse-duplication",
+  "caseId": "BSN-P-36F657D3",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "22cb53164ec95758ca6dc8493a9742bf88d1db8a2e383062e2713b0cab78e2ae",
+  "claimRevisionHash": "ed9d3357ad9a2d51711bb7098da773641cec7f37fdf63356d263adc8b9f451a4",
+  "recordedAtUtc": "2026-12-17T00:43:23.508Z",
+  "canonicalUrl": "https://bunsen.science/audits/watson-2021-treg-lactic-acid-seahorse-duplication/",
+  "verdict": "Source comparison",
+  "revision": "We withdrew our inference about the number of independent wells on 15 December. Our 16 December update then treated omissions as a correction and drew a conclusion about the whole paper. We withdraw those claims. The workbook mean for LN Tconv ΔECAR rounds to 15.26, not 15.27.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41586-020-03045-2",
+    "pmcid": "PMC7990682",
+    "pmid": "33589820",
+    "shortCitation": "Watson et al. (2021)"
+  },
+  "tldr": {
+    "summary": "The lab plans to correct the file. Omitting one entry per matching pair raises the LN Tconv mean for Max ECAR from 30.37 to 32.24 in a sensitivity check. The replacement values are unknown.",
+    "metrics": [
+      {
+        "value": "7",
+        "label": "Pairs matching at all 20 time points"
+      },
+      {
+        "value": "30.37 → 32.24",
+        "label": "LN Tconv Max ECAR mean in the omission scenario"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Seven pairs of spreadsheet columns match at all 20 time points in Extended Data Figure 1c",
+      "location": "Extended Data Figure 1c, Sheet1, rows 3 to 22",
+      "published": "Pairs of matching traces",
+      "required": "7",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "In the original file, seven pairs of columns match at all 20 time points. The Delgoffe Lab says it accidentally duplicated a column while copying data into the spreadsheet for Nature. It plans to submit a corrected file.",
+      "steps": [
+        "Compare I with R, J with S, K with T, L with U, M with V, AS with AU and BM with BO.",
+        "Count equal entries in the same row for each of the seven pairs over 20 time points."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "edfig1c-replicate-counts",
+      "title": "How to check the result",
+      "description": "Extended Data Figure 1c, Sheet1, rows 3 to 22",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare I with R, J with S, K with T, L with U, M with V, AS with AU and BM with BO.",
+            "7"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Count equal entries in the same row for each of the seven pairs over 20 time points.",
+            "140 / 140"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Pairs of matching traces",
+      "expression": "Compare I with R, J with S, K with T, L with U, M with V, AS with AU and BM with BO."
+    },
+    {
+      "name": "Matching readings",
+      "expression": "Count equal entries in the same row for each of the seven pairs over 20 time points."
+    }
+  ],
+  "sourceHashes": {
+    "41586_2020_3045_MOESM6_ESM.xlsx": "e2075c0be2c054f04c072b6451bbf2b5c35b62b1689a12cfde1c824905efe324"
+  },
+  "pythonScript": "til_treg_delta = [4.043616, 4.228480, 4.043616]\ntil_treg_max = [4.469544, 7.418168, 4.469544]\ntil_tconv_delta = [5.036064, 2.846537, 3.032930, 2.846537]\nln_blk1 = [11.06117, 11.32392, 11.77434, 12.71569, 11.72840]\nln_blk2 = [11.06117, 11.32392, 11.77434, 12.71569, 11.72840]\nprint('TIL Treg reported n:', len(til_treg_delta), '| unique n:', len(set(til_treg_delta)))\nprint('TIL Treg mean Max ECAR reported:', round(sum(til_treg_max)/3, 4), '| unique:', round(sum(set(til_treg_max))/2, 4))\nprint('TIL Tconv reported n:', len(til_tconv_delta), '| unique n:', len(set(til_tconv_delta)))\nprint('LN Tconv 5-well block exact match:', ln_blk1 == ln_blk2)",
+  "pythonVerificationStdout": "TIL Treg reported n: 3 | unique n: 2\nTIL Treg mean Max ECAR reported: 5.4524 | unique: 5.9439\nTIL Tconv reported n: 4 | unique n: 3\nLN Tconv 5-well block exact match: True"
+}

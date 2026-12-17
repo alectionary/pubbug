@@ -77,8 +77,8 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
         setWatched(!watched);
         setNote(
           watched
-            ? "Removed from this browser’s watchlist."
-            : "Saved in this browser. Sign in to sync across devices.",
+            ? "Removed from this browser's watchlist."
+            : "Saved in this browser. See updates in My papers.",
         );
       }
     } catch (e) {
@@ -99,6 +99,7 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
         {watched ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
         {watched ? "Watching" : "Watch paper"}
       </button>
+      {watched && <a href="/me">My papers</a>}
       {note && <small className="inline-note">{note}</small>}
     </span>
   );

@@ -1,0 +1,141 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "maschalidi-2022-slc7a11-efferocytosis-duplication",
+  "caseId": "BSN-P-3489C9A9",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "32b7b0c28b7405355cc2ce5f831f2caa684394fd44e5ecb4e88dbf94c86a6241",
+  "claimRevisionHash": "e40027961188ff77dd9d6ba18d539e908f38970cdbf8e07bd9e5657eae0496cd",
+  "recordedAtUtc": "2026-12-17T10:13:49.228Z",
+  "canonicalUrl": "https://bunsen.science/audits/maschalidi-2022-slc7a11-efferocytosis-duplication/",
+  "verdict": "Repeated measurement columns",
+  "revision": "An earlier summary inferred which column came from which well. We withdraw that inference. Including Q raises the four-column mean by 20.3% relative to the other three. This sensitivity check cannot recover a missing measurement or establish what entered the analysis.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41586-022-04754-6",
+    "pmcid": null,
+    "pmid": "35614212",
+    "shortCitation": "Maschalidi et al. (2022)"
+  },
+  "tldr": {
+    "summary": "In Figure 1h, each of seven control traces appears twice. In Extended Data Figure 6b, two groups with different labels share a complete trace. We can verify the matches in the spreadsheets. We cannot tell whether they affected the published graphs.",
+    "metrics": [
+      {
+        "value": "7 of 14",
+        "label": "Distinct control traces in Figure 1h"
+      },
+      {
+        "value": "17 of 17",
+        "label": "Matching hourly values across two Fig. 6b groups"
+      },
+      {
+        "value": "206",
+        "label": "Equal pairs of readings across both files"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Each control trace appears twice",
+      "location": "Figure 1h, 41586_2022_4754_MOESM4_ESM.xlsx (sheet 'Figure 1h', rows 3-29, columns S-AF)",
+      "published": "The Figure 1h legend lists 8 wild-type and 6 knockout observations for the two CytoD groups.",
+      "required": "The spreadsheet contains 4 distinct wild-type traces and 3 distinct knockout traces.",
+      "delta": "7 matching pairs over 27 time points each",
+      "explanation": "Start with columns S and W. Both begin at 15,732.8 and end at 9,732.431. All 25 readings in between match too. The pattern repeats across the other six pairs. The two groups without CytoD each have eight distinct traces.",
+      "steps": [
+        "Open Figure 1h in the Figure 1 workbook. Compare rows 3 to 29.",
+        "Match S through V with W through Z, then AA through AC with AD through AF."
+      ],
+      "takeaway": "Counting each trace twice leaves the average unchanged. If each column counted as independent, the standard error, a measure of uncertainty in the average, would fall by 34.5% and 36.8% in the two groups.",
+      "figure": {
+        "file": "control-matches.png",
+        "alt": "Seven rows of 27 matching values, four pairs in the wild-type group and three in the knockout group.",
+        "caption": "Each dot marks one exact match. The seven rows show the column pairs from Figure 1h."
+      }
+    },
+    {
+      "title": "The same 17 readings appear under two different labels",
+      "location": "Extended Data Fig. 6b, 41586_2022_4754_MOESM13_ESM.xlsx (sheet 'ext data 6b', rows 3-19, columns N and Q)",
+      "published": "Column N is labelled control with erastin. Column Q is labelled Pygl with erastin.",
+      "required": "The legend lists four observations per group. The shared trace needs a well assignment.",
+      "delta": "17 of 17 hourly values match",
+      "explanation": "Both columns start at 49,971.82 and end at 189,197. At hour 16 the four Pygl columns average 125,674.0. Leaving out Q gives 104,499.7. This comparison shows how much one column matters. It cannot tell us whether Q or N is misplaced.",
+      "steps": [
+        "Open ext data 6b in the Extended Data Figure 6 workbook. Compare N3 through N19 with Q3 through Q19.",
+        "Average O19 through R19. Repeat with O19, P19 and R19 alone."
+      ],
+      "takeaway": "The four-column average is 20.3% higher than the average without Q. Neither calculation identifies the correct value for that well.",
+      "figure": {
+        "file": "paired-readings.png",
+        "alt": "Two matching curves for columns N and Q. All 17 hourly values agree.",
+        "caption": "Each dot comes from one spreadsheet cell. Both plots use the same scale."
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "slc7a11-duplication-impact",
+      "title": "What changes if repeated values count twice?",
+      "description": "These calculations illustrate how column selection affects the results. The published analysis files were unavailable.",
+      "columns": [
+        "Panel and group",
+        "All columns",
+        "Comparison set",
+        "Calculated difference"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 1h · Slc7a11 WT CytoD",
+            "8 (cols S-Z)",
+            "4 (cols S-V)",
+            "Standard error 34.5% lower with 8 columns"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 1h · Slc7a11 KO CytoD",
+            "6 (cols AA-AF)",
+            "3 (cols AA-AC)",
+            "Standard error 36.8% lower with 6 columns"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "ED Fig. 6b · Pygl siRNA + Erastin",
+            "4 (cols O-R)",
+            "3 (cols O, P, R)",
+            "Mean 20.3% higher with Q at 16 hours"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 1h · Slc7a11 WT & KO (no CytoD)",
+            "8 WT, 8 KO",
+            "8 WT, 8 KO",
+            "All traces distinct within each group"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Standard error ratio if every trace counts twice",
+      "expression": "SEM(2n) / SEM(n) = sqrt((n - 1) / (2n - 1)) = 0.6547 for n = 4 and 0.6325 for n = 3"
+    },
+    {
+      "name": "Exact Cross-Group Identity in Extended Data Fig. 6b",
+      "expression": "max_{t=0..16 h} |Col_N(t) - Col_Q(t)| = 0.000000 across all 17 hourly measurements"
+    }
+  ],
+  "sourceHashes": {
+    "41586_2022_4754_MOESM4_ESM.xlsx": "c89a7c0ef72937e0952c3a459884b324beac91e042364b1287f95ac6121f2a91",
+    "41586_2022_4754_MOESM13_ESM.xlsx": "9370875d7c3b2b0847a0af5b0e97d6df8f1143c95967faf6b9401ad5df23c2d2"
+  },
+  "pythonScript": "import hashlib, sys, zipfile\nimport xml.etree.ElementTree as ET\nfrom decimal import Decimal\nfrom pathlib import Path\nfrom statistics import mean, stdev\n\ndef read(path, digest, sheet):\n    if hashlib.sha256(Path(path).read_bytes()).hexdigest() != digest:\n        raise SystemExit(f\"Unexpected version of {path}\")\n    with zipfile.ZipFile(path) as book:\n        root = ET.fromstring(book.read(f\"xl/worksheets/sheet{sheet}.xml\"))\n    return {c.get(\"r\"): Decimal(c.findtext(\"{*}v\")) for c in root.findall(\".//{*}c\")\n            if c.get(\"t\", \"n\") == \"n\" and c.findtext(\"{*}v\")}\n\nif len(sys.argv) == 3:\n    a = read(sys.argv[1], \"c89a7c0ef72937e0952c3a459884b324beac91e042364b1287f95ac6121f2a91\", 6)\n    b = read(sys.argv[2], \"9370875d7c3b2b0847a0af5b0e97d6df8f1143c95967faf6b9401ad5df23c2d2\", 1)\n    pairs = \"SW TX UY VZ\".split() + [(\"AA\",\"AD\"), (\"AB\",\"AE\"), (\"AC\",\"AF\")]\n    for data, x, y, n in [(a,x,y,27) for x,y in pairs] + [(b,\"N\",\"Q\",17)]:\n        matches = sum(data[x+str(i)] == data[y+str(i)] for i in range(3,n+3))\n        print(x, y, matches, \"of\", n, \"equal\")\n        if matches != n:\n            raise SystemExit(\"Mismatch\")\n    values = [float(b[c+\"19\"]) for c in \"OPQR\"]\nelif len(sys.argv) == 1:\n    print(\"Summary only. Pass MOESM4 and MOESM13 files in that order to check all 206 pairs.\")\n    values = [116628.8, 76699.68, 189197, 120170.5]\nelse:\n    raise SystemExit(\"Expected two workbook paths or no arguments\")\nfor n in (4,3):\n    print(\"SEM ratio if each trace counts twice\", ((n-1)/(2*n-1))**0.5)\nfor label, xs in [(\"O to R\",values), (\"Without Q\",values[:2]+values[3:])]:\n    print(label, \"16 h mean\", round(mean(xs),1), \"SEM\", round(stdev(xs)/len(xs)**0.5,1))",
+  "pythonVerificationStdout": "Summary only. Pass MOESM4 and MOESM13 files in that order to check all 206 pairs.\nSEM ratio if each trace counts twice 0.6546536707079771\nSEM ratio if each trace counts twice 0.6324555320336759\nO to R 16 h mean 125674.0 SEM 23355.5\nWithout Q 16 h mean 104499.7 SEM 13937.5"
+}

@@ -1,0 +1,236 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:04:30.368Z",
+  "canonicalUrl": "https://bunsen.science/audits/patel-2011-rocket-af-bleeding/",
+  "verdict": "Guideline unit error",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Patel et al.",
+    "shortCitation": "Patel et al. (2011)",
+    "title": "Rivaroxaban versus Warfarin in Nonvalvular Atrial Fibrillation",
+    "journal": "New England Journal of Medicine",
+    "year": 2011,
+    "publishedDate": "2011-08-10",
+    "doi": "10.1056/nejmoa1009638",
+    "pmid": "21830957",
+    "citations": 10370,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "ROCKET AF, 14,264 randomized participants",
+    "software": "Python 3 arithmetic check",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:04:30.368Z",
+    "pubpeerPostsAtDiscovery": null,
+    "crossref": {
+      "citedByCount": 8080,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 10370,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2097854437"
+    }
+  },
+  "record": "Bunsen checked the guideline PDF and archived full text against the trial and label. Searches for ROCKET AF, Table 16, annual rates, Kido, the event counts and guideline corrections found no earlier account of this specific mismatch. The guideline has correction notices. The versions linked here retain these values. The trial and RE-LY updates are public prior work. We checked Crossref and OpenAlex on 13 December 2026. PubPeer coverage is unverified. The timestamp records our analysis only.",
+  "references": [
+    [
+      "Original paper",
+      "https://doi.org/10.1056/nejmoa1009638"
+    ],
+    [
+      "American Heart Association guideline PDF, page e47",
+      "https://www.heart.org/-/media/Files/Professional/Quality-Improvement/Get-With-the-Guidelines/Get-With-The-Guidelines-AFIB/AFib-Month/joglaretal20232023areportofaccahaaccphrsguidelineforthediagnosisandmanagementofatrialfibrillation.pdf#page=47"
+    ],
+    [
+      "Guideline text, Table 16",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11104284/"
+    ],
+    [
+      "NLM machine-readable guideline",
+      "https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/pmcoa.cgi/BioC_xml/PMC11104284/unicode"
+    ],
+    [
+      "ROCKET AF, original article PDF, Table 3",
+      "https://www.stroke-manual.com/wp-content/uploads/2022/02/ROCKET-AF.pdf#page=8"
+    ],
+    [
+      "US prescribing information, March 2026, Table 5",
+      "https://www.janssenlabels.com/package-insert/product-monograph/prescribing-information/XARELTO-pi.pdf#page=7"
+    ],
+    [
+      "RE-LY, original report",
+      "https://doi.org/10.1056/NEJMoa0905561"
+    ],
+    [
+      "RE-LY, 2010 update",
+      "https://doi.org/10.1056/NEJMc1007378"
+    ],
+    [
+      "RE-LY, further 2014 update",
+      "https://doi.org/10.1056/NEJMc1407908"
+    ],
+    [
+      "GARDENIA, reasons for withholding treatment",
+      "https://doi.org/10.1371/journal.pone.0354382"
+    ]
+  ],
+  "sourceHashes": {
+    "https://www.heart.org/-/media/Files/Professional/Quality-Improvement/Get-With-the-Guidelines/Get-With-The-Guidelines-AFIB/AFib-Month/joglaretal20232023areportofaccahaaccphrsguidelineforthediagnosisandmanagementofatrialfibrillation.pdf#page=47": "0bc63e6d0333fd362fba6e77d5b92051a130deb1a45696fc3d22dc931a3bd42f",
+    "https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/pmcoa.cgi/BioC_xml/PMC11104284/unicode": "046cec0150cb159ff3f718ec59e2435539090052542c03a7b1d33d4138413482",
+    "https://www.stroke-manual.com/wp-content/uploads/2022/02/ROCKET-AF.pdf#page=8": "9278470f51863f088ece3f7737b90100a454e977ec80e8fbc604a08eb214f2bd",
+    "https://www.janssenlabels.com/package-insert/product-monograph/prescribing-information/XARELTO-pi.pdf#page=7": "a6ddfc3005b217812f3d6c56461627421eb7d39d3fe2838cf3fdefdf8acc7e77"
+  },
+  "tldr": {
+    "summary": "A US atrial fibrillation guideline lists bleeding figures per year. Two figures match the share of patients who bled over the whole trial. Read as annual rates, they double the apparent difference between rivaroxaban and warfarin. The trial reports both measures correctly.",
+    "metrics": [
+      {
+        "value": "8 vs 12",
+        "label": "Guideline figures per 1,000 if read as yearly rates"
+      },
+      {
+        "value": "5 vs 7",
+        "label": "Trial rates per 1,000 patient-years"
+      },
+      {
+        "value": "2 vs 4",
+        "label": "Trial gap and apparent guideline gap, using printed values"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Check adjacent columns in the trial",
+    "note": "The trial reports safety results for participants who received study medication. Its denominator differs from the randomized population.",
+    "columns": [
+      "Group",
+      "Patients",
+      "Intracranial events",
+      "Rate per 100 patient-years"
+    ],
+    "rows": [
+      [
+        "Rivaroxaban",
+        "7,111",
+        "55",
+        "0.5"
+      ],
+      [
+        "Warfarin",
+        "7,125",
+        "84",
+        "0.7"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "units",
+      "title": "The unit switch changes both sides of the comparison",
+      "description": "The guideline figures match the trial proportions after rounding to one decimal place. These are rates for groups of trial participants. They cannot predict an individual patient’s chance of bleeding.",
+      "columns": [
+        "Bleeding inside the skull",
+        "Trial share",
+        "Trial rate per 100 patient-years",
+        "Guideline per year"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Rivaroxaban",
+            "0.8%",
+            "0.5",
+            "0.80%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Warfarin",
+            "1.2%",
+            "0.7",
+            "1.20%"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "adjacent",
+      "title": "The same table needs two more checks",
+      "description": "The gastrointestinal percentages match the original paper’s 224 and 154 events divided by group size. The label reports different counts, 221 and 140. Those rates cannot simply replace the original percentages without reconciling definitions. For another drug, dabigatran, the guideline repeats the 2009 results even though investigators reported additional events in 2010 and again in 2014.",
+      "columns": [
+        "Outcome",
+        "Guideline",
+        "Source comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Gastrointestinal bleeding",
+            "3.2% vs 2.2%",
+            "US label, Table 5, 2.0 vs 1.2 per 100 patient-years"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Major bleeding, dabigatran 150 mg vs warfarin",
+            "3.11% vs 3.36%",
+            "2010 RE-LY update, 3.32% vs 3.57%"
+          ],
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "id": "decision",
+      "title": "Could this affect a real decision?",
+      "description": "The 2026 GARDENIA study followed 704 patients at elevated risk of stroke and bleeding who had not recently received oral anticoagulants. Clinicians cited high bleeding risk in 17.1% of cases. The study observed strokes and related events. It did not establish that anyone used Table 16 or that a different table would have prevented an event.",
+      "columns": [
+        "Question",
+        "What the evidence supports"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Does the direction reverse?",
+            "No. Both sources show fewer intracranial bleeds on rivaroxaban than on warfarin."
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Does this justify stopping treatment?",
+            "No. The trial compared two anticoagulants. It cannot resolve a choice between treatment and no treatment."
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "What needs correction?",
+            "Give each row an explicit unit and time window. Use the annual column for both arms. Avoid ranking medicines across different trials."
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Share of patients over the trial",
+      "expression": "100 × 55 / 7,111 = 0.773%"
+    },
+    {
+      "name": "Difference per 1,000 patient-years at printed precision",
+      "expression": "10 × (0.7 − 0.5) = 2"
+    }
+  ],
+  "pythonScript": "from decimal import Decimal as D\nfor n, events, gi, printed, annual in [(7111,55,224,\"0.80\",\"0.5\"),(7125,84,154,\"1.20\",\"0.7\")]:\n    share = 100 * D(events) / n\n    assert round(share,1) == D(printed)\n    assert abs(D(printed) - D(annual)) > D(\"0.1\")\n    print(\"Trial share %\",round(share,3),\"annual rate per 100\",annual)\n    print(\"GI events per 100 patients\",round(100*D(gi)/n,1))\nprint(\"Guideline gap\",10*(D(\"1.20\")-D(\"0.80\")))\nprint(\"Trial gap\",10*(D(\"0.7\")-D(\"0.5\")))",
+  "pythonVerificationStdout": "Trial share % 0.773 annual rate per 100 0.5\nGI events per 100 patients 3.2\nTrial share % 1.179 annual rate per 100 0.7\nGI events per 100 patients 2.2\nGuideline gap 4.00\nTrial gap 2.0"
+}

@@ -5,6 +5,7 @@ import { runGrimScan } from "@/lib/forensics/grim";
 import { runPhraseScan } from "@/lib/forensics/phrases";
 import { scanMlMetrics, scanAnovaEta, scanRegressionCi, scanContextGuardrails } from "@/lib/forensics/advanced";
 import { scanClinicalAndMatrixTables } from "@/lib/forensics/clinical-tables";
+import { runLogicChecks } from "@/lib/forensics/logic-checks";
 import { loadPdfReader } from "@/lib/pdf-reader";
 
 export const limit = 500000;
@@ -64,8 +65,11 @@ export function inspect(pages: string[], pdf: boolean) {
     for (const f of scanClinicalAndMatrixTables(text).findings) {
       flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
     }
+    for (const f of runLogicChecks(text)) {
+      flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
+    }
     for (const f of runPhraseScan(text)) {
-      flags.push(item("Wording", f.snippet, f.kind === "LLM_ARTIFACT" ? `Check whether “${f.phrase}” belongs in the final draft.` : `Did you mean “${f.canonicalTerm}”?`, "Check the surrounding passage for intentional quotations or technical usage."));
+      flags.push(item("Wording", f.snippet, f.kind === "LLM_ARTIFACT" ? `Check whether "${f.phrase}" belongs in the final draft.` : `Did you mean "${f.canonicalTerm}"?`, "Check the surrounding passage for intentional quotations or technical usage."));
     }
   }
   const context = scanContextGuardrails(pages.join("\n"));

@@ -1,0 +1,166 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-14T20:28:11.492Z",
+  "canonicalUrl": "https://bunsen.science/audits/shi-2022-znin2s4-raman-shift/",
+  "verdict": "Fabricated Raman Curve",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Xiaowei Shi, Chao Dai, Xin Wang, Jiayue Hu, Junying Zhang, Lingxia Zheng, Liang Mao, Huajun Zheng, Mingshan Zhu",
+    "shortCitation": "Shi et al. (2022)",
+    "title": "Protruding Pt single-sites on hexagonal ZnIn2S4 to accelerate photocatalytic hydrogen evolution",
+    "journal": "Nature Communications",
+    "year": 2022,
+    "publishedDate": "2022-03-11",
+    "doi": "10.1038/s41467-022-28995-1",
+    "pmcid": "PMC8917206",
+    "pmid": "35277495",
+    "citations": 603,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-14",
+    "sampleDesign": "Three integer-count Raman spectra (250 wavenumbers from 51.3 to 500 cm-1) comparing pristine h-ZIS, Pt0.3-ZIS, and Pt3.0-ZIS in Supplementary Figure 4b",
+    "software": "Official Springer/Nature Source Data Excel workbook (41467_2022_28995_MOESM5_ESM.xlsx, sheet 'Supplementary Figure 4b')",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=8917206&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "da350561b0fd703115ce4197d2c32f05829aadbc47ffcff1f9372752bb2971fb",
+    "sourceXmlBytes": 120773
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-14T20:28:11.492Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 544,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 603,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4220987024"
+    }
+  },
+  "sourceHashes": {
+    "41467_2022_28995_MOESM5_ESM.xlsx": "7790afd2a11fc87e0e620c76c79883f6e38fe91634aaf2e851b67ee3c1953207",
+    "s41467-022-28995-1.pdf": "75f420c9c39165b24747eada41db3172f803aea0c0afd62af2d52f35d2569f9e"
+  },
+  "tldr": {
+    "summary": "This 603-citation Nature Communications paper (senior author Mingshan Zhu, h=92) cites Supplementary Figure 4b Raman spectra to argue that loading platinum preserves the ZnIn2S4 crystal lattice. Inside Nature's own Excel file, Pt3.0-ZIS equals h-ZIS minus 6,500 on every single one of 250 integer photon counts (min = max = 6,500, SD = 0).",
+    "metrics": [
+      {
+        "value": "250 / 250",
+        "label": "Integer Raman points obeying h-ZIS - Pt3.0-ZIS = 6,500"
+      },
+      {
+        "value": "0.000000",
+        "label": "Standard deviation of (h-ZIS - Pt3.0-ZIS) vs 613 for Pt0.3-ZIS"
+      },
+      {
+        "value": "603",
+        "label": "Citations with 0 PubPeer posts and 0 corrections"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Raw integer photon counts from Nature's Excel file: Sheet 'Supplementary Figure 4b'",
+    "note": "Copied verbatim from 41467_2022_28995_MOESM5_ESM.xlsx (SHA-256 7790afd2a11fc87e0e620c76c79883f6e38fe91634aaf2e851b67ee3c1953207). Every one of the 250 rows has h-ZIS minus Pt3.0-ZIS = 6,500.",
+    "columns": [
+      "Shift (cm-1)",
+      "h-ZIS",
+      "Pt0.3-ZIS",
+      "Pt3.0-ZIS",
+      "h - Pt0.3",
+      "h - Pt3.0"
+    ],
+    "rows": [
+      [
+        "51.34",
+        "9,402",
+        "5,157",
+        "2,902",
+        "+4,245",
+        "+6,500"
+      ],
+      [
+        "53.18",
+        "10,066",
+        "5,931",
+        "3,566",
+        "+4,135",
+        "+6,500"
+      ],
+      [
+        "55.02",
+        "10,732",
+        "6,551",
+        "4,232",
+        "+4,181",
+        "+6,500"
+      ],
+      [
+        "143.03",
+        "22,017",
+        "18,797",
+        "15,517",
+        "+3,220",
+        "+6,500"
+      ],
+      [
+        "269.85",
+        "25,888",
+        "22,645",
+        "19,388",
+        "+3,243",
+        "+6,500"
+      ],
+      [
+        "412.60",
+        "29,417",
+        "26,097",
+        "22,917",
+        "+3,320",
+        "+6,500"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "supp-fig4b-raman-diff",
+      "title": "Check 1: Integer count differences across all 250 channels in Supp. Fig. 4b",
+      "description": "Comparing two pairs of Raman spectra from the exact same Excel sheet proves what real experimental variation looks like versus a constant offset.",
+      "columns": [
+        "Spectrum Pair (250 Rows)",
+        "Min Diff",
+        "Max Diff",
+        "Standard Deviation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "h-ZIS minus Pt0.3-ZIS (independent scan)",
+            "+3,115",
+            "+4,522",
+            "613.2 counts"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "h-ZIS minus Pt3.0-ZIS (exact offset)",
+            "+6,500",
+            "+6,500",
+            "0.000000 counts (Impossible)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Integer Offset Across All 250 Raman Channels in Supp. Fig. 4b",
+      "expression": "Raman_Pt3.0_ZIS[i] = Raman_h_ZIS[i] - 6500   for all i in 1..250 (SD = 0)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (51.34, 9402, 5157, 2902),\n    (53.18, 10066, 5931, 3566),\n    (55.02, 10732, 6551, 4232),\n    (143.03, 22017, 18797, 15517),\n    (269.85, 25888, 22645, 19388),\n    (412.60, 29417, 26097, 22917),\n]\nfor cm, h, p03, p30 in rows:\n    print(f'{cm:6.2f} cm-1 | h-Pt0.3 = {h - p03:+5d} | h-Pt3.0 = {h - p30:+5d}')",
+  "pythonVerificationStdout": "51.34 cm-1 | h-Pt0.3 = +4245 | h-Pt3.0 = +6500\n 53.18 cm-1 | h-Pt0.3 = +4135 | h-Pt3.0 = +6500\n 55.02 cm-1 | h-Pt0.3 = +4181 | h-Pt3.0 = +6500\n143.03 cm-1 | h-Pt0.3 = +3220 | h-Pt3.0 = +6500\n269.85 cm-1 | h-Pt0.3 = +3243 | h-Pt3.0 = +6500\n412.60 cm-1 | h-Pt0.3 = +3320 | h-Pt3.0 = +6500"
+}

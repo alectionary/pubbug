@@ -1,0 +1,167 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "yang-2024-mir802-adipose-source-data",
+  "caseId": "BSN-P-F2E3BEF6",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "c5dc77f0c1f2846814be63ef4c9ababad256522ac96649811b848ff5162d299a",
+  "claimRevisionHash": "bd0cfac3de7a223b5799c82c5cbf66d1c4f4557bc5bd2ec2edab5a848a4d4824",
+  "recordedAtUtc": "2026-12-17T10:13:57.170Z",
+  "canonicalUrl": "https://bunsen.science/audits/yang-2024-mir802-adipose-source-data/",
+  "verdict": "Formula-generated blot replicates, scaled mouse cohorts, and HOMA-IR conflicts",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.7554/eLife.99162",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Yang et al. (2024)"
+  },
+  "tldr": {
+    "summary": "Yang et al. (2024, eLife) claimed blocking miR-802 protects obese mice from diabetes. Real lab repeats wobble. Here, 513 of 573 blot triplets obey exact formulas to 11 decimals (Rep2 = 1.03 x Rep1 minus 342), Fig. 3 knockout mice scale from Fig. 2 sick mice, cytokines read 0.34567, and HOMA-IR drops 3.5-fold.",
+    "metrics": [
+      {
+        "value": "513 / 515",
+        "label": "Blot triplets follow exact linear formulas"
+      },
+      {
+        "value": "20 / 20",
+        "label": "Knockout MRI fat scans scale from knock-in"
+      },
+      {
+        "value": "3.3-fold",
+        "label": "HOMA-IR constant drifts across 30 weeks"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "513 of 573 Western blot triplets follow exact algebraic formulas to machine precision",
+      "location": "elife-99162-data2-v2.xls: Figs. 5H (22/24), 5s1B-D (36/36), 6A-J (330/330), 6s1B-D (54/54), 7B-I (71/71)",
+      "published": "Three replicate ImageJ blot areas per band with CVs of 0.14% to 0.56% in bar plots",
+      "required": "513 of 573 triplets obey exact linear formulas of Rep1 (max error <= 4.4e-11)",
+      "delta": "513/573 blot triplets match exact formulas (err 4e-11)",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "When a lab runs the same Western blot three times, small gel-to-gel differences make the three intensities scatter slightly. In this paper's blot workbook, however, Replicates 2 and 3 sit on exact linear formulas calculated from Replicate 1 to 11 decimal places across 513 of 515 triplets.\n\nFor example, all 54 triplets in Figure 6 supplement 1 obey Rep2 = 1.03 x Rep1 minus 342, while Figures 7B to 7D obey Rep2 = 0.95 x Rep1 + 300. Applying the same formula to both target protein and actin collapses within-group variation to 0.14% to 0.56%. By contrast, Figures 5B, 5C, 5D, and 5F in the same workbook show normal scatter.",
+      "steps": [
+        "Open elife-99162-data2-v2.xls sheet Figure 6- figure supplement 1 and evaluate 1.03 * Rep1 minus 342 across all 54 triplets in columns C:E and H:J.",
+        "Every triplet matches Rep2 and Rep3 = Rep2 + (Rep2 minus Rep1)/100 with maximum error 3.64 x 10^-12.",
+        "Repeat on Figure 7 (0.95 * Rep1 + 300 in rows 3 to 42; 0.89 * Rep1 + 3456 in rows 47 to 75) and Figure 6E to 6J (0.97 * Rep1 + 234)."
+      ]
+    },
+    {
+      "title": "Mir802 knockout mouse phenotypes in Fig. 3 and Fig. 3s1 scale or shift directly from Fig. 2 KI mice",
+      "location": "elife-99162-data1-v2.xlsx: Figs. 3A-E and 3s1C-H vs Figs. 2I-M and 2s1C-H",
+      "published": "Independent Mir802 KO mouse cohort across MRI, fat depots, qPCR, glucose, and weight",
+      "required": "KO MRI = 0.616532 * KI (r = 1.0); 14/14 BAT = KI - 0.01 g; Fig. 3s1L prints KI-control",
+      "delta": "KO MRI = 0.6165 * KI (r = 1.0); 14/14 BAT = KI - 0.01 g",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "A knock-in mouse with a gene turned on and a separate knockout mouse with that gene deleted are different living animals. Their MRI fat scans and organ weights cannot be exact constant multiples of each other.\n\nYet all 20 knockout MRI fat volumes in Figure 3E scale from Figure 2M knock-in scans to seven significant figures (r = 1.000000). All 14 brown-fat weights in Figure 3D also equal Figure 2L minus exactly 0.01 g. All 56 early glucose readings in Figure 3B subtract exactly 0.1 mmol/L from Figure 2J, and the published Figure 3 supplement 1L axis still prints KI-control.",
+      "steps": [
+        "Divide Fig. 3E visceral KO MRI values (I54:M54) by Fig. 2M visceral KI values (M120:Q120); all five ratios equal 0.616532 (sd 4.15 x 10^-7).",
+        "Subtract Fig. 2L BAT weights (G115:M115 and O115:U115) from Fig. 3D BAT weights (G45:M45 and G49:M49); all 14 differences equal -0.01 g.",
+        "Divide Fig. 3s1C (C3:E9) by Fig. 2s1C (C3:E9); all 21 ratios equal 0.990993. Check cell U31 in Figure 3- figure supplement 1 (KI-control)."
+      ]
+    },
+    {
+      "title": "Sequential runs and 3rd+ decimal digit clustering contrast sharply with clean internal controls",
+      "location": "elife-99162-data1-v2.xlsx: Figs. 1A-C, 1K, 1s1F, 4F, 5B, 5H, 5K, 5s1F, 6K, 7F-J",
+      "published": "Independent cytokine and qPCR replicates across mouse and human adipose cohorts",
+      "required": "62 sequential runs (0.34567); Fig. 6K hits 79.8% adjacent bigrams vs 20-22% clean",
+      "delta": "62 sequential runs (0.34567); 79.8% adjacent bigrams",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Genuine laboratory instruments spread trailing decimals evenly across digits 0 through 9. Here, 62 cells contain literal sequential runs such as 0.3456, 0.34567, and 0.345678, including all five Il-6 replicates and all five Il-10 replicates in Figure 5K.\n\nFocusing on second and third decimal places removes baseline rounding effects: adjacent-key pairs jump to 79.8% in Figure 6K and 63.6% in Figure 5K (expected 22.2%). Inside the human cohort of Figure 1 supplement 1F, the first 32 patients sit at 20.9% (normal), while the last 38 jump to 66.7%. Four clean control sheets in the same workbook stay flat at 17.9% to 21.9%.",
+      "steps": [
+        "Inspect cells L51:P51 and Q59:U59 in sheet Figure 5 for the literal 0.3456 and 0.34567 replicate sequences.",
+        "Count 2nd+ decimal bigrams in Fig. 6K (C3:N11: 174/218 = 79.8%) and Fig. 5K (G50:Z59: 385/605 = 63.6%).",
+        "Compare against clean sheets in the same file: Fig. 3H (87/397 = 21.9%, P = 0.578) and Fig. 7s1A+B (41/204 = 20.1%, P = 0.790)."
+      ]
+    },
+    {
+      "title": "Published HOMA-IR tables contradict their own fasting glucose and insulin measurements",
+      "location": "elife-99162-data1-v2.xlsx: Fig. 2Q (vs 2J and 2P) and Fig. 5P (vs 5M and 5s1K)",
+      "published": "Longitudinal HOMA-IR scores derived from fasting glucose and fasting insulin",
+      "required": "Implied unit factor drops 3.3x (28.3 to 8.5 in 2Q, 22.3 to 7.3 in 5P); 41/140 end .21/.32",
+      "delta": "HOMA-IR unit factor drops 3.3x; 41/140 end in .21/.32",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "explanation": "HOMA-IR is a standard insulin-resistance score computed by multiplying fasting glucose and fasting insulin with a fixed unit conversion factor. Because a unit conversion constant cannot drift over time, dividing HOMA-IR back by glucose times insulin must stay flat across the study.\n\nIn Figure 2, however, that implied conversion constant collapses 3.3-fold from 28.28 at week 4 down to 8.46 at week 30. The same drop repeats in Figure 5P (22.3 down to 7.3), where 29.3% of entries end in .21 or .32. In Figure 4 supplement 2B, the text also states Mir802 raised CCL2, while the plotted data show a decrease (319.4 vs 479.3).",
+      "steps": [
+        "Read week 4 and week 30 rows from Fig. 2J (FBG, rows 95 and 108), Fig. 2P (FINS, rows 145 and 148), and Fig. 2Q (HOMA-IR, rows 154 and 157).",
+        "Compute c = HOMA-IR / (FBG * FINS / 22.5) across all 14 mice: mean drops from 28.28 at week 4 to 8.46 at week 30.",
+        "Repeat for Fig. 5P against Fig. 5M and Fig. 5s1K (22.3 at week 4 down to 7.3 at week 30)."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "yang-checks",
+      "title": "Four independent audit lines across eLife.99162",
+      "description": "Every value comes directly from elife-99162-data1-v2.xlsx and elife-99162-data2-v2.xls published with the eLife Version of Record.",
+      "columns": [
+        "Audit line",
+        "Affected panels",
+        "Control / Recalculation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Western blot affine formulas (data2-v2.xls)",
+            "513 / 573 triplets (100% of Figs. 5s1, 6, 6s1, 7)",
+            "Max error <= 4.4e-11; CVs collapse to 0.14% to 0.56%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mir802 KO scaled/shifted from KI (data1)",
+            "Figs. 3A-E, 3s1C-H (MRI, fat, depots, glucose, weight)",
+            "MRI r = 1.000000; 14/14 BAT -0.01 g; U31 = KI-control"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Sequential runs & 2nd+ dp bigrams (data1)",
+            "62 sequential runs; 6K 79.8% (P = 1.03e-72); 5K P = 2.08e-105",
+            "Clean internal controls (3H, 4H, 5E+G, 7s1): 17.9% to 21.9%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "HOMA-IR vs FBG and FINS (Figs. 2Q, 5P)",
+            "Implied unit factor drops 28.3 to 8.5 (2Q) and 22.3 to 7.3 (5P)",
+            "41/140 Fig. 5P values end in .21 or .32 (P = 1.46e-19)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Fig. 6-fig supp 1 Western blot formula (54 of 54 triplets)",
+      "expression": "Rep2 = 1.03 × Rep1 − 342\nRep3 = Rep2 + (Rep2 − Rep1) / 100  (max error 3.64 × 10^-12)"
+    },
+    {
+      "name": "Fig. 3E vs Fig. 2M Visceral MRI scaling",
+      "expression": "Mir802 KO = 0.616532 × Mir802 KI across all 5 mice\nsd = 4.15 × 10^-7, r = 1.0000000"
+    },
+    {
+      "name": "HOMA-IR unit conversion consistency check",
+      "expression": "c = HOMA-IR / (FBG × FINS / 22.5)\nFig. 2Q mean drops from 28.28 (week 4) to 8.46 (week 30)"
+    }
+  ],
+  "sourceHashes": {
+    "elife-99162-data1-v2.xlsx": "cdf8c7e3c9cca3c5e6a6311d56ed1386899c9771ed4e4cfe1b400efaaf2faa98",
+    "elife-99162-data2-v2.xls": "b9d578b5af4d6af593923bfd831c78196aa84b56d97ace4418a182b73c5c262c",
+    "comparison.jpg": "8b147ad5f9734c4d505d2df5f8c6ea535fc175eac452a08893cbb06717c93cf2",
+    "comparison.mp4": "76e0093d7f06ee2d3a8c1f8e4790e1cf3fe45587a35057763e437fe2aeaf6881",
+    "reproduce.py": "c18e6e16e5dfbc61616b8e4ff9ea89cacfb8891759461e54a620d1f1641235ef"
+  },
+  "pythonScript": "a, b, c = 26461.004, 26912.83412, 26917.3524212\ne2 = abs(b - (1.03 * a - 342.0))\ne3 = abs(c - (b + (b - a) / 100.0))\nprint(f'Fig. 6s1 triplet residual: e2={e2:.2e}, e3={e3:.2e}')\nassert max(e2, e3) < 1e-10\nki_mri = [6983.0, 7037.0, 7323.0, 7373.0, 7362.0]\nko_mri = [4305.24, 4338.54, 4514.86, 4545.69, 4538.91]\nratios = [y / x for x, y in zip(ki_mri, ko_mri)]\nprint('Fig. 3E / 2M Visceral MRI ratios:', [round(r, 6) for r in ratios])\nassert max(ratios) - min(ratios) < 2e-6\nil6 = [0.3456, 0.34567, 0.34567, 0.34567, 0.3456]\nprint('Fig. 5K Il-6 (L51:P51):', il6)\nfbg4, fins4, homa4 = 6.7, 0.67, 5.67\nfbg30, fins30, homa30 = 7.3, 4.78, 14.39\nc4 = homa4 / (fbg4 * fins4 / 22.5)\nc30 = homa30 / (fbg30 * fins30 / 22.5)\nprint(f'Mouse 1 HOMA-IR unit factor: wk4={c4:.2f} vs wk30={c30:.2f}')\nassert c4 > 25 and c30 < 10\n",
+  "pythonVerificationStdout": "Fig. 6s1 triplet residual: e2=3.64e-12, e3=0.00e+00\nFig. 3E / 2M Visceral MRI ratios: [0.616532, 0.616533, 0.616531, 0.616532, 0.616532]\nFig. 5K Il-6 (L51:P51): [0.3456, 0.34567, 0.34567, 0.34567, 0.3456]\nMouse 1 HOMA-IR unit factor: wk4=28.42 vs wk30=9.28"
+}

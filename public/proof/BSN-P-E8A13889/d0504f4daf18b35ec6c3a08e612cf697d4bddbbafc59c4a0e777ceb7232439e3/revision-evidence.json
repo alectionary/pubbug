@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "gao-2025-nature-energy-sargent-raman-scaling",
+  "caseId": "BSN-P-E8A13889",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "8fd861dc40acb269608ad9a08e49aef3911b30b8703d550f29b9b2234947a52a",
+  "claimRevisionHash": "d0504f4daf18b35ec6c3a08e612cf697d4bddbbafc59c4a0e777ceb7232439e3",
+  "recordedAtUtc": "2026-12-17T00:42:56.188Z",
+  "canonicalUrl": "https://bunsen.science/audits/gao-2025-nature-energy-sargent-raman-scaling/",
+  "verdict": "Source comparison",
+  "revision": "The relationship in our original question is approximate. The largest absolute difference is about 0.000005 across 328 rows. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41560-025-01883-w",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Gao et al. (2025)"
+  },
+  "tldr": {
+    "summary": "The two voltage settings share fine fluctuations. The largest difference after scaling and shifting is about 0.000005.",
+    "metrics": [
+      {
+        "value": "≈ 5e-06",
+        "label": "Largest absolute difference"
+      },
+      {
+        "value": "9 / 328",
+        "label": "Exact before rounding"
+      },
+      {
+        "value": "≈ 220.096",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Halving one Raman trace and adding 20,000 closely predicts another across 328 points",
+      "location": "Figure 3b, columns C and K, rows 5 to 332",
+      "published": "Largest absolute difference",
+      "required": "≈ 5e-06",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The two voltage settings share fine fluctuations. The largest difference after scaling and shifting is about 0.000005. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare K with half of C plus 20,000 in rows 5 to 332. Take absolute differences using the stored decimals. Check row 51.",
+        "Count zero differences before rounding either side of the comparison.",
+        "As a control, pair C5 with K6 and continue down to C331 with K332. Repeat the calculation and take the largest absolute difference."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "gao2025-fig3b-raman-d2",
+      "title": "How to check the result",
+      "description": "Figure 3b, columns C and K, rows 5 to 332",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare K with half of C plus 20,000 in rows 5 to 332. Take absolute differences using the stored decimals. Check row 51.",
+            "≈ 5e-06"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Count zero differences before rounding either side of the comparison.",
+            "9 / 328"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "As a control, pair C5 with K6 and continue down to C331 with K332. Repeat the calculation and take the largest absolute difference.",
+            "≈ 220.096"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Largest absolute difference",
+      "expression": "Compare K with half of C plus 20,000 in rows 5 to 332. Take absolute differences using the stored decimals. Check row 51."
+    },
+    {
+      "name": "Exact before rounding",
+      "expression": "Count zero differences before rounding either side of the comparison."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "As a control, pair C5 with K6 and continue down to C331 with K332. Repeat the calculation and take the largest absolute difference."
+    }
+  ],
+  "sourceHashes": {
+    "41560_2025_1883_MOESM8_ESM.xlsx": "fdb478ca51d1faba6266b3e442b5ad674ee5b512d0b3022d50075f27ac9b667d"
+  },
+  "pythonScript": "rows = [\n    (800.42383, 269.97843, 20134.98921),\n    (722.80078, 968.64826, 20484.32413),\n    (644.23047, 306.19193, 20153.09596),\n    (563.46484, 160.35108, 20080.17554),\n    (482.93652, 789.58649, 20394.79324),\n    (400.15137, 2854.90454, 21427.45227),\n]\nfor shift, v_m01, v_03 in rows:\n    pred = 0.5 * v_m01 + 20000.0\n    print(f'{shift:7.2f} cm-1 | -0.1V={v_m01:9.5f} | 0.3V={v_03:11.5f} | err={abs(v_03 - pred):.6f}')",
+  "pythonVerificationStdout": "800.42 cm-1 | -0.1V=269.97843 | 0.3V=20134.98921 | err=0.000005\n 722.80 cm-1 | -0.1V=968.64826 | 0.3V=20484.32413 | err=0.000000\n 644.23 cm-1 | -0.1V=306.19193 | 0.3V=20153.09596 | err=0.000005\n 563.46 cm-1 | -0.1V=160.35108 | 0.3V=20080.17554 | err=0.000000\n 482.94 cm-1 | -0.1V=789.58649 | 0.3V=20394.79324 | err=0.000005\n 400.15 cm-1 | -0.1V=2854.90454 | 0.3V=21427.45227 | err=0.000000"
+}

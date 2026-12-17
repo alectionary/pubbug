@@ -1,0 +1,160 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "tan-2018-hat1-drought-source-data",
+  "caseId": "BSN-P-379E253E",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "71da923d5b40766496ed26dae0a6f57fdddde48442188198f06f21144019df04",
+  "claimRevisionHash": "11f10df899e1ea890052052a660b382d0482a1955de482baa13bb11e26c2d7aa",
+  "recordedAtUtc": "2026-12-17T10:13:53.155Z",
+  "canonicalUrl": "https://bunsen.science/audits/tan-2018-hat1-drought-source-data/",
+  "verdict": "76 live back-calculation formulas, 30 reverse-computed ELISA ODs, and cloned Fig. 3B leaf curves",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1371/journal.pgen.1007336",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Tan et al. (2018)"
+  },
+  "tldr": {
+    "summary": "Tan et al. (2018, PLOS Genetics, 138 citations) reported how HAT1 controls drought response in Arabidopsis. Eight other sheets are clean, yet live Excel formulas still inside S1 Data compute qPCR readings and raw ELISA values backwards from final answers, while Figure 3B clones leaf-drying curves and back-calculates all 98 fresh weights.",
+    "metrics": [
+      {
+        "value": "76 live",
+        "label": "Excel back-calculation formulas left in S1 Data"
+      },
+      {
+        "value": "607 / 645",
+        "label": "qPCR triplets divisible by 3 (expected one-third)"
+      },
+      {
+        "value": "98 / 98",
+        "label": "Fig. 3B fresh weights back-calculated from water loss"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Figure 3B clones leaf water-loss curves by integer shifts and back-calculates all 98 fresh weights",
+      "location": "pgen.1007336.s010.xlsx: Fig3B, 3D and 3E (rows 5-21) and published Fig. 3B (g003.png)",
+      "published": "Independent 0-7h leaf water loss and raw fresh weights across 5 Arabidopsis lines",
+      "required": "7/7 integer-shifted 5-decimal clones, 98/98 back-calculated weights, and a swapped legend",
+      "delta": "7/7 integer-shifted clones; 98/98 back-calculated weights",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "In a leaf-drying experiment, you weigh leaves on a balance every hour and compute percentage water loss from the weights. In Figure 3B, the arithmetic runs backwards. Two independent transgenic lines share the exact same five decimal digits across all seven non-zero hours. At hour two, 53.06646 becomes 43.06646, and every hour shifts by an exact whole integer of 0, minus 8, minus 10, or minus 12 percentage points. The chance of seven five-decimal ratios matching by accident is 1 in 10^35.\n\nInside the wild-type control group, replicate three copies replicate two across all seven hours while keeping 25 identical trailing digits. Even more revealing, all 98 supposed raw fresh weights across 14 of 15 columns equal starting weight times one minus water loss, rounded to four decimals. Computing water loss forward from those weights fails to match the reported table in 86 of 98 cells. Two drying replicates even gain mass between hours six and seven.\n\nPixel measurements on published Figure 3B confirm the graph plots the cloned percentages directly and also swaps the legend labels for the two overexpression lines. Dropping just the two proven-cloned columns causes one overexpression line to lose statistical significance against wild-type at four of the seven time points.",
+      "steps": [
+        "Open S1 Data (s010.xlsx), sheet Fig3B, 3D and 3E, and subtract column G (HAT1OX#11 Repeat2) from column I (HAT1OX#13 Repeat1) across rows 15-21: differences equal exactly [0, -10, -8, -10, -10, -10, -12] with identical 5-decimal tails.",
+        "Compare column D and column E (Col-0 Repeat2 vs Repeat3) across rows 15-21 to verify 25 shared trailing digits, then check that round(W0 * (1 - WL/100), 4) reproduces 98/98 fresh weights across columns C-K and M-Q.",
+        "Recompute two-tailed t-tests after dropping cloned columns E and I: HAT1OX#13 vs Col-0 loses p < 0.05 at 2h (0.069), 3h (0.059), 5h (0.072), and 7h (0.100)."
+      ]
+    },
+    {
+      "title": "76 live Excel formulas back-calculate qPCR replicates, leaving 607 of 645 triplets divisible by 3",
+      "location": "pgen.1007336.s010.xlsx (Fig 1A/1B/S3A/S3B, Fig 4A-H, Fig 7D/7E, Fig8G-8J) and s011.xlsx (Fig S8)",
+      "published": "Three independent qRT-PCR or ChIP-qPCR cycle readings averaged forward into Mean Cq",
+      "required": "76 live =Mean*3-(Cq1+Cq2) formulas; 607/645 triplets hit 0 mod 3 vs 3/18 Actin clean",
+      "delta": "76 live back-calc formulas; 607/645 triplets 0 mod 3",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Normally, a PCR machine outputs three technical cycle readings and Excel averages them into a mean. Inside S1 Data, 76 cells still contain live Excel formulas doing the exact reverse. Each formula takes a typed mean, multiplies it by three, and subtracts the other two readings to manufacture the third replicate.\n\nWhen three two-decimal readings are forced to hit an exact two-decimal mean, their hundredths must add up to a multiple of three every time. Genuine PCR readings hit a multiple of three only one-third of the time. Across all five qPCR and ChIP-qPCR sheets in both workbooks, 607 of 645 triplets hit a multiple of three. The probability of observing that by chance is 1.87 × 10^-235.\n\nThe strongest internal control sits right inside the same worksheet. On the Figure 8G-J sheet, the Actin reference rows at the top look completely normal, with only 3 of 18 triplets divisible by three. Directly below, every single one of the 72 target-gene triplets hits a multiple of three. Several synthetic triplets even expose manual typos automatically compensated by the back-calculation formula, creating physically impossible three-to-four-cycle spreads inside one supposed technical triplicate.",
+      "steps": [
+        "Open S1 Data (s010.xlsx) in formula mode and inspect S17:S97 on sheet Fig 1A, 1B and Fig S3A, S3B (66 formulas) plus S16:S25 on sheet Fig 4A-H (10 formulas): all 76 evaluate =Mean*3-(Cq1+Cq2).",
+        "Compute (round(Cq1*100) + round(Cq2*100) + round(Cq3*100)) % 3 across all 645 triplets in the five qPCR sheets: 607/645 (94.1%) equal 0 (exact binomial p = 1.87e-235).",
+        "Compare rows 5-10 (Actin control, 3/18 = 16.7% clean) against the four target genes directly underneath on sheet Fig8G-8J (72/72 = 100.0%)."
+      ]
+    },
+    {
+      "title": "All 30 Figure 4E raw ELISA absorbances are back-calculated from hormone levels, plus an S5C mismatch",
+      "location": "pgen.1007336.s010.xlsx (Fig 4A-H rows 78-97) and s011.xlsx (Fig S5B and 5C rows 23-29)",
+      "published": "Primary ELISA plate absorbances converted into ABA levels (Fig. 4E) and S5C survival rates",
+      "required": "30/30 ELISA ODs back-calculated from ABA (15 live formulas); 12/15 S5C rates disagree",
+      "delta": "30/30 ELISA ODs reverse-computed; 12/15 S5C rates off",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "An ELISA plate reader measures optical density first, and researchers convert that light reading into a hormone concentration using a calibration curve. On the Figure 4E sheet, the control block still holds 15 live formulas running that curve backwards. Each supposed raw absorbance cell multiplies the hardcoded hormone level by 0.0205 and adds 0.0083, producing impossible seven-decimal readings like 0.3327535.\n\nAlthough the 15 drought-treated absorbance cells below are stored as rounded three-decimal numbers, all 15 match the same reverse formula rounded to three decimals. Converting those three-decimal readings forward misses every single reported hormone concentration. Together, all 30 raw ELISA readings were generated backwards from the summary table.\n\nIn Supplementary Figure 5C, 12 of 15 reported survival percentages disagree with the adjacent plant counts by up to 25.9 percentage points, with every reported value falling on a multiple of 100 divided by 27. Published S5 Fig C plots bars matching the raw counts rather than the mismatched percentage column, pointing to a pasted table mix-up rather than inflation. Clean sheet S9C matches its plant counts nine for nine.",
+      "steps": [
+        "Open S1 Data (s010.xlsx), sheet Fig 4A-H, in formula mode and inspect B81:F83: all 15 CK absorbance cells contain live formulas =B91*0.0205+0.0083.",
+        "Check PEG cells B85:F87 against round(B95:F97 * 0.0205 + 0.0083, 3): 15/15 match exactly, whereas forward inversion (OD - 0.0083)/0.0205 misses all 15 ABA concentrations.",
+        "Inspect S2 Data (s011.xlsx), sheet Fig S5B and 5C rows 25-29, and divide Survival plants by Total Plants: 12/15 cells disagree with the reported Survival Rate column, whereas sheet Fig S9 matches 9/9."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "tan-2018-compromised-vs-clean",
+      "title": "Compromised quantitative panels versus verified clean datasets across S1 and S2 Data",
+      "description": "Every count and p-value comes directly from official PLOS Genetics S1 Data (s010.xlsx), S2 Data (s011.xlsx), and published figure PNGs/TIFFs.",
+      "columns": [
+        "Assay & figures",
+        "Verified anomaly",
+        "Impact & clean benchmark"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3B leaf water loss",
+            "G to I exact integer shifts (p = 10^-35), D to E 25 tail digits, 98/98 back-calc weights, legend swap",
+            "Dropping 2 cloned cols makes HAT1OX#13 vs Col-0 non-significant (p > 0.05) at 4 of 7 time points"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "All 5 qPCR / ChIP-qPCR sheets",
+            "76 live =Mean*3-(Cq1+Cq2) formulas; 607/645 triplets 0 mod 3 (p = 1.87e-235)",
+            "Spans Figs. 1A/B, 4A-D/F-H, 7D/E, 8G-J, S3A/B, S8; same-sheet Actin control is clean (3/18)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 4E ELISA ABA",
+            "15/15 live CK formulas (=ABA*0.0205+0.0083) + 15/15 exact 3-dec PEG back-calculations",
+            "All 30 raw absorbance entries were generated backwards from summary hormone concentrations"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "S5 Fig C survival rates",
+            "12/15 survival rates disagree with Survival/Total counts by up to -25.9 pp",
+            "Published S5 Fig C matches raw counts; S9C survival table is 9/9 exact"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "8 clean control sheets",
+            "Figs. 1D-F, 2B/2D, 3E, 5B, 8B-F, S3D-F, S4, S9, and Blinded experiments (2,102 cells)",
+            "Authentic ImageJ pixel quantization and uniform digit distributions; qualitative assays outside Excel"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Live qPCR third-replicate back-calculation formula found 76 times in S1 Data",
+      "expression": "Cq3 = Mean_Cq × 3 - (Cq1 + Cq2)\n(100·Cq1 + 100·Cq2 + 100·Cq3) ≡ 0 (mod 3)\n607 of 645 triplets (94.1%), exact binomial p = 1.87 × 10^-235"
+    },
+    {
+      "name": "Fig. 3B cross-line integer shift and reverse-calculated fresh weights",
+      "expression": "I15:I21 - G15:G21 = [0, -10, -8, -10, -10, -10, -12]  (p = 10^-35)\nWt == round(W0 × (1 - WL/100), 4) in 98 of 98 fresh-weight cells"
+    },
+    {
+      "name": "Fig. 4E live reverse-calculated ELISA optical-density formula (B81:F83)",
+      "expression": "OD_raw = ABA_content × 0.0205 + 0.0083\n15/15 live CK formulas; 15/15 exact 3-decimal PEG matches"
+    }
+  ],
+  "sourceHashes": {
+    "10.1371_journal.pgen.1007336.s010.xlsx": "ac5ba8132a22ab6a61f887b254b0bc69966128793df607fd1c84603d836d9795",
+    "10.1371_journal.pgen.1007336.s011.xlsx": "b03eff77e22abf31dfa6b7d73d76149ecfa4e45cd6e751baad46fcffcfea70ab",
+    "comparison.jpg": "c4f798c28e447d156a8be6651f13a73c04f0de94801580cbf8a345767cea8bec",
+    "comparison.mp4": "193ec25839eed8a6ca563a1d3dbe96fdfd42b15654156edeaab122a9c6b3c70a",
+    "reproduce.py": "9494979bc69dd5e692cbc24866f38e488891758a64a4dd8601e5175d76dd6cc4"
+  },
+  "pythonScript": "g = [33.43799, 53.06646, 58.96808, 69.34066, 74.67818, 79.17844, 85.36473]\ni = [33.43799, 43.06646, 50.96808, 59.34066, 64.67818, 69.17844, 73.36473]\nassert [round(b - a, 8) for a, b in zip(g, i)] == [0.0, -10.0, -8.0, -10.0, -10.0, -10.0, -12.0]\nassert round(1.0519 * (1 - 43.06646 / 100), 4) == 0.5989\nprint('Fig 3B integer-shifted 5-decimal tails and reverse fresh weight verified')\n",
+  "pythonVerificationStdout": "Fig 3B integer-shifted 5-decimal tails and reverse fresh weight verified"
+}

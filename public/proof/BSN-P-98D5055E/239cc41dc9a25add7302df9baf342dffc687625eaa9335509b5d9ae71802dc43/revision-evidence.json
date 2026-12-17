@@ -1,0 +1,89 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "kim-2025-nature-materials-ecl-neuron-scaling",
+  "caseId": "BSN-P-98D5055E",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "a1be3cf31a3710f2cdb47cd0e73509f717e9a5ac47c7e8a1c7d810396608001a",
+  "claimRevisionHash": "239cc41dc9a25add7302df9baf342dffc687625eaa9335509b5d9ae71802dc43",
+  "recordedAtUtc": "2026-12-17T00:43:02.472Z",
+  "canonicalUrl": "https://bunsen.science/audits/kim-2025-nature-materials-ecl-neuron-scaling/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We conflated agreement within one brightness unit with exact agreement after rounding.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41563-025-02124-x",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Kim et al. (2025)"
+  },
+  "tldr": {
+    "summary": "All 126 predictions are within one brightness unit. Of those, 41 differ by one unit.",
+    "metrics": [
+      {
+        "value": "85 / 126",
+        "label": "Exact after rounding"
+      },
+      {
+        "value": "41 / 126",
+        "label": "Off by one unit"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Scaling predicts 85 of 126 brightness readings exactly after rounding",
+      "location": "Figure 5i, Fig. 5i_Neuron1, rows 5 to 130",
+      "published": "Exact after rounding",
+      "required": "85 / 126",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "All 126 predictions are within one brightness unit. Of those, 41 differ by one unit. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Multiply I by 1.072734, round to the nearest integer and compare with L in the same row.",
+        "Count rows where the rounded prediction differs from L by one. The unit is brightness, not spatial distance."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "kim2025-neuron1-comparison",
+      "title": "How to check the result",
+      "description": "Figure 5i, Fig. 5i_Neuron1, rows 5 to 130",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Multiply I by 1.072734, round to the nearest integer and compare with L in the same row.",
+            "85 / 126"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Count rows where the rounded prediction differs from L by one. The unit is brightness, not spatial distance.",
+            "41 / 126"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact after rounding",
+      "expression": "Multiply I by 1.072734, round to the nearest integer and compare with L in the same row."
+    },
+    {
+      "name": "Off by one unit",
+      "expression": "Count rows where the rounded prediction differs from L by one. The unit is brightness, not spatial distance."
+    }
+  ],
+  "sourceHashes": {
+    "41563_2025_2124_MOESM11_ESM.xlsx": "271258717c80f910eabfe8d90a63ec1b42f56b07a7dece5354138f290515fa46"
+  },
+  "pythonScript": "rows = [\n    (1, 60855, 65281),\n    (2, 61842, 66340),\n    (26, 59281, 63593),\n    (61, 62464, 67008),\n    (101, 62132, 66652),\n    (126, 60425, 64820),\n]\nfor f, a, b in rows:\n    pred = round(1.0727338 * a)\n    print(f'Frame {f:3d} | Step200={a} | Step300={b} | ratio={b/a:.7f} | err={b - pred:+d} px')",
+  "pythonVerificationStdout": "Frame   1 | Step200=60855 | Step300=65281 | ratio=1.0727303 | err=+0 px\nFrame   2 | Step200=61842 | Step300=66340 | ratio=1.0727337 | err=+0 px\nFrame  26 | Step200=59281 | Step300=63593 | ratio=1.0727383 | err=+0 px\nFrame  61 | Step200=62464 | Step300=67008 | ratio=1.0727459 | err=+1 px\nFrame 101 | Step200=62132 | Step300=66652 | ratio=1.0727483 | err=+1 px\nFrame 126 | Step200=60425 | Step300=64820 | ratio=1.0727348 | err=+0 px"
+}

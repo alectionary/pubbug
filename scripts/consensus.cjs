@@ -46,6 +46,8 @@ async function setup() {
       })
     ).number;
   const id = await submit("PB-002");
+  assert.equal((await request({ op: "public" })).entries.length, 1);
+  assert.equal((await request({ op: "public" })).entries[0].reviewLabel, "Open · Unverified");
   await a("decide", vote(id), 403);
   for (const voter of [a, b, c, d, author]) {
     assert.deepEqual(await voter("desk"),{termsRequired:true});
@@ -58,13 +60,13 @@ async function setup() {
   const desk = await a("desk");
   assert.equal(desk.work[0].handle, undefined);
   assert.equal(desk.work[0].votes, undefined);
-  assert.equal((await a("decide", vote(id))).status, "pending");
+  assert.deepEqual(await a("decide", vote(id)), { status: "published", reviewState: "open" });
   await a("decide", vote(id), 409);
   await b("decide", { ...vote(id), ip: "alice-network" }, 409);
   await b("decide", vote(id, "math"));
   assert.ok((await author("me")).entries[0].split);
-  assert.equal((await c("decide", vote(id, "math"))).status, "pending");
-  assert.equal((await d("decide", vote(id, "source"))).status, "declined");
+  assert.deepEqual(await c("decide", vote(id, "math")), { status: "published", reviewState: "open" });
+  assert.deepEqual(await d("decide", vote(id, "source")), { status: "declined", reviewState: "declined" });
   assert.equal((await request({ op: "public" })).entries.length, 0);
   const withdrawnId = await submit("PB-003");
   assert.equal((await author("withdraw", { number: withdrawnId })).withdrawn, withdrawnId);
@@ -78,14 +80,14 @@ async function setup() {
         "declined",
       ),
     publish: async (number) => {
-      assert.equal((await a("decide", vote(number))).status, "pending");
       assert.equal(
         (await request({ op: "public" })).entries.some(
           (e) => e.number === number,
         ),
-        false,
+        true,
       );
-      assert.equal((await b("decide", vote(number))).status, "published");
+      assert.deepEqual(await a("decide", vote(number)), { status: "published", reviewState: "open" });
+      assert.deepEqual(await b("decide", vote(number)), { status: "published", reviewState: "verified" });
       await c("decide", vote(number), 409);
     },
   };

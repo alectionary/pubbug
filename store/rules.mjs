@@ -13,9 +13,14 @@ export const reasons = {
 };
 export function identify(body) {
   const c = body.comment;
-  if (!c || Object.keys(body).length!==1 || c.kind!=="data" || c.outcome!=="Verify" || c.agent!=="" ||
-      Object.keys(c).some(k=>!["doi","location","excerpt","body","kind","outcome","agent","evidenceUrl"].includes(k))) return null;
-  return Object.keys(replays).find(key=>["doi","location","excerpt","body","evidenceUrl"].every(k=>c[k]===replays[key][k])) || null;
+  if (!c || Object.keys(body).length !== 1 || c.kind !== "data" || c.outcome !== "Verify" || c.agent !== "") return null;
+  const fields = ["doi", "location", "excerpt", "body", "evidenceUrl"];
+  if (Object.hasOwn(c, "caseId") || Object.hasOwn(c, "claimRevisionHash")) {
+    if (typeof c.caseId !== "string" || typeof c.claimRevisionHash !== "string") return null;
+    fields.push("caseId", "claimRevisionHash");
+  }
+  if (Object.keys(c).length !== fields.length + 3) return null;
+  return Object.keys(replays).find(key => fields.every(field => c[field] === replays[key][field])) || null;
 }
 export function decision(body, report, human) {
   const key = identify(body);

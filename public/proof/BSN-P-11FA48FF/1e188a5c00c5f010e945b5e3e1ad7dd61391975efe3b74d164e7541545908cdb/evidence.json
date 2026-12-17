@@ -1,0 +1,166 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T18:04:59.187Z",
+  "imageComparison": {
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7214160.1/PMC7214160.1.pdf#page=9"
+  },
+  "findings": [
+    {
+      "title": "Follow the same clusters across the two fields",
+      "location": "Figure 6A, PDF page 9",
+      "published": "Panel 1 · neither treatment",
+      "required": "Panel 3 · si-TrkA only",
+      "delta": "Same pattern, different brightness",
+      "explanation": "In the 1382 by 1382 image, start at the top left. Compare a rectangle 166 pixels wide and 115 high at (267, 123) with one at (771, 7). The brightness patterns correlate at 0.9522. A second PDF reader gives 0.9531. Only one of 19,090 pixels has exactly the same RGB values in our first extraction.",
+      "printLabel": "First label",
+      "checkLabel": "Second label"
+    },
+    {
+      "title": "A second overlap links two control images",
+      "location": "Figures 2B and 4A, PDF pages 5 and 7",
+      "published": "Figure 2B · without stellate cells",
+      "required": "Figure 4A · control in co-culture",
+      "delta": "About 60% of the tested crop aligns",
+      "explanation": "Both upper left panels show Panc-1 cells. Figure 2 describes its control as grown without stellate cells. Figure 4 describes the comparison as taking place with those cells. A rotation of about 2.8 degrees and a scale factor of 1.107 align 654 of 675 matched features. Reusing a common control can be appropriate, but the captions leave unclear how one field could represent both settings.",
+      "printLabel": "First label",
+      "checkLabel": "Second label"
+    }
+  ],
+  "context": {
+    "about": "Jiang and colleagues studied how pancreatic cancer cells move through a barrier. The photographs illustrate the experiment. A separate chart reports cell counts.",
+    "whatWeChecked": "We compared the published images in their original PDF resolution. A correlation near 1 means the bright and dark areas follow much the same pattern. It does not mean the pixels are identical.",
+    "whatStillStands": "A figure assembly or labelling error could explain the overlap. We cannot tell which field belongs to which condition or whether the counts in Figure 6B change. The original photographs, treatment labels and counting records could resolve that."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/jiang-2020-pancreatic-cell-images/",
+  "verdict": "Overlapping image regions",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Jie Jiang, Jun Bai, Tao Qin, Zheng Wang, Liang Han",
+    "journal": "Journal of Cellular and Molecular Medicine",
+    "year": 2020,
+    "volume": "24",
+    "pages": "5901-5910",
+    "doi": "10.1111/jcmm.15265",
+    "pmid": "32294802",
+    "pmcid": "PMC7214160",
+    "institution": "First Affiliated Hospital, Xi'an Jiaotong University, Xi'an, China",
+    "title": "NGF from pancreatic stellate cells induces pancreatic cancer proliferation and invasion by PI3K/AKT/GSK signal pathway",
+    "shortCitation": "Jiang et al. (2020)",
+    "publishedDate": "2020-04-15",
+    "citations": 71,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Panc-1 invasion images",
+    "software": "PyMuPDF, NumPy and OpenCV",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=7214160&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "45d6cd262da2baa44874ba2a8a29468cbbef496bb765c676833ad7034a9d6f91",
+    "sourceXmlBytes": 74127
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T18:04:59.187Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 62,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 71,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3015631347"
+    }
+  },
+  "record": "On 15 December 2026 the DOI lookup returned no PubPeer feedback or linked Crossref update. These searches can miss prior discussion.",
+  "references": [
+    [
+      "Jiang et al. in the journal",
+      "https://doi.org/10.1111/jcmm.15265"
+    ],
+    [
+      "Jiang PDF, pages 5, 7 and 9",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7214160.1/PMC7214160.1.pdf"
+    ],
+    [
+      "Original Figure 6",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7214160.1/JCMM-24-5901-g006.jpg"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7214160.1.pdf": "5f4dffb44155ae9717b37041e8cd6c0b990142b91f0277c4c2d3a28d128e3deb",
+    "JCMM-24-5901-g006.jpg": "6ea81c54d544fe3606a5bd1e8028befbd331a71d9e4db26e03d5bc8cc0242122",
+    "JCMM-24-5901-g002.jpg": "6ad0bacda6f8173e3845a1893b7928a087e14fbb976de4fc4e2a7c1bdada1eaa",
+    "JCMM-24-5901-g004.jpg": "7d59cc4d04d834e80c04c9b123353608e84ed2cc174bd2bbf1807516101bc8e8",
+    "reproduce.py": "f0a72eb768bb9c1ad4152ef838c01177a0df4205016e99cfcac94943e037a133",
+    "comparison.jpg": "6b3bb1699d79c71f67d35511d588ecd113ea2a65f29c0676171a0b42c9ec44e0",
+    "comparison.mp4": "110dd39dabf00c17cb7a247da9b717cdec3fca3d0f7ca80f6c11cafefdfb1d92"
+  },
+  "tldr": {
+    "summary": "Watch the purple clusters in Figure 6A. The first panel shows cells without either treatment. The third shows cells after the researchers reduced the activity of a gene called TrkA. The same clusters appear in both. Those regions cannot independently illustrate the treatment difference.",
+    "metrics": [
+      {
+        "value": "166 × 115",
+        "label": "Pixels compared"
+      },
+      {
+        "value": "0.95",
+        "label": "Correlation"
+      },
+      {
+        "value": "0.21",
+        "label": "After a 5 pixel shift"
+      }
+    ]
+  },
+  "sourceTable": null,
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "What happens when the crop moves?",
+      "description": "We averaged the red, green and blue values at each position. The match weakens when the second crop moves. These are alignment checks, not tests of the treatment effect.",
+      "columns": [
+        "Figure 6A comparison",
+        "Correlation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "First and third, aligned",
+            "0.9522"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Move right 5 pixels",
+            "0.2080"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Move right 20 pixels",
+            "0.0465"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Move down 5 pixels",
+            "0.1722"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Brightness correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = [0.9522, 0.2080, 0.0465, 0.1722]\nprint(\"Recorded aligned score minus strongest shift:\", round(scores[0] - max(scores[1:]), 4))",
+  "pythonVerificationStdout": "Recorded aligned score minus strongest shift: 0.7442"
+}

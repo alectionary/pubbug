@@ -1,4 +1,5 @@
 "use client";
+import { count } from "@/lib/participation";
 import { useState, useRef } from "react";
 import {
   analyzeSheets,
@@ -40,7 +41,7 @@ export function SourceDataChecker() {
         JSON.stringify({
           doi: normDoi,
           kind: "data",
-          location: `${report.fileName} · ${f.sheet} (rows ${f.startRow}–${f.endRow})`.slice(0, 120),
+          location: `${report.fileName} · ${f.sheet} (rows ${f.startRow} to ${f.endRow})`.slice(0, 120),
           excerpt: `${f.summary} (Excel check: ${f.excelFormula})`.slice(0, 480),
           body: f.draft.slice(0, 1950),
           agent: "PubBug Source Data Checker",
@@ -74,6 +75,7 @@ export function SourceDataChecker() {
         throw new Error("No readable sheets found in this file.");
       }
       setReport(analyzeSheets(sheets, file.name));
+      count("workbook");
     } catch (e) {
       setError((e as Error).message || "Could not read this file.");
       setReport(null);
@@ -96,6 +98,7 @@ export function SourceDataChecker() {
       <div
         role="button"
         tabIndex={0}
+        className="dropzone-box"
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") inputRef.current?.click();
@@ -112,14 +115,8 @@ export function SourceDataChecker() {
           if (f) void handleFile(f);
         }}
         style={{
-          border: dragging
-            ? "2px dashed var(--accent, #006553)"
-            : "1.5px dashed currentColor",
-          borderRadius: 10,
-          padding: "1.6rem 1.2rem",
-          textAlign: "center",
-          cursor: "pointer",
           marginBottom: "1rem",
+          borderColor: dragging ? "var(--green)" : undefined,
           opacity: busy ? 0.6 : 1,
         }}
       >
@@ -134,21 +131,21 @@ export function SourceDataChecker() {
             e.target.value = "";
           }}
         />
-        <strong>
+        <span className="dropzone-title">
           {busy
             ? "Scanning workbook in your browser…"
             : "Drop a Source Data workbook (.xlsx, .csv, .tsv) or click to pick one"}
-        </strong>
-        <p style={{ margin: "0.45rem 0 0", fontSize: "0.92rem", opacity: 0.8 }}>
-          100% local in your browser. Files never leave your device.
-        </p>
+        </span>
+        <span className="dropzone-sub">
+          100% local in your browser · files never leave your device
+        </span>
       </div>
 
       <div className="actions" style={{ marginBottom: "1rem" }}>
-        <button type="button" onClick={() => runDemo("xps")}>
+        <button type="button" className="run" onClick={() => runDemo("xps")}>
           Try XPS offset demo
         </button>
-        <button type="button" onClick={() => runDemo("cv")}>
+        <button type="button" className="run" onClick={() => runDemo("cv")}>
           Try 1.05× scaling + clone demo
         </button>
       </div>
@@ -185,11 +182,11 @@ export function SourceDataChecker() {
               style={{ marginTop: "1rem" }}
             >
               <small>
-                {KIND_LABELS[f.kind]} · Sheet “{f.sheet}”
-                {f.sheetB && f.sheetB !== f.sheet ? ` ↔ “${f.sheetB}”` : ""} · Rows{" "}
-                {f.startRow}–{f.endRow}
+                {KIND_LABELS[f.kind]} · Sheet "{f.sheet}"
+                {f.sheetB && f.sheetB !== f.sheet ? ` and "${f.sheetB}"` : ""} · Rows{" "}
+                {f.startRow} to {f.endRow}
                 {f.startRowB !== undefined && f.startRowB !== f.startRow
-                  ? ` ↔ ${f.startRowB}–${f.endRowB}`
+                  ? ` and ${f.startRowB} to ${f.endRowB}`
                   : ""}{" "}
                 (n = {f.n})
                 {(f.beforeDisagrees || f.afterDisagrees) && " · boundary disagrees"}
@@ -206,7 +203,7 @@ export function SourceDataChecker() {
                   disabled={!validDoi}
                   onClick={() => postFindingToDossier(f)}
                 >
-                  {validDoi ? "Post to Paper Dossier →" : "Enter DOI above to post"}
+                  {validDoi ? "Post to Paper Dossier" : "Enter DOI above to post"}
                 </button>
               </div>
             </article>

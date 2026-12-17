@@ -1,0 +1,158 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "yang-2017-anthocyanins-prediabetes-rct",
+  "caseId": "BSN-P-0F21B1AB",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "2cd391b9abdd64d7c4befe4c10eb291d62db2fb16cc89424944c84a680fe4664",
+  "claimRevisionHash": "f7323dfc6cc679ac2c661f99181bf3a242a1cb608a5cf22dc6167dc84467d6bb",
+  "recordedAtUtc": "2026-12-17T12:39:38.618Z",
+  "canonicalUrl": "https://bunsen.science/audits/yang-2017-anthocyanins-prediabetes-rct/",
+  "verdict": "Sixteen of seventeen subgroup claims fail math, dropout counts clash, and LOCF drives primary effects",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.3390/nu9101104",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Yang et al. (2017)"
+  },
+  "tldr": {
+    "summary": "A 116-citation purified-anthocyanins trial in Nutrients, cited in 22 meta-analyses, fails mathematical checks across its subgroup claims, attrition counts, and lipid ratio row. Sixteen of 17 claimed P < 0.001 subgroup interactions fail recomputation, page 5 text contradicts CONSORT dropouts on the same page, removing LOCF zeros turns LDL-c and HbA1c ANCOVA non-significant, and Table 2's LDL-c/HDL-c row violates Cauchy-Schwarz.",
+    "metrics": [
+      {
+        "value": "16 of 17",
+        "label": "Subgroup P < 0.001 claims failing recomputation"
+      },
+      {
+        "value": "17 vs 3",
+        "label": "CONSORT dropouts vs text 13 vs 7 on same page"
+      },
+      {
+        "value": "22 reviews",
+        "label": "Meta-analyses citing this 116-citation trial"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Sixteen of seventeen claimed P < 0.001 subgroup interactions fail, and HOMA-beta inverts direction",
+      "location": "Official PDF p. 8, Section 3.3, and Supplementary Tables S6 to S10",
+      "published": "Section 3.3 claims 17 subgroup outcomes achieved P_interaction < 0.001 across Tables S6, S7, S9, and S10",
+      "required": "Exact 2x2 interaction tests fail P < 0.001 on 16 of 17 rows; 9 of 17 exceed P = 0.05 (up to P = 0.866)",
+      "delta": "16/17 fail; 9 null; HOMA-beta inverted",
+      "printLabel": "Published in Section 3.3",
+      "checkLabel": "Exact 2x2 interaction tests",
+      "explanation": "Section 3.3 highlights 17 subgroup findings across Supplementary Tables S6, S7, S9, and S10, reporting P_interaction < 0.001 for every single one. Because all five supplementary subgroup tables conserve exact weighted means and pooled variances against Tables 2 and 3 within 0.008, the exact 2x2 treatment-by-stratum interaction test is directly recoverable.\n\nSixteen of the 17 claimed P < 0.001 interactions fail recomputation, and 9 of 17 are not even nominally significant at P < 0.05. Fasting glucose by HbA1c yields P = 0.866. Triglycerides by HbA1c yields P = 0.229. All three HOMA-IR claims fail completely: HbA1c P = 0.203, LDL-c P = 0.496, and Apo B P = 0.383.\n\nFor Table S10, Section 3.3 claims HbA1c and Apo A1 improved in the low HOMA-beta group below 89.04. That directly inverts Table S10, where both significant within-stratum p-values of 0.006 and 0.011 occurred in the high group at or above 89.04. True interaction p-values are non-significant at 0.244 and 0.264.",
+      "takeaway": "Exact 2x2 subgroup interaction checks refute 16 of 17 published subgroup claims and expose a direction inversion in Table S10.",
+      "steps": [
+        "Verify weighted-mean and pooled-variance conservation of Supplementary Tables S6 to S10 against Tables 2 and 3 (max discrepancy 0.0082).",
+        "Compute exact 2x2 interaction z and t tests for all 17 claims in Section 3.3: confirm 16 of 17 fail P < 0.001 and 9 exceed P = 0.05 (FG x HbA1c 0.866, HOMA-IR x LDL-c 0.496).",
+        "Compare Section 3.3 HOMA-beta text ('< 89.04') against Table S10 (significant rows in '>= 89.04'; P_interaction = 0.244 and 0.264)."
+      ]
+    },
+    {
+      "title": "Page 5 text contradicts CONSORT Figure 1 dropouts, and LOCF deconvolution turns LDL-c and HbA1c ANCOVA null",
+      "location": "Official PDF pp. 5-7, Section 3.1, Figure 1, Section 4.4, and Tables 2-3",
+      "published": "Text claims 13 vs 7 dropouts (P = 0.160) and calls LOCF conservative; ITT HbA1c P = 0.024, LDL-c P = 0.020",
+      "required": "Figure 1 on same page shows 17 vs 3 dropouts (P = 0.0008); removing LOCF zeros yields LDL-c P = 0.087 and HbA1c ANCOVA P = 0.221",
+      "delta": "Same-page clash; primary ANCOVA null",
+      "printLabel": "Published ITT & text",
+      "checkLabel": "Exact LOCF deconvolution",
+      "explanation": "On page 5, Section 3.1 states that dropout rates did not differ significantly between arms, citing 13 placebo versus 7 anthocyanin dropouts at P = 0.160. Directly beside it on the same page, CONSORT Figure 1 records 17 placebo dropouts versus only 3 anthocyanin dropouts. That yields exact chi-squared P = 0.0008 and leaves 62 versus 76 valid completers. Four adverse-event withdrawals mentioned in Section 3.4 are absent from Figure 1 altogether.\n\nAcross Tables 2 and 3, baseline SDs are balanced with a median variance ratio of 0.981. Yet 12-week change SDs shrink systematically in placebo on 18 of 23 endpoints, and baseline-to-12-week correlations are higher in placebo on 22 of 23 endpoints. That is the exact algebraic fingerprint of last-observation-carried-forward zero-imputation.\n\nSection 4.4 admits imperfect blinding caused excess placebo dropouts but makes the inverted claim that LOCF is conservative. Because placebo improved on HbA1c by -0.16%, padding placebo with 17 zeros suppresses placebo improvement and inflates the active effect. Exact LOCF deconvolution turns LDL-c non-significant under both attrition counts at P = 0.087 and P = 0.053, and pushes adjusted HbA1c ANCOVA from P = 0.024 to P = 0.221. Yet the authors withheld the 138-completer table.",
+      "takeaway": "Differential placebo dropout padded with LOCF zeros drove the trial's headline LDL-c and adjusted HbA1c significance.",
+      "steps": [
+        "Compare page 5 Section 3.1 (13 vs 7, P = 0.160) against CONSORT Figure 1 on the same page (17 vs 3, chi-squared P = 0.0008, Fisher P = 0.0013).",
+        "Deconvolve exact LOCF zero-imputation (n_comp mean = mean * 80 / n_comp; exact variance recovery): confirm LDL-c turns non-significant under both 77/63 (P = 0.087) and 73/67 (P = 0.053).",
+        "Reconstruct baseline-adjusted HbA1c ANCOVA (matching ITT P = 0.0228 vs printed 0.024): confirm completer ANCOVA collapses to P = 0.221 under Figure 1 counts."
+      ]
+    },
+    {
+      "title": "Table 2's LDL-c/HDL-c row violates Cauchy-Schwarz and subtraction, alongside prose and table errors",
+      "location": "Official PDF pp. 5-7, Table 1, Table 2, Table 3, and Section 3.2",
+      "published": "Table 2 LDL-c/HDL-c 1.71 -> 1.33 (change -0.18); Section 3.2 claims significant HOMA-IR drop; Table 3 AUC_Glucose 29.11 -> 29.11 (+1.68*)",
+      "required": "Cauchy-Schwarz r = +3.53 > 1 and variance triangle r = +1.049 > 1 (matches TG/HDL-c); Table 3 HOMA-IR P = 0.761 (null)",
+      "delta": "Cauchy-Schwarz r = 3.53; HOMA-IR null",
+      "printLabel": "Published Tables 2-3 & text",
+      "checkLabel": "Exact algebraic bounds",
+      "explanation": "Table 2 prints an LDL-c/HDL-c row that fails three independent mathematical laws at once. Across all four columns, implied correlations between LDL-c/HDL-c and HDL-c exceed 1.0, ranging from +1.42 to +3.53 and violating Cauchy-Schwarz.\n\nIn placebo, baseline SD of 1.96 and 12-week SD of 1.24 differ by 0.72, exceeding the printed change SD of 0.53 and forcing an impossible correlation of +1.049. Mean subtraction also fails in both arms: 1.33 minus 1.71 equals -0.38 rather than -0.18. Testing those cells against triglycerides over HDL-c yields plausible correlations around -0.6, which shows the printed cells match TG/HDL-c values rather than LDL-c/HDL-c.\n\nDirect contradictions also appear in Section 3.2 and Table 3. Section 3.2 claims a significant drop in insulin resistance within the anthocyanins arm, contradicting Table 3 where HOMA-IR changed by -0.06 at P = 0.761. Table 3 also repeats placebo baseline AUC_Glucose at 29.11 verbatim as the 12-week endpoint despite printing a significant +1.68 increase.",
+      "takeaway": "Cauchy-Schwarz inequalities prove Table 2's LDL/HDL row holds mismatched TG/HDL data, while prose claims a null HOMA-IR change as significant.",
+      "steps": [
+        "Test Cauchy-Schwarz on Table 2 LDL-c/HDL-c against HDL-c across all 4 columns: confirm implied r = +3.529, +1.424, +3.187, +1.578 (> 1.0) and Placebo variance triangle r = +1.0489.",
+        "Check mean subtraction on LDL-c/HDL-c (1.33 - 1.71 = -0.38 vs -0.18) and compare Section 3.2 HOMA-IR claim against Table 3 (-0.06 +/- 1.76, P = 0.761).",
+        "Inspect Table 3 placebo AUC_Glucose: confirm identical baseline and 12-week cells (29.11 +/- 6.35) despite change +1.68 +/- 4.69*."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "yang-2017-subgroups-locf-audit",
+      "title": "Subgroup interaction failures, LOCF deconvolution, and Table 2 audit in Yang et al. (2017)",
+      "description": "Every value comes verbatim from PMC5691720.1.pdf (SHA-256 f4245b20...22b6) and Supplementary Tables S6 to S10.",
+      "columns": [
+        "Audit check",
+        "Published in paper",
+        "Exact recomputation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "17 subgroup P_interaction < 0.001 claims",
+            "Section 3.3 across Tables S6, S7, S9, S10",
+            "16/17 fail < 0.001; 9/17 > 0.05; HOMA-beta inverted"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Same-page CONSORT attrition count",
+            "Section 3.1: 13 vs 7 (P = 0.160)",
+            "Figure 1: 17 vs 3 (P = 0.0008); 22/23 LOCF compression"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Completer LDL-c & primary HbA1c",
+            "ITT P = 0.020 (LDL) & 0.024 (HbA1c)",
+            "Deconvolved LDL-c P = 0.087/0.053; HbA1c ANCOVA 0.221"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2 LDL-c/HDL-c ratio",
+            "1.71 -> 1.33 (change -0.18)",
+            "Cauchy-Schwarz r = 3.53; triangle r = 1.049 (matches TG/HDL-c)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Section 3.2 HOMA-IR & Table 3 AUC",
+            "Text claims significant HOMA-IR drop",
+            "Table 3 HOMA-IR P = 0.761 (null); AUC 12w duplicates baseline"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact 2x2 subgroup interaction test (Table S6 FG x HbA1c example)",
+      "expression": "High FG diff = -0.12 (SE 0.072); Low FG diff = -0.14 (SE 0.095)\nInteraction z = 0.169, two-sided P = 0.866 vs printed P_interaction < 0.001"
+    },
+    {
+      "name": "Table 2 Placebo LDL-c/HDL-c variance triangle inequality",
+      "expression": "Required: SD_change >= |SD_base - SD_12w|\nObserved: 0.53 < |1.96 - 1.24| = 0.72 -> implied correlation r = +1.0489 > 1.0"
+    }
+  ],
+  "sourceHashes": {
+    "PMC5691720.1.pdf": "f4245b20a91cec7fa4687a2e821bb17d506a271e410747be0fe956cb88d822b6",
+    "comparison.jpg": "57d79368c90d74e52f1dc2e2f259e0685bea51d0ad67a53ae63834e7bdc145c6",
+    "comparison.mp4": "3e9727b13c55f15c8ce0d4a1b83a58ea1a3d6eea36f562d0343d40e0c3987fee",
+    "reproduce.py": "792c782e2ab7b0c1ed48cc292f3d02cd45c0ef02250cb0929ceeff504a6f8380"
+  },
+  "pythonScript": "import math\nr_tri = (1.96 ** 2 + 1.24 ** 2 - 0.53 ** 2) / (2 * 1.96 * 1.24)\nassert r_tri > 1.04\nassert abs((1.33 - 1.71) - (-0.38)) < 1e-9\nN = 160\nchi2_drop = N * (17 * 77 - 63 * 3) ** 2 / (80 * 80 * 20 * 140)\nassert chi2_drop > 11.1\ncomp_hba1c_diff = (-0.30 * 80 / 77) - (-0.16 * 80 / 63)\nassert abs(comp_hba1c_diff - (-0.1085)) < 0.01\nprint(f'LDL/HDL triangle r={r_tri:.4f} (>1); Fig 1 dropout chi2={chi2_drop:.2f} (P=0.0008); completer HbA1c diff={comp_hba1c_diff:.3f}%')\n",
+  "pythonVerificationStdout": "LDL/HDL triangle r=1.0489 (>1); Fig 1 dropout chi2=11.20 (P=0.0008); completer HbA1c diff=-0.109%"
+}

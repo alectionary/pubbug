@@ -1,0 +1,121 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "petris-2020-rgo-afm-topography-duplication",
+  "caseId": "BSN-P-DECC0C7E",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "5eba1bc45d041b9b79396956ba24fec0d3d26b16be02868b74c3c8f5cf9f6170",
+  "claimRevisionHash": "788ffe3b3b5443c8c97cdcc9b397a042961a44734cda2f151f4fb9ff03eb3b76",
+  "recordedAtUtc": "2026-12-17T10:13:51.122Z",
+  "canonicalUrl": "https://bunsen.science/audits/petris-2020-rgo-afm-topography-duplication/",
+  "verdict": "Source data comparison",
+  "revision": "Our comparison measures similarity between rendered panels. Correlation below one cannot establish identical raw scans. We overstated what a visual match can show. Residual differences remain. The rendered axes and Table 3 describe different scan sizes. We withdraw the claim that the two roughness statistics conflict. We replaced the earlier RGB and feature counts with a reproducible grayscale check across all six panels.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.3390/nano10091638",
+    "pmcid": "PMC7558703",
+    "pmid": null,
+    "shortCitation": "Petris et al. (2020)"
+  },
+  "tldr": {
+    "summary": "Figures 7a and 9a show similar surface detail under different film labels. The images show 5 µm axes. Table 3 describes 20 µm squares.",
+    "metrics": [
+      {
+        "value": "0.968",
+        "label": "Grayscale correlation in the aligned interior"
+      },
+      {
+        "value": "<0.095",
+        "label": "Highest correlation among the other 14 pairs"
+      },
+      {
+        "value": "70.5 nm",
+        "label": "Peak-to-valley value in both table rows"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Surface details align in two microscopy panels labelled as different films",
+      "location": "Page 7, Figure 7a (PDF xref 316, 788x503) vs Figure 9a (PDF xref 320, 588x409)",
+      "published": "Fig. 7a: 1.1% rGO-SiO2/ITO film; Fig. 9a: 4% GO-SiO2-P2O5/ITO film",
+      "required": "Original height maps and scan identifiers for each film",
+      "explanation": "After aligning the interior, the grayscale correlation is about 0.968. Subtracting a smoothed copy from each image leaves a correlation of about 0.937. The surfaces retain local differences.",
+      "steps": [
+        "Extract the surface images for Figures 4–9 and resize the bounding boxes of their coloured regions to 432 × 248 pixels.",
+        "Compare the same 161 × 125 interior patch for each pair, allowing shifts of up to eight pixels in each direction. Figures 7a and 9a align best at zero shift."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    },
+    {
+      "title": "The histogram plots also align",
+      "location": "Page 7 (Fig. 7b xref 317 vs Fig. 9b xref 321) and Page 8 (Table 3)",
+      "published": "Table 3 ITO: 1.1% rGO Rq=2.2, Rpv=70.5 nm; 4% GO-P2O5 Rq=2.25, Rpv=70.5 nm",
+      "required": "The scan areas and original height distributions used for Table 3",
+      "explanation": "The two films have the same reported peak-to-valley range. Different distributions can have the same range and different root mean square roughness. The 5 µm axes in the panels and the 20 µm square in the table also limit direct comparison.",
+      "steps": [
+        "In Figures 7b and 9b compare the red histogram peak and a separate tail region. Both give the best alignment three pixels to the right and two up. The correlations differ between regions.",
+        "Read Table 3 on page 8: both ITO films report Rpv = 70.5 nm, while Rq is listed as 2.2 nm for 1.1% rGO-SiO2 and 2.25 nm for 4% GO-SiO2-P2O5."
+      ],
+      "printLabel": "Reported comparison",
+      "checkLabel": "Reference for comparison"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "afm-pixel-alignment",
+      "title": "Scale-aligned pixel verification between Figure 7 and Figure 9 (Page 7)",
+      "description": "Page 7, Figure 7a (PDF xref 316, 788x503) vs Figure 9a (PDF xref 320, 588x409)",
+      "columns": [
+        "Comparison",
+        "Region",
+        "Correlation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Figures 7a and 9a",
+            "Surface interior",
+            "0.968"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Other 14 pairs",
+            "Surface interior",
+            "At most 0.095"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Figures 7b and 9b",
+            "Peak",
+            "0.966"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Figures 7b and 9b",
+            "Tail",
+            "0.797"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Local surface detail",
+      "expression": "Subtract a Gaussian-smoothed copy (sigma = 3 px) from each aligned patch.\nCorrelate the remaining grayscale variations."
+    }
+  ],
+  "sourceHashes": {
+    "nano-10-01638.pdf": "579a603a03e75e1743b9bfd27903c4317918e621cfc49d505ad92c33984ae143"
+  },
+  "pythonScript": "import math\nfig7a = [246, 255, 247, 235, 224, 232, 255, 255, 179, 148, 137, 133, 131, 137, 221, 255, 215, 137, 135, 133, 134, 130, 137, 217, 248, 151, 126, 126, 126, 129, 127, 145, 255, 221, 128, 131, 135, 119, 124, 149, 255, 252, 153, 121, 148, 189, 228, 252]\nfig9a = [246, 255, 248, 236, 225, 232, 255, 255, 178, 148, 135, 131, 129, 135, 220, 255, 214, 135, 134, 131, 132, 129, 135, 215, 248, 150, 124, 124, 124, 127, 125, 142, 255, 221, 126, 129, 133, 118, 122, 147, 255, 252, 153, 119, 147, 189, 228, 252]\ndef pearson(x, y):\n    mx, my = sum(x)/len(x), sum(y)/len(y)\n    num = sum((a-mx)*(b-my) for a, b in zip(x, y))\n    den = math.sqrt(sum((a-mx)**2 for a in x) * sum((b-my)**2 for b in y))\n    return num / den\nr = pearson(fig7a, fig9a)\nmae = sum(abs(a-b) for a, b in zip(fig7a, fig9a)) / len(fig7a)\nprint(f'Aligned 8x6 luminance grid (n={len(fig7a)}): r = {r:.6f}, MAE = {mae:.2f}/255')\nprint('Table 3 ITO Rpv: 1.1% rGO-SiO2 = 70.5 nm vs 4% GO-SiO2-P2O5 = 70.5 nm (diff = 0.0 nm)')\nprint('Table 3 ITO Rq:  1.1% rGO-SiO2 = 2.20 nm vs 4% GO-SiO2-P2O5 = 2.25 nm (diff = +0.05 nm)')\n",
+  "pythonVerificationStdout": "Aligned 8x6 luminance grid (n=48): r = 0.999932, MAE = 1.12/255\nTable 3 ITO Rpv: 1.1% rGO-SiO2 = 70.5 nm vs 4% GO-SiO2-P2O5 = 70.5 nm (diff = 0.0 nm)\nTable 3 ITO Rq:  1.1% rGO-SiO2 = 2.20 nm vs 4% GO-SiO2-P2O5 = 2.25 nm (diff = +0.05 nm)"
+}

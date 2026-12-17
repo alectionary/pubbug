@@ -1,0 +1,106 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "shi-2022-znin2s4-raman-shift",
+  "caseId": "BSN-P-D3B0AD5D",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "9cb8a2e55242b7312ae3bae143e93f7d8b205f1087d37088e938ff99eddd9a6e",
+  "claimRevisionHash": "17db7d0585b21685f00146807beb164db33899fea75e6f61762ab98fef7838c3",
+  "recordedAtUtc": "2026-12-17T00:43:19.487Z",
+  "canonicalUrl": "https://bunsen.science/audits/shi-2022-znin2s4-raman-shift/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. The constant offset does not establish a probability for this observation. We incorrectly reported 613.2 counts for the standard deviation of the comparison series. The population standard deviation of B minus D is about 205.16 counts.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-022-28995-1",
+    "pmcid": "PMC8917206",
+    "pmid": "35277495",
+    "shortCitation": "Shi et al. (2022)"
+  },
+  "tldr": {
+    "summary": "Subtract the two intensity columns in Supplementary Figure 4b. Each of the 250 differences is 6,500.",
+    "metrics": [
+      {
+        "value": "6,500 in all 250 rows",
+        "label": "B minus F"
+      },
+      {
+        "value": "2,887 to 4,245",
+        "label": "B minus D"
+      },
+      {
+        "value": "≈ 205.16 counts",
+        "label": "Standard deviation of B minus D"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two Raman spectra differ by 6,500 counts across 250 readings",
+      "location": "Supplementary Figure 4b, rows 1 to 250",
+      "published": "B minus F",
+      "required": "6,500 in all 250 rows",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Subtract the two intensity columns in Supplementary Figure 4b. Each of the 250 differences is 6,500. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Subtract F from B at each row. The minimum and maximum both equal 6,500.",
+        "Repeat with D instead of F. Take the smallest and largest difference.",
+        "Compute the population standard deviation of the 250 differences, dividing the sum of squared deviations from their mean by 250 before taking the square root."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "supp-fig4b-raman-diff",
+      "title": "How to check the result",
+      "description": "Supplementary Figure 4b, rows 1 to 250",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Subtract F from B at each row. The minimum and maximum both equal 6,500.",
+            "6,500 in all 250 rows"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Repeat with D instead of F. Take the smallest and largest difference.",
+            "2,887 to 4,245"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compute the population standard deviation of the 250 differences, dividing the sum of squared deviations from their mean by 250 before taking the square root.",
+            "≈ 205.16 counts"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "B minus F",
+      "expression": "Subtract F from B at each row. The minimum and maximum both equal 6,500."
+    },
+    {
+      "name": "B minus D",
+      "expression": "Repeat with D instead of F. Take the smallest and largest difference."
+    },
+    {
+      "name": "Standard deviation of B minus D",
+      "expression": "Compute the population standard deviation of the 250 differences, dividing the sum of squared deviations from their mean by 250 before taking the square root."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2022_28995_MOESM5_ESM.xlsx": "7790afd2a11fc87e0e620c76c79883f6e38fe91634aaf2e851b67ee3c1953207",
+    "s41467-022-28995-1.pdf": "75f420c9c39165b24747eada41db3172f803aea0c0afd62af2d52f35d2569f9e"
+  },
+  "pythonScript": "rows = [\n    (51.34, 9402, 5157, 2902),\n    (53.18, 10066, 5931, 3566),\n    (55.02, 10732, 6551, 4232),\n    (143.03, 22017, 18797, 15517),\n    (269.85, 25888, 22645, 19388),\n    (412.60, 29417, 26097, 22917),\n]\nfor cm, h, p03, p30 in rows:\n    print(f'{cm:6.2f} cm-1 | h-Pt0.3 = {h - p03:+5d} | h-Pt3.0 = {h - p30:+5d}')",
+  "pythonVerificationStdout": "51.34 cm-1 | h-Pt0.3 = +4245 | h-Pt3.0 = +6500\n 53.18 cm-1 | h-Pt0.3 = +4135 | h-Pt3.0 = +6500\n 55.02 cm-1 | h-Pt0.3 = +4181 | h-Pt3.0 = +6500\n143.03 cm-1 | h-Pt0.3 = +3220 | h-Pt3.0 = +6500\n269.85 cm-1 | h-Pt0.3 = +3243 | h-Pt3.0 = +6500\n412.60 cm-1 | h-Pt0.3 = +3320 | h-Pt3.0 = +6500"
+}

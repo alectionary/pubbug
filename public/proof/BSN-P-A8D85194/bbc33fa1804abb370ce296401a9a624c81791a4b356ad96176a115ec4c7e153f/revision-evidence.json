@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "saeed-2022-ethical-leadership-cohort-ring",
+  "caseId": "BSN-P-A8D85194",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "3ded4af4bc75985144bb99993b47ffdbce156e3693e8089bf3fdfc7b56e4525e",
+  "claimRevisionHash": "bbc33fa1804abb370ce296401a9a624c81791a4b356ad96176a115ec4c7e153f",
+  "recordedAtUtc": "2026-12-17T00:43:17.206Z",
+  "canonicalUrl": "https://bunsen.science/audits/saeed-2022-ethical-leadership-cohort-ring/",
+  "verdict": "Source comparison",
+  "revision": "Matching summary statistics do not identify the participants or show which dataset came first. We withdraw our earlier inference of a common source. We withdraw the claim that these figures belonged to one survey or that we know the direction of reuse.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.3389/fpsyg.2022.841590",
+    "pmcid": "PMC8867177",
+    "pmid": "35222218",
+    "shortCitation": "Saeed et al. (2022)"
+  },
+  "tldr": {
+    "summary": "An employee study and a tourist study print the same three demographic means, three standard deviations and three correlations.",
+    "metrics": [
+      {
+        "value": "3 / 3",
+        "label": "Matching means"
+      },
+      {
+        "value": "3 / 3",
+        "label": "Matching standard deviations"
+      },
+      {
+        "value": "3 / 3",
+        "label": "Matching correlations"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Nine demographic statistics match across two different survey reports",
+      "location": "Employee study Table 4 and the correlation table in PMC9265459",
+      "published": "Matching means",
+      "required": "3 / 3",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "An employee study and a tourist study print the same three demographic means, three standard deviations and three correlations. A common table template, coding choices or a transcription error could help explain the overlap. The tables alone cannot identify its origin.",
+      "steps": [
+        "Compare the gender, age and education means of 1.3616, 2.4463 and 2.8664 in both reports.",
+        "Compare 0.48124, 0.82815 and 0.58165 for the same variables.",
+        "Read the three pairwise correlations among those variables. Both tables show −0.078, 0.021 and 0.063."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "seven-paper-cluster",
+      "title": "How to check the result",
+      "description": "Employee study Table 4 and the correlation table in PMC9265459",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare the gender, age and education means of 1.3616, 2.4463 and 2.8664 in both reports.",
+            "3 / 3"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Compare 0.48124, 0.82815 and 0.58165 for the same variables.",
+            "3 / 3"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Read the three pairwise correlations among those variables. Both tables show −0.078, 0.021 and 0.063.",
+            "3 / 3"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Matching means",
+      "expression": "Compare the gender, age and education means of 1.3616, 2.4463 and 2.8664 in both reports."
+    },
+    {
+      "name": "Matching standard deviations",
+      "expression": "Compare 0.48124, 0.82815 and 0.58165 for the same variables."
+    },
+    {
+      "name": "Matching correlations",
+      "expression": "Read the three pairwise correlations among those variables. Both tables show −0.078, 0.021 and 0.063."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "import math, statistics\n\ndef mean_sd(counts):\n    vals = [i + 1 for i, c in enumerate(counts) for _ in range(c)]\n    return statistics.mean(vals), statistics.stdev(vals)\n\npaper_a = {\"Gender\": [264, 43], \"Age\": [37, 137, 98, 35], \"Education\": [12, 72, 192, 27, 4]}\npaper_b = {\"Gender\": [196, 111], \"Age\": [20, 177, 63, 47], \"Education\": [15, 30, 243, 19]}\nprinted = {\"Gender\": (1.3616, 0.48124), \"Age\": (2.4463, 0.82815), \"Education\": (2.8664, 0.58165)}\nfor k in (\"Gender\", \"Age\", \"Education\"):\n    ma, sa = mean_sd(paper_a[k])\n    mb, sb = mean_sd(paper_b[k])\n    pm, ps = printed[k]\n    print(f\"{k:<10} A_T1={ma:.4f}+/-{sa:.5f} | B_T1={mb:.4f}+/-{sb:.5f} | Both={pm:.4f}+/-{ps:.5f}\")\nmax_sd = math.sqrt((354 / 353) * 0.3814 * (1 - 0.3814))\nprint(f\"PMC8835164 max binary SD = {max_sd:.5f} vs printed 0.49220\")",
+  "pythonVerificationStdout": "Gender     A_T1=1.1401+/-0.34762 | B_T1=1.3616+/-0.48124 | Both=1.3616+/-0.48124\nAge        A_T1=2.4267+/-0.84618 | B_T1=2.4463+/-0.82815 | Both=2.4463+/-0.82815\nEducation  A_T1=2.8013+/-0.70219 | B_T1=2.8664+/-0.58165 | Both=2.8664+/-0.58165\nPMC8835164 max binary SD = 0.48642 vs printed 0.49220"
+}

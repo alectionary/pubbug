@@ -1,0 +1,248 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T13:46:32.486Z",
+  "findings": [
+    {
+      "title": "12 of 29 Good EULAR responders in the raw dataset fail official criteria, turning RA superiority null",
+      "location": "Results p. 12, S7 Table, and published 39-patient raw dataset",
+      "published": "Good EULAR response at 6 months: 95.00% anakinra vs 62.50% TNFi (P = 0.030)",
+      "required": "Official EULAR criteria (DAS28 <= 3.2 and drop > 1.2): 12/17 (70.6%) vs 5/15 (33.3%), Fisher P = 0.0745 (ITT 0.193)",
+      "delta": "12 patients misscored; RA superiority turns null",
+      "printLabel": "Printed Good EULAR rate",
+      "checkLabel": "Exact EULAR criteria on raw data",
+      "explanation": "Results on page 12 highlight a statistically significant clinical advantage for anakinra on rheumatoid arthritis, reporting a 95.00% Good EULAR response rate versus 62.50% for TNF inhibitors at P = 0.030. Under official EULAR rules, Good response requires both a 6-month DAS28 score of 3.2 or lower and a reduction greater than 1.2 points.\n\nChecking all 39 participants in the published raw dataset shows that 12 of the 29 patients coded as Good EULAR responders fail those criteria. Most strikingly, Anakinra patient ID 16 is coded as a Good responder despite dropping out before month 3 with zero follow-up DAS28 measurements, and despite entering at HbA1c 7.0% below the protocol threshold above 7%. Ten more coded responders achieved only Moderate response, with 6-month DAS28 scores between 3.53 and 4.90.\n\nRe-scoring every participant under official EULAR criteria eliminates statistical significance. Completers drop to 12 of 17 (70.6%) versus 5 of 15 (33.3%) at Fisher's exact P = 0.0745, and strict intention-to-treat drops to 54.5% versus 29.4% at P = 0.193.",
+      "takeaway": "Twelve of 29 coded Good EULAR responders in the published patient spreadsheet fail official EULAR criteria, including an early dropout with zero follow-up DAS28 values, turning the RA response claim non-significant.",
+      "steps": [
+        "Load all 39 patient records from the official PLOS Medicine supplementary dataset.",
+        "Apply official Good EULAR criteria (DAS28_T6 <= 3.2 and DAS28_T0 - DAS28_T6 > 1.2): confirm 12 of 29 coded responders fail, including Anakinra ID 16 (zero follow-up DAS28) and 10 Moderate responders.",
+        "Run Fisher's exact test on corrected counts: confirm 12/17 vs 5/15 gives P = 0.0745 (completers) and 12/22 vs 5/17 gives P = 0.1930 (strict ITT)."
+      ]
+    },
+    {
+      "title": "Table 4 prints an impossible DAS28 confidence interval and p-value that turn null in raw data",
+      "location": "Official PDF p. 13, Table 4 Linear Mixed Model for DAS28, and raw dataset",
+      "published": "Anakinra overall effect on DAS28: beta = -0.61, SE = 0.32, bolded P = 0.0482, 95% CI [-1.24, -0.97]",
+      "required": "Exact ML random-intercept model on raw data: beta = -0.611, SE = 0.323, P = 0.0587, 95% CI [-1.25, +0.02] (RI+RS P = 0.138)",
+      "delta": "Point outside CI; impossible P < 0.05",
+      "printLabel": "Printed in Table 4",
+      "checkLabel": "Exact mixed model on raw data",
+      "explanation": "Row 1 of Table 4 reports an overall anakinra effect on arthritis activity (DAS28) of beta = -0.61 with SE = 0.32, bolded P = 0.0482, and a 95% confidence interval from -1.24 to -0.97. That cell fails two basic arithmetic checks before touching any raw data. First, the point estimate -0.61 sits outside its own confidence interval [-1.24, -0.97]. Second, even under maximum favorable two-decimal rounding of -0.615 divided by 0.315, the minimum possible two-sided p-value is 0.0509, above 0.05.\n\nRe-fitting the mixed model directly on the published patient spreadsheet reproduces beta = -0.611 and SE = 0.323 cleanly, yielding z = -1.891, P = 0.0587, and a true 95% confidence interval of -1.25 to +0.02 crossing zero. Adding the stated random slope pushes the p-value to 0.138, the 6-month group-by-time interaction gives P = 0.139, and 6-month ITT BOCF gives P = 0.445. Combined with the EULAR re-scoring, no valid 6-month rheumatoid arthritis endpoint demonstrates superiority of anakinra over TNF inhibitors.",
+      "takeaway": "Table 4 prints a DAS28 estimate outside its own confidence interval alongside a mathematically impossible P = 0.0482; every valid mixed model and 6-month comparison on raw data is non-significant.",
+      "steps": [
+        "Check printed Table 4 row 1 (-0.61, SE 0.32, CI [-1.24, -0.97], P = 0.0482): confirm -0.61 lies +0.36 outside the printed CI and max-favorable z = 0.615 / 0.315 = 1.952 yields P >= 0.05089.",
+        "Fit ML random-intercept and random-slope LMMs on the raw dataset: confirm RI gives beta = -0.611, SE = 0.323, P = 0.0587, CI [-1.25, +0.02], RI+RS gives P = 0.138, and 6-month DiD gives P = 0.139."
+      ]
+    },
+    {
+      "title": "Table 1 inverted corticosteroid use to hide a baseline imbalance, and early stopping missed its OBF cutoff",
+      "location": "Official PDF pp. 8-11, Table 1, Table 2, Methods early-stopping rule, and S8/S10 Tables",
+      "published": "Table 1 CCSs 13 (59.1%) vs 13 (76.5%); Insulin 6 vs 4; stopped at 39/200 using Z = 2.782 (P = 0.0054)",
+      "required": "Raw data CCSs 9/22 (40.9%) vs 13/17 (76.5%, Fisher P = 0.0496); Insulin 4 vs 6; exact OBF Z at 19.5% = 4.438 (> |t| = 3.96)",
+      "delta": "Steroids inverted; stopping cutoff missed",
+      "printLabel": "Printed Table 1 & Methods",
+      "checkLabel": "Exact raw data & OBF math",
+      "explanation": "Reproducing Table 2's adjusted corticosteroid coefficient confirms the published dataset was the exact Stata analysis file. Yet Table 1 inverted the 0/1 coding for corticosteroids in the anakinra arm alone, printing 13 at 59.1% instead of the true 9 of 22 at 40.9%. Against 13 of 17 in the TNFi arm, raw data show a significant baseline imbalance in diabetogenic steroid use at Fisher's exact P = 0.0496.\n\nOther baseline and secondary cells contain similar inversions. Table 1 swaps insulin counts between arms and prints an overall triglyceride mean of 122.85 below both arm means. It also swaps mean and SD for microalbuminuria across all three columns, while S8 Table swaps SDAI arms at month 3 and prints BMI SD 3.47 as TNFi baseline SD instead of 19.68.\n\nFinally, Methods justify halting enrollment early at 39 of 200 planned patients, or 19.5% information fraction, using an O'Brien-Fleming threshold of Z = 2.782. That value is the boundary for a 50% interim look. The exact Lan-DeMets O'Brien-Fleming boundary at 19.5% information is Z = 4.438, which the authors' stated stopping statistic of 3.959 failed to cross.",
+      "takeaway": "Table 1 inverted anakinra corticosteroid coding to mask a significant baseline steroid imbalance, swapped insulin and microalbuminuria entries, and early stopping applied a 50% boundary at 19.5% enrollment.",
+      "steps": [
+        "Tabulate CCSs and Insulin directly from the raw dataset: confirm CCSs = 9/22 (40.9%) vs 13/17 (76.5%, Fisher P = 0.0496) and Insulin = 4/22 vs 6/17, alongside T2D duration median 0.75 vs 2.00 yr (Mann-Whitney P = 0.0101).",
+        "Verify impossible Table 1 Triglycerides pooled mean (122.85 < min(123.78, 126.52)), Microalbuminuria Mean/SD swaps, and S8 Table TNFi T0 SD = 3.47 vs raw 19.68.",
+        "Compute the exact Lan-DeMets O'Brien-Fleming alpha-spending boundary at t = 39/200 = 0.195: confirm Z_crit = 4.438 (vs used 2.782 and observed |t| = 3.959)."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In September 2019, Italian multicenter investigators published the TRACK randomized trial (N = 39) in PLOS Medicine comparing anakinra against TNF inhibitors in rheumatoid arthritis with type 2 diabetes. Cited 146 times, it is cited by Immunity, Nature Reviews Endocrinology, and Nature Reviews Rheumatology.",
+    "whatWeChecked": "We re-analyzed every patient row in the authors' published 39-patient spreadsheet alongside the official PLOS Medicine PDF, XML, English protocol, and NCT02236481, checking EULAR response rules, mixed models, Table 1-4 entries, and O'Brien-Fleming stopping math.",
+    "whatStillStands": "The trial's primary glycemic endpoint survives every corrected check in the raw dataset: 6-month HbA1c% improves strongly after adjusting for baseline HbA1c, corticosteroids, and diabetes duration (-0.98%, P = 0.00033), under strict ITT baseline-carried-forward (-0.70%, P = 0.00097), and under adversarial tipping-point imputation (P = 0.0265). Fasting plasma glucose also stays significant (ITT P = 0.030), and baseline permutation balance is normal (P = 0.108). However, all 6-month rheumatoid arthritis superiority claims collapse, Table 1 inverted steroid use, and early stopping missed its true boundary."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/ruscitti-2019-track-anakinra-ra-t2d-plos-medicine/",
+  "verdict": "12 of 29 EULAR responders fail criteria, Table 4 prints impossible DAS28 CI, steroids inverted",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Piero Ruscitti, Francesca Masedu, Saverio Alvaro, Loredana Airo, Alessandra Alunno, Serena Guiducci, Chiara Baldini, Fabiola Atzeni, Michele Bombardieri, Roberto Giacomelli, TRACK Study Group",
+    "shortCitation": "Ruscitti et al. (2019)",
+    "title": "Anti-interleukin-1 treatment in patients with rheumatoid arthritis and type 2 diabetes (TRACK): A multicentre, open-label, randomised controlled trial",
+    "journal": "PLOS Medicine",
+    "year": 2019,
+    "volume": "16(9)",
+    "pages": "e1002901",
+    "publishedDate": "2019-09-12",
+    "doi": "10.1371/journal.pmed.1002901",
+    "citations": 146,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "University of L'Aquila and Multicenter Italian TRACK Study Group",
+    "sampleDesign": "Multicenter open-label randomized controlled trial (N = 39 enrolled: 22 anakinra, 17 TNFi; stopped early from planned N = 200) in patients with rheumatoid arthritis and type 2 diabetes (NCT02236481)",
+    "software": "Official PLOS Medicine Version of Record PDF and XML (PMC6742232), published 39-patient raw dataset, English protocol, and NCT02236481",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T13:46:32.486Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 130,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 146,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2973219767"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, PubMed, and OpenAlex returned no linked correction or retraction for DOI 10.1371/journal.pmed.1002901 (146 OpenAlex citations, including Immunity and Nature Reviews). Every check was reproduced from the authors' own published 39-patient dataset and official PLOS Medicine files. We make no claim of intent.",
+  "references": [
+    [
+      "Ruscitti et al. (2019), PLOS Medicine Version of Record (PMC6742232)",
+      "https://doi.org/10.1371/journal.pmed.1002901"
+    ],
+    [
+      "Official PLOS Medicine S1 Data (39-patient raw dataset)",
+      "https://doi.org/10.1371/journal.pmed.1002901.s015"
+    ],
+    [
+      "ClinicalTrials.gov NCT02236481",
+      "https://clinicaltrials.gov/study/NCT02236481"
+    ]
+  ],
+  "sourceHashes": {
+    "PLOS_Medicine_10.1371_journal.pmed.1002901.pdf": "a14bcac08754186c5e93f9493582b7075a74a4705be18c623ab6a2725480379e",
+    "S1_Data.xls": "6a16844d3e6198e2d994df8cff86df3bc6f999d5b12cc191fcc93b00a61e74b8",
+    "comparison.jpg": "13e1f11eb914166bd07cc0ad288c35877df3cbc8d133058c3097bbeb53ef174c",
+    "comparison.mp4": "b9537a2e9cd80a3582ba73047731e5a36550dda11d9b3f01ec7d372efbdc8f38",
+    "reproduce.py": "79ca8151e640511f3be011ecf90844c23b2b5a0dabb23b668e7395f5f900296b"
+  },
+  "tldr": {
+    "summary": "Cited 146 times including in Immunity and Nature Reviews, the PLOS Medicine TRACK trial claimed anakinra beat TNF inhibitors on both diabetes and arthritis. Re-analyzing the authors' raw patient file proves 12 of 29 Good EULAR responders fail EULAR criteria, Table 4's DAS28 p-value is impossible, and Table 1 inverted steroid use, while the primary HbA1c drop stands.",
+    "metrics": [
+      {
+        "value": "12 of 29",
+        "label": "Good EULAR responders failing official criteria"
+      },
+      {
+        "value": "Outside CI",
+        "label": "Table 4 prints beta = -0.61 outside [-1.24, -0.97]"
+      },
+      {
+        "value": "146 cites",
+        "label": "Cited in Immunity & Nature Reviews journals"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact raw-data and protocol checks across the TRACK trial (Ruscitti et al. 2019, PLOS Medicine)",
+    "columns": [
+      "Table or protocol check",
+      "Published in PLOS Medicine",
+      "Exact raw dataset / mathematical check"
+    ],
+    "rows": [
+      [
+        "Good EULAR response (6 months)",
+        "95.00% vs 62.50%, P = 0.030",
+        "12/29 fail EULAR rules -> 12/17 vs 5/15, P = 0.0745 (ITT 0.193)"
+      ],
+      [
+        "Table 4: DAS28 Anakinra overall",
+        "-0.61 (SE 0.32), [-1.24, -0.97], P=0.0482",
+        "Point outside CI; exact ML [-1.25, +0.02], P = 0.0587 (RI+RS 0.138)"
+      ],
+      [
+        "Table 1: Corticosteroids (CCSs)",
+        "13 (59.1%) vs 13 (76.5%)",
+        "9/22 (40.9%) vs 13/17 (76.5%), Fisher P = 0.0496 (0/1 inverted)"
+      ],
+      [
+        "Methods: OBF early stopping",
+        "Stopped at 39/200 using Z = 2.782",
+        "Exact OBF Z at t = 0.195 is 4.438 (|t| = 3.959 failed to cross)"
+      ],
+      [
+        "Table 1: Insulin, TG & Microalb",
+        "Insulin 6 vs 4; TG 122.85; SD > mean",
+        "Insulin 4 vs 6; TG below both arms (123.78, 126.52); Mean/SD swapped"
+      ],
+      [
+        "Table 2: RA duration & sex label",
+        "Male sex +0.07; RA dur 0.10, P = 0.06",
+        "Female = 1 mislabeled Male; RA dur CI [0.02, 0.17] gives P = 0.0152"
+      ],
+      [
+        "S8 Table / Fig. 3B: SDAI",
+        "T3 arms swapped; TNFi T0 SD 3.47",
+        "Raw TNFi T0 SD = 19.68 (3.47 is BMI SD); Fig 3B prints 0.0048 vs 0.048"
+      ]
+    ],
+    "note": "Primary glycemic endpoints in S1 Data survive every adjusted and strict ITT analysis: 6-month HbA1c ANCOVA -0.98% (P = 0.00033), strict ITT BOCF -0.70% (P = 0.00097), and FPG ITT BOCF (P = 0.0295)."
+  },
+  "comparisons": [
+    {
+      "id": "ruscitti-2019-track-s1-data-audit",
+      "title": "Published TRACK trial claims versus exact S1 Data re-analysis (Ruscitti et al. 2019)",
+      "description": "Every statistic comes verbatim from the official PLOS Medicine PDF and the authors' published 39-patient raw dataset.",
+      "columns": [
+        "Audit check",
+        "Published in PLOS Medicine",
+        "Exact S1 Data / protocol check"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Good EULAR response (6 mo)",
+            "95.0% vs 62.5%, P = 0.030",
+            "12/29 misscored -> 70.6% vs 33.3%, Fisher P = 0.0745 (NS)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 4 DAS28 overall effect",
+            "-0.61 [-1.24, -0.97], P = 0.0482",
+            "Outside CI; exact [-1.25, +0.02], P = 0.0587 (RI+RS 0.138)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 Corticosteroids & Insulin",
+            "CCSs 59.1% vs 76.5%; Insulin 6 vs 4",
+            "CCSs 40.9% vs 76.5% (P = 0.0496); Insulin 4 vs 6"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Early stopping boundary (39/200)",
+            "Z = 2.782 (50% look boundary)",
+            "Exact OBF Z_crit at 19.5% = 4.438 (> observed |t| = 3.959)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Primary HbA1c% (6 mo, stands)",
+            "Significant HbA1c reduction",
+            "ANCOVA -0.98% (P = 0.00033); ITT BOCF -0.70% (P = 0.00097)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Table 4 DAS28 impossible Wald p-value and confidence interval",
+      "expression": "Printed: beta = -0.61, SE = 0.32, 95% CI [-1.24, -0.97], P = 0.0482\nMax favorable 2-dp rounding: |z| <= 0.615 / 0.315 = 1.9524 -> P >= 0.05089\nExact S1 Data ML: beta = -0.611, SE = 0.323, P = 0.0587, CI [-1.25, +0.02]"
+    },
+    {
+      "name": "Lan-DeMets O'Brien-Fleming boundary at 19.5% information fraction (39/200)",
+      "expression": "alpha*(t) = 2 * (1 - Phi(z_{alpha/2} / sqrt(t))) at t = 39/200 = 0.195\nExact Z_crit = 4.438 (alpha* = 9.1e-6) vs stated stopping |t| = 3.959"
+    }
+  ],
+  "pythonScript": "import math\nz_max = 0.615 / 0.315\np_min = math.erfc(z_max / math.sqrt(2.0))\nassert p_min > 0.05 and -0.61 > -0.97\nz_obf = 1.959963984540054 / math.sqrt(39.0 / 200.0)\nassert z_obf > 4.43 and 3.959 < z_obf\nprint(f'Table 4 min possible P={p_min:.5f} (>0.05 vs printed 0.0482); exact OBF Z at t=0.195 is {z_obf:.3f} (>3.959)')\n",
+  "pythonVerificationStdout": "Table 4 min possible P=0.05089 (>0.05 vs printed 0.0482); exact OBF Z at t=0.195 is 4.438 (>3.959)"
+}

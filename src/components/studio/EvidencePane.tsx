@@ -1,0 +1,273 @@
+"use client";
+import { useState } from "react";
+import {
+  Activity,
+  BookOpen,
+  Code2,
+  FileSpreadsheet,
+  Image as ImageIcon,
+  MessageSquare,
+  Upload,
+} from "lucide-react";
+import {
+  buildDossierSummary,
+  ingestDossierFiles,
+  type DossierAssets,
+} from "@/lib/dossier";
+import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
+import type { Session } from "@/lib/studio";
+import { ImageLens } from "../lenses/ImageLens";
+import { SpectraLens } from "../lenses/SpectraLens";
+import { SpreadsheetLens } from "../lenses/SpreadsheetLens";
+import { MathCodeLens } from "../lenses/MathCodeLens";
+import { ProofBundleModal } from "../lenses/ProofBundleModal";
+
+export type SubLens = "sheet" | "images" | "spectra" | "code" | "refs";
+
+export function EvidencePane({
+  session,
+  assets,
+  initialSubLens = "sheet",
+  onAssetsChange,
+  onAskAbout,
+}: {
+  session: Session;
+  assets: DossierAssets;
+  initialSubLens?: SubLens | undefined;
+  onAssetsChange: (next: DossierAssets, summary: string) => void;
+  onAskAbout: (promptText: string, excerpt?: string) => void;
+}) {
+  const [subLens, setSubLens] = useState<SubLens>(initialSubLens);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const [proofBundle, setProofBundle] = useState<ProofBundleInput | null>(null);
+
+  function commit(next: DossierAssets) {
+    onAssetsChange(next, buildDossierSummary(next));
+  }
+
+  async function ingestFiles(files: FileList | File[]) {
+    setError("");
+    const result = await ingestDossierFiles(files, assets);
+    if (result.errors.length > 0) setError(result.errors.join(" "));
+    if (result.notes.length > 0) {
+      setStatus(`Attached locally: ${result.notes.join(" · ")}`);
+      setSubLens(result.defaultLens);
+    }
+    commit(result.assets);
+  }
+
+  function handlePackageProof(
+    bundle: Omit<ProofBundleInput, "doi" | "paperTitle" | "journal" | "year">,
+  ) {
+    setProofBundle({
+      ...bundle,
+      doi: session.doi || undefined,
+      paperTitle: session.title,
+      journal: session.journal || undefined,
+      year: session.year || undefined,
+    });
+  }
+
+  const summary = buildDossierSummary(assets);
+
+  return (
+    <div className="inspector-pane evidence-pane">
+      <div className="inspector-lead-bar">
+        <small>
+          Attach supplementary files locally (.xlsx, .csv, figures, .py/.ipynb, .bib/.ris). Files stay in this browser and persist across tab switches.
+        </small>
+        <div className="forensic-actions">
+          <label className="chip-btn evidence-upload-btn">
+            <Upload size={12} />
+            <span>Attach dossier files</span>
+            <input
+              type="file"
+              multiple
+              accept=".xlsx,.csv,.tsv,.png,.jpg,.jpeg,.webp,.py,.ipynb,.bib,.ris"
+              onChange={(e) => {
+                if (e.target.files?.length) void ingestFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {summary && (
+            <button
+              type="button"
+              className="chip-btn active"
+              onClick={() =>
+                onAskAbout(
+                  "Review the attached supplementary evidence summary alongside the paper text. Test benign explanations first and flag only verifiable inconsistencies.",
+                  summary,
+                )
+              }
+            >
+              <MessageSquare size={12} />
+              Ask agent about evidence
+            </button>
+          )}
+        </div>
+        {status && <small role="status">{status}</small>}
+        {error && <small role="alert">{error}</small>}
+      </div>
+
+      <div className="inspector-filter-row" role="tablist" aria-label="Evidence lens">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subLens === "sheet"}
+          className={subLens === "sheet" ? "chip-btn active" : "chip-btn"}
+          onClick={() => setSubLens("sheet")}
+        >
+          <FileSpreadsheet size={12} />
+          Source Data{assets.sheetReport ? ` (${assets.sheetReport.summary.anomalyCount})` : ""}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subLens === "images"}
+          className={subLens === "images" ? "chip-btn active" : "chip-btn"}
+          onClick={() => setSubLens("images")}
+        >
+          <ImageIcon size={12} />
+          Figures{assets.images.length ? ` (${assets.images.length})` : ""}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subLens === "spectra"}
+          className={subLens === "spectra" ? "chip-btn active" : "chip-btn"}
+          onClick={() => setSubLens("spectra")}
+        >
+          <Activity size={12} />
+          Spectra{assets.curves.length ? ` (${assets.curves.length})` : ""}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subLens === "code"}
+          className={subLens === "code" ? "chip-btn active" : "chip-btn"}
+          onClick={() => setSubLens("code")}
+        >
+          <Code2 size={12} />
+          Code{assets.codeReport ? ` (${assets.codeReport.findings.length})` : ""}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subLens === "refs"}
+          className={subLens === "refs" ? "chip-btn active" : "chip-btn"}
+          onClick={() => setSubLens("refs")}
+        >
+          <BookOpen size={12} />
+          Refs{assets.bibResult ? ` (${assets.bibResult.identifiers.length})` : ""}
+        </button>
+      </div>
+
+      <div className="evidence-lens-host">
+        {subLens === "sheet" && (
+          <SpreadsheetLens
+            report={assets.sheetReport}
+            onReport={(nextReport) => commit({ ...assets, sheetReport: nextReport })}
+            onPackageProof={handlePackageProof}
+          />
+        )}
+        {subLens === "images" && (
+          <ImageLens
+            images={assets.images}
+            pdfPages={[]}
+            onAddImages={(added) => commit({ ...assets, images: [...assets.images, ...added] })}
+            onPackageProof={handlePackageProof}
+          />
+        )}
+        {subLens === "spectra" && (
+          <SpectraLens
+            curves={assets.curves}
+            onAddCurves={(added) => commit({ ...assets, curves: [...assets.curves, ...added] })}
+            onPackageProof={handlePackageProof}
+          />
+        )}
+        {subLens === "code" && (
+          <div className="evidence-code-wrap">
+            {assets.codeReport && (
+              <div className="forensic-list" style={{ marginBottom: 12 }}>
+                <div className="forensic-card">
+                  <strong>
+                    Local code scan · {assets.codeReport.filesScanned} file(s) · {assets.codeReport.findings.length} finding(s)
+                  </strong>
+                  {assets.codeReport.findings.length === 0 ? (
+                    <small>No static ML train/test leakage patterns detected.</small>
+                  ) : (
+                    assets.codeReport.findings.map((f) => (
+                      <div key={f.id} style={{ marginTop: 6 }}>
+                        <span className="pill pill-challenge">{f.rule}</span>{" "}
+                        <strong>{f.file}:{f.line}</strong>: {f.explanation}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+            <MathCodeLens
+              auditReport={null}
+              onPackageProof={handlePackageProof}
+            />
+          </div>
+        )}
+        {subLens === "refs" && (
+          <div className="evidence-refs-wrap">
+            {!assets.bibResult ? (
+              <div className="inspector-empty">
+                <BookOpen size={20} />
+                <strong>Drop a Zotero .bib or .ris file</strong>
+                <p>
+                  Extract DOIs, PMIDs, and arXiv IDs locally to screen your bibliography for retractions or known PubBug findings.
+                </p>
+                <a className="run" href="/screen">
+                  Open bulk reference screener
+                </a>
+              </div>
+            ) : (
+              <div className="forensic-list">
+                <div className="forensic-card">
+                  <div className="forensic-card-head">
+                    <span className="pill">{assets.bibResult.format.toUpperCase()}</span>
+                    <strong>
+                      {assets.bibResult.totalEntries} entries · {assets.bibResult.identifiers.length} identifiers
+                    </strong>
+                  </div>
+                  <p style={{ margin: "6px 0" }}>
+                    Identifiers extracted locally. Open the reference screener to check them against OpenAlex retractions and PubBug findings.
+                  </p>
+                  <div className="forensic-actions">
+                    <a
+                      className="chip-btn active"
+                      href={`/screen?ids=${encodeURIComponent(assets.bibResult.identifiers.slice(0, 60).join("\n"))}`}
+                    >
+                      Screen {Math.min(60, assets.bibResult.identifiers.length)} IDs
+                    </a>
+                  </div>
+                  <ul className="evidence-ref-list">
+                    {assets.bibResult.references.slice(0, 12).map((ref) => (
+                      <li key={ref.key}>
+                        <span>{ref.title}</span>
+                        {ref.doi && <code>{ref.doi}</code>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {proofBundle && (
+        <ProofBundleModal
+          bundle={proofBundle}
+          onClose={() => setProofBundle(null)}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,172 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T04:39:28.146Z",
+  "canonicalUrl": "https://bunsen.science/audits/shi-2025-nature-pd-xps-ga2o3-niox-clone/",
+  "verdict": "Exact Rigid-Shifted XPS Duplication Across Two Metal Oxides in Nature (2025)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Xianxian Shi, Zhilin Wen, Qingqing Gu, Long Jiao, Hai-Long Jiang, Haifeng Lv, Hengwei Wang, Jiani Ding, Mason P. Lyons, Alvin Chang",
+    "shortCitation": "Shi et al. (2025)",
+    "title": "Metal-support frontier orbital interactions in single-atom catalysis",
+    "journal": "Nature",
+    "year": 2025,
+    "publishedDate": "2025-04-02",
+    "doi": "10.1038/s41586-025-08747-z",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 289,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "In situ Pd 3d X-ray photoelectron spectra (345.5 to 331.1 eV, 145 binding energies) across 13 single-atom Pd1/MOx catalysts spanning five metal oxide supports (ZnO, TiO2, Ga2O3, CoOx, NiOx) in Main Figure 1g",
+    "software": "Published Nature Source Data Excel workbook (41586_2025_8747_MOESM4_ESM.xlsx, sheet 'Figure 1g') and published Main Figure 1g",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T04:39:28.146Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 289,
+      "updateTo": null,
+      "updatedBy": [
+        {
+          "DOI": "10.1038/s41586-025-09109-5",
+          "type": "correction",
+          "label": "Correction",
+          "source": "publisher",
+          "updated": {
+            "date-parts": [
+              [
+                2025,
+                6,
+                4
+              ]
+            ],
+            "date-time": "2025-06-04T00:00:00Z",
+            "timestamp": 1748995200000
+          }
+        }
+      ]
+    },
+    "openalex": {
+      "citedByCount": 384,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4409148604"
+    }
+  },
+  "sourceHashes": {
+    "41586_2025_8747_MOESM4_ESM.xlsx": "657553dbb7ff9395f403e1502828f02bd016d124c1c750f21e2077a40eb13b48"
+  },
+  "tldr": {
+    "summary": "This flagship April 2025 Nature paper (289 Crossref / 384 OpenAlex cites in eight months, 0 PubPeer posts) reports frontier-orbital metal-support interactions across five oxide supports in Main Figure 1g. In Nature's Source Data workbook, Pd1/NiOx-bulk (Nickel oxide, Y13) equals Pd1/Ga2O3-1.3 nm (Gallium oxide, Y6) minus an exact constant 68.520070 across all 145 binding energies (err <= 0.000010, d2 r = 1.0000000).",
+    "metrics": [
+      {
+        "value": "384 cites",
+        "label": "OpenAlex citations accumulated in eight months since April 2, 2025 publication in Nature Vol. 640 (0 PubPeer)"
+      },
+      {
+        "value": "145 / 145",
+        "label": "Binding-energy channels (345.5 to 331.1 eV) where Pd1/NiOx-bulk equals Pd1/Ga2O3-1.3 nm minus 68.520070"
+      },
+      {
+        "value": "0.000010",
+        "label": "Maximum residual across all 145 points (pure 5-decimal rounding), yielding exact d2 r = +1.0000000"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Pd 3d XPS readings for Pd1/Ga2O3-1.3 nm (Y6) and Pd1/NiOx-bulk (Y13)",
+    "note": "Exact published values from 41586_2025_8747_MOESM4_ESM.xlsx (SHA-256 657553dbb7ff9395f403e1502828f02bd016d124c1c750f21e2077a40eb13b48, sheet 'Figure 1g'). Every one of all 145 rows differs by -68.520070 (+-0.000010).",
+    "columns": [
+      "Binding Energy (eV)",
+      "Pd1/Ga2O3-1.3 nm (Y6)",
+      "Pd1/NiOx-bulk (Y13)",
+      "Exact Difference (Y13 minus Y6)"
+    ],
+    "rows": [
+      [
+        "345.50 eV (Row 1)",
+        "570.94482",
+        "502.42475",
+        "-68.520070"
+      ],
+      [
+        "345.40 eV (Row 2)",
+        "570.81454",
+        "502.29447",
+        "-68.520070"
+      ],
+      [
+        "340.50 eV (Row 51)",
+        "573.88644",
+        "505.36637",
+        "-68.520070"
+      ],
+      [
+        "336.00 eV (Row 96)",
+        "575.73512",
+        "507.21505",
+        "-68.520070"
+      ],
+      [
+        "331.10 eV (Row 145)",
+        "570.94482",
+        "502.42475",
+        "-68.520070"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "shi2025-fig1g-clones-vs-real",
+      "title": "Check 1: Cloned cross-metal pair (Ga2O3 vs NiOx) vs real same-metal controls in Main Fig. 1g",
+      "description": "Second-difference correlation d2 r compares high-frequency XPS counting noise across all 145 binding energies.",
+      "columns": [
+        "Catalyst Pair in Main Fig. 1g",
+        "Points",
+        "Exact Offset",
+        "Noise Lock (d2 r) / Max Err"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Pd1/Ga2O3-1.3 nm vs Pd1/NiOx-bulk (CLONED)",
+            "145",
+            "-68.520070 exact",
+            "d2 r = +1.0000000 | err 0.000010"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Pd1/Ga2O3-1.3 nm vs Pd1/Ga2O3-film (REAL)",
+            "145",
+            "Independent scan",
+            "d2 r = +0.12479"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Pd1/NiOx-bulk vs Pd1/NiOx-3.5 nm (REAL)",
+            "145",
+            "Independent scan",
+            "d2 r = +0.15794"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Rigid-Shift Identity Across Two Metal Oxides (Main Figure 1g)",
+      "expression": "Y_NiOx_bulk(BE) = Y_Ga2O3_1.3nm(BE) - 68.520070   (max residual = 0.000010 across all 145/145 binding energies)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (345.5, 570.94482, 502.42475),\n    (345.4, 570.81454, 502.29447),\n    (340.5, 573.88644, 505.36637),\n    (336.0, 575.73512, 507.21505),\n    (331.1, 570.94482, 502.42475),\n]\nfor be, ga, ni in rows:\n    print(f'BE={be:5.1f} eV | Ga2O3={ga:.5f} | NiOx={ni:.5f} | diff={ni - ga:.6f}')",
+  "pythonVerificationStdout": "BE=345.5 eV | Ga2O3=570.94482 | NiOx=502.42475 | diff=-68.520070\nBE=345.4 eV | Ga2O3=570.81454 | NiOx=502.29447 | diff=-68.520070\nBE=340.5 eV | Ga2O3=573.88644 | NiOx=505.36637 | diff=-68.520070\nBE=336.0 eV | Ga2O3=575.73512 | NiOx=507.21505 | diff=-68.520070\nBE=331.1 eV | Ga2O3=570.94482 | NiOx=502.42475 | diff=-68.520070"
+}

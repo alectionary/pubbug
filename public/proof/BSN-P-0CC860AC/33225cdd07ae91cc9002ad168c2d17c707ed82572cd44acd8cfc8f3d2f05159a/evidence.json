@@ -1,0 +1,194 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T19:31:09.303Z",
+  "canonicalUrl": "https://bunsen.science/audits/van-gelder-2024-apixaban-kidney/",
+  "verdict": "Incomplete dosing criteria",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Van Gelder et al.",
+    "shortCitation": "Van Gelder et al. (2024)",
+    "title": "2024 ESC Guidelines for the management of atrial fibrillation developed in collaboration with the European Association for Cardio-Thoracic Surgery (EACTS)",
+    "journal": "European Heart Journal",
+    "year": 2024,
+    "publishedDate": "2024-08-30",
+    "doi": "10.1093/eurheartj/ehae176",
+    "pmid": "39210723",
+    "citations": 4345,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "2024 ESC atrial fibrillation guideline, section 6.2 and Table 11",
+    "software": "Python 3 arithmetic check",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T19:31:09.303Z",
+    "pubpeerPostsAtDiscovery": null,
+    "crossref": {
+      "citedByCount": 3559,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 4345,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4402049769"
+    }
+  },
+  "record": "The kidney rule predates this guideline. We found no evidence that the printed omission caused a specific injury. No claim of priority or new treatment effect is made. We checked Crossref and OpenAlex on 13 December 2026. PubPeer coverage is unverified. The timestamp records our analysis only.",
+  "references": [
+    [
+      "Original paper",
+      "https://doi.org/10.1093/eurheartj/ehae176"
+    ],
+    [
+      "Original ESC guideline, Table 11, university repository",
+      "https://pure.eur.nl/ws/portalfiles/portal/182889750/2024_ESC_Guidelines_for_the_management_of_atrial_fibrillation_developed_in_collaboration_with_the_European_Association_for_Cardio-Thoracic_Surgery_EACTS_.pdf"
+    ],
+    [
+      "ESC online guideline, Table 11",
+      "https://academic.oup.com/eurheartj/article/45/36/3314/7738779"
+    ],
+    [
+      "2025 correction",
+      "https://academic.oup.com/eurheartj/article/46/41/4349/8191121"
+    ],
+    [
+      "Eliquis EU product information, section 4.2, renal impairment",
+      "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf"
+    ],
+    [
+      "EHRA 2021 Practical Guide, Table 2",
+      "https://academic.oup.com/europace/article/23/10/1612/6247378"
+    ],
+    [
+      "ESC 2026 kidney guidance, Figure 17 and local prescribing caveat",
+      "https://doi.org/10.1093/eurheartj/ehag098"
+    ],
+    [
+      "Xu et al., observational dose comparison in severe kidney disease",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC10840683/"
+    ],
+    [
+      "Stanifer et al., apixaban versus warfarin at low clearance",
+      "https://doi.org/10.1161/CIRCULATIONAHA.119.044059"
+    ]
+  ],
+  "sourceHashes": {
+    "https://pure.eur.nl/ws/portalfiles/portal/182889750/2024_ESC_Guidelines_for_the_management_of_atrial_fibrillation_developed_in_collaboration_with_the_European_Association_for_Cardio-Thoracic_Surgery_EACTS_.pdf": "deb433d2e6e5d977440e776e0c05b61af9dd21bd8817c2227917f7205664c6e9",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf": "2c0830820630062f4840bfa3480c75f2e906f4d88046edf420c3e31195b50b2d"
+  },
+  "tldr": {
+    "summary": "For some adults with severe kidney impairment and atrial fibrillation, the European guideline table alone points to twice the apixaban dose specified in the European product information. The surrounding text mentions reduced doses. The table leaves out the independent kidney criterion.",
+    "metrics": [
+      {
+        "value": "2×",
+        "label": "Dose from the table alone in the example"
+      },
+      {
+        "value": "15–29",
+        "label": "Creatinine clearance in mL/min"
+      },
+      {
+        "value": "1",
+        "label": "Listed criterion met in the example"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Check the three printed criteria",
+    "note": "The corrected serum creatinine unit is used throughout. The final row is the independent route in the EU product information.",
+    "columns": [
+      "Criterion",
+      "Example",
+      "Met?"
+    ],
+    "rows": [
+      [
+        "Age ≥80 years",
+        "75",
+        "No"
+      ],
+      [
+        "Weight ≤60 kg",
+        "70",
+        "No"
+      ],
+      [
+        "Serum creatinine ≥133 µmol/L",
+        "212 µmol/L",
+        "Yes"
+      ],
+      [
+        "Clearance 15–29 mL/min",
+        "26.3 mL/min",
+        "Yes"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "cases",
+      "title": "When the two rules disagree",
+      "description": "Synthetic male examples. All doses are mg per administration, twice daily. Creatinine is in mg/dL and clearance in mL/min.",
+      "columns": [
+        "Age",
+        "kg",
+        "Creatinine",
+        "Clearance",
+        "Table alone",
+        "EU label"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "75",
+            "70",
+            "2.4",
+            "26.3",
+            "5",
+            "2.5"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "75",
+            "70",
+            "1.8",
+            "35.1",
+            "5",
+            "5"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "81",
+            "70",
+            "2.4",
+            "23.9",
+            "2.5",
+            "2.5"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Cockcroft–Gault for the male examples",
+      "expression": "(140 − age) × weight in kg / (72 × serum creatinine in mg/dL)"
+    },
+    {
+      "name": "Dose ratio in the first example",
+      "expression": "5 / 2.5 = 2"
+    }
+  ],
+  "pythonScript": "def compare(age,kg,creatinine):\n    clearance=(140-age)*kg/(72*creatinine)\n    count=sum([age>=80,kg<=60,creatinine*88.4>=133])\n    assert clearance>=15\n    table=2.5 if count>=2 else 5\n    label=2.5 if clearance<30 else table\n    print(age,kg,creatinine,round(clearance,2),count,table,label)\n    return table,label\nassert compare(75,70,2.4)==(5,2.5)\nassert compare(75,70,1.8)==(5,5)\nassert compare(81,70,2.4)==(2.5,2.5)\n",
+  "pythonVerificationStdout": "75 70 2.4 26.33 1 5 2.5\n75 70 1.8 35.11 1 5 5\n81 70 2.4 23.9 2 2.5 2.5"
+}

@@ -184,90 +184,102 @@ export function SpectraLens({
 
   return (
     <div className="lens-panel">
-      <div className="lens-toolbar">
-        <label className="file-btn">
-          <Activity size={15} />
-          Load CSV / TSV spectra
-          <input
-            type="file"
-            accept=".csv,.tsv,.txt"
-            hidden
-            onChange={(e) => {
-              handleCsvUpload(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        <button type="button" className="run" onClick={loadDemo}>
-          Load sample Raman/XRD pair
-        </button>
-        {comparison && (
-          <>
-            <button type="button" className="run" onClick={downloadSvg}>
-              <Download size={15} />
-              Export proof SVG
-            </button>
-            <button
-              type="button"
-              className="run"
-              onClick={() => {
-                const sign = comparison.intercept >= 0 ? "+" : "−";
-                const uploadedHash = localHashes[comparison.curveA.source];
-                onPackageProof({
-                  lens: "Spectra / Vector",
-                  location: `${comparison.curveA.label} vs ${comparison.curveB.label}`,
-                  summary: `Aligned comparison over ${comparison.overlapPoints} overlapping X points (${comparison.xMin.toFixed(2)} to ${comparison.xMax.toFixed(2)}) yields raw correlation r = ${comparison.pearsonR.toFixed(5)}, second-difference noise correlation r₂ = ${comparison.secondDiffR.toFixed(4)}, and scale-invariant max affine residual ${comparison.relMaxResidual.toExponential(2)} (fit: A ≈ ${comparison.slope.toFixed(4)}·B ${sign} ${Math.abs(comparison.intercept).toFixed(4)}).`,
-                  observations: [
-                    `Pearson correlation (raw): r = ${comparison.pearsonR.toFixed(5)}`,
-                    `First-difference correlation: r₁ = ${comparison.firstDiffR.toFixed(5)}`,
-                    `Second-difference high-frequency noise correlation: r₂ = ${comparison.secondDiffR.toFixed(5)}`,
-                    `Affine-aligned residual: relMaxResidual = ${comparison.relMaxResidual.toExponential(2)}, relRmse = ${comparison.relRmse.toExponential(2)}, RMSE = ${comparison.rmseAffine.toFixed(5)} (max |residual| = ${comparison.maxAbsResidual.toFixed(5)}, pure vertical shift ${comparison.pureShift.toFixed(4)}, shift RMSE = ${comparison.rmseShift.toFixed(5)})`,
-                    ...(siblingBaseline
-                      ? [
-                          `Sibling control baseline (${siblingBaseline.pairCount} sibling pair(s)): median r₂ = ${siblingBaseline.secondDiffR.median.toFixed(4)} (range ${siblingBaseline.secondDiffR.min.toFixed(4)}–${siblingBaseline.secondDiffR.max.toFixed(4)}), median relMaxResidual = ${siblingBaseline.relMaxResidual.median.toExponential(2)} — ${siblingBaseline.calibratedNote}`,
-                        ]
-                      : []),
-                  ],
-                  caveats: [
-                    "Independent physical measurements share instrument baseline shapes; high r₂ alone can occur on smooth spectra unless calibrated against sibling controls and relative affine residuals.",
-                    siblingBaseline
-                      ? `Calibrated against ${siblingBaseline.pairCount} sibling curve pair(s) from the same source (median control r₂ = ${siblingBaseline.secondDiffR.median.toFixed(4)}, median relMaxResidual = ${siblingBaseline.relMaxResidual.median.toExponential(2)}).`
-                      : "Load 3+ curves from the same panel or sheet to calibrate r₂ and relMaxResidual against sibling controls.",
-                  ],
-                  contextChecks: [],
-                  sourceName: uploadedHash ? comparison.curveA.source : undefined,
-                  sourceHash: uploadedHash,
-                  secondDiffR: comparison.secondDiffR,
-                  relResidual: comparison.relMaxResidual,
-                  controlSecondDiffR: siblingBaseline?.secondDiffR.median,
-                  controlRelResidual: siblingBaseline?.relMaxResidual.median,
-                });
-              }}
-            >
-              <FileCheck2 size={15} />
-              Package proof
-            </button>
-          </>
-        )}
-      </div>
-
       {curves.length < 2 ? (
-        <div className="lens-empty">
+        <section className="card lens-empty-stage">
+          <div className="lens-empty-icon">
+            <Activity size={22} aria-hidden="true" />
+          </div>
+          <h2>Compare Raman, XRD, FTIR, and electrochemistry curves</h2>
           <p>
-            Drop a vector PDF above (PubBug automatically extracts PDF polyline
-            curves), upload a multi-column CSV/TSV spectrum, or click{" "}
-            <strong>Load sample Raman/XRD pair</strong> to test second-difference
-            noise correlation.
+            Overlay or blink two spectra, inspect residuals, and measure second-difference detector noise correlation.
           </p>
+          <div className="lens-empty-actions">
+            <label className="file-btn">
+              <Activity size={15} aria-hidden="true" />
+              Upload CSV / TSV
+              <input
+                type="file"
+                accept=".csv,.tsv,.txt"
+                hidden
+                onChange={(e) => {
+                  handleCsvUpload(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <button type="button" className="run" onClick={loadDemo}>
+              Try sample Raman/XRD pair
+            </button>
+          </div>
           <small>
-            Normal vs. impossible: Two scans of similar materials have similar
-            peaks (high raw r) but independent high-frequency detector noise (r₂
-            near 0). A flat residual and r₂ &gt; 0.90 indicate identical noise
-            trajectories.
+            You can also drop a vector PDF or Source Data .xlsx anywhere on this page to extract curves automatically.
           </small>
-        </div>
+        </section>
       ) : (
         <>
+          <div className="lens-toolbar">
+            <label className="file-btn">
+              <Activity size={15} aria-hidden="true" />
+              Add CSV / TSV
+              <input
+                type="file"
+                accept=".csv,.tsv,.txt"
+                hidden
+                onChange={(e) => {
+                  handleCsvUpload(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {comparison && (
+              <>
+                <button type="button" className="run" onClick={downloadSvg}>
+                  <Download size={15} aria-hidden="true" />
+                  Export proof SVG
+                </button>
+                <button
+                  type="button"
+                  className="run"
+                  onClick={() => {
+                    const sign = comparison.intercept >= 0 ? "+" : "−";
+                    const uploadedHash = localHashes[comparison.curveA.source];
+                    onPackageProof({
+                      lens: "Spectra / Vector",
+                      location: `${comparison.curveA.label} vs ${comparison.curveB.label}`,
+                      summary: `Aligned comparison over ${comparison.overlapPoints} overlapping X points (${comparison.xMin.toFixed(2)} to ${comparison.xMax.toFixed(2)}) yields raw correlation r = ${comparison.pearsonR.toFixed(5)}, second-difference noise correlation r₂ = ${comparison.secondDiffR.toFixed(4)}, and scale-invariant max affine residual ${comparison.relMaxResidual.toExponential(2)} (fit: A ≈ ${comparison.slope.toFixed(4)}·B ${sign} ${Math.abs(comparison.intercept).toFixed(4)}).`,
+                      observations: [
+                        `Pearson correlation (raw): r = ${comparison.pearsonR.toFixed(5)}`,
+                        `First-difference correlation: r₁ = ${comparison.firstDiffR.toFixed(5)}`,
+                        `Second-difference high-frequency noise correlation: r₂ = ${comparison.secondDiffR.toFixed(5)}`,
+                        `Affine-aligned residual: relMaxResidual = ${comparison.relMaxResidual.toExponential(2)}, relRmse = ${comparison.relRmse.toExponential(2)}, RMSE = ${comparison.rmseAffine.toFixed(5)} (max |residual| = ${comparison.maxAbsResidual.toFixed(5)}, pure vertical shift ${comparison.pureShift.toFixed(4)}, shift RMSE = ${comparison.rmseShift.toFixed(5)})`,
+                        ...(siblingBaseline
+                          ? [
+                              `Sibling control baseline (${siblingBaseline.pairCount} sibling pair(s)): median r₂ = ${siblingBaseline.secondDiffR.median.toFixed(4)} (range ${siblingBaseline.secondDiffR.min.toFixed(4)} to ${siblingBaseline.secondDiffR.max.toFixed(4)}), median relMaxResidual = ${siblingBaseline.relMaxResidual.median.toExponential(2)}. ${siblingBaseline.calibratedNote}`,
+                            ]
+                          : []),
+                      ],
+                      caveats: [
+                        "Independent physical measurements share instrument baseline shapes; high r₂ alone can occur on smooth spectra unless calibrated against sibling controls and relative affine residuals.",
+                        siblingBaseline
+                          ? `Calibrated against ${siblingBaseline.pairCount} sibling curve pair(s) from the same source (median control r₂ = ${siblingBaseline.secondDiffR.median.toFixed(4)}, median relMaxResidual = ${siblingBaseline.relMaxResidual.median.toExponential(2)}).`
+                          : "Load 3+ curves from the same panel or sheet to calibrate r₂ and relMaxResidual against sibling controls.",
+                      ],
+                      contextChecks: [],
+                      sourceName: uploadedHash ? comparison.curveA.source : undefined,
+                      sourceHash: uploadedHash,
+                      secondDiffR: comparison.secondDiffR,
+                      relResidual: comparison.relMaxResidual,
+                      controlSecondDiffR: siblingBaseline?.secondDiffR.median,
+                      controlRelResidual: siblingBaseline?.relMaxResidual.median,
+                    });
+                  }}
+                >
+                  <FileCheck2 size={15} aria-hidden="true" />
+                  Package proof
+                </button>
+              </>
+            )}
+          </div>
           <div className="lens-controls-grid">
             <label>
               Curve A (reference)
@@ -344,7 +356,7 @@ export function SpectraLens({
                     {siblingBaseline.pairCount === 1 ? "" : "s"}):
                   </strong>{" "}
                   median r₂ = {siblingBaseline.secondDiffR.median.toFixed(4)}{" "}
-                  (range {siblingBaseline.secondDiffR.min.toFixed(4)}–
+                  (range {siblingBaseline.secondDiffR.min.toFixed(4)} to{" "}
                   {siblingBaseline.secondDiffR.max.toFixed(4)}) · median
                   relMaxResidual ={" "}
                   {siblingBaseline.relMaxResidual.median.toExponential(2)}.{" "}

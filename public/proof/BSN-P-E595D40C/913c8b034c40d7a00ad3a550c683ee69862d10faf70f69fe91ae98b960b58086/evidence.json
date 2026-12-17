@@ -1,0 +1,277 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-16T15:38:51.512Z",
+  "findings": [
+    {
+      "title": "11 experimental sheets place 85.15% of fractional digits in five digits, while clean sheets sit at 49.71%",
+      "location": "Sheets S1G, 2A, 2C, S2B, S2C, 3D, 3E, 3F, 3G, S4D, S5B (plus partial 6A, S6B, 8F)",
+      "published": "1,084 of 1,273 fractional digits in {3,4,7,8,9}; digit 0 occurs 3 times",
+      "required": "Near 50% across uniform decimal tails (clean sheets: 49.71%, RNA-seq: 49.83%)",
+      "delta": "Exact binomial P = 3.92 x 10^-153 (non-zero null P = 1.30 x 10^-114)",
+      "printLabel": "11 affected sheets",
+      "checkLabel": "Internal controls",
+      "explanation": "Pooling raw replicate floats across 11 experimental sheets (excluding Prism summary blocks and exact 1.0 baselines) gives 1,084 of 1,273 fractional digits (85.15%) in {3, 4, 7, 8, 9}, with digit 0 appearing only 3 times (0.24%) and 87.7% of entries spanning 7 to 13 decimal places (for example, S1G C1=1.379747742, 3D B4=2.1939898487784, S4D C2=7.38884993). By contrast, 9 clean experimental sheets in the same paper (5,689 digits) show 49.71% in {3,4,7,8,9} (P = 0.674) and 98.4% at 6 decimals or fewer; the RNA-seq tables (830,214 digits) show 49.83%. Inside Fig. 8F alone, JD83 and DMSO cells show 78.3% in {3,4,7,8,9} (P = 4.18 x 10^-10), while the adjacent 12459 and NMM control cells in the same table show 48.1% (P = 0.686).",
+      "steps": [
+        "Extract raw replicate floats (excluding Prism summary rows) from S1G, 2A, 2C, S2B, S2C, 3D, 3E, 3F, 3G, S4D, and S5B.",
+        "Count digits 0 through 9 after the decimal point using shortest round-trip decimal strings: [3, 32, 36, 151, 214, 69, 49, 200, 324, 195].",
+        "Compare against the paper's own clean experimental sheets (1A, 1F, 4A to 4D, 5F, 7D, 7H: 49.71%) and RNA-seq supp1 (49.83%)."
+      ]
+    },
+    {
+      "title": "Two 24-cell ChIP blocks share identical six-decimal tails across different cell lines or antibodies",
+      "location": "Fig. 1-fig supp 2H (S1H, E2:G9 vs K2:M9) and Fig. 5E (H2:J9 vs X2:Z9)",
+      "published": "24/24 MRC5 vs MDAMB 231 and 24/24 ac-p300 vs Flag-TRF2 differ by exact integers",
+      "required": "Independent ChIP-qPCR enrichment ratios for separate cell lines and antibodies",
+      "delta": "All 48 paired cells preserve every six-decimal fractional tail",
+      "printLabel": "Paired ChIP blocks",
+      "checkLabel": "Tail comparison",
+      "explanation": "In sheet S1H, all 24 values for MRC5 lung fibroblasts (K2:M9) share identical six-decimal fractional tails with MDAMB 231 breast cancer cells (E2:G9): 18 of 24 cells are identical, and the 6 promoter-peak cells at -200 bp and -400 bp differ by exact integers (-1, -3, -2, -3, -2, -5; for example, 3.455795 vs 2.455795 and 6.778889 vs 1.778889). In sheet 5E, all 24 values for ac-p300/CBP in HT1080-control (X2:Z9) share identical six-decimal tails with Flag-tag in HT1080-TRF2 293R (H2:J9): 11 exact matches and 13 cells differing by exact integers from -4 to +3.",
+      "steps": [
+        "Open elife-95106-fig1-figsupp2-data1-v2.xlsx sheet S1H and subtract K2:M9 (MRC5) from E2:G9 (MDAMB 231).",
+        "All 24 differences are exact integers (18 zeros plus 1, 3, 2, 3, 2, 5).",
+        "Open elife-95106-fig5-data1-v2.xlsx sheet 5E and subtract X2:Z9 (ac-p300/CBP control) from H2:J9 (Flag TRF2-293R); all 24 differences are exact integers."
+      ]
+    },
+    {
+      "title": "Nine Fig. 6D cytokine values reappear verbatim under different gene labels in Fig. S6B",
+      "location": "Fig. 6D (T2:V4) vs Fig. 6-fig supp 1B (S6B, E2:G4), plus Fig. 1G vs Fig. 7J",
+      "published": "IL6, IL8, TNF in Fig. 6D match IL2, IL6, TNF in Fig. S6B (9 of 9 cells)",
+      "required": "Gene-specific qPCR measurements and consistent xenograft replicates",
+      "delta": "9/9 cross-gene identity; 3/10 xenograft replicates differ in leading digits only",
+      "printLabel": "Fig. 6D and 1G",
+      "checkLabel": "Fig. S6B and 7J",
+      "explanation": "In elife-95106-fig6-data1-v2.xlsx sheet 6D (T2:V4), the nine TRF2 values for IL6, IL8, and TNF appear verbatim in elife-95106-fig6-figsupp1-data1-v2.xlsx sheet S6B (E2:G4) labeled as IL2, IL6, and TNF. Separately, Fig. 1G and Fig. 7J report the same HT1080 vs HT1080-LT xenograft IL1R1 dataset (n=5 per group): 7 of 10 replicates match to six decimal places, while 3 of 10 differ only in leading digits (0.641768 vs 1.641768, 0.863416 vs 0.363416, and 0.888636 vs 0.0888636).",
+      "steps": [
+        "Compare Fig. 6D cells T2:V4 (IL6, IL8, TNF) against Fig. S6B cells E2:G4 (IL2, IL6, TNF); all nine values match verbatim.",
+        "Compare Fig. 1G cells B2:K2 against Fig. 7J cells B2:K2; 7 values are identical while C2, D2, and J2 preserve all six trailing digits with altered leading digits."
+      ]
+    },
+    {
+      "title": "Fig. 3G raw Source Data values yield a non-significant Welch test that disagrees with Prism",
+      "location": "Fig. 3G (elife-95106-fig3-data1-v2.xlsx, sheet 3G, B2:C4 vs embedded Prism output)",
+      "published": "Embedded Prism table reports Welch t = 4.994, df = 2.934, P = 0.0163",
+      "required": "Raw cells B2:C4 yield Welch t = 2.366, df = 2.310, P = 0.1246 (not significant)",
+      "delta": "Adding +1.0 to B3 (1.847887333 -> 2.847887333) reproduces Prism to 4 digits",
+      "printLabel": "Embedded Prism",
+      "checkLabel": "Raw cells B2:C4",
+      "explanation": "For all other affected sheets tested (S1G, 2A, 2C, S2B, S2C, 3D, 3E, 3F, S4D, 8F), recomputing GraphPad Prism's Welch t-test or ANOVA from the raw cells reproduces the embedded Prism tables to four significant figures. In Fig. 3G (CCR5-IL1R1 vs G4 MUT B), however, the raw cells in B2:C4 give Welch t = 2.366, df = 2.310, P = 0.1246, disagreeing with the embedded Prism output (t = 4.994, df = 2.934, P = 0.0163). Replacing B3 (1.847887333) with 2.847887333 reproduces Prism's t = 4.9944, df = 2.9337, and P = 0.01628.",
+      "steps": [
+        "Read B2:B4 ([2.6478874, 1.847887333, 3.5638989833]) and C2:C4 ([1.278437884, 1.73788878748, 1.389498843]) from sheet 3G.",
+        "Run a two-sided Welch t-test: t = 2.366, df = 2.310, P = 0.1246.",
+        "Repeat with B3 = 2.847887333: t = 4.9944, df = 2.9337, P = 0.01628, matching the embedded Prism summary."
+      ]
+    }
+  ],
+  "context": {
+    "about": "The study proposes that telomere shortening releases the shelterin protein TRF2 to bind G-quadruplexes at the IL1R1 promoter, recruit p300/CBP, activate NF-kB cytokine signaling, and drive macrophage infiltration in triple-negative breast cancer.",
+    "whatWeChecked": "We audited all 21 Source Data Excel workbooks and article.json for 10.7554/eLife.95106.3. Shared HT1080 control ChIP panels reused for the same cell line, antibody, and condition across Figs. 1A/S1H/3C, 4B/4D/5E, and 4A/4D are benign control reuse and excluded. Repeating survival fractions in supp4 (such as 659/660) are benign Kaplan-Meier ratios and excluded.",
+    "whatStillStands": "The high-throughput and observational datasets (HT1080 RNA-seq supp1, TRF2 ChIP-seq supp2, 94-patient TNBC telomere qPCR supp3/Fig. 7A, TCGA BRCA tables supp4 and supp5, and 9 clean experimental sheets including 1A to 1F, 4A to 4D, 5F, 7D, and 7H) show normal digit distributions and no workbook cloning. However, the affected sheets cover core mechanistic experiments in Figs. 2, 3, 5, 6, and 8F; primary qPCR, ChIP, and organoid exports are needed to verify those results."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/mukherjee-2024-trf2-il1r1-source-data/",
+  "verdict": "Concentrated decimal digits, integer-shifted clones, and a Fig. 3G mismatch",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Ananda Kishore Mukherjee, Subhajit Dutta, Ankita Singh, Shalu Sharma, Shuvra Shekhar Roy, Antara Sengupta, Megha Chatterjee, Soujanya Vinayagamurthy, Sulochana Bagri, Divya Khanna, Meenakshi Verma, Dristhi Soni, Anshul Budharaja, Sagar Kailasrao Bhisade, Vivek Anand, Ahmad Perwez, Nija George, Mohammed Faruq, Ishaan Gupta, Radhakrishnan Sabarinathan, Shantanu Chowdhury",
+    "shortCitation": "Mukherjee et al. (2024)",
+    "title": "Telomere length sensitive regulation of interleukin receptor 1 type 1 (IL1R1) by the shelterin protein TRF2 modulates immune signalling in the tumour microenvironment",
+    "journal": "eLife",
+    "year": 2024,
+    "volume": "13",
+    "pages": "RP95106",
+    "publishedDate": "2024-12-27",
+    "doi": "10.7554/eLife.95106",
+    "citations": 10,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-16",
+    "institution": "CSIR-Institute of Genomics and Integrative Biology (IGIB), New Delhi",
+    "sampleDesign": "ChIP-qPCR, RT-qPCR, luciferase reporter, HAT activity, NF-kB kinetics, xenograft, and TNBC organoid experiments across 21 Source Data workbooks",
+    "software": "Published eLife Version of Record (10.7554/eLife.95106.3) and 21 Source Data Excel workbooks",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-16T15:38:51.512Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 5,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 10,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4392355696"
+    }
+  },
+  "record": "On 16 December 2026 PubPeer returned zero comments and Crossref returned no linked correction or retraction for DOI 10.7554/eLife.95106. All 21 workbooks contain hardcoded values with zero formulas. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Mukherjee et al. (2024), eLife Version of Record",
+      "https://doi.org/10.7554/eLife.95106"
+    ],
+    [
+      "Fig. 1-fig supp 2 Source Data (S1G, S1H)",
+      "https://cdn.elifesciences.org/articles/95106/elife-95106-fig1-figsupp2-data1-v2.xlsx"
+    ],
+    [
+      "Fig. 3 Source Data (3D, 3E, 3F, 3G)",
+      "https://cdn.elifesciences.org/articles/95106/elife-95106-fig3-data1-v2.xlsx"
+    ],
+    [
+      "Fig. 5 Source Data (5E)",
+      "https://cdn.elifesciences.org/articles/95106/elife-95106-fig5-data1-v2.xlsx"
+    ],
+    [
+      "Fig. 6 and Fig. 6-fig supp 1 Source Data (6D, S6B)",
+      "https://cdn.elifesciences.org/articles/95106/elife-95106-fig6-figsupp1-data1-v2.xlsx"
+    ]
+  ],
+  "sourceHashes": {
+    "elife-95106-fig1-data1-v2.xlsx": "64038fab12072891d543586cc965ebb4a24f4c589116e6d2e01717fc0d26d0a7",
+    "elife-95106-fig1-figsupp2-data1-v2.xlsx": "383b0d2b5cb69a1477096a06fe4a6049a76eb588a0c698bc6fcd0c3e4190816f",
+    "elife-95106-fig2-data1-v2.xlsx": "8793210fa3274d11c30a693af17203887976113834a25e985e4aeac52cf077ee",
+    "elife-95106-fig2-figsupp1-data1-v2.xlsx": "37523820cb470feb2d531c461489fb69bf97df9c9212f0a7c5ab52ff877f7e4c32",
+    "elife-95106-fig3-data1-v2.xlsx": "ce3588a65c95c5ac9fea55a25d3e0d7e687e4e3990007299732f1fa89e89d58b",
+    "elife-95106-fig4-figsupp1-data1-v2.xlsx": "7cfa89a1437831d37254fbd9a9c389c9db2396c8f34536425d6b9eec0e62d8c1",
+    "elife-95106-fig5-data1-v2.xlsx": "87e8c7383be6c8c99553a0d37a87276913360176b07ac17a64a9fe44519c6f8f",
+    "elife-95106-fig5-figsupp1-data1-v2.xlsx": "4449876fd5e91dea5bc8eeff7e695fd3c338e137b75872496a4d00098fb50a26",
+    "elife-95106-fig6-data1-v2.xlsx": "e8d99f8b5163ebc7c699db9cecc9cd09145489b0900bd4816847638ac6fded3b",
+    "elife-95106-fig6-figsupp1-data1-v2.xlsx": "21aefed49f2f28f3c327d30ac6d7f11e0c1b61b8d2907315e957d55b26767f63",
+    "elife-95106-fig7-data1-v2.xlsx": "44ea7f1da5ca06b7e9796beb99d66ca426db32bddf0437de8dc3e780b72b7124",
+    "elife-95106-fig8-data1-v2.xlsx": "cb6c73f61520d38c945a5a47bf697676e2388a0a214c4ccc45b9091075fef496",
+    "comparison.jpg": "16b1203566786443546367f2f466e709e35860df54f97178b8e9f8553da08ba0",
+    "comparison.mp4": "8ed2f84ded4faa3820eed2f278a947b3729ae124e70cfcbec05435404aa137df",
+    "reproduce.py": "23cd2dbfe6d50e84cdc0a67d0e7ca6a9cf08dbcb5ce338f54ec9d2276ed3bc43"
+  },
+  "tldr": {
+    "summary": "In a 2024 eLife oncology paper, 11 experimental Source Data sheets place 85.15% of raw fractional digits in {3, 4, 7, 8, 9} with only 3 zeros in 1,273 digits, while 9 clean sheets sit at 49.71%. Two 24-cell ChIP blocks differ only by integers, Fig. 6D repeats relabeled in S6B, and Fig. 3G raw values give P = 0.125 vs 0.016.",
+    "metrics": [
+      {
+        "value": "85.15%",
+        "label": "Fractional digits in {3,4,7,8,9} (11 sheets)"
+      },
+      {
+        "value": "48 / 48",
+        "label": "S1H & 5E ChIP cells with matching 6-dec tails"
+      },
+      {
+        "value": "0.125 vs 0.016",
+        "label": "Fig. 3G raw Welch P vs printed Prism P"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Selected Source Data comparisons in Mukherjee et al. (2024)",
+    "columns": [
+      "Panel and workbook",
+      "Observed pattern",
+      "Control or recalculation"
+    ],
+    "rows": [
+      [
+        "11 full sheets (S1G, 2A, 2C, S2B-C, 3D-G, S4D, S5B)",
+        "1,084/1,273 (85.15%) fractional digits in {3,4,7,8,9}",
+        "9 clean figure sheets: 49.71% (RNA-seq: 49.83%)"
+      ],
+      [
+        "Fig. 8F (TNBC organoid G4-ligand qPCR)",
+        "JD83 + DMSO: 90/115 (78.3%) in {3,4,7,8,9}",
+        "12459 + NMM in same table: 51/106 (48.1%)"
+      ],
+      [
+        "Fig. S1H (MDAMB 231 vs MRC5 ChIP)",
+        "24/24 cells differ by exact integers (18 exact copies)",
+        "All 24 six-decimal tails identical"
+      ],
+      [
+        "Fig. 5E (Flag-TRF2-293R vs ac-p300 control)",
+        "24/24 cells differ by exact integers (11 exact copies)",
+        "All 24 six-decimal tails identical"
+      ],
+      [
+        "Fig. 6D vs Fig. S6B (TRF2 cytokines)",
+        "9/9 values identical under IL6/IL8/TNF vs IL2/IL6/TNF",
+        "Exact match across different gene labels"
+      ],
+      [
+        "Fig. 3G (CCR5-IL1R1 vs G4 MUT B)",
+        "Raw cells: Welch t = 2.366, P = 0.1246",
+        "Embedded Prism: t = 4.994, P = 0.0163"
+      ]
+    ],
+    "note": "Shared HT1080 control ChIP panels repeated for the same cell line, antibody, and condition across Figs. 1A/S1H/3C, 4B/4D/5E, and 4A/4D are benign control reuse and are excluded above."
+  },
+  "comparisons": [
+    {
+      "id": "mukherjee-checks",
+      "title": "Summary of reproducible checks across eLife.95106 Source Data",
+      "description": "Every value comes directly from the published eLife Version of Record Source Data workbooks (21 files, 0 formulas).",
+      "columns": [
+        "Check",
+        "Affected panels",
+        "Control / Recalculation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fractional digits in {3,4,7,8,9} (11 full sheets)",
+            "1,084 / 1,273 (85.15%), P = 3.92e-153",
+            "9 clean experimental sheets: 49.71% (P = 0.674)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Split-table digit check inside Fig. 8F",
+            "JD83 + DMSO: 78.3% (P = 4.18e-10)",
+            "12459 + NMM (same sheet): 48.1% (P = 0.686)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "6-decimal ChIP tail comparison (S1H and 5E)",
+            "48 / 48 paired cells differ by exact integers",
+            "29 exact copies + 19 integer-shifted cells"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cross-gene match (Fig. 6D vs Fig. S6B)",
+            "9 / 9 values identical",
+            "Relabeled from IL6, IL8, TNF to IL2, IL6, TNF"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 3G Welch t-test (B2:C4)",
+            "Embedded Prism: t = 4.994, P = 0.0163",
+            "Raw cells: t = 2.366, P = 0.1246 (B3 + 1.0 matches)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact binomial test on {3,4,7,8,9} across 11 sheets",
+      "expression": "k = 1,084 of n = 1,273 fractional digits (85.15%); P = 3.92 × 10⁻¹⁵³ under p = 0.5 (1.30 × 10⁻¹¹⁴ under non-zero p = 5/9)"
+    },
+    {
+      "name": "Exact integer tail difference (S1H and 5E)",
+      "expression": "24 of 24 MRC5 vs MDAMB 231 cells and 24 of 24 ac-p300 vs Flag-TRF2 cells satisfy |A − B − round(A − B)| < 10⁻⁶"
+    },
+    {
+      "name": "Fig. 3G two-sided Welch t-test",
+      "expression": "Raw B2:C4 -> t = 2.366, df = 2.310, P = 0.1246; with B3 + 1.0 -> t = 4.994, df = 2.934, P = 0.0163"
+    }
+  ],
+  "pythonScript": "import math\ncounts = [3, 32, 36, 151, 214, 69, 49, 200, 324, 195]\ntotal = sum(counts)\nhot = sum(counts[d] for d in (3, 4, 7, 8, 9))\nprint(f'11 full sheets pooled: {hot}/{total} ({100*hot/total:.2f}%) in {{3,4,7,8,9}}, zeros={counts[0]}')\nassert hot == 1084 and total == 1273\ns1h_pairs = [(3.455795, 2.455795), (5.381158, 2.381158), (6.778889, 1.778889)]\nfor a, b in s1h_pairs:\n    print(f'S1H MDAMB231={a} vs MRC5={b} -> diff={a - b:.6f}')\n    assert abs((a - b) - round(a - b)) < 1e-9\na3 = [2.6478874, 1.847887333, 3.5638989833]\nb3 = [1.278437884, 1.73788878748, 1.389498843]\ndef welch(x, y):\n    mx, my = sum(x)/len(x), sum(y)/len(y)\n    vx = sum((v - mx)**2 for v in x) / (len(x) - 1)\n    vy = sum((v - my)**2 for v in y) / (len(y) - 1)\n    se = math.sqrt(vx/len(x) + vy/len(y))\n    t = (mx - my) / se\n    df = (vx/len(x) + vy/len(y))**2 / ((vx/len(x))**2/(len(x)-1) + (vy/len(y))**2/(len(y)-1))\n    return t, df\nt_raw, df_raw = welch(a3, b3)\nt_fix, df_fix = welch([a3[0], a3[1] + 1.0, a3[2]], b3)\nprint(f'Fig. 3G raw Welch t={t_raw:.3f}, df={df_raw:.3f} (vs Prism t=4.994, df=2.934; B3+1 gives t={t_fix:.3f}, df={df_fix:.3f})')\nassert abs(t_raw - 2.366) < 0.01 and abs(t_fix - 4.994) < 0.01\n",
+  "pythonVerificationStdout": "11 full sheets pooled: 1084/1273 (85.15%) in {3,4,7,8,9}, zeros=3\nS1H MDAMB231=3.455795 vs MRC5=2.455795 -> diff=1.000000\nS1H MDAMB231=5.381158 vs MRC5=2.381158 -> diff=3.000000\nS1H MDAMB231=6.778889 vs MRC5=1.778889 -> diff=5.000000\nFig. 3G raw Welch t=2.366, df=2.310 (vs Prism t=4.994, df=2.934; B3+1 gives t=4.994, df=2.934)"
+}

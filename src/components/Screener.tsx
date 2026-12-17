@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, FileUp, ListChecks, ShieldAlert } from "lucide-react";
 import { paperLink } from "@/lib/community";
+import { PrivacyBadge } from "./SurfaceChrome";
 
 type LookupFinding = {
   id: string;
@@ -95,11 +96,17 @@ function escCsv(v: unknown) {
   return '"' + String(v ?? "").replaceAll('"', '""') + '"';
 }
 
-export function Screener({ initialSource = "" }: { initialSource?: string | undefined }) {
+export function Screener({
+  initialSource = "",
+  initialIds = "",
+}: {
+  initialSource?: string | undefined;
+  initialIds?: string | undefined;
+}) {
   const [mode, setMode] = useState<"list" | "references">(
     initialSource ? "references" : "list",
   );
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialIds);
   const [sourceDoi, setSourceDoi] = useState(initialSource);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -107,7 +114,9 @@ export function Screener({ initialSource = "" }: { initialSource?: string | unde
   const [filter, setFilter] = useState<"all" | "flagged" | "retracted" | "clean">(
     "all",
   );
+  const [dragging, setDragging] = useState(false);
   const ranInitial = useRef(false);
+  const detectedIds = mode === "list" ? extractIdentifiers(text) : [];
 
   const executeScreen = useCallback(
     async ({
@@ -257,57 +266,95 @@ export function Screener({ initialSource = "" }: { initialSource?: string | unde
 
   return (
     <div className="narrow">
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/tools">Tools</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Reference screener</span>
+      </nav>
       <div className="intro-compact">
+        <div className="eyebrow-row">
+          <PrivacyBadge boundary="identifier-lookup" />
+          <span className="pill">Up to 100 references per run</span>
+        </div>
         <h1>Screen a reference list or library</h1>
         <p className="page-lead">
-          Check up to 100 papers at once for PubBug findings, post-publication
-          comments, and OpenAlex retractions. Accepts Zotero, EndNote, and
-          Mendeley exports.
+          Check up to 100 papers at once for PubBug cases, shared-source clusters, and OpenAlex retractions. Accepts Zotero, EndNote, and Mendeley exports.
         </p>
       </div>
 
-      <div className="filter-pills" role="group" aria-label="Screening mode">
+      <div className="segmented-tabs" role="tablist" aria-label="Screening mode" style={{ marginBottom: 16 }}>
         <button
           type="button"
-          aria-pressed={mode === "list"}
-          className={mode === "list" ? "pill-btn active" : "pill-btn"}
+          role="tab"
+          aria-selected={mode === "list"}
           disabled={busy}
           onClick={() => {setMode("list"); setData(null); setError("");}}
         >
-          <ListChecks size={15} /> Paste DOIs / Upload BibTeX or RIS
+          <ListChecks size={14} aria-hidden="true" /> Paste DOIs / Upload BibTeX or RIS
         </button>
         <button
           type="button"
-          aria-pressed={mode === "references"}
-          className={mode === "references" ? "pill-btn active" : "pill-btn"}
+          role="tab"
+          aria-selected={mode === "references"}
           disabled={busy}
           onClick={() => {setMode("references"); setData(null); setError("");}}
         >
-          Screen a paper’s references
+          Screen a paper's references
         </button>
       </div>
 
-      <form
-        className="card screen-form"
-        onSubmit={(e) => {
+      <div
+        onDragEnter={(e) => {
           e.preventDefault();
-          void runScreen();
+          if (mode === "list" && !busy) setDragging(true);
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (mode === "list" && !busy) setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          if (mode === "list" && !busy) handleFile(e.dataTransfer.files?.[0]);
         }}
       >
+        <form
+          className={dragging ? "card screen-form drop-active" : "card screen-form"}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void runScreen();
+          }}
+        >
         {mode === "list" ? (
           <>
             <label>
-              DOIs, PMIDs, arXiv IDs, or pasted BibTeX / RIS text (up to 100)
+              DOIs, PMIDs, arXiv IDs, or drop a .bib / .ris file (up to 100)
               <textarea
                 rows={6}
                 value={text}
                 disabled={busy}
+                onKeyDown={(e) => {
+                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && text.trim()) {
+                    e.preventDefault();
+                    void runScreen();
+                  }
+                }}
                 onChange={(e) => {setText(e.target.value); setData(null); setError("");}}
                 placeholder={"10.1055/a-2870-7457\n10.1038/s41591-020-1124-9\nPMID:32972554"}
               />
             </label>
+            {text.trim() && (
+              <small>
+                {detectedIds.length === 0
+                  ? "No DOIs, PMIDs or arXiv IDs detected yet."
+                  : detectedIds.length > 100
+                    ? `${detectedIds.length} distinct identifiers detected · split into groups of 100 or fewer.`
+                    : `${detectedIds.length} identifier${detectedIds.length === 1 ? "" : "s"} ready to screen.`}
+              </small>
+            )}
             <div className="actions">
-              <button disabled={busy}>
+              <button disabled={busy || !text.trim()}>
                 {busy ? "Screening…" : "Screen papers"}
               </button>
               <label className="run file-btn">
@@ -345,13 +392,21 @@ export function Screener({ initialSource = "" }: { initialSource?: string | unde
               />
             </label>
             <div className="actions">
-              <button disabled={busy}>
+              <button disabled={busy || !sourceDoi.trim()}>
                 {busy ? "Fetching references…" : "Screen reference list"}
               </button>
             </div>
           </>
         )}
-      </form>
+        </form>
+      </div>
+
+      {busy && (
+        <div className="loading-card" role="status" aria-live="polite">
+          <span className="pulse-dot" aria-hidden="true" />
+          <span>Checking PubBug index and OpenAlex retraction status…</span>
+        </div>
+      )}
 
       {error && <p role="alert" className="alert-text">{error}</p>}
 
@@ -484,14 +539,14 @@ export function Screener({ initialSource = "" }: { initialSource?: string | unde
                   {r.findings.map((f) => (
                     <li key={f.id}>
                       <a href={f.url.replace("https://pubbug.org", "")}>
-                        <b>{f.id.startsWith("CHK-") ? "Open question" : f.id}</b> · {f.title} →
+                        <b>{f.id.startsWith("CHK-") ? "Open question" : f.id}</b> · {f.title}
                       </a>
                     </li>
                   ))}
                 </ul>
               )}
               <div className="actions">
-                <a href={paperLink(r.doi)}>Open dossier &amp; discussion →</a>
+                <a href={paperLink(r.doi)}>Open dossier &amp; discussion</a>
                 <a href={"/audit?q=" + encodeURIComponent(r.doi)}>
                   Run automated scan
                 </a>
@@ -501,15 +556,17 @@ export function Screener({ initialSource = "" }: { initialSource?: string | unde
         </section>
       )}
 
-      <details>
+      <details className="disclosure-clean">
         <summary>Public batch API for Zotero, publishers &amp; CI</summary>
-        <p>
-          Query up to 100 DOIs, PMIDs or arXiv IDs in one CORS-enabled request
-          with no API key:
+        <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+          <p>
+            Query up to 100 DOIs, PMIDs or arXiv IDs in one CORS-enabled request
+            with no API key:
         </p>
         <pre>{`curl -X POST https://pubbug.org/api/lookup \\
   -H 'Content-Type: application/json' \\
   -d '{"identifiers":["10.1055/a-2870-7457","10.1161/CIR.0000000000001193"],"checkRetractions":true}'`}</pre>
+        </div>
       </details>
     </div>
   );

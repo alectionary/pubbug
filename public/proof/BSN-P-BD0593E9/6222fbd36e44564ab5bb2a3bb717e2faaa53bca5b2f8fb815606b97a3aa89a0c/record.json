@@ -1,0 +1,231 @@
+{
+  "caseId": "BSN-P-BD0593E9",
+  "type": "paper",
+  "slug": "van-doremalen-2021-intranasal-chadox1-swab-source-data",
+  "publicSlug": "van-doremalen-2021-intranasal-chadox1-swab-source-data",
+  "canonicalUrl": "https://bunsen.science/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/",
+  "aliases": [
+    "/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/",
+    "/checks/van-doremalen-2021-intranasal-chadox1-swab-source-data"
+  ],
+  "doi": "10.1126/scitranslmed.abh0755",
+  "pmcid": null,
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1126/scitranslmed.abh0755",
+      "pmcid": null,
+      "pmid": null,
+      "shortCitation": "van Doremalen et al. (2021)",
+      "title": "Intranasal ChAdOx1 nCoV-19/AZD1222 vaccination reduces viral shedding after SARS-CoV-2 D614G challenge in preclinical models",
+      "journal": "Science Translational Medicine",
+      "year": 2021,
+      "citations": 272,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": []
+    }
+  ],
+  "publishedAt": "2026-12-17",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "data-reanalysis",
+  "headline": "An accidental x214.29 formula drag overwrote 3 of 7 days in Figure 1D and Figure 1E",
+  "summary": "A 272-citation Oxford and NIH study tested an intranasal AstraZeneca COVID-19 vaccine in hamsters and monkeys. In Figure 1D, an accidental spreadsheet multiplier inflated Day 1 by 45,918x onto Day 3, plotting 37.2 trillion copies in one throat swab. Live virus titers, the transmission study, and all monkey data stay clean.",
+  "claimRevisionHash": "6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "data_workbook",
+      "url": null,
+      "sheet": null,
+      "locations": [
+        "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf p. 2 Fig. 1D",
+        "Data file S1: sheet 1E (rows 3-8, cols A-C); published PMC9267380.1.pdf p. 2 Fig. 1E & Results text",
+        "Data file S1: sheets 1A-1C, 1D-1E bottom (TCID50), 1F, 3B-3G, 5A-5I, 6A-6F, 8B, 8D, 8E, S1"
+      ]
+    },
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Exact Qiagen QIAamp swab-to-RT-qPCR dilution factor dragged recursively across Days 1-3",
+        "Cumulative Day 3 inflation across all 18 hamsters (IN, IM, Control)",
+        "Figure 1E 7-day RNA AUC equivalence to Day 1 alone"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "drug-or-diagnostics",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 272,
+      "citationsPerYear": 45.3
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.323,
+    "impactOutcome": "invalidates-panel-only",
+    "coreOverturn": false,
+    "impactNote": "Dragged 1500/7 spreadsheet factor inflated Days 1-3 viral loads to 37.2 trillion copies per swab",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in drug-or-diagnostics (272 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/van-doremalen-2021-intranasal-chadox1-swab-source-data/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "scitranslmed.abh0755_Data_file_S1.xlsx",
+          "artifactSha256": "f9bc24f73cbb9899cd6a7a8802ed98c6a6695eb595bd8d4e8f1bfbcaef881822",
+          "artifactType": "jats-xml",
+          "location": "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf p. 2 Fig. 1D",
+          "sheet": null,
+          "cellRange": "S1",
+          "tableRef": null,
+          "figurePanel": "Fig. 1D"
+        },
+        {
+          "artifactName": "scitranslmed.abh0755_Data_file_S1.xlsx",
+          "artifactSha256": "f9bc24f73cbb9899cd6a7a8802ed98c6a6695eb595bd8d4e8f1bfbcaef881822",
+          "artifactType": "jats-xml",
+          "location": "Data file S1: sheet 1E (rows 3-8, cols A-C); published PMC9267380.1.pdf p. 2 Fig. 1E & Results text",
+          "sheet": null,
+          "cellRange": "S1",
+          "tableRef": null,
+          "figurePanel": "Fig. 1E"
+        },
+        {
+          "artifactName": "scitranslmed.abh0755_Data_file_S1.xlsx",
+          "artifactSha256": "f9bc24f73cbb9899cd6a7a8802ed98c6a6695eb595bd8d4e8f1bfbcaef881822",
+          "artifactType": "jats-xml",
+          "location": "Data file S1: sheets 1A-1C, 1D-1E bottom (TCID50), 1F, 3B-3G, 5A-5I, 6A-6F, 8B, 8D, 8E, S1",
+          "sheet": null,
+          "cellRange": "S1",
+          "tableRef": null,
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "workbook_collapse",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 50,
+      "empiricalFpr": 0,
+      "fprUpper95Ci": 0.05816,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "Recomputing Fig. 1E with a single 1500/7 unit conversion fixes the 37.2 trillion viral copy drag artifact and restores Days 1-3 AUC; live infectious virus, Study 2, and macaque results stay clean, so the core vaccine conclusion stands.",
+      "whatStillStands": "The exact 1500/7 factor points to an accidental spreadsheet drag error and does not overturn the core vaccine conclusion. Live infectious virus shedding in Study 1 (Fig. 1D-E bottom, P = 0.0020), Day 5 lung viral loads and pathology (Figs. 1F and 2), the 30-hamster transmission study (Figs. 3-4, P < 0.0001), and all 18 rhesus macaque sheets (Figs. 5-8) pass clean. Only Study 1 throat-swab RNA in Figures 1D and 1E requires an erratum restoring Days 2, 3, and 4/5.",
+      "scriptTested": true
+    },
+    "clusterCheck": {
+      "present": true,
+      "scope": "isolated-paper",
+      "firstAuthorPapersChecked": 20,
+      "firstAuthorMatches": 1,
+      "seniorAuthorPapersChecked": 20,
+      "seniorAuthorMatches": 1,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 5,
+      "total": 5,
+      "complete": true,
+      "missing": []
+    }
+  },
+  "investigationPacket": {
+    "question": "Can you verify whether this holds: Accidental 1500/7 drag inflated Fig. 1D by 45,918x; TCID50, Study 2, and macaques stay clean?",
+    "location": "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf",
+    "whatStillStands": "The exact 1500/7 factor points to an accidental spreadsheet drag error and does not overturn the core vaccine conclusion. Live infectious virus shedding in Study 1 (Fig. 1D-E bottom, P = 0.0020), Day 5 lung viral loads and pathology (Figs. 1F and 2), the 30-hamster transmission study (Figs. 3-4, P < 0.0001), and all 18 rhesus macaque sheets (Figs. 5-8) pass clean. Only Study 1 throat-swab RNA in Figures 1D and 1E requires an erratum restoring Days 2, 3, and 4/5.",
+    "sourceArtifacts": [
+      {
+        "name": "scitranslmed.abh0755_Data_file_S1.xlsx",
+        "url": null,
+        "sha256": "f9bc24f73cbb9899cd6a7a8802ed98c6a6695eb595bd8d4e8f1bfbcaef881822"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "426f9a709623b795776daab27e214ae52ac5eca48039e9bad74a4c436dc5ca42"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "34bb54bd6d8d313a68e9a5308e2466891ec37cedf36970b24c9e5bfce44ca9f2"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "59e02b9cdb4b4046fd1e668cc09aa79ee6c4c85b35d8a72f2db6616ba21543d9"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-BD0593E9/6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-BD0593E9/6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c/revision-evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": true,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": true,
+    "proofStandardComplete": true,
+    "xEligible": true
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "59075558f715122393512ef5423b451de86bf32cd9c2d5226d1f0514cf0fc2ea",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-BD0593E9/6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c/proof.zip",
+    "sha256": "52ed9b3e98d5b2b3c16aceda4a17a895e592413555657df7c889150fa0b3dec8"
+  },
+  "history": []
+}

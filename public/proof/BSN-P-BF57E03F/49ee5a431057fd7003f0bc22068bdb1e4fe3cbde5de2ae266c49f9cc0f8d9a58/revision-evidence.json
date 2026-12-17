@@ -1,0 +1,106 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "lee-2024-fuel-cell-joule-inflation",
+  "caseId": "BSN-P-BF57E03F",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "d26b5fc2a9491a407b198c280b1da621548aa1d27e45f18df7299d061a662ce6",
+  "claimRevisionHash": "49ee5a431057fd7003f0bc22068bdb1e4fe3cbde5de2ae266c49f9cc0f8d9a58",
+  "recordedAtUtc": "2026-12-17T00:43:02.471Z",
+  "canonicalUrl": "https://bunsen.science/audits/lee-2024-fuel-cell-joule-inflation/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We described a median ratio as a constant across every row. The repeated series cannot count as independent evidence.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41560-024-01536-4",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Lee et al. (2024)"
+  },
+  "tldr": {
+    "summary": "The median ratios are close to 1.05. Individual ratios vary, and two panels repeat the same numerical series.",
+    "metrics": [
+      {
+        "value": "1.04985",
+        "label": "Figures 4c and 6a, 20 values each"
+      },
+      {
+        "value": "1.04981",
+        "label": "Figure 6b at 200 °C, 16 values"
+      },
+      {
+        "value": "1.04958",
+        "label": "Figure 6b at 250 °C, 18 values"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Four fuel cell series report power about 5% above current times voltage",
+      "location": "Figures 4c, 6a and 6b, current density above 0.05 A/cm²",
+      "published": "Figures 4c and 6a, 20 values each",
+      "required": "1.04985",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The median ratios are close to 1.05. Individual ratios vary, and two panels repeat the same numerical series. The comparison assumes a common area and matched sampling. The calculation does not identify which column accounts for the difference.",
+      "steps": [
+        "Divide I by G times H in Fig. 4c and C by A times B in Fig. 6a. Keep current densities above 0.05. Each median is 1.04985, with ratios from 1.04633 to 1.05041.",
+        "Take the median of I divided by the product of G and H.",
+        "Take the median of L divided by the product of J and K."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "lee2024-all-28-curves",
+      "title": "How to check the result",
+      "description": "Figures 4c, 6a and 6b, current density above 0.05 A/cm²",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Divide I by G times H in Fig. 4c and C by A times B in Fig. 6a. Keep current densities above 0.05. Each median is 1.04985, with ratios from 1.04633 to 1.05041.",
+            "1.04985"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Take the median of I divided by the product of G and H.",
+            "1.04981"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Take the median of L divided by the product of J and K.",
+            "1.04958"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Figures 4c and 6a, 20 values each",
+      "expression": "Divide I by G times H in Fig. 4c and C by A times B in Fig. 6a. Keep current densities above 0.05. Each median is 1.04985, with ratios from 1.04633 to 1.05041."
+    },
+    {
+      "name": "Figure 6b at 200 °C, 16 values",
+      "expression": "Take the median of I divided by the product of G and H."
+    },
+    {
+      "name": "Figure 6b at 250 °C, 18 values",
+      "expression": "Take the median of L divided by the product of J and K."
+    }
+  ],
+  "sourceHashes": {
+    "41560_2024_1536_MOESM5_ESM.xlsx": "57115b06a0b067b19240145a27181fcb53241062369eb5efd49496cb8df134ee",
+    "41560_2024_1536_MOESM7_ESM.xlsx": "873c59aab5a92b1ba228ead18d986833d2bb27709de2c6e15f9393b08e451bcd"
+  },
+  "pythonScript": "rows = [\n    (0.3060, 0.7430, 0.23882),\n    (0.9564, 0.6520, 0.65459),\n    (1.5672, 0.5850, 0.96268),\n    (2.2176, 0.4820, 1.12243),\n    (3.0228, 0.2230, 0.70778),\n]\nfor j, v, p in rows:\n    jv = j * v\n    print(f'J={j:.4f} V={v:.4f} | J*V={jv:.5f} | P_pub={p:.5f} | ratio={p/jv:.5f}')",
+  "pythonVerificationStdout": "J=0.3060 V=0.7430 | J*V=0.22736 | P_pub=0.23882 | ratio=1.05041\nJ=0.9564 V=0.6520 | J*V=0.62357 | P_pub=0.65459 | ratio=1.04974\nJ=1.5672 V=0.5850 | J*V=0.91681 | P_pub=0.96268 | ratio=1.05003\nJ=2.2176 V=0.4820 | J*V=1.06888 | P_pub=1.12243 | ratio=1.05010\nJ=3.0228 V=0.2230 | J*V=0.67408 | P_pub=0.70778 | ratio=1.04999"
+}

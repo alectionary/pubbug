@@ -1,0 +1,74 @@
+export const MAX_RUN_STREAM_CHARS = 250_000;
+
+const streams = new Map<string, string>();
+const listeners = new Map<string, Set<() => void>>();
+
+function clampTail(text: string): string {
+  return text.length > MAX_RUN_STREAM_CHARS
+    ? text.slice(text.length - MAX_RUN_STREAM_CHARS)
+    : text;
+}
+
+function notify(runId: string): void {
+  const subs = listeners.get(runId);
+  if (!subs) return;
+  for (const listener of subs) {
+    listener();
+  }
+}
+
+export function appendRunStream(runId: string, chunk: string): void {
+  if (!runId || !chunk) return;
+  const next =
+    chunk.length >= MAX_RUN_STREAM_CHARS
+      ? clampTail(chunk)
+      : clampTail((streams.get(runId) ?? "") + chunk);
+  streams.set(runId, next);
+  notify(runId);
+}
+
+export function setRunStream(runId: string, text: string): void {
+  if (!runId) return;
+  const next = clampTail(text);
+  const prev = streams.get(runId) ?? "";
+  if (next === prev && (next === "" ? !streams.has(runId) : true)) {
+    return;
+  }
+  if (next === "") {
+    streams.delete(runId);
+  } else {
+    streams.set(runId, next);
+  }
+  notify(runId);
+}
+
+export function getRunStream(runId: string): string {
+  return streams.get(runId) ?? "";
+}
+
+export function clearRunStream(runId: string): void {
+  if (!runId) return;
+  if (streams.delete(runId)) {
+    notify(runId);
+  }
+}
+
+export function subscribeRunStream(
+  runId: string,
+  listener: () => void,
+): () => void {
+  let subs = listeners.get(runId);
+  if (!subs) {
+    subs = new Set();
+    listeners.set(runId, subs);
+  }
+  subs.add(listener);
+  return () => {
+    const current = listeners.get(runId);
+    if (!current) return;
+    current.delete(listener);
+    if (current.size === 0) {
+      listeners.delete(runId);
+    }
+  };
+}

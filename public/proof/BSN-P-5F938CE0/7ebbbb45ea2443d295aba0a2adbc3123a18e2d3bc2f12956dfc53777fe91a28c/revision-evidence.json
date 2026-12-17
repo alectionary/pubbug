@@ -1,0 +1,116 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "shehabi-2009-delirium",
+  "caseId": "BSN-P-5F938CE0",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "68cd39f6bcbbc14b96099ca18d36e815a1e0645917cbf83994bca16a0e8c1e37",
+  "claimRevisionHash": "7ebbbb45ea2443d295aba0a2adbc3123a18e2d3bc2f12956dfc53777fe91a28c",
+  "recordedAtUtc": "2026-12-17T00:43:17.200Z",
+  "canonicalUrl": "https://bunsen.science/audits/shehabi-2009-delirium/",
+  "verdict": "Subgroup P value mismatch",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1097/aln.0b013e3181b6a783",
+    "pmcid": null,
+    "pmid": "19786862",
+    "shortCitation": "Shehabi et al. (2009)"
+  },
+  "tldr": {
+    "summary": "Among patients who needed a balloon pump, 3 of 20 developed delirium on dexmedetomidine and 9 of 25 on morphine. The paper calls the difference statistically significant. Fisher's exact test gives P = 0.177. A later review repeats the published P = 0.001.",
+    "metrics": [
+      {
+        "value": "45",
+        "label": "patients in this subgroup"
+      },
+      {
+        "value": "0.001",
+        "label": "reported P value"
+      },
+      {
+        "value": "0.177",
+        "label": "two-sided Fisher P value"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "location": "Abstract and Table 2",
+      "title": "How unusual is a split of 3 versus 9?",
+      "published": "The authors report P = 0.001 for the subgroup.",
+      "required": "The two-sided exact test gives P = 0.176773.",
+      "checkLabel": "Evidence check",
+      "explanation": "Hold the group sizes and the 12 cases fixed. Under equal risk, count how often an allocation is as unlikely as the one observed or less likely. That happens about 18 times in 100."
+    },
+    {
+      "location": "Direction of the test",
+      "title": "Even a one-sided test gives P above 0.10",
+      "published": "3/20 vs 9/25 delirium printed as P = 0.001",
+      "required": "One-sided exact P = 0.106 (two-sided P = 0.177)",
+      "checkLabel": "Evidence check",
+      "explanation": "The observed difference is 21 percentage points. The small sample leaves considerable uncertainty. Choosing the direction that favors the drug still cannot reproduce 0.001."
+    },
+    {
+      "location": "Interpretation",
+      "title": "The overall trial asked a broader question",
+      "published": "The researchers found no significant difference in overall delirium incidence.",
+      "required": "That overall conclusion stands. The balloon pump claim needs a separate explanation.",
+      "checkLabel": "Evidence check",
+      "explanation": "A 2015 review repeats the subgroup result. Neither the subgroup calculation nor the review provides a basis to choose a sedative. Duration of delirium is a separate outcome."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "check",
+      "title": "Three checks on the same 45 patients",
+      "description": "The exact tests condition on the margins. Pearson uses a large-sample approximation. None reproduces the reported value.",
+      "columns": [
+        "Comparison",
+        "Published P",
+        "Recalculated P"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Two-sided Fisher",
+            "0.001",
+            "0.176773"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "One-sided, fewer cases",
+            "Same counts",
+            "0.105855"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Pearson, two-sided",
+            "Same counts",
+            "0.113436"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Probability of k cases in the first group",
+      "expression": "C(20,k) × C(25,12−k) / C(45,12)"
+    },
+    {
+      "name": "Two-sided Fisher test",
+      "expression": "Sum probabilities no greater than the probability at k = 3."
+    }
+  ],
+  "sourceHashes": {
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=19786862&retmode=xml": "e8c964e79b0ad4d21dfbddebe216e92eaf6224acec752baa2e542abb64fc2912",
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=4631858&retmode=xml": "93fec46365a09860609cc1d63cd91aa2cfe548b2adc053872c2058e74000c0f8"
+  },
+  "pythonScript": "from math import comb\ndef test(a,n,b,m):\n    s=a+b\n    w={k:comb(n,k)*comb(m,s-k) for k in range(max(0,s-m),min(n,s)+1)}\n    total=sum(w.values())\n    assert total==comb(n+m,s)\n    left=sum(v for k,v in w.items() if k<=a)/total\n    right=sum(v for k,v in w.items() if k>=a)/total\n    both=sum(v for v in w.values() if v<=w[a])/total\n    print(f'{a}/{n} vs {b}/{m}: two-sided {both:.6f}, lower {left:.6f}, upper {right:.6f}')\nfrom math import erfc,sqrt\nprint('Published subgroup P = 0.001')\ntest(3,20,9,25)\nprint('Pearson P = %.6f' % erfc(abs(3/20-9/25)/sqrt(2*(12/45)*(33/45)*(1/20+1/25))))",
+  "pythonVerificationStdout": "Published subgroup P = 0.001\n3/20 vs 9/25: two-sided 0.176773, lower 0.105855, upper 0.975125\nPearson P = 0.113436"
+}

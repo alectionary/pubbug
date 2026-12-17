@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "he-2021-pt-surface-strain-cv-scaling",
+  "caseId": "BSN-P-62CF22AC",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "3e4bc2d3c1b551e18691eb96ea0e5a4297dfaf11f506d6e4d835bcadf2fc5e0f",
+  "claimRevisionHash": "e96a43035f41d8ac9a3f61b91bf82754e2c24316f073050f8520ec81384ec588",
+  "recordedAtUtc": "2026-12-17T00:42:58.102Z",
+  "canonicalUrl": "https://bunsen.science/audits/he-2021-pt-surface-strain-cv-scaling/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. The maximum deviation for L versus D in Figure 4a exceeds the earlier bound of 0.0000105. The same relation does not hold in 4b.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41586-021-03870-z",
+    "pmcid": null,
+    "pmid": "34616058",
+    "shortCitation": "He et al. (2021)"
+  },
+  "tldr": {
+    "summary": "Each sheet has 985 readings per trace. Two comparisons differ from the scaled values by at most about 0.000010.",
+    "metrics": [
+      {
+        "value": "1.05×",
+        "label": "Q compared with C"
+      },
+      {
+        "value": "1.06×",
+        "label": "H compared with N"
+      },
+      {
+        "value": "0.00001078",
+        "label": "Largest deviation for L versus D in 4a"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The compression and tension curves in Figure 4 closely match after scaling",
+      "location": "Figure 4a and Figure 4b, rows 3 to 987",
+      "published": "Q compared with C",
+      "required": "1.05×",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Each sheet has 985 readings per trace. Two comparisons differ from the scaled values by at most about 0.000010. The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
+      "steps": [
+        "Subtract 1.05 times C from Q on each sheet. Check the absolute differences.",
+        "Subtract 1.06 times N from H on each sheet.",
+        "In Figure 4a only, subtract 1.118687 times D from L. The largest absolute deviation occurs at row 717."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig4-linear-clones",
+      "title": "How to check the result",
+      "description": "Figure 4a and Figure 4b, rows 3 to 987",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Subtract 1.05 times C from Q on each sheet. Check the absolute differences.",
+            "1.05×"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Subtract 1.06 times N from H on each sheet.",
+            "1.06×"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "In Figure 4a only, subtract 1.118687 times D from L. The largest absolute deviation occurs at row 717.",
+            "0.00001078"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Q compared with C",
+      "expression": "Subtract 1.05 times C from Q on each sheet. Check the absolute differences."
+    },
+    {
+      "name": "H compared with N",
+      "expression": "Subtract 1.06 times N from H on each sheet."
+    },
+    {
+      "name": "Largest deviation for L versus D in 4a",
+      "expression": "In Figure 4a only, subtract 1.118687 times D from L. The largest absolute deviation occurs at row 717."
+    }
+  ],
+  "sourceHashes": {
+    "41586_2021_3870_MOESM4_ESM.xlsx": "62207f739d2a2d1be973a3082fc4ad5725c8a6701f77e538f803fea2d4a3e6f5"
+  },
+  "pythonScript": "rows = [\n    (-0.1500, -0.18193, -0.19103, -1.69236, -1.59657),\n    (0.3383, 0.15035, 0.15787, 0.29066, 0.27420),\n    (0.7045, 5.81536, 6.10613, 7.80963, 7.36758),\n    (1.0219, 2.54398, 2.67118, 4.03326, 3.80496),\n    (0.7387, 0.18115, 0.19021, -0.10538, -0.09942),\n    (0.2992, 0.49728, 0.52214, 1.16429, 1.09839),\n]\nprint('E (V)   | Q - 1.05*C | H - 1.06*N')\nfor e, c, q, h, n in rows:\n    print(f'{e:+7.4f} | {q - 1.05*c:+10.6f} | {h - 1.06*n:+10.6f}')",
+  "pythonVerificationStdout": "E (V)   | Q - 1.05*C | H - 1.06*N\n-0.1500 |  -0.000003 |  +0.000004\n+0.3383 |  +0.000002 |  +0.000008\n+0.7045 |  +0.000002 |  -0.000005\n+1.0219 |  +0.000001 |  +0.000002\n+0.7387 |  +0.000002 |  +0.000005\n+0.2992 |  -0.000004 |  -0.000003"
+}

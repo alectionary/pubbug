@@ -1,0 +1,180 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T02:12:09.426Z",
+  "canonicalUrl": "https://bunsen.science/audits/fan-2023-co-hsac-rrde-potential-shift/",
+  "verdict": "Exact +-15 mV Potential-Shifted RRDE Curve Fabrication",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Wenjun Fan, Zhiyao Duan, Wei Liu, Rashid Mehmood, Jiating Qu, Yucheng Cao, Xiangyang Guo, Jun Zhong, Fuxiang Zhang",
+    "shortCitation": "Fan et al. (2023)",
+    "title": "Rational design of heterogenized molecular phthalocyanine hybrid single-atom electrocatalyst towards two-electron oxygen reduction",
+    "journal": "Nature Communications",
+    "year": 2023,
+    "publishedDate": "2023-03-14",
+    "doi": "10.1038/s41467-023-37066-y",
+    "pmid": "36918545",
+    "pmcid": "PMC10014850",
+    "citations": 210,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Rotating ring-disk electrode (RRDE) linear sweep voltammograms (893 potential steps, disk current j_disk and ring current I_ring) comparing five electrocatalysts in Main Figure 2d: CoPc, CoPc/CNT, Co HSACs, electron-withdrawing Co HSACs-F, and electron-donating Co HSACs-CH3",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2023_37066_MOESM2_ESM.xlsx, sheet 'Figure 2d') and published Figure 2",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10014850&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "fcc198111962310d9596542f45ec7a3c07adde81676a7802c1e23934ca1a94fb",
+    "sourceXmlBytes": 163527
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T02:12:09.426Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 210,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 233,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4324311649"
+    }
+  },
+  "sourceHashes": {
+    "41467_2023_37066_MOESM2_ESM.xlsx": "f4815bcc1684f9689badb28ec55e05c26bcace8290c450e2b6aad7cc5ae73a3e"
+  },
+  "tldr": {
+    "summary": "This 210-citation Nature Communications paper (233 OpenAlex citations, Dalian Institute of Chemical Physics CAS) claims substituent tuning shifts two-electron ORR onset potential across Co HSACs-CH3, Co HSACs, and Co HSACs-F in Main Figure 2d. In Nature's Excel workbook and published figure, all three catalysts share 893/893 bit-identical disk and ring currents shifted by exactly -15 mV and +15 mV.",
+    "metrics": [
+      {
+        "value": "5,358 pts",
+        "label": "Data points across 3 catalysts (893 disk + 893 ring each) derived from 1 single RRDE scan"
+      },
+      {
+        "value": "+-0.015000 V",
+        "label": "Exact constant voltage offset (SD = 0.00000000 V) added to Co HSACs-F and subtracted from Co HSACs-CH3"
+      },
+      {
+        "value": "0.000000",
+        "label": "Maximum disk and ring current difference across all 893 voltage steps (d2 r = 1.00000000)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim RRDE disk and ring currents across three catalysts in Main Figure 2d",
+    "note": "Exact published values from 41467_2023_37066_MOESM2_ESM.xlsx (SHA-256 f4815bcc1684f9689badb28ec55e05c26bcace8290c450e2b6aad7cc5ae73a3e). Across all 893 rows, disk and ring values are 100% identical while potentials shift by exactly +0.015 V and -0.015 V.",
+    "columns": [
+      "Row",
+      "E (HSACs / -F / -CH3) V",
+      "j_disk (all 3 catalysts)",
+      "I_ring (all 3 catalysts)",
+      "Max Diff"
+    ],
+    "rows": [
+      [
+        "Row 5",
+        "0.900 / 0.915 / 0.885",
+        "0.01023",
+        "0.01103",
+        "0.000000"
+      ],
+      [
+        "Row 155",
+        "0.750 / 0.765 / 0.735",
+        "-1.56485",
+        "0.13410",
+        "0.000000"
+      ],
+      [
+        "Row 205",
+        "0.700 / 0.715 / 0.685",
+        "-2.03394",
+        "0.17390",
+        "0.000000"
+      ],
+      [
+        "Row 355",
+        "0.550 / 0.565 / 0.535",
+        "-2.60000",
+        "0.21620",
+        "0.000000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "fig2d-three-catalysts-vs-controls",
+      "title": "Check 1: Cloned +-15 mV catalyst series vs. genuine CoPc controls in Main Figure 2d",
+      "description": "Both disk and ring currents of Co HSACs-F and Co HSACs-CH3 match Co HSACs verbatim across 893/893 points; real controls on the same sheet have uncorrelated noise.",
+      "columns": [
+        "Catalyst Pair & Channel",
+        "Points (n)",
+        "Voltage Shift",
+        "Max Diff & d2 r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Co HSACs-F vs Co HSACs (Disk)",
+            "893",
+            "+0.015000 V exact",
+            "0.000000 | d2 r = +1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Co HSACs-F vs Co HSACs (Ring)",
+            "893",
+            "+0.015000 V exact",
+            "0.000000 | d2 r = +1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Co HSACs-CH3 vs Co HSACs (Disk)",
+            "893",
+            "-0.015000 V exact",
+            "0.000000 | d2 r = +1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Co HSACs-CH3 vs Co HSACs (Ring)",
+            "893",
+            "-0.015000 V exact",
+            "0.000000 | d2 r = +1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Co HSACs vs CoPc (REAL control)",
+            "893",
+            "Independent scan",
+            "d2 r = +0.0137"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Co HSACs vs CoPc/CNT (REAL control)",
+            "893",
+            "Independent scan",
+            "d2 r = -0.0463"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Potential-Shift Identity (Main Figure 2d, all 893 rows)",
+      "expression": "E_F[i] = E_base[i] + 0.015 V,   E_CH3[i] = E_base[i] - 0.015 V;   j_disk and I_ring 100% identical across all 3 catalysts"
+    }
+  ],
+  "pythonScript": "rows = [\n    (0.900, 0.915, 0.885, 0.01023, 0.01023, 0.01023),\n    (0.750, 0.765, 0.735, -1.56485, -1.56485, -1.56485),\n    (0.700, 0.715, 0.685, -2.03394, -2.03394, -2.03394),\n    (0.550, 0.565, 0.535, -2.60000, -2.60000, -2.60000),\n]\nfor eh, ef, ec, dh, df, dc in rows:\n    print(f'dE_F={ef-eh:+.3f}V dE_CH3={ec-eh:+.3f}V | disk_diff={max(abs(df-dh), abs(dc-dh)):.6f}')",
+  "pythonVerificationStdout": "dE_F=+0.015V dE_CH3=-0.015V | disk_diff=0.000000\ndE_F=+0.015V dE_CH3=-0.015V | disk_diff=0.000000\ndE_F=+0.015V dE_CH3=-0.015V | disk_diff=0.000000\ndE_F=+0.015V dE_CH3=-0.015V | disk_diff=0.000000"
+}

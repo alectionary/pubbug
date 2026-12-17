@@ -1,0 +1,212 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T00:33:49.479Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhu-2019-perovskite-stern-volmer-geometric-scaling/",
+  "verdict": "Geometric-Series Curve Fabrication",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Xiaolin Zhu, Yixiong Lin, Jovan San Martin, Yue Sun, Dian Zhu, Yong Yan",
+    "shortCitation": "Zhu et al. (2019)",
+    "title": "Lead halide perovskites for photocatalytic organic synthesis",
+    "journal": "Nature Communications",
+    "year": 2019,
+    "publishedDate": "2019-06-28",
+    "doi": "10.1038/s41467-019-10634-x",
+    "pmid": "31253792",
+    "pmcid": "PMC6599021",
+    "citations": 424,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Stern-Volmer photoluminescence (PL) quenching titrations across 6 conditions (N2, air, 0.005 M, 0.010 M, 0.015 M, and 0.020 M PhCOCH2Br) for four photocatalysts: CsPbBr3 NCs (216 wavelengths, Supp. Fig. 10a), CdSe QDs (499 wavelengths, 10b), Ir(ppy)3 (266 wavelengths, 10c), and Ru(bpy)3Cl2 (271 wavelengths, 10d)",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2019_10634_MOESM5_ESM.xlsx, sheet 'Supplementary Fig. 10')",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6599021&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "2dd8f3f4aa19a0c6101986a7ee0953a28efed2fdf5a917efd90c168babae3b13",
+    "sourceXmlBytes": 101584
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T00:33:49.479Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 424,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 486,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2955361498"
+    }
+  },
+  "sourceHashes": {
+    "41467_2019_10634_MOESM5_ESM.xlsx": "fb7fc37587e5975851c3c10a719f1eaeb88d6eb9b2ac4a8a820faa902d735803"
+  },
+  "tldr": {
+    "summary": "This 424-citation Nature Communications paper reports Stern-Volmer quenching across four photocatalysts in Supplementary Figure 10. In Nature's published Excel file, 11 of 20 spectra across all four panels are exact constant multiples (including 0.96 then 0.90 four times in Panel a, and 1.03, 1.02, 1.02, 1.03 across all 499/499 wavelengths in Panel b).",
+    "metrics": [
+      {
+        "value": "4 / 4 panels",
+        "label": "Every panel of Supplementary Fig. 10 (10a, 10b, 10c, 10d) contains exact scalar clones"
+      },
+      {
+        "value": "0.96, 0.90^4",
+        "label": "Exact stepwise multipliers across all 6 CsPbBr3 curves in Supp. Fig. 10a (R2 = 1.00000000)"
+      },
+      {
+        "value": "499 / 499",
+        "label": "Wavelengths in Supp. Fig. 10b matching ROUND(prev * 1.03 or 1.02, -1) identically"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim counts from Supplementary Fig. 10a (CsPbBr3, cols B-G)",
+    "note": "Exact published PL counts from 41467_2019_10634_MOESM5_ESM.xlsx (SHA-256 fb7fc37587e5975851c3c10a719f1eaeb88d6eb9b2ac4a8a820faa902d735803). Every column equals the previous column times 0.96 (air) or 0.90 (5-20 mM) rounded to the nearest 10.",
+    "columns": [
+      "Wavelength",
+      "N2 (col B)",
+      "air (x0.96)",
+      "5 mM (x0.90)",
+      "10 mM (x0.90)",
+      "15 mM (x0.90)",
+      "20 mM (x0.90)"
+    ],
+    "rows": [
+      [
+        "435 nm",
+        "26,600",
+        "25,540",
+        "22,980",
+        "20,680",
+        "18,620",
+        "16,750"
+      ],
+      [
+        "485 nm",
+        "333,300",
+        "319,970",
+        "287,970",
+        "259,170",
+        "233,260",
+        "209,930"
+      ],
+      [
+        "535 nm",
+        "2,697,000",
+        "2,589,120",
+        "2,330,210",
+        "2,097,190",
+        "1,887,470",
+        "1,698,720"
+      ],
+      [
+        "545 nm",
+        "812,400",
+        "779,900",
+        "701,910",
+        "631,720",
+        "568,550",
+        "511,700"
+      ],
+      [
+        "555 nm",
+        "269,300",
+        "258,530",
+        "232,680",
+        "209,410",
+        "188,470",
+        "169,620"
+      ],
+      [
+        "650 nm",
+        "5,900",
+        "5,660",
+        "5,100",
+        "4,590",
+        "4,130",
+        "3,720"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "supp-fig10-all-panels",
+      "title": "Check 1: All 11 exact scalar-scaled curves across Supplementary Fig. 10a-10d vs. real control scans",
+      "description": "Every panel of Supplementary Fig. 10 contains curves scaled by exact constants, contrasting with genuine uncorrelated noise in Panels 10c/10d.",
+      "columns": [
+        "Panel & Curve Transition",
+        "Wavelengths (n)",
+        "Exact Multiplier",
+        "R2 & Second-Diff r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "10a (CsPbBr3) · N2 -> air",
+            "216",
+            "0.960000x (nearest 10)",
+            "R2 = 1.000000 | d2r = +1.0000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "10a (CsPbBr3) · air -> 5 -> 10 -> 15 -> 20 mM",
+            "216 x 4",
+            "0.900000x four times",
+            "R2 = 1.000000 | d2r = +1.0000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "10b (CdSe QDs) · air -> 5 -> 10 -> 15 -> 20 mM",
+            "499 x 4",
+            "1.03, 1.02, 1.02, 1.03x",
+            "499/499 exact | d2r = +0.9996"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "10c (Ir(ppy)3) · N2 -> air",
+            "266",
+            "1/15.6 x + 192.31",
+            "R2 = 1.000000 | d2r = +1.0000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "10d (Ru(bpy)3Cl2) · N2 -> air",
+            "271",
+            "1/5.2 x + 480.72",
+            "R2 = 1.000000 | d2r = +1.0000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "10c & 10d · 5 mM to 20 mM (REAL)",
+            "266 & 271",
+            "Independent fluorimeter scans",
+            "d2r = -0.27 to +0.20"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "CsPbBr3 Geometric Progression (Supp. Fig. 10a, 6 curves x 216 wavelengths)",
+      "expression": "air = round(0.96 * N2, -1); c[k] = round(0.90 * c[k-1], -1) for 5, 10, 15, 20 mM"
+    },
+    {
+      "name": "CdSe QDs Exact Scaling (Supp. Fig. 10b, 499/499 wavelengths)",
+      "expression": "5mM = 1.03*air, 10mM = 1.02*5mM, 15mM = 1.02*10mM, 20mM = 1.03*15mM (nearest 10)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (435, 26600, 25540, 22980, 20680, 18620, 16750),\n    (485, 333300, 319970, 287970, 259170, 233260, 209930),\n    (535, 2697000, 2589120, 2330210, 2097190, 1887470, 1698720),\n    (545, 812400, 779900, 701910, 631720, 568550, 511700),\n    (650, 5900, 5660, 5100, 4590, 4130, 3720),\n]\nprint('nm  | air/N2 | 5/air  | 10/5   | 15/10  | 20/15')\nfor wl, n2, a, c5, c10, c15, c20 in rows:\n    print(f'{wl:3d} | {a/n2:.4f} | {c5/a:.4f} | {c10/c5:.4f} | {c15/c10:.4f} | {c20/c15:.4f}')",
+  "pythonVerificationStdout": "nm  | air/N2 | 5/air  | 10/5   | 15/10  | 20/15\n435 | 0.9602 | 0.8998 | 0.8999 | 0.9004 | 0.8996\n485 | 0.9600 | 0.9000 | 0.9000 | 0.9000 | 0.9000\n535 | 0.9600 | 0.9000 | 0.9000 | 0.9000 | 0.9000\n545 | 0.9600 | 0.9000 | 0.9000 | 0.9000 | 0.9000\n650 | 0.9593 | 0.9011 | 0.9000 | 0.8998 | 0.9007"
+}

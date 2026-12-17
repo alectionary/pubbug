@@ -1,0 +1,182 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-15T19:09:34.549Z",
+  "findings": [
+    {
+      "title": "The opioid figure falls outside its own range",
+      "location": "Table 2-4, rank 4",
+      "published": "286,800",
+      "required": "≈2,286,800",
+      "delta": "About two million years apart",
+      "explanation": "The table gives an uncertainty interval of 2,182,910 to 2,418,610 years. The printed total falls well below the lower end. The estimate from the reported increase falls inside it.",
+      "printLabel": "Printed years",
+      "checkLabel": "Implied years"
+    },
+    {
+      "title": "The dementia trend changes direction",
+      "location": "Table 2-4, rank 7",
+      "published": "81.3% fall",
+      "required": "80.03% rise",
+      "delta": "Opposite trends",
+      "explanation": "The two totals show a drop from 743,800 to 139,080 years. The percentage column gives an increase instead. Applying that increase gives about 1.34 million years, inside the printed interval of 333,700 to 3,431,380.",
+      "printLabel": "From totals",
+      "checkLabel": "Reported change"
+    },
+    {
+      "title": "Both totals fall below the last entry",
+      "location": "Table 2-4, ranks among the 20 listed causes",
+      "published": "19th and 20th",
+      "required": "4th and 7th",
+      "delta": "Sorting the rows",
+      "explanation": "Prostate cancer ranks twentieth at 712,790 years. Both printed totals are smaller. Recalculating the 2019 totals from the 1990 values and percentage changes puts all 20 causes in the order the reports give.",
+      "printLabel": "Sorted by totals",
+      "checkLabel": "Listed ranks"
+    }
+  ],
+  "context": {
+    "about": "Years of life lost count the years people would have been expected to live had they survived to their standard life expectancy. A death at a younger age contributes more years. The reports list death counts separately.",
+    "whatWeChecked": "The 2021, 2022, 2023 and 2024 reports use the same 2019 estimates from the Global Burden of Disease study. We allowed each number to vary by half its last displayed unit. Rounding can reconcile 18 rows. It cannot reconcile these two. The discrepancies appear in both archived text and published PDFs.",
+    "whatStillStands": "A transcription mistake carried into later editions could explain the pattern. The calculations tell us what the percentages imply. Only the original estimates can settle the exact totals. The 2025 report switches to 2021 data, so it cannot resolve the 2019 figures."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/virani-2021-aha-years-of-life-lost/",
+  "verdict": "Two totals disagree with their ranks, intervals and percentage changes",
+  "previouslyUnknown": null,
+  "paper": {
+    "title": "Heart Disease and Stroke Statistics—2021 Update: A Report From the American Heart Association",
+    "doi": "10.1161/CIR.0000000000000950",
+    "year": 2021,
+    "journal": "Circulation",
+    "citationCheckedAt": "2026-12-15",
+    "citationSource": "OpenAlex",
+    "citations": 6681,
+    "software": "Python 3",
+    "authors": "Salim S. Virani, Alvaro Alonso, Hugo J. Aparicio, et al.",
+    "shortCitation": "Virani et al. (2021)",
+    "publishedDate": "2021-01-27",
+    "volume": "143",
+    "pages": "e254-e743",
+    "pmid": "33501848",
+    "pmcid": "PMC13036842",
+    "sampleDesign": "20 leading causes of years of life lost in the US, 1990 and 2019",
+    "institution": "American Heart Association",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13036842&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "529515de166d7a7e63f080e276c57a9c1695dcef5b2b9337d23384ddac1cfbb0",
+    "sourceXmlBytes": 6043390
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T19:09:34.549Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 5169,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 6681,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3122226502"
+    }
+  },
+  "record": "We found these discrepancies while screening tables in highly cited papers. Searches for the figures and the four reports turned up no earlier discussion of these two cells. We found no linked correction for 2021 in Crossref or Europe PMC. Later editions have correction notices. We could not check all of them in full. Priority remains open.",
+  "references": [
+    [
+      "Virani et al., 2021, Table 2-4",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13036842/#T5"
+    ],
+    [
+      "Tsao et al., 2022, page e182",
+      "https://doi.org/10.1161/CIR.0000000000001052"
+    ],
+    [
+      "Tsao et al., 2023, Table 2-4",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC12135016/#T8"
+    ],
+    [
+      "Martin et al., 2024, PDF page 36",
+      "https://www.heart.org/en/-/media/Files/Professional/Quality-Improvement/Get-With-the-Guidelines/Get-With-The-Guidelines-AFIB/AFib-Month/2024-AHA-Statistical-Update.pdf#page=36"
+    ],
+    [
+      "Martin et al., 2025, new comparison year",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC12256702/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC12135016.1.xml": "5a94b5a1e4da54c7c02ec2e473a554c62865b19046ac747ac8546b7917da2b92",
+    "PMC12146881.1.xml": "79845a901c99c08cb491885a15bf7885b59cdfa0a089c7fc56f1e9797adb943c",
+    "PMC12256702.1.xml": "81effa909b3fe833929c87ec03ca29257b475c2799a8d8dcae94421b524fe2b5",
+    "PMC13036842.1.xml": "884cd099b9e2c09a4678472a2316a90f66e486c1b464cc544e7ac5bbab6d50bd",
+    "2022.pdf": "2d676d1f335a69ebfe6bcfc8344c19042ab8a44991edda0d51680714159b919d",
+    "2024.pdf": "d68426791f7e849e8c5bffeef0d366572b1495e910e499a5637e80ad375e3635",
+    "comparison.mp4": "ddf93cc5e670c809c6d5fd54ec71d770db506b595789a5d7f76e4e5c1e1a6d7a",
+    "comparison.jpg": "ced9f6564a17a04f75c300fa4ac635eb1145cea4c38d7ac9aca50ab3d623a3cb",
+    "reproduce.py": "e3fc8860c4bab99c4a26bd1240d33f5a7795084dd1d05674ffcc14309e16dac5"
+  },
+  "tldr": {
+    "metrics": [
+      {
+        "value": "4",
+        "label": "Annual reports"
+      },
+      {
+        "value": "2 of 20",
+        "label": "Totals that disagree"
+      },
+      {
+        "value": "2019",
+        "label": "Year measured"
+      }
+    ],
+    "summary": "How many years of life did Americans lose to opioid use disorders in 2019? The American Heart Association gives 286,800. The increase printed beside it implies about 2.29 million. In the dementia row, the choice of column reverses the trend."
+  },
+  "sourceTable": null,
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "Which way did the numbers move?",
+      "description": "US years of life lost to premature death. The final column uses the 1990 total and the reported percentage change. We rounded those estimates to the nearest hundred years.",
+      "columns": [
+        "Cause",
+        "1990",
+        "Printed 2019",
+        "Change",
+        "Implied 2019"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Opioid use disorders",
+            "219,000",
+            "286,800",
+            "+944.2%",
+            "2,286,800"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Alzheimer disease and other dementias",
+            "743,800",
+            "139,080",
+            "+80.03%",
+            "1,339,100"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Opioid use disorders",
+      "expression": "219,000 × (1 + 944.2 / 100) ≈ 2,286,800 years"
+    },
+    {
+      "name": "Alzheimer disease and other dementias",
+      "expression": "743,800 × (1 + 80.03 / 100) ≈ 1,339,100 years"
+    }
+  ],
+  "pythonScript": "for cause, start, end, change in [\n    ('Opioid use disorders', 219000, 286800, 944.2),\n    ('Dementias', 743800, 139080, 80.03)\n]:\n    implied = start * (1 + change / 100)\n    print(cause, 'implied years', round(implied, -2))\n    print('Change from printed totals (%)', round(100 * (end / start - 1), 1))",
+  "pythonVerificationStdout": "Opioid use disorders implied years 2286800.0\nChange from printed totals (%) 31.0\nDementias implied years 1339100.0\nChange from printed totals (%) -81.3"
+}

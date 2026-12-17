@@ -1,0 +1,117 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "han-2023-nise2-sulfur-raman-duplication",
+  "caseId": "BSN-P-067FB82D",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "3706df91aafc73cf06be69651eaf7b90b54df4268172513fe48f8a8d4d07f2b3",
+  "claimRevisionHash": "107655c2a1b937eda2681f850e4ed6222f4c6e5f574f1686a13954e69c145ff9",
+  "recordedAtUtc": "2026-12-17T00:42:56.376Z",
+  "canonicalUrl": "https://bunsen.science/audits/han-2023-nise2-sulfur-raman-duplication/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We now report the numeric comparison separately from other columns and a one-row shift. The workbook alone cannot establish the acquisition history.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41929-023-01041-z",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Han et al. (2023)"
+  },
+  "tldr": {
+    "summary": "Columns T and V carry labels of 2.472 V and 2.592 V. The intensity readings agree throughout rows 3 to 458.",
+    "metrics": [
+      {
+        "value": "456 / 456",
+        "label": "T and V, matching rows"
+      },
+      {
+        "value": "0 / 456",
+        "label": "T and R, matching rows"
+      },
+      {
+        "value": "0 / 455",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two voltage labels share all 456 Raman readings in Figure 2k",
+      "location": "Figure 2k, rows 3 to 458",
+      "published": "T and V, matching rows",
+      "required": "456 / 456",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Columns T and V carry labels of 2.472 V and 2.592 V. The intensity readings agree throughout rows 3 to 458. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare T and V in rows 3 to 458 using the stored numbers.",
+        "As a comparison, count matches between T and R in those same rows.",
+        "Compare T4 through T458 with V3 through V457. Count equal numbers.",
+        "Count zeros in V3 through V458."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig2k-exact-clone",
+      "title": "How to check the result",
+      "description": "Figure 2k, rows 3 to 458",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare T and V in rows 3 to 458 using the stored numbers.",
+            "456 / 456"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "As a comparison, count matches between T and R in those same rows.",
+            "0 / 456"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compare T4 through T458 with V3 through V457. Count equal numbers.",
+            "0 / 455"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Count zeros in V3 through V458.",
+            "6"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "T and V, matching rows",
+      "expression": "Compare T and V in rows 3 to 458 using the stored numbers."
+    },
+    {
+      "name": "T and R, matching rows",
+      "expression": "As a comparison, count matches between T and R in those same rows."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "Compare T4 through T458 with V3 through V457. Count equal numbers."
+    },
+    {
+      "name": "Shared zeros",
+      "expression": "Count zeros in V3 through V458."
+    }
+  ],
+  "sourceHashes": {
+    "41929_2023_1041_MOESM4_ESM.xlsx": "f99aa81afe32e20c2ce245b168343441de0e290a08d41171a3fb90f3a4c9e39e"
+  },
+  "pythonScript": "rows = [\n    (100.65, 0.00000, 5.76890, 5.76890),\n    (101.78, 0.14079, 2.99144, 2.99144),\n    (102.90, -0.17691, 1.97238, 1.97238),\n    (212.76, 0.96503, 2.07560, 2.07560),\n    (394.73, 14.54658, 14.08596, 14.08596),\n    (599.73, 5.91611, 1.03742, 1.03742),\n]\nprint('Shift   | 2.389 V  | 2.472 V  | 2.592 V  | 2.592 - 2.472')\nfor wn, vp, va, vb in rows:\n    print(f'{wn:7.2f} | {vp:8.5f} | {va:8.5f} | {vb:8.5f} | {vb - va:+13.5f}')",
+  "pythonVerificationStdout": "Shift   | 2.389 V  | 2.472 V  | 2.592 V  | 2.592 - 2.472\n 100.65 |  0.00000 |  5.76890 |  5.76890 |      +0.00000\n 101.78 |  0.14079 |  2.99144 |  2.99144 |      +0.00000\n 102.90 | -0.17691 |  1.97238 |  1.97238 |      +0.00000\n 212.76 |  0.96503 |  2.07560 |  2.07560 |      +0.00000\n 394.73 | 14.54658 | 14.08596 | 14.08596 |      +0.00000\n 599.73 |  5.91611 |  1.03742 |  1.03742 |      +0.00000"
+}

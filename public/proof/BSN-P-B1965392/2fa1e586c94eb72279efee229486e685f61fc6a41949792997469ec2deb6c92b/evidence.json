@@ -1,0 +1,140 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T04:39:34.124Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhu-2019-copper-auger-cross-paper-duplication/",
+  "verdict": "945-Citation Cross-Paper Cu LMM Auger Spectrum Duplication Across Two Nature Communications Papers",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Qinggong Zhu, Xiaofu Sun, Dexin Yang, Jun Ma, Xinchen Kang, Lirong Zheng, Jing Zhang, Zhonghua Wu, Buxing Han",
+    "shortCitation": "Zhu et al. (2019)",
+    "title": "Carbon dioxide electroreduction to C2 products over copper-cuprous oxide derived from electrosynthesized copper complex",
+    "journal": "Nature Communications",
+    "year": 2019,
+    "publishedDate": "2019-08-26",
+    "doi": "10.1038/s41467-019-11599-7",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 435,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Semi in-situ Cu LMM Auger spectrum (601 energy channels, curve 1 in Supplementary Fig. 21 of Cu/Cu2O after 5 h CO2 electroreduction) compared against Main Fig. 1e Cu LMM Auger spectrum of copper selenide (Cu2-xSe) in the same lab's February 2019 Nature Communications paper (Yang et al., 10.1038/s41467-019-08653-9, 378 CR / 478 OA cites)",
+    "software": "Published Nature Communications Source Data workbooks (41467_2019_11599_MOESM7_ESM.xlsx sheet 'Supplementary Fig. 21' and 41467_2019_8653_MOESM3_ESM.xlsx sheet 'Figure 1') and published Figures",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T04:39:34.124Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 435,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 467,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2970220256"
+    }
+  },
+  "sourceHashes": {
+    "41467_2019_11599_MOESM7_ESM.xlsx": "40755d61037ad46faf39b05eec1731780c1bf01cfd40f799149f5dd85f9bbfc9",
+    "41467_2019_8653_MOESM3_ESM.xlsx": "859793a2d0a61731fa25ab95de224ff7e08202add6c680554181008c2f398f1a"
+  },
+  "tldr": {
+    "summary": "Cross-paper curve matching linked two 2019 Nature Communications CO2 electroreduction papers from the same Chinese Academy of Sciences group totaling 945 OpenAlex citations (0 PubPeer on both). The Cu LMM Auger spectrum of copper selenide (Cu2-xSe, Main Fig. 1e, Feb 2019) is recycled bit-for-bit (601/601 photon counts, 0.000000 diff) six months later as Cu/Cu2O in Supp. Fig. 21 (Aug 2019).",
+    "metrics": [
+      {
+        "value": "945 cites",
+        "label": "Combined OpenAlex citations across both linked 2019 Nature Communications papers (478 + 467, 0 PubPeer)"
+      },
+      {
+        "value": "601 / 601",
+        "label": "Bit-identical Cu LMM Auger photon count readings (0.000000 cps diff) shared across two different catalysts"
+      },
+      {
+        "value": "1.000000",
+        "label": "Second-difference photon shot-noise lock vs +0.075 between Curve 1 and Curve 2 in the same figure"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Cu LMM Auger photon counts across Feb 2019 Cu2-xSe and Aug 2019 Cu/Cu2O",
+    "note": "Exact published values from 41467_2019_8653_MOESM3_ESM.xlsx (Figure 1e) and 41467_2019_11599_MOESM7_ESM.xlsx (Supp. Fig. 21 curve 1). All 601 rows match to 0.000000 cps.",
+    "columns": [
+      "Channel",
+      "Feb 2019 Cu2-xSe (X, cps)",
+      "Aug 2019 Cu/Cu2O (X, cps)",
+      "Count Diff (cps)"
+    ],
+    "rows": [
+      [
+        "Channel 1",
+        "(930.14 eV, 8071.61)",
+        "(584.14 eV, 8071.61)",
+        "0.000000"
+      ],
+      [
+        "Channel 2",
+        "(930.09 eV, 8126.09)",
+        "(584.09 eV, 8126.09)",
+        "0.000000"
+      ],
+      [
+        "Channel 3",
+        "(930.04 eV, 8279.81)",
+        "(584.04 eV, 8279.81)",
+        "0.000000"
+      ],
+      [
+        "All 601 channels",
+        "930.14 to 900.14 eV",
+        "584.14 to 554.14 eV (X-346)",
+        "601/601 exact (0.000000)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "zhu2019-cross-paper-auger",
+      "title": "Check 1: Cross-paper photon count comparison vs same-panel control",
+      "description": "Second-difference correlation d2 r isolates random Poisson photon-counting shot noise.",
+      "columns": [
+        "Spectrum Pair",
+        "Channels",
+        "Max Count Diff",
+        "Shot-Noise Lock (d2 r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Feb 2019 Cu2-xSe (Fig. 1e) vs Aug 2019 Cu/Cu2O (S21-1)",
+            "601",
+            "0.000000 cps (601/601 eq)",
+            "d2 r = +1.0000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Aug 2019 S21 Curve 1 vs Curve 2 (REAL CONTROL)",
+            "601",
+            "Independent scan",
+            "d2 r = +0.07545"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Bitwise Cross-Paper Photon-Count Identity (601/601 Channels)",
+      "expression": "I_Aug2019_CuCu2O[k] == I_Feb2019_Cu2Se[k]   for all k = 1..601  (max diff = 0.000000 cps, d2 r = +1.0000000)"
+    }
+  ],
+  "pythonScript": "cu2se_feb = [(930.14, 8071.61), (930.09, 8126.09), (930.04, 8279.81)]\ncu2o_aug = [(584.14, 8071.61), (584.09, 8126.09), (584.04, 8279.81)]\nfor i, ((x1, y1), (x2, y2)) in enumerate(zip(cu2se_feb, cu2o_aug), 1):\n    print(f'ch {i} | dX={x1-x2:.2f} eV | dY={abs(y2-y1):.6f} cps')",
+  "pythonVerificationStdout": "ch 1 | dX=346.00 eV | dY=0.000000 cps\nch 2 | dX=346.00 eV | dY=0.000000 cps\nch 3 | dX=346.00 eV | dY=0.000000 cps"
+}

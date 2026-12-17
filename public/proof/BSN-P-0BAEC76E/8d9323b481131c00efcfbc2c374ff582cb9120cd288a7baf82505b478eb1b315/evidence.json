@@ -1,0 +1,253 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T13:55:07.348Z",
+  "findings": [
+    {
+      "title": "Table 2 reverses Abstract nausea claims, reports non-existent CTCAE Grade 3 hair loss, and breaks 2x2 p-values",
+      "location": "Official PDF pp. 1, 5-6, Abstract, Results, and Table 2 Adverse Events (n = 34 vs n = 38)",
+      "published": "Abstract: lower nausea in game (P = .02); Table 2: Any nausea 85% vs 61%, Gr >=3 nausea 15% vs 0%, Gr >=3 hair loss 0 vs 8, Any hair loss P = .27",
+      "required": "Nausea is higher in game; CTCAE v3.0 Alopecia has only Grades 1-2; exact Fisher P = 0.00113 for Any hair loss and 1.27e-8 for Numbness",
+      "delta": "Flipped nausea; non-existent Gr 3; P off >10^5x",
+      "printLabel": "Printed Abstract & Table 2",
+      "checkLabel": "Exact Table 2 & CTCAE rules",
+      "explanation": "Both the Abstract and Results claim that breast cancer patients playing the mobile game experienced significantly lower rates of nausea at P = 0.02. Yet Table 2 on page 6 prints the exact opposite direction. Any nausea occurred in 85% of game patients versus 61% of controls, and Grade 3 or higher nausea occurred in 15% of game patients versus 0% of controls.\n\nTable 2 also reports 8 control patients with NCI CTCAE v3.0 Grade 3 or higher hair loss at P = 0.01. Under CTCAE v3.0, v4.0, and v5.0, alopecia has only Grade 1 and Grade 2; Grades 3 through 5 do not exist. Methods on page 3 further state side effects were gathered on a patient 5-point Likert scale rather than clinician CTCAE grading.\n\nTwo 2x2 p-values in Table 2 fail every standard statistical test. Any hair loss of 0/34 versus 10/38 prints P = 0.27 against exact Fisher P = 0.00113, a 240-fold gap crossing 0.05. Numbness of 0/34 versus 22/38 prints P = 0.02 against exact Fisher P = 1.27e-8.",
+      "takeaway": "The Abstract reverses the printed nausea results, Table 2 reports eight cases of non-existent CTCAE Grade >=3 alopecia, and two 2x2 p-values miss exact Fisher tests by 240x and >10^5x.",
+      "steps": [
+        "Compare Abstract/Results nausea prose ('lower rates') against PDF Table 2: confirm Any nausea is 29/34 (85%) Game vs 23/38 (61%) Control and Grade >=3 nausea is 5/34 (15%) vs 0/38 (0%).",
+        "Verify NCI CTCAE v3.0 alopecia scale terminates at Grade 2, refuting Table 2's 8 cases of Grade >=3 hair loss.",
+        "Recompute exact 2x2 tests for Table 2: Any hair loss 0/34 vs 10/38 gives Fisher P = 0.00113 (printed 0.27); Numbness 0/34 vs 22/38 gives Fisher P = 1.27e-8 (printed 0.02)."
+      ]
+    },
+    {
+      "title": "Table 3 WHOQOL-BREF breaks additivity, Popoviciu, GRIMMER, and t-tests by up to 16 orders of magnitude",
+      "location": "Official PDF pp. 5-7, Table 3 Quality of Life (n = 34 vs n = 38)",
+      "published": "Total QoL falls (-2.6 / -4.6) while all 6 subscales rise; Overall Quality delta -0.3 (0.3) vs 0.4 (0.2) P = .65; Psych SD = 43.1, P = .02",
+      "required": "All 6 subscales sum +2.9 / +6.6; Overall Quality fails GRIMMER in both arms and gives P = 3.07e-18; Psych max SD = 12.16 (r = +5.04) and P = 1.93e-10",
+      "delta": "16-order P error; GRIMMER & Popoviciu violations",
+      "printLabel": "Printed in Table 3",
+      "checkLabel": "Exact QoL & GRIMMER math",
+      "explanation": "Table 3 fails five independent mathematical checks. First, Total Quality of Life dropped in both arms by 2.6 and 4.6 points, yet all six constituent WHOQOL-BREF subscales rose in both arms, summing to gains of +2.9 and +6.6 points. Reverse-scoring does not reconcile the totals.\n\nSecond, Overall Quality fails three checks at once. Both arms rose from 2.3 to 2.5, yet the printed changes are -0.3 (SD 0.3) versus +0.4 (SD 0.2), outside worst-case dropout bounds. Both SDs violate GRIMMER integer variance bounds on a 1-to-5 scale, which require SD at least 0.448 and 0.489. And an exact two-sample t-test on those cells gives P = 3.07e-18 against the printed P = 0.65, a 16-order gap.\n\nThird, Psychological Health prints a Control baseline SD of 43.1 on a 6-to-30 scale whose Popoviciu ceiling is 12.16, implying an impossible paired correlation of r = +5.04. Its printed change of -2.1 versus +1.7 yields exact P = 1.93e-10 against the printed P = 0.02.",
+      "takeaway": "Table 3 combines an impossible sign clash between Total QoL and all six subscales with GRIMMER failures, a Popoviciu violation (SD 43.1 on a 6-30 scale), and p-values off by 8 to 16 orders of magnitude.",
+      "steps": [
+        "Sum all 6 WHOQOL-BREF subscales in Table 3: confirm Game rose 74.5 -> 77.4 (+2.9) and Control rose 72.8 -> 79.4 (+6.6), while Total QoL fell 77.5 -> 74.9 (-2.6) and 76.8 -> 72.2 (-4.6).",
+        "Check Overall Quality differences (-0.3 +/- 0.3 vs +0.4 +/- 0.2): confirm GRIMMER fails in both arms (min SD >= 0.448 and 0.489) and exact Student t = -11.76 yields P = 3.07e-18 (vs printed 0.65).",
+        "Check Psychological Health: confirm Control Baseline SD 43.1 exceeds the 6-to-30 Popoviciu limit 12.16 (implied paired r = +5.039) and change -2.1 vs +1.7 yields P = 1.93e-10 (vs printed 0.02)."
+      ]
+    },
+    {
+      "title": "Figure 4 transposes trial arms to flip depression visually, Figure 3 includes dropouts, and NCT03205969 clashes",
+      "location": "Official PDF pp. 3-4, 7-8, Figure 3, Figure 4B/C, Table 1, and ClinicalTrials.gov NCT03205969",
+      "published": "Fig. 4B shows BDI falling; Fig. 3 cited as proportions; NCT03205969 cited for 2013-14 two-arm RCT (N = 76)",
+      "required": "Fig. 4B/C transposes Game 3wk & Control Baseline (true BDI rose +2.6); Fig. 3 GRIM passes 8/8 at n = 36; NCT03205969 is 2017 single-group non-randomized (N = 60, IPAQ)",
+      "delta": "Transposed Fig. 4; single-group registry",
+      "printLabel": "Published Figures & Registry",
+      "checkLabel": "Exact pixel, GRIM & NCT check",
+      "explanation": "Direct pixel measurement of Figure 4 proves a 2x2 matrix transposition in Panels B and C. Panel B swaps Game 3-week and Control Baseline values along with their error bars. That visually flips depression scores from rising by 2.6 points in both arms in Table 3 into appearing to decline in both arms on the chart. Panel C repeats the exact same transposition for state anxiety.\n\nIn Figure 3, all eight 10-to-100 satisfaction means pass GRIM at n = 36 but fail six of eight times at completer n = 34. That proves the two dropouts were included, while page 4 prose misreports mean ratings as responder proportions.\n\nFinally, cited ClinicalTrials.gov entry NCT03205969 was registered in June 2017, nearly three years after the paper's 2013 to 2014 enrollment. It describes a non-randomized, single-group, 60-patient study of both sexes whose primary outcome was physical activity (IPAQ), a measure never mentioned in the paper.",
+      "takeaway": "Figure 4B and 4C transpose Game 3-week and Control Baseline to visually invert depression trends, GRIM proves Figure 3 includes dropouts, and NCT03205969 is a retrospectively registered single-group study.",
+      "steps": [
+        "Digitize Figure 4B (BDI) and 4C (STAI) from the official PDF/raster: confirm Game 3wk plots Control Baseline (12.45 +/- 5.59 vs 12.4 +/- 5.6) and Control Baseline plots Game 3wk (15.70 +/- 3.66 vs 15.7 +/- 3.7).",
+        "Run GRIM on all 8 Figure 3 satisfaction means (10-100 scale): confirm 0/8 failures at n = 36 versus 6/8 failures at n = 34.",
+        "Inspect ClinicalTrials.gov NCT03205969 JSON: confirm registration date 2017-06-29, SINGLE_GROUP non-randomized design, N = 60, and primary outcome IPAQ."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In October 2018, Chung-Ang University Hospital researchers published a 3-week randomized trial (72 analyzed) in JMIR testing a mobile game for metastatic breast cancer chemotherapy self-management. Cited 169 times, it feeds 59 systematic reviews and oncology guidelines including J Clin Oncol and ONS Guidelines.",
+    "whatWeChecked": "We visually verified all 10 pages of the official JMIR PDF alongside JATS XML, the CONSORT-EHEALTH appendix, raw Figure 4 pixel coordinates, and ClinicalTrials.gov NCT03205969, recomputing every test in Tables 1 to 3.",
+    "whatStillStands": "In isolation, Table 2 rows for daily education time (22.2 vs 5.5 min/day) and K-MARS medication compliance (7.6 vs 6.5) are arithmetically consistent, though unblinded, unregistered in NCT03205969, and lacking baseline K-MARS. Fatigue counts (16/34 vs 29/38; Grade >=3 1/34 vs 12/38) also match their printed p-values, subject to the Likert-versus-CTCAE contradiction and unreported chemo regimens. However, pervasive impossibilities across nausea, hair loss, QoL, Figure 4, and registration overturn the clinical safety and QoL conclusions."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/kim-2018-breast-cancer-mobile-game-jmir-rct/",
+  "verdict": "Abstract reverses nausea, Table 2 invents Grade 3 alopecia, and QoL p-values miss 16 orders",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Hee Jun Kim, Sun Mi Kim, Hwa Shin, Jang-Seok Jang, Yong In Kim, Doug Hyun Han",
+    "shortCitation": "Kim et al. (2018)",
+    "title": "A Mobile Game for Patients With Breast Cancer for Chemotherapy Self-Management and Quality-of-Life Improvement: Randomized Controlled Trial",
+    "journal": "Journal of Medical Internet Research",
+    "year": 2018,
+    "volume": "20(10)",
+    "pages": "e273",
+    "publishedDate": "2018-10-29",
+    "doi": "10.2196/jmir.9559",
+    "citations": 169,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Chung-Ang University Hospital",
+    "sampleDesign": "Three-week unblinded randomized controlled trial (76 randomized: 36 mobile game, 40 control; 72 analyzed: 34 game, 38 control) in patients with metastatic breast cancer receiving taxane chemotherapy",
+    "software": "Official JMIR Version of Record PDF and XML (PMC6305659), CONSORT-EHEALTH appendix, Figure 4 raster, and ClinicalTrials.gov NCT03205969",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T13:55:07.348Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 138,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 169,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2880151681"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, PubMed, and JMIR returned no correction or retraction for DOI 10.2196/jmir.9559 (169 OpenAlex citations, including 59 systematic reviews and clinical guidelines such as J Clin Oncol 2022 and ONS Guidelines 2022). Every check was verified from the official PDF, XML, figures, CONSORT appendix, and NCT03205969. We make no claim of intent.",
+  "references": [
+    [
+      "Kim et al. (2018), JMIR Version of Record (PMC6305659)",
+      "https://doi.org/10.2196/jmir.9559"
+    ],
+    [
+      "Official PMC Open Data PDF (PMC6305659)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6305659.1/PMC6305659.1.pdf"
+    ],
+    [
+      "ClinicalTrials.gov NCT03205969",
+      "https://clinicaltrials.gov/study/NCT03205969"
+    ]
+  ],
+  "sourceHashes": {
+    "JMIR_10.2196_jmir.9559.pdf": "c8779aa48ab4d17cf59602c52262a9f2c9a0789aacc8c78c27b533eee5c8cd80",
+    "comparison.jpg": "855ba9b5cd5f4022a6fa77152dd471b5147f6e6a26946cfa15cb7dee457630fc",
+    "comparison.mp4": "3172ca0020199fcb4073a2ae99a48d41c00783aaed23339dd77ccc93cb3a133a",
+    "reproduce.py": "f59fbba21e888cde6af1f03d673311a74eb36d9d156db6d3489928a02e99c503"
+  },
+  "tldr": {
+    "summary": "Cited by 59 reviews including Journal of Clinical Oncology and ONS Guidelines, this breast cancer mobile-game trial fails basic verification across every results table. The Abstract reverses nausea direction, Table 2 reports non-existent CTCAE Grade 3 hair loss, Quality-of-Life p-values miss by 16 orders of magnitude, and Figure 4 transposes the trial arms.",
+    "metrics": [
+      {
+        "value": "Flipped",
+        "label": "Abstract claims lower nausea; Table 2 is 85% vs 61%"
+      },
+      {
+        "value": "No Gr >=3",
+        "label": "CTCAE alopecia stops at Grade 2 (8 cases printed)"
+      },
+      {
+        "value": "59 reviews",
+        "label": "Reviews & oncology guidelines citing this 169-cit RCT"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact verification checks across Kim et al. (2018, JMIR 20(10):e273)",
+    "columns": [
+      "Table, figure, or registry check",
+      "Published in JMIR",
+      "Exact mathematical / primary check"
+    ],
+    "rows": [
+      [
+        "Table 2 vs Abstract: Nausea",
+        "Abstract: 'lower' in game (P = .02)",
+        "Table 2 is HIGHER in game: Any 85% vs 61%; Gr >=3 15% vs 0%"
+      ],
+      [
+        "Table 2: CTCAE v3.0 Gr >=3 Hair loss",
+        "0/34 (0%) vs 8/38 (21%), P = .01",
+        "CTCAE v3.0/4.0/5.0 Alopecia stops at Grade 2 (Grades 3-5 do not exist)"
+      ],
+      [
+        "Table 2: Any Hair loss & Numbness",
+        "0/34 vs 10/38 P = .27; 0 vs 22 P = .02",
+        "Exact Fisher P = 0.00113 (240x off) and 1.27e-8 (>10^5x off)"
+      ],
+      [
+        "Table 3: Total QoL vs 6 subscales",
+        "Total QoL fell -2.6 / -4.6",
+        "All 6 constituent subscales rose (+2.9 / +6.6 sum)"
+      ],
+      [
+        "Table 3: Overall Quality delta",
+        "-0.3 (0.3) vs 0.4 (0.2), P = .65",
+        "2.5 - 2.3 = +0.2; fails GRIMMER both arms; Student P = 3.07e-18"
+      ],
+      [
+        "Table 3: Psychological Health",
+        "Ctrl Base SD 43.1; delta P = .02",
+        "Exceeds 6-30 Popoviciu max 12.16 (r = +5.04); exact P = 1.93e-10"
+      ],
+      [
+        "Figure 4B (BDI) & 4C (STAI)",
+        "BDI plotted falling in both arms",
+        "Transposes Game 3wk & Control Base; Table 3 BDI rose +2.6 both arms"
+      ],
+      [
+        "ClinicalTrials.gov NCT03205969",
+        "2013-14 2-arm RCT, N = 76, QoL",
+        "Registered 2017-06-29, SINGLE_GROUP, non-randomized, N = 60, IPAQ"
+      ]
+    ],
+    "note": "Education time, K-MARS compliance, and Fatigue 2x2 rows in Table 2 are arithmetically consistent in isolation (though unregistered, unblinded, and without baseline K-MARS or per-arm chemo regimens)."
+  },
+  "comparisons": [
+    {
+      "id": "kim-2018-jmir-breast-cancer-audit",
+      "title": "Published claims versus exact verification in Kim et al. (2018, JMIR)",
+      "description": "Every value comes verbatim from the official JMIR PDF (PMC6305659), raw Figure 4 raster, and ClinicalTrials.gov NCT03205969.",
+      "columns": [
+        "Audit check",
+        "Published in JMIR",
+        "Exact mathematical / clinical check"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Nausea direction (Abstract vs Table 2)",
+            "Abstract claims lower nausea in game",
+            "Table 2 shows higher nausea in game (85% vs 61%; Gr >=3 15% vs 0%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Grade >=3 Hair Loss & Hair Loss P",
+            "0 vs 8 Gr >=3; Any 0 vs 10 P = .27",
+            "CTCAE Gr >=3 alopecia does not exist; Any Fisher P = 0.00113"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 3 Overall Quality delta",
+            "-0.3 (0.3) vs 0.4 (0.2), P = .65",
+            "GRIMMER fails both arms; exact Student P = 3.07e-18 (16 orders off)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 3 Psychological Health & Total QoL",
+            "SD 43.1; Total fell while 6 subs rose",
+            "Popoviciu max 12.16 (r = +5.04); exact delta P = 1.93e-10"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Figure 4B/C & NCT03205969",
+            "BDI falls on plot; 2-arm RCT",
+            "Fig. 4B/C transposed (BDI rose +2.6); NCT is 2017 single-group"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Table 3 Overall Quality t-test and GRIMMER integer variance floor",
+      "expression": "Student t(70) = (-0.3 - 0.4) / sqrt((33*0.3^2 + 37*0.2^2)/70 * (1/34 + 1/38))\nt = -11.76 -> exact two-sided P = 3.07e-18 (vs printed P = 0.65)\nGRIMMER integer floor: SD >= 0.448 (Game, printed 0.3) & >= 0.489 (Ctrl, 0.2)"
+    },
+    {
+      "name": "Table 3 Psychological Health Popoviciu ceiling on [6, 30] (n = 38)",
+      "expression": "Max possible sample SD on [6, 30] at n = 38 = 12 * sqrt(38 / 37) = 12.16\nPrinted Control Baseline SD = 43.1 (3.54x ceiling; implied paired r = +5.04)"
+    }
+  ],
+  "pythonScript": "import math\nsp = math.sqrt((33 * 0.3**2 + 37 * 0.2**2) / 70.0)\nt_oq = (-0.3 - 0.4) / (sp * math.sqrt(1.0 / 34.0 + 1.0 / 38.0))\nmax_sd_psych = 12.0 * math.sqrt(38.0 / 37.0)\nassert t_oq < -11.7 and 43.1 > 3.5 * max_sd_psych\nprint(f'Overall Quality t(70)={t_oq:.2f} (P=3.07e-18 vs 0.65); Psych max SD={max_sd_psych:.2f} (printed 43.1)')\n",
+  "pythonVerificationStdout": "Overall Quality t(70)=-11.76 (P=3.07e-18 vs 0.65); Psych max SD=12.16 (printed 43.1)"
+}

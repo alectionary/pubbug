@@ -1,12 +1,15 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { Bug, ChevronDown } from "lucide-react";
+import { ChevronDown, ArrowUpRight } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
+import { NAV_MENU_GROUPS } from "@/lib/domain/surface-architecture";
 import { repo } from "@/lib/proof";
 
 function isActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(href + "/");
+  const clean = href.split("?")[0]?.split("#")[0] || "/";
+  if (clean === "/") return pathname === "/" || pathname.startsWith("/paper/");
+  return pathname === clean || pathname.startsWith(clean + "/");
 }
 
 export function Nav() {
@@ -16,6 +19,15 @@ export function Nav() {
   useEffect(() => {
     if (pathname && menuRef.current) menuRef.current.open = false;
   }, [pathname]);
+
+  useEffect(() => {
+    const isDesktop =
+      /PubBugDesktop/i.test(navigator.userAgent) ||
+      new URLSearchParams(window.location.search).get("desktop") === "1";
+    if (isDesktop) {
+      document.documentElement.dataset.desktop = "true";
+    }
+  }, []);
 
   useEffect(() => {
     function onPointerDown(e: MouseEvent) {
@@ -55,54 +67,49 @@ export function Nav() {
   return (
     <nav aria-label="Primary">
       <a className="brand" href="/" aria-current={pathname === "/" ? "page" : undefined}>
-        <Bug size={18} strokeWidth={2.2} aria-hidden="true" />
+        <BrandMark size={22} />
         <span>PubBug</span>
       </a>
-      {navLink("/#findings", "Findings")}
-      {navLink("/checks", "Open checks")}
-      {navLink("/lab", "Forensic Lab")}
+      {navLink("/", "Papers")}
+      {navLink("/cases", "Cases")}
+      {navLink("/checks", "Review a case")}
       {navLink("/tools", "Tools")}
-      {navLink("/community", "Community")}
+      {navLink("/me", "My papers")}
       <details className="nav-more" ref={menuRef}>
         <summary>
           <span>Menu</span>
           <ChevronDown size={14} className="nav-chevron" aria-hidden="true" />
         </summary>
-        <div className="nav-menu-panel">
-          <div className="nav-section">
-            <strong>Check evidence</strong>
-            {navLink("/lab", "Forensic Lab", "mobile-only")}
-            {navLink("/tools", "All tools", "mobile-only")}
-            {navLink("/audit", "Quick paper scan", "")}
-            {navLink("/screen", "Reference screener", "")}
-            {navLink("/notebook", "Check my manuscript privately", "")}
-            {navLink("/tools/source-data-checker", "Source data checker", "")}
-            {navLink("/tools#calculators", "Statistical calculators", "")}
-          </div>
-          <div className="nav-section">
-            <strong>Participate</strong>
-            {navLink("/#findings", "Findings", "mobile-only")}
-            {navLink("/checks", "Open checks", "mobile-only")}
-            {navLink("/community", "Community", "mobile-only")}
-            {navLink("/contribute", "Report a finding", "")}
-            {navLink("/review", "Review submissions", "")}
-            {navLink("/journal-club", "Journal club", "")}
-            {navLink("/me", "My work", "")}
-          </div>
-          <div className="nav-section nav-project">
-            <strong>Agents &amp; project</strong>
-            {navLink("/agents", "Connect AI agents (MCP)", "")}
-            {navLink("/extension", "Browser extension", "")}
+        <div className="nav-menu-panel nav-menu-grid">
+          {NAV_MENU_GROUPS.map((group) => (
+            <div key={group.title} className="nav-section">
+              <strong>{group.title}</strong>
+              {group.items.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  aria-label={item.label}
+                  className={item.mobileOnly ? "nav-menu-item mobile-only" : "nav-menu-item"}
+                  aria-current={isActive(pathname, item.href) ? "page" : undefined}
+                  onClick={closeMenu}
+                >
+                  <span className="nav-item-label">{item.label}</span>
+                  <span className="nav-item-hint">{item.hint}</span>
+                </a>
+              ))}
+            </div>
+          ))}
+          <div className="nav-menu-footer">
             <a href={repo} target="_blank" rel="noreferrer" onClick={closeMenu}>
-              GitHub ↗
+              GitHub <ArrowUpRight size={13} aria-hidden="true" />
             </a>
             <a href="https://bunsen.science/" target="_blank" rel="noreferrer" onClick={closeMenu}>
-              Bunsen ↗
+              Bunsen <ArrowUpRight size={13} aria-hidden="true" />
             </a>
           </div>
         </div>
       </details>
-      {navLink("/studio", "Audit Studio", "cta studio-link")}
+      {navLink("/validate", "Check a paper", "cta studio-link")}
     </nav>
   );
 }

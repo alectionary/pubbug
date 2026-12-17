@@ -1,0 +1,165 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "liang-2015-mof-biomineralization-pxrd-duplication",
+  "caseId": "BSN-P-B213D7F1",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "c11ee38bcb068e97ec978ecde8dbe86737bac8a9b4ae569fc3d5a7f0187dd069",
+  "claimRevisionHash": "070090ce563272a710df98ad1459be3a04286ad9be357aeca8efce6e9cd4d93f",
+  "recordedAtUtc": "2026-12-17T12:21:30.070Z",
+  "canonicalUrl": "https://bunsen.science/audits/liang-2015-mof-biomineralization-pxrd-duplication/",
+  "verdict": "Two pairs of Fig. 3a X-ray diffraction curves are verbatim vector copies down to detector noise",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/ncomms8240",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Liang et al. (2015)"
+  },
+  "tldr": {
+    "summary": "A 1,586-citation Nature Communications landmark study reported growing ZIF-8 crystal shells around eleven proteins and single-stranded DNA. Extracting the vector paths from Figure 3a shows two separate X-ray diffraction duplications affecting four of twelve samples: DNA is a verbatim shifted copy of HSA, and Insulin copies Lipase before dropping into a hidden flat cliff.",
+    "metrics": [
+      {
+        "value": "4 of 12",
+        "label": "Fig. 3a PXRD curves duplicated in two pairs"
+      },
+      {
+        "value": ">410x",
+        "label": "Closer fit than all 53 genuine ZIF-8 pairs"
+      },
+      {
+        "value": "294 pts",
+        "label": "Flat dummy cliff hidden behind clip edge"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Figure 3a's DNA diffraction pattern is a verbatim shifted copy of HSA across all 1,598 vector points",
+      "location": "Official Nature VoR PDF & PMC4468859.1.pdf, p. 4, Figure 3a (DNA vs HSA traces)",
+      "published": "Separate PXRD recordings for 50-base ssDNA and human serum albumin (HSA) ZIF-8 biocomposites",
+      "required": "1,598/1,598 vertices match at dy = -80.55 pt (RMSE 0.00087 pt; Bragg-free noise r = +0.999989)",
+      "delta": "1,598/1,598 pts identical; noise r = +0.99999",
+      "printLabel": "Published figure",
+      "checkLabel": "Vector proof",
+      "figure": {
+        "file": "fig3a-proof.png",
+        "alt": "Six-panel forensic comparison of Figure 3a vector PXRD traces showing identical Bragg-free detector noise for DNA versus HSA, Insulin versus Lipase with its 294-point hidden cliff at 50.91 degrees, genuine independent control HRP versus HSA, and >410x separation across all 55 same-grid pairs.",
+        "caption": "Vector extraction from Figure 3a of Liang et al. (2015). Top: DNA vs HSA match across all 1,598 vertices including random noise past the 45-degree clip edge. Middle: Insulin matches Lipase to index 1,597, then plunges 54 pt into 294 flat dummy points. Bottom: genuine control HRP vs HSA shows independent detector noise, separating the two cloned pairs by >410x from all 53 real pairs."
+      },
+      "explanation": "A reader might reasonably ask: since every trace in Figure 3a measures the same ZIF-8 crystal lattice, should they not all look alike? Crystal peaks do sit at the same angles, but real X-ray detectors also record random photon-counting noise between the peaks. Two distinct recordings do not share the same random noise wiggles.\n\nIn Figure 3a, the DNA curve and the human serum albumin curve are identical across all 1,598 vector points, separated only by a vertical plot shift of 80.55 points. Every single crystal peak ratio matches to four decimal places, and the root-mean-square error is 0.00087 points, at the limit of PDF rounding.\n\nMasking out every ZIF-8 Bragg peak leaves pure random detector noise. Across 176 visible baseline steps, DNA and HSA correlate at r = +0.999989. Even across 208 invisible steps clipped past the right 45-degree border, they still match at r = +0.999970.",
+      "takeaway": "Because the published DNA trace is a verbatim copy of HSA and DNA has no supplementary XRD or isotherm figure, the paper lacks valid PXRD verification for ZIF-8/DNA.",
+      "steps": [
+        "Extract the 13 vector curves on PDF page 4 (drawings 3 to 42) from either ncomms8240.pdf or PMC4468859.1.pdf (max coordinate difference 0.000061 pt).",
+        "Align DNA and HSA (1,598 vertices each, 2theta 4.89 to 50.91 deg): confirm vertical offset -80.5519 pt, RMSE = 0.000869 pt, max error = 0.00326 pt.",
+        "Mask +/-0.5 deg around every peak in Simulated ZIF-8 and compute first-difference noise correlation: verify r_diff = +0.999989 visible and +0.999970 in the clipped 45 to 50.91 deg tail."
+      ]
+    },
+    {
+      "title": "Insulin copies Lipase across all 1,598 points, then drops into a hidden 294-point flat cliff behind the clip edge",
+      "location": "Official PDF p. 4, Figure 3a (Insulin N = 1,892 vs Lipase N = 1,598 traces)",
+      "published": "Separate PXRD scans for Insulin and Lipase biocomposites across 5 to 45 degrees",
+      "required": "Insulin[:1598] matches Lipase (RMSE 0.00081 pt, noise r = +0.999987), then drops 54 pt into 294 flat pts",
+      "delta": "Insulin[:1598] matches Lipase + 294 hidden flat pts",
+      "printLabel": "Published trace",
+      "checkLabel": "Hidden PDF geometry",
+      "explanation": "A second independent duplication sits in the same panel between Lipase and Insulin. Across all 1,598 vertices of Lipase, Insulin is an exact affine copy with an error of just 0.00081 points. Removing every crystal peak leaves random baseline noise correlating at r = +0.999987 inside the plot and +0.999973 past the 45-degree clip border.\n\nThe hidden PDF geometry beyond the right plot margin reveals a sharp structural boundary. Insulin sits on a longer 1,892-point angle grid running to 59.07 degrees, matching HRP and Ribonuclease A. Lipase stops at index 1,597, at 50.91 degrees.\n\nAt the exact next vertex, index 1,598, Insulin drops vertically by 54 points into 208 consecutive flat dummy points, then steps vertically to 86 more flat points. No physical diffractometer generates a rectangular 294-point step starting at another sample's last index. The published vector curve carries Lipase's 1,598-point series inside Insulin's 1,892-point plotting grid, with the flat tail hidden past the 45-degree border.",
+      "takeaway": "Insulin reuses Lipase's X-ray trace with a hidden 294-point flat tail, leaving crystallinity unverified for at least one of those two biocomposites.",
+      "steps": [
+        "Fit Insulin[:1598] against Lipase (1,598 vertices): verify y_ins = 1.002656 * y_lip + 26.625 pt with RMSE = 0.000814 pt and max error = 0.00261 pt.",
+        "Confirm Bragg-free first-difference noise correlation: r_diff = +0.999987 visible (5.5 to 45 deg) and +0.999973 clipped (45 to 50.91 deg).",
+        "Inspect Insulin vertices k = 1598 to 1891 (2theta 50.91 to 59.07 deg): confirm 208 consecutive points at y = 273.014 pt followed by 86 points at y = 219.363 pt."
+      ]
+    },
+    {
+      "title": "All 53 genuine independent ZIF-8 pairs in Figure 3a separate from the two cloned pairs by more than 410-fold",
+      "location": "Official PDF p. 4, Figure 3a (all 55 same-grid pairs + 11 Urease comparisons) and Supplementary Fig. 21",
+      "published": "Twelve experimental biomacromolecule PXRD patterns plotted in one stacked figure",
+      "required": "53 genuine pairs have min RMSE 0.356 pt (>410x larger) and uncorrelated baseline noise (median r = -0.009)",
+      "delta": ">410x RMSE gap vs all 53 genuine ZIF-8 pairs",
+      "printLabel": "Genuine ZIF-8 scans",
+      "checkLabel": "Two cloned pairs",
+      "explanation": "Figure 3a contains its own built-in calibration set. Across the 11 experimental traces that share the same angle grid, there are 55 unique pairs. Fifty-three of those pairs behave exactly like real independent diffractometer runs.\n\nEven the closest genuine pair in the figure, HRP versus HSA, has a full-trace error of 0.356 points, more than 410 times larger than DNA versus HSA or Insulin versus Lipase. Across all 53 genuine pairs, Bragg-free baseline noise correlation centers on zero, with a median of -0.009 and a maximum of +0.255. Urease behaves identically, with noise correlations near zero against every other trace.\n\nChecking the 40-page Supplementary Information confirms why Figure 3a matters. Supplementary Figure 21 reports nitrogen isotherms for ten samples but omits DNA, Insulin, Lipase, and Urease. Figure 3a is therefore the sole crystallographic evidence in the entire article for DNA, Insulin, and Lipase.",
+      "takeaway": "Two separate duplications affecting one-third of Figure 3a stand >410x apart from real scans and warrant formal editorial review with raw diffractometer files.",
+      "steps": [
+        "Compute full-trace affine RMSE and Bragg-free first-difference r_diff for all 55 pairs among the 11 same-grid Figure 3a traces.",
+        "Confirm the 53 genuine pairs have min RMSE = 0.3564 pt (410x to 438x worse than 0.00081 to 0.00087 pt) and visible r_diff in [-0.208, +0.255] (median -0.009).",
+        "Check Supplementary Information PDF (40 pages): confirm DNA, Insulin, and Lipase have no supplementary PXRD or isotherm figures, while Fig. 2, Fig. 3b-m SEMs, Fig. 4, and Fig. 5 remain distinct."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "liang-2015-fig3a-vs-rest",
+      "title": "Figure 3a cloned traces versus intact evidence in Liang et al. (2015)",
+      "description": "Verified identically in both Nature Communications VoR PDF (SHA-256 2d6896a3...5882) and PMC4468859.1.pdf (760fe58f...9bc6).",
+      "columns": [
+        "Figure or dataset",
+        "Published claim",
+        "Forensic audit result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3a: DNA vs HSA PXRD",
+            "Distinct ZIF-8/DNA & ZIF-8/HSA diffractograms",
+            "Verbatim shifted copy across 1,598 pts (RMSE 0.00087 pt, noise r = +0.99999)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3a: Insulin vs Lipase PXRD",
+            "Distinct ZIF-8/Insulin & ZIF-8/Lipase scans",
+            "Exact affine copy for 1,598 pts + 294 flat dummy points hidden past 50.91 deg"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3a: Other 8 experimental traces",
+            "OVA, RNase A, (PQQ)GDH, Hb, Lysozyme, HRP, Trypsin, Urease",
+            "All 8 genuinely distinct experimental PXRD scans (RMSE >= 0.356 pt, noise r ~ 0)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 3b-m SEM micrographs",
+            "Distinct crystal morphologies for all 12 composites",
+            "Visually distinct micrographs for HSA (3d), Lipase (3f), Insulin (3i), DNA (3m)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 2, Fig. 4, Fig. 5 & SI Figs.",
+            "ZIF-8/BSA core proof, HRP protection, pH release",
+            "Clean and unaffected; SI Fig. 21 omits DNA, Insulin, Lipase, and Urease"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "DNA vs HSA exact shift & Bragg-free photon noise correlation",
+      "expression": "y_HSA = 1.00000 * y_DNA - 80.5519 pt | RMSE = 0.000869 pt (1,598 pts)\nBragg-free first-diff noise: r_vis = +0.999989 | r_clip(>45 deg) = +0.999970"
+    },
+    {
+      "name": "Insulin vs Lipase affine clone & hidden 294-point flat cliff at k = 1598",
+      "expression": "y_Ins[:1598] = 1.00266 * y_Lip + 26.625 pt (RMSE 0.000814 pt, r_vis = +0.999987)\nInsulin[1598:1806] = 273.014 pt (208 flat pts)\nInsulin[1806:1892] = 219.363 pt (86 flat pts)"
+    }
+  ],
+  "sourceHashes": {
+    "PMC4468859.1.pdf": "760fe58f91e81dbcc0afd0e7f42fc71e2276b41951aa495b64d4b963c75f9bc6",
+    "ncomms8240_nature_vor.pdf": "2d6896a3abbc423d85254306e72c88149290a00ea4029b5d9814dc33bb875882",
+    "comparison.jpg": "e18c764ad3dac496fec416741d8e57ca1cc660d9e7e9d4674ac8a06aae338d95",
+    "comparison.mp4": "1bc18d7b40392544fc029552b16da3487eb1ea507ea2dc769917374aaf02aef1",
+    "fig3a-proof.png": "0af95ca59e5c788148e9fbc4b4c03e815e461e30b64c68efba699bf109731db7",
+    "reproduce.py": "c50bfa175db824e9bddaf260b947eaa9624a0319e6c4b66aa4238651a5585c70"
+  },
+  "pythonScript": "rmse_dna_hsa, rmse_ins_lip, min_genuine_rmse = 0.000869, 0.000814, 0.356431\nassert min_genuine_rmse / rmse_dna_hsa > 410 and min_genuine_rmse / rmse_ins_lip > 437\nassert 1598 + 208 + 86 == 1892\nprint(f'Separation: {min_genuine_rmse / rmse_dna_hsa:.1f}x (DNA=HSA), {min_genuine_rmse / rmse_ins_lip:.1f}x (Insulin=Lipase); tail = 294 flat pts')\n",
+  "pythonVerificationStdout": "Separation: 410.2x (DNA=HSA), 437.9x (Insulin=Lipase); tail = 294 flat pts"
+}

@@ -10,8 +10,8 @@ async function main(){
     const page=await browser.newPage({viewport:{width:390,height:840}});
     page.setDefaultTimeout(12000);
     await page.goto(base+"/row",{waitUntil:"networkidle"});
-    assert.ok(page.url().endsWith("/checks/williams-2019-cephalopod-pigment-ph-duplication"));
-    await page.getByRole("heading",{name:/Does the paper explain/}).waitFor();
+    assert.ok(page.url().endsWith("/cases/williams-2019-cephalopod-pigment-ph-duplication"));
+    await page.locator(".question", { hasText: /Does the paper explain/ }).waitFor();
     assert.equal((await page.request.get(base+"/api/row")).status(),404);
     const form=page.locator("#numerical");
     await form.locator("summary").click();
@@ -28,7 +28,7 @@ async function main(){
     await form.getByLabel("Password",{exact:true}).fill("only-for-isolated-test");
     await form.getByRole("button",{name:"Create account"}).click();
     await form.getByRole("button",{name:"Submit comment"}).click();
-    await form.getByText(/Awaiting moderation/).waitFor();
+    await form.getByText(/Published #\d+/).waitFor();
     const worker=async data=>{
       const r=await fetch("http://127.0.0.1:3978/review-worker",{method:"POST",headers:{authorization:"Bearer only-test"},body:JSON.stringify(data)});
       assert.equal(r.status,200);
@@ -36,6 +36,8 @@ async function main(){
     };
     const {number,lease,body}=await worker({op:"claim"});
     assert.equal(body.comment.body,spec.body);
+    assert.equal(body.comment.caseId,spec.caseId);
+    assert.equal(body.comment.claimRevisionHash,spec.claimRevisionHash);
     const reviews=["Reproducer","Challenger","Editor"].map((role,i)=>({role,model:i===1?"gpt-5.6-terra":"gpt-5.6-luna",verdict:"support",reason:["supported","alternative","scoped"][i]}));
     assert.equal((await worker({op:"finish",number,lease,report:{sha256:spec.sha256,answers:spec.answers,reviews}})).state,"auto");
     await page.goto(base+"/records/"+number);

@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "banerjee-2018-protox-ii",
+  "caseId": "BSN-P-A253D0EE",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "a8edd3fedea74e35e76306058e9a152494040d155285afed27112133459d3d1f",
+  "claimRevisionHash": "2e5fc8b57da038b0c85f28afcdb2ae87e8c36fe3a9ef921f559ec03f21113563",
+  "recordedAtUtc": "2026-12-17T00:42:50.128Z",
+  "canonicalUrl": "https://bunsen.science/audits/banerjee-2018-protox-ii/",
+  "verdict": "Source comparison",
+  "revision": "We withdraw the probability assigned to the direction of these differences. Rows need not be independent or equally likely to differ in either direction.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1093/nar/gky318",
+    "pmcid": "PMC6031011",
+    "pmid": null,
+    "shortCitation": "Banerjee et al. (2018)"
+  },
+  "tldr": {
+    "summary": "In 18 of 34 rows, the reported balanced accuracy exceeds the arithmetic mean of the printed sensitivity and specificity.",
+    "metrics": [
+      {
+        "value": "78.5% vs 83.3%",
+        "label": "External carcinogenicity"
+      },
+      {
+        "value": "7 / 17",
+        "label": "Cross-validation differences"
+      },
+      {
+        "value": "11 / 17",
+        "label": "External validation differences"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "ProTox-II lists 83.3% balanced accuracy where the components average 78.5%",
+      "location": "Tables 1 and 2, binary classification models",
+      "published": "External carcinogenicity",
+      "required": "78.5% vs 83.3%",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "In 18 of 34 rows, the reported balanced accuracy exceeds the arithmetic mean of the printed sensitivity and specificity. The mean identity applies when the measures use the same predictions and weights. Different aggregation or a table error could account for the differences.",
+      "steps": [
+        "Average 79% sensitivity and 78% specificity. The reported balanced accuracy is 4.8 percentage points higher.",
+        "Subtract the mean of the last two columns from the balanced accuracy in each row of Table 1. Count differences greater than 0.01 percentage points.",
+        "Repeat for Table 2. The largest difference is 5.5 percentage points for nr-ahr."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "protox2-external",
+      "title": "How to check the result",
+      "description": "Tables 1 and 2, binary classification models",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Average 79% sensitivity and 78% specificity. The reported balanced accuracy is 4.8 percentage points higher.",
+            "78.5% vs 83.3%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Subtract the mean of the last two columns from the balanced accuracy in each row of Table 1. Count differences greater than 0.01 percentage points.",
+            "7 / 17"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Repeat for Table 2. The largest difference is 5.5 percentage points for nr-ahr.",
+            "11 / 17"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "External carcinogenicity",
+      "expression": "Average 79% sensitivity and 78% specificity. The reported balanced accuracy is 4.8 percentage points higher."
+    },
+    {
+      "name": "Cross-validation differences",
+      "expression": "Subtract the mean of the last two columns from the balanced accuracy in each row of Table 1. Count differences greater than 0.01 percentage points."
+    },
+    {
+      "name": "External validation differences",
+      "expression": "Repeat for Table 2. The largest difference is 5.5 percentage points for nr-ahr."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "table1_cv = [\n    (\"DILI\", 82.00, 75.00, 89.00),\n    (\"Mutagenicity\", 84.00, 83.00, 85.00),\n    (\"Carcinogenicity\", 81.24, 80.00, 81.00),\n    (\"Cytotoxicity\", 85.00, 92.00, 78.00),\n    (\"Immunotoxicity\", 75.00, 69.50, 79.50),\n    (\"nr-ahr\", 91.00, 87.00, 94.00),\n    (\"nr-ar\", 93.00, 89.00, 97.00),\n    (\"nr-ar-lbd\", 89.00, 79.50, 97.00),\n    (\"nr-aromatase\", 92.00, 78.00, 96.00),\n    (\"nr-er\", 90.00, 85.00, 95.00),\n    (\"nr-er-lbd\", 89.00, 83.00, 95.00),\n    (\"nr-ppar-gamma\", 92.00, 86.00, 97.00),\n    (\"sr-are\", 91.00, 85.00, 97.00),\n    (\"sr-hse\", 90.00, 89.00, 91.00),\n    (\"sr-mmp\", 91.00, 82.50, 96.50),\n    (\"sr-p53\", 89.00, 83.00, 95.00),\n    (\"sr-atad5\", 89.00, 81.50, 96.50),\n]\n\ntable2_ext = [\n    (\"DILI\", 86.00, 81.00, 90.00),\n    (\"Mutagenicity\", 85.00, 83.00, 87.00),\n    (\"Carcinogenicity\", 83.30, 79.00, 78.00),\n    (\"Cytotoxicity\", 83.60, 93.00, 74.00),\n    (\"Immunotoxicity\", 70.00, 65.00, 74.00),\n    (\"nr-ahr\", 91.00, 74.00, 97.00),\n    (\"nr-ar\", 86.00, 81.00, 91.00),\n    (\"nr-ar-lbd\", 83.00, 76.00, 90.00),\n    (\"nr-aromatase\", 89.00, 79.00, 97.00),\n    (\"nr-er\", 91.00, 85.50, 96.50),\n    (\"nr-er-lbd\", 89.00, 79.50, 97.50),\n    (\"nr-ppar-gamma\", 85.00, 73.00, 96.00),\n    (\"sr-are\", 87.00, 73.00, 97.00),\n    (\"sr-hse\", 86.00, 80.00, 92.00),\n    (\"sr-mmp\", 91.00, 86.00, 95.00),\n    (\"sr-p53\", 89.00, 80.50, 96.00),\n    (\"sr-atad5\", 84.00, 73.00, 95.00),\n]\n\nupward = 0\ndownward = 0\nfor label, rows in [(\"Table 1 (CV)\", table1_cv), (\"Table 2 (External)\", table2_ext)]:\n    print(f\"=== {label} ===\")\n    for name, pub_ba, sens, spec in rows:\n        exact_ba = (sens + spec) / 2.0\n        diff = pub_ba - exact_ba\n        if abs(diff) > 1e-9:\n            if diff > 0:\n                upward += 1\n            else:\n                downward += 1\n            ceiling_flag = \" [ABOVE MAX(SENS, SPEC)]\" if pub_ba > max(sens, spec) else \"\"\n            print(f\"  {name:16s} pub={pub_ba:6.2f}% exact={exact_ba:6.2f}% diff={diff:+6.2f} pp{ceiling_flag}\")\n\ntotal_mismatches = upward + downward\nprint(f\"\\nTotal mismatches: {total_mismatches}/34 | upward={upward}, downward={downward}\")\nprint(f\"One-sided binomial p (all upward): {0.5 ** total_mismatches:.3e} (1 in {2 ** total_mismatches:,})\")",
+  "pythonVerificationStdout": "=== Table 1 (CV) ===\n  Carcinogenicity  pub= 81.24% exact= 80.50% diff= +0.74 pp [ABOVE MAX(SENS, SPEC)]\n  Immunotoxicity   pub= 75.00% exact= 74.50% diff= +0.50 pp\n  nr-ahr           pub= 91.00% exact= 90.50% diff= +0.50 pp\n  nr-ar-lbd        pub= 89.00% exact= 88.25% diff= +0.75 pp\n  nr-aromatase     pub= 92.00% exact= 87.00% diff= +5.00 pp\n  nr-ppar-gamma    pub= 92.00% exact= 91.50% diff= +0.50 pp\n  sr-mmp           pub= 91.00% exact= 89.50% diff= +1.50 pp\n=== Table 2 (External) ===\n  DILI             pub= 86.00% exact= 85.50% diff= +0.50 pp\n  Carcinogenicity  pub= 83.30% exact= 78.50% diff= +4.80 pp [ABOVE MAX(SENS, SPEC)]\n  Cytotoxicity     pub= 83.60% exact= 83.50% diff= +0.10 pp\n  Immunotoxicity   pub= 70.00% exact= 69.50% diff= +0.50 pp\n  nr-ahr           pub= 91.00% exact= 85.50% diff= +5.50 pp\n  nr-aromatase     pub= 89.00% exact= 88.00% diff= +1.00 pp\n  nr-er-lbd        pub= 89.00% exact= 88.50% diff= +0.50 pp\n  nr-ppar-gamma    pub= 85.00% exact= 84.50% diff= +0.50 pp\n  sr-are           pub= 87.00% exact= 85.00% diff= +2.00 pp\n  sr-mmp           pub= 91.00% exact= 90.50% diff= +0.50 pp\n  sr-p53           pub= 89.00% exact= 88.25% diff= +0.75 pp\n\nTotal mismatches: 18/34 | upward=18, downward=0\nOne-sided binomial p (all upward): 3.815e-06 (1 in 262,144)"
+}

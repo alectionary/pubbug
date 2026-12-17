@@ -1,0 +1,160 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T04:57:03.841Z",
+  "canonicalUrl": "https://bunsen.science/audits/ryu-2023-nature-energy-cathode-li1s-xps-scaling/",
+  "verdict": "Exact 1.100000x Scaled Li 1s XPS Duplication in Nature Energy (2023)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Hoon-Hee Ryu, Hyung-Woo Lim, Sin Gyu Lee, Yang-Kook Sun",
+    "shortCitation": "Ryu et al. (2023)",
+    "title": "Near-surface reconstruction in Ni-rich layered cathodes for high-performance lithium-ion batteries",
+    "journal": "Nature Energy",
+    "year": 2023,
+    "publishedDate": "2023-11-16",
+    "doi": "10.1038/s41560-023-01403-8",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 270,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "X-ray photoelectron spectroscopy (F 1s, O 1s, and Li 1s from 50.98 to 59.88 eV, 90 binding energies) across five Ni-rich cathode surface treatments (Unwashed, F-coated, DI-washed, Co-washed, F-Co-washed) in Main Figure 2c",
+    "software": "Published Nature Energy Source Data Excel workbook (41560_2023_1403_MOESM4_ESM.xlsx, sheet 'Figure 2c') and published Main Figure 2c",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T04:57:03.841Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 270,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 302,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4388728642"
+    }
+  },
+  "sourceHashes": {
+    "41560_2023_1403_MOESM4_ESM.xlsx": "00ac50186c94682b5322489d4ec4c30079ff75d51b73986ed0258709a9396609"
+  },
+  "tldr": {
+    "summary": "In this 302-citation Nature Energy cathode paper (Hanyang University, Nov 2023; 0 PubPeer), Main Fig. 2c compares Li 1s XPS across five washing and coating treatments. In Nature's Source Data workbook, column 18 (labeled DI-washed, plotted as orange F-coated in Fig. 2c) equals exactly 1.100000 x column 19 (Co-washed) across all 90 binding energies (err <= 0.000005, d2 r = 1.0000000).",
+    "metrics": [
+      {
+        "value": "302 cites",
+        "label": "OpenAlex citations (270 Crossref) in Nature Energy Vol. 9, pp. 47-56 with zero PubPeer posts"
+      },
+      {
+        "value": "1.100000x",
+        "label": "Exact constant multiplier across all 90/90 Li 1s binding energies (50.98 to 59.88 eV)"
+      },
+      {
+        "value": "0.000005",
+        "label": "Maximum residual across 90 five-decimal XPS readings (d2 r = +1.0000000 vs -0.0925 on adjacent control)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Li 1s XPS readings for col 18 (DI-washed header / orange Fig. 2c) and col 19 (Co-washed)",
+    "note": "Exact published values from 41560_2023_1403_MOESM4_ESM.xlsx (SHA-256 00ac50186c94682b5322489d4ec4c30079ff75d51b73986ed0258709a9396609, sheet 'Figure 2c'). Every one of all 90 rows satisfies col 18 = 1.100000 x col 19 (+-0.000005).",
+    "columns": [
+      "Binding Energy (eV)",
+      "Col 18 (DI-washed header)",
+      "Col 19 (Co-washed)",
+      "Exact Ratio (Col 18 / Col 19)"
+    ],
+    "rows": [
+      [
+        "50.98 eV (Row 1)",
+        "136.05383",
+        "123.68530",
+        "1.1000000"
+      ],
+      [
+        "52.98 eV (Row 21)",
+        "140.13261",
+        "127.39328",
+        "1.1000000"
+      ],
+      [
+        "54.18 eV (Row 33, peak)",
+        "1632.41387",
+        "1484.01261",
+        "1.1000000"
+      ],
+      [
+        "55.18 eV (Row 43, surface)",
+        "1432.78826",
+        "1302.53478",
+        "1.1000000"
+      ],
+      [
+        "56.98 eV (Row 61, negative noise)",
+        "-10.05984",
+        "-9.14531",
+        "1.0999999"
+      ],
+      [
+        "59.88 eV (Row 90, Co 3p tail)",
+        "4373.91989",
+        "3976.29081",
+        "1.1000000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "ryu2023-li1s-clones-vs-real",
+      "title": "Check 1: Cloned 1.100000x Li 1s pair vs independent cathode spectra in Main Fig. 2c",
+      "description": "Second-difference correlation d2 r compares high-frequency photoelectron shot noise across all 90 binding energies.",
+      "columns": [
+        "Cathode Pair in Main Fig. 2c (Li 1s)",
+        "Points",
+        "Exact Multiplier",
+        "Noise Lock (d2 r) / Max Err"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Col 18 vs Col 19 Co-washed (CLONED)",
+            "90",
+            "1.1000000x exact",
+            "d2 r = +1.0000000 | err 0.000005"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Col 18 vs Col 17 (REAL adjacent cathode)",
+            "90",
+            "Independent scan",
+            "d2 r = -0.0925"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Col 18 vs Col 20 F-Co-washed (REAL)",
+            "90",
+            "Independent scan",
+            "d2 r = +0.1989"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact 1.100000x Scalar Identity (Main Figure 2c, Li 1s XPS)",
+      "expression": "Y_col18(BE) = 1.100000 * Y_Co_washed(BE)   (max residual = 0.000005 across all 90/90 binding energies)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (50.98, 136.05383, 123.68530),\n    (52.98, 140.13261, 127.39328),\n    (54.18, 1632.41387, 1484.01261),\n    (55.18, 1432.78826, 1302.53478),\n    (56.98, -10.05984, -9.14531),\n    (59.88, 4373.91989, 3976.29081),\n]\nfor be, y18, y19 in rows:\n    print(f'BE={be:5.2f} eV | col18={y18:10.5f} | col19={y19:10.5f} | ratio={y18/y19:.7f} | err={y18 - 1.1*y19:+.6f}')",
+  "pythonVerificationStdout": "BE=50.98 eV | col18= 136.05383 | col19= 123.68530 | ratio=1.1000000 | err=+0.000000\nBE=52.98 eV | col18= 140.13261 | col19= 127.39328 | ratio=1.1000000 | err=+0.000002\nBE=54.18 eV | col18=1632.41387 | col19=1484.01261 | ratio=1.1000000 | err=-0.000001\nBE=55.18 eV | col18=1432.78826 | col19=1302.53478 | ratio=1.1000000 | err=+0.000002\nBE=56.98 eV | col18= -10.05984 | col19=  -9.14531 | ratio=1.0999999 | err=+0.000001\nBE=59.88 eV | col18=4373.91989 | col19=3976.29081 | ratio=1.1000000 | err=-0.000001"
+}

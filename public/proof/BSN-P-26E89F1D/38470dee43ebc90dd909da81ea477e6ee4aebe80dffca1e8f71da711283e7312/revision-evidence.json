@@ -1,0 +1,145 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "rocchi-2022-mouse-fmri-brain-region-duplication",
+  "caseId": "BSN-P-26E89F1D",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "4afe4c909153b6d62b7aef6010d746ba493a4bbafdf9afee4fece2b4d98dc017",
+  "claimRevisionHash": "38470dee43ebc90dd909da81ea477e6ee4aebe80dffca1e8f71da711283e7312",
+  "recordedAtUtc": "2026-12-17T10:13:51.124Z",
+  "canonicalUrl": "https://bunsen.science/audits/rocchi-2022-mouse-fmri-brain-region-duplication/",
+  "verdict": "Source comparison",
+  "revision": "15 December update. We added the channel limits and checked both frequency bands. The original timestamp covers the earlier workbook comparison only. We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. The total counts all cells in the matched sets, including the first copy. We now also give the number beyond the first column in each set.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-022-28591-3",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Rocchi et al. (2022)"
+  },
+  "tldr": {
+    "summary": "Brain scans showed stronger connections after researchers quieted part of the brain. They proposed that slow electrical rhythms helped explain why. For one link between brain regions, the spreadsheet lists 208 more measurements than the published setup allows. That leaves a key part of the explanation unchecked.",
+    "metrics": [
+      {
+        "value": "4,144",
+        "label": "Slow rhythm measurements in the spreadsheet"
+      },
+      {
+        "value": "3,936",
+        "label": "Maximum for this connection under published code"
+      },
+      {
+        "value": "208",
+        "label": "Measurements the setup cannot account for"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "How many pairs can nine mice provide?",
+      "location": "Figure 5f, retrosplenial cortex to thalamus, columns E and F",
+      "printLabel": "Source data",
+      "checkLabel": "Check",
+      "published": "2,048 + 2,096 = 4,144",
+      "required": "At most 3,936",
+      "explanation": "Each channel records an electrical signal. The code pairs each usable channel in one area with each usable channel in the other, once per mouse for each frequency band.",
+      "steps": [
+        "Give every mouse the largest layout in the code. Nine mice × 32 channels × 16 channels gives 4,608 pairs.",
+        "The code excludes 16 thalamic channels across the mice. That removes 16 × 32 = 512 pairs.",
+        "It also excludes ten channels in the other area in two mice with all 16 thalamic channels intact. Subtract another 160."
+      ],
+      "takeaway": "4,608 − 512 − 160 = 3,936. The 208 extra entries measure a gap between files. We cannot tell how they got there."
+    },
+    {
+      "title": "Two different connections give the same numbers",
+      "location": "Fig5_f, slow rhythms, columns C to F",
+      "printLabel": "Source data",
+      "checkLabel": "Check",
+      "published": "Two paths to the thalamus",
+      "required": "Both groups match row for row",
+      "explanation": "The paper compares the thalamus with two different brain areas. Readers should be able to check each connection separately.",
+      "steps": [
+        "Compare C with E in rows 4 to 2051. All 2,048 control values match. Column A matches too.",
+        "Compare D with F in rows 4 to 2099. All 2,096 values in the experimental group match.",
+        "The prefrontal connection has a ceiling of 3,984 pairs. Its 4,144 entries also exceed that limit."
+      ],
+      "takeaway": "Even a shared control column would leave the matching experimental columns and the count discrepancy unexplained."
+    },
+    {
+      "title": "The same check works for a different rhythm",
+      "location": "Figure 5f, delta band, columns H to M",
+      "printLabel": "Source data",
+      "checkLabel": "Check",
+      "published": "Six column lengths",
+      "required": "One compatible layout",
+      "explanation": "The published script selects the delta band. Changing just the frequency filter leaves the channel counts unchanged.",
+      "steps": [
+        "The first mouse needs the larger layout because channel 31 appears on its exclusion list. Each of the other eight mice has two options.",
+        "Try all 256 configurations. One matches all six delta columns. None matches the slow columns."
+      ],
+      "takeaway": "A different set of recordings or a different version of the script could change the limit. The Methods describe three 16-channel probes and reverse the group sizes given in the code and Figure 5 caption. We used the code for this check."
+    },
+    {
+      "title": "How many independent experiments are there?",
+      "location": "Figure 5f and Phase_results.m, lines 18 to 49",
+      "printLabel": "Source data",
+      "checkLabel": "Check",
+      "published": "Nine mice",
+      "required": "Thousands of pairs share the same mice",
+      "explanation": "The researchers assigned mice to groups. Many pairs share the same animal and even the same electrode. The code pools pairs before testing the difference between groups.",
+      "steps": [
+        "With four controls and five experimental mice there are 126 ways to assign the nine animals.",
+        "Using one summary per mouse, the smallest exact two-sided rank-sum p-value is 2 ÷ 126, about 0.016. Figure 5f marks the pooled comparisons below 0.001 after adjustment."
+      ],
+      "takeaway": "These tests answer different questions. To check how consistently the effect appears across animals, we need the original recordings, mouse labels and the analysis version used for the figure. The mismatch alone cannot establish that the effect disappears."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "rocchi2022-fig5f-brain-regions",
+      "title": "How to find the repeated entries",
+      "description": "Figure 5f, Fig5_f",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare A, C and E in rows 4 to 2051.",
+            "2,048 / 2,048"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Compare D and F in rows 4 to 2099.",
+            "2,096 / 2,096"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "The five columns contain 3 × 2,048 + 2 × 2,096 = 10,336 cells. Count only the additional columns to obtain 2 × 2,048 + 2,096 = 6,192.",
+            "6,192"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Retrosplenial and thalamus",
+      "expression": "9 × 32 × 16 − 16 × 32 − 10 × 16 = 3,936"
+    },
+    {
+      "name": "Prefrontal and thalamus",
+      "expression": "9 × 32 × 16 − 16 × 32 − 7 × 16 = 3,984"
+    }
+  ],
+  "sourceHashes": {
+    "41467_2022_28591_MOESM3_ESM.xlsx": "eaf0649d506b015e606f4cebd901c6d7cc07258657b14a343e4717793f4f86b1"
+  },
+  "pythonScript": "ctrl_pr = [-0.51868, -0.40229, -0.40562]\nctrl_pm = [-0.51868, -0.40229, -0.40562]\nctrl_rm = [-0.51868, -0.40229, -0.40562]\nexp_pm  = [-0.14829, -0.13195, -0.15561]\nexp_rm  = [-0.14829, -0.13195, -0.15561]\nprint('Ctrl 3-way exact match:', ctrl_pr == ctrl_pm == ctrl_rm)\nprint('hM4Di 2-way exact match:', exp_pm == exp_rm)",
+  "pythonVerificationStdout": "Ctrl 3-way exact match: True\nhM4Di 2-way exact match: True"
+}

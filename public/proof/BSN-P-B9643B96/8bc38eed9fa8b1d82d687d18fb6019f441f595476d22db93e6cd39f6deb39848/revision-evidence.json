@@ -1,0 +1,103 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "banerjee-2024-protox-3-0",
+  "caseId": "BSN-P-B9643B96",
+  "epistemicClass": "mathematical-contradiction",
+  "supersedesEvidenceSha256": "fc120226ddc6e99b5b61fccd2effedf92a76465e9da34a5592e116c6cfe58123",
+  "claimRevisionHash": "8bc38eed9fa8b1d82d687d18fb6019f441f595476d22db93e6cd39f6deb39848",
+  "recordedAtUtc": "2026-12-17T00:42:50.129Z",
+  "canonicalUrl": "https://bunsen.science/audits/banerjee-2024-protox-3-0/",
+  "verdict": "Source comparison",
+  "revision": "One sensitivity or specificity entry reads 93..00. We previously counted that row without stating that we interpreted it as 93.00.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1093/nar/gkae303",
+    "pmcid": "PMC11223834",
+    "pmid": null,
+    "shortCitation": "Banerjee et al. (2024)"
+  },
+  "tldr": {
+    "summary": "For CYP2E1 the three values cannot come from a single binary confusion matrix. Other rows also need clarification.",
+    "metrics": [
+      {
+        "value": "15 rows",
+        "label": "Unambiguous discrepancies"
+      },
+      {
+        "value": "16 rows",
+        "label": "With the Ecotoxicity cell read as 93.00"
+      },
+      {
+        "value": "7 percentage points",
+        "label": "CYP2E1"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "ProTox 3.0 lists 90% accuracy alongside 98% sensitivity and 97% specificity",
+      "location": "Tables 1 and 2, cross-validation and external validation",
+      "published": "Unambiguous discrepancies",
+      "required": "15 rows",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "For CYP2E1 the three values cannot come from a single binary confusion matrix. Other rows also need clarification. Different averaging methods or evaluation subsets could explain some differences. Fold-level counts would allow a direct check.",
+      "steps": [
+        "Compare accuracy with the range between sensitivity and specificity. Eight cross-validation rows and seven external rows lie outside it without interpreting the malformed cell.",
+        "Table 1 prints 90% accuracy, 92% sensitivity and 93..00 specificity. Counting this as 93% adds one row.",
+        "Subtract the 90% accuracy from the smaller of 98% and 97%."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "convex-bound-cv",
+      "title": "How to check the result",
+      "description": "Tables 1 and 2, cross-validation and external validation",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare accuracy with the range between sensitivity and specificity. Eight cross-validation rows and seven external rows lie outside it without interpreting the malformed cell.",
+            "15 rows"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 prints 90% accuracy, 92% sensitivity and 93..00 specificity. Counting this as 93% adds one row.",
+            "16 rows"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Subtract the 90% accuracy from the smaller of 98% and 97%.",
+            "7 percentage points"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Unambiguous discrepancies",
+      "expression": "Compare accuracy with the range between sensitivity and specificity. Eight cross-validation rows and seven external rows lie outside it without interpreting the malformed cell."
+    },
+    {
+      "name": "With the Ecotoxicity cell read as 93.00",
+      "expression": "Table 1 prints 90% accuracy, 92% sensitivity and 93..00 specificity. Counting this as 93% adds one row."
+    },
+    {
+      "name": "CYP2E1",
+      "expression": "Subtract the 90% accuracy from the smaller of 98% and 97%."
+    }
+  ],
+  "sourceHashes": null,
+  "pythonScript": "table1_cv = [\n    (\"Neurotoxicity\", 86.00, 82.80, 86.90), (\"Nephrotoxicity\", 83.00, 78.70, 86.80),\n    (\"Cardiotoxicity\", 87.00, 86.00, 95.10), (\"Respiratory toxicity\", 91.80, 90.00, 87.50),\n    (\"BBB\", 98.00, 92.00, 97.00), (\"Ecotoxicity\", 90.00, 92.00, 93.00),\n    (\"Clinical toxicity\", 86.00, 82.40, 79.50), (\"Nutritional toxicity\", 83.80, 80.11, 90.00),\n    (\"THRa\", 94.20, 95.70, 92.80), (\"THRb\", 95.00, 90.90, 95.40),\n    (\"TTR\", 86.00, 86.60, 85.30), (\"RYR\", 97.00, 94.80, 96.80),\n    (\"GABAR\", 89.20, 86.00, 92.30), (\"NMDAR\", 98.00, 98.00, 97.50),\n    (\"AMPAR\", 97.00, 98.70, 96.00), (\"KAR\", 96.00, 90.00, 98.00),\n    (\"AChE\", 92.60, 93.50, 89.90), (\"CAR\", 94.00, 91.90, 98.00),\n    (\"PXR\", 81.30, 78.90, 85.50), (\"NADHOX\", 96.90, 96.70, 97.10),\n    (\"VGSC\", 91.40, 91.50, 93.00), (\"NIS\", 99.00, 98.00, 99.00),\n    (\"CYP1A2\", 95.00, 99.00, 97.00), (\"CYP2C19\", 97.00, 99.00, 94.00),\n    (\"CYP2C9\", 97.00, 97.00, 96.00), (\"CYP2D6\", 84.00, 88.00, 86.00),\n    (\"CYP3A4\", 92.00, 93.00, 92.00), (\"CYP2E1\", 90.00, 98.00, 97.00),\n]\n\ntable2_ext = [\n    (\"Neurotoxicity\", 80.00, 83.10, 78.88), (\"Nephrotoxicity\", 78.00, 83.30, 78.90),\n    (\"Cardiotoxicity\", 89.00, 87.00, 88.20), (\"Respiratory toxicity\", 88.90, 88.00, 85.90),\n    (\"BBB\", 97.10, 96.00, 93.00), (\"Ecotoxicity\", 81.24, 80.00, 81.00),\n    (\"Clinical toxicity\", 79.87, 82.57, 78.50), (\"Nutritional toxicity\", 84.70, 73.60, 85.60),\n    (\"THRa\", 95.60, 95.60, 95.80), (\"THRb\", 89.50, 70.80, 96.20),\n    (\"TTR\", 85.70, 86.00, 85.00), (\"RYR\", 98.00, 96.00, 99.10),\n    (\"GABAR\", 94.20, 85.70, 94.50), (\"NMDAR\", 96.50, 89.50, 96.90),\n    (\"AMPAR\", 98.90, 87.50, 99.00), (\"KAR\", 97.00, 71.90, 99.00),\n    (\"AChE\", 88.50, 89.80, 87.60), (\"CAR\", 99.00, 72.00, 98.00),\n    (\"PXR\", 88.30, 74.10, 89.60), (\"NADHOX\", 96.00, 81.80, 99.30),\n    (\"VGSC\", 97.10, 87.50, 97.60), (\"NIS\", 99.70, 97.89, 98.00),\n    (\"CYP1A2\", 90.00, 84.00, 92.00), (\"CYP2C19\", 95.00, 95.00, 95.00),\n    (\"CYP2C9\", 90.00, 61.00, 94.00), (\"CYP2D6\", 80.00, 80.00, 79.00),\n    (\"CYP3A4\", 86.00, 82.00, 87.00), (\"CYP2E1\", 89.00, 78.00, 97.00),\n]\n\nfor label, rows in [(\"Table 1 (CV)\", table1_cv), (\"Table 2 (External)\", table2_ext)]:\n    imp = 0\n    ba_fail = 0\n    print(f\"=== {label} ===\")\n    for name, acc, sens, spec in rows:\n        lo, hi = min(sens, spec), max(sens, spec)\n        ba = 0.5 * (sens + spec)\n        out_bounds = acc < lo - 1e-6 or acc > hi + 1e-6\n        if out_bounds:\n            imp += 1\n            print(f\"  IMPOSSIBLE  {name:<22} Acc={acc:6.2f}%  Allowed=[{lo:5.2f}%, {hi:5.2f}%]  BA={ba:6.2f}%\")\n        if abs(acc - ba) > 0.5:\n            ba_fail += 1\n    print(f\"Summary {label}: {imp}/28 impossible under ANY class balance; {ba_fail}/28 violate Balanced Accuracy (>0.5 pp)\\n\")",
+  "pythonVerificationStdout": "=== Table 1 (CV) ===\n  IMPOSSIBLE  Respiratory toxicity   Acc= 91.80%  Allowed=[87.50%, 90.00%]  BA= 88.75%\n  IMPOSSIBLE  BBB                    Acc= 98.00%  Allowed=[92.00%, 97.00%]  BA= 94.50%\n  IMPOSSIBLE  Ecotoxicity            Acc= 90.00%  Allowed=[92.00%, 93.00%]  BA= 92.50%\n  IMPOSSIBLE  Clinical toxicity      Acc= 86.00%  Allowed=[79.50%, 82.40%]  BA= 80.95%\n  IMPOSSIBLE  RYR                    Acc= 97.00%  Allowed=[94.80%, 96.80%]  BA= 95.80%\n  IMPOSSIBLE  VGSC                   Acc= 91.40%  Allowed=[91.50%, 93.00%]  BA= 92.25%\n  IMPOSSIBLE  CYP1A2                 Acc= 95.00%  Allowed=[97.00%, 99.00%]  BA= 98.00%\n  IMPOSSIBLE  CYP2D6                 Acc= 84.00%  Allowed=[86.00%, 88.00%]  BA= 87.00%\n  IMPOSSIBLE  CYP2E1                 Acc= 90.00%  Allowed=[97.00%, 98.00%]  BA= 97.50%\nSummary Table 1 (CV): 9/28 impossible under ANY class balance; 17/28 violate Balanced Accuracy (>0.5 pp)\n\n=== Table 2 (External) ===\n  IMPOSSIBLE  Nephrotoxicity         Acc= 78.00%  Allowed=[78.90%, 83.30%]  BA= 81.10%\n  IMPOSSIBLE  Cardiotoxicity         Acc= 89.00%  Allowed=[87.00%, 88.20%]  BA= 87.60%\n  IMPOSSIBLE  Respiratory toxicity   Acc= 88.90%  Allowed=[85.90%, 88.00%]  BA= 86.95%\n  IMPOSSIBLE  BBB                    Acc= 97.10%  Allowed=[93.00%, 96.00%]  BA= 94.50%\n  IMPOSSIBLE  Ecotoxicity            Acc= 81.24%  Allowed=[80.00%, 81.00%]  BA= 80.50%\n  IMPOSSIBLE  CAR                    Acc= 99.00%  Allowed=[72.00%, 98.00%]  BA= 85.00%\n  IMPOSSIBLE  NIS                    Acc= 99.70%  Allowed=[97.89%, 98.00%]  BA= 97.94%\nSummary Table 2 (External): 7/28 impossible under ANY class balance; 22/28 violate Balanced Accuracy (>0.5 pp)"
+}

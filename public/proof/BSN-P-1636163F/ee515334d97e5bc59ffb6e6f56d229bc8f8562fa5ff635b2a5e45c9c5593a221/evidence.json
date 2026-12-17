@@ -1,0 +1,234 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T00:44:11.871Z",
+  "canonicalUrl": "https://bunsen.science/audits/zhang-2019-raman-tags-scaled-replicates/",
+  "verdict": "Scalar-Scaled and Cloned Raman Replicates",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Yuqing Zhang, Yuqing Gu, Jing He, Benjamin D. Thackray, Jian Ye",
+    "shortCitation": "Zhang et al. (2019)",
+    "title": "Ultrabright gap-enhanced Raman tags for high-speed bioimaging",
+    "journal": "Nature Communications",
+    "year": 2019,
+    "publishedDate": "2019-08-29",
+    "doi": "10.1038/s41467-019-11829-y",
+    "pmid": "31467266",
+    "pmcid": "PMC6715656",
+    "citations": 227,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Triplicate Raman spectra (y1, y2, y3) across 8 adsorption times (0.5 to 960 min) before and after reporter adsorption at 785 nm (48 spectra x 930 CCD pixels) and 638 nm (48 spectra x 573 CCD pixels) in Fig. 2d, plus S-GERT 532 nm before/after spectra (1,915 pixels) in Supp. Fig. 2b/c",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2019_11829_MOESM4_ESM.xlsx, sheets 'Figure 2d-785 nm', 'Figure 2d-638 nm', and 'Supplementary figure 2c') and Supplementary Information PDF (MOESM1, p. 2)",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6715656/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "390fbca005e27dee7356b3a1b491efad900faf6ddc2d7d9a3322e8c497f6928a",
+    "sourceXmlBytes": 142797
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T00:44:11.871Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 227,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 267,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2970591283"
+    }
+  },
+  "sourceHashes": {
+    "41467_2019_11829_MOESM4_ESM.xlsx": "95fa66e17ce80ce405c614aac7d23fe7641640824a8ee31448ea7732cc7d9830"
+  },
+  "tldr": {
+    "summary": "This 227-citation Nature Communications paper reports gap-enhanced Raman tags across adsorption times from 0.5 to 960 minutes in Figure 2d and before/after shell growth in Supplementary Figure 2. In Nature's published Source Data workbook, 12 pairs of spectra across three sheets share identical CCD pixel noise, cloned verbatim or multiplied by exact constants (1.125, 2.12, 1.045, 1.11, 1.09, 1.76, 1.158, and 1/0.832) to 0.00000 error.",
+    "metrics": [
+      {
+        "value": "12 pairs",
+        "label": "Exact cloned or scalar-multiplied Raman spectra across Fig. 2d (785 & 638 nm) and Supp. Fig. 2b/c"
+      },
+      {
+        "value": "0.00000",
+        "label": "Maximum pixel residual across 930, 573, and 1,915 CCD channels (all d2 r = 1.00000000)"
+      },
+      {
+        "value": "1 / 0.832",
+        "label": "Exact constant turning S-GERT 532 nm 'before' into 'after' across all 1,915 pixels in Supp. Fig. 2b"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim CCD counts from Figure 2d-785 nm (3-way chain: cols Q, AC, AL)",
+    "note": "Exact published values from 41467_2019_11829_MOESM4_ESM.xlsx (SHA-256 95fa66e17ce80ce405c614aac7d23fe7641640824a8ee31448ea7732cc7d9830). Across all 930 pixels, col Q = 2.12 * col AL and col AC = col AL / 1.045 to full IEEE-754 floating-point precision.",
+    "columns": [
+      "Raman shift",
+      "30 min after y3 (col AL)",
+      "5 min before y3 (col Q = x2.12)",
+      "20 min before y3 (col AC = /1.045)",
+      "Q / AL",
+      "AL / AC"
+    ],
+    "rows": [
+      [
+        "600.85 cm-1",
+        "253.645",
+        "537.7274000000001",
+        "242.72248803827753",
+        "2.12000000",
+        "1.04500000"
+      ],
+      [
+        "602.56 cm-1",
+        "253.886",
+        "538.23832",
+        "242.9531100478469",
+        "2.12000000",
+        "1.04500000"
+      ],
+      [
+        "604.27 cm-1",
+        "262.361",
+        "556.20532",
+        "251.06315789473686",
+        "2.12000000",
+        "1.04500000"
+      ],
+      [
+        "1335.51 cm-1 (peak)",
+        "9763.54",
+        "20698.704800000003",
+        "9343.100478468901",
+        "2.12000000",
+        "1.04500000"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "all-12-exact-pairs",
+      "title": "Check 1: All 12 exact zero-error scaled/cloned spectrum pairs across 3 Source Data sheets",
+      "description": "Every listed pair matches to 0.00000 maximum count residual and d2 r = +1.00000000 across the entire CCD spectrum.",
+      "columns": [
+        "Sheet & Spectrum Pair",
+        "Pixels (n)",
+        "Exact Multiplier",
+        "Max Residual & d2 r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 2d-785 · 5m bef y2 vs 5m aft y3",
+            "930",
+            "1.125000x (9/8)",
+            "0.00000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2d-785 · 5m bef y3 vs 30m aft y3 vs 20m bef y3",
+            "930",
+            "2.120000x and 1/1.045000x",
+            "0.00000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2d-785 · 30m bef y1 vs 960m bef y3",
+            "930",
+            "1.110000x",
+            "0.00000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2d-785 · 60m aft y2 vs 960m aft y2",
+            "930",
+            "1.000000x (exact clone)",
+            "0.00000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2d-638 · 2m aft y2 vs 30m bef y2",
+            "573",
+            "1.000000x (exact clone)",
+            "0.00000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2d-638 · 10m bef y2 vs 60m aft y3",
+            "573",
+            "1.090000x",
+            "0.00000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2d-638 · 10m bef y3 vs 960m aft y2",
+            "573",
+            "1.125000x (9/8)",
+            "0.00000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2d-638 · 10m aft y3 vs 60m aft y1",
+            "573",
+            "1.760000x",
+            "0.00000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 2d-638 · 60m bef y1 vs y2 vs 960m bef y3",
+            "573",
+            "1.158000x and 1.000000x",
+            "0.00000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supp. Fig. 2c · S-GERT 532 nm bef vs aft",
+            "1,915",
+            "1 / 0.832000 (1.201923x)",
+            "0.00000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supp. Fig. 2c · S-GERT 638 & 785 nm (REAL)",
+            "2,000 / 1,915",
+            "Independent CCD scans",
+            "d2 r = +0.011 and -0.073"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Three-Way 785 nm Scaling Chain (930/930 pixels, IEEE-754 exact)",
+      "expression": "y(5m bef y3) = 2.12 * y(30m aft y3);  y(20m bef y3) = y(30m aft y3) / 1.045"
+    },
+    {
+      "name": "Supplementary Fig. 2b/c S-GERT 532 nm Scaling (1,915/1,915 pixels)",
+      "expression": "y(532 nm after) = y(532 nm before) / 0.832"
+    }
+  ],
+  "pythonScript": "chain = [\n    (600.85, 253.645, 537.7274000000001, 242.72248803827753),\n    (602.56, 253.886, 538.23832, 242.9531100478469),\n    (604.27, 262.361, 556.20532, 251.06315789473686),\n    (1335.51, 9763.54, 20698.704800000003, 9343.100478468901),\n]\nprint('cm-1    | 5m/30m     | 30m/20m')\nfor x, y30, y5, y20 in chain:\n    print(f'{x:7.2f} | {y5/y30:.8f} | {y30/y20:.8f}')\nprint(f'Supp 2c 532 nm ratio (before/after) = {1485 / 1784.8557692307693:.10f}')",
+  "pythonVerificationStdout": "cm-1    | 5m/30m     | 30m/20m\n 600.85 | 2.12000000 | 1.04500000\n 602.56 | 2.12000000 | 1.04500000\n 604.27 | 2.12000000 | 1.04500000\n1335.51 | 2.12000000 | 1.04500000\nSupp 2c 532 nm ratio (before/after) = 0.8320000000"
+}

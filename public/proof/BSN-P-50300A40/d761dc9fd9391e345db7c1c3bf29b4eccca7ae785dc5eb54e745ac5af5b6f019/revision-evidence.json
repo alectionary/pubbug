@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "choi-2022-solar-hydrogen-three-figure-scaling",
+  "caseId": "BSN-P-50300A40",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "cbc3995f8c209df523a25c980ff6979876c8fe59de4a8b464b6153e5e615aea8",
+  "claimRevisionHash": "d761dc9fd9391e345db7c1c3bf29b4eccca7ae785dc5eb54e745ac5af5b6f019",
+  "recordedAtUtc": "2026-12-17T00:42:52.115Z",
+  "canonicalUrl": "https://bunsen.science/audits/choi-2022-solar-hydrogen-three-figure-scaling/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We understated the maximum difference in Figure 13 and rounded a fitted correlation to one. The three comparisons have different residuals.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41467-022-33435-1",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Choi et al. (2022)"
+  },
+  "tldr": {
+    "summary": "In the first comparison, the biomass values follow about 70% of the lignin values across 1,201 wavelengths.",
+    "metrics": [
+      {
+        "value": "≈ 0.000008",
+        "label": "Figure 2, maximum absolute difference"
+      },
+      {
+        "value": "≈ 0.000010",
+        "label": "Figure 13, maximum absolute difference"
+      },
+      {
+        "value": "≈ 0.00001039",
+        "label": "Figure 23, largest fit residual"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Three pairs of optical curves closely follow the same shapes at different scales",
+      "location": "Supplementary Figures 2, 13 and 23",
+      "published": "Figure 2, maximum absolute difference",
+      "required": "≈ 0.000008",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "In the first comparison, the biomass values follow about 70% of the lignin values across 1,201 wavelengths. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Subtract 0.70 times D from C in rows 5 to 1205 of Supplementary Fig. 2. Take the largest absolute value.",
+        "Subtract 1.05 times J from I in rows 5 to 505 of Supplementary Fig. 13. Check row 183.",
+        "Fit J on I with an intercept in rows 5 to 505 of Supplementary Fig. 23. The slope is about 0.99950184 and the intercept about −0.00000596. Use the unrounded fit for the residuals."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "choi-three-figures-vs-controls",
+      "title": "How to check the result",
+      "description": "Supplementary Figures 2, 13 and 23",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Subtract 0.70 times D from C in rows 5 to 1205 of Supplementary Fig. 2. Take the largest absolute value.",
+            "≈ 0.000008"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Subtract 1.05 times J from I in rows 5 to 505 of Supplementary Fig. 13. Check row 183.",
+            "≈ 0.000010"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fit J on I with an intercept in rows 5 to 505 of Supplementary Fig. 23. The slope is about 0.99950184 and the intercept about −0.00000596. Use the unrounded fit for the residuals.",
+            "≈ 0.00001039"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Figure 2, maximum absolute difference",
+      "expression": "Subtract 0.70 times D from C in rows 5 to 1205 of Supplementary Fig. 2. Take the largest absolute value."
+    },
+    {
+      "name": "Figure 13, maximum absolute difference",
+      "expression": "Subtract 1.05 times J from I in rows 5 to 505 of Supplementary Fig. 13. Check row 183."
+    },
+    {
+      "name": "Figure 23, largest fit residual",
+      "expression": "Fit J on I with an intercept in rows 5 to 505 of Supplementary Fig. 23. The slope is about 0.99950184 and the intercept about −0.00000596. Use the unrounded fit for the residuals."
+    }
+  ],
+  "sourceHashes": {
+    "41467_2022_33435_MOESM4_ESM.xlsx": "24a9b4a4e40f84aff5638da9f15ab27aa56c7c39095ad709ec15d0a6ee4a938a"
+  },
+  "pythonScript": "s2a = [(800.0, 0.23673, 0.16571), (799.5, 0.23653, 0.16557), (700.0, 0.20935, 0.14655)]\nfor wl, lig, lc in s2a:\n    print(f'SFig2a  {wl:5.1f}nm | err(0.70x)={abs(lc - 0.70 * lig):.6f}')\ns13 = [(800.0, 0.25710, 0.26995), (799.0, 0.25746, 0.27034), (700.0, 0.26326, 0.27642)]\nfor wl, n2, air in s13:\n    print(f'SFig13b {wl:5.1f}nm | err(1.05x)={abs(air - 1.05 * n2):.6f}')",
+  "pythonVerificationStdout": "SFig2a  800.0nm | err(0.70x)=0.000001\nSFig2a  799.5nm | err(0.70x)=0.000001\nSFig2a  700.0nm | err(0.70x)=0.000005\nSFig13b 800.0nm | err(1.05x)=0.000005\nSFig13b 799.0nm | err(1.05x)=0.000007\nSFig13b 700.0nm | err(1.05x)=0.000003"
+}

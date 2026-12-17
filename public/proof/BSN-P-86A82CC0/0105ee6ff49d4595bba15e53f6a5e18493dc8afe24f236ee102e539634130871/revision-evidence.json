@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "he-2022-nature-materials-cage-xrd-348k-clone",
+  "caseId": "BSN-P-86A82CC0",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "2988e2cbeeb16a0d808f4c3639ed41ff71de7a04d1ed71f1fef449c68d74b1b0",
+  "claimRevisionHash": "0105ee6ff49d4595bba15e53f6a5e18493dc8afe24f236ee102e539634130871",
+  "recordedAtUtc": "2026-12-17T00:42:58.389Z",
+  "canonicalUrl": "https://bunsen.science/audits/he-2022-nature-materials-cage-xrd-348k-clone/",
+  "verdict": "Source comparison",
+  "revision": "Subtract column E from G in rows 3 to 22511 of Supp_Fig.37_Variable_temp. The largest deviation from 35,000 is 0.000010000008. The offset is approximate at the stored precision. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41563-021-01168-z",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "He et al. (2022)"
+  },
+  "tldr": {
+    "summary": "The 338 K and 348 K series follow one another after a vertical shift. The largest departure from a 35,000 offset is about 0.00001.",
+    "metrics": [
+      {
+        "value": "≈ 1e-05",
+        "label": "Largest absolute difference"
+      },
+      {
+        "value": "10,750 / 22,509",
+        "label": "Exact before rounding"
+      },
+      {
+        "value": "≈ 3308.44",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Two diffraction patterns differ by about 35,000 across 22,509 angles",
+      "location": "Supp_Fig.37_Variable_temp, columns E and G, rows 3 to 22,511",
+      "published": "Largest absolute difference",
+      "required": "≈ 1e-05",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The 338 K and 348 K series follow one another after a vertical shift. The largest departure from a 35,000 offset is about 0.00001. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare G with E plus 35,000 in rows 3 to 22,511. Take absolute differences using the stored decimals. Check row 818.",
+        "Count zero differences before rounding either side of the comparison.",
+        "As a control, pair E3 with G4 and continue down to E22510 with G22511. Repeat the calculation and take the largest absolute difference."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "he2022-s37-pxrd",
+      "title": "How to check the result",
+      "description": "Supp_Fig.37_Variable_temp, columns E and G, rows 3 to 22,511",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare G with E plus 35,000 in rows 3 to 22,511. Take absolute differences using the stored decimals. Check row 818.",
+            "≈ 1e-05"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Count zero differences before rounding either side of the comparison.",
+            "10,750 / 22,509"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "As a control, pair E3 with G4 and continue down to E22510 with G22511. Repeat the calculation and take the largest absolute difference.",
+            "≈ 3308.44"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Largest absolute difference",
+      "expression": "Compare G with E plus 35,000 in rows 3 to 22,511. Take absolute differences using the stored decimals. Check row 818."
+    },
+    {
+      "name": "Exact before rounding",
+      "expression": "Count zero differences before rounding either side of the comparison."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "As a control, pair E3 with G4 and continue down to E22510 with G22511. Repeat the calculation and take the largest absolute difference."
+    }
+  ],
+  "sourceHashes": {
+    "41563_2021_1168_MOESM3_ESM.xlsx": "c171659a92baf829f28f60ae1d434574a1f5e7bbd1d8eefb651cfa3bed16db6b"
+  },
+  "pythonScript": "rows = [\n    (2.084, 59457.67040, 94457.67040),\n    (20.088, 47113.23722, 82113.23722),\n    (38.096, 43678.40623, 78678.40623),\n    (56.100, 42787.22125, 77787.22125),\n    (74.108, 42471.35418, 77471.35418),\n    (92.116, 41529.32623, 76529.32623),\n]\nfor tt, i338, i348 in rows:\n    print(f'2th={tt:6.3f} | 338K={i338:12.5f} | 348K={i348:12.5f} | diff={i348 - i338:.5f}')",
+  "pythonVerificationStdout": "2th= 2.084 | 338K= 59457.67040 | 348K= 94457.67040 | diff=35000.00000\n2th=20.088 | 338K= 47113.23722 | 348K= 82113.23722 | diff=35000.00000\n2th=38.096 | 338K= 43678.40623 | 348K= 78678.40623 | diff=35000.00000\n2th=56.100 | 338K= 42787.22125 | 348K= 77787.22125 | diff=35000.00000\n2th=74.108 | 338K= 42471.35418 | 348K= 77471.35418 | diff=35000.00000\n2th=92.116 | 338K= 41529.32623 | 348K= 76529.32623 | diff=35000.00000"
+}

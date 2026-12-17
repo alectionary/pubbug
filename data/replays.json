@@ -1,6 +1,8 @@
 {
   "figure7a": {
     "doi": "10.1038/s41467-019-08891-x",
+    "caseId": "BSN-P-E7BC00C3",
+    "claimRevisionHash": "50e86827819f65be4ddea3a2c5d7ba395c054b5c469379db5311c2a6716b3718",
     "location": "Fig. 7A · UV-Vis absorbance (pH 10.1 vs pH 10.27)",
     "evidenceUrl": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6397165.1/41467_2019_8891_MOESM9_ESM.xlsx",
     "sha256": "647e1dc8ff036b5d0e42473f53d95369ccec3ee27d8de1421037a3404f907bfd",
@@ -11,6 +13,8 @@
   },
   "figure1g": {
     "doi": "10.1038/s41467-024-49308-8",
+    "caseId": "BSN-P-DCE50756",
+    "claimRevisionHash": "100b403a93c13ecc0c0a36f68de23ee1fd5f520303ccce01aca5eb644740c8c7",
     "location": "Figures 1G and 2G · energy and intensity readings",
     "evidenceUrl": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11156665.1/41467_2024_49308_MOESM3_ESM.xlsx",
     "sha256": "18e595f98222e89a8155f1eab1b1762539fa4c8e006735971aa0739943f71ed7",

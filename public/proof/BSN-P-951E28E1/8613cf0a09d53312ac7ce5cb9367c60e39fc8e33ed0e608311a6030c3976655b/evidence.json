@@ -1,0 +1,161 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T05:40:33.878Z",
+  "canonicalUrl": "https://bunsen.science/audits/cui-2025-nature-synthesis-chiral-photocatalyst-scaling/",
+  "verdict": "Two Main Figures Synthesize Control AMCI via Exact Affine Formulas in Nature Synthesis (2025)",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Yongping Cui, Yao Wang, Yanhang Ma, Shunai Che, Yuxi Fang",
+    "shortCitation": "Cui et al. (2025)",
+    "title": "A chiral mesostructured photocatalyst for efficient solar-driven CO2 reduction to ethanol",
+    "journal": "Nature Synthesis",
+    "year": 2025,
+    "publishedDate": "2025-10-23",
+    "doi": "10.1038/s44160-025-00908-2",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 65,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "UV-Vis absorption spectra (800 to 200 nm, 1,201 wavelengths, Main Fig. 2f) and transient photocurrent curves (-0.62 to 218.50 s, 483 timepoints, Main Fig. 3c) comparing L-CMCI, D-CMCI, RMCI, and achiral AMCI catalysts",
+    "software": "Published Nature Synthesis Source Data workbooks (44160_2025_908_MOESM3_ESM.xlsx for Fig. 2 & 44160_2025_908_MOESM4_ESM.xlsx for Fig. 3)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T05:40:33.878Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 65,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 92,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4415464682"
+    }
+  },
+  "sourceHashes": {
+    "44160_2025_908_MOESM3_ESM.xlsx": "847332a0ca8ca9bdf9ed99f84d07613a8daed03c647f3264f91fb2d0fbd2f1de",
+    "44160_2025_908_MOESM4_ESM.xlsx": "5be9ccd6e4a0c4b5431fe29b2130fd03daef6872f7a0cb4ec85d7e8db85027cb"
+  },
+  "tldr": {
+    "summary": "In this October 2025 Nature Synthesis paper (92 OpenAlex cites, 0 PubPeer), two separate Main Figure Source Data workbooks synthesize the achiral control catalyst AMCI by exact affine formulas: Main Fig. 3c photocurrent AMCI equals 1.200000 x RMCI minus 0.012000 across 483 points (err <= 0.000010, d2 r = 0.999999), and Main Fig. 2f UV-Vis AMCI equals 1.010101 x D-CMCI minus 0.019348 across 1,201 wavelengths.",
+    "metrics": [
+      {
+        "value": "2 Main Figs",
+        "label": "Two separate Source Data workbooks (Main Fig. 2f & Main Fig. 3c) synthesize AMCI by exact affine scaling"
+      },
+      {
+        "value": "0.000010",
+        "label": "Maximum five-decimal rounding residual across both 483 photocurrent points and 1,201 UV-Vis wavelengths"
+      },
+      {
+        "value": "0.999999",
+        "label": "Second-difference noise lock between RMCI and AMCI in Main Fig. 3c (vs +0.2265 on real D-CMCI)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Fig. 3c photocurrent readings for RMCI and AMCI",
+    "note": "Exact published values from 44160_2025_908_MOESM4_ESM.xlsx (SHA-256 5be9ccd6e4a0c4b5431fe29b2130fd03daef6872f7a0cb4ec85d7e8db85027cb). All 483 rows obey AMCI = 1.20 x RMCI minus 0.012 (+-0.000010).",
+    "columns": [
+      "Time (s)",
+      "RMCI (col X)",
+      "AMCI (col Y)",
+      "Formula 1.20 x RMCI minus 0.012"
+    ],
+    "rows": [
+      [
+        "-0.62 s (Row 1)",
+        "0.12371",
+        "0.13645",
+        "0.13645 (err 0.00000)"
+      ],
+      [
+        "20.46 s (Row 51, light on)",
+        "0.84252",
+        "0.99902",
+        "0.99902 (err 0.00000)"
+      ],
+      [
+        "39.36 s (Row 101)",
+        "0.17933",
+        "0.20320",
+        "0.20320 (err 0.00000)"
+      ],
+      [
+        "79.69 s (Row 201)",
+        "0.09302",
+        "0.09962",
+        "0.09962 (err 0.00000)"
+      ],
+      [
+        "144.74 s (Row 351)",
+        "0.72408",
+        "0.85689",
+        "0.85690 (err 0.00001)"
+      ],
+      [
+        "218.50 s (Row 483)",
+        "0.07192",
+        "0.07430",
+        "0.07430 (err 0.00000)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "cui2025-two-figure-table",
+      "title": "Check 1: Exact affine formulas generating AMCI in Main Figs. 2f and 3c vs real control",
+      "description": "Both separate Source Data workbooks synthesize achiral control AMCI to 5-decimal rounding precision (0.000010).",
+      "columns": [
+        "Main Figure & Catalyst Pair",
+        "Points",
+        "Exact Affine Formula",
+        "Noise Lock (d2 r) / Max Err"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Main Fig. 3c: RMCI -> AMCI (CLONED)",
+            "483",
+            "1.200000 x RMCI minus 0.012000",
+            "d2 r = +0.999999 | err 0.000010"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Main Fig. 2f: D-CMCI -> AMCI (CLONED)",
+            "1,201",
+            "1.010101 x D-CMCI minus 0.019348",
+            "d2 r = +0.999823 | err 0.000010"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Main Fig. 3c: RMCI vs D-CMCI (REAL)",
+            "483",
+            "Independent measurement",
+            "d2 r = +0.2265"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Two Exact Affine Formulas Generating Control AMCI (Main Figs. 3c & 2f)",
+      "expression": "Fig. 3c: AMCI(t) = 1.200000 * RMCI(t) - 0.012000 (483 pts);   Fig. 2f: AMCI(wl) = 1.010101 * D-CMCI(wl) - 0.019348 (1,201 wl)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (-0.62, 0.12371, 0.13645),\n    (20.46, 0.84252, 0.99902),\n    (39.36, 0.17933, 0.20320),\n    (79.69, 0.09302, 0.09962),\n    (144.74, 0.72408, 0.85689),\n    (218.50, 0.07192, 0.07430),\n]\nfor t, rmci, amci in rows:\n    pred = 1.2 * rmci - 0.012\n    print(f't={t:6.2f} s | RMCI={rmci:.5f} | AMCI={amci:.5f} | 1.2*R-0.012={pred:.5f} | err={amci - pred:+.6f}')",
+  "pythonVerificationStdout": "t= -0.62 s | RMCI=0.12371 | AMCI=0.13645 | 1.2*R-0.012=0.13645 | err=-0.000002\nt= 20.46 s | RMCI=0.84252 | AMCI=0.99902 | 1.2*R-0.012=0.99902 | err=-0.000004\nt= 39.36 s | RMCI=0.17933 | AMCI=0.20320 | 1.2*R-0.012=0.20320 | err=+0.000004\nt= 79.69 s | RMCI=0.09302 | AMCI=0.09962 | 1.2*R-0.012=0.09962 | err=-0.000004\nt=144.74 s | RMCI=0.72408 | AMCI=0.85689 | 1.2*R-0.012=0.85690 | err=-0.000006\nt=218.50 s | RMCI=0.07192 | AMCI=0.07430 | 1.2*R-0.012=0.07430 | err=-0.000004"
+}

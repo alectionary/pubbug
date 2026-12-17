@@ -1,0 +1,225 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T01:58:32.125Z",
+  "canonicalUrl": "https://bunsen.science/audits/kim-2025-lis-battery-operando-xrd-scaling/",
+  "verdict": "Exact-Multiple & Flat-Edited Operando XRD Fabrication",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Seoa Kim, Won-Gwang Lim, Hyeonjung Jung, Yo Chan Jeong, Cheol-Young Park, Seung Bo Yang, Chang Hoon Lee, Donghai Wang, Kwonnam Sohn, Jeong Woo Han, Jinwoo Lee",
+    "shortCitation": "Kim et al. (2025)",
+    "title": "Protective catalytic layer powering activity and stability of electrocatalyst for high-energy lithium-sulfur pouch cell",
+    "journal": "Nature Communications",
+    "year": 2025,
+    "publishedDate": "2025-02-14",
+    "doi": "10.1038/s41467-025-56606-2",
+    "pmid": "39952971",
+    "pmcid": "PMC11828906",
+    "citations": 81,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Operando in situ X-ray diffraction (XRD) discharge stacks (301 2-theta steps from 22.50 to 28.50 deg, step 0.02 deg) tracking Li2S (111) nucleation in Co-PCL (Fig. 3b, 27 scans; magnified in Fig. 3e, 10 scans) and Ni-PCL (Fig. 3c, 28 scans; magnified in Fig. 3f, 7 scans) lithium-sulfur cathodes",
+    "software": "Published Nature Communications Source Data Excel workbook (41467_2025_56606_MOESM7_ESM.xlsx, sheets 'Fig.3b', 'Fig.3c', 'Fig.3e', and 'Fig.3f') and published Figure 3",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11828906&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "b705e5f0ea3776a89713fdd486adea3568c056eed88d94c4697389b21a72b851",
+    "sourceXmlBytes": 147139
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T01:58:32.125Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 81,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 116,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4407568393"
+    }
+  },
+  "sourceHashes": {
+    "41467_2025_56606_MOESM7_ESM.xlsx": "cb27c86334955287978ab9aa395d66a357561caa30c066f3b253cd44c9ef3705"
+  },
+  "tldr": {
+    "summary": "This 2025 Nature Communications battery paper (81 Crossref / 116 OpenAlex citations, KAIST and Penn State) claims operando XRD proves faster Li2S nucleation on Co-PCL than Ni-PCL. In Nature's Excel workbook, 13 discharge scans across Figures 3b, 3c, 3e, and 3f come from 2 base scans via exact 1.01x to 1.12x multiples, 5 verbatim duplicates, and 56 flat-value edits.",
+    "metrics": [
+      {
+        "value": "0.000000",
+        "label": "Maximum error across all 301 2-theta steps for all 6 scaled Co-PCL scans and 4 cloned Ni-PCL scans"
+      },
+      {
+        "value": "13 scans",
+        "label": "Operando discharge scans (8 Co-PCL + 5 Ni-PCL) built from 2 base scans across Figs. 3b, 3c, 3e, and 3f"
+      },
+      {
+        "value": "245 / 301",
+        "label": "Cells in Co-PCL Scan 21 identical to Scan 20, with the remaining 56 cells replaced by 3 flat numbers"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Co-PCL operando XRD counts from Figure 3b (Scans 20, 21, 22, 23, and 27)",
+    "note": "Exact published values from 41467_2025_56606_MOESM7_ESM.xlsx (SHA-256 cb27c86334955287978ab9aa395d66a357561caa30c066f3b253cd44c9ef3705). Across all 301 2-theta rows, Scans 22-27 equal Scan 20 multiplied by 1.01, 1.04, 1.07, 1.08, 1.09, and 1.12 with 0.000000 error.",
+    "columns": [
+      "2-theta (deg)",
+      "Scan 20 (Base)",
+      "Scan 21 (Clone+Edit)",
+      "Scan 22 (x1.01)",
+      "Scan 23 (x1.04)",
+      "Scan 27 (x1.12)"
+    ],
+    "rows": [
+      [
+        "22.50",
+        "435800",
+        "435800",
+        "440158",
+        "453232",
+        "488096"
+      ],
+      [
+        "22.52",
+        "417975",
+        "417975",
+        "422154.75",
+        "434694",
+        "468132"
+      ],
+      [
+        "22.54",
+        "427300",
+        "427300",
+        "431573",
+        "444392",
+        "478576"
+      ],
+      [
+        "26.66 (peak)",
+        "447600",
+        "447600",
+        "452076",
+        "465504",
+        "501312"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "xrd-co-ni-all-clones",
+      "title": "Check 1: All 13 cloned/scaled operando XRD scans vs. genuine control scans",
+      "description": "Every cloned Co-PCL scan (Scans 22-27) and Ni-PCL scan (Scans 24-28) matches its source scan to 0.000000 counts across all 301 angles.",
+      "columns": [
+        "Panel & Scan",
+        "Points (n)",
+        "Exact Relationship",
+        "Max Error & d2 r"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3b/3e · Co-PCL Scan 21 vs 20",
+            "301",
+            "245/301 verbatim + 56 flat cells",
+            "0.0 on 245 pts | 3 flat values"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3b/3e · Co-PCL Scan 22 vs 20",
+            "301",
+            "1.010000 * Scan 20",
+            "0.000000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3b/3e · Co-PCL Scan 23 vs 20",
+            "301",
+            "1.040000 * Scan 20",
+            "0.000000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3b/3e · Co-PCL Scan 24 vs 20",
+            "301",
+            "1.070000 * Scan 20",
+            "0.000000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3b/3e · Co-PCL Scan 25 vs 20",
+            "301",
+            "1.080000 * Scan 20",
+            "0.000000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3b/3e · Co-PCL Scan 26 vs 20",
+            "301",
+            "1.090000 * Scan 20",
+            "0.000000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3b/3e · Co-PCL Scan 27 vs 20",
+            "301",
+            "1.120000 * Scan 20",
+            "0.000000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3c/3f · Ni-PCL Scans 25-28 vs 24",
+            "301 x 4",
+            "1.000000 * Scan 24 (verbatim)",
+            "0.000000 | d2 r = 1.000000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3b · Co-PCL Scan 19 vs 20 (REAL)",
+            "301",
+            "Independent operando XRD scan",
+            "13,091 | d2 r = 0.8874"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 3c · Ni-PCL Scan 23 vs 24 (REAL)",
+            "301",
+            "Independent operando XRD scan",
+            "3,445 | d2 r = 0.9676"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Co-PCL Discharge Scans 22-27 (Figs. 3b and 3e, 301/301 angles)",
+      "expression": "I_k(2theta) = c_k * I_20(2theta),   c_k in {1.01, 1.04, 1.07, 1.08, 1.09, 1.12}   (max err = 0.000000)"
+    },
+    {
+      "name": "Ni-PCL Discharge Scans 24-28 (Figs. 3c and 3f, 301/301 angles)",
+      "expression": "I_24(2theta) == I_25(2theta) == I_26(2theta) == I_27(2theta) == I_28(2theta)   (max err = 0.000000)"
+    }
+  ],
+  "pythonScript": "rows = [\n    (22.50, 435800.0, 440158.0, 453232.0, 488096.0),\n    (22.52, 417975.0, 422154.75, 434694.0, 468132.0),\n    (22.54, 427300.0, 431573.0, 444392.0, 478576.0),\n    (26.66, 447600.0, 452076.0, 465504.0, 501312.0),\n]\nfor th, s20, s22, s23, s27 in rows:\n    e22 = abs(s22 - 1.01 * s20)\n    e23 = abs(s23 - 1.04 * s20)\n    e27 = abs(s27 - 1.12 * s20)\n    print(f'2th={th:5.2f} | err(x1.01)={e22:.6f} | err(x1.04)={e23:.6f} | err(x1.12)={e27:.6f}')",
+  "pythonVerificationStdout": "2th=22.50 | err(x1.01)=0.000000 | err(x1.04)=0.000000 | err(x1.12)=0.000000\n2th=22.52 | err(x1.01)=0.000000 | err(x1.04)=0.000000 | err(x1.12)=0.000000\n2th=22.54 | err(x1.01)=0.000000 | err(x1.04)=0.000000 | err(x1.12)=0.000000\n2th=26.66 | err(x1.01)=0.000000 | err(x1.04)=0.000000 | err(x1.12)=0.000000"
+}

@@ -71,7 +71,7 @@ export async function GET(req: NextRequest) {
   </linearGradient>
   <clipPath id="r"><rect width="${totalW}" height="22" rx="4" fill="#fff"/></clipPath>
   <g clip-path="url(#r)">
-    <rect width="${leftW}" height="22" fill="#132e3b"/>
+    <rect width="${leftW}" height="22" fill="#09090b"/>
     <rect x="${leftW}" width="${Math.round(rightW)}" height="22" fill="${color}"/>
     <rect width="${totalW}" height="22" fill="url(#g)"/>
   </g>

@@ -1,27 +1,224 @@
+import { traceFor } from "@/lib/trace-index";
 import { store } from "@/lib/store";
 import { channels, stages } from "@/lib/participation";
+import {
+  EPISTEMIC_LABELS,
+  STATUS_LABELS,
+  unifiedCases,
+  type CaseStatus,
+  type EpistemicClass,
+} from "@/lib/ledger";
+import { JsonLd } from "@/components/JsonLd";
+import { SyncStatus } from "@/components/SurfaceChrome";
+import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "Participation and open ledger metrics",
+  description:
+    "Public participation and verification ledger metrics for PubBug: indexed cases, journals covered, epistemic classes, and review activity.",
+  path: "/participation",
+});
+
 export default async function Page() {
   const response = await store({ op: "participation" }).catch(() => null);
-  if (!response?.ok) return <p>Participation counts are temporarily unavailable.</p>;
-  const { totals, registrations, submissions, published, people, repeat, pending, reviewers } = await response.json();
-  const labels = ["Visited", "Club guide", "Started a check", "Calculation completed", "Began evidence", "Reached sign-up", "Shared an invitation", "Weekly review", "Review desk"];
+  const live = response?.ok
+    ? ((await response.json()) as {
+        totals: { source: string; stage: string; n: number }[];
+        registrations: number;
+        submissions: number;
+        published: number;
+        people: number;
+        repeat: number;
+        pending: number;
+        reviewers: number;
+        enrolled: number;
+        weeklyReviewers: number;
+      })
+    : null;
+
+  const cases = unifiedCases(null);
+  const uniquePapers = new Set(cases.map((c) => c.doi.toLowerCase())).size;
+  const uniqueJournals = new Set(cases.map((c) => c.journal).filter(Boolean)).size;
+  const executableProofs = cases.filter((c) => Boolean(c.proof || traceFor(c))).length;
+
+  const byClass = new Map<EpistemicClass, number>();
+  const byStatus = new Map<CaseStatus, number>();
+  for (const c of cases) {
+    byClass.set(c.epistemicClass, 1 + (byClass.get(c.epistemicClass) ?? 0));
+    byStatus.set(c.status, 1 + (byStatus.get(c.status) ?? 0));
+  }
+
+  const labels = [
+    "Visited",
+    "Club guide",
+    "Started a check",
+    "Calculation completed",
+    "Began evidence",
+    "Reached sign-up",
+    "Shared an invitation",
+    "Weekly review",
+    "Review desk",
+    "Ran a source comparison",
+    "Tried a shifted control",
+    "Screened a file",
+    "Accounts created",
+    "Submissions received",
+  ];
   const events = [...stages, "registered", "submitted"];
-  labels.push("Accounts created", "Submissions received");
-  return <div className="narrow">
-    <h1>Participation</h1>
-    <p>Last 30 UTC dates. {registrations} registrations · {submissions} submissions · {published} published contributions by {people} people · {repeat} with multiple publications.</p>
-    <p>Right now, {pending} pending · {reviewers} accounts have accepted reviewer responsibilities.</p>
-    <div className="worksheet" style={{overflowX:"auto"}} role="region" aria-label="Participation by source">
-      <table>
-        <caption>Activity by referral source</caption>
-        <thead><tr><th>Activity</th>{channels.map(c => <th key={c}>{c}</th>)}</tr></thead>
-        <tbody>{events.map((event,i) => <tr key={event}><th>{labels[i]}</th>{channels.map(c =>
-          <td key={c}>{totals.find((r: {source:string;stage:string}) => r.source===c && r.stage===event)?.n || 0}</td>)}</tr>)}</tbody>
-      </table>
+
+  return (
+    <div className="narrow-wide">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Participation", path: "/participation" },
+        ])}
+      />
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/cases">Ledger</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Participation &amp; metrics</span>
+      </nav>
+
+      <div className="page-head">
+        <div>
+          <div className="eyebrow-row">
+            <SyncStatus
+              state={live ? "live" : "static-ledger"}
+              label={
+                live
+                  ? "Live 30-day activity synced"
+                  : "Bundled ledger metrics · 30-day live counters offline"
+              }
+            />
+          </div>
+          <h1>Participation &amp; open ledger metrics</h1>
+          <p className="page-lead" style={{ marginBottom: 0 }}>
+            Public coverage of PubBug's verification ledger alongside privacy-preserving 30-day community review counters.
+          </p>
+        </div>
+        <div className="actions">
+          <a className="run" href="/api/cases">
+            Cases JSON
+          </a>
+          <a className="cta" href="/cases">
+            Browse cases
+          </a>
+        </div>
+      </div>
+
+      <div className="metrics-grid" aria-label="Verification ledger overview">
+        <div className="metric-card">
+          <span className="metric-card-label">Indexed cases</span>
+          <strong className="metric-card-value">{cases.length}</strong>
+          <span className="metric-card-sub">Canonical DOI ledger</span>
+        </div>
+        <div className="metric-card">
+          <span className="metric-card-label">Unique papers</span>
+          <strong className="metric-card-value">{uniquePapers}</strong>
+          <span className="metric-card-sub">Across {uniqueJournals} journals</span>
+        </div>
+        <div className="metric-card">
+          <span className="metric-card-label">Cases with browser checks</span>
+          <strong className="metric-card-value">{executableProofs}</strong>
+          <span className="metric-card-sub">Calculations, workbook rows or PDF coordinates</span>
+        </div>
+        <div className="metric-card">
+          <span className="metric-card-label">Moderators who voted · 30 days</span>
+          <strong className="metric-card-value">{live ? live.reviewers : "-"}</strong>
+          <span className="metric-card-sub">
+            {live ? `${live.pending} pending in queue` : "Live store offline"}
+          </span>
+        </div>
+      </div>
+
+      <div className="comparison-grid">
+        <section className="card" style={{ marginBottom: 0 }}>
+          <h2 style={{ marginTop: 0 }}>By epistemic class</h2>
+          <table className="kv-table">
+            <tbody>
+              {(Object.keys(EPISTEMIC_LABELS) as EpistemicClass[]).map((k) => (
+                <tr key={k}>
+                  <th>{EPISTEMIC_LABELS[k]}</th>
+                  <td>
+                    <strong>{byClass.get(k) ?? 0}</strong>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="card" style={{ marginBottom: 0 }}>
+          <h2 style={{ marginTop: 0 }}>By lifecycle status</h2>
+          <table className="kv-table">
+            <tbody>
+              {(Object.keys(STATUS_LABELS) as CaseStatus[])
+                .filter((k) => (byStatus.get(k) ?? 0) > 0)
+                .map((k) => (
+                  <tr key={k}>
+                    <th>{STATUS_LABELS[k]}</th>
+                    <td>
+                      <strong>{byStatus.get(k) ?? 0}</strong>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      {live ? (
+        <section className="card">
+          <h2 style={{ marginTop: 0 }}>Last 30 UTC days · Community activity</h2>
+          <p>
+            <strong>{live.registrations}</strong> registrations ·{" "}
+            <strong>{live.submissions}</strong> submissions ·{" "}
+            <strong>{live.published}</strong> published contributions by{" "}
+            <strong>{live.people}</strong> people ({live.repeat} with multiple publications).
+          </p>
+          <p><strong>{live.weeklyReviewers ?? "—"}</strong> named accounts published a verification or challenge in the last seven days. These are submissions, not independent confirmations. {live.enrolled ?? "—"} accounts have accepted the reviewer terms.</p>
+          <p>Browser events count each step once per source, tab session and UTC day. They can come from different workflows. Direct includes unknown referrers.</p>
+          <div className="worksheet" style={{ overflowX: "auto" }} role="region" aria-label="Participation by source">
+            <table>
+              <caption>Activity by referral source</caption>
+              <thead>
+                <tr>
+                  <th>Activity</th>
+                  {channels.map((c) => (
+                    <th key={c}>{c}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((event, i) => (
+                  <tr key={event}>
+                    <th>{labels[i]}</th>
+                    {channels.map((c) => (
+                      <td key={c}>
+                        {live.totals.find((r) => r.source === c && r.stage === event)?.n || 0}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : (
+        <section className="card">
+          <h2 style={{ marginTop: 0 }}>30-day live community counters</h2>
+          <p style={{ marginBottom: 0 }}>
+            Live registration and moderation telemetry is currently offline. Bundled ledger totals above remain up to date.
+          </p>
+        </section>
+      )}
+
+      <p style={{ fontSize: 13.5 }}>
+        Activity counters record only the UTC day, referral category, and workflow step. They never record a manuscript, DOI, draft, account identifier, or URL. Browser reporting respects Do Not Track.
+      </p>
     </div>
-    <p>Browser activity counts a step once per tab, source and UTC day when storage is available. These are estimates, not unique visitors. People can enter at any step. A completed calculation does not establish a finding.</p>
-    <p>Account and submission counts come from the server. Source tracking began at launch. Activity counters use only the day, referral category and step. No manuscript, DOI, draft, account identifier or full URL is included in the counters. Browser activity reporting respects Do Not Track.</p>
-  </div>;
+  );
 }

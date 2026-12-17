@@ -24,13 +24,44 @@ export function Independent({check, workbook, children}: {check:typeof leads[num
         {workbook && <a className="cta" href={workbook} onClick={() => count("start")}>Download Figure 7A workbook</a>}
         <a className="run" href={check.source} target="_blank" rel="noreferrer" onClick={() => count("start")}>Original paper ↗</a>
       </div>
-      {workbook && <details className="worksheet"><summary>Inspect all 51 rows here</summary>
-        <table><caption>Williams et al. · Figure 7A, source data</caption>
-        <thead><tr><th>Row</th><th>V</th><th>W</th><th>X</th></tr></thead>
-        <tbody>{FIGURE_7A_ROWS.map((row) => <tr key={row.rowNum}><th>{row.rowNum}</th><td>{row.values[0]}</td><td>{row.values[1]}</td><td>{row.values[2]}</td></tr>)}</tbody></table>
-        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></details>}
-      {workbook && <NumericCheck id="figure7a"/>}
-      {savedDraft && <details><summary>Earlier private notes</summary><p>{savedDraft}</p></details>}
+      {workbook && (
+        <details className="disclosure-clean worksheet" style={{ marginTop: 14 }}>
+          <summary>Inspect all 51 rows here</summary>
+          <div className="disclosure-clean-body" style={{ paddingTop: 12, overflowX: "auto" }}>
+            <table>
+              <caption>Williams et al. · Figure 7A, source data</caption>
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>V</th>
+                  <th>W</th>
+                  <th>X</th>
+                </tr>
+              </thead>
+              <tbody>
+                {FIGURE_7A_ROWS.map((row) => (
+                  <tr key={row.rowNum}>
+                    <th>{row.rowNum}</th>
+                    <td>{row.values[0]}</td>
+                    <td>{row.values[1]}</td>
+                    <td>{row.values[2]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+          </div>
+        </details>
+      )}
+      {workbook && <NumericCheck id="figure7a" />}
+      {savedDraft && (
+        <details className="disclosure-clean">
+          <summary>Earlier private notes</summary>
+          <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+            <p style={{ marginBottom: 0 }}>{savedDraft}</p>
+          </div>
+        </details>
+      )}
     </article>
     <article className="card">{children}</article>
     <Guided doi={check.doi} location={check.location} source={workbook || check.source}

@@ -1,0 +1,117 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "barba-bon-2022-nature-boron-carrier-pyrene-shift",
+  "caseId": "BSN-P-32EAC91B",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "15e55db657329692a35cbd5d2291e7a54a2f308dfd43a10a4c4928f9a3c9485d",
+  "claimRevisionHash": "4751e1a9d74f32b350853fa9a548cb6cbfd873cbb8885aecad5b40ac79afdedd",
+  "recordedAtUtc": "2026-12-17T00:42:50.128Z",
+  "canonicalUrl": "https://bunsen.science/audits/barba-bon-2022-nature-boron-carrier-pyrene-shift/",
+  "verdict": "Source comparison",
+  "revision": "The offset is approximate. The maximum absolute residual is about 0.000004997 across 336 rows. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41586-022-04413-w",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Barba-Bon et al. (2022)"
+  },
+  "tldr": {
+    "summary": "The acetylcholine and vecuronium controls differ by about 0.0042. Small deviations remain in the stored values.",
+    "metrics": [
+      {
+        "value": "≈ 4.9967e-06",
+        "label": "Largest absolute difference"
+      },
+      {
+        "value": "13 / 336",
+        "label": "Exact before rounding"
+      },
+      {
+        "value": "≈ 0.60656",
+        "label": "One row out of alignment"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The two control curves in Figure 2f differ by about 0.0042 across 336 readings",
+      "location": "Fig.2 f, columns B and K, rows 3 to 338",
+      "published": "Largest absolute difference",
+      "required": "≈ 4.9967e-06",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "The acetylcholine and vecuronium controls differ by about 0.0042. Small deviations remain in the stored values. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare K with B minus 0.0042 in rows 3 to 338. Take absolute differences using the stored decimals. Check row 92.",
+        "Count zero differences before rounding either side of the comparison.",
+        "As a control, pair B3 with K4 and continue down to B337 with K338. Repeat the calculation and take the largest absolute difference.",
+        "Take second differences of B, E and K. Compute the Pearson correlations of B with E and B with K respectively."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "barbabon2022-pyrene-comparison",
+      "title": "How to check the result",
+      "description": "Fig.2 f, columns B and K, rows 3 to 338",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare K with B minus 0.0042 in rows 3 to 338. Take absolute differences using the stored decimals. Check row 92.",
+            "≈ 4.9967e-06"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Count zero differences before rounding either side of the comparison.",
+            "13 / 336"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "As a control, pair B3 with K4 and continue down to B337 with K338. Repeat the calculation and take the largest absolute difference.",
+            "≈ 0.60656"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Take second differences of B, E and K. Compute the Pearson correlations of B with E and B with K respectively.",
+            "0.0873 and 0.99999999"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Largest absolute difference",
+      "expression": "Compare K with B minus 0.0042 in rows 3 to 338. Take absolute differences using the stored decimals. Check row 92."
+    },
+    {
+      "name": "Exact before rounding",
+      "expression": "Count zero differences before rounding either side of the comparison."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "As a control, pair B3 with K4 and continue down to B337 with K338. Repeat the calculation and take the largest absolute difference."
+    },
+    {
+      "name": "Second differences",
+      "expression": "Take second differences of B, E and K. Compute the Pearson correlations of B with E and B with K respectively."
+    }
+  ],
+  "sourceHashes": {
+    "41586_2022_4413_MOESM3_ESM.xlsx": "9805049c50a2a071867728e26858b1b856ce5505067b41601e0784c9eb8c25a3"
+  },
+  "pythonScript": "rows = [\n    (0, 0.004890, 0.000690),\n    (100, -0.033460, -0.037660),\n    (200, 0.004360, 0.000160),\n    (400, 0.004360, 0.000156),\n    (600, 0.004310, 0.000106),\n    (670, 1.004700, 1.000500),\n]\nfor t, ach, vec in rows:\n    print(f't={t:3d} s | Ach={ach:+.6f} | Vec={vec:+.6f} | diff={vec - ach:+.6f}')",
+  "pythonVerificationStdout": "t=  0 s | Ach=+0.004890 | Vec=+0.000690 | diff=-0.004200\nt=100 s | Ach=-0.033460 | Vec=-0.037660 | diff=-0.004200\nt=200 s | Ach=+0.004360 | Vec=+0.000160 | diff=-0.004200\nt=400 s | Ach=+0.004360 | Vec=+0.000156 | diff=-0.004204\nt=600 s | Ach=+0.004310 | Vec=+0.000106 | diff=-0.004204\nt=670 s | Ach=+1.004700 | Vec=+1.000500 | diff=-0.004200"
+}

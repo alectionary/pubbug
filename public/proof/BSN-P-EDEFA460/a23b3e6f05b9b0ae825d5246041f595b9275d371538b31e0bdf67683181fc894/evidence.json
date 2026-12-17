@@ -1,0 +1,265 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T11:04:28.599Z",
+  "findings": [
+    {
+      "title": "Three claimed clinical gains turn non-significant under every test, and identical counts yield P = 0.065",
+      "location": "Official PDF p. 6, Table 3 (Postoperative complications) and Table 5 (QoR-40 recovery; n = 168 vs 170)",
+      "published": "Day 3 delirium P = 0.034; Day 7 Physiology P = 0.021; Day 7 ADL P = 0.043; Atelectasis (6 vs 6) P = 0.065",
+      "required": "Day 3 delirium chi2 P = 0.273 (Fisher 0.295); Physiology 0.128; ADL 0.144; Atelectasis 0.983 (Fisher 1.000)",
+      "delta": "3 outcomes collapse to null; 6 vs 6 gives 0.065",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "explanation": "The trial compares two equal-sized surgery groups: 168 patients without a chest nerve block versus 170 with one. Page 3 states that every table uses standard unadjusted SPSS 22.0 chi-square, Fisher exact, and Student t-tests. When we plug the printed counts into all ten standard two-by-two tests, 26 of 28 rows fail chi-square and 24 of 28 fail every test.\n\nThree claimed clinical benefits collapse completely. For Day 3 delirium, 21 of 168 versus 15 of 170 is printed as P = 0.034. True Pearson chi-square is P = 0.2733, and even a one-sided Fisher test gives 0.1791. For Day 7 Physiology and Activities of Daily Living in Table 5, printed P = 0.021 and 0.043 become non-significant at 0.1278 and 0.1435.\n\nThe breakdowns run both ways. Identical complication counts in nearly identical groups print low p-values: six cases versus six for atelectasis prints P = 0.065 instead of Fisher P = 1.000. Two infections versus two prints P = 0.225 instead of 1.000. Meanwhile, two rows labeled non-significant, Day 7 Nociception and hospital stay, are actually significant at P = 0.022 and P = 0.005.",
+      "takeaway": "The paper's Table 3 and Table 5 p-values cannot have been produced by SPSS 22.0 from the printed patient counts, overturning three claimed clinical benefits.",
+      "steps": [
+        "Recompute Table 3 Day 3 delirium (21/168 vs 15/170): Pearson chi-square P = 0.2733, Fisher two-sided P = 0.2946, Fisher one-sided P = 0.1791 (printed P = 0.034).",
+        "Recompute Table 5 Day 7 Physiology (89/168 vs 104/170 -> chi2 P = 0.1278 vs 0.021) and Day 7 ADL (122/168 vs 135/170 -> chi2 P = 0.1435 vs 0.043).",
+        "Check identical-count rows in Table 3: Atelectasis (6/168 vs 6/170 -> chi2 P = 0.9833, Fisher 1.000 vs printed 0.065) and Incision infection (2/168 vs 2/170 -> chi2 P = 0.9905, Fisher 1.000 vs printed 0.225)."
+      ]
+    },
+    {
+      "title": "All 19 reported 95% confidence intervals in Tables 2 and 3 violate basic mathematical rules",
+      "location": "Official PDF p. 6, Table 2 (8 continuous intervals) and Table 3 (11 relative risk intervals)",
+      "published": "Blood loss CI 0.44 to 1.32 with P = 0.183; Post-op drug MD 128.6 with CI 128.6 to 139.7; Delirium RR 1.70 CI 1.29 to 1.93",
+      "required": "Symmetric MD CIs and log-symmetric RR CIs; true Delirium CI is 1.12 to 2.58 (Table 3 CIs are 2x to 8x too narrow)",
+      "delta": "19/19 CIs fail; Table 3 requires 4.2x-74.4x more patients",
+      "printLabel": "Published interval",
+      "checkLabel": "Math requires",
+      "explanation": "A standard 95% confidence interval for a mean difference must sit symmetrically around that difference. When it excludes zero, P must be below 0.05. In Table 2, zero of eight intervals obey these basic rules.\n\nBlood loss prints a mean difference of 0.82 ml with a 95% CI from 0.44 to 1.32, strictly above zero, yet prints P = 0.183. Postoperative sufentanil prints a mean difference of 128.6 micrograms that equals its own lower CI bound. One-lung ventilation prints a negative mean difference of -2.12 minutes whose interval midpoint is positive.\n\nNo single sample-size mistake can explain Table 2. Surgery time's interval is 5.5 times too wide, implying about 6 patients per arm. In the same table, blood loss's interval is 2.1 times too narrow, implying about 680 patients per arm.\n\nIn Table 3, all 11 relative-risk intervals fail log-symmetry and run 2 to 8 times narrower than math allows. Even overall delirium prints a 95% CI of 1.29 to 1.93 and P = 0.030 instead of the true 1.12 to 2.58 and P = 0.0109. For PVS, five versus four events would need 74 times as many patients to match the printed interval.",
+      "takeaway": "No statistical package can generate asymmetric mean-difference intervals, a non-significant interval excluding zero, or relative-risk intervals up to 8 times too narrow.",
+      "steps": [
+        "Check Table 2 Blood loss (MD 0.82, CI 0.44 to 1.32, P = 0.183), OLV time (MD -2.12, CI midpoint +3.515), and Post-op sufentanil (MD 128.6 = lower bound 128.6).",
+        "Check Table 3 overall delirium (47/168 vs 28/170): true RR = 1.699 with Wald 95% CI [1.12, 2.58] vs printed [1.29, 1.93] (log-width ratio 0.48x, geometric midpoint 1.578).",
+        "Verify all 11 Table 3 intervals have log-width ratios between 0.12x (PVS, requiring 74.4x N) and 0.49x (AF, requiring 4.2x N)."
+      ]
+    },
+    {
+      "title": "Table 1 has 180 patients in a 170-patient arm, hides catastrophic imbalances, and Figure 3 mislabels TNF-alpha as S-100beta",
+      "location": "Official PDF pp. 5-7, Table 1, Table 2, Table 4, Table 5, and Figure 3",
+      "published": "PBA ASA 146/34 (n=170); Age P = 0.471; Anesthesia P = 0.384; Intra-op drug P = 0.403; VAS 48h P = 0.033; Fig. 3A S-100beta",
+      "required": "146 + 34 = 180 != 170; Age P = 0.00025; Anesthesia P = 0.00032; Intra-op drug P = 3.5e-12; VAS 48h P = 3.1e-100; y-axis TNF-alpha",
+      "delta": "+10 phantom patients; 10/12 continuous P fail ULP bounds",
+      "printLabel": "Published in PDF",
+      "checkLabel": "Exact verification",
+      "explanation": "Zero of nine testable rows in Table 1 reproduce SPSS 22.0. Inside the 170-patient PBA arm, ASA physical status lists 146 Grade II plus 34 Grade III patients. Those counts sum to 180, ten more patients than exist in the group.\n\nAcross the full paper, 10 of 12 exact continuous p-values fall outside full rounding bounds for both Student and Welch t-tests. Three non-significant p-values hide huge imbalances. Baseline age prints P = 0.471 instead of 0.00025, while anesthesia time and intraoperative sufentanil also mask sharp group gaps.\n\nTable 4 pain at 48 hours prints P = 0.033 when the true t-test is 3.1e-100. Swapping SD for SE is impossible on a 0 to 10 scale by the Bhatia-Davis inequality. That same bound shows baseline age variance sits above 90% of its theoretical ceiling on the 65 to 80 age window.\n\nText and figures also clash directly. Figure 3A plots TNF-alpha on its y-axis while its caption names S-100beta, a marker absent from the text. Abstract and Results list Day 7 recovery as P = 0.013 while Table 5 prints 0.038. Registry ID ChiCTR2000033238 carries a 2020 prefix while claiming registration in May 2018.",
+      "takeaway": "Because every table fails arithmetic and basic trial records conflict internally, the paper's empirical claims cannot safely inform clinical guidelines or meta-analyses.",
+      "steps": [
+        "Verify Table 1 PBA ASA sum (146 + 34 = 180 vs n = 170) and Bhatia-Davis age variance saturation on [65, 80] (90.7% in PIA, 92.7% in PBA).",
+        "Compute exact +/-0.5-ULP Student and Welch bounds for all 12 exact continuous p-values: confirm 10/12 fail, including Age (max P = 0.000469 vs 0.471), Anesthesia time (max 0.00163 vs 0.384), Intra-op sufentanil (max 0.00275 vs 0.403), and VAS 48h (max 7.4e-97 vs 0.033).",
+        "Inspect PDF p. 7 Fig. 3A (y-axis 'TNF-alpha (pg/ml)' vs caption 'S-100beta (A)'), p. 5 vs p. 6 Day 7 recovery (P = 0.013 vs 0.038), and p. 3 delirium schedule ('twice daily 8:00-10:00 am with an interval of at least 6 h')."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In January 2022, researchers reported in BMC Anesthesiology that adding a thoracic paravertebral nerve block to general anesthesia cut postoperative delirium and sped recovery in 338 elderly lung-cancer surgery patients. The trial has been cited 48 times, including in the 2026 American Society of Anesthesiologists Practice Guideline in Anesthesiology, the 2025 Older Lung Cancer Perioperative Guideline, and 12 systematic reviews and meta-analyses.",
+    "whatWeChecked": "We visually verified every count, mean, SD, confidence interval, and p-value across all five tables and Figures 1 to 3 directly from the official 10-page BMC Anesthesiology PDF (PMC8722018.1.pdf, matching PMC8722018.1.xml character for character), tested all 28 two-by-two rows across 10 standard tests, checked all 12 exact continuous p-values across full +/-0.5-ULP Student and Welch rounding bounds, and audited all 19 reported 95% confidence intervals.",
+    "whatStillStands": "Taken strictly at face value, the printed overall delirium counts (47 of 168 vs 28 of 170) still give chi-square P = 0.0109, and Day 7 counts (26 vs 13) give P = 0.0243. Yet even those primary rows carry impossible confidence intervals and p-values, three claimed gains collapse under every test, and zero of five tables reproduce. Raw patient-level data and editorial review are needed before this trial guides clinical practice."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/wei-2022-tpvb-elderly-delirium-rct/",
+  "verdict": "Zero of five tables reproduce; three clinical outcomes collapse and all 19 CIs fail",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Wei Wei, Xi Zheng, Yu Gu, Wenting Fu, Chunlin Tang, Yonghua Yao",
+    "shortCitation": "Wei et al. (2022)",
+    "title": "Effect of general anesthesia with thoracic paravertebral block on postoperative delirium in elderly patients undergoing thoracoscopic lobectomy: a randomized-controlled trial",
+    "journal": "BMC Anesthesiology",
+    "year": 2022,
+    "volume": "22",
+    "pages": "1",
+    "publishedDate": "2022-01-03",
+    "doi": "10.1186/s12871-021-01532-1",
+    "citations": 48,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Cancer Hospital and Institute of Guangzhou Medical University",
+    "sampleDesign": "Two-arm randomized controlled trial of thoracic paravertebral block analgesia (PBA, n = 170 analyzed) versus intravenous analgesia (PIA, n = 168 analyzed) in 338 elderly patients aged 65 to 80 undergoing thoracoscopic lobectomy",
+    "software": "Official BMC Anesthesiology Version of Record PDF (PMC8722018.1.pdf, 10 pages) and official PMC OA JATS XML (PMC8722018.1.xml)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T11:04:28.599Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 44,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 48,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4205593017"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, PubMed, OpenAlex, and BMC Anesthesiology returned no linked correction or retraction for DOI 10.1186/s12871-021-01532-1 (48 OpenAlex and 44 Crossref citations, including the 2026 American Society of Anesthesiologists Practice Guideline in Anesthesiology, the 2025 Older Lung Cancer Perioperative Guideline, a 2026 Delphi consensus, and 12 systematic reviews and meta-analyses). Every number was verified visually from the official 10-page publisher PDF and matches PMC8722018.1.xml character for character. We make no claim of intent.",
+  "references": [
+    [
+      "Wei et al. (2022), BMC Anesthesiology Version of Record",
+      "https://doi.org/10.1186/s12871-021-01532-1"
+    ],
+    [
+      "Official PMC Open Access PDF (PMC8722018)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC8722018.1/PMC8722018.1.pdf"
+    ],
+    [
+      "2026 ASA Practice Guideline in Anesthesiology (citing Wei et al. 2022)",
+      "https://doi.org/10.1097/aln.0000000000005790"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC8722018.1.pdf": "2b5bd9f7b7435711e631f7042c6a90d5736fb47727f0909dbf15d3643230c61a",
+    "comparison.jpg": "cff9aeffb7c1584abae822d99ccccc43445c512697a6f60e0a808913a9c3081d",
+    "comparison.mp4": "6419379f192caf79aaadb52187389747b88a364c47a8a5296a7dec4d5ef9409c",
+    "reproduce.py": "00f2f6ecebabc3f3fcdd46afdaff71d4623ff10fcf68c20083d86f9f738fb21c"
+  },
+  "tldr": {
+    "summary": "A 338-patient lung-surgery trial in BMC Anesthesiology, cited by the 2026 ASA Practice Guideline and 12 meta-analyses, claimed chest nerve blocks cut delirium. Recomputing every table shows zero of five reproduce from the printed numbers. Three claimed clinical gains turn non-significant, identical counts yield P = 0.065, all 19 confidence intervals fail, and one 170-patient arm holds 180 patients.",
+    "metrics": [
+      {
+        "value": "0 of 5",
+        "label": "Published tables reproducing from printed data"
+      },
+      {
+        "value": "19 of 19",
+        "label": "Confidence intervals failing basic math"
+      },
+      {
+        "value": "180 in 170",
+        "label": "ASA patient counts inside the PBA arm"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Selected exact recomputations across all five published tables (PIA n = 168 vs PBA n = 170)",
+    "columns": [
+      "Table & outcome (PDF pp. 5-6)",
+      "Published data & reported P / CI",
+      "Exact recomputation & verdict"
+    ],
+    "rows": [
+      [
+        "Table 1: ASA Grade II / III",
+        "PIA 137/31; PBA 146/34; P = 0.227",
+        "PBA sums to 180 in n = 170 arm (+10 phantom patients); chi2 P = 0.9168"
+      ],
+      [
+        "Table 1: Age (years, range 65-80)",
+        "73.5 +/- 7.1 vs 76.2 +/- 6.3; P = 0.471",
+        "True t = -3.70, P = 0.000253 (max ULP 0.000469); 90.7%/92.7% Bhatia-Davis ceiling"
+      ],
+      [
+        "Table 2: Anesthesia & Intra-op drug",
+        "133 vs 141 min (P = 0.384); 44 vs 42 ug (P = 0.403)",
+        "True P = 0.000316 and P = 3.51e-12; all 8/8 Table 2 95% CIs mathematically impossible"
+      ],
+      [
+        "Table 2: Blood loss & Post-op drug",
+        "Blood loss CI [0.44, 1.32] (P = 0.183); Post-op MD 128.6 [128.6, 139.7]",
+        "CI excludes 0 with P = 0.183; MD equals its own lower bound"
+      ],
+      [
+        "Table 3: Day 3 delirium (overturned)",
+        "21/168 vs 15/170; RR 1.42 [1.22, 1.71]; P = 0.034",
+        "True chi2 P = 0.2733, Fisher 0.2946 (1-sided 0.1791), true CI [0.76, 2.65] -> NULL"
+      ],
+      [
+        "Table 3: Overall delirium (primary)",
+        "47/168 vs 28/170; RR 1.70 [1.29, 1.93]; P = 0.030",
+        "Face-value chi2 P = 0.0109 (< 0.05), but printed CI [1.29, 1.93] vs [1.12, 2.58] & P = 0.030 are impossible"
+      ],
+      [
+        "Table 3: Atelectasis & Infection",
+        "6 vs 6 (P = 0.065); 2 vs 2 (P = 0.225)",
+        "Identical counts yield Fisher P = 1.0000 (chi2 0.9833 and 0.9905)"
+      ],
+      [
+        "Table 4 & 5: VAS 48h, QoR D7, LOS",
+        "VAS 48h P = 0.033; D7 Phys 0.021; D7 ADL 0.043; LOS 0.054",
+        "VAS 48h P = 3.06e-100; D7 Phys 0.1278 (null); D7 ADL 0.1435 (null); LOS 0.00514 (sig)"
+      ]
+    ],
+    "note": "Every 2x2 row was evaluated across all 10 standard tests (Pearson chi-square, Yates, G-test, Linear-by-Linear, Fisher 2-sided and 1-sided, Mid-P, Barnard, Wald RR, and unpooled Z). Every continuous row was checked across the full +/-0.5-ULP rounding hypercube for both Student and Welch t-tests."
+  },
+  "comparisons": [
+    {
+      "id": "wei-2022-five-table-audit",
+      "title": "Published trial tables versus exact mathematical recomputation",
+      "description": "Every value comes verbatim from official BMC Anesthesiology PDF PMC8722018.1.pdf (SHA-256 2b5bd9f7...c61a).",
+      "columns": [
+        "Audit dimension",
+        "Published in BMC Anesthesiology",
+        "Exact mathematical result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 1 baseline calibration",
+            "9 testable rows (claims balanced arms)",
+            "0/9 match SPSS; PBA ASA sums to 180 in n=170; Age P = 0.000253 vs 0.471"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2 intraoperative 95% CIs",
+            "8 continuous mean differences & 95% CIs",
+            "8/8 impossible (Blood loss CI > 0 with P=0.183; MD = lower bound on post-op drug)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 3 RR 95% CIs & Day 3 delirium",
+            "11 RR CIs; Day 3 delirium P = 0.034; 6 vs 6 P = 0.065",
+            "11/11 CIs log-asymmetric & 2x-8x too narrow; Day 3 P = 0.2733 (null); 6 vs 6 P = 1.000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 4 & Table 5 pain & QoR-40",
+            "VAS 48h P = 0.033; D7 Phys 0.021; D7 ADL 0.043; LOS 0.054",
+            "VAS 48h P = 3.06e-100; D7 Phys 0.1278 & ADL 0.1435 (both null); LOS 0.00514 (sig)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Overall delirium face-value check",
+            "47/168 (28%) vs 28/170 (16.5%); RR 1.70 [1.29, 1.93]; P = 0.030",
+            "If counts were genuine, chi2 P = 0.0109 (< 0.05), but its printed CI and P fail math"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Non-statistical PDF contradictions",
+            "Fig. 3A caption S-100beta; ChiCTR2000033238 on 25/05/2018",
+            "Fig. 3A y-axis is TNF-alpha; 2020 registry prefix; twice daily 8-10 am >= 6h apart"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Day 3 delirium (21/168 vs 15/170) exact 2x2 tests and Wald RR CI",
+      "expression": "chi2 = 1.200, P = 0.2733 | Fisher 2-sided = 0.2946 (1-sided = 0.1791) vs rep 0.034\nTrue Wald 95% CI = [0.76, 2.65] (crosses 1) vs rep [1.22, 1.71]"
+    },
+    {
+      "name": "Table 1 ASA arm sum and Age Bhatia-Davis ceiling on [65, 80]",
+      "expression": "PBA ASA: 146 + 34 = 180 != 170 (+10 phantom patients)\nAge t(336) = -3.70, P = 0.000253 vs rep 0.471; var/var_max = 90.7% (PIA), 92.7% (PBA)"
+    },
+    {
+      "name": "Table 3 overall delirium primary endpoint CI and Table 4 VAS 48h t-test",
+      "expression": "Delirium 47/168 vs 28/170: true RR 1.70, Wald CI [1.12, 2.58] (rep [1.29, 1.93], geom mid 1.578)\nVAS 48h (3.58 +/- 0.49 vs 1.70 +/- 0.62): t(336) = 30.91, P = 3.06e-100 vs rep 0.033"
+    }
+  ],
+  "pythonScript": "import math\nassert 146 + 34 == 180 and 180 != 170\nrr = (21 / 168) / (15 / 170)\nse = math.sqrt(1/21 - 1/168 + 1/15 - 1/170)\nci_lo, ci_hi = math.exp(math.log(rr) - 1.96 * se), math.exp(math.log(rr) + 1.96 * se)\nassert ci_lo < 1.0 < ci_hi\nvar_ratio = 6.3**2 / ((76.2 - 65) * (80 - 76.2) * 170 / 169)\nprint(f'PBA ASA = 180 (!=170); Day 3 delirium RR = {rr:.2f} CI [{ci_lo:.2f}, {ci_hi:.2f}]; PBA age var ceiling = {var_ratio:.1%}')\n",
+  "pythonVerificationStdout": "PBA ASA = 180 (!=170); Day 3 delirium RR = 1.42 CI [0.76, 2.65]; PBA age var ceiling = 92.7%"
+}

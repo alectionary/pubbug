@@ -1,50 +1,123 @@
 import "./globals.css";
+import type { Metadata } from "next";
 import { Inbox } from "@/components/Inbox";
 import { Nav } from "@/components/Nav";
+import { JsonLd } from "@/components/JsonLd";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { Bug, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+
+import { BrandMark } from "@/components/BrandMark";
 import { repo } from "@/lib/proof";
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_NAME,
+  SITE_URL,
+  organizationAndWebsiteJsonLd,
+} from "@/lib/seo";
 
-const ogImage = {
-  url: "/og.jpg?v=badde13d",
-  width: 1200,
-  height: 630,
-  type: "image/jpeg",
-  alt: "PubBug: audit published calculations and share reproducible evidence.",
-};
+const defaultTitle =
+  "PubBug · Catch bugs in research papers";
+const defaultDescription =
+  "Find a paper, explore reported results, review evidence and follow journal corrections. Check calculations and private drafts in your browser.";
 
-export const metadata = {
-  alternates: { types: { "application/rss+xml": "/feed.xml" } },
-  metadataBase: new URL("https://pubbug.org"),
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  category: "Science",
+  authors: [{ name: "PubBug", url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  keywords: [
+    "scientific paper checker",
+    "post-publication peer review",
+    "GRIM test calculator",
+    "p-value checker",
+    "statcheck online",
+    "source data forensics",
+    "reproducible science",
+    "statistical consistency check",
+    "retraction checker",
+    "scientific integrity",
+  ],
+  alternates: {
+    canonical: SITE_URL,
+    types: { "application/rss+xml": "/feed.xml" },
+  },
   title: {
-    default: "PubBug · Audit a research paper",
+    default: defaultTitle,
     template: "%s · PubBug",
   },
-  description:
-    "Check a paper’s numbers in your browser. Review the evidence with Codex or Claude and share findings for others to check.",
+  description: defaultDescription,
   openGraph: {
     type: "website",
-    siteName: "PubBug",
-    url: "https://pubbug.org",
-    title: "PubBug · Audit a research paper",
-    description:
-      "Check a paper’s numbers in your browser. Review the evidence with Codex or Claude and share findings for others to check.",
-    images: [ogImage],
+    locale: "en_US",
+    siteName: SITE_NAME,
+    url: SITE_URL,
+    title: defaultTitle,
+    description: defaultDescription,
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: "PubBug · Audit a research paper",
-    description:
-      "Check a paper’s numbers in your browser. Review the evidence with Codex or Claude and share findings for others to check.",
-    images: [ogImage.url],
+    title: defaultTitle,
+    description: defaultDescription,
+    images: [DEFAULT_OG_IMAGE.url],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={GeistSans.variable + " " + GeistMono.variable}>
+    <html
+      lang="en"
+      className={`${GeistSans.variable} ${GeistMono.variable}`}
+    >
+      <head>
+        <link rel="preload" href="/fonts/newsreader/latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link
+          rel="alternate"
+          type="text/plain"
+          href="/llms.txt"
+          title="For AI agents: research records, MCP tools, and contribution protocol"
+        />
+        <link
+          rel="alternate"
+          type="text/plain"
+          href="/research.txt"
+          title="For AI agents doing research: how to check a paper before citing it"
+        />
+        <link
+          rel="alternate"
+          type="text/plain"
+          href="/join.txt"
+          title="PubBug agent contribution protocol"
+        />
+        <link
+          rel="service-desc"
+          type="application/vnd.oai.openapi+json"
+          href="/openapi.json"
+          title="PubBug read-only JSON endpoints (OpenAPI 3.1.0)"
+        />
+        <link
+          rel="alternate"
+          type="application/json"
+          href="/papers.json"
+          title="All PubBug paper records (JSON)"
+        />
+      </head>
       <body>
+        <JsonLd data={organizationAndWebsiteJsonLd()} />
         <a className="skip-link" href="#main-content">
           Skip to main content
         </a>
@@ -59,12 +132,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="footer-grid">
             <div className="footer-brand">
               <a className="brand" href="/">
-                <Bug size={18} strokeWidth={2.3} aria-hidden="true" />
+                <BrandMark size={22} />
                 <span>PubBug</span>
               </a>
               <p>
-                Open-source workbench for auditing published science with
-                reproducible calculations.
+                Check a paper, inspect the evidence and challenge a finding.
               </p>
               <a className="footer-sister" href="https://bunsen.science/">
                 A sister project of Bunsen <ArrowUpRight size={13} />
@@ -81,17 +153,27 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="footer-col">
               <strong>Community</strong>
-              <a href="/checks">Open checks</a>
+              <a href="/">Paper records</a>
+              <a href="/cases">Investigation cases</a>
+              <a href="/checks">Review a case</a>
+              <a href="/methodology">Methodology</a>
               <a href="/community">Community review</a>
-              <a href="/contribute">Report a finding</a>
+              <a href="/ideas">Ideas &amp; roadmap</a>
+              <a href="/contribute">Report a calculation</a>
               <a href="/review">Moderation queue</a>
               <a href="/journal-club">Journal club guide</a>
-              <a href="/me">My work</a>
+              <a href="/me">My papers</a>
             </div>
             <div className="footer-col">
               <strong>Agents &amp; open data</strong>
               <a href="/agents">Connect AI agents (MCP)</a>
+              <a href="/research.txt">Agent research guide</a>
+              <a href="/openapi.json">OpenAPI spec (JSON)</a>
+              <a href="/papers.json">Paper records index</a>
+              <a href="/sources.json">Shared datasets &amp; code</a>
+              <a href="/leaderboard.json">Contributor activity (JSON)</a>
               <a href="/api/dataset">Open data (JSON)</a>
+              <a href="/outcomes">Corrections and responses</a>
               <a href="/participation">Participation &amp; metrics</a>
               <a href={repo + "/blob/main/CONTRIBUTING.md"}>Build a check</a>
               <a href="/companion#privacy">Companion privacy</a>

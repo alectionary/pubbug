@@ -11,11 +11,14 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 | inner | Unit, API route, contract, and registry tests | pnpm test | inner, gate | seconds | active |
 | inner | Feedback log structure and triggers | python3 scripts/netcheck.py NET.md | inner, gate | <1 s | active |
 | inner | Extension index and ZIP from source | python3 scripts/package-extension.py --check | inner, gate | 0.03 s | active |
+| inner | Companion and MCP tarballs from source | node scripts/check-packages.mjs | inner, gate | 0.2 s | active |
 | inner | SQLite review lifecycle | node scripts/moderation.mjs | inner, gate | seconds | active |
 | gate | Build, dataset round trip, audit, contribution and review | bash scripts/gate.sh | PR and main CI | minutes | active |
-| gate | Chromium extension matching | bash scripts/check-extension.sh | extension and registry PR CI | minutes | active |
+| gate | Chromium extension matching | bash scripts/check-extension.sh | extension and registry PR and main CI | minutes | active |
+| gate | Native companion builds (Windows and macOS) | companion/windows/build.ps1, companion/mac/main.swift | companion PR and main CI | minutes | active |
 | inner | Card layout and registry replay | node scripts/verify-registry.mjs | inner, gate | seconds | active |
-| production | ZIP byte equality and PNG dimensions | bash scripts/check-public.sh | gate, release | seconds | active |
+| inner | TLA+ (TLC) & Z3 formal verification | node scripts/formal-verify.mjs --prove-guards && bash formal/run-tlc.sh | inner, PR and main CI | seconds | active |
+| production | ZIP byte equality, API health and PNG dimensions | bash scripts/check-public.sh | gate, release, scheduled every 6 h | seconds | active |
 
 ## Coverage and remaining risks
 
@@ -36,6 +39,7 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 
 | Date | Symptom | Root cause | Class | Caught by | Fixed (+siblings) | Class guard | Rung | Time to red | Proved |
 |---|---|---|---|---|---|---|---|---|---|
+| 2026-12-17 | Exact workbook checks went to human review | API added a case and revision missing from the replay contract | Moderation target | numeric.cjs | Compare both identifiers with each approved replay | scripts/auto-review.test.mjs sweeps all replays through pinReview and rejects altered targets in the inner suite | 4 sweep | 4 ms | Original rules failed both approved targets |
 | 2026-12-13 | All three share images returned HTTP 500 | Satori needs explicit layout for multiple JSX children | OG layout | live HTTP probe | Header and publication line both use single strings in flex containers | scripts/card-layout.mjs in registry replay plus PNG check on release | 3 rule | 1.7 s for live probe | Original route line 24 failed and two invalid JSX layouts exercise the rule |
 | 2026-12-15 | Partial quotes passed and unrelated calculations merged | Prefix matching and proof-only keys | Evidence identity | Studio replay | Full quote spans and common finding key for parser, pins, ledger and export | scripts/studio-evidence.mjs through registry replay | 2 API | 1.07 s | Original code accepted changed 25th token at line 6, covered different locations, challenge and imported reviews |
 | 2026-12-15 | Wordmark split at 1080px without horizontal scroll | Fixed navigation links crowded the flexible brand | Header wrapping | Launch screenshot | Keep brand on one line and move links into Menu earlier | scripts/header.cjs at 14 widths in check-contributions.sh | 4 test | 3.3 s | Original production header had two lines at 1080px. above: font shaping and flex sizing depend on browser layout and viewport, outside schema, API and static analysis |
@@ -51,3 +55,7 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 15 December 2026 · Starting a PDF review from home hit “Object.defineProperty called on non-object” while loading the bundled PDF reader in development. Serve the pinned reader and its worker as browser modules. scripts/audit-entry.cjs exercises the PDF path through provider selection, review and a private decision, and reports extraction failures at the form.
 
 16 December 2026 · Community hydration. The 1280px contribution run on 30eb04f caught React 418 without a page URL. Public thread and discovery dates now use UTC and scripts/browser.cjs reports the failing URL. Both widths passed on b342e9d. The original cause remains unconfirmed.
+
+17 December 2026 · Paper audits. The Liu source data check disappeared from a zero-flag scan. Removed the separate registry and queue lookup from audit reports. The validator, agent API and case pages now share ledger matching. The inner registry check exercises Liu and Watson with offline metadata fixtures. The browser gate follows the independent review link at both widths.
+
+17 December 2026 · Western blot sample. The live mobile first-click test timed out waiting for a canvas. Production HTML exposed the sample button before its lazy component had loaded. The dedicated tool now renders controls only on the client. The Studio browser gate rejects an inert server-rendered sample button and tests the first click at both widths.

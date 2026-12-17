@@ -32,7 +32,7 @@ const slug = "williams-2019-cephalopod-pigment-ph-duplication";
         await page.getByLabel("Password",{exact:true}).fill("only-for-testing");
         await page.getByText("Create account",{exact:true}).click();
         await page.getByText("Submit comment",{exact:true}).click();
-        await page.getByText(/Awaiting moderation/).waitFor();
+        await page.getByText(/Published #\d+/).waitFor();
         const api = (path,data) => page.request.post(base+"/api/"+path,{headers:{origin:base},data});
         const profile = orcid=>api("account",{op:"profile",as:handle,orcid});
         assert.equal((await profile("0000-0002-1825-0098")).status(),400);

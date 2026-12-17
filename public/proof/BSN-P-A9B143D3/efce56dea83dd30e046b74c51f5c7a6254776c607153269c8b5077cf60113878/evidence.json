@@ -1,0 +1,67 @@
+{
+  "schema": "pubbug.survey.v1",
+  "reviewedAt": "2026-12-17",
+  "previouslyUnknown": null,
+  "canonicalUrl": "https://pubbug.org/cases/huang-zhao-2020-survey-odds",
+  "paper": {
+    "role": "primary",
+    "doi": "10.1016/j.psychres.2020.112954",
+    "pmcid": "PMC7152913",
+    "pmid": "32325383",
+    "shortCitation": "Huang and Zhao (2020)",
+    "title": "Generalized anxiety disorder, depressive symptoms and sleep quality during COVID-19 outbreak in China: a web-based cross-sectional survey",
+    "journal": "Psychiatry Research",
+    "year": 2020,
+    "citations": 4414,
+    "issn": null,
+    "funders": [],
+    "openAccessUrls": [
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7152913/",
+      "https://pubmed.ncbi.nlm.nih.gov/32325383/"
+    ]
+  },
+  "sourceArtifacts": [
+    {
+      "name": "Published PDF",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7152913/pdf/",
+      "sha256": "2af5d7bab59935e223792c6b98337c239b3cf32c340312462930f9d4ab5e8695"
+    },
+    {
+      "name": "2021 corrigendum",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8026267/",
+      "sha256": "dfbe919d92430cd7529850741327f191ce7a184de6e4a385454bef46aa60775d"
+    }
+  ],
+  "review": {
+    "slug": "huang-zhao-2020-survey-odds",
+    "headline": "Thirteen unadjusted odds ratios disagree with the survey counts",
+    "summary": "Of 3,155 people under 35, 1,199 met the anxiety screening threshold. In the older group, 1,341 of 4,081 did. Those counts give an odds ratio of 1.25. Table 5 reports 1.77. The same check fails for all 13 comparisons we can reconstruct directly across anxiety, depression and poor sleep.",
+    "location": "Tables 1–5 · Age, sex and occupation",
+    "question": "Can the authors provide the model syntax, the sample size for each fit and corrected counts for the two inconsistent cells in Table 2?",
+    "assumption": "The adjusted check assumes both models used the same 7,236 people, the five listed predictors and ordinary logistic regression. Different samples, weighting or extra terms could change that result.",
+    "impact": "The younger group still had higher odds of anxiety, but the difference shrinks from 77% to 25%. A separate calculation shows that the adjusted depression and sleep estimates cannot both fit the published group totals under the assumptions below.",
+    "stands": "The overall prevalence estimates stand apart from the regression discrepancies. The counts still show more anxiety and depression in the younger group. The adjusted check cannot identify which model or table needs correction.",
+    "detail": [
+      "To check the anxiety result, divide 1,199 by the 1,956 younger respondents without anxiety. Divide that answer by 1,341 divided by 2,740. The result is 1.252. These are odds, so the denominator in each group counts people without the outcome.",
+      "Two more comparisons depend on inconsistent cells. Table 2 lists 2,394 women without anxiety where subtraction gives 2,604, and 2,625 men without depression where subtraction gives 2,627. We excluded both comparisons from the count of 13.",
+      "Adjustment changes the question. A fitted model must still recover the number of cases in each age and occupation group. We allowed every possible mix of the five predictors and rounding of every adjusted odds ratio. No single mix satisfied both models. The proof uses Tables 1, 3, 4 and 5, so the two suspect cells play no part.",
+      "A 2021 correction addresses authorship and affiliation. It leaves the numerical results unchanged."
+    ],
+    "links": [
+      [
+        "Read the correction",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8026267/"
+      ]
+    ]
+  },
+  "pubpeerComments": 0,
+  "files": {
+    "README.txt": "15a140a17cc09c867cf5d84c67eeac070b32bced52933f03658671ceb07f1c43",
+    "certs.json": "513be96b4bb73e571215b3d0440a467c61078f669cfa494de7409f3ae39458ac",
+    "exact.py": "1fbd762e433e68cfb823ceaad6497cf6e70bbdb2ba2843ebec301ffea2116365",
+    "proof.py": "0ebe759a47065aee85abc0f62a1b51137ecc11560bd390f148568286efd67c97",
+    "reproduce.py": "54c8368fb7ac19ab9ad4897841bf0a37c0bcf6e0da2e462d2342799568fe79cd",
+    "results.txt": "18ec51a82548747cfb61d83553df7525f1dc1e6f0c4e4b58d7406528496b1e4d",
+    "verify.py": "a1955fcaa2af079ef535bb260e8062fb5ae69610ab982651764c2579f1fdac58"
+  }
+}

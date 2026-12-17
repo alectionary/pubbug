@@ -8,14 +8,15 @@ import {
   type Proof,
 } from "./proof";
 import { getErrorMessage, isRecord } from "./guards";
-import { scanNumbers } from "./forensics/numbers";
-import { runStatCheck } from "./forensics/statcheck";
-import { runGrimScan } from "./forensics/grim";
+import { checkNumbers, scanNumbers } from "./forensics/numbers";
+import { runStatCheck, runStatCheckSummary } from "./forensics/statcheck";
+import { runGrimScan, runGrimSummary } from "./forensics/grim";
 import { runPhraseScan } from "./forensics/phrases";
 import type { CrossrefUpdate, RetractedReference } from "./forensics/paper-fetch";
+import { BUNDLED_MODEL_MANIFEST } from "./model-manifest";
 import type { Assignment } from "./assignment";
 
-export type CliProvider = "codex" | "claude" | "agy" | "gemini" | "opencode";
+export type CliProvider = "codex" | "claude" | "agy" | "gemini" | "opencode" | "acp";
 export type ApiProvider = "openai" | "anthropic" | "gemini-api" | "openrouter" | "custom";
 export type Provider = CliProvider | ApiProvider;
 
@@ -25,6 +26,7 @@ export const CLI_PROVIDERS: readonly CliProvider[] = [
   "agy",
   "gemini",
   "opencode",
+  "acp",
 ];
 
 export const API_PROVIDERS: readonly ApiProvider[] = [
@@ -50,6 +52,7 @@ export const PROVIDER_NAMES: Record<Provider, string> = {
   agy: "Antigravity",
   gemini: "Gemini CLI",
   opencode: "OpenCode",
+  acp: "ACP Agent",
   openai: "OpenAI API",
   anthropic: "Anthropic API",
   "gemini-api": "Gemini API",
@@ -63,6 +66,7 @@ export const PROVIDER_SHORT: Record<Provider, string> = {
   agy: "Antigravity",
   gemini: "Gemini",
   opencode: "OpenCode",
+  acp: "ACP",
   openai: "OpenAI",
   anthropic: "Anthropic",
   "gemini-api": "Gemini API",
@@ -70,8 +74,55 @@ export const PROVIDER_SHORT: Record<Provider, string> = {
   custom: "Local LLM",
 };
 
+export type WorkflowMode = "presubmit" | "peer-review" | "audit";
+
+export type WorkflowMeta = {
+  id: WorkflowMode;
+  label: string;
+  shortLabel: string;
+  privacyNote: string;
+  defaultPlaybook: PlaybookId;
+  description: string;
+};
+
+export const WORKFLOW_MODES: readonly WorkflowMeta[] = [
+  {
+    id: "presubmit",
+    label: "Pre-submission check",
+    shortLabel: "Pre-submit",
+    privacyNote: "Private and local. Draft stays on your machine.",
+    defaultPlaybook: "presubmit",
+    description:
+      "Check your own manuscript, Excel source data, figures, and code before submitting to a journal or preprint server.",
+  },
+  {
+    id: "peer-review",
+    label: "Peer review co-pilot",
+    shortLabel: "Peer review",
+    privacyNote: "Private and local. Unpublished manuscript stays on your machine.",
+    defaultPlaybook: "referee",
+    description:
+      "Verify numbers, denominators, source spreadsheets, and code while refereeing, then export constructive review notes.",
+  },
+  {
+    id: "audit",
+    label: "Public paper audit",
+    shortLabel: "Public audit",
+    privacyNote: "Verify published papers & test benign explanations before sharing",
+    defaultPlaybook: "full",
+    description:
+      "Inspect a published DOI, PDF, or dataset, test competing explanations, and draft neutral author or PubPeer notes.",
+  },
+];
+
+export function isWorkflowMode(value: unknown): value is WorkflowMode {
+  return value === "presubmit" || value === "peer-review" || value === "audit";
+}
+
 export type PlaybookId =
   | "full"
+  | "presubmit"
+  | "referee"
   | "tables"
   | "stats"
   | "ml"
@@ -100,6 +151,26 @@ export const PLAYBOOKS: Playbook[] = [
     description: "Audit all printed statistics, counts, percentages, rounding, CIs, and sample sizes.",
     instruction:
       "Independently audit the evidence. Check printed statistics, counts, percentages, rounding, sample definitions, confidence intervals, ML bounds, uncertainty and alternative interpretations. Return every independently reproducible discrepancy supported by the text (up to 8 in drafts, with the strongest also in draft). Never invent missing context.",
+  },
+  {
+    id: "presubmit",
+    slash: "/presubmit",
+    label: "Pre-submission self-check",
+    shortLabel: "Pre-submit",
+    mode: "Audit",
+    description: "Check your own draft manuscript for arithmetic slips, N drift, rounding errors, and table-text mismatches before submission.",
+    instruction:
+      "Act as a careful co-author running a pre-submission check on an unpublished manuscript. Verify every printed statistic, count-percentage pair, table sum, sample size across Abstract/Methods/Tables/df, confidence interval, and attached source-data/code summary. Distinguish genuine mistakes the author should fix before submission from harmless rounding conventions. Return every reproducible discrepancy in drafts.",
+  },
+  {
+    id: "referee",
+    slash: "/referee",
+    label: "Peer review co-pilot",
+    shortLabel: "Referee",
+    mode: "Audit",
+    description: "Check quantitative claims, test benign explanations first, and frame clear, constructive referee questions.",
+    instruction:
+      "Act as a rigorous, constructive peer reviewer. Independently recalculate test statistics, counts, percentages, denominators, confidence intervals, and ML/diagnostic metrics. Test benign explanations first (weighting, exclusions, adjusted models, one-sided vs two-sided tests, rounding). Separate clearly reproducible quantitative discrepancies from items that only need author clarification. Keep language strictly neutral and constructive. Return all reproducible mismatches in drafts.",
   },
   {
     id: "tables",
@@ -173,63 +244,8 @@ export const PLAYBOOKS: Playbook[] = [
   },
 ];
 
-export const MODEL_OPTIONS: Record<Provider, { value: string; label: string }[]> = {
-  codex: [
-    { value: "", label: "CLI default" },
-    { value: "gpt-5.4", label: "gpt-5.4" },
-    { value: "gpt-5.3-codex", label: "gpt-5.3-codex" },
-    { value: "o3", label: "o3" },
-  ],
-  claude: [
-    { value: "", label: "CLI default" },
-    { value: "claude-opus-4-6", label: "Opus 4.6" },
-    { value: "claude-sonnet-4-6", label: "Sonnet 4.6" },
-    { value: "sonnet", label: "sonnet (alias)" },
-    { value: "opus", label: "opus (alias)" },
-  ],
-  agy: [
-    { value: "", label: "CLI default" },
-    { value: "gemini-4-hydrogen-medium", label: "Gemini 4 Hydrogen (Medium)" },
-    { value: "gemini-4-carbon-high", label: "Gemini 4 Carbon (High · paid)" },
-    { value: "gemini-4-neon-high", label: "Gemini 4 Neon (High · paid)" },
-  ],
-  gemini: [
-    { value: "", label: "CLI default" },
-    { value: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
-    { value: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
-  ],
-  opencode: [
-    { value: "", label: "CLI default" },
-    { value: "anthropic/claude-sonnet-4-6", label: "Claude Sonnet 4.6" },
-    { value: "openai/gpt-5.4", label: "GPT-5.4" },
-  ],
-  openai: [
-    { value: "gpt-5.4", label: "gpt-5.4" },
-    { value: "gpt-4.1", label: "gpt-4.1" },
-    { value: "o3", label: "o3" },
-    { value: "gpt-4o", label: "gpt-4o" },
-  ],
-  anthropic: [
-    { value: "claude-sonnet-4-6", label: "Claude Sonnet 4.6" },
-    { value: "claude-opus-4-6", label: "Claude Opus 4.6" },
-    { value: "claude-haiku-4-5-20251001", label: "Claude Haiku 4.5" },
-  ],
-  "gemini-api": [
-    { value: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
-    { value: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
-  ],
-  openrouter: [
-    { value: "anthropic/claude-sonnet-4.6", label: "Claude Sonnet 4.6" },
-    { value: "openai/gpt-5.4", label: "GPT-5.4" },
-    { value: "google/gemini-2.5-pro", label: "Gemini 2.5 Pro" },
-    { value: "deepseek/deepseek-r1", label: "DeepSeek R1" },
-  ],
-  custom: [
-    { value: "qwen2.5:14b", label: "qwen2.5:14b" },
-    { value: "llama3.3", label: "llama3.3" },
-    { value: "deepseek-r1:14b", label: "deepseek-r1:14b" },
-  ],
-};
+export const MODEL_OPTIONS: Record<Provider, { value: string; label: string }[]> =
+  BUNDLED_MODEL_MANIFEST.models;
 
 export type Paper = {
   title: string;
@@ -301,12 +317,28 @@ export type AuditRequest = {
 export type Session = Paper & {
   requests?: AuditRequest[] | undefined;
   assignment?: Assignment | undefined;
+  workflow?: WorkflowMode | undefined;
+  dossierSummary?: string | undefined;
   id: string;
   reviews: Review[];
   threads?: AuditThread[] | undefined;
   pinnedDrafts?: Draft[] | undefined;
   notes?: string | undefined;
   decisions?: Record<string, Decision> | undefined;
+};
+
+export type VerificationReceipt = {
+  totalChecked: number;
+  consistent: number;
+  flagged: number;
+  retained: number;
+  explained: number;
+  pending: number;
+  breakdown: {
+    arithmetic: { checked: number; consistent: number; flagged: number };
+    statcheck: { checked: number; consistent: number; flagged: number };
+    grim: { checked: number; consistent: number; flagged: number };
+  };
 };
 
 export type ForensicHit = {
@@ -379,8 +411,183 @@ export function reviewsForThread(session: Session, threadId: string): Review[] {
   return session.reviews.filter((r) => (r.threadId || firstId) === threadId);
 }
 
+export const PORTABLE_HANDOFF_BUDGET_CHARS = 18000;
+
+export type PortableHandoffEntry = {
+  provider: Provider;
+  model?: string | undefined;
+  mode: Review["mode"];
+  summary: string;
+  evidence: string;
+  limitations: string;
+  drafts: Draft[];
+};
+
+function trimProse(text: string, maxChars: number): string {
+  if (maxChars <= 0 || !text) return "";
+  if (text.length <= maxChars) return text;
+  if (maxChars === 1) return text.slice(0, 1);
+  return text.slice(0, maxChars - 1).trimEnd() + "…";
+}
+
+function fitProseField(
+  entries: PortableHandoffEntry[],
+  entry: PortableHandoffEntry,
+  field: "summary" | "evidence" | "limitations",
+  rawText: string,
+  budgetChars: number,
+  maxFieldChars: number,
+): void {
+  const trimmed = rawText.trim();
+  if (!trimmed || maxFieldChars <= 0) return;
+  const capped = trimProse(trimmed, maxFieldChars);
+  entry[field] = capped;
+  if (JSON.stringify(entries).length <= budgetChars) return;
+  entry[field] = "";
+  let lo = 0;
+  let hi = Math.min(trimmed.length, maxFieldChars);
+  let best = "";
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const candidate = trimProse(trimmed, mid);
+    entry[field] = candidate;
+    if (JSON.stringify(entries).length <= budgetChars) {
+      best = candidate;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  entry[field] = best;
+}
+
+export function buildPortableHandoff(
+  previous: Review[],
+  budgetChars = PORTABLE_HANDOFF_BUDGET_CHARS,
+): PortableHandoffEntry[] {
+  if (!previous.length || budgetChars < 2) return [];
+  const recentStart = Math.max(0, previous.length - 4);
+  const selectedByIndex = new Map<number, PortableHandoffEntry>();
+
+  const orderedEntries = (): PortableHandoffEntry[] =>
+    [...selectedByIndex.entries()]
+      .toSorted((a, b) => a[0] - b[0])
+      .map(([, entry]) => entry);
+
+  const makeShell = (review: Review): PortableHandoffEntry => ({
+    provider: review.provider,
+    ...(review.model ? { model: review.model } : {}),
+    mode: review.mode,
+    summary: "",
+    evidence: "",
+    limitations: "",
+    drafts: [],
+  });
+
+  for (let idx = previous.length - 1; idx >= 0; idx -= 1) {
+    const review = previous[idx];
+    if (!review) continue;
+    const reviewDrafts = getReviewDrafts(review);
+    if (reviewDrafts.length === 0) continue;
+    const entry = makeShell(review);
+    selectedByIndex.set(idx, entry);
+    for (const draft of reviewDrafts) {
+      entry.drafts.push(draft);
+      if (JSON.stringify(orderedEntries()).length > budgetChars) {
+        entry.drafts.pop();
+      }
+    }
+    if (entry.drafts.length === 0) {
+      selectedByIndex.delete(idx);
+    }
+  }
+
+  for (let idx = previous.length - 1; idx >= recentStart; idx -= 1) {
+    if (selectedByIndex.has(idx)) continue;
+    const review = previous[idx];
+    if (!review) continue;
+    const entry = makeShell(review);
+    selectedByIndex.set(idx, entry);
+    if (JSON.stringify(orderedEntries()).length > budgetChars) {
+      selectedByIndex.delete(idx);
+    }
+  }
+
+  const entries = orderedEntries();
+  if (entries.length === 0) return [];
+
+  const recentIndices: number[] = [];
+  for (let idx = previous.length - 1; idx >= recentStart; idx -= 1) {
+    if (selectedByIndex.has(idx)) recentIndices.push(idx);
+  }
+  const recentSet = new Set(recentIndices);
+  const olderIndices = [...selectedByIndex.keys()]
+    .filter((idx) => !recentSet.has(idx))
+    .toSorted((a, b) => b - a);
+  const proseIndices = [...recentIndices, ...olderIndices];
+
+  const fieldOrder: readonly ("summary" | "evidence" | "limitations")[] = [
+    "summary",
+    "evidence",
+    "limitations",
+  ];
+  const fieldShareWeight: Record<"summary" | "evidence" | "limitations", number> = {
+    summary: 0.4,
+    evidence: 0.45,
+    limitations: 0.15,
+  };
+
+  for (const field of fieldOrder) {
+    const remainingTotal = Math.max(0, budgetChars - JSON.stringify(entries).length);
+    if (remainingTotal <= 0) break;
+    const sharePerReview = Math.max(
+      80,
+      Math.floor(
+        (remainingTotal * (field === "limitations" ? 1 : fieldShareWeight[field])) /
+          Math.max(1, proseIndices.length),
+      ),
+    );
+    for (const idx of proseIndices) {
+      const review = previous[idx];
+      const entry = selectedByIndex.get(idx);
+      if (!review || !entry) continue;
+      const remaining = Math.max(0, budgetChars - JSON.stringify(entries).length);
+      if (remaining <= 0) break;
+      fitProseField(
+        entries,
+        entry,
+        field,
+        review[field],
+        budgetChars,
+        Math.min(review[field].length, sharePerReview),
+      );
+    }
+  }
+
+  for (const field of fieldOrder) {
+    for (const idx of proseIndices) {
+      const review = previous[idx];
+      const entry = selectedByIndex.get(idx);
+      if (!review || !entry) continue;
+      if (entry[field].length >= review[field].trim().length) continue;
+      const remaining = Math.max(0, budgetChars - JSON.stringify(entries).length);
+      if (remaining <= 2) break;
+      fitProseField(
+        entries,
+        entry,
+        field,
+        review[field],
+        budgetChars,
+        review[field].length,
+      );
+    }
+  }
+
+  return entries;
+}
+
 export function prompt(
-  paper: Paper,
+  paper: Paper & { workflow?: WorkflowMode | undefined; dossierSummary?: string | undefined },
   mode: Review["mode"],
   question: string,
   previous: Review[],
@@ -410,18 +617,17 @@ export function prompt(
     text: paper.text,
     prior:
       mode === "Challenge" || mode === "Follow-up"
-        ? previous.slice(-3).map((r) => ({
-            provider: r.provider,
-            mode: r.mode,
-            summary: r.summary,
-            evidence: r.evidence,
-            limitations: r.limitations,
-            drafts: getReviewDrafts(r),
-          }))
+        ? buildPortableHandoff(previous)
         : [],
   };
   if (options?.selection?.trim()) {
     payload.focusExcerpt = options.selection.trim().slice(0, 2000);
+  }
+  if (paper.workflow) {
+    payload.workflow = paper.workflow;
+  }
+  if (paper.dossierSummary?.trim()) {
+    payload.attachedEvidenceSummary = paper.dossierSummary.trim().slice(0, 12000);
   }
 
   return [
@@ -956,6 +1162,7 @@ const providerSchema = z.enum([
   "agy",
   "gemini",
   "opencode",
+  "acp",
   "openai",
   "anthropic",
   "gemini-api",
@@ -971,6 +1178,8 @@ const savedSession = z.object({
   updates: z.array(z.object({type:z.string(), label:z.string(), doi:z.string(), date:z.string().optional()})).optional(),
   retractedReferences: z.array(z.object({openAlexId:z.string(), title:z.string(), doi:z.string().optional(), year:z.number().optional()})).optional(),
   notes: z.string().optional(),
+  workflow: z.enum(["presubmit", "peer-review", "audit"]).optional(),
+  dossierSummary: z.string().max(15000).optional(),
   threads: z.array(z.object({
     id: z.string(), title: z.string(), createdAt: z.number(), provider: providerSchema, model: z.string().optional(),
   })).optional(),
@@ -1012,6 +1221,227 @@ export function restoreSession(value: unknown): Session {
   };
 }
 
+export function summarizeVerification(
+  session: Session,
+  forensics?: ForensicHit[],
+): VerificationReceipt {
+  const numChecks = checkNumbers(session.text);
+  const arithFlagged = numChecks.filter((c) => c.mismatch).length;
+  const arithConsistent = numChecks.length - arithFlagged;
+
+  const statSummary = runStatCheckSummary(session.text);
+  const statFlagged = statSummary.findings.length;
+  const statConsistent = statSummary.consistent;
+
+  const grimSummary = runGrimSummary(session.text);
+  const grimFlagged = grimSummary.findings.length;
+  const grimConsistent = grimSummary.consistent;
+
+  const hits = forensics ?? runAllForensics(session);
+  const ledger = findings(session);
+  const retained = ledger.filter((e) => e.decision === "retain").length;
+  const explained = ledger.filter((e) => e.decision === "explained").length;
+  const pending = ledger.filter((e) => e.decision === "pending").length;
+
+  const totalChecked = numChecks.length + statSummary.checked + grimSummary.checked;
+  const consistent = arithConsistent + statConsistent + grimConsistent;
+  const flagged = hits.length;
+
+  return {
+    totalChecked,
+    consistent,
+    flagged,
+    retained,
+    explained,
+    pending,
+    breakdown: {
+      arithmetic: {
+        checked: numChecks.length,
+        consistent: arithConsistent,
+        flagged: arithFlagged,
+      },
+      statcheck: {
+        checked: statSummary.checked,
+        consistent: statConsistent,
+        flagged: statFlagged,
+      },
+      grim: {
+        checked: grimSummary.checked,
+        consistent: grimConsistent,
+        flagged: grimFlagged,
+      },
+    },
+  };
+}
+
+export type ExportFormat =
+  | "dossier"
+  | "presubmit"
+  | "peer-review"
+  | "author-query"
+  | "pubpeer";
+
+export function exportWorkflowReport(
+  session: Session,
+  format: ExportFormat,
+  forensics?: ForensicHit[],
+): string {
+  if (format === "dossier") return exportDossierMarkdown(session, false);
+  const hits = forensics ?? runAllForensics(session);
+  const receipt = summarizeVerification(session, hits);
+  const ledger = findings(session);
+  const retained = ledger.filter((e) => e.located && e.decision === "retain");
+  const activeItems = retained.length > 0 ? retained : ledger.filter((e) => e.decision !== "explained");
+  const explainedItems = ledger.filter((e) => e.decision === "explained");
+  const idLabel = session.doi || session.title;
+  const dateIso = new Date().toISOString().slice(0, 10);
+
+  const formatItem = (entry: (typeof ledger)[number], idx: number) => {
+    let calcLine = "";
+    try {
+      const run = calculate(entry.draft.proof);
+      calcLine = `${run.formula} -> ${run.result} (printed ${entry.draft.proof.operator} ${entry.draft.proof.reported})`;
+    } catch {}
+    return [
+      `${idx + 1}. **${entry.draft.location}**`,
+      `   - Printed text: "${entry.draft.excerpt}"`,
+      ...(calcLine ? [`   - Independent recalculation: \`${calcLine}\``] : []),
+      `   - Assumptions checked: ${entry.draft.assumption}`,
+    ].join("\n");
+  };
+
+  if (format === "presubmit") {
+    const lines = [
+      `# Pre-Submission Verification Receipt`,
+      "",
+      `- **Manuscript**: ${session.title}`,
+      ...(session.doi ? [`- **Identifier**: ${session.doi}`] : []),
+      `- **Checked on**: ${dateIso} (local deterministic checks + optional agent review)`,
+      `- **Coverage**: ${session.coverage}`,
+      `- **Verification summary**: ${receipt.consistent} consistent calculations reproduced · ${receipt.flagged} automated leads flagged · ${receipt.explained} explained/cleared · ${activeItems.length} open item${activeItems.length === 1 ? "" : "s"}`,
+      "",
+    ];
+    if (activeItems.length === 0 && hits.length === 0) {
+      lines.push(
+        "## Status: No unresolved arithmetic or statistical flags in checked text",
+        "",
+        "All automatically parsed percentages, test statistics, and integer means were internally consistent at printed precision. Manual inspection of figures, tables omitted from text extraction, and raw data files is still recommended.",
+        "",
+      );
+    } else {
+      lines.push("## Items to check before submission", "");
+      if (activeItems.length > 0) {
+        activeItems.forEach((entry, i) => lines.push(formatItem(entry, i), ""));
+      } else {
+        for (const h of hits) {
+          lines.push(`- **[${h.label}]** "${h.excerpt}". ${h.detail}`);
+        }
+        lines.push("");
+      }
+    }
+    if (explainedItems.length > 0) {
+      lines.push(`## Cleared / explained during self-check (${explainedItems.length})`, "");
+      for (const e of explainedItems) {
+        lines.push(`- ${e.draft.location}: "${e.draft.excerpt}" (${e.draft.assumption})`);
+      }
+      lines.push("");
+    }
+    if (session.dossierSummary?.trim()) {
+      lines.push("## Attached source data, figures & code checks", "", session.dossierSummary.trim(), "");
+    }
+    if (session.notes?.trim()) {
+      lines.push("## Author notes", "", session.notes.trim(), "");
+    }
+    return lines.join("\n");
+  }
+
+  if (format === "peer-review") {
+    const lines = [
+      `# Peer Review Quantitative Verification Notes`,
+      "",
+      `Manuscript: ${session.title}${session.doi ? ` (${session.doi})` : ""}`,
+      `Date: ${dateIso}`,
+      "",
+      "## Summary of quantitative checks",
+      `Independent recalculation checked ${receipt.totalChecked} parsed numbers/statistics (${receipt.consistent} consistent at printed precision, ${activeItems.length} item${activeItems.length === 1 ? "" : "s"} requiring author clarification${explainedItems.length ? `, ${explainedItems.length} resolved during review` : ""}).`,
+      "",
+    ];
+    if (activeItems.length > 0) {
+      lines.push("## Specific quantitative points for the authors", "");
+      activeItems.forEach((entry, i) => {
+        lines.push(
+          formatItem(entry, i),
+          "   - Question for authors: Could the authors confirm the exact denominator, rounding convention, or statistical model applied here, and update the table/text if this reflects a transcription slip?",
+          "",
+        );
+      });
+    } else if (hits.length > 0) {
+      lines.push("## Automated leads for manual verification", "");
+      for (const h of hits) {
+        lines.push(`- **${h.label}**: "${h.excerpt}". ${h.detail}`);
+      }
+      lines.push("");
+    } else {
+      lines.push("No reproducible arithmetic or test-statistic inconsistencies were identified in the extracted text.", "");
+    }
+    if (session.dossierSummary?.trim()) {
+      lines.push("## Supplementary data / code checks", "", session.dossierSummary.trim(), "");
+    }
+    if (session.notes?.trim()) {
+      lines.push("## Additional referee notes", "", session.notes.trim(), "");
+    }
+    lines.push(
+      "---",
+      "_Scope note: Automated checks cover extracted text and attached files only and do not substitute for domain or methodological evaluation._",
+    );
+    return lines.join("\n");
+  }
+
+  if (format === "author-query") {
+    const lines = [
+      `Subject: Question regarding numerical reporting in ${session.title}`,
+      "",
+      "Dear Authors,",
+      "",
+      `While reading ${session.title}${session.doi ? ` (DOI: ${session.doi})` : ""}, I attempted to reproduce the following reported value(s) from the published text and noticed a discrepancy that may reflect a rounding, denominator, or transcription detail:`,
+      "",
+    ];
+    if (activeItems.length > 0) {
+      activeItems.forEach((entry, i) => lines.push(formatItem(entry, i), ""));
+    } else if (hits.length > 0) {
+      for (const h of hits.slice(0, 5)) {
+        lines.push(`- ${h.label}: "${h.excerpt}" (${h.detail})`);
+      }
+      lines.push("");
+    }
+    lines.push(
+      "Could you please clarify the underlying denominator, exclusions, or model specification used for these values? If I have misread a table footnote or supplementary file, I would appreciate being pointed to the right passage.",
+      "",
+      "Best regards,",
+    );
+    return lines.join("\n");
+  }
+
+  const lines = [
+    `Independent recalculation notes for ${idLabel}`,
+    "",
+    `Scope: ${session.coverage}. These observations report verifiable numerical comparisons from the published text and do not infer intent or cause.`,
+    "",
+  ];
+  if (activeItems.length > 0) {
+    activeItems.forEach((entry, i) => lines.push(formatItem(entry, i), ""));
+  } else if (hits.length > 0) {
+    for (const h of hits.slice(0, 6)) {
+      lines.push(`- **${h.label}**: "${h.excerpt}". ${h.detail}`);
+    }
+    lines.push("");
+  }
+  lines.push(
+    "Alternative explanations such as weighting, subgroup exclusions, rounding precision, or adjusted models should be checked against the primary source and any published errata. Author clarification would be welcome.",
+  );
+  return lines.join("\n");
+}
+
 export function exportDossierMarkdown(session: Session, retainedOnly = false) {
   const allDrafts = findings(session).filter(entry => !retainedOnly || (entry.located && entry.decision === "retain"));
   const lines: string[] = [
@@ -1039,7 +1469,7 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false) {
         `- **Sources**: ${sources.join(", ")}`,
         `- **Reviewer decision**: ${decision} · ${located ? "Quote located" : "Quote missing from loaded text"}`,
         `- **Calculation**: ${calcSummary}`,
-        ...(span ? [`- **Source range**: UTF-16 offsets ${span.start}–${span.end} (end excluded)`] : []),
+        ...(span ? [`- **Source range**: UTF-16 offsets ${span.start} to ${span.end} (end excluded)`] : []),
         `- **Excerpt**: > ${draft.excerpt}`,
         `- **Assumptions**: ${draft.assumption}`,
         "",
@@ -1052,7 +1482,7 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false) {
   if (forensics.length > 0) {
     lines.push(`## Deterministic Forensic Screen (${forensics.length} leads)`, "");
     for (const f of forensics) {
-      lines.push(`- **[${f.severity.toUpperCase()}] ${f.label}**: \`${f.excerpt}\` — ${f.detail}`);
+      lines.push(`- **[${f.severity.toUpperCase()}] ${f.label}**: \`${f.excerpt}\`. ${f.detail}`);
     }
     lines.push("");
   }

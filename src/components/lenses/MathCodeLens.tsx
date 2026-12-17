@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Code2, FileCheck2, Table2 } from "lucide-react";
+import { Code2, FileCheck2, ShieldAlert, Table2 } from "lucide-react";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import type { AdvancedFinding } from "@/lib/forensics/advanced";
 import {
@@ -16,10 +16,12 @@ import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
 export function MathCodeLens({
   auditReport,
   initialRepoUrl,
+  onRunSampleText,
   onPackageProof,
 }: {
   auditReport: PaperAuditReport | null;
   initialRepoUrl?: string | undefined;
+  onRunSampleText?: () => void;
   onPackageProof: (bundle: Omit<ProofBundleInput, "doi" | "paperTitle" | "journal" | "year">) => void;
 }) {
   const [repoUrl, setRepoUrl] = useState(initialRepoUrl || "");
@@ -84,7 +86,7 @@ export function MathCodeLens({
     <div className="lens-panel">
       <section className="card">
         <div className="page-head">
-          <h2>Math, Clinical Tables, Matrices &amp; RCT Checks</h2>
+          <h2>Math, clinical tables, matrices, and RCT checks</h2>
           {auditReport && mathHitsCount > 0 && (
             <button
               type="button"
@@ -131,75 +133,140 @@ export function MathCodeLens({
         </div>
 
         {!auditReport ? (
-          <p>
-            Select a paper from the Ready Queue or paste a DOI / drop a PDF
-            above to run ML accuracy/F1 bounds, ANOVA partial η², OR/HR log-CI
-            symmetry, clinical Bayes diagnostic &amp; 2×2 event checks, non-PSD
-            correlation matrix tests, Carlisle RCT baseline uniformity, GRIM,
-            and Statcheck.
-          </p>
-        ) : mathHitsCount === 0 ? (
-          <p>
-            No arithmetic, ML-metric, ANOVA, log-CI, GRIM, or Statcheck flags
-            detected in the currently loaded text ({auditReport.scannedCharCount.toLocaleString()}{" "}
-            chars). Open{" "}
-            <a href="/tools/p-value-checker">dedicated calculators →</a> for
-            manual table entry.
-          </p>
-        ) : (
-          <div className="lens-hits">
-            {(auditReport.advancedChecks || []).map((a) => (
-              <article key={a.id} className="card compact-card">
-                <div className="meta">
-                  <span
-                    className={
-                      a.severity === "CRITICAL"
-                        ? "pill pill-retracted"
-                        : "pill pill-challenge"
-                    }
-                  >
-                    {a.label}
-                  </span>
-                  <span>
-                    Reported: <strong>{a.reported}</strong> · Computed:{" "}
-                    <strong>{a.computed}</strong>
-                  </span>
-                </div>
-                <code>{a.excerpt}</code>
-                <p>{a.explanation}</p>
-                <small>{a.assumption}</small>
-              </article>
-            ))}
-            {auditReport.numberChecks.map((n) => (
-              <article key={`${n.excerpt}|${n.result}|${n.assumption}`} className="card compact-card">
-                <div className="meta">
-                  <span className="pill pill-challenge">Arithmetic lead</span>
-                  <span>Recomputed: {n.result}</span>
-                </div>
-                <code>{n.excerpt}</code>
-                <p>{n.assumption}</p>
-              </article>
-            ))}
-            {auditReport.statChecks.map((s) => (
-              <article key={s.id} className="card compact-card">
-                <div className="meta">
-                  <span className="pill pill-challenge">Statcheck</span>
-                  <span>{s.severity}</span>
-                </div>
-                <code>{s.rawMatch}</code>
-                <p>{s.explanation}</p>
-              </article>
-            ))}
-            {auditReport.grimChecks.map((g) => (
-              <article key={g.id} className="card compact-card">
-                <div className="meta">
-                  <span className="pill pill-challenge">GRIM</span>
-                </div>
-                <code>{g.rawMatch}</code>
-                <p>{g.explanation}</p>
-              </article>
-            ))}
+          <div className="lens-inline-empty">
+            <p>
+              Paste a DOI or arXiv ID above, drop a PDF anywhere on this page, or run a quick sample to check ML accuracy/F1 bounds, ANOVA partial η², OR/HR CI symmetry, GRIM, and Statcheck.
+            </p>
+            {onRunSampleText && (
+              <div className="actions">
+                <button type="button" className="run" onClick={onRunSampleText}>
+                  Try sample stats text
+                </button>
+              </div>
+            )}
           </div>
+        ) : (
+          <>
+            <div className="lab-paper-summary">
+              <p className="lab-paper-meta">
+                <strong>{auditReport.paper.title}</strong> · {auditReport.paper.fullTextSource} ·{" "}
+                {auditReport.scannedCharCount.toLocaleString()} chars ·{" "}
+                {auditReport.coverage?.tablesParsed ?? 0} table(s) ·{" "}
+                {auditReport.paper.totalReferencesChecked} refs
+              </p>
+
+              {auditReport.paper.isRetracted && (
+                <div className="alert-retracted" role="alert">
+                  <div>
+                    <strong>Paper marked retracted in OpenAlex / Crossref</strong>
+                    <p>Verify the publisher notice before filing duplicate reports.</p>
+                  </div>
+                </div>
+              )}
+
+              {auditReport.existingFindings.length > 0 && (
+                <div className="notice">
+                  <strong>Already on PubBug:</strong>{" "}
+                  {auditReport.existingFindings.map((f) => (
+                    <a key={f.id} href={"/pcve/" + f.id} style={{ marginRight: 10 }}>
+                      {f.id} · {f.title}
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              {auditReport.coverage &&
+                auditReport.coverage.scope !== "full_text" &&
+                auditReport.coverage.scope !== "pasted_text" && (
+                  <div className="notice">
+                    <strong>
+                      Partial scan coverage ({auditReport.coverage.scope.replace("_", " ")}):
+                    </strong>{" "}
+                    {auditReport.paper.fullTextFallbackReason ||
+                      "Full article XML/tables were not available. Drop the PDF or paste tables below for full table coverage."}
+                  </div>
+                )}
+
+              {(auditReport.contextGuardrails || []).length > 0 && (
+                <div className="lens-hits">
+                  <h3>
+                    <ShieldAlert size={16} aria-hidden="true" /> Benign-explanation context detected
+                  </h3>
+                  {auditReport.contextGuardrails.map((g) => (
+                    <div key={g.id} className="notice">
+                      <strong>{g.label}</strong>
+                      <p style={{ margin: "4px 0" }}>{g.advice}</p>
+                      <small>"{g.snippet}"</small>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {mathHitsCount === 0 ? (
+              <p>
+                No arithmetic, ML-metric, ANOVA, log-CI, GRIM, or Statcheck flags
+                detected in the scanned text ({auditReport.scannedCharCount.toLocaleString()}{" "}
+                chars). Open{" "}
+                <a href="/tools/p-value-checker">dedicated calculators</a> for
+                manual table entry.
+              </p>
+            ) : (
+              <div className="lens-hits">
+                {(auditReport.advancedChecks || []).map((a) => (
+                  <article key={a.id} className="card compact-card">
+                    <div className="meta">
+                      <span
+                        className={
+                          a.severity === "CRITICAL"
+                            ? "pill pill-retracted"
+                            : "pill pill-challenge"
+                        }
+                      >
+                        {a.label}
+                      </span>
+                      <span>
+                        Reported: <strong>{a.reported}</strong> · Computed:{" "}
+                        <strong>{a.computed}</strong>
+                      </span>
+                    </div>
+                    <code>{a.excerpt}</code>
+                    <p>{a.explanation}</p>
+                    <small>{a.assumption}</small>
+                  </article>
+                ))}
+                {auditReport.numberChecks.map((n) => (
+                  <article key={`${n.excerpt}|${n.result}|${n.assumption}`} className="card compact-card">
+                    <div className="meta">
+                      <span className="pill pill-challenge">Arithmetic lead</span>
+                      <span>Recomputed: {n.result}</span>
+                    </div>
+                    <code>{n.excerpt}</code>
+                    <p>{n.assumption}</p>
+                  </article>
+                ))}
+                {auditReport.statChecks.map((s) => (
+                  <article key={s.id} className="card compact-card">
+                    <div className="meta">
+                      <span className="pill pill-challenge">Statcheck</span>
+                      <span>{s.severity}</span>
+                    </div>
+                    <code>{s.rawMatch}</code>
+                    <p>{s.explanation}</p>
+                  </article>
+                ))}
+                {auditReport.grimChecks.map((g) => (
+                  <article key={g.id} className="card compact-card">
+                    <div className="meta">
+                      <span className="pill pill-challenge">GRIM</span>
+                    </div>
+                    <code>{g.rawMatch}</code>
+                    <p>{g.explanation}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -356,35 +423,22 @@ export function MathCodeLens({
             >
               Scan pasted code
             </button>
-            <button
-              type="button"
-              className="run"
-              disabled={busy}
-              onClick={() => {
-                setCodeText(SAMPLE_LEAKY_PYTHON);
-                void runCodeAudit({ code: SAMPLE_LEAKY_PYTHON });
-              }}
-            >
-              Try sample ML script
-            </button>
           </div>
         </details>
 
-        {!codeText && (
-          <div className="actions" style={{ marginTop: 10 }}>
-            <button
-              type="button"
-              className="run"
-              disabled={busy}
-              onClick={() => {
-                setCodeText(SAMPLE_LEAKY_PYTHON);
-                void runCodeAudit({ code: SAMPLE_LEAKY_PYTHON });
-              }}
-            >
-              Try sample ML script
-            </button>
-          </div>
-        )}
+        <div className="actions" style={{ marginTop: 10 }}>
+          <button
+            type="button"
+            className="run"
+            disabled={busy}
+            onClick={() => {
+              setCodeText(SAMPLE_LEAKY_PYTHON);
+              void runCodeAudit({ code: SAMPLE_LEAKY_PYTHON });
+            }}
+          >
+            Try sample leaky ML script
+          </button>
+        </div>
 
         {error && <p role="alert">{error}</p>}
 

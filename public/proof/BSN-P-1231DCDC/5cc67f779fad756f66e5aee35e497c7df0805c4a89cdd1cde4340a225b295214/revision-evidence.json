@@ -1,0 +1,105 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "hu-2024-electrolyzer-hfr-voltage-formula",
+  "caseId": "BSN-P-1231DCDC",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "063b6c290f0204a05bb945eb1742243939bf127fdff3339611141806afc9d318",
+  "claimRevisionHash": "5cc67f779fad756f66e5aee35e497c7df0805c4a89cdd1cde4340a225b295214",
+  "recordedAtUtc": "2026-12-17T00:43:00.200Z",
+  "canonicalUrl": "https://bunsen.science/audits/hu-2024-electrolyzer-hfr-voltage-formula/",
+  "verdict": "Source comparison",
+  "revision": "A slope of 0.10 with four different offsets fits 2,500 of 2,501 rows in one series. The other follows a slope of 0.25 to the reported precision. We withdraw the implication that this identifies the origin of the measurements. We described the changes between successive readings as identical. The offsets change between segments, and one row lies outside the four levels. The four-level count uses unrounded values. Rounding to four decimals would conceal the exception at row 1683.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41560-023-01447-w",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Hu et al. (2024)"
+  },
+  "tldr": {
+    "summary": "Subtract one tenth of the voltage from the resistance. In 2,500 of 2,501 rows the stored numbers give one of four values before rounding.",
+    "metrics": [
+      {
+        "value": "2,500 / 2,501",
+        "label": "Four residual levels"
+      },
+      {
+        "value": "0.052597",
+        "label": "Exception at row 1683"
+      },
+      {
+        "value": "0.000005",
+        "label": "Second run, maximum absolute difference"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Resistance tracks voltage in straight segments in two electrolyser tests",
+      "location": "Figure 5a, Sheet1, columns C, D, K and L",
+      "published": "Four residual levels",
+      "required": "2,500 / 2,501",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "Subtract one tenth of the voltage from the resistance. In 2,500 of 2,501 rows the stored numbers give one of four values before rounding. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Subtract 0.10 times C from D in rows 3 to 2503. The values 0.0426, 0.0526, 0.0626 and 0.0726 occur 409, 1,693, 259 and 139 times respectively.",
+        "Calculate D1683 minus one tenth of C1683 before rounding.",
+        "Compare L with 0.25 times K minus 0.25 in rows 3 to 165."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig5a-both-hfr-formulas",
+      "title": "How to check the result",
+      "description": "Figure 5a, Sheet1, columns C, D, K and L",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Subtract 0.10 times C from D in rows 3 to 2503. The values 0.0426, 0.0526, 0.0626 and 0.0726 occur 409, 1,693, 259 and 139 times respectively.",
+            "2,500 / 2,501"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Calculate D1683 minus one tenth of C1683 before rounding.",
+            "0.052597"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compare L with 0.25 times K minus 0.25 in rows 3 to 165.",
+            "0.000005"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Four residual levels",
+      "expression": "Subtract 0.10 times C from D in rows 3 to 2503. The values 0.0426, 0.0526, 0.0626 and 0.0726 occur 409, 1,693, 259 and 139 times respectively."
+    },
+    {
+      "name": "Exception at row 1683",
+      "expression": "Calculate D1683 minus one tenth of C1683 before rounding."
+    },
+    {
+      "name": "Second run, maximum absolute difference",
+      "expression": "Compare L with 0.25 times K minus 0.25 in rows 3 to 165."
+    }
+  ],
+  "sourceHashes": {
+    "41560_2023_1447_MOESM7_ESM.xlsx": "48031b57c1730ad7e9419a7d82ed0b83b783ad9792d92665466ddf9aad8c0534"
+  },
+  "pythonScript": "pobp = [(0, 2.2740, 0.28000), (1, 2.3004, 0.28264), (2, 2.3557, 0.28817), (1000, 2.3198, 0.28458), (2500, 2.4097, 0.29357)]\nfor h, v, r in pobp:\n    print(f'POBP h={h:4d} | err(0.10V+0.0526)={abs(r - (0.10*v + 0.0526)):.6f}')\nmpbi = [(0, 1.9190, 0.22975), (1, 1.9798, 0.24495), (3, 2.0000, 0.25000), (162, 2.9910, 0.49775)]\nfor h, v, r in mpbi:\n    print(f'mPBI h={h:4d} | err(0.25V-0.2500)={abs(r - (0.25*v - 0.25)):.6f}')",
+  "pythonVerificationStdout": "POBP h=   0 | err(0.10V+0.0526)=0.000000\nPOBP h=   1 | err(0.10V+0.0526)=0.000000\nPOBP h=   2 | err(0.10V+0.0526)=0.000000\nPOBP h=1000 | err(0.10V+0.0526)=0.000000\nPOBP h=2500 | err(0.10V+0.0526)=0.000000\nmPBI h=   0 | err(0.25V-0.2500)=0.000000\nmPBI h=   1 | err(0.25V-0.2500)=0.000000\nmPBI h=   3 | err(0.25V-0.2500)=0.000000\nmPBI h= 162 | err(0.25V-0.2500)=0.000000"
+}

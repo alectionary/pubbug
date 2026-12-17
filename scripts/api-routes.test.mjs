@@ -14,6 +14,9 @@ const driveRoute = require("../src/app/api/drive/route.ts");
 const datasetRoute = require("../src/app/api/dataset/route.ts");
 const versionRoute = require("../src/app/api/version/route.ts");
 const badgeRoute = require("../src/app/api/badge/route.ts");
+const casesRoute = require("../src/app/api/cases/route.ts");
+const caseDetailRoute = require("../src/app/api/cases/[id]/route.ts");
+const ledgerLib = require("../src/lib/ledger.ts");
 
 function jsonReq(url, body, headers = {}) {
   return new NextRequest(url, {
@@ -252,4 +255,59 @@ test("/api/drive, /api/dataset, /api/version, and /api/badge return well-formed 
   const svg = await badge.text();
   assert.match(svg, /<svg/);
   assert.match(svg, /finding/);
+});
+
+test("/api/cases, /api/cases/[id], and MCP get_case serve the unified bunsen.case.ledger.v1 model", async () => {
+  const listRes = await casesRoute.GET(
+    new NextRequest("https://pubbug.org/api/cases"),
+  );
+  assert.equal(listRes.status, 200);
+  const list = await listRes.json();
+  assert.equal(list.schema, "bunsen.case.ledger.v1");
+  assert.equal(
+    list.visibilityPolicy.pubbugCommunity,
+    "immediate-visibility-status-promoted-by-peers",
+  );
+  assert.ok(list.count >= 133);
+
+  const byCaseId = ledgerLib.findUnifiedCase("BSN-P-D61AEB14");
+  assert.ok(byCaseId);
+  assert.equal(byCaseId.pbId, "PB-021");
+
+  const byPbId = await caseDetailRoute.GET(
+    new NextRequest("https://pubbug.org/api/cases/PB-003"),
+    { params: Promise.resolve({ id: "PB-003" }) },
+  );
+  assert.equal(byPbId.status, 200);
+  const pb003 = await byPbId.json();
+  assert.equal(pb003.canonicalUrl, "https://pubbug.org/cases/PB-003");
+  assert.ok(pb003.proof);
+
+  const byPublicSlug = await caseDetailRoute.GET(
+    new NextRequest(
+      "https://pubbug.org/api/cases/atanasov-2021-fuel-cell-hfr-voltage-relationship",
+    ),
+    {
+      params: Promise.resolve({
+        id: "atanasov-2021-fuel-cell-hfr-voltage-relationship",
+      }),
+    },
+  );
+  assert.equal(byPublicSlug.status, 200);
+  const atanasov = await byPublicSlug.json();
+  assert.equal(atanasov.caseId, "BSN-P-419CB60C");
+  assert.ok(atanasov.evidenceBlocks.some((b) => b.kind === "data_workbook"));
+
+  const mcpRes = await mcpRoute.POST(
+    jsonReq("https://pubbug.org/api/mcp", {
+      jsonrpc: "2.0",
+      id: 99,
+      method: "tools/call",
+      params: { name: "get_case", arguments: { id: "BSN-P-419CB60C" } },
+    }),
+  );
+  assert.equal(mcpRes.status, 200);
+  const mcpPayload = await mcpRes.json();
+  const parsed = JSON.parse(mcpPayload.result.content[0].text);
+  assert.equal(parsed.case.caseId, "BSN-P-419CB60C");
 });

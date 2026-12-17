@@ -1,0 +1,117 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "bai-2021-double-atom-oer-exafs-duplication",
+  "caseId": "BSN-P-C516830B",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "77155d5d80a28cbe455a767704481b1c82aa0d8268affe33af33b7c26878026c",
+  "claimRevisionHash": "8c3d9706e118c93d62259a809bb6ea2b0cfb71e7cc1cdfeb1e24615f230c0ac1",
+  "recordedAtUtc": "2026-12-17T00:42:47.718Z",
+  "canonicalUrl": "https://bunsen.science/audits/bai-2021-double-atom-oer-exafs-duplication/",
+  "verdict": "Source comparison",
+  "revision": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. Our earlier count included 1,024 shared zeros. The nonzero values are more informative.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1038/s41560-021-00925-3",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Bai et al. (2021)"
+  },
+  "tldr": {
+    "summary": "All 1,024 nonzero entries agree between the two time points. Another 1,024 rows contain zeros in both columns.",
+    "metrics": [
+      {
+        "value": "2,048 / 2,048",
+        "label": "D and F, matching rows"
+      },
+      {
+        "value": "1,024",
+        "label": "Shared zeros"
+      },
+      {
+        "value": "1,025 / 2,048",
+        "label": "D and B, matching rows"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "The 2 hour and 3 hour spectra match at all 1,024 nonzero readings",
+      "location": "Figure 2c, rows 2 to 2049",
+      "published": "D and F, matching rows",
+      "required": "2,048 / 2,048",
+      "printLabel": "Comparison",
+      "checkLabel": "Recalculation",
+      "explanation": "All 1,024 nonzero entries agree between the two time points. Another 1,024 rows contain zeros in both columns. The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
+      "steps": [
+        "Compare D and F in rows 2 to 2049 using the stored numbers.",
+        "Check that rows 1026 to 2049 are zero in both columns. Rows 2 to 1025 are nonzero.",
+        "As a comparison, count matches between D and B in those same rows.",
+        "Compare D3 through D2049 with F2 through F2048. Count equal numbers."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fig2c-exafs-clone",
+      "title": "How to check the result",
+      "description": "Figure 2c, rows 2 to 2049",
+      "columns": [
+        "Calculation",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Compare D and F in rows 2 to 2049 using the stored numbers.",
+            "2,048 / 2,048"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Check that rows 1026 to 2049 are zero in both columns. Rows 2 to 1025 are nonzero.",
+            "1,024"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "As a comparison, count matches between D and B in those same rows.",
+            "1,025 / 2,048"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Compare D3 through D2049 with F2 through F2048. Count equal numbers.",
+            "1,026 / 2,047"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "D and F, matching rows",
+      "expression": "Compare D and F in rows 2 to 2049 using the stored numbers."
+    },
+    {
+      "name": "Shared zeros",
+      "expression": "Check that rows 1026 to 2049 are zero in both columns. Rows 2 to 1025 are nonzero."
+    },
+    {
+      "name": "D and B, matching rows",
+      "expression": "As a comparison, count matches between D and B in those same rows."
+    },
+    {
+      "name": "One row out of alignment",
+      "expression": "Compare D3 through D2049 with F2 through F2048. Count equal numbers."
+    }
+  ],
+  "sourceHashes": {
+    "41560_2021_925_MOESM4_ESM.xlsx": "be811480d7c5824e768de749bfba950f7559536d189c8f7cf7056e99fc7962ba"
+  },
+  "pythonScript": "rows = [\n    (0.00000, 1.03830, 1.03830, 1.35036),\n    (0.03068, 1.02767, 1.02767, 1.33482),\n    (1.50330, 6.09629, 6.09629, 6.92962),\n    (3.03728, 1.05537, 1.05537, 0.77374),\n    (4.57126, 0.31998, 0.31998, 0.26289),\n]\nprint('R (A)   | 2 h     | 3 h     | 3h - 2h | 4h - 2h')\nfor r, v2, v3, v4 in rows:\n    print(f'{r:7.5f} | {v2:7.5f} | {v3:7.5f} | {v3 - v2:+7.5f} | {v4 - v2:+7.5f}')",
+  "pythonVerificationStdout": "R (A)   | 2 h     | 3 h     | 3h - 2h | 4h - 2h\n0.00000 | 1.03830 | 1.03830 | +0.00000 | +0.31206\n0.03068 | 1.02767 | 1.02767 | +0.00000 | +0.30715\n1.50330 | 6.09629 | 6.09629 | +0.00000 | +0.83333\n3.03728 | 1.05537 | 1.05537 | +0.00000 | -0.28163\n4.57126 | 0.31998 | 0.31998 | +0.00000 | -0.05709"
+}

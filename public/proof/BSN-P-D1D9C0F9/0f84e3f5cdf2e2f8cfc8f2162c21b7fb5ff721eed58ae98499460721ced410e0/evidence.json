@@ -1,0 +1,245 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T18:47:58.429Z",
+  "canonicalUrl": "https://bunsen.science/audits/wang-2019-gut-dlre-liver-fibrosis/",
+  "verdict": "Impossible Diagnostic Tables",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Kun Wang, Xue Lu, Hui Zhou, Yongyan Gao, Jian Zheng, Minghui Tong, Changjun Wu, Changzhu Liu, Liping Huang, Tianan Jiang, Fankun Meng, Yongping Lu, Hong Ai, Xiaoyan Xie, Liping Yin, Ping Liang, Jie Tian, Rongqin Zheng",
+    "shortCitation": "Wang et al. (2019)",
+    "title": "Deep learning Radiomics of shear wave elastography significantly improved diagnostic performance for assessing liver fibrosis in chronic hepatitis B: a prospective multicentre study",
+    "journal": "Gut",
+    "year": 2019,
+    "publishedDate": "2018-05-05",
+    "doi": "10.1136/gutjnl-2018-316204",
+    "pmcid": "PMC6580779",
+    "citations": 529,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "Prospective multicentre diagnostic study of 398 chronic hepatitis B patients (266 training, 132 validation) across 12 Chinese hospitals evaluating Deep Learning Radiomics of Elastography (DLRE) against liver biopsy (F0-F4)",
+    "software": "Convolutional neural network (DLRE) evaluated on 1, 3, and 5 two-dimensional shear wave elastography images per patient",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6580779/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "212cb1337f4b5f35ade0a245cc8118a7eac9aef54807ef363616d6c461712db4",
+    "sourceXmlBytes": 158620
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T18:47:58.429Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 455,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 529,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2801458876"
+    }
+  },
+  "tldr": {
+    "summary": "This 529-citation Gut trial proposing deep-learning elastography (DLRE) to replace liver biopsy in chronic hepatitis B contains six impossibilities across Tables 2-4: 51.2% NPV with 100.0% sensitivity (contradicting 100.0% in Table 2), 71.9% NPV vs exact 96.5% (44.5 pp Bayes gap), two estimates below their own 95% CIs, 99.9% NPV on n=132, and wrong prevalence on 10 rows.",
+    "metrics": [
+      {
+        "value": "-48.8 pp",
+        "label": "NPV error at 100% sensitivity (51.2% printed vs 100.0%)"
+      },
+      {
+        "value": "44.5 pp",
+        "label": "Bayes prevalence gap on >=F3 DLRE (71.9% vs 96.5% NPV)"
+      },
+      {
+        "value": "6",
+        "label": "Distinct mathematical impossibilities across Tables 2-4"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Diagnostic Table Contradictions in Wang et al. (Gut, 2019, PMC6580779)",
+    "note": "Cohort totals from Table 1: Training n = 266 (F0-1: 43, F2: 72, F3: 85, F4: 66); Validation n = 132 (F0-1: 22, F2: 37, F3: 41, F4: 32).",
+    "columns": [
+      "Table & Row",
+      "Stage & Cohort",
+      "Published Values",
+      "Mathematically Required",
+      "Violation"
+    ],
+    "rows": [
+      [
+        "Table 3 R36",
+        ">=F2 DLRE 5-img (T, n=266)",
+        "Sens 100.0%, NPV 51.2% (48.5-53.9)",
+        "NPV 100.0% (Table 2 prints 100.0%)",
+        "-48.8 pp impossible"
+      ],
+      [
+        "Table 2 R10 & T3 R21",
+        ">=F3 DLRE 5-img (T, n=266)",
+        "Sens 97.4%, Spec 95.7%, PPV 95.6%, NPV 71.9%",
+        "NPV 96.5% (110/114), PPV 96.7%",
+        "44.5 pp Bayes gap"
+      ],
+      [
+        "Table 3 R33",
+        ">=F2 DLRE 1-img (V, n=132)",
+        "PPV 93.3% (96.7 to 98.1)",
+        "Point estimate inside CI",
+        "3.4 pp below 95% CI"
+      ],
+      [
+        "Table 4 R11",
+        ">=F3 Combo 2 (V, n=177)",
+        "NPV 93.0% (96.4 to 96.4)",
+        "Point estimate inside CI",
+        "3.4 pp below degenerate CI"
+      ],
+      [
+        "Table 2 R02",
+        "F4 DLRE 5-img (V, n=132)",
+        "Sens 96.9%, Spec 88.0%, NPV 99.9%",
+        "NPV 98.9% (88/89; T3 prints 98.9%)",
+        "Impossible for n=132"
+      ],
+      [
+        "Table 4 R06",
+        "F4 Combo 3 (V, n=177)",
+        "LR+ 12.6 (117 to 13.5)",
+        "Lower bound <= 12.6 <= upper",
+        "Inverted CI (117 > 13.5)"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "table2-vs-table3",
+      "title": "Check 1: Direct contradictions between Table 2 and Table 3 for the exact same DLRE 5-image model",
+      "description": "Table 2 reports DLRE (5 images) against comparator tests, and Table 3 repeats the exact same 5-image DLRE rows alongside 1- and 3-image acquisitions. Both point estimates and 95% CIs contradict each other.",
+      "columns": [
+        "Model & Cohort",
+        "Metric",
+        "Table 2 (PMC6580779)",
+        "Table 3 (PMC6580779)",
+        "Exact 2x2 Value"
+      ],
+      "rows": [
+        {
+          "cells": [
+            ">=F2 Training (n=266)",
+            "NPV (95% CI)",
+            "100.0% (99.0 to 100.0)",
+            "51.2% (48.5 to 53.9)",
+            "100.0% (42/42)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            ">=F2 Training (n=266)",
+            "PPV (95% CI)",
+            "99.6% (97.4 to 100.0)",
+            "99.5% (97.8 to 99.9)",
+            "99.55% (223/224)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "F4 Validation (n=132)",
+            "NPV (95% CI)",
+            "99.9% (98.4 to 100.0)",
+            "98.9% (94.8 to 99.7)",
+            "98.88% (88/89)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            ">=F3 Training (n=266)",
+            "Prevalence n (P)",
+            "266 (56.8%)",
+            "266 (83.8%)",
+            "151/266 = 56.77%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            ">=F3 Training (n=266)",
+            "NPV (95% CI)",
+            "71.9% (63.5 to 80.1)",
+            "71.9% (63.8 to 78.5)",
+            "96.49% (110/114)"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "bayes-checks",
+      "title": "Check 2: Exact 2x2 counts and Bayes' theorem verification from Table 1 histology totals",
+      "description": "Using the biopsy-confirmed fibrosis counts from Table 1 (Training n = 266, Validation n = 132), every integer 2x2 confusion matrix is uniquely determined.",
+      "columns": [
+        "Row",
+        "Cases / Non-cases",
+        "Implied TP, FN, TN, FP",
+        "Exact PPV / NPV",
+        "Published PPV / NPV"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "T3 R36 >=F2 DLRE 5-img (T)",
+            "223 / 43",
+            "223, 0, 42, 1",
+            "99.6% / 100.0%",
+            "99.5% / 51.2% (-48.8 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T2 R10 >=F3 DLRE 5-img (T)",
+            "151 / 115",
+            "147, 4, 110, 5",
+            "96.7% / 96.5%",
+            "95.6% / 71.9% (-24.6 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T3 R19 >=F3 DLRE 3-img (T)",
+            "151 / 115",
+            "136, 15, 102, 13",
+            "91.3% / 87.2%",
+            "91.3% / 81.2% (-6.0 pp)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "T2 R02 F4 DLRE 5-img (V)",
+            "32 / 100",
+            "31, 1, 88, 12",
+            "72.1% / 98.9%",
+            "72.1% / 99.9% (+1.0 pp)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Zero-False-Negative NPV Identity",
+      "expression": "If Sensitivity = 100.0%, then FN = 0.\nTherefore NPV = TN / (TN + FN) = TN / TN = 100.0% (cannot be 51.2%)."
+    },
+    {
+      "name": "Bayes' Theorem Prevalence Consistency",
+      "expression": "pi_PPV = [PPV * (1 - Spec)] / [Sens * (1 - PPV) + PPV * (1 - Spec)]\npi_NPV = [Spec * (1 - NPV)] / [(1 - Sens) * NPV + Spec * (1 - NPV)]\nFor T2 R10 (Sens 97.4%, Spec 95.7%, PPV 95.6%, NPV 71.9%): pi_PPV = 48.96% vs pi_NPV = 93.50% (gap = 44.54 pp)."
+    }
+  ],
+  "pythonScript": "def bayes_prev_gap(sens, spec, ppv, npv):\n    pi_ppv = (ppv * (1.0 - spec)) / (sens * (1.0 - ppv) + ppv * (1.0 - spec))\n    pi_npv = (spec * (1.0 - npv)) / ((1.0 - sens) * npv + spec * (1.0 - npv))\n    return pi_ppv, pi_npv, abs(pi_ppv - pi_npv)\n\nprint(\"1. Table 3 R36 (>=F2 DLRE 5-img, Training n=266: 223 cases, 43 non-cases):\")\ntp, fn, tn, fp = 223, 0, 42, 1\nexact_npv = 100.0 * tn / (tn + fn)\nprint(f\"   Sens={100*tp/(tp+fn):.1f}%, Spec={100*tn/(tn+fp):.1f}% -> Exact NPV={exact_npv:.1f}% vs published 51.2% (diff {51.2-exact_npv:+.1f} pp)\")\n\nprint(\"2. Table 2 R10 & Table 3 R21 (>=F3 DLRE 5-img, Training n=266: 151 cases, 115 non-cases):\")\ntp, fn, tn, fp = 147, 4, 110, 5\nexact_ppv = 100.0 * tp / (tp + fp)\nexact_npv = 100.0 * tn / (tn + fn)\npi_p, pi_n, gap = bayes_prev_gap(0.974, 0.957, 0.956, 0.719)\nprint(f\"   Exact 2x2: Sens={100*tp/151:.1f}%, Spec={100*tn/115:.1f}%, PPV={exact_ppv:.1f}%, NPV={exact_npv:.1f}% vs published NPV=71.9% (diff {71.9-exact_npv:+.1f} pp)\")\nprint(f\"   Bayes implied prevalence: pi_PPV={pi_p*100:.2f}% vs pi_NPV={pi_n*100:.2f}% (gap={gap*100:.2f} pp)\")\n\nprint(\"3. Table 2 R02 (F4 DLRE 5-img, Validation n=132: 32 cases, 100 non-cases):\")\ntp, fn, tn, fp = 31, 1, 88, 12\nprint(f\"   Exact NPV={100*tn/(tn+fn):.2f}% vs published Table 2 99.9% (Table 3 prints 98.9%)\")\n\nprint(\"4. Point estimates outside or contradicting their own 95% CIs:\")\nfor loc, val, lo, hi in [\n    (\"Table 3 R33 (>=F2 DLRE 1-img V PPV)\", 93.3, 96.7, 98.1),\n    (\"Table 4 R11 (>=F3 Combo 2 V NPV)\", 93.0, 96.4, 96.4),\n    (\"Table 4 R06 (F4 Combo 3 V LR+)\", 12.6, 117.0, 13.5),\n]:\n    ok = (lo <= val <= hi)\n    print(f\"   {loc}: {val} ({lo} to {hi}) -> valid_ci={ok}\")",
+  "pythonVerificationStdout": "1. Table 3 R36 (>=F2 DLRE 5-img, Training n=266: 223 cases, 43 non-cases):\n   Sens=100.0%, Spec=97.7% -> Exact NPV=100.0% vs published 51.2% (diff -48.8 pp)\n2. Table 2 R10 & Table 3 R21 (>=F3 DLRE 5-img, Training n=266: 151 cases, 115 non-cases):\n   Exact 2x2: Sens=97.4%, Spec=95.7%, PPV=96.7%, NPV=96.5% vs published NPV=71.9% (diff -24.6 pp)\n   Bayes implied prevalence: pi_PPV=48.96% vs pi_NPV=93.50% (gap=44.54 pp)\n3. Table 2 R02 (F4 DLRE 5-img, Validation n=132: 32 cases, 100 non-cases):\n   Exact NPV=98.88% vs published Table 2 99.9% (Table 3 prints 98.9%)\n4. Point estimates outside or contradicting their own 95% CIs:\n   Table 3 R33 (>=F2 DLRE 1-img V PPV): 93.3 (96.7 to 98.1) -> valid_ci=False\n   Table 4 R11 (>=F3 Combo 2 V NPV): 93.0 (96.4 to 96.4) -> valid_ci=False\n   Table 4 R06 (F4 Combo 3 V LR+): 12.6 (117.0 to 13.5) -> valid_ci=False"
+}

@@ -1,3 +1,4 @@
+import { pinReview } from "@/lib/pin-review";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
@@ -6,6 +7,7 @@ import { getErrorMessage } from "@/lib/guards";
 import { records } from "@/lib/challenge";
 import { community, store, type StorePayload } from "@/lib/store";
 import { leads } from "@/lib/checks";
+import { findUnifiedCase, STATIC_CASES } from "@/lib/ledger";
 import { findCase, items } from "@/lib/registry";
 import {
   normalizeIdentifier,
@@ -95,6 +97,8 @@ const command = z.union([
       }),
       z.object({
         comment: z.object({
+        caseId: z.string().max(120).optional(),
+        claimRevisionHash: z.string().length(64).optional(),
           doi: text.min(6).max(180),
           outcome: z.enum(["Verify", "Challenge", "Unsure"]).optional(),
           kind: z.enum([
@@ -110,7 +114,7 @@ const command = z.union([
           ]),
           location: text.min(2).max(120),
           excerpt: text.max(500).default(""),
-          body: text.min(12).max(2000),
+          body: text.min(1).max(2000),
           evidenceUrl: text.max(300).optional(),
           replyTo: z.number().int().positive().optional(),
           authorDeclared: z.boolean().optional(),
@@ -118,7 +122,10 @@ const command = z.union([
         }),
       }),
       z.object({
-        finding: text.regex(/^(PB-\d+|C-[1-9]\d{0,12})$/),
+
+        caseId: z.string().max(120).optional(),
+        claimRevisionHash: z.string().length(64).optional(),
+        finding: text.regex(/^(PB-\d+|C-[1-9]\d{0,12}|BSN-[PS]-[A-Z0-9]{6,12})$/),
         action: z.enum(["Verify", "Challenge"]),
         independentCalculation: review,
         evidence: review,
@@ -133,12 +140,12 @@ const fail = (error: string, status = 400) =>
 
 function validationHint(op: unknown) {
   if (op === "register" || op === "login")
-    return "Check your fields. Names use 3–24 letters, numbers or hyphens and start with a letter. Passwords need 12–128 characters.";
+    return "Check your fields. Names use 3 to 24 letters, numbers, or hyphens and start with a letter. Passwords need 12 to 128 characters.";
   if (op === "profile") return "Enter a valid 16-digit ORCID iD with hyphens, or clear the field to remove it.";
   if (op === "submit" || op === "submitAnonymous")
-    return "Check your submission fields. Calculations and evidence need 8–500 characters.";
+    return "Check your submission fields. Calculations and evidence need 8 to 500 characters.";
   if (op === "decide")
-    return "Give a source note of 12–600 characters, choose a decision and confirm your independence.";
+    return "Give a source note of 12 to 600 characters, choose a decision, and confirm your independence.";
   if (op === "qualify")
     return "Confirm both reviewer responsibilities before continuing.";
   return "Check the submitted fields and try again.";
@@ -177,7 +184,7 @@ async function request(req: NextRequest) {
     const input = parsed.data;
     if (
       input.op === "register" &&
-      ["pubbug", "admin", "moderator", "support", "staff", "official"].includes(
+      ["pubbug", "bunsen", "admin", "moderator", "support", "staff", "official"].includes(
         input.handle,
       )
     )
@@ -230,6 +237,11 @@ async function request(req: NextRequest) {
             (c) =>
               c.doi.toLowerCase() === cm.doi.toLowerCase() &&
               c.location === cm.location,
+          ) &&
+          !STATIC_CASES.some(
+            (c) =>
+              c.doi.toLowerCase() === cm.doi.toLowerCase() &&
+              c.location === cm.location,
           )
         )
           return fail("Choose an open check and its original source location.");
@@ -258,16 +270,26 @@ async function request(req: NextRequest) {
             return fail("Enter a valid evidence URL or leave it blank.");
           }
         }
+        const scope = pinReview(cm);
+        if (!scope) return fail("The finding changed or is ambiguous. Reload the case before submitting.");
+        Object.assign(cm, scope);
         const meta = input.numeric && input.aiReview ? undefined : await lookupPaperMetadata(cm.doi).catch(() => undefined);
         forward = {
           ...input,
           body: { comment: meta ? { ...cm, meta } : cm },
         };
       } else if (
-        input.body.finding.startsWith("PB-") &&
-        !findCase(input.body.finding)
+        (input.body.finding.startsWith("PB-") &&
+          !findCase(input.body.finding)) ||
+        (input.body.finding.startsWith("BSN-") &&
+          !findUnifiedCase(input.body.finding))
       )
         return fail("Unknown finding.");
+      else {
+        const scope = pinReview(input.body);
+        if (!scope) return fail("Reload the current finding before submitting.");
+        forward = { ...input, body: { ...input.body, ...scope } };
+      }
     }
     if (input.op === "watch" || input.op === "unwatch") {
       forward = {

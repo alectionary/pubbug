@@ -1,74 +1,116 @@
 import { Download } from "lucide-react";
+import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { repo } from "@/lib/proof";
 import manifest from "../../../extension/manifest.json";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  webApplicationJsonLd,
+} from "@/lib/seo";
 
-export const metadata = {
-  title: "PubBug for Chrome | Scientific paper alerts on PubMed and journals",
+export const metadata = buildMetadata({
+  title: "Chrome extension for PubMed, Google Scholar, and journals",
   description:
-    "See published findings as you read papers on PubMed, PMC and supported journals. Open the calculation behind each finding. Paper matching runs locally.",
-  alternates: { canonical: "/extension" },
-};
+    "See reported paper bugs inline while browsing Google Scholar, PubMed, Europe PMC, arXiv, and 35+ journal sites. Matching runs locally.",
+  path: "/extension",
+  ogImage: {
+    url: "/api/og/page-extension",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: "PubBug Chrome Extension for PubMed and Google Scholar",
+  },
+});
 
 export default function Page() {
   return (
     <div className="narrow">
-      <h1>See findings &amp; discussions while you read</h1>
-      <p>
-        PubBug marks papers inline on Google Scholar and PubMed search results
-        and displays a clean alert on matching articles across 35+ journal
-        sites. Open the executable calculation, read post-publication comments,
-        or jump straight into automated checks.
-      </p>
-      <div className="actions">
-        <a className="cta" href="/pubbug-extension.zip" download>
-          <Download size={18} />
-          Download for Chrome
-        </a>
-        <a href="#install">Installation instructions</a>
-      </div>
-      <p>
-        <small>
-          Desktop Chrome · Version {manifest.version} · Manual installation · No
-          account required
-        </small>
-      </p>
-      <div className="ext-preview">
-        <div className="ext-preview-head">
-          <b>PubBug · 1 finding</b>
-          <span>PB-003</span>
+      <JsonLd
+        data={[
+          webApplicationJsonLd({
+            name: "PubBug for Chrome",
+            description:
+              "Browser extension that shows reproducible PubBug findings inline on Google Scholar, PubMed, PMC, arXiv, and 35+ scientific journal sites.",
+            path: "/extension",
+            category: "BrowserApplication",
+            operatingSystem: "Chrome (Desktop)",
+            softwareVersion: manifest.version,
+            downloadUrl: "https://pubbug.org/pubbug-extension.zip",
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Chrome extension", path: "/extension" },
+          ]),
+        ]}
+      />
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/tools">Tools</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Browser extension</span>
+      </nav>
+      <div className="page-head">
+        <div>
+          <div className="eyebrow-row">
+            <PrivacyBadge boundary="local-browser" />
+            <span className="pill">Chrome v{manifest.version}</span>
+          </div>
+          <h1>See paper bugs right on PubMed and Google Scholar</h1>
+          <p className="page-lead" style={{ marginBottom: 0 }}>
+            Flagged papers show a quiet inline alert on Google Scholar, PubMed, arXiv, and 35+ journal sites. Matching runs locally against the bundled index.
+          </p>
         </div>
-        <p className="ext-preview-title">
-          99.7% cannot be a whole-patient count out of 52
-        </p>
-        <a href="/pcve/PB-003">Inspect calculation ↗</a>
+        <div className="actions">
+          <a className="run" href="#install">
+            Install steps
+          </a>
+          <a className="cta" href="/pubbug-extension.zip" download>
+            <Download size={16} aria-hidden="true" />
+            Download for Chrome
+          </a>
+        </div>
       </div>
-      <h2 id="install">Install on desktop Chrome</h2>
-      <ol style={{ lineHeight: 1.75, paddingLeft: 22 }}>
-        <li>Unzip the download into a folder you can keep.</li>
-        <li>
-          Open <code>chrome://extensions</code> in Chrome and turn on{" "}
-          <b>Developer mode</b>.
-        </li>
-        <li>
-          Choose <b>Load unpacked</b> and select the folder containing{" "}
-          <code>manifest.json</code>.
-        </li>
-        <li>
-          Reload any open article tabs. Try{" "}
-          <a
-            href="https://pubmed.ncbi.nlm.nih.gov/42344379/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            this paper on PubMed
-          </a>{" "}
-          to see the example above.
-        </li>
-      </ol>
+
+      <div className="comparison-grid">
+        <div className="card" style={{ marginBottom: 0 }}>
+          <div className="ext-preview" style={{ marginBottom: 0, width: "100%" }}>
+            <div className="ext-preview-head">
+              <b>PubBug · 1 case</b>
+              <span>PB-003</span>
+            </div>
+            <p className="ext-preview-title">
+              99.7% cannot be a whole-patient count out of 52
+            </p>
+            <a href="/cases/PB-003">Inspect calculation ↗</a>
+          </div>
+        </div>
+        <div className="card" style={{ marginBottom: 0 }} id="install">
+          <h2 style={{ marginTop: 0, fontSize: 18 }}>Install on desktop Chrome</h2>
+          <ol style={{ lineHeight: 1.65, paddingLeft: 20, margin: "8px 0 0", fontSize: 14 }}>
+            <li>Unzip the download into a folder you can keep.</li>
+            <li>
+              Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.
+            </li>
+            <li>
+              Choose <b>Load unpacked</b> and pick the folder with <code>manifest.json</code>.
+            </li>
+            <li>
+              Reload an article tab, e.g.{" "}
+              <a
+                href="https://pubmed.ncbi.nlm.nih.gov/42344379/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                this PubMed paper ↗
+              </a>.
+            </li>
+          </ol>
+        </div>
+      </div>
       <p>
-        Pin PubBug from Chrome’s Extensions menu to check a paper even when
-        there’s no alert. To update the extension itself, replace the files in
-        the same folder and click Reload in Chrome’s extension manager.
+        Pin PubBug from Chrome's Extensions menu to check a paper even when
+        there is no alert. To update the extension, replace the files in
+        the same folder and click Reload in Chrome's extension manager.
       </p>
       <h2>Which papers are covered?</h2>
       <p>
@@ -96,7 +138,7 @@ export default function Page() {
         requests expose your IP address to PubBug and its hosting provider.
       </p>
       <p>
-        Opening a finding sends its link to PubBug. Choosing “Check this paper”
+        Opening a finding sends its link to PubBug. Choosing "Check this paper"
         sends the detected identifier to the <a href="/audit">paper checker</a>.
       </p>
       <a href={repo + "/tree/main/extension"}>Read the extension source</a>

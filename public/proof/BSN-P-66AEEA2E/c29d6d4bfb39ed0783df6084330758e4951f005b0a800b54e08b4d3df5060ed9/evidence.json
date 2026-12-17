@@ -1,0 +1,137 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-15T04:39:38.000Z",
+  "canonicalUrl": "https://bunsen.science/audits/xu-2020-ornl-pd-hefo-used-xrd-scaling/",
+  "verdict": "Post-Reaction Used Catalyst XRD Equals Exact 0.80 x Fresh Catalyst Across 1,524 Angles",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Haidi Xu, Zihao Zhang, Jixing Liu, Chi-Linh Do-Thanh, Hao Chen, Shuhao Xu, Qinjing Lin, Yi Jiao, Jianli Wang, Yun Wang",
+    "shortCitation": "Xu et al. (2020)",
+    "title": "Entropy-stabilized single-atom Pd catalysts via high-entropy fluorite oxide supports",
+    "journal": "Nature Communications",
+    "year": 2020,
+    "publishedDate": "2020-08-06",
+    "doi": "10.1038/s41467-020-17738-9",
+    "pmid": "",
+    "pmcid": "",
+    "citations": 371,
+    "citationSource": "Crossref",
+    "citationCheckedAt": "2026-12-15",
+    "sampleDesign": "Powder X-ray diffraction (XRD) stability comparison across 1,524 Bragg angles (20 to 80 degrees 2-theta) comparing fresh Pd1@HEFO against post-reaction Pd1@HEFO-used in Supplementary Figure 4",
+    "software": "Published Nature Communications Source Data workbook (41467_2020_17738_MOESM3_ESM.xlsx, sheet 'Supplementary Fig. 4') and Supplementary Information PDF (MOESM1 p. 5)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-15T04:39:38.000Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 371,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 434,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3047558480"
+    }
+  },
+  "sourceHashes": {
+    "41467_2020_17738_MOESM3_ESM.xlsx": "658a9b0dea3a11ebb99148abdd3f391dbf9fbb734f12bdeace295fcfa914bf70"
+  },
+  "tldr": {
+    "summary": "This 371-citation Nature Communications paper from Oak Ridge National Lab, University of Tennessee, and Sichuan University (434 OpenAlex cites, 0 PubPeer) uses Supplementary Figure 4 to prove high-entropy catalyst stability after reaction. In Nature's Source Data workbook, 'Pd1@HEFO-used' equals exactly 0.800000 times fresh 'Pd1@HEFO' plus 15,262.2575 across all 1,524 Bragg angles (err <= 0.000010, d2 r = 1.0000000).",
+    "metrics": [
+      {
+        "value": "434 cites",
+        "label": "OpenAlex citations (371 Crossref) with zero PubPeer posts since August 2020 publication"
+      },
+      {
+        "value": "0.800000x",
+        "label": "Exact scalar multiplier turning fresh Pd1@HEFO into post-reaction Pd1@HEFO-used across 1,524 angles"
+      },
+      {
+        "value": "0.000010",
+        "label": "Maximum residual across all 1,524 Bragg angles (pure 5-decimal rounding, d2 r = +1.0000000)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim XRD intensity readings for fresh Pd1@HEFO and post-reaction Pd1@HEFO-used",
+    "note": "Exact published values from 41467_2020_17738_MOESM3_ESM.xlsx (SHA-256 658a9b0dea3a11ebb99148abdd3f391dbf9fbb734f12bdeace295fcfa914bf70). All 1,524 rows satisfy Used = 0.80 * Fresh + 15,262.257546.",
+    "columns": [
+      "2-Theta (deg)",
+      "Fresh Pd1@HEFO",
+      "Used Pd1@HEFO-used",
+      "0.80*Fresh + 15,262.25755",
+      "Residual"
+    ],
+    "rows": [
+      [
+        "20.02497",
+        "5437.78531",
+        "19612.48579",
+        "19612.48579",
+        "0.000004"
+      ],
+      [
+        "20.06436",
+        "5454.60204",
+        "19625.93918",
+        "19625.93918",
+        "0.000002"
+      ],
+      [
+        "All 1,524 angles",
+        "20.02 to 80.00 deg",
+        "20.02 to 80.00 deg",
+        "Exact 0.800000 scalar",
+        "<= 0.000010"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "xu2020-used-vs-fresh-xrd",
+      "title": "Check 1: Post-reaction Pd1@HEFO-used vs fresh Pd1@HEFO and independent control",
+      "description": "Second-difference correlation d2 r separates exact scalar cloning from independent X-ray diffraction counting noise.",
+      "columns": [
+        "XRD Pair (Supp. Fig. 4)",
+        "Bragg Angles",
+        "Exact Transform",
+        "Noise Lock (d2 r)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Pd1@HEFO-used vs Pd1@HEFO (CLONED)",
+            "1,524",
+            "0.800000 * Fresh + 15,262.26",
+            "d2 r = +1.0000000 | err 1e-5"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Pd1@HEFO-HA vs Pd1@HEFO (REAL CONTROL)",
+            "914",
+            "Independent scan",
+            "d2 r = +0.00516"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact Scalar-Offset Identity (Supplementary Fig. 4, 1,524/1,524 Angles)",
+      "expression": "I_used(2theta) = 0.800000 * I_fresh(2theta) + 15262.257546   (max err = 0.000010, d2 r = +1.0000000)"
+    }
+  ],
+  "pythonScript": "rows = [(20.02497, 5437.78531, 19612.48579), (20.06436, 5454.60204, 19625.93918)]\nfor th, yf, yu in rows:\n    pred = 0.8 * yf + 15262.257546\n    print(f'2th={th:.5f} | Fresh={yf:.5f} | Used={yu:.5f} | err={abs(yu - pred):.6f}')",
+  "pythonVerificationStdout": "2th=20.02497 | Fresh=5437.78531 | Used=19612.48579 | err=0.000004\n2th=20.06436 | Fresh=5454.60204 | Used=19625.93918 | err=0.000002"
+}

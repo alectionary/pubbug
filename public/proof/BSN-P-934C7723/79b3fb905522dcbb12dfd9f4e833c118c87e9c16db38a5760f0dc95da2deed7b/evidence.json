@@ -1,0 +1,257 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T12:35:11.628Z",
+  "findings": [
+    {
+      "title": "All six Table 2 component Hazard Ratios and the text primary HR are wrong-axis SPSS conditional ratios",
+      "location": "Official PDF pp. 4, 6 (Results text and Table 2: Major clinical end points)",
+      "published": "Text HR 1.64; STEMI 0 vs 3 HR 1.95 (1.72-2.20); DHF 0 vs 1 HR 1.93 (1.71-2.18)",
+      "required": "All 7 rows match SPSS P(Placebo|Event)/P(Placebo|No Event) to 0.01; 0-event Cox HR undefined",
+      "delta": "6/6 endpoint HRs + text HR match inverted SPSS ratio",
+      "printLabel": "Published as Hazard Ratio",
+      "checkLabel": "Exact SPSS wrong-axis match",
+      "explanation": "Table 2 labels its effect column as Hazard Ratios from a clustered Cox model. Yet two rows have zero events in the colchicine arm: STEMI at 0 of 120 versus 3 of 129, and DHF at 0 of 120 versus 1 of 129. With zero events in one arm, a Cox Hazard Ratio cannot be finite. Even more strikingly, both rows print narrow 95% confidence intervals strictly above 1.0 alongside non-significant p-values of 0.093 and 0.334.\n\nExact algebra reveals the source. Every component row in Table 2, plus the page-4 Results text HR of 1.64, matches the SPSS Crosstabs Risk output row for Group = Placebo. That row computes the inverted probability of being in placebo given an event divided by the probability given no event.\n\nFor STEMI, 3/3 divided by 126/246 equals 1.952 with 95% CI 1.73 to 2.21. For DHF, 1/1 divided by 128/248 equals 1.938 with 95% CI 1.72 to 2.19. For ACS, 25/29 divided by 104/220 equals 1.824, whereas the true Placebo-to-Colchicine risk ratio is 5.81. Only Table 2 row 1 prints a plausible Cox ratio of 3.52, directly contradicting the page-4 text figure of 1.64.",
+      "takeaway": "Every component Hazard Ratio and confidence interval in Table 2 measures the wrong conditional probability axis and cannot be pooled as a Hazard Ratio in meta-analyses.",
+      "steps": [
+        "Compute SPSS 'For cohort Group = Placebo' ratio P(Placebo|Event)/P(Placebo|No Event) and its delta-method 95% CI on all 6 component rows in Table 2 plus Total MACE: confirm exact agreement within 0.01 on all 7 estimates and CIs.",
+        "Verify that STEMI (0/120 vs 3/129) and DHF (0/120 vs 1/129) have zero colchicine events, making finite Cox Hazard Ratios with narrow CIs excluding 1.0 mathematically impossible.",
+        "Compare true Colchicine-vs-Placebo risk ratios (ACS 0.172, UA 0.154, Death 2.150) against the printed wrong-axis figures (1.82, 1.77, 0.63)."
+      ]
+    },
+    {
+      "title": "Abstract, Discussion, and Conclusion claim significant survival improvement despite double mortality on colchicine",
+      "location": "Official PDF pp. 1, 5, 6, 7, 8 (Abstract, Table 2, Table 4, Discussion, Fig. 3, Conclusion)",
+      "published": "Conclusion: 'survival rates significantly improved in colchicine'; Death HR 0.63",
+      "required": "4/120 (3.3%) vs 2/129 (1.6%) CV deaths (RR 2.15 higher mortality, Fisher P = 0.433)",
+      "delta": "Claimed survival benefit contradicts 4 vs 2 deaths",
+      "printLabel": "Published conclusion",
+      "checkLabel": "Actual mortality counts",
+      "explanation": "The Abstract concludes that colchicine improves survival rate over time. The Discussion repeats that survival rate was higher in the colchicine group. The Conclusion goes further, claiming that survival rates significantly improved more in the colchicine group than in placebo.\n\nTable 2 and Table 4 show the opposite outcome. Four of 120 colchicine patients died from cardiovascular causes, or 3.33 percent, compared with two of 129 placebo patients, or 1.55 percent. Mortality was more than twice as high on colchicine, with a risk ratio of 2.15 and Fisher P = 0.433. Table 2 prints 0.63 only because the inverted SPSS placebo-cohort ratio falls below 1 when colchicine has more deaths.\n\nFigure 3 on page 8 is labeled Survival, yet its curves end at 0.933 and 0.783. Those values equal 1 minus 8/120 and 1 minus 28/129, proving Figure 3 plots MACE-free survival rather than patient survival. Meanwhile, Table 4 lists anterior wall STEMI impressions for Colchicine deaths 1 and 4 even though Table 2 reports zero STEMI events in colchicine.",
+      "takeaway": "Colchicine did not improve survival in this trial; overall and cardiovascular mortality was numerically double that of placebo.",
+      "steps": [
+        "Verify Table 2 and Table 4 death counts: 4/120 (3.33%) in colchicine vs 2/129 (1.55%) in placebo (RR = 2.15, chi-square P = 0.3593, Fisher P = 0.4326).",
+        "Check Fig. 3 y-axis endpoints at month 6 (0.933 and 0.783): confirm Fig. 3 plots MACE-free survival (1 - 8/120 and 1 - 28/129), not overall survival.",
+        "Compare Table 4 death descriptions for Colchicine Patients 1 and 4 (anterior wall STEMI) against Table 2's entry of 0 STEMI events in colchicine."
+      ]
+    },
+    {
+      "title": "Table 3 contradicts Table 2 on the same 8 vs 28 MACE cohort alongside Table 1, ITT, and registration failures",
+      "location": "Official PDF pp. 2, 4, 5, 6 (Methods, Fig. 1, Table 1, Table 2, Table 3)",
+      "published": "Table 3 MACE 8 vs 28 P = 0.091; Table 1 Male P = 0.939; 249 randomized (122+129)",
+      "required": "Table 2 gives P = 0.001; Male chi2 P = 0.4695; 122+129 = 251; IRCT registered Nov 2020",
+      "delta": "Table 2 vs 3 clash, Male P 0.939 vs 0.47, late IRCT",
+      "printLabel": "Published in paper",
+      "checkLabel": "Exact check & dates",
+      "explanation": "Multiple internal contradictions surround the trial's primary analysis. On page 6, Table 2 reports 8 versus 28 Total MACE with HR 3.52 and P = 0.001. Directly beside it, Table 3 reports the exact same 8 versus 28 MACE counts for the full ACS cohort with HR 3.750 and non-significant P = 0.091.\n\nTable 1 on page 5 contains basic check failures too. Male sex is 86 of 120 versus 87 of 129, which yields Pearson chi-square P = 0.4695 rather than the printed 0.939. In the placebo admission block, 64 of 129 prints 50.4 percent instead of 49.6 percent and 65 of 129 prints 49.6 percent instead of 50.4 percent. Those two complementary rows of the exact same two-by-two table also print conflicting p-values of 0.557 and 0.642.\n\nEnrollment accounting and registration break down as well. Page 3 states that 249 patients were randomized as 122 plus 129, even though 122 plus 129 equals 251 in Figure 1 and two dropouts were excluded from Table 2's intention-to-treat label. Placebo GI side effects print 3 as 2.5 percent using n = 120 instead of 3 of 129, or 2.3 percent. Enrollment ran from October 2019 to March 2020, yet IRCT20201117049420N1 was registered retrospectively on 17 November 2020.",
+      "takeaway": "Conflicting primary MACE p-values (0.001 vs 0.091), broken Table 1 checks, per-protocol exclusions labeled ITT, and retrospective registration post-completion undermine confidence in the published tables.",
+      "steps": [
+        "Compare Table 2 row 1 and Table 3 row 1 on PDF page 6: both show 8 (6.7%) vs 28 (21.7%) MACE, yet report P = 0.001 vs P = 0.091.",
+        "Recompute Table 1 Male sex (86/120 vs 87/129: chi2 P = 0.4695 vs reported 0.939) and Placebo admission proportions (64/129 = 49.61%, 65/129 = 50.39%, complementary chi2 P = 0.5572 vs 0.557 and 0.642).",
+        "Check CONSORT Fig. 1 (251 randomized: 122 + 129, 2 excluded) against Results text (249 randomized) and IRCT20201117049420N1 registration date (17 November 2020) vs March 2020 enrollment close."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Low-dose colchicine is used after heart attacks to curb coronary inflammation and prevent repeat cardiac events. Akrami et al. tested 0.5 mg daily colchicine against placebo over six months in 249 acute coronary syndrome patients, and 46 systematic reviews and meta-analyses have cited the trial.",
+    "whatWeChecked": "We audited all ten pages of the official BMC Cardiovascular Disorders PDF and JATS XML, recomputing every Table 1 baseline test, every Table 2 and Table 3 hazard ratio, confidence interval, and p-value, plus the CONSORT flow, mortality log, and IRCT trial registration timeline.",
+    "whatStillStands": "Raw composite MACE counts remain lower in colchicine at 8 of 120 versus 28 of 129, giving Fisher P = 0.0010, and Table 2's Placebo-over-Colchicine Total MACE Cox HR of 3.52 is compatible with those counts. What fails is every component HR, the claimed survival gain, Table 3 parity, and prospective registration."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/akrami-2021-colchicine-acs-mace-rct/",
+  "verdict": "All 6 endpoint HRs are inverted SPSS ratios, and survival worsened despite claims",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Mehdi Akrami, Peyman Izadpanah, Mehdi Bazrafshan, Unes Hatamipour, Navid Nouraein, Hamed Bazrafshan Drissi, Alireza Manafi",
+    "shortCitation": "Akrami et al. (2021)",
+    "title": "Effects of colchicine on major adverse cardiac events in next 6-month period after acute coronary syndrome occurrence; a randomized placebo-control trial",
+    "journal": "BMC Cardiovascular Disorders",
+    "year": 2021,
+    "volume": "21",
+    "pages": "583",
+    "publishedDate": "2021-12-01",
+    "doi": "10.1186/s12872-021-02393-9",
+    "citations": 95,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Cardiovascular Department, Shiraz University of Medical Sciences",
+    "sampleDesign": "Single-center double-blind placebo-controlled randomized trial comparing oral colchicine 0.5 mg daily (n = 122 randomized, 120 analyzed) versus placebo (n = 129) for 6 months after acute coronary syndrome",
+    "software": "Official BMC Cardiovascular Disorders Version of Record PDF (PMC8650300.1.pdf, 10 pages) and JATS XML",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T12:35:11.628Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 78,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 95,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4200409990"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, OpenAlex, and BMC Cardiovascular Disorders returned no correction or retraction for DOI 10.1186/s12872-021-02393-9 (95 OpenAlex citations, including 46 meta-analyses and systematic reviews). Every figure, count, confidence interval, and p-value was verified directly from the official 10-page PDF. We make no claim of intent.",
+  "references": [
+    [
+      "Akrami et al. (2021), BMC Cardiovascular Disorders Version of Record (PMC8650300)",
+      "https://doi.org/10.1186/s12872-021-02393-9"
+    ],
+    [
+      "Official PMC Open Access PDF (PMC8650300)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC8650300.1/PMC8650300.1.pdf"
+    ],
+    [
+      "Iranian Registry of Clinical Trials (IRCT20201117049420N1)",
+      "https://irct.behdasht.gov.ir/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC8650300.1.pdf": "c2537daed1f5f71a03507ff441d8a8356593f3bec9b51a4021566cab1d9e7755",
+    "comparison.jpg": "2861ca99a26b9c036122ec598d93f6c26fffb6b4f46062613634301c97c42c45",
+    "comparison.mp4": "7536abcb08ab0920d5b806a0b8fee5917cde0e6cadaa52d9a606c61d4de10022",
+    "reproduce.py": "46186d27b3d9adef815e7cd9053921197f8e48fba98190d499ff5da3848d029e"
+  },
+  "tldr": {
+    "summary": "In this 249-patient colchicine heart trial pooled into 46 meta-analyses, all six Table 2 component Hazard Ratios and the page-4 text HR 1.64 match SPSS wrong-axis conditional ratios, producing finite HRs on zero-event arms. Meanwhile, the paper claims survival significantly improved even though colchicine had double the deaths: 4 versus 2.",
+    "metrics": [
+      {
+        "value": "6 of 6",
+        "label": "Component HRs matching wrong-axis SPSS ratios"
+      },
+      {
+        "value": "4 vs 2 deaths",
+        "label": "2x mortality despite claimed survival gain"
+      },
+      {
+        "value": "0.001 vs 0.091",
+        "label": "Table 2 vs Table 3 P-value"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact verification of Table 2 Hazard Ratios and mortality in Akrami et al. (2021) (Colchicine n = 120, Placebo n = 129)",
+    "columns": [
+      "Endpoint & source",
+      "Published HR (95% CI) & P",
+      "SPSS wrong-axis ratio & true check"
+    ],
+    "rows": [
+      [
+        "Text primary MACE (8 vs 28)",
+        "HR 1.64 (1.31-2.05), P = 0.001",
+        "SPSS Placebo cohort = 1.640 (1.31-2.05) -> EXACT MATCH"
+      ],
+      [
+        "Table 2: Total MACE (8 vs 28)",
+        "HR 3.52 (1.60-7.74), P = 0.001",
+        "Placebo/Colchicine Cox HR; clashes with text 1.64 & Table 3 P = 0.091"
+      ],
+      [
+        "Table 2: ACS (4 vs 25)",
+        "HR 1.82 (1.49-2.23), P < 0.001",
+        "SPSS Placebo cohort = 1.824 (1.49-2.23); true C/P RR = 0.172 (P/C 5.81)"
+      ],
+      [
+        "Table 2: STEMI (0 vs 3)",
+        "HR 1.95 (1.72-2.20), P = 0.093",
+        "SPSS Placebo cohort = 1.952 (1.73-2.21); 0 events -> Cox HR undefined"
+      ],
+      [
+        "Table 2: NSTEMI (2 vs 8)",
+        "HR 1.58 (1.13-2.20), P = 0.069",
+        "SPSS Placebo cohort = 1.580 (1.13-2.21); CI excludes 1 yet P = 0.069"
+      ],
+      [
+        "Table 2: UA (2 vs 14)",
+        "HR 1.77 (1.41-2.22), P = 0.003",
+        "SPSS Placebo cohort = 1.773 (1.41-2.22); true C/P RR = 0.154 (P/C 6.51)"
+      ],
+      [
+        "Table 2: DHF (0 vs 1)",
+        "HR 1.93 (1.71-2.18), P = 0.334",
+        "SPSS Placebo cohort = 1.938 (1.72-2.19); 0 events -> Cox HR undefined"
+      ],
+      [
+        "Table 2: Death any/CV (4 vs 2)",
+        "HR 0.63 (0.20-1.99), P = 0.359",
+        "SPSS Placebo cohort = 0.638 (0.20-1.99); true C/P RR = 2.15 (2x harm)"
+      ]
+    ],
+    "note": "Every Table 2 component HR and the page-4 text primary HR match SPSS Crosstabs 'For cohort Group = Placebo' within 0.01 on both point estimates and 95% confidence bounds. Raw composite MACE counts (8/120 vs 28/129) remain statistically significant (Fisher P = 0.0010)."
+  },
+  "comparisons": [
+    {
+      "id": "akrami-2021-table2-audit",
+      "title": "Published claims vs exact mathematical verification in Akrami et al. (2021)",
+      "description": "Every value comes verbatim from official BMC Cardiovascular Disorders PDF PMC8650300.1.pdf (SHA-256 c2537dae...7755).",
+      "columns": [
+        "Audit check",
+        "Published in BMC Cardiovasc Disord",
+        "Exact mathematical result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "All 6 Table 2 component HRs + text HR 1.64",
+            "Reported as Cox Hazard Ratios (95% CI)",
+            "Exact match to SPSS P(Placebo|Event)/P(Placebo|No Event) on all 7 rows"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Zero-event STEMI (0 vs 3) & DHF (0 vs 1)",
+            "HR 1.95 (1.72-2.20) & HR 1.93 (1.71-2.18)",
+            "Finite Cox HR impossible with 0 events; CIs imply z > 10 despite P = 0.093 & 0.334"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Survival rate conclusion",
+            "'Survival rates significantly improved in colchicine'",
+            "4/120 (3.3%) vs 2/129 (1.6%) CV deaths (RR = 2.15 higher mortality, Fisher P = 0.433)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2 vs Table 3 Total MACE (8 vs 28)",
+            "T2: HR 3.52, P = 0.001; T3: HR 3.750, P = 0.091",
+            "Direct significance contradiction on identical 8 vs 28 counts; Table 1 Male P = 0.939 vs 0.4695"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Raw composite MACE counts (what still stands)",
+            "8/120 (6.7%) vs 28/129 (21.7%)",
+            "Statistically significant (chi2 P = 0.0007, Fisher P = 0.0010), though trial was registered retrospectively"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "SPSS wrong-axis 'For cohort Group = Placebo' formula (STEMI 0 vs 3)",
+      "expression": "P(Placebo | Event) / P(Placebo | No Event) = (3/3) / (126/246) = 1.9524\n95% CI = 1.9524 * exp(+/-1.96 * sqrt(120/(126*246))) = 1.725 to 2.210\nPublished Table 2 prints HR = 1.95 (95% CI 1.72-2.20), P = 0.093"
+    },
+    {
+      "name": "SPSS wrong-axis formula on Total MACE text HR (8/120 vs 28/129)",
+      "expression": "(28/36) / (101/213) = 1.6403 with 95% CI 1.31 to 2.05\nMatches page-4 text HR 1.64 (95% CI 1.31-2.05), P = 0.001\nTrue Colchicine/Placebo risk ratio = (8/120) / (28/129) = 0.307"
+    },
+    {
+      "name": "All-cause and CV mortality direction vs Conclusion",
+      "expression": "Colchicine 4/120 (3.33%) vs Placebo 2/129 (1.55%)\nTrue Colchicine/Placebo RR = 2.150 higher mortality (Fisher P = 0.4326)\nWrong-axis SPSS ratio = (2/6) / (127/243) = 0.638 (printed 0.63)"
+    }
+  ],
+  "pythonScript": "import math\nn1, n2 = 120, 129\nrows = [('Text MACE',8,28,1.64),('ACS',4,25,1.82),('STEMI',0,3,1.95),('NSTEMI',2,8,1.58),('UA',2,14,1.77),('DHF',0,1,1.93),('Death',4,2,0.63)]\nfor name, e1, e2, rep in rows:\n    a, b, c, d = e2, e1, n2 - e2, n1 - e1\n    rr = (a / (a + b)) / (c / (c + d))\n    se = math.sqrt((b / (a * (a + b)) if a else 0.0) + d / (c * (c + d)))\n    lo, hi = rr * math.exp(-1.96 * se), rr * math.exp(1.96 * se)\n    assert abs(rr - rep) <= 0.012\n    print(f'{name:10s}: SPSS_Placebo={rr:.3f} ({lo:.2f}-{hi:.2f}) vs printed {rep:.2f}')\nprint(f'True Death RR (Colchicine/Placebo) = {(4/n1)/(2/n2):.2f}')\n",
+  "pythonVerificationStdout": "Text MACE : SPSS_Placebo=1.640 (1.31-2.05) vs printed 1.64\nACS       : SPSS_Placebo=1.824 (1.49-2.23) vs printed 1.82\nSTEMI     : SPSS_Placebo=1.952 (1.73-2.21) vs printed 1.95\nNSTEMI    : SPSS_Placebo=1.580 (1.13-2.21) vs printed 1.58\nUA        : SPSS_Placebo=1.773 (1.41-2.22) vs printed 1.77\nDHF       : SPSS_Placebo=1.938 (1.72-2.19) vs printed 1.93\nDeath     : SPSS_Placebo=0.638 (0.20-1.99) vs printed 0.63\nTrue Death RR (Colchicine/Placebo) = 2.15"
+}

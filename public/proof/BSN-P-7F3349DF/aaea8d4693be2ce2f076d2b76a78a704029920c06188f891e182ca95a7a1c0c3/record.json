@@ -1,0 +1,224 @@
+{
+  "caseId": "BSN-P-7F3349DF",
+  "type": "paper",
+  "slug": "shep-2019-curcumin-diclofenac-knee-oa-rct",
+  "publicSlug": "shep-2019-curcumin-diclofenac-knee-oa-rct",
+  "canonicalUrl": "https://bunsen.science/audits/shep-2019-curcumin-diclofenac-knee-oa-rct/",
+  "aliases": [
+    "/audits/shep-2019-curcumin-diclofenac-knee-oa-rct/"
+  ],
+  "doi": "10.1186/s13063-019-3327-2",
+  "pmcid": null,
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1186/s13063-019-3327-2",
+      "pmcid": null,
+      "pmid": null,
+      "shortCitation": "Shep et al. (2019)",
+      "title": "Safety and efficacy of curcumin versus diclofenac in knee osteoarthritis: a randomized open-label parallel-arm study",
+      "journal": "Trials",
+      "year": 2019,
+      "citations": 178,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": []
+    }
+  ],
+  "publishedAt": "2026-12-17",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "data-reanalysis",
+  "headline": "Every blood panel misses 13% to 15% of white blood cells and breaks red-cell math",
+  "summary": "A 178-citation knee osteoarthritis trial in Trials argued that turmeric matched diclofenac on pain while proving safer on blood tests. Yet every column across all 278 blood draws in Table 7 breaks basic arithmetic: 13% to 15% of white blood cells vanish, 16 of 16 red-cell equations fail, and the primary pain-change row contradicts three checks.",
+  "claimRevisionHash": "aaea8d4693be2ce2f076d2b76a78a704029920c06188f891e182ca95a7a1c0c3",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Distribution-free 5-part leukocyte differential identity (all 4 columns)",
+        "Cauchy-Schwarz Wintrobe red-cell bounds (16 of 16 checks fail)",
+        "Table 2 Day 28 VAS subtraction, t-test, and Figure 2 variance identity"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 6,
+      "totalCitations": 178,
+      "citationsPerYear": 22.3
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.396,
+    "impactOutcome": "invalidates-panel-only",
+    "coreOverturn": false,
+    "impactNote": "20/20 distribution-free hematology violations across 278 CBCs and a triple primary pain-change contradiction in a 178-citation osteoarthritis curcumin trial",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in clinical-guideline (178 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/shep-2019-curcumin-diclofenac-knee-oa-rct/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "PMC6460672.1.pdf",
+          "artifactSha256": "fba6347eaf3f24125e8164a1a7b48356701ac4496d742f101451edde2652b46a",
+          "artifactType": "jats-xml",
+          "location": "Official PDF p. 9, Table 7 (Laboratory safety evaluation; Curcumin n = 70, Diclofenac n = 69, before and after)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 7",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "PMC6460672.1.pdf",
+          "artifactSha256": "fba6347eaf3f24125e8164a1a7b48356701ac4496d742f101451edde2652b46a",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 5-6, Table 2 (VAS pain intensity) and Figure 2 caption",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 2",
+          "figurePanel": "Figure 2"
+        },
+        {
+          "artifactName": "PMC6460672.1.pdf",
+          "artifactSha256": "fba6347eaf3f24125e8164a1a7b48356701ac4496d742f101451edde2652b46a",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 1, 3-5, 8 (Abstract, Methods, Fig. 1, Tables 1, 3, 4, 6) and ISRCTN10074826",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": null,
+          "figurePanel": "Fig. 1"
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "trial_outcome_switch_carlisle",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 50,
+      "empiricalFpr": 0,
+      "fprUpper95Ci": 0.05816,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "20/20 distribution-free hematology violations across 278 CBCs and a triple primary pain-change contradiction in a 178-citation osteoarthritis curcumin trial",
+      "whatStillStands": "We cleared Table 3's KOOS Mann-Whitney U p-values (non-normal distributions can produce them) and verified the arithmetic of Tables 4, 5, and 6 (total adverse events 9/70 vs 26/69; H2 blockers 0/70 vs 19/69). Correcting Table 2's Day 28 change cell to -5.64 +/- 0.914 also preserves the primary null pain difference. Still, because 20 of 20 blood-test checks fail across 278 panels, a third arm is omitted, and per-protocol data are labeled ITT, raw records need audit.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Every blood panel misses 13% to 15% of white blood cells and breaks red-cell math",
+    "location": "Official PDF p. 9, Table 7 (Laboratory safety evaluation; Curcumin n = 70, Diclofenac n = 69, before and after); Official PDF pp. 5-6, Table 2 (VAS pain intensity) and Figure 2 caption; Official PDF pp. 1, 3-5, 8 (Abstract, Methods, Fig. 1, Tables 1, 3, 4, 6) and ISRCTN10074826",
+    "whatStillStands": "We cleared Table 3's KOOS Mann-Whitney U p-values (non-normal distributions can produce them) and verified the arithmetic of Tables 4, 5, and 6 (total adverse events 9/70 vs 26/69; H2 blockers 0/70 vs 19/69). Correcting Table 2's Day 28 change cell to -5.64 +/- 0.914 also preserves the primary null pain difference. Still, because 20 of 20 blood-test checks fail across 278 panels, a third arm is omitted, and per-protocol data are labeled ITT, raw records need audit.",
+    "sourceArtifacts": [
+      {
+        "name": "PMC6460672.1.pdf",
+        "url": null,
+        "sha256": "fba6347eaf3f24125e8164a1a7b48356701ac4496d742f101451edde2652b46a"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "660f11d410fd99a1d2986935aa2cfa2924c9c8b19a143a17b1eb0da47f0c48a0"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "f1822fbe611d6e0c271cbad4f9764aed2fc635b69f592664fa5b502b2eda4195"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "0acb5109b76f1f8423964341309b2e410899ed2192bc51192da0189c8c15f05d"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-7F3349DF/aaea8d4693be2ce2f076d2b76a78a704029920c06188f891e182ca95a7a1c0c3/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-7F3349DF/aaea8d4693be2ce2f076d2b76a78a704029920c06188f891e182ca95a7a1c0c3/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": true,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "aaf56f2ba047ecfb31b90d98fd8e681f8480b0d2570761d0edc73d9555af701f",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-7F3349DF/aaea8d4693be2ce2f076d2b76a78a704029920c06188f891e182ca95a7a1c0c3/proof.zip",
+    "sha256": "06524796b214a38dea8dccbe36339d011cf09d8062b3cc64ec2293053b5fe99c"
+  },
+  "history": []
+}

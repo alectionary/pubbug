@@ -1,0 +1,139 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "xu-2022-hip-fracture-delirium-rct",
+  "caseId": "BSN-P-924DF2BC",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "bf6a0e68a14b2a1956e2fb2dee96e971b5155653446e0214e588ad543200c94e",
+  "claimRevisionHash": "92305f823a6cde1295d142f0a05f18279d94e869e8729370060f72cf7d120cac",
+  "recordedAtUtc": "2026-12-17T10:13:55.246Z",
+  "canonicalUrl": "https://bunsen.science/audits/xu-2022-hip-fracture-delirium-rct/",
+  "verdict": "Headline delirium result fails every 2x2 test; Table 1 breaks mathematical bounds",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1186/s12871-022-01677-7",
+    "pmcid": "PMC9044775",
+    "pmid": "35477431",
+    "shortCitation": "Xu et al. (2022)"
+  },
+  "tldr": {
+    "summary": "A randomized trial in elderly hip-fracture patients headlined that spinal morphine reduced postoperative delirium (2 of 35 vs 6 of 33, printed P < 0.05). Every 2x2 test fails by more than twofold (Fisher p = 0.1445). Although Table 2 mislabels standard error as standard deviation, Table 1 cognitive scores violate mathematical bounds as standard error, and BMI fails under both.",
+    "metrics": [
+      {
+        "label": "Delirium counts fail every exact test",
+        "value": "2/35 vs 6/33",
+        "detail": "Printed as P < 0.05 (Fisher p = 0.1445, chi2 p = 0.1108)"
+      },
+      {
+        "label": "Pruritus counts miss both stated tests",
+        "value": "8/35 vs 2/33",
+        "detail": "Printed as P < 0.05 (Fisher p = 0.0848, chi2 p = 0.0506)"
+      },
+      {
+        "label": "Implied spread breaks MMSE ceiling",
+        "value": "12.60 > 6.94",
+        "detail": "Bhatia-Davis bound makes SEM impossible on [0, 30]"
+      },
+      {
+        "label": "Baseline arms fail even if mixed",
+        "value": "6 of 8 arms",
+        "detail": "Mixed Carlisle-Stouffer Z = +7.32 (p = 2.5e-13); BMI fails SEM (p = 0.00025)"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Headline postoperative delirium reduction (2/35 vs 6/33) is not statistically significant",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "published": "Abstract, Results, and Table 3: POD 2/35 (5.71%) vs 6/33 (18.18%), P < 0.05",
+      "required": "Fisher p = 0.1445, Pearson chi-square p = 0.1108, Yates p = 0.2231, Barnard p = 0.1262",
+      "delta": "Every 2x2 test gives p > 0.11 (Fisher p = 0.1445)",
+      "impact": "Reverses the trial's headline clinical claim and also overturns the Pruritus flag",
+      "explanation": "Integer patient counts cannot be rescued by an SD-versus-SEM labeling typo. Methods specify Pearson chi-square or Fisher's exact test for binary outcomes.\n\nComparing 2 of 35 patients (5.7%) against 6 of 33 patients (18.2%) yields Fisher p = 0.1445 and chi-square p = 0.1108. Yates and Barnard tests sit above 0.12 as well. Table 3's pruritus count of 8 of 35 versus 2 of 33 also misses both stated tests: Fisher p = 0.0848 and chi-square p = 0.0506."
+    },
+    {
+      "title": "Table 2 confirms SEM mislabeling, yet SEM is mathematically impossible on Table 1 MMSE",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "published": "Table 1 prints MMSE as mean +/- SD: 26.8 +/- 2.4 (n=38) vs 28.4 +/- 2.1 (n=36)",
+      "required": "If 2.1 were SEM, SD = 12.60 (min 12.30), breaking the [0, 30] Bhatia-Davis max of 6.94",
+      "delta": "SEM implies SD = 12.60 vs 6.94 ceiling on [0, 30]",
+      "impact": "Proves MMSE must be SD (baseline gap p = 0.0032), defeating a blanket SEM defense",
+      "explanation": "We first tested the strongest charitable explanation: did the authors print standard error instead of standard deviation? In Table 2, treating the plus-or-minus values as standard error reproduces all 12 reported significance flags, whereas standard deviation fails on all four non-significant rows.\n\nOn Table 1, however, the MMSE cognitive score cannot fall below 0 or rise above 30. By the Bhatia-Davis inequality, 36 scores averaging 28.4 can have a standard deviation of at most 6.94. Treating 2.1 as standard error forces a standard deviation of 12.60, nearly double the mathematical ceiling."
+    },
+    {
+      "title": "Baseline BMI fails under BOTH SD and SEM, and 6 of 8 Table 1 arms fail even if mixed",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "published": "Results: 'similar demographic characteristics, and no difference... (Table 1)'",
+      "required": "BMI fails under SD (p = 1.8e-35) and SEM (p = 0.00025); mixed Table 1 gives Z = +7.32",
+      "delta": "6 of 8 baseline arms fail even under mixed SD/SEM",
+      "impact": "Table 1 baseline numbers are incompatible with randomized allocation under every reading",
+      "explanation": "We next gave every row of Table 1 its most favorable label: treating age, BMI, and surgery length as standard error while keeping the other five variables as standard deviation. Six of eight baseline arms still separate at p < 0.05.\n\nBMI fails even as standard error (p = 0.00025), alongside MMSE, blood loss, anesthesia duration, oxygen saturation, and infusion volume. Combined under Carlisle-Stouffer, this maximally charitable mixed table still yields Z = +7.32, compared with Z = +14.52 under the printed standard deviation label."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "xu-checks",
+      "title": "Testing every possible SD/SEM reading of Tables 1, 2, and 3",
+      "description": "Every value comes directly from the published BMC Anesthesiology Version of Record (10.1186/s12871-022-01677-7).",
+      "columns": [
+        "Table & hypothesis",
+        "Result under printed SD",
+        "Result under charitable SEM / mixed"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 3 · Delirium (2/35 vs 6/33)",
+            "Count test (no SD/SEM): Fisher p = 0.1445",
+            "Count test (no SD/SEM): Pearson chi2 p = 0.1108"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2 · Pain & delirium scores (12 cells)",
+            "Fails on all 4 ns rows (p <= 0.001)",
+            "Matches 12/12 printed P < 0.05 flags under SEM"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Table 1 · MMSE [0, 30] & BMI",
+            "MMSE p = 0.0032; BMI p = 1.8e-35",
+            "MMSE SEM impossible (12.60 > 6.94); BMI SEM p = 0.00025"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 · Overall Carlisle-Stouffer (8 vars)",
+            "All 8/8 p < 0.05; Z = +14.52 (p = 8.6e-48)",
+            "Maximally charitable mixed: 6/8 p < 0.05; Z = +7.32 (p = 2.5e-13)"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Exact two-sided Fisher test for Table 3 postoperative delirium (2/35 vs 6/33)",
+      "expression": "p = sum_{P(k) <= P(2)} C(35,k)C(33,8-k)/C(68,8) = 0.1445 (published: P < 0.05)"
+    },
+    {
+      "name": "Bhatia-Davis maximum sample SD for n values on [0, 30] with mean mu",
+      "expression": "SD_max = sqrt((n / (n - 1)) * (30 - mu) * mu)\nGroup S max SD = 6.94 on [0, 30] (vs 12.60 if 2.1 were SEM)"
+    }
+  ],
+  "sourceHashes": {
+    "comparison.jpg": "37065aaf9be315630d7f0a9011992c079ae48a7051fb8672c43c5e0285384103",
+    "comparison.mp4": "8e1e0cc2ad6466841ef93ae6655a6ba093662fc4e7336d22d65f3434648dd4eb",
+    "reproduce.py": "65322970ce9f2bc423ae49aa9d61f620d1bc317c39cf0d448af1c52d40da9482"
+  },
+  "pythonScript": "import math\ndef hyper(k): return math.comb(35, k) * math.comb(33, 8 - k) / math.comb(68, 8)\np_obs = hyper(2)\np_fisher = sum(hyper(k) for k in range(9) if hyper(k) <= p_obs + 1e-12)\nchi2 = 68 * ((2 * 27 - 33 * 6) ** 2) / (35 * 33 * 8 * 60)\np_chi2 = math.erfc(math.sqrt(chi2 / 2.0))\nprint(f'POD 2/35 vs 6/33: Fisher p={p_fisher:.4f}, Pearson chi2={chi2:.3f} (p={p_chi2:.4f})')\nmax_sd_s = math.sqrt((36 / 35) * (30 - 28.35) * 28.35)\nprint(f'Group S MMSE max SD on [0,30]: {max_sd_s:.2f} vs SEM-implied >= {2.05 * 6:.2f}')\nt_bmi_sem = (28.6 - 27.2) / math.sqrt(0.3 ** 2 + 0.2 ** 2)\nprint(f'BMI t under SEM: {t_bmi_sem:.2f}')\nassert p_fisher > 0.14 and p_chi2 > 0.11 and 2.05 * 6 > max_sd_s and t_bmi_sem > 3.8\n",
+  "pythonVerificationStdout": "POD 2/35 vs 6/33: Fisher p=0.1445, Pearson chi2=2.543 (p=0.1108)\nGroup S MMSE max SD on [0,30]: 6.94 vs SEM-implied >= 12.30\nBMI t under SEM: 3.88"
+}

@@ -90,8 +90,11 @@ sealed class Companion : Form {
 
     void Reveal() { Show(); WindowState=FormWindowState.Normal; Activate(); }
     void OpenStudio() {
+        var target = pairingCode.Length == 6
+            ? "https://pubbug.org/studio#pair=" + pairingCode
+            : "https://pubbug.org/studio";
         try {
-            Process.Start(new ProcessStartInfo("https://pubbug.org/studio"){UseShellExecute=true});
+            Process.Start(new ProcessStartInfo(target){UseShellExecute=true});
             Hide();
         } catch { status.Text="Open https://pubbug.org/studio in your browser."; }
     }
@@ -123,13 +126,14 @@ sealed class Companion : Form {
         service.StartInfo.RedirectStandardOutput=true;
         service.OutputDataReceived += delegate(object sender,DataReceivedEventArgs e) {
             if(e.Data==null || quitting) return;
-            var marker = e.Data.IndexOf("Pairing code: ", StringComparison.Ordinal);
-            if(marker >= 0) {
-                var raw = e.Data.Substring(marker + 14);
+            var rotated = e.Data.IndexOf("Pairing code rotated: ", StringComparison.Ordinal);
+            var marker = rotated >= 0 ? rotated + 22 : e.Data.IndexOf("Pairing code: ", StringComparison.Ordinal) + 14;
+            if(rotated >= 0 || marker >= 14) {
+                var raw = e.Data.Substring(marker);
                 var code = raw.Length >= 6 ? raw.Substring(0, 6) : raw.Trim();
                 BeginInvoke(new Action(delegate {
                     pairingCode = code;
-                    codeLabel.Text = "Pairing code: " + pairingCode;
+                    codeLabel.Text = "Pairing code: " + pairingCode + " (auto-pairs on launch)";
                 }));
             }
             if(e.Data.StartsWith("Open https://pubbug.org/studio"))
@@ -162,7 +166,7 @@ sealed class Companion : Form {
             if(!quitting) BeginInvoke(new Action(delegate {
                 if(!studio.Enabled)return;
                 signIn.Enabled=true;
-                status.Text=ok?"Codex is signed in. Choose Connect agents in Studio, then Connect this tab.":"Sign in with ChatGPT to use the included Codex. Using Claude Code or Antigravity? Open Studio directly.";
+                status.Text=ok?"Codex is signed in. Opening Studio automatically with zero-click pairing.":"Sign in with ChatGPT to use the included Codex, or open Studio directly to use Claude Code, Gemini CLI, OpenCode, or Antigravity.";
                 if(ok) OpenStudio();
             }));
         });

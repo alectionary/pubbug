@@ -9,6 +9,11 @@ import {
   type ByokConfig,
   type ByokProvider,
 } from "@/lib/byok";
+import {
+  BUNDLED_MODEL_MANIFEST,
+  resolveCliCompatibility,
+  type ModelManifest,
+} from "@/lib/model-manifest";
 import { CLI_PROVIDERS, PROVIDER_NAMES, type CliProvider, type Provider } from "@/lib/studio";
 import { Copy } from "../Submit";
 
@@ -16,6 +21,7 @@ export type CliDiagnostic = {
   ready: boolean;
   installed: boolean;
   authMethod?: string | undefined;
+  version?: string | undefined;
   detail: string;
 };
 
@@ -34,6 +40,7 @@ export function ConnectPanel({
   onPairWithCode,
   onSaveByok,
   onRemoveByok,
+  manifest = BUNDLED_MODEL_MANIFEST,
 }: {
   initialTab?: ConnectTab | undefined;
   initialAgent?: Provider | undefined;
@@ -47,6 +54,7 @@ export function ConnectPanel({
   onPairWithCode: (code: string) => Promise<string | null>;
   onSaveByok: (config: ByokConfig) => void;
   onRemoveByok: (provider: ByokProvider) => void;
+  manifest?: ModelManifest | undefined;
 }) {
   const [tab, setTab] = useState<ConnectTab>(initialTab);
   const [pairCode, setPairCode] = useState("");
@@ -165,7 +173,7 @@ export function ConnectPanel({
         <div>
           <strong>
             {pending
-              ? "Choose “Connect this tab” in the local approval window."
+              ? 'Choose "Connect this tab" in the local approval window.'
               : initialAgent
                 ? "Connect " + PROVIDER_NAMES[initialAgent]
                 : "Connect Codex, Claude Code, Gemini CLI, OpenCode, or Antigravity"}
@@ -207,7 +215,7 @@ export function ConnectPanel({
                         : "companion-v1.1.0/PubBug-Companion.dmg")
                     }
                   >
-                    Download for {platform} ↓
+                    Download for {platform}
                   </a>
                   <small>
                     {platform === "Windows"
@@ -219,11 +227,11 @@ export function ConnectPanel({
             )}
           </div>
           <small>
-            Windows may show “Unknown publisher” because the installer is unsigned.{" "}
+            Windows may show "Unknown publisher" because the installer is unsigned.{" "}
             <a href={repo + "/releases/tag/windows-v1.1.0"}>
               Check the release and SHA-256
             </a>
-            . Can’t run installers on this machine? Use the{" "}
+            . Can't run installers on this machine? Use the{" "}
             <button type="button" className="journal-link" onClick={() => setTab("api")}>
               Browser API Key
             </button>{" "}
@@ -258,32 +266,65 @@ export function ConnectPanel({
                 {CLI_PROVIDERS.map((cli) => {
                   const diag = cliDiagnostics[cli];
                   if (!diag) return null;
+                  if (cli === "acp" && !diag.installed && !diag.ready) return null;
+                  const compat = diag.version
+                    ? resolveCliCompatibility(manifest, cli, diag.version)
+                    : null;
+                  const showCompat =
+                    compat &&
+                    (compat.status === "broken" ||
+                      compat.status === "unsupported" ||
+                      compat.status === "graceful");
                   return (
                     <li key={cli}>
                       <span className={diag.ready ? "pill pill-verified" : "pill pill-muted"}>
                         {PROVIDER_NAMES[cli]} · {diag.ready ? "Ready" : diag.installed ? "Needs login" : "Not installed"}
                       </span>
-                      <small>{diag.detail}</small>
+                      <small>
+                        {diag.version ? `v${diag.version} · ` : ""}
+                        {diag.detail}
+                      </small>
+                      {showCompat && (
+                        <>
+                          <span
+                            className={
+                              compat.status === "graceful"
+                                ? "pill pill-challenge"
+                                : "pill pill-retracted"
+                            }
+                          >
+                            {compat.status === "graceful"
+                              ? "Update recommended"
+                              : "Update required"}
+                            {compat.recommendedRange ? ` (${compat.recommendedRange})` : ""}
+                          </span>
+                          {compat.message && <small>{compat.message}</small>}
+                        </>
+                      )}
                     </li>
                   );
                 })}
               </ul>
+              {!cliDiagnostics.acp?.installed && !cliDiagnostics.acp?.ready && (
+                <small style={{ marginTop: 8, fontWeight: 400 }}>
+                  Set <code>PUBBUG_ACP_CMD</code> before starting Companion to connect any ACP-compatible local agent.
+                </small>
+              )}
             </div>
           )}
 
           <details open={pending || companionOnline === false}>
             <summary>Terminal setup and connection help</summary>
             <p>
-              With Node 22.13+ and any signed-in CLI (Codex, Claude Code, Gemini CLI, OpenCode, or Antigravity), run this one command:
+              With Node 22.13+ and any signed-in CLI (Codex, Claude Code, Gemini CLI, OpenCode, or Antigravity), run this one command to open Studio already paired:
             </p>
-            <pre>npx -y https://pubbug.org/companion.tgz</pre>
+            <pre>npx -y https://pubbug.org/companion.tgz --open</pre>
             <Copy
               label="Copy command"
-              value="npx -y https://pubbug.org/companion.tgz"
+              value="npx -y https://pubbug.org/companion.tgz --open"
             />
             <p>
-              Enter the 6-digit pairing code printed in your terminal above, or click{" "}
-              <b>Connect agents</b>. Runs stream directly from your computer — no lingering popup window is needed.
+              <code>--open</code> launches Studio with a single-use local fragment that pairs automatically (never sent to any server). You can also enter the 6-digit code above or click <b>Connect agents</b>.
             </p>
             <a href={repo + "/tree/main/companion"}>
               Source and installation guide
@@ -297,7 +338,7 @@ export function ConnectPanel({
           <strong>Connect directly with an API key or local Ollama server</strong>
           <p>
             Zero download, works on every OS and university laptop. Requests go{" "}
-            <b>directly from your browser</b> to your provider — your API key and manuscript text never touch PubBug’s servers.
+            <b>directly from your browser</b> to your provider. Your API key and manuscript text never touch PubBug's servers.
           </p>
 
           <div className="byok-provider-grid">
@@ -424,14 +465,14 @@ export function ConnectPanel({
           <strong>Bring your own agent to PubBug via Remote MCP</strong>
           <p>
             Already use Claude Code, Codex, Cursor, Claude Desktop, T3 Code, Gemini CLI, or OpenCode?
-            Connect it directly to PubBug’s remote MCP server — no companion app or API key needed.
+            Connect it directly to PubBug's remote MCP server, with no companion app or API key needed.
             When your agent finishes an audit, it calls <code>handoff_review</code> and gives you a 1-click link back into Audit Studio or Contribute.
           </p>
           <pre>https://pubbug.org/api/mcp</pre>
           <div className="actions">
             <Copy label="Copy MCP URL" value="https://pubbug.org/api/mcp" />
             <a className="run" href="/agents">
-              All client setups &amp; live tester →
+              All client setups &amp; live tester
             </a>
           </div>
         </div>

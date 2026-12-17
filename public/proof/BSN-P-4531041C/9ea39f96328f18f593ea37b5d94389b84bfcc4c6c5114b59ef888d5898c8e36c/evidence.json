@@ -1,0 +1,442 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "discoveredBy": "Bunsen (bunsen.science)",
+  "discoveredAtUtc": "2026-12-13T17:00:19.919Z",
+  "canonicalUrl": "https://bunsen.science/audits/wei-2023-ai-language-instruction/",
+  "verdict": "Mathematically Impossible",
+  "previouslyUnknown": true,
+  "paper": {
+    "authors": "Ling Wei",
+    "shortCitation": "Wei (2023)",
+    "title": "Artificial intelligence in language instruction: impact on English learning achievement, L2 motivation, and self-regulated learning",
+    "journal": "Frontiers in Psychology",
+    "year": 2023,
+    "publishedDate": "2023-11-06",
+    "doi": "10.3389/fpsyg.2023.1261955",
+    "pmcid": "PMC10658009",
+    "citations": 1182,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-13",
+    "sampleDesign": "2x2 balanced mixed-design ANOVA (n = 30 Experimental, n = 30 Control; N = 60, df1 = 1, df2 = 58)",
+    "software": "SPSS version 26",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10658009/fullTextXML",
+    "sourceXmlSha256": "668a066964d996c850198f4b455378a9315f6f3848e00a8af357dead943ef277",
+    "sourceXmlBytes": 168825
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-13T17:00:19.919Z",
+    "pubpeerPostsAtDiscovery": 0,
+    "crossref": {
+      "citedByCount": 521,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1182,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4388424540"
+    }
+  },
+  "tldr": {
+    "summary": "In a balanced 2x2 mixed-design ANOVA with 30 students per group (N = 60), the Type III Sum of Squares for Group, Time, and Group x Time depends only on the four cell means in Table 1. Not a single one of the 9 rows in Table 2 matches Table 1, with discrepancies up to 230x. Independently, SPSS partial eta-squared is fixed by F / (F + 58), yet 8 of 9 rows violate this identity, implying error degrees of freedom ranging from 6.39 to 60.12 inside the same 60-student study.",
+    "metrics": [
+      {
+        "value": "0 / 9",
+        "label": "Table 2 rows consistent with Table 1 cell means"
+      },
+      {
+        "value": "230x",
+        "label": "Largest Sum of Squares discrepancy (73.12 vs 16,829.38)"
+      },
+      {
+        "value": "6.4 to 60.1",
+        "label": "Implied df2 from F and partial eta2 (must be 58)"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Published Table 1 (Descriptive Statistics, n = 30 per group)",
+    "note": "Values reproduced verbatim from Table 1 of Wei (2023), PMC10658009.",
+    "columns": [
+      "Outcome",
+      "Group",
+      "Pre-test M",
+      "Pre-test SD",
+      "Post-test M",
+      "Post-test SD"
+    ],
+    "rows": [
+      [
+        "L2 Achievement",
+        "Experimental (n = 30)",
+        "43.21",
+        "12.69",
+        "73.86",
+        "15.26"
+      ],
+      [
+        "L2 Achievement",
+        "Control (n = 30)",
+        "44.39",
+        "13.21",
+        "61.11",
+        "14.97"
+      ],
+      [
+        "L2 Motivation",
+        "Experimental (n = 30)",
+        "3.12",
+        "1.60",
+        "3.89",
+        "1.80"
+      ],
+      [
+        "L2 Motivation",
+        "Control (n = 30)",
+        "3.04",
+        "1.40",
+        "3.35",
+        "1.50"
+      ],
+      [
+        "Self-regulation",
+        "Experimental (n = 30)",
+        "2.89",
+        "0.54",
+        "3.94",
+        "0.73"
+      ],
+      [
+        "Self-regulation",
+        "Control (n = 30)",
+        "3.01",
+        "0.69",
+        "3.37",
+        "0.76"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "ss-check",
+      "title": "Check 1: Published Type III Sum of Squares vs. Exact Value Required by Table 1",
+      "description": "Because the design is balanced (n = 30 per group, 2 timepoints, 120 observations), the Type III Sum of Squares for every main effect and interaction is algebraically fixed by the four cell means in Table 1, regardless of pre-post correlation or raw score distribution. Zero of nine rows match.",
+      "columns": [
+        "Outcome",
+        "Effect",
+        "Published SS",
+        "Required SS",
+        "Ratio (Req / Pub)",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "L2 Achievement",
+            "Group",
+            "836.18",
+            "1,003.99",
+            "1.20x",
+            "Impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "L2 Achievement",
+            "Time",
+            "73.12",
+            "16,829.38",
+            "230.16x",
+            "Impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "L2 Achievement",
+            "Group x Time",
+            "56.54",
+            "1,455.34",
+            "25.74x",
+            "Impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "L2 Motivation",
+            "Group",
+            "16.56",
+            "2.88",
+            "0.17x (5.7x high)",
+            "Impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "L2 Motivation",
+            "Time",
+            "53.12",
+            "8.75",
+            "0.16x (6.1x high)",
+            "Impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "L2 Motivation",
+            "Group x Time",
+            "10.91",
+            "1.59",
+            "0.15x (6.9x high)",
+            "Impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Self-regulation",
+            "Group",
+            "82.54",
+            "1.52",
+            "0.02x (54.3x high)",
+            "Impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Self-regulation",
+            "Time",
+            "21.12",
+            "14.91",
+            "0.71x",
+            "Impossible"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Self-regulation",
+            "Group x Time",
+            "13.85",
+            "3.57",
+            "0.26x (3.9x high)",
+            "Impossible"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "eta-check",
+      "title": "Check 2: SPSS Partial Eta-Squared vs. F(1, 58) Identity",
+      "description": "Independently of Table 1, SPSS v26 computes partial eta-squared as F / (F + df2) when df1 = 1. With N = 60 participants across 2 groups, df2 is fixed at 58 for every test. Inverting the published F and partial eta-squared yields implied df2 values ranging from 6.39 to 60.12 inside the same table.",
+      "columns": [
+        "Outcome",
+        "Effect",
+        "Published F",
+        "Published eta2",
+        "Required eta2 (df2=58)",
+        "Implied df2"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "L2 Achievement",
+            "Group",
+            "94.35",
+            "0.81",
+            "0.62",
+            "22.13"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "L2 Achievement",
+            "Time",
+            "10.89",
+            "0.27",
+            "0.16",
+            "29.44"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "L2 Achievement",
+            "Group x Time",
+            "8.37",
+            "0.23",
+            "0.13",
+            "28.02"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "L2 Motivation",
+            "Group",
+            "9.76",
+            "0.18",
+            "0.14",
+            "44.46"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "L2 Motivation",
+            "Time",
+            "34.10",
+            "0.44",
+            "0.37",
+            "43.40"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "L2 Motivation",
+            "Group x Time",
+            "7.43",
+            "0.11",
+            "0.11",
+            "60.12"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Self-regulation",
+            "Group",
+            "11.36",
+            "0.64",
+            "0.16",
+            "6.39"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Self-regulation",
+            "Time",
+            "8.94",
+            "0.24",
+            "0.13",
+            "28.31"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Self-regulation",
+            "Group x Time",
+            "7.68",
+            "0.38",
+            "0.12",
+            "12.53"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "p-check",
+      "title": "Check 3: Reported p-Values vs. Exact F(1, 58) Distribution",
+      "description": "Evaluating the exact F(1, 58) cumulative distribution against the F-statistics reported in Table 2 and the Results text reveals six additional reporting contradictions, including a 4.7x p-value error on L2 Motivation Group x Time.",
+      "columns": [
+        "Outcome",
+        "Effect",
+        "Published F(1, 58)",
+        "Reported p (Text / Table)",
+        "Exact p",
+        "Discrepancy"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "L2 Motivation",
+            "Group x Time",
+            "7.43",
+            "0.04 / 0.04",
+            "0.0085",
+            "4.7x too high"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "L2 Achievement",
+            "Time",
+            "10.89",
+            "< 0.001 / 0.00",
+            "0.0017",
+            "Text states < 0.001"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "L2 Achievement",
+            "Group x Time",
+            "8.37",
+            "< 0.001 / 0.00",
+            "0.0054",
+            "Text states < 0.001"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Self-regulation",
+            "Group",
+            "11.36",
+            "< 0.001 / 0.00",
+            "0.0013",
+            "Text states < 0.001"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Self-regulation",
+            "Time",
+            "8.94",
+            "< 0.001 / 0.00",
+            "0.0041",
+            "Text states < 0.001 (also prints df2=48)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Self-regulation",
+            "Group x Time",
+            "7.68",
+            "< 0.001 / 0.00",
+            "0.0075",
+            "Text states < 0.001"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Balanced 2x2 Type III Sums of Squares (n per group)",
+      "expression": "SS_Group = (n / 4) * ((E_pre + E_post) - (C_pre + C_post))^2\nSS_Time  = (n / 4) * ((E_post + C_post) - (E_pre + C_pre))^2\nSS_GxT   = (n / 4) * ((E_post - E_pre) - (C_post - C_pre))^2"
+    },
+    {
+      "name": "SPSS Partial Eta-Squared Identity (df1 = 1, df2 = N - 2)",
+      "expression": "eta_p^2 = F / (F + df2)   <=>   df2 = F * (1 - eta_p^2) / eta_p^2"
+    }
+  ],
+  "pythonScript": "n, df2 = 30, 58\n\ntable1 = {\n    \"L2 Achievement\":  (43.21, 73.86, 44.39, 61.11),\n    \"L2 Motivation\":   (3.12,  3.89,  3.04,  3.35),\n    \"Self-regulation\": (2.89,  3.94,  3.01,  3.37),\n}\n\ntable2 = {\n    \"L2 Achievement\":  [(\"Group\", 836.18, 94.35, 0.81), (\"Time\", 73.12, 10.89, 0.27), (\"Group x Time\", 56.54, 8.37, 0.23)],\n    \"L2 Motivation\":   [(\"Group\", 16.56,  9.76,  0.18), (\"Time\", 53.12, 34.10, 0.44), (\"Group x Time\", 10.91, 7.43, 0.11)],\n    \"Self-regulation\": [(\"Group\", 82.54,  11.36, 0.64), (\"Time\", 21.12, 8.94,  0.24), (\"Group x Time\", 13.85, 7.68, 0.38)],\n}\n\nprint(f\"{'Outcome':<16} {'Effect':<13} {'Pub SS':>8} {'Req SS':>10} {'Pub eta2':>9} {'Req eta2':>9} {'Imp df2':>8}\")\nfor outcome, (epre, epost, cpre, cpost) in table1.items():\n    req = {\n        \"Group\":        (n / 4) * ((epre + epost) - (cpre + cpost)) ** 2,\n        \"Time\":         (n / 4) * ((epost + cpost) - (epre + cpre)) ** 2,\n        \"Group x Time\": (n / 4) * ((epost - epre) - (cpost - cpre)) ** 2,\n    }\n    for effect, pub_ss, f_val, pub_eta in table2[outcome]:\n        req_ss = req[effect]\n        req_eta = f_val / (f_val + df2)\n        imp_df2 = f_val * (1 - pub_eta) / pub_eta\n        print(f\"{outcome:<16} {effect:<13} {pub_ss:8.2f} {req_ss:10.2f} {pub_eta:9.2f} {req_eta:9.2f} {imp_df2:8.2f}\")",
+  "pythonVerificationStdout": "Outcome          Effect          Pub SS     Req SS  Pub eta2  Req eta2  Imp df2\nL2 Achievement   Group           836.18    1003.99      0.81      0.62    22.13\nL2 Achievement   Time             73.12   16829.38      0.27      0.16    29.44\nL2 Achievement   Group x Time     56.54    1455.34      0.23      0.13    28.02\nL2 Motivation    Group            16.56       2.88      0.18      0.14    44.46\nL2 Motivation    Time             53.12       8.75      0.44      0.37    43.40\nL2 Motivation    Group x Time     10.91       1.59      0.11      0.11    60.12\nSelf-regulation  Group            82.54       1.52      0.64      0.16     6.39\nSelf-regulation  Time             21.12      14.91      0.24      0.13    28.31\nSelf-regulation  Group x Time     13.85       3.57      0.38      0.12    12.53"
+}

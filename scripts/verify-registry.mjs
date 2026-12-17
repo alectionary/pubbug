@@ -109,6 +109,21 @@ try {
   assert.equal(report.existingFindings[0].id, "PB-003");
   assert.match(report.paper.fullTextSource, /BioC/);
   assert.equal(report.numberChecks.length, 1);
+  globalThis.fetch = async () => Response.json({});
+  for (const [doi, slug] of [
+    ["10.1038/s41467-024-52161-4", "liu-2024-bivo4-esr-lsv-scaling"],
+    ["10.1038/s41586-020-03045-2", "watson-2021-treg-lactic-acid-seahorse-duplication"],
+  ]) {
+    const caseReport = await runDeterministicAudit("https://doi.org/" + doi.toUpperCase());
+    assert.equal(caseReport.totalFlags, 0);
+    const matches = caseReport.existingFindings.filter((c) => c.doi.toLowerCase() === doi);
+    assert.ok(matches.length, "Missing existing case for " + doi);
+    const { findUnifiedCase } = require("../src/lib/ledger.ts");
+    const expected = findUnifiedCase(slug);
+    assert.ok(expected);
+    assert.equal(matches.filter((c) => c.canonicalPath === expected.canonicalPath).length, 1);
+    assert.equal(matches[0].status, expected.status);
+  }
 } finally {
   globalThis.fetch = realFetch;
 }
@@ -216,7 +231,13 @@ const lead=require("../data/checks.json").find(c=>c.slug===feature);
 const pairs=require("../data/figure1g.json");
 assert.equal(pairs.length,501);
 assert.ok(pairs.every(([c,d,e,f])=>Math.abs(d-f-255000)<0.000001 && Math.abs(c-e+0.05)<0.000001));
-const publication=(number,handle,outcome,days=0)=>({number,handle,status:"published",created:Date.now()-days*86400000,comment:{doi:lead.doi,location:lead.location,outcome}});
+const { pinReview } = require("../src/lib/pin-review.ts");
+const publication = (number, handle, outcome, days = 0) => {
+  const comment = { doi: lead.doi, location: lead.location, outcome };
+  const scope = pinReview(comment);
+  assert.ok(scope);
+  return { number, handle, status: "published", created: Date.now() - days * 86400000, comment: { ...comment, ...scope } };
+};
 const mixed=publicData([publication(1,"peer","Verify",8),publication(2,"peer","Challenge"),publication(3,"other","Verify"),publication(4,"third","Unsure"),publication(5,"fourth",undefined)]);
 const summary=progress(mixed);
 assert.equal(summary.completed,1);

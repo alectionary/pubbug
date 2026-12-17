@@ -1,0 +1,269 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-16T15:15:35.739Z",
+  "findings": [
+    {
+      "title": "Five NLP metrics stay at exact constant gaps across 26 specialties",
+      "location": "Supplementary Fig. 4b (MOESM1 p. 5) and Source Data 4 (MOESM6, sheet Fig. 7 (b))",
+      "published": "R-1 - B-3 = +0.181 on all 26 rows; B-4 = 0.335 to 0.339",
+      "required": "Independent text metrics; Main Fig. 7 gives B-4 = 0.016 to 0.037",
+      "delta": "Zero variance across 26 rows and 10x scale conflict",
+      "printLabel": "Supp. Fig. 4b",
+      "checkLabel": "Expected / Main Fig. 7",
+      "explanation": "In Source Data 4 sheet Fig. 7 (b) and the matching heatmap in Supplementary Fig. 4b, four distinct metrics equal BLEU-3 plus a fixed constant on all 26 specialty rows: ROUGE-1 (+0.181), ROUGE-2 (+0.054), ROUGE-L (+0.139), and METEOR (+0.074), while BLEU-2 equals BLEU-1 minus 0.053. On the same MedCaseReasoning dataset, Main Fig. 7 (MOESM10) and Table 2 report BLEU-4 between 0.0157 and 0.0372, ten to twenty times lower than the 0.335 to 0.339 printed in Supplementary Fig. 4b.",
+      "steps": [
+        "Open MOESM6 sheet Fig. 7 (b), cells B2:I27, and compare each column against D2:D27 (BLEU-3).",
+        "Subtract D2:D27 from F2:F27, G2:G27, H2:H27, and I2:I27; every difference is constant to 0.000 across all 26 rows.",
+        "Compare B-4 (0.335 to 0.339) in Supplementary Fig. 4b with the MedCaseReasoning scores in Main Fig. 7 (MOESM10, sheets Fig. 11 (g) to (l))."
+      ]
+    },
+    {
+      "title": "Three records of the 50-patient hospital cohort give different sex totals",
+      "location": "Main text Dataset description, Supplementary Fig. 2 (MOESM1 p. 3), and Source Data 1 (MOESM3)",
+      "published": "25M/25F (text), 19M/31F (Supp. Fig. 2), 27M/23F (MOESM3)",
+      "required": "One consistent demographic breakdown for the 50 patients",
+      "delta": "Ob/Gyn is 80%, 60%, or 20% female across the three records",
+      "printLabel": "Published records",
+      "checkLabel": "Consistency check",
+      "explanation": "All three records list the same 11 specialty totals summing to 50 patients, yet their sex and age breakdowns conflict. The main text states 25 male and 25 female patients with Obstetrics and Gynecology 80% female and specialty medians from 38 to 72 years. Supplementary Fig. 2a plots 19 male and 31 female patients with Ob/Gyn at 2 male and 3 female. Source Data 1 (MOESM3, sheet Fig. 4 (a)) lists 27 male and 23 female patients with Ob/Gyn at 4 male and 1 female, and medians from 38 to 63 years.",
+      "steps": [
+        "Read the private hospital cohort counts in the main text Dataset description (25M/25F; Ob/Gyn 80% female).",
+        "Sum the bars in Supplementary Fig. 2a (MOESM1 p. 3): 19 male and 31 female (Ob/Gyn 2M/3F).",
+        "Sum B2:B12 and C2:C12 in MOESM3 sheet Fig. 4 (a): 27 male and 23 female (Ob/Gyn 4M/1F)."
+      ]
+    },
+    {
+      "title": "Small-group accuracies and F1 values disagree with the counts and formulas",
+      "location": "Main Fig. 6 (MOESM9, sheets Fig. 10 (a) and Fig. 10 (b))",
+      "published": "0.890 on n=3, 0.910 on n=5; Readability = Consistency + 0.10",
+      "required": "Multiples of 1/n under single-run binary scoring; F1 = 2PR/(P+R)",
+      "delta": "Unreachable fractions and 9 of 11 F1 mismatches",
+      "printLabel": "Reported in Fig. 6",
+      "checkLabel": "Exact arithmetic",
+      "explanation": "The Methods specify a single inference run per patient case and a binary yes or no decision. On n=3 cases (Gastroenterology, Otorhinolaryngology, Otolaryngology), possible accuracies are 0, 0.333, 0.667, and 1.000, yet Main Fig. 6a reports 0.890 and 0.900. On n=5 (Ob/Gyn), 0.910 is reported where only multiples of 0.200 exist. Across all 11 rows, Recall equals Accuracy minus 0.005, F1 equals Accuracy (diverging from 2PR/(P+R) by more than 0.002 on 9 of 11 rows), and Human Readability equals Consistency plus 0.10.",
+      "steps": [
+        "Compare the specialty sizes n in MOESM3 (3, 4, 5, 6, 7) with accuracies in MOESM9 sheet Fig. 10 (a), B2:B12.",
+        "Compute 2*P*R/(P+R) for rows 2 to 12 in Fig. 10 (a); on row 2 (P=0.91, R=0.905), the harmonic mean is 0.9075, not 0.910.",
+        "Subtract B2:B12 (Consistency) from E2:E12 (Human Readability) in Fig. 10 (b); every row equals +0.10."
+      ]
+    },
+    {
+      "title": "Main Fig. 3 error counts and Main Fig. 5 kappa values conflict with the text",
+      "location": "Main Fig. 3 (MOESM4) and Main Fig. 5 (MOESM8)",
+      "published": "1 FP + 3 FN on N=300 with Acc = 0.87; kappa 0.77 to 0.82",
+      "required": "1 - 4/300 = 0.9867 accuracy; main text reports kappa 0.72 to 0.78",
+      "delta": "11.7 percentage-point gap on NEJM and mismatched kappa range",
+      "printLabel": "Source workbook",
+      "checkLabel": "Implied / Main text",
+      "explanation": "Both the main text and MOESM4 report 1 false positive and 3 false negatives for Qwen3-32B on the 300-case NEJM test split and on the 500-case MedCaseReasoning split. Under Accuracy = 1 minus (FP + FN)/N, four total errors correspond to 0.9867 on NEJM and 0.9920 on MedCaseReasoning, not the reported 0.87 and 0.90. In MOESM8, Proposed method kappa ranges from 0.77 to 0.82 with identical [0, -0.01, -0.02, -0.01] step offsets across all 12 CoT+FewShot and Proposed rows, conflicting with the 0.72 to 0.78 range in the text.",
+      "steps": [
+        "Check Qwen3-32B in MOESM4 sheet Fig. 5 (c) (FP=1, FN=3) against Accuracy=0.87 in Fig. 5 (a) and N=300 in Methods.",
+        "Check gemma2-9b-it in Fig. 5 (a): P=0.98, R=0.78 gives F1=0.8686, outside rounding of the reported 0.85.",
+        "Compare Proposed kappa values in MOESM8 sheets Fig. 9 (a) to (f) (0.77 to 0.82) with the text range (0.72 to 0.78)."
+      ]
+    }
+  ],
+  "context": {
+    "about": "The study proposes a structured diagnostic prompting framework for six large language models evaluated on 300 NEJM cases, 500 MedCaseReasoning cases, and 50 private hospital records from Nanchang University.",
+    "whatWeChecked": "We audited the published HTML, Supplemental Material PDF (MOESM1), and all eight Supplementary Data workbooks (MOESM3 to MOESM10). Production renumbering of old Figs. 4 to 11 into Supp. Figs. 2 to 4 and Main Figs. 3 to 7 is benign, and MOESM5's identical tabs reflect a workbook packaging copy error because published Supp. Fig. 3b plots different bars. MOESM7 (hallucination counts 30, 14, 6 summing to 50) is internally consistent.",
+    "whatStillStands": "The conceptual prompting pipeline does not depend on the disputed tables, and the hallucination summary in Main Fig. 4 (MOESM7) shows no internal arithmetic conflict. However, every main empirical benchmark, specialty breakdown, human rating table, and hospital cohort summary contains unresolved arithmetic or cross-file contradictions. Raw patient records, model outputs, and scoring logs are required to verify the reported performance."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/ayoub-2026-clinical-llm-source-data/",
+  "verdict": "Source files conflict with text and arithmetic",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Muhammad Ayoub, Hai Zhao, Lifeng Li, Dongjie Yang, Shabir Hussain, Junaid Abdul Wahid",
+    "shortCitation": "Ayoub et al. (2026)",
+    "title": "Structured clinical approach to enable large language models to be used for improved clinical diagnosis and explainable reasoning",
+    "journal": "Communications Medicine",
+    "year": 2026,
+    "volume": "6",
+    "pages": "86",
+    "publishedDate": "2026-01-09",
+    "doi": "10.1038/s43856-025-01348-x",
+    "citations": 28,
+    "citationSource": "Nature",
+    "citationCheckedAt": "2026-12-16",
+    "institution": "Shanghai Jiao Tong University and First Affiliated Hospital of Nanchang University",
+    "sampleDesign": "300 NEJM diagnostic cases, 500 MedCaseReasoning cases, and 50 private hospital records across 11 specialties",
+    "software": "Published Communications Medicine HTML, Supplemental Material PDF (MOESM1), and Supplementary Data 1 to 8 (MOESM3 to MOESM10)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-16T15:15:35.739Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 20,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 31,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7119493786"
+    }
+  },
+  "record": "On 16 December 2026 PubPeer returned zero comments and Crossref returned no linked correction or retraction for DOI 10.1038/s43856-025-01348-x. All eight source workbooks contain hardcoded values with no formulas. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Ayoub et al. (2026), Communications Medicine",
+      "https://doi.org/10.1038/s43856-025-01348-x"
+    ],
+    [
+      "Supplemental Material PDF (MOESM1)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs43856-025-01348-x/MediaObjects/43856_2025_1348_MOESM1_ESM.pdf"
+    ],
+    [
+      "Source Data 1: Private cohort demographics (MOESM3)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs43856-025-01348-x/MediaObjects/43856_2025_1348_MOESM3_ESM.xlsx"
+    ],
+    [
+      "Source Data 4: 26-specialty NLP metrics (MOESM6)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs43856-025-01348-x/MediaObjects/43856_2025_1348_MOESM6_ESM.xlsx"
+    ],
+    [
+      "Source Data 7: Private hospital evaluation (MOESM9)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs43856-025-01348-x/MediaObjects/43856_2025_1348_MOESM9_ESM.xlsx"
+    ]
+  ],
+  "sourceHashes": {
+    "43856_2025_1348_MOESM1_ESM.pdf": "55cee9e145f92a5ae5705893dcf48e686cd085cbe55245e2313a60be5b1cd30e",
+    "43856_2025_1348_MOESM3_ESM.xlsx": "4f144c10668467f7236a0d0d2340fb562d12741b5e7f6131791eb97d7c9579c4",
+    "43856_2025_1348_MOESM4_ESM.xlsx": "ddb43a46277d15c8ee5b166a4b643cecc8db3681c29498b735d98a99a13739ef",
+    "43856_2025_1348_MOESM5_ESM.xlsx": "53f1a61ecf70fdb9a8b14eea2feb78bb83f6d7be1308ec0ccd72e02c11a2296f",
+    "43856_2025_1348_MOESM6_ESM.xlsx": "f3901c17645d944e7a95662b9a6d17b0417744fd58c0720355e2762d7f35585f",
+    "43856_2025_1348_MOESM8_ESM.xlsx": "4e1921ec44ec7507406ce86fcb10968b4200ccac1dbef606043f06be8c32210d",
+    "43856_2025_1348_MOESM9_ESM.xlsx": "7aec15ae0cb1796705feabb91f18c8c473b8b36312c1ce341f0a43ca5bdc95da",
+    "43856_2025_1348_MOESM10_ESM.xlsx": "36917b5e4e1d84cc2b2df44cb41c1aad52431cb1ba08e0ef2f111917ce551787",
+    "comparison.jpg": "a116ab0c451acdeed1401c8d278ef87557d5a24161519439cd458a384e45be1c",
+    "comparison.mp4": "1260e7ef74c5d7309b05bc60868d91daa8b351e29edca1cf977c2f0bb5deeb31",
+    "reproduce.py": "b68234d72a77632e7a9e9589cb9f391fcbac2d258fc4e93c2b219ab455b744b8"
+  },
+  "tldr": {
+    "summary": "A 2026 Communications Medicine study evaluates six LLMs on public medical benchmarks and 50 hospital cases. Three records of that 50-patient cohort give different sex totals. Across 26 specialties, five NLP metrics shift by exact constants and contradict Main Fig. 7 tenfold, while small-group accuracies and error counts disagree with their stated sample sizes.",
+    "metrics": [
+      {
+        "value": "3 totals",
+        "label": "Sex counts for one 50-patient cohort"
+      },
+      {
+        "value": "26 / 26",
+        "label": "Specialties with exact metric offsets"
+      },
+      {
+        "value": "0.890 on n=3",
+        "label": "Reported accuracy in Main Fig. 6a"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Selected comparisons from Ayoub et al. (2026) Source Data",
+    "columns": [
+      "Location",
+      "Reported in file",
+      "Arithmetic or text comparison"
+    ],
+    "rows": [
+      [
+        "50-patient cohort (text / Fig. S2 / MOESM3)",
+        "25M/25F vs 19M/31F vs 27M/23F",
+        "Ob/Gyn is 80%, 60%, or 20% female"
+      ],
+      [
+        "Supp. Fig. 4b / MOESM6 (26 specialties)",
+        "R-1 - B-3 = +0.181 (all 26 rows)",
+        "4 metrics fixed to B-3; B-4 10x Main Fig. 7"
+      ],
+      [
+        "Main Fig. 6a / MOESM9 (Ob/Gyn, n=5)",
+        "Acc=0.910, P=0.910, R=0.905, F1=0.910",
+        "k/5 gives 0.80 or 1.00; 2PR/(P+R) = 0.9075"
+      ],
+      [
+        "Main Fig. 6b / MOESM9 (11 specialties)",
+        "Readability - Consistency = +0.10",
+        "Exact +0.10 difference on all 11 rows"
+      ],
+      [
+        "Main Fig. 3 / MOESM4 (Qwen3-32B, N=300)",
+        "1 FP, 3 FN, Accuracy = 0.87",
+        "1 - (1 + 3)/300 = 0.9867"
+      ]
+    ],
+    "note": "Workbook tabs use pre-production numbering (Fig. 4 to Fig. 11) corresponding to Supp. Figs. 2 to 4 and Main Figs. 3 to 7."
+  },
+  "comparisons": [
+    {
+      "id": "ayoub-checks",
+      "title": "Summary of reproducible checks across the published files",
+      "description": "Every value comes directly from the published HTML, Supplemental Material PDF (MOESM1), and Supplementary Data workbooks (MOESM3 to MOESM10).",
+      "columns": [
+        "Check",
+        "Published value",
+        "Check result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "MOESM6 Fig. 7 (b) R-1 minus B-3 (26 rows)",
+            "+0.181 on all 26 rows",
+            "Standard deviation 0.000"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "MedCaseReasoning BLEU-4 (Supp. Fig. 4b vs Main Fig. 7)",
+            "0.335 to 0.339 vs 0.0157 to 0.0372",
+            "10x to 20x contradiction"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Private hospital 50-patient sex totals",
+            "25M/25F (text), 19M/31F (Fig. S2), 27M/23F (MOESM3)",
+            "Three incompatible records"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "MOESM9 Fig. 10 (a) Ob/Gyn (n=5) accuracy and F1",
+            "Acc=0.910, P=0.910, R=0.905, F1=0.910",
+            "Unreachable for k/5; 2PR/(P+R)=0.9075"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "MOESM4 Qwen3-32B NEJM (N=300) errors vs accuracy",
+            "1 FP, 3 FN, Accuracy=0.87",
+            "1 - 4/300 = 0.9867"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Harmonic mean F1 check (Main Fig. 6a, Ob/Gyn)",
+      "expression": "2 × 0.910 × 0.905 / (0.910 + 0.905) = 0.907493 (published: 0.910)"
+    },
+    {
+      "name": "Error-count accuracy identity (Main Fig. 3, N = 300)",
+      "expression": "1 - (FP + FN) / N = 1 - (1 + 3) / 300 = 0.9867 (published: 0.87)"
+    },
+    {
+      "name": "Constant offset across 26 specialties (Source Data 4)",
+      "expression": "ROUGE-1 - BLEU-3 = +0.181, ROUGE-L - BLEU-3 = +0.139, METEOR - BLEU-3 = +0.074 (26 of 26 rows)"
+    }
+  ],
+  "pythonScript": "print('1. Private 50-patient cohort sex totals: text=25M/25F, SuppFig2=19M/31F, MOESM3=27M/23F')\nprint('2. MOESM6 Fig.7(b) 26-specialty sample offsets vs B-3:')\nsample = [\n    ('Infectious Disease', 0.376, 0.557, 0.430, 0.515, 0.450),\n    ('Psychiatry', 0.374, 0.555, 0.428, 0.513, 0.448),\n    ('Oncology', 0.373, 0.554, 0.427, 0.512, 0.447),\n]\nfor name, b3, r1, r2, rl, met in sample:\n    print(f'   {name}: R1-B3={r1-b3:.3f}, R2-B3={r2-b3:.3f}, RL-B3={rl-b3:.3f}, M-B3={met-b3:.3f}')\n    assert round(r1 - b3, 3) == 0.181 and round(r2 - b3, 3) == 0.054\np, r, f1_rep = 0.910, 0.905, 0.910\nf1_exact = 2 * p * r / (p + r)\nprint(f'3. MOESM9 Ob/Gyn (n=5): reported F1={f1_rep:.3f} vs exact 2PR/(P+R)={f1_exact:.6f}')\nassert abs(f1_rep - f1_exact) > 0.002\nacc_from_err = 1.0 - (1 + 3) / 300.0\nprint(f'4. MOESM4 Qwen3-32B NEJM (N=300, FP=1, FN=3): 1-(FP+FN)/300={acc_from_err:.4f} vs reported 0.87')\nassert acc_from_err > 0.98\n",
+  "pythonVerificationStdout": "1. Private 50-patient cohort sex totals: text=25M/25F, SuppFig2=19M/31F, MOESM3=27M/23F\n2. MOESM6 Fig.7(b) 26-specialty sample offsets vs B-3:\n   Infectious Disease: R1-B3=0.181, R2-B3=0.054, RL-B3=0.139, M-B3=0.074\n   Psychiatry: R1-B3=0.181, R2-B3=0.054, RL-B3=0.139, M-B3=0.074\n   Oncology: R1-B3=0.181, R2-B3=0.054, RL-B3=0.139, M-B3=0.074\n3. MOESM9 Ob/Gyn (n=5): reported F1=0.910 vs exact 2PR/(P+R)=0.907493\n4. MOESM4 Qwen3-32B NEJM (N=300, FP=1, FN=3): 1-(FP+FN)/300=0.9867 vs reported 0.87"
+}

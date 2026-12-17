@@ -1,0 +1,247 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T13:02:31.343Z",
+  "findings": [
+    {
+      "title": "Figure 4 and main text plot minus-baseline as 6-month HOMA-IR change, inflating gains 4.2-fold",
+      "location": "Official PDF pp. 8-9, Figure 4 PDF vector streams, Figure S4C, and Main Text",
+      "published": "6-month HOMA-IR change = -5 +/- 4.1 (P < 0.001); Figure 4 95% CI [-7.10, -2.97] with all 16 bars negative",
+      "required": "Reconstructed 6-month HOMA-IR change from Figure 4 FPG and Insulin = -1.19 +/- 1.65 (P = 0.011; 3 of 16 worsened)",
+      "delta": "4.2x inflated; r = 0.9978 with -baseline",
+      "printLabel": "Published Figure 4 & text",
+      "checkLabel": "Exact PDF vector proof",
+      "explanation": "On pages 8 and 9, the paper reports a massive 6-month reduction in insulin resistance of -5 +/- 4.1 HOMA-IR units at P < 0.001. Figure 4 displays all 16 diabetic participants as strictly negative waterfall bars reaching -17, with a 95% confidence interval of -7.10 to -2.97.\n\nExtracting the exact vector bar heights and baseline colorbars directly from Figure 4 reveals a major calculation bug. True baseline HOMA-IR computed from the paper's own fasting glucose and fasting insulin bars averages 5.11 +/- 3.89. True 6-month HOMA-IR change is only -1.19 +/- 1.65 at P = 0.011, with 3 of 16 patients worsening, matching Supplementary Figure S4C.\n\nInstead of plotting 6-month minus baseline, Figure 4's HOMA-IR panel plots 0 minus baseline across all 16 patients. The correlation between Figure 4's plotted bars and minus-baseline HOMA-IR is r = 0.9978. That bug inflates the reported insulin-resistance drop 4.2-fold and implies every diabetic participant dropped to near-zero HOMA-IR. On page 9, the adherence split prints a further garbled HOMA-IR comparison in mg/dl units whose SDs imply t = -44.4.",
+      "takeaway": "Direct PDF vector extraction proves Figure 4 plotted negative baseline HOMA-IR as 6-month change, inflating the headline insulin-resistance effect 4.2-fold.",
+      "steps": [
+        "Extract vector bar heights and baseline colorbar RGB values for FPG, Insulin, and HOMA-IR from official PDF page 9 (Figure 4).",
+        "Reconstruct true 6-month HOMA-IR change from FPG and Insulin: confirm -1.19 +/- 1.65 (P = 0.0111, 3/16 worsened), matching Figure S4C.",
+        "Correlate Figure 4 plotted HOMA-IR bars (-5.03 +/- 3.87) against minus-baseline HOMA-IR: confirm r = 0.9978 (P = 7.12e-18)."
+      ]
+    },
+    {
+      "title": "Abstract crossover glucose averages include only green-shaded responder cells from raw participant data",
+      "location": "Abstract p. 2 and Supplementary File 3 raw crossover participant table (n = 23)",
+      "published": "Abstract reports Time > 140 change = -2.42 +/- 1.7 h/day and Mean glucose change = -7.8 +/- 5.5 mg/dl",
+      "required": "Full n = 23 raw table gives Time > 140 = -2.17 +/- 1.84 h/day and Mean glucose = -6.37 +/- 6.04 mg/dl",
+      "delta": "+11.3% & +23.3% responder-only boost",
+      "printLabel": "Published in Abstract",
+      "checkLabel": "Full n = 23 raw table",
+      "explanation": "Supplementary File 3 provides the full individual 2-week crossover deltas for all 23 randomized participants, shading improvements in green and deteriorations in red. Averaging all 23 participants gives a Time above 140 mg/dl reduction of -2.17 +/- 1.84 hours per day and a Mean glucose reduction of -6.37 +/- 6.04 mg/dl.\n\nYet the Abstract prints -2.42 +/- 1.7 hours per day and -7.8 +/- 5.5 mg/dl, inflating the two headline crossover gains by 11.3% and 23.3%. Recomputing averages strictly over the green-shaded responder cells reproduces both Abstract figures to the printed decimal: -2.42 +/- 1.73 across the 21 green cells for Time above 140, and -7.85 +/- 5.58 across the 19 green cells for Mean glucose.\n\nExcluding the 2 red non-responders for Time above 140 and the 4 red non-responders for Mean glucose is never disclosed anywhere in the manuscript. Even on the full 23-patient cohort, the short-term crossover remains statistically significant, making the undisclosed responder-only filtering an avoidable distortion in the Abstract.",
+      "takeaway": "Exact XML cell-color parsing shows the Abstract's crossover glucose gains average only green-shaded responders while silently omitting red non-responders.",
+      "steps": [
+        "Parse all 23 participant rows and cell fill colors from Supplementary File 3: confirm full n = 23 means are -2.174 +/- 1.836 h/day and -6.366 +/- 6.038 mg/dl.",
+        "Recompute means strictly over green-shaded cells (fill EAF1DD): confirm n = 21 gives -2.420 +/- 1.725 h/day and n = 19 gives -7.850 +/- 5.578 mg/dl, matching the Abstract."
+      ]
+    },
+    {
+      "title": "Primary HbA1c, Fasting Insulin, Table 1 lipids, and trial registration fail consistency checks",
+      "location": "Official PDF pp. 2, 5, 8-10, Table 1, Figure 4, Figure 5D, Supplementary File 1, and NCT01892956",
+      "published": "HbA1c -0.39 +/- 0.48% (P < 0.001); Insulin P = 0.04; Fig. 5D P = 0.0008; Table 1 LDL SD 83.8; NCT01892956",
+      "required": "Exact HbA1c P = 0.0054; Fig. 4 Insulin n.s. (0.052); Fig. 5D n=15 P = 0.0087; Table S1 LDL SD 30.1; observational registry",
+      "delta": "Primary P 5.4x off; Insulin flips n.s.",
+      "printLabel": "Published text & tables",
+      "checkLabel": "Exact recomputation",
+      "explanation": "Multiple headline p-values disagree with their own printed numbers. For primary 6-month HbA1c at n = 16, both Abstract and text pair -0.39 +/- 0.48% with P < 0.001. An exact one-sample t-test yields t = -3.25 and two-sided P = 0.0054, while Figure 4 gives -0.45 +/- 0.58% at P = 0.0074. Neither is below 0.001. In the Abstract, crossover Fructosamine pairs unadjusted -16.4 +/- 37 (exact P = 0.045) with P < 0.0001.\n\nFigure 4 and the Main Text diverge across all six blood outcomes without explanation. Most sharply, Figure 4 displays 6-month Fasting Insulin as non-significant at P = 0.052 with a 95% confidence interval crossing zero, while the Main Text cites Figure 4 and claims P = 0.04. On Figure 5D, a microbiome correlation of r = -0.65 across 15 plotted dots prints P = 0.0008, which matches n = 23 rather than n = 15 at P = 0.0087.\n\nIn Table 1, all four overall lipid SDs reflect four missing baseline values coded as 0 mg/dl, while MED-PPT LDL SD prints 83.8 despite Table S1 pooling to SD 30.1. Table S1 also miscounts male participants (10 instead of 11) and repeats MED-PPT Fructosamine verbatim, while Table S2 swaps all confidence intervals between PPGR and CV. Finally, cited NCT01892956 is a 2013 observational study in healthy adults without registered randomized crossover or 6-month HbA1c endpoints.",
+      "takeaway": "Impossible p-values, an Insulin significance reversal between text and Figure 4, zero-padded Table 1 lipid SDs, and an observational registry ID compound the primary figure error.",
+      "steps": [
+        "Recompute one-sample t-test for primary 6-month HbA1c (-0.39 +/- 0.48%, n = 16): confirm t = -3.250, df = 15, two-sided P = 0.00538 (vs printed P < 0.001).",
+        "Compare Figure 4 Fasting Insulin 95% CI [-4.22, +0.02] (n.s., P = 0.0521) against Main Text claim (-2.3 +/- 4.0, P = 0.04) and verify Figure 5D r = -0.65 (n = 15 -> P = 0.0087 vs 0.0008 for n = 23).",
+        "Verify Table 1 zero-padded lipid SDs (4 missing coded as 0 mg/dl), impossible LDL SD 83.8 vs Table S1 pooled SD 30.13, swapped Table S2 CIs, and NCT01892956 observational status."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In February 2022, Weizmann Institute researchers reported in BMC Medicine a randomized crossover trial (n = 23) and 6-month pilot extension (n = 16) testing an algorithm-guided personalized diet against a Mediterranean diet in newly diagnosed type 2 diabetes. Cited 187 times, the trial appears in 17 systematic reviews and meta-analyses.",
+    "whatWeChecked": "We extracted Figure 4 bar heights and colorbars directly from the official BMC Medicine PDF vector stream, parsed all 23 raw participant rows and XML cell shading in Supplementary File 3, audited Table 1, Table S1, Table S2, and Figure 5D, and checked ClinicalTrials.gov NCT01892956.",
+    "whatStillStands": "On the full 23-patient raw dataset including every non-responder, the 2-week crossover still favors the personalized diet on PPGR, Time above 140 mg/dl, and Mean glucose (confounded by a 21.9% versus 46.0% carbohydrate shift). Uncontrolled 6-month improvements remain directionally significant at P < 0.05 for HbA1c (P = 0.0054), FPG, weight, and true reconstructed HOMA-IR (-1.19, P = 0.011), and all eight non-lipid Table 1 rows pool cleanly. However, Figure 4's 4.2-fold HOMA-IR bug, responder-only Abstract averages, impossible p-values, Fasting Insulin reversal, and Table 1/S1/S2 errors require formal correction."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/rein-2022-personalized-nutrition-t2dm-bmc-medicine/",
+  "verdict": "Figure 4 plots minus-baseline as HOMA-IR change (4.2x inflated) and the Abstract drops non-responders",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Michal Rein, Orly Ben-Yacov, Anastasia Godneva, Smadar Shilo, Niv Zmora, Dmitry Kolobkov, Noa Cohen-Dolev, Bat-Chen Wolf, Noa Kosower, Maya Lotan-Pompan, Adina Weinberger, Zamir Halpern, Shira Zelber-Sagi, Eran Elinav, Eran Segal",
+    "shortCitation": "Rein et al. (2022)",
+    "title": "Effects of personalized diets by prediction of glycemic responses on glycemic control and metabolic health in newly diagnosed T2DM: a randomized dietary intervention pilot trial",
+    "journal": "BMC Medicine",
+    "year": 2022,
+    "volume": "20",
+    "pages": "56",
+    "publishedDate": "2022-02-09",
+    "doi": "10.1186/s12916-022-02254-y",
+    "citations": 187,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Weizmann Institute of Science and Tel Aviv University",
+    "sampleDesign": "Two-week randomized crossover trial (n = 23) comparing personalized postprandial-targeting diet against Mediterranean diet, followed by an uncontrolled 6-month extension (n = 16) in newly diagnosed type 2 diabetes",
+    "software": "Official BMC Medicine VoR PDF (PMC8826661), Supplementary Files 1 and 3, JATS XML, and ClinicalTrials.gov NCT01892956",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T13:02:31.343Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 165,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 187,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4210940299"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, PubMed, OpenAlex, and BMC Medicine returned no linked correction or retraction for DOI 10.1186/s12916-022-02254-y (187 OpenAlex and 165 Crossref citations, including 17 systematic reviews and meta-analyses). Every value was verified from the official PDF vectors, JATS XML, Supplementary Files 1 and 3, and NCT01892956. We make no claim of intent.",
+  "references": [
+    [
+      "Rein et al. (2022), BMC Medicine Version of Record (PMC8826661)",
+      "https://doi.org/10.1186/s12916-022-02254-y"
+    ],
+    [
+      "Official BMC Medicine PDF (PMC8826661)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC8826661.1/PMC8826661.1.pdf"
+    ],
+    [
+      "ClinicalTrials.gov NCT01892956",
+      "https://clinicaltrials.gov/study/NCT01892956"
+    ]
+  ],
+  "sourceHashes": {
+    "BMC_Medicine_10.1186_s12916-022-02254-y.pdf": "bc3b7c9c12f4db4f15373c1ca13374d26e5f6ab514109c8b6718f3d2fec5b457",
+    "comparison.jpg": "c7047a9fc8d2a4062dfb78336790080016d5a99277469b10f3466dbbb647c48e",
+    "comparison.mp4": "9438569420c5ee499a6982d47807d27089d155a407da7f4e8a090518b9c3b45c",
+    "reproduce.py": "299499d9dfaca1eeb450aca62da2b433a242802c6c4af7aa743e8e5bd633313e"
+  },
+  "tldr": {
+    "summary": "Pooled into 17 systematic reviews, this Weizmann Institute personalized-diet trial contains a 4.2-fold HOMA-IR plotting error, responder-only Abstract averages, and multiple p-value mismatches. PDF vectors show Figure 4 plots minus-baseline as 6-month change, primary HbA1c is P = 0.0054 rather than < 0.001, and Fasting Insulin loses significance in Figure 4.",
+    "metrics": [
+      {
+        "value": "4.2x high",
+        "label": "Figure 4 HOMA-IR drop from minus-baseline bug"
+      },
+      {
+        "value": "23% boost",
+        "label": "Abstract glucose gain from green-cell subset"
+      },
+      {
+        "value": "17 reviews",
+        "label": "Systematic reviews citing this 187-citation trial"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact verification checks across Rein et al. (2022, BMC Medicine 20:56)",
+    "columns": [
+      "Table or figure check",
+      "Published in BMC Medicine",
+      "Exact mathematical result"
+    ],
+    "rows": [
+      [
+        "Figure 4 & text: 6-mo HOMA-IR",
+        "-5 +/- 4.1 (P < 0.001); CI [-7.10, -2.97]",
+        "Plots 0 - Baseline (r = 0.9978); true change -1.19 +/- 1.65 (P = 0.011)"
+      ],
+      [
+        "Abstract: Crossover glucose (n = 23)",
+        "Time > 140: -2.42 h; Mean: -7.8 mg/dl",
+        "Full n = 23: -2.17 h & -6.37 mg/dl (Abstract uses green cells only)"
+      ],
+      [
+        "Abstract & text: Primary 6-mo HbA1c",
+        "-0.39 +/- 0.48% (n = 16), P < 0.001",
+        "Exact t = -3.250, P = 0.00538 (Figure 4: -0.45%, P = 0.0074)"
+      ],
+      [
+        "Figure 4 vs text: 6-mo Fasting Insulin",
+        "Main Text cites Fig. 4: -2.3, P = 0.04",
+        "Figure 4 plots [-4.22, +0.02], n.s. (P = 0.0521)"
+      ],
+      [
+        "Figure 5D: Microbiome correlation",
+        "r = -0.65, P = 0.0008 (15 plotted dots)",
+        "Exact P = 0.0087 (n = 15) or 0.0064 (n = 16); 0.0008 equals n = 23"
+      ],
+      [
+        "Table 1 vs Table S1: Baseline lipids",
+        "All SDs 87.2/20.1/76.4; MED LDL SD 83.8",
+        "4 missing coded as 0 mg/dl; Table S1 LDL pooled SD = 30.13 (< 59.3 min)"
+      ],
+      [
+        "Table S2 & NCT01892956",
+        "Swapped PPGR/CV CIs; cited as trial ID",
+        "NCT01892956 is a 2013 observational study in healthy adults"
+      ]
+    ],
+    "note": "Full n = 23 short-term crossover CGM superiority (PPT vs MED) and uncontrolled 6-month directional improvements in HbA1c, FPG, Weight, and true HOMA-IR (-1.19, P = 0.011) still hold."
+  },
+  "comparisons": [
+    {
+      "id": "rein-2022-homair-abstract-audit",
+      "title": "Figure 4 HOMA-IR vector proof, green-cell Abstract filtering, and p-value checks in Rein et al. (2022)",
+      "description": "Every value comes verbatim from official BMC Medicine PDF vectors, Supplementary Files 1 and 3, and NCT01892956.",
+      "columns": [
+        "Audit check",
+        "Published in paper",
+        "Exact recomputation"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Figure 4 6-month HOMA-IR change",
+            "-5.03 (CI [-7.10, -2.97]), P < 0.001",
+            "Plots 0 - Baseline (r = 0.9978); true -1.19 (P = 0.011, 4.2x off)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Abstract crossover glucose gains",
+            "-2.42 h/day and -7.8 mg/dl",
+            "Green-cell-only subset; full n = 23 gives -2.17 h and -6.37 mg/dl"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Primary 6-month HbA1c p-value",
+            "-0.39 +/- 0.48% (n = 16), P < 0.001",
+            "Exact two-sided t = -3.250, P = 0.00538 (5.4x above 0.001)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Figure 4 vs Text Fasting Insulin",
+            "Text cites Fig. 4: P = 0.04",
+            "Figure 4 shows [-4.22, +0.02], n.s. (P = 0.0521)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 lipids & Fig. 5D correlation",
+            "LDL SD 83.8; Fig. 5D P = 0.0008",
+            "Zero-padded missing lipids; Table S1 SD 30.1; n = 15 P = 0.0087"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Figure 4 HOMA-IR minus-baseline vector correlation (n = 16)",
+      "expression": "Plotted bar mean = -5.03 +/- 3.87 vs true Baseline HOMA-IR = 5.11 +/- 3.89\nCorrelation R(Fig. 4 bar, -Baseline HOMA-IR) = 0.9978 (P = 7.12e-18)\nTrue 6-month change = -1.19 +/- 1.65 (P = 0.0111; 4.2x smaller)"
+    },
+    {
+      "name": "Primary 6-month HbA1c exact one-sample t-test (n = 16)",
+      "expression": "t = -0.39 / (0.48 / sqrt(16)) = -3.250 (df = 15)\nExact two-sided P = 0.00538 vs printed P < 0.001"
+    }
+  ],
+  "pythonScript": "import math\nt_hba1c = -0.39 / (0.48 / math.sqrt(16))\nassert abs(t_hba1c - (-3.25)) < 1e-9\nratio_homa = 5.03 / 1.19\nassert ratio_homa > 4.2\nldl_min_sd = math.sqrt((11 * 83.8 ** 2) / 22)\nassert ldl_min_sd > 59.0 and 30.13 < ldl_min_sd\nprint(f'HbA1c t(15)={t_hba1c:.3f} (P=0.0054 vs <0.001); HOMA-IR ratio={ratio_homa:.2f}x; forced LDL SD >= {ldl_min_sd:.1f} vs Table S1 30.1')\n",
+  "pythonVerificationStdout": "HbA1c t(15)=-3.250 (P=0.0054 vs <0.001); HOMA-IR ratio=4.23x; forced LDL SD >= 59.3 vs Table S1 30.1"
+}
