@@ -43,7 +43,7 @@ export const MCP_TOOLS = [
   {
     name: "get_case",
     description:
-      "Fetch a unified PubBug InvestigationCase / Bug packet by caseId (BSN-P-*), PB-* id, C-* id, slug, or DOI, including typed evidenceBlocks, SHA-256 sourceArtifacts, live epistemic status, and community reproductions/challenges.",
+      "Fetch a unified PubBug InvestigationCase / Bug packet by caseId (BSN-P-*), PB-* id, C-* id, slug, or DOI, including typed evidenceBlocks, SHA-256 sourceArtifacts, triage, 5-part proofStandard, live epistemic status, and community reproductions/challenges.",
     inputSchema: {
       type: "object",
       properties: {
@@ -54,6 +54,75 @@ export const MCP_TOOLS = [
         },
       },
       required: ["id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "batch_lookup",
+    description:
+      "Screen up to 500 DOIs at once against the PubBug + Bunsen machine-readable clearinghouse. Designed for journal reference-list checks and grant funder portfolios. Absence of a record is explicitly marked as not a clean bill of health.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        dois: {
+          type: "array",
+          items: { type: "string" },
+          description: "List of up to 500 DOIs to screen.",
+        },
+      },
+      required: ["dois"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "clearinghouse_cases",
+    description:
+      "Query the machine-readable JSON clearinghouse filtered by Severity x DownstreamImpact priorityTier (P0..P3), structuralSeverity, epistemicClass, status, 5/5 proofCompleteness, empirical false-positive-rate ceiling (maxFpr), ISSN, or funder.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        priorityTier: { type: "string", enum: ["P0", "P1", "P2", "P3"] },
+        minPriority: { type: "string", enum: ["P0", "P1", "P2", "P3"] },
+        severity: {
+          type: "string",
+          enum: [
+            "minor-reporting",
+            "panel-or-table-integrity",
+            "headline-reversing",
+            "synthetic-artifact",
+          ],
+        },
+        epistemicClass: {
+          type: "string",
+          enum: [
+            "mathematical-contradiction",
+            "artifact-anomaly",
+            "software-defect",
+            "documented-record",
+          ],
+        },
+        status: { type: "string" },
+        proofComplete: { type: "boolean" },
+        maxFpr: { type: "number" },
+        issn: { type: "string" },
+        funder: { type: "string" },
+        q: { type: "string" },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "detector_calibrations",
+    description:
+      "Fetch the empirical negative-control calibration registry (bunsen.calibrations.v1) with benchmark corpus IDs, negative controls tested, observed false-positive rates, and 95% upper confidence bounds for every detector.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+      required: [],
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true },

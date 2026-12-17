@@ -26,7 +26,9 @@ if (rawLedger.schema !== "bunsen.case.ledger.v1") {
 const paperCases = (rawLedger.cases || []).filter((c) => c.type === "paper");
 const compactLedger = {
   schema: rawLedger.schema,
+  schemaRevision: rawLedger.schemaRevision || "1.2",
   visibilityPolicy: rawLedger.visibilityPolicy,
+  calibrations: rawLedger.calibrations || [],
   summary: rawLedger.summary,
   cases: paperCases,
 };

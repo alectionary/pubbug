@@ -31,6 +31,123 @@ export type SourceArtifact = {
   sha256: string | null;
 };
 
+export type StructuralSeverity =
+  | "minor-reporting"
+  | "panel-or-table-integrity"
+  | "headline-reversing"
+  | "synthetic-artifact";
+
+export type DomainRisk =
+  | "clinical-guideline"
+  | "drug-or-diagnostics"
+  | "public-health-policy"
+  | "foundational-method-or-software"
+  | "preclinical-or-materials"
+  | "other";
+
+export type PriorityTier = "P0" | "P1" | "P2" | "P3";
+
+export type ImpactTestOutcome =
+  | "reverses-headline"
+  | "alters-effect-size"
+  | "invalidates-panel-only"
+  | "no-material-effect"
+  | "untestable-without-raw-data";
+
+export type ClusterScope =
+  | "isolated-paper"
+  | "first-author-cohort"
+  | "corresponding-lab-cohort"
+  | "shared-template-or-journal"
+  | "not-yet-screened";
+
+export type DetectorCalibration = {
+  detectorId: string;
+  version: string;
+  epistemicClass: EpistemicClass;
+  evidenceBlockKind: EvidenceBlockKind;
+  method?: string;
+  benchmarkCorpusId: string;
+  benchmarkRef?: string | null;
+  negativeControlsTested: number;
+  falsePositivesObserved?: number;
+  empiricalFpr: number | null;
+  fprUpper95Ci: number | null;
+  status: string;
+  caveats?: string;
+};
+
+export type TriageAssessment = {
+  structuralSeverity: StructuralSeverity;
+  downstreamImpact: {
+    domainRisk: DomainRisk;
+    guidelineOrTrialRefs: number;
+    metaAnalysisCitations: number;
+    totalCitations: number | null;
+    citationsPerYear: number | null;
+  };
+  priorityTier: PriorityTier;
+  xEligible: boolean;
+  rationale: string;
+};
+
+export type ArtifactCoordinate = {
+  artifactName: string | null;
+  artifactSha256: string | null;
+  artifactType: string;
+  location: string;
+  sheet: string | null;
+  cellRange: string | null;
+  tableRef: string | null;
+  figurePanel: string | null;
+};
+
+export type ProofStandard = {
+  openScript: {
+    present: boolean;
+    url?: string | null;
+    runtime: string;
+    reproducibleOffline: boolean;
+  };
+  coordinates: {
+    present: boolean;
+    items: ArtifactCoordinate[];
+  };
+  calibration: {
+    present: boolean;
+    detectorId: string;
+    detectorVersion?: string | null;
+    benchmarkCorpusId: string;
+    benchmarkRef?: string | null;
+    negativeControlsTested: number;
+    empiricalFpr: number | null;
+    fprUpper95Ci: number | null;
+    status: string;
+  };
+  impactTest: {
+    present: boolean;
+    outcome: ImpactTestOutcome;
+    counterfactualSummary?: string | null;
+    whatStillStands?: string | null;
+    scriptTested: boolean;
+  };
+  clusterCheck: {
+    present: boolean;
+    scope: ClusterScope;
+    firstAuthorPapersChecked?: number | null;
+    firstAuthorMatches?: number | null;
+    seniorAuthorPapersChecked?: number | null;
+    seniorAuthorMatches?: number | null;
+    linkedCaseIds: string[];
+  };
+  completeness: {
+    score: number;
+    total: 5;
+    complete: boolean;
+    missing: string[];
+  };
+};
+
 export type ScholarlyWorkRef = {
   role: "primary" | "companion";
   doi: string;
@@ -41,6 +158,8 @@ export type ScholarlyWorkRef = {
   journal?: string | null | undefined;
   year?: number | null | undefined;
   citations?: number | null | undefined;
+  issn?: string | null | undefined;
+  funders?: string[] | undefined;
   openAccessUrls: string[];
 };
 
@@ -84,6 +203,8 @@ type LedgerEntryRaw = {
   revised?: boolean;
   revisionNote?: string | null;
   evidenceBlocks?: EvidenceBlock[];
+  triage?: TriageAssessment;
+  proofStandard?: ProofStandard;
   investigationPacket?: InvestigationPacket;
 };
 
@@ -123,6 +244,8 @@ export type UnifiedCase = {
   revised: boolean;
   revisionNote?: string | undefined;
   evidenceBlocks: EvidenceBlock[];
+  triage?: TriageAssessment | undefined;
+  proofStandard?: ProofStandard | undefined;
   proof?: Proof | undefined;
   category?: string | undefined;
   handle?: string | undefined;
@@ -175,7 +298,15 @@ export const EVIDENCE_LABELS: Record<EvidenceBlockKind, string> = {
 };
 
 export const LEDGER_SCHEMA = rawLedger.schema;
+export const LEDGER_SCHEMA_REVISION =
+  ("schemaRevision" in rawLedger && typeof rawLedger.schemaRevision === "string"
+    ? rawLedger.schemaRevision
+    : "1.2");
 export const VISIBILITY_POLICY = rawLedger.visibilityPolicy;
+export const DETECTOR_CALIBRATIONS: DetectorCalibration[] =
+  "calibrations" in rawLedger && Array.isArray(rawLedger.calibrations)
+    ? (rawLedger.calibrations as DetectorCalibration[])
+    : [];
 
 function asStatus(raw: string | undefined, corrected: boolean): CaseStatus {
   if (corrected) return "corrected";
@@ -335,6 +466,8 @@ function buildStaticCases(): UnifiedCase[] {
       revised: Boolean(entry.revised),
       revisionNote: entry.revisionNote || undefined,
       evidenceBlocks: rawBlocks,
+      triage: entry.triage,
+      proofStandard: entry.proofStandard,
       proof: pb?.proof,
       category: pb?.category,
       investigationPacket: packet,
@@ -672,6 +805,8 @@ export function toInvestigationPacket(c: UnifiedCase) {
     question: c.question,
     summary: c.summary,
     evidenceBlocks: c.evidenceBlocks,
+    triage: c.triage || null,
+    proofStandard: c.proofStandard || null,
     proof: c.proof || null,
     sourceArtifacts: c.investigationPacket.sourceArtifacts,
     reproducerUrl: c.investigationPacket.reproducerUrl || null,

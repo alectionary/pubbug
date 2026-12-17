@@ -34,6 +34,11 @@ import { encodeDraftHandoff, encodeStudioImport } from "@/lib/handoff";
 import { MCP_PROMPTS, MCP_RESOURCES, MCP_TOOLS } from "@/lib/mcp-tools";
 import { byDoi, items as curatedItems } from "@/lib/registry";
 import {
+  batchLookupDois,
+  CLEARINGHOUSE_SCHEMA,
+  filterClearinghouseCases,
+} from "@/lib/domain/clearinghouse";
+import {
   buildPaperRecord,
   buildSharedSourceIndex,
   CHECK_STATUS_VALUES,
@@ -46,7 +51,13 @@ import {
   verifyProofQuotes,
 } from "@/lib/domain";
 import { fetchPaperDossier } from "@/lib/forensics/paper-fetch";
-import { casesByDoi, findUnifiedCase, toInvestigationPacket, unifiedCases } from "@/lib/ledger";
+import {
+  casesByDoi,
+  DETECTOR_CALIBRATIONS,
+  findUnifiedCase,
+  toInvestigationPacket,
+  unifiedCases,
+} from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { board } from "@/lib/checks";
 import { records } from "@/lib/challenge";
@@ -247,6 +258,44 @@ async function runTool(
       return ok({ count: byPaper.length, cases: byPaper.map(toInvestigationPacket) });
     }
     return fail("No unified case found for " + rawId);
+  }
+
+  if (name === "batch_lookup") {
+    const dois = Array.isArray(args.dois)
+      ? args.dois.map((d) => String(d || "").trim()).filter(Boolean)
+      : [];
+    if (dois.length === 0) return fail("batch_lookup requires a non-empty dois array.");
+    const comm = await community().catch(() => null);
+    return ok(batchLookupDois(unifiedCases(comm), dois));
+  }
+
+  if (name === "clearinghouse_cases") {
+    const comm = await community().catch(() => null);
+    const filtered = filterClearinghouseCases(unifiedCases(comm), {
+      priorityTier: typeof args.priorityTier === "string" ? args.priorityTier : undefined,
+      minPriority: typeof args.minPriority === "string" ? args.minPriority : undefined,
+      severity: typeof args.severity === "string" ? args.severity : undefined,
+      epistemicClass: typeof args.epistemicClass === "string" ? args.epistemicClass : undefined,
+      status: typeof args.status === "string" ? args.status : undefined,
+      proofComplete: args.proofComplete === true,
+      maxFpr: typeof args.maxFpr === "number" ? args.maxFpr : undefined,
+      issn: typeof args.issn === "string" ? args.issn : undefined,
+      funder: typeof args.funder === "string" ? args.funder : undefined,
+      q: typeof args.q === "string" ? args.q : undefined,
+    });
+    return ok({
+      schema: CLEARINGHOUSE_SCHEMA,
+      count: filtered.length,
+      cases: filtered,
+    });
+  }
+
+  if (name === "detector_calibrations") {
+    return ok({
+      schema: "bunsen.calibrations.v1",
+      count: DETECTOR_CALIBRATIONS.length,
+      detectors: DETECTOR_CALIBRATIONS,
+    });
   }
 
   if (name === "audit_paper") {
