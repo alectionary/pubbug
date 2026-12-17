@@ -67,13 +67,19 @@ test("data registries and MCP tool contracts satisfy schema invariants", () => {
     assert.ok(check.doi.length >= 6);
     assert.ok(check.question.trim().endsWith("?"));
   }
+  const ideaWriteTools = new Set(["suggest_idea", "comment_idea", "vote_idea"]);
   const toolNames = new Set();
   for (const tool of MCP_TOOLS) {
     assert.equal(toolNames.has(tool.name), false, `duplicate MCP tool ${tool.name}`);
     toolNames.add(tool.name);
     assert.equal(tool.inputSchema.type, "object");
     assert.equal(tool.inputSchema.additionalProperties, false);
-    assert.equal(tool.annotations.readOnlyHint, true);
+    if (ideaWriteTools.has(tool.name)) {
+      assert.equal(tool.annotations.readOnlyHint, false);
+      assert.equal(tool.annotations.destructiveHint, false);
+    } else {
+      assert.equal(tool.annotations.readOnlyHint, true);
+    }
   }
 });
 

@@ -15,6 +15,7 @@ export default function sitemap() {
     "/studio",
     "/screen",
     "/community",
+    "/ideas",
     "/agents",
     "/contribute",
     "/extension",

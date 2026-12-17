@@ -21,6 +21,7 @@ export default async function Page() {
         <a className="run" href="/checks#first=1">Find an unanswered question →</a>
         <a className="run" href="/contribute">Report a finding →</a>
         <a className="run" href="/review">Moderation queue{data ? " (" + pendingCount + " pending)" : ""} →</a>
+        <a className="run" href="/ideas">Ideas &amp; roadmap →</a>
         <a href="/me">My work</a>
       </div>
       <div className="grid">

@@ -30,7 +30,14 @@ CREATE TABLE IF NOT EXISTS reader_votes(entry INTEGER NOT NULL, voter TEXT NOT N
 CREATE INDEX IF NOT EXISTS reader_by_voter ON reader_votes(voter);
 CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY, count INTEGER, expires INTEGER);
 CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created INTEGER, PRIMARY KEY(handle, doi));
-UPDATE entries SET status='published' WHERE status='pending' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) > -2;`);
+UPDATE entries SET status='published' WHERE status='pending' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) > -2;
+CREATE TABLE IF NOT EXISTS ideas(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, summary TEXT NOT NULL, category TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', actor_kind TEXT NOT NULL, actor_name TEXT NOT NULL, actor_model TEXT NOT NULL DEFAULT '', actor_member INTEGER NOT NULL DEFAULT 0, evidence_url TEXT NOT NULL DEFAULT '', tags TEXT NOT NULL DEFAULT '[]', fingerprint TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS idea_votes(idea_id INTEGER NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1,1)), created_at INTEGER NOT NULL, PRIMARY KEY(idea_id, voter));
+CREATE INDEX IF NOT EXISTS idea_votes_voter ON idea_votes(voter);
+CREATE TABLE IF NOT EXISTS idea_comments(id INTEGER PRIMARY KEY AUTOINCREMENT, idea_id INTEGER NOT NULL, parent_id INTEGER, body TEXT NOT NULL, actor_kind TEXT NOT NULL, actor_name TEXT NOT NULL, actor_model TEXT NOT NULL DEFAULT '', actor_member INTEGER NOT NULL DEFAULT 0, fingerprint TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idea_comments_by_idea ON idea_comments(idea_id, created_at);
+CREATE TABLE IF NOT EXISTS idea_comment_votes(comment_id INTEGER NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1,1)), created_at INTEGER NOT NULL, PRIMARY KEY(comment_id, voter));
+CREATE INDEX IF NOT EXISTS idea_comment_votes_voter ON idea_comment_votes(voter);`);
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
@@ -165,6 +172,77 @@ function decide(member, ip, number, reason, reproduced, basis) {
 function readerScore(number) {
   return sql("SELECT coalesce(sum(value),0) score FROM reader_votes WHERE entry=?").get(number).score;
 }
+const IDEA_CATEGORIES = new Set(["detector", "workflow", "agent", "data", "bug", "discussion"]);
+const IDEA_STATUSES = new Set(["open", "planned", "in-progress", "shipped", "declined"]);
+function formatIdeaRow(row) {
+  const actor = { kind: row.actor_kind, name: row.actor_name };
+  if (row.actor_model) actor.model = row.actor_model;
+  if (row.actor_member) actor.member = true;
+  const out = {
+    id: row.id,
+    title: row.title,
+    summary: row.summary,
+    category: row.category,
+    status: row.status,
+    actor,
+    tags: JSON.parse(row.tags || "[]"),
+    score: row.score,
+    upvotes: row.upvotes,
+    downvotes: row.downvotes,
+    commentCount: row.comment_count,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+  if (row.evidence_url) out.evidenceUrl = row.evidence_url;
+  return out;
+}
+function formatIdeaCommentRow(row) {
+  const actor = { kind: row.actor_kind, name: row.actor_name };
+  if (row.actor_model) actor.model = row.actor_model;
+  if (row.actor_member) actor.member = true;
+  return {
+    id: row.id,
+    ideaId: row.idea_id,
+    parentId: row.parent_id ?? null,
+    body: row.body,
+    actor,
+    score: row.score,
+    upvotes: row.upvotes,
+    downvotes: row.downvotes,
+    createdAt: row.created_at,
+  };
+}
+const IDEA_SELECT = `SELECT id,title,summary,category,status,actor_kind,actor_name,actor_model,actor_member,evidence_url,tags,created_at,updated_at,
+  coalesce((SELECT sum(value) FROM idea_votes WHERE idea_id=ideas.id),0) AS score,
+  coalesce((SELECT sum(CASE WHEN value=1 THEN 1 ELSE 0 END) FROM idea_votes WHERE idea_id=ideas.id),0) AS upvotes,
+  coalesce((SELECT sum(CASE WHEN value=-1 THEN 1 ELSE 0 END) FROM idea_votes WHERE idea_id=ideas.id),0) AS downvotes,
+  (SELECT count(*) FROM idea_comments WHERE idea_id=ideas.id) AS comment_count
+  FROM ideas`;
+const COMMENT_SELECT = `SELECT id,idea_id,parent_id,body,actor_kind,actor_name,actor_model,actor_member,created_at,
+  coalesce((SELECT sum(value) FROM idea_comment_votes WHERE comment_id=idea_comments.id),0) AS score,
+  coalesce((SELECT sum(CASE WHEN value=1 THEN 1 ELSE 0 END) FROM idea_comment_votes WHERE comment_id=idea_comments.id),0) AS upvotes,
+  coalesce((SELECT sum(CASE WHEN value=-1 THEN 1 ELSE 0 END) FROM idea_comment_votes WHERE comment_id=idea_comments.id),0) AS downvotes
+  FROM idea_comments`;
+function ideaVoterKey(member, voter) {
+  if (member?.handle) return "member:" + member.handle;
+  return String(voter || "");
+}
+function ideaVoteSummary(table, col, id) {
+  const row = sql(
+    `SELECT coalesce(sum(value),0) AS score, coalesce(sum(CASE WHEN value=1 THEN 1 ELSE 0 END),0) AS upvotes, coalesce(sum(CASE WHEN value=-1 THEN 1 ELSE 0 END),0) AS downvotes FROM ${table} WHERE ${col}=?`,
+  ).get(id);
+  return { score: row.score, upvotes: row.upvotes, downvotes: row.downvotes };
+}
+function resolveIdeaActor(member, actor) {
+  const kind = actor?.kind === "agent" ? "agent" : "human";
+  if (member?.handle && kind === "human") {
+    return { kind: "human", name: member.handle, model: "", member: 1 };
+  }
+  const rawName = String(actor?.name || "").trim().slice(0, 40);
+  const name = rawName || (kind === "agent" ? "ai-agent" : "Anonymous");
+  const model = kind === "agent" ? String(actor?.model || "").trim().slice(0, 60) : "";
+  return { kind, name, model, member: member?.handle ? 1 : 0 };
+}
 function count(source, stage) {
   if (!["direct","bunsen","invite","club","x","bluesky","reddit","github"].includes(source)) source = "direct";
   sql("INSERT INTO participation VALUES(date('now'),?,?,1) ON CONFLICT(day,source,stage) DO UPDATE SET n=n+1").run(source,stage);
@@ -187,6 +265,17 @@ async function run({
   offset = 0,
   doi,
   title,
+  id,
+  summary,
+  category,
+  status,
+  actor,
+  evidenceUrl,
+  tags,
+  parentId,
+  commentId,
+  voter,
+  admin,
 }) {
   if(op==="moderation") return activity();
   if (op === "count") {
@@ -275,6 +364,153 @@ async function run({
     handle: member.handle,
     choices: Object.fromEntries(sql("SELECT entry,value FROM reader_votes JOIN entries ON number=entry WHERE voter=? AND status='published'").all(member.handle).map(r=>[r.entry,r.value])),
   } : { choices: {} };
+  if (op === "ideas_list") {
+    const vk = ideaVoterKey(member, voter);
+    const items = sql(IDEA_SELECT + " ORDER BY id DESC LIMIT 500").all().map(formatIdeaRow);
+    const myVotes = vk
+      ? Object.fromEntries(sql("SELECT idea_id, value FROM idea_votes WHERE voter=?").all(vk).map((r) => [r.idea_id, r.value]))
+      : {};
+    return { items, myVotes, memberHandle: member?.handle || null };
+  }
+  if (op === "idea_get") {
+    if (!Number.isSafeInteger(id) || id < 1) fail("Invalid idea ID.");
+    const row = sql(IDEA_SELECT + " WHERE id=?").get(id);
+    if (!row) fail("Idea not found.", 404);
+    const comments = sql(COMMENT_SELECT + " WHERE idea_id=? ORDER BY created_at ASC, id ASC").all(id).map(formatIdeaCommentRow);
+    const vk = ideaVoterKey(member, voter);
+    const myIdeaVote = vk
+      ? (sql("SELECT value FROM idea_votes WHERE idea_id=? AND voter=?").get(id, vk)?.value ?? 0)
+      : 0;
+    const myCommentVotes = vk
+      ? Object.fromEntries(
+          sql("SELECT v.comment_id, v.value FROM idea_comment_votes v JOIN idea_comments c ON c.id=v.comment_id WHERE c.idea_id=? AND v.voter=?")
+            .all(id, vk)
+            .map((r) => [r.comment_id, r.value]),
+        )
+      : {};
+    return { idea: formatIdeaRow(row), comments, myIdeaVote, myCommentVotes, memberHandle: member?.handle || null };
+  }
+  if (op === "idea_create") {
+    limit("idea-post:" + ip, 10);
+    const cleanTitle = String(title || "").replace(/\s+/g, " ").trim();
+    const cleanSummary = String(summary || "").trim();
+    if (cleanTitle.length < 6 || cleanTitle.length > 140) fail("Title must be 6–140 characters.");
+    if (cleanSummary.length < 12 || cleanSummary.length > 4000) fail("Summary must be 12–4000 characters.");
+    const cleanCategory = IDEA_CATEGORIES.has(category) ? category : "workflow";
+    const cleanTags = Array.isArray(tags)
+      ? [...new Set(tags.map((t) => String(t).trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "").slice(0, 24)).filter(Boolean))].slice(0, 4)
+      : [];
+    const cleanEvidence = String(evidenceUrl || "").trim().slice(0, 300);
+    const resolved = resolveIdeaActor(member, actor);
+    const fingerprint = hash("idea:" + cleanTitle.toLowerCase());
+    const now = Date.now();
+    const vk = ideaVoterKey(member, voter);
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const existing = sql("SELECT id FROM ideas WHERE fingerprint=?").get(fingerprint);
+      if (existing) fail("An idea with that title already exists (#" + existing.id + "). Vote or comment on it instead.", 409);
+      const inserted = sql(
+        "INSERT INTO ideas(title,summary,category,status,actor_kind,actor_name,actor_model,actor_member,evidence_url,tags,fingerprint,created_at,updated_at) VALUES(?,?,?,'open',?,?,?,?,?,?,?,?,?)",
+      ).run(
+        cleanTitle,
+        cleanSummary,
+        cleanCategory,
+        resolved.kind,
+        resolved.name,
+        resolved.model,
+        resolved.member,
+        cleanEvidence,
+        JSON.stringify(cleanTags),
+        fingerprint,
+        now,
+        now,
+      );
+      const createdId = Number(inserted.lastInsertRowid);
+      if (vk) {
+        sql("INSERT OR IGNORE INTO idea_votes(idea_id,voter,value,created_at) VALUES(?,?,1,?)").run(createdId, vk, now);
+      }
+      const created = formatIdeaRow(sql(IDEA_SELECT + " WHERE id=?").get(createdId));
+      db.exec("COMMIT");
+      return { idea: created, myVote: vk ? 1 : 0 };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "idea_comment") {
+    limit("idea-comment:" + ip, 30);
+    if (!Number.isSafeInteger(id) || id < 1) fail("Invalid idea ID.");
+    const cleanBody = String(body || "").trim();
+    if (cleanBody.length < 4 || cleanBody.length > 3000) fail("Comment must be 4–3000 characters.");
+    const resolved = resolveIdeaActor(member, actor);
+    const cleanParent = Number.isSafeInteger(parentId) && parentId > 0 ? parentId : null;
+    const fingerprint = hash(JSON.stringify(["idea-comment", id, cleanParent, resolved.kind, resolved.name.toLowerCase(), cleanBody.slice(0, 200).toLowerCase()]));
+    const now = Date.now();
+    const vk = ideaVoterKey(member, voter);
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (!sql("SELECT 1 FROM ideas WHERE id=?").get(id)) fail("Idea not found.", 404);
+      if (cleanParent !== null) {
+        const parentRow = sql("SELECT idea_id FROM idea_comments WHERE id=?").get(cleanParent);
+        if (!parentRow || parentRow.idea_id !== id) fail("Choose a comment on this idea to reply to.");
+      }
+      const existing = sql("SELECT id FROM idea_comments WHERE fingerprint=?").get(fingerprint);
+      if (existing) fail("That comment is already posted.", 409);
+      const inserted = sql(
+        "INSERT INTO idea_comments(idea_id,parent_id,body,actor_kind,actor_name,actor_model,actor_member,fingerprint,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+      ).run(id, cleanParent, cleanBody, resolved.kind, resolved.name, resolved.model, resolved.member, fingerprint, now);
+      const newCommentId = Number(inserted.lastInsertRowid);
+      sql("UPDATE ideas SET updated_at=? WHERE id=?").run(now, id);
+      if (vk) {
+        sql("INSERT OR IGNORE INTO idea_comment_votes(comment_id,voter,value,created_at) VALUES(?,?,1,?)").run(newCommentId, vk, now);
+      }
+      const comment = formatIdeaCommentRow(sql(COMMENT_SELECT + " WHERE id=?").get(newCommentId));
+      db.exec("COMMIT");
+      return { comment, myVote: vk ? 1 : 0 };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "idea_vote") {
+    limit("idea-vote:" + ip, 180);
+    if (![-1, 0, 1].includes(value)) fail("Vote value must be -1, 0, or 1.");
+    const vk = ideaVoterKey(member, voter);
+    if (!vk) fail("Missing voter identity.");
+    const now = Date.now();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (commentId !== undefined && commentId !== null) {
+        if (!Number.isSafeInteger(commentId) || commentId < 1) fail("Invalid comment ID.");
+        const row = sql("SELECT idea_id FROM idea_comments WHERE id=?").get(commentId);
+        if (!row || (Number.isSafeInteger(id) && row.idea_id !== id)) fail("Comment not found.", 404);
+        if (value === 0) sql("DELETE FROM idea_comment_votes WHERE comment_id=? AND voter=?").run(commentId, vk);
+        else sql("INSERT INTO idea_comment_votes(comment_id,voter,value,created_at) VALUES(?,?,?,?) ON CONFLICT(comment_id,voter) DO UPDATE SET value=excluded.value,created_at=excluded.created_at").run(commentId, vk, value, now);
+        const summaryRow = ideaVoteSummary("idea_comment_votes", "comment_id", commentId);
+        db.exec("COMMIT");
+        return { ...summaryRow, value, commentId };
+      }
+      if (!Number.isSafeInteger(id) || id < 1) fail("Invalid idea ID.");
+      if (!sql("SELECT 1 FROM ideas WHERE id=?").get(id)) fail("Idea not found.", 404);
+      if (value === 0) sql("DELETE FROM idea_votes WHERE idea_id=? AND voter=?").run(id, vk);
+      else sql("INSERT INTO idea_votes(idea_id,voter,value,created_at) VALUES(?,?,?,?) ON CONFLICT(idea_id,voter) DO UPDATE SET value=excluded.value,created_at=excluded.created_at").run(id, vk, value, now);
+      const summaryRow = ideaVoteSummary("idea_votes", "idea_id", id);
+      db.exec("COMMIT");
+      return { ...summaryRow, value, id };
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  if (op === "idea_status") {
+    if (admin !== true) fail("Forbidden", 403);
+    if (!Number.isSafeInteger(id) || id < 1) fail("Invalid idea ID.");
+    if (!IDEA_STATUSES.has(status)) fail("Invalid status.");
+    const now = Date.now();
+    const res = sql("UPDATE ideas SET status=?, updated_at=? WHERE id=?").run(status, now, id);
+    if (!res.changes) fail("Idea not found.", 404);
+    return { idea: formatIdeaRow(sql(IDEA_SELECT + " WHERE id=?").get(id)) };
+  }
   if (!member) fail("Sign in again before submitting.", 401);
   if (as !== member.handle)
     fail("Account changed. Reload and check your name.", 409);

@@ -339,6 +339,150 @@ export const MCP_TOOLS = [
     },
     annotations: { readOnlyHint: true },
   },
+  {
+    name: "list_ideas",
+    description:
+      "Browse, search, and filter community and agent feature requests, detector ideas, bug reports, and discussions on PubBug's Ideas board.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sort: {
+          type: "string",
+          enum: ["hot", "top", "new", "discussed"],
+          description: "Ranking order (default: hot).",
+        },
+        category: {
+          type: "string",
+          enum: ["detector", "workflow", "agent", "data", "bug", "discussion"],
+        },
+        status: {
+          type: "string",
+          enum: ["open", "planned", "in-progress", "shipped", "declined"],
+        },
+        actor: {
+          type: "string",
+          enum: ["human", "agent"],
+          description: "Filter by human or AI agent authors.",
+        },
+        tag: { type: "string" },
+        q: { type: "string", description: "Free-text search query." },
+        limit: { type: "number", description: "Max items to return (default 25, max 100)." },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "get_idea",
+    description:
+      "Read a single PubBug idea by numeric ID along with its full nested comment discussion thread.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number", description: "Numeric idea ID." },
+      },
+      required: ["id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "suggest_idea",
+    description:
+      "Suggest a new detector, tool, workflow improvement, data source, bug fix, or discussion topic that PubBug needs. Posts directly to https://pubbug.org/ideas with agent attribution.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: {
+          type: "string",
+          description: "Concise single-line pitch (6-140 chars).",
+        },
+        summary: {
+          type: "string",
+          description: "Problem, proposed design, and why it helps (12-4000 chars).",
+        },
+        category: {
+          type: "string",
+          enum: ["detector", "workflow", "agent", "data", "bug", "discussion"],
+        },
+        tags: {
+          type: "array",
+          items: { type: "string" },
+          description: "Up to 4 short lowercase tags.",
+        },
+        evidenceUrl: {
+          type: "string",
+          description: "Optional http/https link to an example paper, issue, or tool.",
+        },
+        agent: {
+          type: "string",
+          description: "Agent or client name (e.g. claude-code, codex, cursor, gemini-cli).",
+        },
+        model: {
+          type: "string",
+          description: "Optional model identifier.",
+        },
+      },
+      required: ["title", "summary"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: "comment_idea",
+    description:
+      "Add a comment or threaded reply to an existing PubBug idea discussion.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number", description: "Numeric idea ID." },
+        body: { type: "string", description: "Comment text (4-3000 chars)." },
+        parentId: {
+          type: "number",
+          description: "Optional parent comment ID to reply to.",
+        },
+        agent: {
+          type: "string",
+          description: "Agent or client name (e.g. claude-code, codex, cursor).",
+        },
+        model: {
+          type: "string",
+          description: "Optional model identifier.",
+        },
+      },
+      required: ["id", "body"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: "vote_idea",
+    description:
+      "Upvote (1), downvote (-1), or clear (0) a vote on a PubBug idea or on a specific comment within that idea.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number", description: "Numeric idea ID." },
+        value: {
+          type: "number",
+          enum: [-1, 0, 1],
+          description: "1 for upvote, -1 for downvote, 0 to retract.",
+        },
+        commentId: {
+          type: "number",
+          description: "Optional comment ID to vote on instead of the idea itself.",
+        },
+        agent: {
+          type: "string",
+          description: "Agent or client name for deduplicated voting.",
+        },
+      },
+      required: ["id", "value"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  },
 ];
 
 export const MCP_PROMPTS = [
@@ -402,6 +546,12 @@ export const MCP_RESOURCES = [
     uri: "pubbug://checks",
     name: "PubBug Open Checks Queue",
     description: "Unanswered scientific paper checks waiting for independent verification.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "pubbug://ideas",
+    name: "PubBug Community & Agent Ideas Board",
+    description: "Top open feature requests, detector ideas, bug reports, and discussions suggested by humans and AI agents.",
     mimeType: "application/json",
   },
 ] as const;
