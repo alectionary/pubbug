@@ -1,3 +1,4 @@
+import { appliesTo } from "./review-scope";
 import checks from "../../data/checks.json";
 import rawLedger from "../../data/ledger.json";
 import {
@@ -25,6 +26,8 @@ for (const c of checks) {
 }
 
 type RawLedgerItem = {
+  caseId: string;
+  claimRevisionHash: string;
   type?: string;
   slug: string;
   publicSlug?: string;
@@ -92,14 +95,15 @@ export function board(data: Awaited<ReturnType<typeof community>> | null) {
     impact: CaseImpactSummary;
   })[] = [];
   for (const c of leads) {
+    const record = ledgerBySlug.get(c.slug);
     papers.push({
       ...c,
       replies: data
         ? data.comments.filter(
-            (x) => x.comment.doi.toLowerCase() === c.doi.toLowerCase(),
+            (x) => record && appliesTo({ ...record, doi: c.doi }, x),
           ).length
         : null,
-      unit: "paper comment",
+      unit: "case comment",
       impact: impactForCheck({
         slug: c.slug,
         doi: c.doi,
