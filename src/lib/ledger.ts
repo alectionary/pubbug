@@ -194,8 +194,11 @@ export type InvestigationPacket = {
   evidenceUrl?: string | null | undefined;
 };
 
+type Correspondence = { status: string; office: string | null; eventCount: number; lastEventDate: string | null };
 type Publication = { discoveredAt: string | null; archive: string; sha256: string };
 type LedgerEntryRaw = {
+  dialogue?: Correspondence;
+  postCorrections?: string[];
   publication?: Publication;
   history?: string[];
   caseId: string;
@@ -230,6 +233,8 @@ export type UnifiedCase = {
   aliases: string[];
   canonicalPath: string;
   canonicalUrl: string;
+  correspondence?: Correspondence | undefined;
+  publicUpdates?: string[] | undefined;
   publication?: Publication | undefined;
   history?: string[] | undefined;
   publishedAt?: string | undefined;
@@ -327,6 +332,7 @@ export const DETECTOR_CALIBRATIONS: DetectorCalibration[] =
     : [];
 
 function asStatus(raw: string | undefined, corrected: boolean): CaseStatus {
+  if (raw === "retracted" || raw === "withdrawn" || raw === "overturned") return raw;
   if (corrected) return "corrected";
   if (raw && VALID_STATUS.has(raw as CaseStatus)) return raw as CaseStatus;
   return "open";
@@ -472,6 +478,8 @@ function buildStaticCases(): UnifiedCase[] {
       canonicalPath: "/cases/" + slug,
       canonicalUrl: "https://pubbug.org/cases/" + slug,
       origin: "bunsen",
+      correspondence: entry.dialogue,
+      publicUpdates: entry.postCorrections,
       publication: entry.publication,
       history: entry.history,
       publishedAt: entry.publishedAt,

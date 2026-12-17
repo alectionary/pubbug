@@ -287,7 +287,7 @@ export default async function Page({ params }: Props) {
             <a href="/cases">All cases</a>
             <span aria-hidden="true">/</span>
             <span className={statusPillClass(c.status)}>
-              {STATUS_LABELS[c.status]}
+              {data || c.corrected || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable"}
             </span>
             <span className="pill">{EPISTEMIC_LABELS[c.epistemicClass]}</span>
             <span className="case-id-tag">{c.pbId || c.caseId}</span>
@@ -350,6 +350,8 @@ export default async function Page({ params }: Props) {
             <div>Effect on the result — {IMPACT_OUTCOME_LABELS[c.impact.impactOutcome]}</div>
             <div>Journal action — {c.status === "corrected" ? "Correction" : c.status === "retracted" ? "Retraction" : "None recorded"}</div>
             <div><a href={c.publication.archive} download>Download proof and timestamp receipts</a> · <a href={"/api/v1/cases/" + c.caseId + "/packet"}>Case data</a></div>
+            {!!c.correspondence?.eventCount && <div>Correspondence with {c.correspondence.office || "the journal"} · {c.correspondence.status.replaceAll("-", " ")} · {c.correspondence.lastEventDate}</div>}
+            {c.publicUpdates?.map((link, index) => <a key={link} href={link}>Public update {index + 1}</a>)}
             {c.history?.map(rev => <a key={rev} href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>Earlier revision {rev.slice(0,10)}</a>)}
           </section>
         )}

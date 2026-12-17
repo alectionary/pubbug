@@ -45,3 +45,11 @@ All user-facing views are organized under four explicit bounded surfaces (`src/l
 ## Live Sync State Contract
 
 Views that combine the bundled verification ledger with optional live community store telemetry declare a clear `LiveSyncState` (`live` | `static-ledger` | `offline`). Static-ledger pages always render full verified ledger metrics and cases even when the live store is unreachable; store-only views distinguish `offline` from empty data.
+
+## Publication and review
+
+PubBug owns the permanent finding, its proof archive, revision history, community reviews and journal updates. Bunsen contributes timestamped evidence and publishes investigations. A report by the original contributor is separate from a reproduction submitted to PubBug. A challenge does not establish that the finding was wrong. A public update to a post is separate from journal action.
+
+Publish an approved contribution from the PubBug checkout with `python3 scripts/publish-records.py /path/to/bunsen-site BSN-P-XXXXXXXX`. Commit the ledger and proof directory together. Only maintainers can release a record under Bunsen’s identity. Read the resulting `/api/v1/cases/{caseId}/packet` and compare the revision and archive SHA-256 before deploying an article. Case IDs persist across slug changes. Older proof archives stay available. The original signed evidence is preserved byte for byte.
+
+Reviews carry caseId and claimRevisionHash. A DOI identifies a paper and may contain several findings. Paper discussion does not vote on findings. The migration pins in data/review-pins.json identify public entry numbers and creation times matched to the finding and its revision at cutover. Earlier submissions did not capture the hash at submission time.

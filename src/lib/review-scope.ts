@@ -4,7 +4,7 @@ import type { CommunitySnapshot, UnifiedCase } from "./ledger";
 type ResponseEntry = CommunitySnapshot["reviews"][number] | CommunitySnapshot["comments"][number];
 
 export function appliesTo(c: UnifiedCase, entry: ResponseEntry) {
-  const target = entry.comment || entry;
+  const target = entry.comment ?? (entry as CommunitySnapshot["reviews"][number]);
   if (entry.comment && entry.comment.doi.toLowerCase() !== c.doi.toLowerCase()) return false;
   if (entry.finding && ![c.caseId, c.pbId, c.slug].includes(entry.finding)) return false;
   if (target.caseId || target.claimRevisionHash)
