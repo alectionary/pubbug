@@ -1,5 +1,5 @@
 "use client";
-import { count as track } from "@/lib/participation";
+import { count as track, progress } from "@/lib/participation";
 import { useEffect, useState } from "react";
 import { Account } from "./Account";
 import type { CommentKind, CommentData } from "@/lib/community";
@@ -71,6 +71,12 @@ export function Guided({
     }, 0);
     return () => clearTimeout(timer);
   }, [key]);
+  const isFinding = typeof window !== "undefined" && window.location.pathname.startsWith("/cases/");
+  useEffect(() => {
+    if (!isFinding || !outcome || !(excerpt.trim() || body.trim())) return;
+    progress("writing");
+    if (excerpt.trim().length >= 4 && body.trim().length >= 40) progress("ready");
+  }, [isFinding, outcome, excerpt, body]);
   const comment = {
     ...scope,
     doi,
@@ -187,7 +193,7 @@ export function Guided({
       )}
       </>}
       {outcome && comment.excerpt.length >= 4 && comment.body.length >= 40 &&
-        <Account body={{ comment }} submitted={() => { submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
+        <Account body={{ comment }} submitted={() => { if (isFinding) progress("published_review"); submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
     </article>
   );
 }

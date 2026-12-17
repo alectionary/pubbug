@@ -417,18 +417,20 @@ export default async function Page({ params }: Props) {
           <div className={styles.railLinks}>
             <a className="cta" href={"/validate?q=" + query}>Check this paper</a>
             <WatchButton doi={canonicalDoi} title={title} />
-            <a href={"/contribute?doi=" + query}>Report a calculation</a>
+
           </div>
           <details>
             <summary>More ways to check</summary>
             <div className={styles.railLinks}>
+              <a href={"/contribute?doi=" + query}>Report a calculation</a>
               <a href={"/studio?q=" + query}>Audit with an agent</a>
               <a href={"/lab?q=" + query}>Inspect figures and data</a>
               <a href={"/screen?source=" + query}>Check references</a>
               <a href={"/audit?q=" + query}>Quick statistical scan</a>
+              <Copy label="Copy paper link" value={canonicalUrl} />
             </div>
           </details>
-          <Copy label="Copy paper link" value={canonicalUrl} />
+
         </aside>
         <div className={styles.content}>
       {meta?.isRetracted && (

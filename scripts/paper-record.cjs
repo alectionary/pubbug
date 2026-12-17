@@ -12,6 +12,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       const search = page.getByRole("searchbox", { name: "Find a paper" });
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
+      await page.getByRole("button", {name:"All papers",exact:true}).click();
       await page.getByRole("button", {name:"Several cases"}).click();
       await search.fill("https://doi.org/10.1016/S1473-3099(20)30831-8");
       await page.locator("#papers a").filter({hasText:/2 cases/}).waitFor();

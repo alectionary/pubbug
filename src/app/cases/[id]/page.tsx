@@ -18,6 +18,7 @@ import { NumericCheck } from "@/components/NumericCheck";
 import { PaperThread } from "@/components/PaperThread";
 import { ReaderVote } from "@/components/ReaderVote";
 import { Replay } from "@/components/Replay";
+import { FindingView, Feedback } from "@/components/Findings";
 import { Review } from "@/components/Review";
 import { ShareNote } from "@/components/ShareNote";
 import { PrivateNotes } from "@/components/studio/CommunityCheck";
@@ -288,6 +289,7 @@ export default async function Page({ params }: Props) {
         ]}
       />
 
+      <FindingView/>
       <div className="case-header">
         <div className="case-top-bar">
           <div className="meta case-crumbs">
@@ -320,7 +322,7 @@ export default async function Page({ params }: Props) {
               {c.corrected ? "Read correction" : "Read paper"}{" "}
               <ExternalLink size={13} aria-hidden="true" />
             </a>
-            <a className="cta" href={trace ? "#replay" : "#repeat"}>
+            <a className="cta" href={trace ? "#replay" : c.proof && brief ? "#calculation" : "#repeat"}>
               Check this result
             </a>
           </div>
@@ -480,8 +482,9 @@ export default async function Page({ params }: Props) {
               )}
 
               {c.proof && (
-                <div className="case-math-section">
+                <div id="calculation" className="case-math-section">
                   <Replay proof={c.proof} defaultOpen />
+                  <a className="cta" href="#verify">Share your result</a>
                   <InlineWorkbench proof={c.proof} />
                 </div>
               )}
@@ -901,7 +904,7 @@ export default async function Page({ params }: Props) {
             </details>
           </section>
           <section id="verify" className="card case-verify-card">
-            <span className="case-section-label">Independent check</span>
+            <p><a href={guidedSource} target="_blank" rel="noreferrer">Open the source ↗</a> · {c.location}</p>
             <h2 id="review">Share your review</h2>
             <p className="question case-question">{c.question}</p>
             {reviewers.length > 0 && (
@@ -917,6 +920,7 @@ export default async function Page({ params }: Props) {
 
             {isProofCase && c.pbId ? (
               <Review
+                autoOpen
               {...(c.origin === "community" ? {} : { scope })}
                 {...(responses ? { published: responses } : {})}
                 question={c.question}
@@ -935,6 +939,7 @@ export default async function Page({ params }: Props) {
                 />
               )
             )}
+            <Feedback/>
           </section>
 
           <div className="card case-rail-card">

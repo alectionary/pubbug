@@ -63,11 +63,21 @@ export default async function Page() {
     "Ran a source comparison",
     "Tried a shifted control",
     "Screened a file",
+    "Viewed findings feed", "Opened evidence after feed", "Viewed a finding or expanded evidence", "Entered review text", "Met review length requirements", "Review published in browser",
+    "Feedback · source inaccessible", "Feedback · unclear check", "Feedback · too much work", "Feedback · just reading",
+    "Submitted matching search", "Submitted unmatched search", "Opened a calculation",
     "Accounts created",
     "Submissions received",
   ];
   const events = [...stages, "registered", "submitted"];
 
+  const total = (step: string) => live?.totals.reduce((sum,row) => sum + (row.stage === step ? row.n : 0),0) ?? 0;
+  const paths = [
+    ["feed","opened","Feed → evidence"],
+    ["finding","writing","Evidence → wrote a review"],
+    ["writing","ready","Wrote → met minimum lengths"],
+    ["ready","published_review","Ready → published"],
+  ] as const;
   return (
     <div className="narrow-wide">
       <JsonLd
@@ -170,6 +180,20 @@ export default async function Page() {
         </section>
       </div>
 
+      {live && <section id="journey" className="card">
+        <h2>Where readers stop · 30 days</h2>
+        <p>Each step requires the previous one in the same tab, referral category and UTC day. The review path includes direct visits to findings. A tab can span several papers. These estimates include visits still in progress and can miss events.</p>
+        <div className="worksheet" style={{overflowX:"auto"}}><table>
+          <thead><tr><th>Step</th><th>Started</th><th>Continued</th><th>Didn’t continue</th></tr></thead>
+          <tbody>{paths.map(([from,to,label]) => {
+            const start = total(from), finish = total(to);
+            return <tr key={from}><th>{label}</th><td>{start}</td><td>{finish}</td><td>{start && start >= finish ? (start-finish) + " (" + Math.round(100*(start-finish)/start) + "%)" : "—"}</td></tr>;
+          })}</tbody>
+        </table></div>
+        <h3>What readers told us</h3>
+        <p>Just reading · {total("reading_only")} · Source inaccessible · {total("source_hard")} · Unclear check · {total("unclear")} · Too much work · {total("too_much")}</p>
+        <p>Feedback is optional. Each reason counts at most once per tab, source and day.</p>
+      </section>}
       {live ? (
         <section className="card">
           <h2 style={{ marginTop: 0 }}>Last 30 UTC days · Community activity</h2>

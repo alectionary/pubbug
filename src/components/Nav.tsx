@@ -70,9 +70,8 @@ export function Nav() {
         <BrandMark size={22} />
         <span>PubBug</span>
       </a>
-      {navLink("/", "Papers")}
-      {navLink("/cases", "Cases")}
-      {navLink("/checks", "Review a case")}
+      {navLink("/", "Findings")}
+      {navLink("/validate", "Check a paper")}
       {navLink("/tools", "Tools")}
       {navLink("/me", "My papers")}
       <details className="nav-more" ref={menuRef}>

@@ -701,7 +701,7 @@ async function run({
 }) {
   if(op==="moderation") return activity();
   if (op === "count") {
-    if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook"].includes(stage)) fail("Unknown step");
+    if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook","feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","reading_only","paper_search","no_match","math_run"].includes(stage)) fail("Unknown step");
     count(source, stage);
     return { ok: true };
   }

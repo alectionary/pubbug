@@ -1,14 +1,17 @@
 "use client";
+import { Findings, type Finding } from "./Findings";
+import { count } from "@/lib/participation";
 import { useState } from "react";
 import { Search, X, ChevronRight } from "lucide-react";
 import { paperIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
 import { paperLink } from "@/lib/community";
 import styles from "./PaperRecord.module.css";
 
-export function PaperDirectory({ rows, initial, live }: { rows: PaperRow[]; initial: string; live: boolean }) {
+export function PaperDirectory({ findings, rows, initial, live }: { findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
   const [query, setQuery] = useState(initial);
   const [filter, setFilter] = useState("All papers");
   const [limit, setLimit] = useState(12);
+  const [browse, setBrowse] = useState(false);
   const id = paperIdentifier(query);
   const terms = query.toLowerCase().trim().split(/\s+/);
   const results = rows.filter(row => {
@@ -22,6 +25,7 @@ export function PaperDirectory({ rows, initial, live }: { rows: PaperRow[]; init
   const direct = results[0]?.id || id;
   const open = Boolean(id || (query.trim() && results.length === 1));
   function reset() {
+    setBrowse(false);
     setQuery("");
     setFilter("All papers");
     setLimit(12);
@@ -29,24 +33,28 @@ export function PaperDirectory({ rows, initial, live }: { rows: PaperRow[]; init
   return (
     <div className={styles.directory}>
       <section className={styles.finder}>
-        <h1>Find a paper</h1>
-        <p>See what readers found, check the numbers and follow corrections.</p>
+        <h1>Check the evidence</h1>
+        <p>See what readers spotted in published papers. Try a calculation or share what you found.</p>
         <form role="search" onSubmit={event => {
           event.preventDefault();
+          if (query.trim()) count(results.length ? "paper_search" : "no_match");
           if (open && direct) window.location.assign(paperLink(direct));
-          else document.getElementById("papers")?.focus();
+          else { setBrowse(true); requestAnimationFrame(() => document.getElementById("papers")?.focus()); }
         }}>
           <Search size={21} aria-hidden="true"/>
-          <input type="search" aria-label="Find a paper" placeholder="Title, DOI, PMID or arXiv ID" value={query} onChange={event => { setQuery(event.target.value); setLimit(12); }} />
+          <input type="search" aria-label="Find a paper" placeholder="Search by title, DOI or PMID" value={query} onChange={event => { setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={reset}><X size={17}/></button>}
           <button className="cta" type="submit">{open ? "Open paper" : "Search"}</button>
         </form>
         <div className={styles.shortcuts}>
+          <button type="button" onClick={() => {reset(); setBrowse(true);}}>All papers</button>
           <a href="/validate?mode=pdf">Check a PDF</a>
           <a href="/validate?mode=text">Paste a result</a>
-          <span className="author-link"><a href="/notebook">Check a private draft</a></span>
+
         </div>
       </section>
+      {!query.trim() && !browse ? <Findings items={findings} live={live}/> : <>
+      <button className="run" onClick={reset}>← Back to findings</button>
       <section id="papers" tabIndex={-1} aria-label="Paper records">
         <div className={styles.bar}>
           <h2 aria-live="polite">{id && !results.length ? "Look up this paper" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
@@ -74,7 +82,7 @@ export function PaperDirectory({ rows, initial, live }: { rows: PaperRow[]; init
           <p className={styles.empty}>No papers match. Try a DOI or PubMed ID, or <button type="button" onClick={reset}>clear the filters</button>.</p>)}
         {results.length > limit && <button className="run" onClick={() => setLimit(limit + 12)}>Show more papers</button>}
       </section>
-      <div className={styles.shortcuts}><a href="/cases">Browse cases</a><a href="/start">Try a guided check</a><a href="/checks">Find a case to review</a></div>
+      </> }
     </div>
   );
 }

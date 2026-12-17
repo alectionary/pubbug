@@ -1,5 +1,5 @@
 "use client";
-import { count } from "@/lib/participation";
+import { count, progress } from "@/lib/participation";
 import { ReaderVote } from "@/components/ReaderVote";
 import { useEffect, useState } from "react";
 import { Account } from "./Account";
@@ -9,6 +9,7 @@ import type { publicData } from "@/lib/community";
 const RESUBMIT_REVIEW_KEY = "pubbug_resubmit_review";
 
 export function Review({
+  autoOpen = false,
   scope,
   id,
   source,
@@ -16,6 +17,7 @@ export function Review({
   published,
   question,
 }: {
+  autoOpen?: boolean;
   scope?: { caseId: string; claimRevisionHash: string | undefined };
   id: string;
   source: string;
@@ -29,6 +31,20 @@ export function Review({
   const [evidence, note] = useState("");
   const [agent, tool] = useState("");
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!autoOpen) return;
+    function reveal() {
+      if (window.location.hash === "#verify") setOpen(true);
+    }
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, [autoOpen]);
+  useEffect(() => {
+    if (!autoOpen || !(independentCalculation.trim() || evidence.trim())) return;
+    progress("writing");
+    if (independentCalculation.trim().length >= 8 && evidence.trim().length >= 8) progress("ready");
+  }, [autoOpen, independentCalculation, evidence]);
   const [pending, update] = useState<ReturnType<typeof publicData>["reviews"]>(
     [],
   );
@@ -172,6 +188,7 @@ export function Review({
           <Account
             body={draft}
             submitted={() => {
+              if (autoOpen) progress("published_review");
               try {
                 sessionStorage.removeItem(storageKey);
               } catch {}

@@ -181,7 +181,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     title: "Papers and cases",
     pillar: "ledger",
     items: [
-      { href: "/", label: "Papers", hint: "Find a paper and its evidence", mobileOnly: true },
+      { href: "/", label: "Findings", hint: "Read a finding or find a paper", mobileOnly: true },
       { href: "/cases", label: "Investigation cases", hint: "Browse evidence by paper or topic", mobileOnly: true },
       { href: "/checks", label: "Review a case", hint: "Find a question to investigate", mobileOnly: true },
       { href: "/missions", label: "Review missions", hint: "Compare independent AI reviews" },
