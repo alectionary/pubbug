@@ -31,11 +31,13 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         assert.ok(link.includes("check=") && link.endsWith("&agent="+agent.toLowerCase()+"#load"));
       }
       await fit();
-      await page.getByRole("link",{name:"Following",exact:true}).click();
+      await page.getByRole("region",{name:"Findings",exact:true}).getByRole("link",{name:"Following",exact:true}).click();
+      await page.waitForURL(/following=1/);
+      await page.reload({waitUntil:"networkidle"});
       await page.locator('article h3 a[href="'+path+'"]').waitFor();
       await fit();
       await page.locator("article h3 a").first().click();
-      await page.getByText("Following",{exact:true}).first().waitFor();
+      await page.locator("summary").filter({hasText:/^Following$/}).waitFor();
       await page.getByText("Download share image").waitFor();
       await fit();
       console.log("Investigation, agent handoff links and following passed",width,path);
