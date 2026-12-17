@@ -20716,7 +20716,7 @@
       "auditKind": "data-reanalysis",
       "headline": "An accidental x214.29 formula drag overwrote 3 of 7 days in Figure 1D and Figure 1E",
       "summary": "A 272-citation Oxford and NIH study tested an intranasal AstraZeneca COVID-19 vaccine in hamsters and monkeys. In Figure 1D, an accidental spreadsheet multiplier inflated Day 1 by 45,918x onto Day 3, plotting 37.2 trillion copies in one throat swab. Live virus titers, the transmission study, and all monkey data stay clean.",
-      "claimRevisionHash": "6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c",
+      "claimRevisionHash": "1499841b2f398ed55590a0cfda63efbbcf09afc3bccaa51c2c992b861c6ab83b",
       "revised": false,
       "revisionNote": null,
       "grandfathered": false,
@@ -20836,8 +20836,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Can you verify whether this holds: Accidental 1500/7 drag inflated Fig. 1D by 45,918x; TCID50, Study 2, and macaques stay clean?",
-        "location": "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf",
+        "question": "Can you verify whether this holds: An accidental x214.29 formula drag overwrote 3 of 7 days in Figure 1D and Figure 1E?",
+        "location": "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf p. 2 Fi",
         "whatStillStands": "The exact 1500/7 factor points to an accidental spreadsheet drag error and does not overturn the core vaccine conclusion. Live infectious virus shedding in Study 1 (Fig. 1D-E bottom, P = 0.0020), Day 5 lung viral loads and pathology (Figs. 1F and 2), the 30-hamster transmission study (Figs. 3-4, P < 0.0001), and all 18 rhesus macaque sheets (Figs. 5-8) pass clean. Only Study 1 throat-swab RNA in Figures 1D and 1E requires an erratum restoring Days 2, 3, and 4/5.",
         "sourceArtifacts": [
           {
@@ -20848,12 +20848,12 @@
           {
             "name": "comparison.jpg",
             "url": null,
-            "sha256": "426f9a709623b795776daab27e214ae52ac5eca48039e9bad74a4c436dc5ca42"
+            "sha256": "fe6649ef97bfff17da0a882213d89c95f8f504bc149e6619bb2e0e061ebd3044"
           },
           {
             "name": "comparison.mp4",
             "url": null,
-            "sha256": "34bb54bd6d8d313a68e9a5308e2466891ec37cedf36970b24c9e5bfce44ca9f2"
+            "sha256": "7ec37d4152cf5622759ff9d3d8fbd4ad1766ca5d9880c2ab425f4fd9efe9e051"
           },
           {
             "name": "reproduce.py",
@@ -20861,8 +20861,8 @@
             "sha256": "59e02b9cdb4b4046fd1e668cc09aa79ee6c4c85b35d8a72f2db6616ba21543d9"
           }
         ],
-        "reproducerUrl": "https://pubbug.org/proof/BSN-P-BD0593E9/6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c/reproduce.py",
-        "evidenceUrl": "https://pubbug.org/proof/BSN-P-BD0593E9/6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c/revision-evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-BD0593E9/1499841b2f398ed55590a0cfda63efbbcf09afc3bccaa51c2c992b861c6ab83b/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-BD0593E9/1499841b2f398ed55590a0cfda63efbbcf09afc3bccaa51c2c992b861c6ab83b/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -20874,7 +20874,7 @@
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
-        "editorialReceipted": true,
+        "editorialReceipted": false,
         "proofStandardComplete": true,
         "xEligible": true
       },
@@ -20905,13 +20905,17 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [],
+      "drift": [
+        "invalid-editorial-receipt"
+      ],
       "publication": {
         "discoveredAt": null,
-        "archive": "https://pubbug.org/proof/BSN-P-BD0593E9/6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c/proof.zip",
-        "sha256": "52ed9b3e98d5b2b3c16aceda4a17a895e592413555657df7c889150fa0b3dec8"
+        "archive": "https://pubbug.org/proof/BSN-P-BD0593E9/1499841b2f398ed55590a0cfda63efbbcf09afc3bccaa51c2c992b861c6ab83b/proof.zip",
+        "sha256": "a049be3fc0a83751fd5a0c3e068330d2e3d662b06c2d11e84df31005af4f84a3"
       },
-      "history": []
+      "history": [
+        "6222fbd36e44564ab5bb2a3bb717e2faaa53bca5b2f8fb815606b97a3aa89a0c"
+      ]
     },
     {
       "caseId": "BSN-P-0CC860AC",
@@ -34271,6 +34275,230 @@
         "discoveredAt": null,
         "archive": "https://pubbug.org/proof/BSN-P-0F21B1AB/f7323dfc6cc679ac2c661f99181bf3a242a1cb608a5cf22dc6167dc84467d6bb/proof.zip",
         "sha256": "f21aece7d85782ae950f831b5c2a5c24c4a2171cf5d6cd8ab3f9c63df79c6711"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-934C7723",
+      "type": "paper",
+      "slug": "akrami-2021-colchicine-acs-mace-rct",
+      "publicSlug": "akrami-2021-colchicine-acs-mace-rct",
+      "canonicalUrl": "https://bunsen.science/audits/akrami-2021-colchicine-acs-mace-rct/",
+      "aliases": [
+        "/audits/akrami-2021-colchicine-acs-mace-rct/"
+      ],
+      "doi": "10.1186/s12872-021-02393-9",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s12872-021-02393-9",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Akrami et al. (2021)",
+          "title": "Effects of colchicine on major adverse cardiac events in next 6-month period after acute coronary syndrome occurrence; a randomized placebo-control trial",
+          "journal": "BMC Cardiovascular Disorders",
+          "year": 2021,
+          "citations": 95,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "All 6 endpoint HRs match inverted SPSS ratios, and survival worsened (4 vs 2 deaths)",
+      "summary": "In this 249-patient colchicine heart trial pooled into 46 meta-analyses, all six Table 2 component Hazard Ratios and the page-4 text HR 1.64 match SPSS wrong-axis conditional ratios, producing finite HRs on zero-event arms. Meanwhile, the paper claims survival significantly improved even though colchicine had double the deaths: 4 versus 2.",
+      "claimRevisionHash": "79b3fb905522dcbb12dfd9f4e833c118c87e9c16db38a5760f0dc95da2deed7b",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "SPSS wrong-axis 'For cohort Group = Placebo' formula (STEMI 0 vs 3)",
+            "SPSS wrong-axis formula on Total MACE text HR (8/120 vs 28/129)",
+            "All-cause and CV mortality direction vs Conclusion"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 2,
+          "metaAnalysisCitations": 46,
+          "totalCitations": 95,
+          "citationsPerYear": 15.8
+        },
+        "priorityTier": "P0",
+        "impactTier": "bounded",
+        "impactRank": 1.384,
+        "impactOutcome": "invalidates-panel-only",
+        "coreOverturn": false,
+        "impactNote": "All 6 Table 2 component HRs and text HR 1.64 are wrong-axis SPSS conditional ratios (0 vs 3 STEMI as HR 1.95 [1.72-2.20]), Conclusion claims improved survival despite 4 vs 2 deaths, and Table 3 contradicts Table 2 (P = 0.091 vs 0.001) in a 95-cit colchicine ACS RCT pooled into 46 meta-analyses",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (95 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/akrami-2021-colchicine-acs-mace-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC8650300.1.pdf",
+              "artifactSha256": "c2537daed1f5f71a03507ff441d8a8356593f3bec9b51a4021566cab1d9e7755",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 4, 6 (Results text and Table 2: Major clinical end points)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC8650300.1.pdf",
+              "artifactSha256": "c2537daed1f5f71a03507ff441d8a8356593f3bec9b51a4021566cab1d9e7755",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 1, 5, 6, 7, 8 (Abstract, Table 2, Table 4, Discussion, Fig. 3, Conclusion)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": "Fig. 3"
+            },
+            {
+              "artifactName": "PMC8650300.1.pdf",
+              "artifactSha256": "c2537daed1f5f71a03507ff441d8a8356593f3bec9b51a4021566cab1d9e7755",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 2, 4, 5, 6 (Methods, Fig. 1, Table 1, Table 2, Table 3)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": "Fig. 1"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "All 6 Table 2 component HRs and text HR 1.64 are wrong-axis SPSS conditional ratios (0 vs 3 STEMI as HR 1.95 [1.72-2.20]), Conclusion claims improved survival despite 4 vs 2 deaths, and Table 3 contradicts Table 2 (P = 0.091 vs 0.001) in a 95-cit colchicine ACS RCT pooled into 46 meta-analyses",
+          "whatStillStands": "Raw composite MACE counts remain lower in colchicine at 8 of 120 versus 28 of 129, giving Fisher P = 0.0010, and Table 2's Placebo-over-Colchicine Total MACE Cox HR of 3.52 is compatible with those counts. What fails is every component HR, the claimed survival gain, Table 3 parity, and prospective registration.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "All 6 endpoint HRs match inverted SPSS ratios, and survival worsened (4 vs 2 deaths)",
+        "location": "Official PDF pp. 4, 6 (Results text and Table 2: Major clinical end points); Official PDF pp. 1, 5, 6, 7, 8 (Abstract, Table 2, Table 4, Discussion, Fig. 3, Conclusion); Official PDF pp. 2, 4, 5, 6 (Methods, Fig. 1, Table 1, Table 2, Table 3)",
+        "whatStillStands": "Raw composite MACE counts remain lower in colchicine at 8 of 120 versus 28 of 129, giving Fisher P = 0.0010, and Table 2's Placebo-over-Colchicine Total MACE Cox HR of 3.52 is compatible with those counts. What fails is every component HR, the claimed survival gain, Table 3 parity, and prospective registration.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC8650300.1.pdf",
+            "url": null,
+            "sha256": "c2537daed1f5f71a03507ff441d8a8356593f3bec9b51a4021566cab1d9e7755"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "2861ca99a26b9c036122ec598d93f6c26fffb6b4f46062613634301c97c42c45"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "7536abcb08ab0920d5b806a0b8fee5917cde0e6cadaa52d9a606c61d4de10022"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "46186d27b3d9adef815e7cd9053921197f8e48fba98190d499ff5da3848d029e"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-934C7723/79b3fb905522dcbb12dfd9f4e833c118c87e9c16db38a5760f0dc95da2deed7b/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-934C7723/79b3fb905522dcbb12dfd9f4e833c118c87e9c16db38a5760f0dc95da2deed7b/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "87c242bd532846d928a722598bf91742a37ed345930b0c405174c6a1353106f0",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-934C7723/79b3fb905522dcbb12dfd9f4e833c118c87e9c16db38a5760f0dc95da2deed7b/proof.zip",
+        "sha256": "cb2521f1c96f2d98d3c23e0401230f32639e2716a0924ea72f1a03b6f5fbafe1"
       },
       "history": []
     }
