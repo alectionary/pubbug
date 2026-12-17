@@ -36304,6 +36304,1180 @@
         "sha256": "b9ba66cb5c0ac6612f1c51693c29150faaab7a1ee36575165ae987bcb381025c"
       },
       "history": []
+    },
+    {
+      "caseId": "BSN-P-675948CF",
+      "type": "paper",
+      "slug": "gouda-2025-ni-mof-pxrd-dark-control-error-bars",
+      "publicSlug": "gouda-2025-ni-mof-pxrd-dark-control-error-bars",
+      "canonicalUrl": "https://bunsen.science/audits/gouda-2025-ni-mof-pxrd-dark-control-error-bars/",
+      "aliases": [
+        "/audits/gouda-2025-ni-mof-pxrd-dark-control-error-bars/"
+      ],
+      "doi": "10.1038/s41467-025-55891-1",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-025-55891-1",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Gouda et al. (2025)",
+          "title": "In-situ restructuring of Ni-based metal organic frameworks for photocatalytic CO2 hydrogenation",
+          "journal": "Nature Communications",
+          "year": 2025,
+          "citations": 70,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "source-data-duplication",
+      "headline": "7,346 identical photon counts in Fig. 5e, spliced dark controls in Sup. Fig. 7, and 40/40 exact 5% error bars",
+      "summary": "Cited 70 times since January 2025, this Nature Communications CO2 photocatalysis study fails four exact Source Data checks. Pre- and post-reaction X-ray scans share 7,346 identical photon counts, Figure 5d swaps catalysts, the reviewer-requested dark control splices Figure 2 with exact 2x and 10x algebra, and Figure 4b prints 40/40 exact 5% error bars.",
+      "claimRevisionHash": "3aa12add46a1b03014082e9613b1be153a05556e125a3e685c7b561ddf769b6e",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Official PDF p. 7 (Figs. 5d and 5e) and Source Data sheets Figure 1b, Figure 5d, and Figure 5e",
+            "Peer Review File pp. 1-2, 8-9; Supplementary Information p. 8 (Sup. Fig. 7); Source Data sheets Sup. Fig. 7, Fig. 2a, Fig. 2b",
+            "Official PDF p. 5 (Figure 4 caption), Peer Review File pp. 1, 6, and Source Data sheets Figure 4a, 4b, and 4c"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Supplementary Fig. 7 exact dark-window algebraic identities",
+            "Figure 4b error bar identity across all 40 points"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 70,
+          "citationsPerYear": 35
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 0.897,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "7,346 identical photon counts in Fig. 5e, spliced dark controls in Sup. Fig. 7, and 40/40 exact 5% error bars",
+        "xEligible": true,
+        "rationale": "headline-reversing in preclinical-or-materials (70 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/gouda-2025-ni-mof-pxrd-dark-control-error-bars/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "s41467-025-55891-1.pdf",
+              "artifactSha256": "8c548082d9ef22cc4cb02a715fdac795c5f8b2f83ec6142c97b63adcf8f820d0",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 7 (Figs. 5d and 5e) and Source Data sheets Figure 1b, Figure 5d, and Figure 5e",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 1b"
+            },
+            {
+              "artifactName": "s41467-025-55891-1.pdf",
+              "artifactSha256": "8c548082d9ef22cc4cb02a715fdac795c5f8b2f83ec6142c97b63adcf8f820d0",
+              "artifactType": "jats-xml",
+              "location": "Peer Review File pp. 1-2, 8-9; Supplementary Information p. 8 (Sup. Fig. 7); Source Data sheets Sup. Fig. 7, Fig. 2a, Fig. 2b",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Fig. 7"
+            },
+            {
+              "artifactName": "s41467-025-55891-1.pdf",
+              "artifactSha256": "8c548082d9ef22cc4cb02a715fdac795c5f8b2f83ec6142c97b63adcf8f820d0",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 5 (Figure 4 caption), Peer Review File pp. 1, 6, and Source Data sheets Figure 4a, 4b, and 4c",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 4"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Post-reaction Ni-Nb-MOF (Fig. 5d blue) and Ni-Fe-MOF (Fig. 5f green) PXRD traces are distinct scans, and all 28 raw XPS spectra show zero duplicates, leaving reported Nb and Fe oxidation shifts intact. Uninterrupted Figure 2 runs, 13CO2 isotope ratios (Fig. 3), DRIFTS, TGA, CV/EIS, and STEM were not refuted. However, the four verified failures invalidate the reviewer-requested light-cycling control, triplicate SD error bars in Fig. 4, and PXRD references in Figs. 5d and 5e.",
+          "whatStillStands": "Post-reaction Ni-Nb-MOF (Fig. 5d blue) and Ni-Fe-MOF (Fig. 5f green) PXRD traces are distinct scans, and all 28 raw XPS spectra show zero duplicates, leaving reported Nb and Fe oxidation shifts intact. Uninterrupted Figure 2 runs, 13CO2 isotope ratios (Fig. 3), DRIFTS, TGA, CV/EIS, and STEM were not refuted. However, the four verified failures invalidate the reviewer-requested light-cycling control, triplicate SD error bars in Fig. 4, and PXRD references in Figs. 5d and 5e.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "7,346 identical photon counts in Fig. 5e, spliced dark controls in Sup. Fig. 7, and 40/40 exact 5% error bars",
+        "location": "Official PDF p. 7 (Figs. 5d and 5e) and Source Data sheets Figure 1b, Figure 5d, and Figure 5e; Peer Review File pp. 1-2, 8-9; Supplementary Information p. 8 (Sup. Fig. 7); Source Data sheets Sup. Fig. 7, Fig. 2a, Fig. 2b; Official PDF p. 5 (Figure 4 caption), Peer Review File pp. 1, 6, and Source Data sheets Figure 4a, 4b, and 4c",
+        "whatStillStands": "Post-reaction Ni-Nb-MOF (Fig. 5d blue) and Ni-Fe-MOF (Fig. 5f green) PXRD traces are distinct scans, and all 28 raw XPS spectra show zero duplicates, leaving reported Nb and Fe oxidation shifts intact. Uninterrupted Figure 2 runs, 13CO2 isotope ratios (Fig. 3), DRIFTS, TGA, CV/EIS, and STEM were not refuted. However, the four verified failures invalidate the reviewer-requested light-cycling control, triplicate SD error bars in Fig. 4, and PXRD references in Figs. 5d and 5e.",
+        "sourceArtifacts": [
+          {
+            "name": "s41467-025-55891-1.pdf",
+            "url": null,
+            "sha256": "8c548082d9ef22cc4cb02a715fdac795c5f8b2f83ec6142c97b63adcf8f820d0"
+          },
+          {
+            "name": "41467_2025_55891_MOESM1_ESM.pdf",
+            "url": null,
+            "sha256": "0995bcc1f6587739f1743b84152ad6c90916c5c3953b53b767d3f5dae847b5df"
+          },
+          {
+            "name": "41467_2025_55891_MOESM2_ESM.pdf",
+            "url": null,
+            "sha256": "06f0c7c9ad514d8111bc94cacb036e4e8c8c63f794723837a443e097d9c4d1ce"
+          },
+          {
+            "name": "41467_2025_55891_MOESM3_ESM.xlsx",
+            "url": null,
+            "sha256": "a839a21152afaa416146b15b5ea19bf58ae3f1d2a7a7509bc6e720baff15ed1e"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "62078f10e8cc76a7a0fac121c49724e11f64baab427ffa03a041f8e0af7007dd"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "3d63364f4c694fa243222b921cc69aec4fc487e5c2345fc48fdd1badcbe48ede"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "30d499641443ff4f10f071b4346a51301f594eacc925ff7c3fdfc41ff86b2bbb"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-675948CF/3aa12add46a1b03014082e9613b1be153a05556e125a3e685c7b561ddf769b6e/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-675948CF/3aa12add46a1b03014082e9613b1be153a05556e125a3e685c7b561ddf769b6e/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "a55be188b981dd47f7194e635523901914bc2a68933d609836be3022116910a4",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-675948CF/3aa12add46a1b03014082e9613b1be153a05556e125a3e685c7b561ddf769b6e/proof.zip",
+        "sha256": "264a4967b6d133bb46e020d1326816601eed06227560b5b9855a398d074e67a2"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-C30F7EC6",
+      "type": "paper",
+      "slug": "guo-2026-h2o2-esr-xrd-spectra-duplication",
+      "publicSlug": "guo-2026-h2o2-esr-xrd-spectra-duplication",
+      "canonicalUrl": "https://bunsen.science/audits/guo-2026-h2o2-esr-xrd-spectra-duplication/",
+      "aliases": [
+        "/audits/guo-2026-h2o2-esr-xrd-spectra-duplication/"
+      ],
+      "doi": "10.1126/sciadv.ady6378",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1126/sciadv.ady6378",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Guo et al. (2026)",
+          "title": "High-quality hydrogen peroxide production through electrochemical reduction of anthraquinone in ambient environment",
+          "journal": "Science Advances",
+          "year": 2026,
+          "citations": 28,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "source-data-duplication",
+      "headline": "Different reactor chambers share 1,025 identical ESR points in Fig. 3B, and cathode vs anode XRD repeats in Fig. 5C",
+      "summary": "Cited 28 times since February 2026, this Science Advances hydrogen peroxide paper duplicates experimental spectra in two separate main-text figures. In Figure 3B, the aqueous electrolysis chamber (CE) and non-aqueous organic chamber (OCR) share all 1,025 ESR vector points identically. In Figure 5C, post-electrolysis cathode and anode XRD traces share identical baseline noise (r = 0.996).",
+      "claimRevisionHash": "6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Figure 3B raw PDF content-stream translation (CE vs OCR)",
+            "Figure 5C peak-free baseline alignment (10-37 degrees, n = 320 px)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 28,
+          "citationsPerYear": 28
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 0.771,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Different reactor chambers share 1,025 identical ESR points in Fig. 3B, and cathode vs anode XRD repeats in Fig. 5C",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (28 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/guo-2026-h2o2-esr-xrd-spectra-duplication/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC12947865.1.pdf",
+              "artifactSha256": "4602cef7f1208dc36ccdce831dbfa8fdea7c6fbe2e864adaf332bfa9eeab7bd5",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 3 (Figure 3B, raw PDF content-stream drawings #131 and #132)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 3B"
+            },
+            {
+              "artifactName": "PMC12947865.1.pdf",
+              "artifactSha256": "4602cef7f1208dc36ccdce831dbfa8fdea7c6fbe2e864adaf332bfa9eeab7bd5",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 5 (Figure 5C embedded 3159x2855 image) and standalone publisher Figure 5 JPEG",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 5C"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "These two main-text spectrum duplications do not mathematically overturn the entire H2O2 production process. Anodic ESR (AE vs OAR), solvent controls (SN, TOP), UV-vis conversion (Fig. 3C), H2O2 NMR and titrations (Figs. 3D, S13-S15), 360-h stability (Fig. 3E), bare-Pd XRD (Fig. S24), FTIR (Fig. S18), SEM, and Zenodo TEA/LCA code show no duplication. However, Figures 3B and 5C require formal correction and release of raw Bruker ESR and Shimadzu XRD files.",
+          "whatStillStands": "These two main-text spectrum duplications do not mathematically overturn the entire H2O2 production process. Anodic ESR (AE vs OAR), solvent controls (SN, TOP), UV-vis conversion (Fig. 3C), H2O2 NMR and titrations (Figs. 3D, S13-S15), 360-h stability (Fig. 3E), bare-Pd XRD (Fig. S24), FTIR (Fig. S18), SEM, and Zenodo TEA/LCA code show no duplication. However, Figures 3B and 5C require formal correction and release of raw Bruker ESR and Shimadzu XRD files.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Different reactor chambers share 1,025 identical ESR points in Fig. 3B, and cathode vs anode XRD repeats in Fig. 5C",
+        "location": "Official PDF p. 3 (Figure 3B, raw PDF content-stream drawings #131 and #132); Official PDF p. 5 (Figure 5C embedded 3159x2855 image) and standalone publisher Figure 5 JPEG",
+        "whatStillStands": "These two main-text spectrum duplications do not mathematically overturn the entire H2O2 production process. Anodic ESR (AE vs OAR), solvent controls (SN, TOP), UV-vis conversion (Fig. 3C), H2O2 NMR and titrations (Figs. 3D, S13-S15), 360-h stability (Fig. 3E), bare-Pd XRD (Fig. S24), FTIR (Fig. S18), SEM, and Zenodo TEA/LCA code show no duplication. However, Figures 3B and 5C require formal correction and release of raw Bruker ESR and Shimadzu XRD files.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC12947865.1.pdf",
+            "url": null,
+            "sha256": "4602cef7f1208dc36ccdce831dbfa8fdea7c6fbe2e864adaf332bfa9eeab7bd5"
+          },
+          {
+            "name": "sciadv.ady6378_sm.pdf",
+            "url": null,
+            "sha256": "5090cf79049e81273054436f5ffe33124d5fd99b5d6ea6ad8558281d0cc0e7b2"
+          },
+          {
+            "name": "sciadv.ady6378-f3.jpg",
+            "url": null,
+            "sha256": "b141ebfa6f3318eb71f1ac30e43f818edacfeb0b658afa79f6c08ccddfc23ddb"
+          },
+          {
+            "name": "sciadv.ady6378-f5.jpg",
+            "url": null,
+            "sha256": "61381040379b3cac6e74092b240adc3dfd20249c6428a5c48798a85a3eec2786"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "686af4d6410c19528ea27ed55f100ab136f47194dc4729f6e69240bf618c62d0"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "fcc136080b942549af2882c8abd58e796b0c0f2f1a535e020b0300321dc73a62"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "12b06f22503f2ea9688f8d377b2efbf4bf231b93e730a04e9659311e869db45f"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C30F7EC6/6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C30F7EC6/6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "712ea9fbf59911c0690718c375d20fd32cdf073fc19f6dcdf47203709694ff88",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-C30F7EC6/6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d/proof.zip",
+        "sha256": "cd40fc960e4a7214bcffc0e06c6da5eba3ba9363ce221d5299dde7ec62feb253"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-0BAEC76E",
+      "type": "paper",
+      "slug": "kim-2018-breast-cancer-mobile-game-jmir-rct",
+      "publicSlug": "kim-2018-breast-cancer-mobile-game-jmir-rct",
+      "canonicalUrl": "https://bunsen.science/audits/kim-2018-breast-cancer-mobile-game-jmir-rct/",
+      "aliases": [
+        "/audits/kim-2018-breast-cancer-mobile-game-jmir-rct/"
+      ],
+      "doi": "10.2196/jmir.9559",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.2196/jmir.9559",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Kim et al. (2018)",
+          "title": "A Mobile Game for Patients With Breast Cancer for Chemotherapy Self-Management and Quality-of-Life Improvement: Randomized Controlled Trial",
+          "journal": "Journal of Medical Internet Research",
+          "year": 2018,
+          "citations": 169,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Abstract reverses nausea, Total QoL falls while all 6 subscales rise, and Figure 4 transposes arms",
+      "summary": "Cited by 59 reviews including Journal of Clinical Oncology and ONS Guidelines, this breast cancer mobile-game trial fails basic verification across every results table. The Abstract reverses nausea direction, Table 2 reports non-existent CTCAE Grade 3 hair loss, Quality-of-Life p-values miss by 16 orders of magnitude, and Figure 4 transposes the trial arms.",
+      "claimRevisionHash": "8d9323b481131c00efcfbc2c374ff582cb9120cd288a7baf82505b478eb1b315",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Table 3 Overall Quality t-test and GRIMMER integer variance floor",
+            "Table 3 Psychological Health Popoviciu ceiling on [6, 30] (n = 38)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 169,
+          "citationsPerYear": 18.8
+        },
+        "priorityTier": "P0",
+        "impactTier": "bounded",
+        "impactRank": 1.255,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Abstract reverses nausea, Total QoL falls while all 6 subscales rise, and Figure 4 transposes arms",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (169 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/kim-2018-breast-cancer-mobile-game-jmir-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "JMIR_10.2196_jmir.9559.pdf",
+              "artifactSha256": "c8779aa48ab4d17cf59602c52262a9f2c9a0789aacc8c78c27b533eee5c8cd80",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 1, 5-6, Abstract, Results, and Table 2 Adverse Events (n = 34 vs n = 38)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "JMIR_10.2196_jmir.9559.pdf",
+              "artifactSha256": "c8779aa48ab4d17cf59602c52262a9f2c9a0789aacc8c78c27b533eee5c8cd80",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 5-7, Table 3 Quality of Life (n = 34 vs n = 38)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "JMIR_10.2196_jmir.9559.pdf",
+              "artifactSha256": "c8779aa48ab4d17cf59602c52262a9f2c9a0789aacc8c78c27b533eee5c8cd80",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 3-4, 7-8, Figure 3, Figure 4B/C, Table 1, and ClinicalTrials.gov NCT03205969",
+              "sheet": null,
+              "cellRange": "NCT03205969",
+              "tableRef": "Table 1",
+              "figurePanel": "Figure 3"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "In isolation, Table 2 rows for daily education time (22.2 vs 5.5 min/day) and K-MARS medication compliance (7.6 vs 6.5) are arithmetically consistent, though unblinded, unregistered in NCT03205969, and lacking baseline K-MARS. Fatigue counts (16/34 vs 29/38; Grade >=3 1/34 vs 12/38) also match their printed p-values, subject to the Likert-versus-CTCAE contradiction and unreported chemo regimens. However, pervasive impossibilities across nausea, hair loss, QoL, Figure 4, and registration overturn the clinical safety and QoL conclusions.",
+          "whatStillStands": "In isolation, Table 2 rows for daily education time (22.2 vs 5.5 min/day) and K-MARS medication compliance (7.6 vs 6.5) are arithmetically consistent, though unblinded, unregistered in NCT03205969, and lacking baseline K-MARS. Fatigue counts (16/34 vs 29/38; Grade >=3 1/34 vs 12/38) also match their printed p-values, subject to the Likert-versus-CTCAE contradiction and unreported chemo regimens. However, pervasive impossibilities across nausea, hair loss, QoL, Figure 4, and registration overturn the clinical safety and QoL conclusions.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Abstract reverses nausea, Total QoL falls while all 6 subscales rise, and Figure 4 transposes arms",
+        "location": "Official PDF pp. 1, 5-6, Abstract, Results, and Table 2 Adverse Events (n = 34 vs n = 38); Official PDF pp. 5-7, Table 3 Quality of Life (n = 34 vs n = 38); Official PDF pp. 3-4, 7-8, Figure 3, Figure 4B/C, Table 1, and ClinicalTrials.gov NCT03205969",
+        "whatStillStands": "In isolation, Table 2 rows for daily education time (22.2 vs 5.5 min/day) and K-MARS medication compliance (7.6 vs 6.5) are arithmetically consistent, though unblinded, unregistered in NCT03205969, and lacking baseline K-MARS. Fatigue counts (16/34 vs 29/38; Grade >=3 1/34 vs 12/38) also match their printed p-values, subject to the Likert-versus-CTCAE contradiction and unreported chemo regimens. However, pervasive impossibilities across nausea, hair loss, QoL, Figure 4, and registration overturn the clinical safety and QoL conclusions.",
+        "sourceArtifacts": [
+          {
+            "name": "JMIR_10.2196_jmir.9559.pdf",
+            "url": null,
+            "sha256": "c8779aa48ab4d17cf59602c52262a9f2c9a0789aacc8c78c27b533eee5c8cd80"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "855ba9b5cd5f4022a6fa77152dd471b5147f6e6a26946cfa15cb7dee457630fc"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "3172ca0020199fcb4073a2ae99a48d41c00783aaed23339dd77ccc93cb3a133a"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "f59fbba21e888cde6af1f03d673311a74eb36d9d156db6d3489928a02e99c503"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-0BAEC76E/8d9323b481131c00efcfbc2c374ff582cb9120cd288a7baf82505b478eb1b315/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-0BAEC76E/8d9323b481131c00efcfbc2c374ff582cb9120cd288a7baf82505b478eb1b315/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "1cf639067d806f24add92c013b290d3d94972ed48096fb149b1ef84a941a26aa",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-0BAEC76E/8d9323b481131c00efcfbc2c374ff582cb9120cd288a7baf82505b478eb1b315/proof.zip",
+        "sha256": "a75cb0adf3b8a2cf1efc0f72879717e133639c9e36e8fb11cd7cdb69aa9c2f47"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-9E7DFEF7",
+      "type": "paper",
+      "slug": "ma-2025-cu-supraparticles-xrd-duplication",
+      "publicSlug": "ma-2025-cu-supraparticles-xrd-duplication",
+      "canonicalUrl": "https://bunsen.science/audits/ma-2025-cu-supraparticles-xrd-duplication/",
+      "aliases": [
+        "/audits/ma-2025-cu-supraparticles-xrd-duplication/"
+      ],
+      "doi": "10.1038/s41467-025-58755-w",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-025-58755-w",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Ma et al. (2025)",
+          "title": "Cu supraparticles with enhanced mass transfer and abundant C-C coupling sites achieving ampere-level CO2-to-C2+ electrosynthesis",
+          "journal": "Nature Communications",
+          "year": 2025,
+          "citations": 97,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "source-data-duplication",
+      "headline": "All 3,558 raw integer photon counts in Figure 1b match identically across 20 to 90 degrees",
+      "summary": "Cited 97 times in eight months, this Nature Communications CO2 electrolysis paper plots the exact same X-ray diffraction scan twice in Figure 1b. Both the 30-hour and 60-day (1,440-hour) ambient stability curves share all 3,558 raw integer photon counts bit-for-bit in Source Data and the published PDF figure, while all 52 other Source Data sheets pass inspection.",
+      "claimRevisionHash": "38c181fb8dcf3f87e152e560cb7d7bd737f1f0dea5e798df5f9baf65e90d6620",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Official PDF p. 3 (Figure 1b) and Source Data workbook sheet Figure 1b (Columns E-H)",
+            "Official Nature Communications PDF p. 3 (Figure 1b, vector drawings #233 and #234)"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Baseline Poisson shot-noise check (45-58 degrees)",
+            "Published PDF Page 3 vertical shift fit"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 97,
+          "citationsPerYear": 48.5
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 0.96,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "All 3,558 raw integer photon counts in Figure 1b match identically across 20 to 90 degrees",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (97 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/ma-2025-cu-supraparticles-xrd-duplication/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "nature_vor.pdf",
+              "artifactSha256": "132f6d4a4b7c1c62c52189b9e4b8b2230c55bee3e6239f99a508fe715ca79950",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 3 (Figure 1b) and Source Data workbook sheet Figure 1b (Columns E-H)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 1b"
+            },
+            {
+              "artifactName": "nature_vor.pdf",
+              "artifactSha256": "132f6d4a4b7c1c62c52189b9e4b8b2230c55bee3e6239f99a508fe715ca79950",
+              "artifactType": "jats-xml",
+              "location": "Official Nature Communications PDF p. 3 (Figure 1b, vector drawings #233 and #234)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 1b"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "This finding does not overturn the paper's core electrocatalysis results. Companion 1,440-hour synchrotron XAS datasets (Fig. 1c EXAFS and Fig. S1 XANES) are genuinely distinct acquisitions consistent with Cu2O coordination, the 30-hour XRD scan itself is unduplicated, and all 52 other Source Data sheets (including ampere-level electrolysis, 108-hour stability, operando Raman/FTIR, and DFT) show zero unexplained duplications. Figure 1b requires an Author Correction with authentic 60-day XRD data.",
+          "whatStillStands": "This finding does not overturn the paper's core electrocatalysis results. Companion 1,440-hour synchrotron XAS datasets (Fig. 1c EXAFS and Fig. S1 XANES) are genuinely distinct acquisitions consistent with Cu2O coordination, the 30-hour XRD scan itself is unduplicated, and all 52 other Source Data sheets (including ampere-level electrolysis, 108-hour stability, operando Raman/FTIR, and DFT) show zero unexplained duplications. Figure 1b requires an Author Correction with authentic 60-day XRD data.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "All 3,558 raw integer photon counts in Figure 1b match identically across 20 to 90 degrees",
+        "location": "Official PDF p. 3 (Figure 1b) and Source Data workbook sheet Figure 1b (Columns E-H); Official Nature Communications PDF p. 3 (Figure 1b, vector drawings #233 and #234)",
+        "whatStillStands": "This finding does not overturn the paper's core electrocatalysis results. Companion 1,440-hour synchrotron XAS datasets (Fig. 1c EXAFS and Fig. S1 XANES) are genuinely distinct acquisitions consistent with Cu2O coordination, the 30-hour XRD scan itself is unduplicated, and all 52 other Source Data sheets (including ampere-level electrolysis, 108-hour stability, operando Raman/FTIR, and DFT) show zero unexplained duplications. Figure 1b requires an Author Correction with authentic 60-day XRD data.",
+        "sourceArtifacts": [
+          {
+            "name": "nature_vor.pdf",
+            "url": null,
+            "sha256": "132f6d4a4b7c1c62c52189b9e4b8b2230c55bee3e6239f99a508fe715ca79950"
+          },
+          {
+            "name": "SourceData_MOESM5_ESM.xlsx",
+            "url": null,
+            "sha256": "f02b03953e437be57a719e1244067a45df0c5ebb13827109ee0485b2e0e1e7bc"
+          },
+          {
+            "name": "SupplementaryInfo_MOESM1_ESM.pdf",
+            "url": null,
+            "sha256": "9bf2b0ce6616e695bcb56c6bf6f3666d09b321ffcf8e5a88a5991d79d46ecbae"
+          },
+          {
+            "name": "PeerReview_MOESM4_ESM.pdf",
+            "url": null,
+            "sha256": "d7e2df300f98083c60a4703c0fa0785c33434852db4d4619f2b53dd55161d95f"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "92e0269ec8279b30e59893d3dd9dfc45d489f941787b62fb328c36d2666d6cfa"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "3ce6284f709f56871e39edf3de306fd170a70d0066e1eaaf4ea866e813a24500"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "fa8e04460df7296827f65f58a78578ad282a107b3ed0208e52acb1112aac3230"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-9E7DFEF7/38c181fb8dcf3f87e152e560cb7d7bd737f1f0dea5e798df5f9baf65e90d6620/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-9E7DFEF7/38c181fb8dcf3f87e152e560cb7d7bd737f1f0dea5e798df5f9baf65e90d6620/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "f8e24d261ac511aec39bb7e7ef7ae2959eee320afc2ea94e6bdd7336ea399a56",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-9E7DFEF7/38c181fb8dcf3f87e152e560cb7d7bd737f1f0dea5e798df5f9baf65e90d6620/proof.zip",
+        "sha256": "000310730c8783df3b0f2a96862d62e79f04ca4e2359564eb7377614f886b061"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-98FF0E94",
+      "type": "paper",
+      "slug": "ruscitti-2019-track-anakinra-ra-t2d-plos-medicine",
+      "publicSlug": "ruscitti-2019-track-anakinra-ra-t2d-plos-medicine",
+      "canonicalUrl": "https://bunsen.science/audits/ruscitti-2019-track-anakinra-ra-t2d-plos-medicine/",
+      "aliases": [
+        "/audits/ruscitti-2019-track-anakinra-ra-t2d-plos-medicine/"
+      ],
+      "doi": "10.1371/journal.pmed.1002901",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1371/journal.pmed.1002901",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Ruscitti et al. (2019)",
+          "title": "Anti-interleukin-1 treatment in patients with rheumatoid arthritis and type 2 diabetes (TRACK): A multicentre, open-label, randomised controlled trial",
+          "journal": "PLOS Medicine",
+          "year": 2019,
+          "citations": 146,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Good EULAR response turns null, Table 4 DAS28 sits outside its CI, and Table 1 inverted steroids",
+      "summary": "Cited 146 times including in Immunity and Nature Reviews, the PLOS Medicine TRACK trial claimed anakinra beat TNF inhibitors on both diabetes and arthritis. Re-analyzing the authors' raw patient file proves 12 of 29 Good EULAR responders fail EULAR criteria, Table 4's DAS28 p-value is impossible, and Table 1 inverted steroid use, while the primary HbA1c drop stands.",
+      "claimRevisionHash": "3975fd85e75fe68865fcb40da61840f020160b1592bb8e8bcc308a6db6f5257a",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Results p. 12, S7 Table, and published 39-patient raw dataset",
+            "Official PDF p. 13, Table 4 Linear Mixed Model for DAS28, and raw dataset",
+            "Official PDF pp. 8-11, Table 1, Table 2, Methods early-stopping rule, and S8/S10 Tables"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Table 4 DAS28 impossible Wald p-value and confidence interval",
+            "Lan-DeMets O'Brien-Fleming boundary at 19.5% information fraction (39/200)"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 146,
+          "citationsPerYear": 18.3
+        },
+        "priorityTier": "P0",
+        "impactTier": "bounded",
+        "impactRank": 1.229,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Good EULAR response turns null, Table 4 DAS28 sits outside its CI, and Table 1 inverted steroids",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (146 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/ruscitti-2019-track-anakinra-ra-t2d-plos-medicine/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PLOS_Medicine_10.1371_journal.pmed.1002901.pdf",
+              "artifactSha256": "a14bcac08754186c5e93f9493582b7075a74a4705be18c623ab6a2725480379e",
+              "artifactType": "jats-xml",
+              "location": "Results p. 12, S7 Table, and published 39-patient raw dataset",
+              "sheet": null,
+              "cellRange": "S7",
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PLOS_Medicine_10.1371_journal.pmed.1002901.pdf",
+              "artifactSha256": "a14bcac08754186c5e93f9493582b7075a74a4705be18c623ab6a2725480379e",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 13, Table 4 Linear Mixed Model for DAS28, and raw dataset",
+              "sheet": null,
+              "cellRange": "DAS28",
+              "tableRef": "Table 4",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PLOS_Medicine_10.1371_journal.pmed.1002901.pdf",
+              "artifactSha256": "a14bcac08754186c5e93f9493582b7075a74a4705be18c623ab6a2725480379e",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 8-11, Table 1, Table 2, Methods early-stopping rule, and S8/S10 Tables",
+              "sheet": null,
+              "cellRange": "S8",
+              "tableRef": "Table 1",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The trial's primary glycemic endpoint survives every corrected check in the raw dataset: 6-month HbA1c% improves strongly after adjusting for baseline HbA1c, corticosteroids, and diabetes duration (-0.98%, P = 0.00033), under strict ITT baseline-carried-forward (-0.70%, P = 0.00097), and under adversarial tipping-point imputation (P = 0.0265). Fasting plasma glucose also stays significant (ITT P = 0.030), and baseline permutation balance is normal (P = 0.108). However, all 6-month rheumatoid arthritis superiority claims collapse, Table 1 inverted steroid use, and early stopping missed its true boundary.",
+          "whatStillStands": "The trial's primary glycemic endpoint survives every corrected check in the raw dataset: 6-month HbA1c% improves strongly after adjusting for baseline HbA1c, corticosteroids, and diabetes duration (-0.98%, P = 0.00033), under strict ITT baseline-carried-forward (-0.70%, P = 0.00097), and under adversarial tipping-point imputation (P = 0.0265). Fasting plasma glucose also stays significant (ITT P = 0.030), and baseline permutation balance is normal (P = 0.108). However, all 6-month rheumatoid arthritis superiority claims collapse, Table 1 inverted steroid use, and early stopping missed its true boundary.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Good EULAR response turns null, Table 4 DAS28 sits outside its CI, and Table 1 inverted steroids",
+        "location": "Results p. 12, S7 Table, and published 39-patient raw dataset; Official PDF p. 13, Table 4 Linear Mixed Model for DAS28, and raw dataset; Official PDF pp. 8-11, Table 1, Table 2, Methods early-stopping rule, and S8/S10 Tables",
+        "whatStillStands": "The trial's primary glycemic endpoint survives every corrected check in the raw dataset: 6-month HbA1c% improves strongly after adjusting for baseline HbA1c, corticosteroids, and diabetes duration (-0.98%, P = 0.00033), under strict ITT baseline-carried-forward (-0.70%, P = 0.00097), and under adversarial tipping-point imputation (P = 0.0265). Fasting plasma glucose also stays significant (ITT P = 0.030), and baseline permutation balance is normal (P = 0.108). However, all 6-month rheumatoid arthritis superiority claims collapse, Table 1 inverted steroid use, and early stopping missed its true boundary.",
+        "sourceArtifacts": [
+          {
+            "name": "PLOS_Medicine_10.1371_journal.pmed.1002901.pdf",
+            "url": null,
+            "sha256": "a14bcac08754186c5e93f9493582b7075a74a4705be18c623ab6a2725480379e"
+          },
+          {
+            "name": "S1_Data.xls",
+            "url": null,
+            "sha256": "6a16844d3e6198e2d994df8cff86df3bc6f999d5b12cc191fcc93b00a61e74b8"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "13e1f11eb914166bd07cc0ad288c35877df3cbc8d133058c3097bbeb53ef174c"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "b9537a2e9cd80a3582ba73047731e5a36550dda11d9b3f01ec7d372efbdc8f38"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "79ca8151e640511f3be011ecf90844c23b2b5a0dabb23b668e7395f5f900296b"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-98FF0E94/3975fd85e75fe68865fcb40da61840f020160b1592bb8e8bcc308a6db6f5257a/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-98FF0E94/3975fd85e75fe68865fcb40da61840f020160b1592bb8e8bcc308a6db6f5257a/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "a5cf1ea26023f9f635450e5e211c6d0772e302c0989c41a3227ad6e58e348974",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-98FF0E94/3975fd85e75fe68865fcb40da61840f020160b1592bb8e8bcc308a6db6f5257a/proof.zip",
+        "sha256": "224f8e6ab08ff6cc2102efb6a2d72ab761e9da558cb0be6afb34dfec573632c5"
+      },
+      "history": []
     }
   ]
 }

@@ -1,0 +1,222 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T17:09:37.516Z",
+  "findings": [
+    {
+      "title": "Figure 3B ESR spectra for aqueous CE and organic OCR chambers are the exact same 1,025-point vector curve",
+      "location": "Official PDF p. 3 (Figure 3B, raw PDF content-stream drawings #131 and #132)",
+      "published": "Independent Bruker ESR 5000 DMPO spin-trapping spectra proving H* migrates from aqueous CE into organic OCR",
+      "required": "1,025/1,025 identical x coordinates (dx = 0.000 pt), constant 25.340 pt shift (max residual 0.001 pt, diff r = 0.99999985 across 564 noise extrema)",
+      "delta": "1,025/1,025 exact ESR points (dx = 0, diff r = 0.99999985)",
+      "printLabel": "Figure 3B CE (aqueous)",
+      "checkLabel": "Figure 3B OCR (organic)",
+      "explanation": "Figure 3B is the paper's key mechanistic evidence that atomic hydrogen migrates across a palladium membrane from the aqueous cathodic electrolysis chamber (CE) into the separated non-aqueous ionic liquid chamber (OCR), where anthraquinone reduction produces 6.522% hydrogen peroxide.\n\nInspecting the raw PDF content stream on Page 3 reveals that CE and OCR are the exact same 1,025-point polyline recolored from medium brown to dark brown and shifted vertically by 25.340 pt. All 1,025 horizontal coordinates match with zero difference, and vertical residuals never exceed 0.001 pt across all 564 local noise extrema (first-difference r = 0.99999985). Both traces also share an anomalous width of 116.50 pt, protruding to the right of all four other curves (111.84 pt).\n\nWithin-panel negative controls prove genuine acquisitions do not match like this. Comparing OAR against CE (both real 9-line DMPO-H* signals) gives first-difference r = 0.239 and vertical scatter of 1.095 pt. No ESR spectra appear in the 55-page Supplementary Materials, and the Zenodo archive contains only a sensitivity script.",
+      "takeaway": "Figure 3B plots the identical 1,025-point ESR trace twice under two separate reactor chamber labels (CE and OCR), leaving cathodic H* transmembrane migration without independent ESR proof.",
+      "steps": [
+        "Extract raw PDF content-stream paths for CE (draw_idx 131) and OCR (draw_idx 132) on Page 3: confirm 1,025/1,025 exact x matches (dx = 0.000 pt) and vertical CTM offset 562.5431 - 537.2031 = 25.3400 pt (max residual 0.001 pt).",
+        "Check deduplicated 1,024 vertices and 564 local extrema: confirm level r = 0.9999999840 and first-difference r = 0.9999998507, plus shared 116.500 pt span protruding past SN, TOP, OAR, and AE (111.835 pt).",
+        "Check negative control OAR vs CE in the same panel: confirm level r = 0.9043 but first-difference r = 0.2393 (distinct acquisition)."
+      ]
+    },
+    {
+      "title": "Figure 5C post-electrolysis cathode and anode Pd/PdNP XRD patterns share identical counting noise across 10 to 80 degrees",
+      "location": "Official PDF p. 5 (Figure 5C embedded 3159x2855 image) and standalone publisher Figure 5 JPEG",
+      "published": "Distinct post-electrolysis powder XRD scans of Pd/PdNP cathode (HER) and Pd/PdNP anode (FOR)",
+      "required": "Pure peak-free baseline (10-37 deg, 320 px) matches at centroid r = 0.9921, first-diff r = 0.8572, and standalone 2D patch r = 0.9961 (shift 272.1 +/- 0.17 px)",
+      "delta": "Baseline noise matches at 2D r = 0.9961 (272 px shift)",
+      "printLabel": "Fig. 5C Cathode after",
+      "checkLabel": "Fig. 5C Anode after",
+      "explanation": "Auditing every remaining figure uncovered a second spectrum duplication in Figure 5C, which uses the exact same medium-brown and dark-brown color pairing as CE and OCR in Figure 3B. Figure 5C compares powder XRD patterns of the Pd/PdNP cathode and Pd/PdNP anode after electrolysis in separate half-reactions.\n\nShifting the cathode trace downward by 272 pixels aligns every X-ray noise wiggle across the full 10 to 80 degree scan. In the peak-free baseline from 10 to 37 degrees, the two centroid traces correlate at r = 0.9921 with high-frequency first-difference r = 0.8572. Vertical separation stays constant at 272.10 +/- 0.17 pixels, and 2D baseline correlation on the standalone publisher image reaches r = 0.9961.\n\nNegative controls in the exact same panel confirm independent XRD scans do not share baseline noise: Pd foil and pristine Pd/PdNP versus cathode give first-difference correlations of 0.118 and 0.070. By contrast, bare-Pd electrodes in Supplementary Fig. S24 are genuinely distinct acquisitions.",
+      "takeaway": "Figure 5C duplicates post-electrolysis cathode and anode Pd/PdNP XRD traces across the full 10 to 80 degree scan (baseline 2D correlation r = 0.9961 versus 0.07 to 0.12 for negative controls).",
+      "steps": [
+        "Extract Figure 5C from PDF Page 5 (3159x2855) and standalone publisher Figure 5 JPEG: measure pure baseline (10-37 deg, n = 320 columns) at dy = 272 px (68 px on standalone JPEG).",
+        "Confirm centroid trace r = 0.992051, first-difference r = 0.857151, offset 272.095 +/- 0.172 px, embedded 2D r = 0.987112, and standalone publisher JPEG 2D r = 0.996106.",
+        "Check negative controls in Fig. 5C (Pd foil and pristine Pd/PdNP vs cathode on 10-37 deg): confirm first-difference r = 0.1178 and 0.0696."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In February 2026, Shanghai Jiao Tong University researchers published a Science Advances study demonstrating electrochemical hydrogen peroxide synthesis (6.522% m/v) across a palladium membrane reactor. Cited 28 times within ten months, it relies on ESR to verify transmembrane H* migration.",
+    "whatWeChecked": "Triggered by an automated PDF vector screen on Figure 3B, we audited the official PDF, raw PDF content stream, standalone publisher Figure 3 and Figure 5 JPEGs, all 55 pages of Supplementary Materials, and Zenodo record 18255012.",
+    "whatStillStands": "These two main-text spectrum duplications do not mathematically overturn the entire H2O2 production process. Anodic ESR (AE vs OAR), solvent controls (SN, TOP), UV-vis conversion (Fig. 3C), H2O2 NMR and titrations (Figs. 3D, S13-S15), 360-h stability (Fig. 3E), bare-Pd XRD (Fig. S24), FTIR (Fig. S18), SEM, and Zenodo TEA/LCA code show no duplication. However, Figures 3B and 5C require formal correction and release of raw Bruker ESR and Shimadzu XRD files."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/guo-2026-h2o2-esr-xrd-spectra-duplication/",
+  "verdict": "Fig. 3B ESR shares 1,025 identical points and Fig. 5C XRD repeats baseline noise",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Jiaxin Guo, Kan Li, Jianxing Liang, Diwen Ying, Xiaoqian Song, Yi He, Jinping Jia",
+    "shortCitation": "Guo et al. (2026)",
+    "title": "High-quality hydrogen peroxide production through electrochemical reduction of anthraquinone in ambient environment",
+    "journal": "Science Advances",
+    "year": 2026,
+    "volume": "12(9)",
+    "pages": "eady6378",
+    "publishedDate": "2026-02-27",
+    "doi": "10.1126/sciadv.ady6378",
+    "citations": 28,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Shanghai Jiao Tong University",
+    "sampleDesign": "Two-compartment Pd/PdNP membrane reactor for ambient electrochemical hydrogen peroxide synthesis (6.522% m/v) with Bruker ESR 5000 spin trapping and Shimadzu powder XRD",
+    "software": "Official Science Advances Version of Record PDF (PMC12947865.1.pdf), 55-page Supplementary Materials (sciadv.ady6378_sm.pdf), standalone publisher figure JPEGs (f3 and f5), and Zenodo record 10.5281/zenodo.18255012",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T17:09:37.516Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 24,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 28,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7131854754"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, OpenAlex, and Science Advances returned no correction or retraction for DOI 10.1126/sciadv.ady6378 (28 OpenAlex citations). Every check was reproduced from the official PMC Open Access PDF, standalone publisher JPEGs, Supplementary Materials, and Zenodo archive. We make no claim of intent.",
+  "references": [
+    [
+      "Guo et al. (2026), Science Advances Version of Record (PMC12947865)",
+      "https://doi.org/10.1126/sciadv.ady6378"
+    ],
+    [
+      "Official PMC Open Access PDF (PMC12947865)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC12947865.1/PMC12947865.1.pdf"
+    ],
+    [
+      "Deposited Zenodo Sensitivity Script (10.5281/zenodo.18255012)",
+      "https://doi.org/10.5281/zenodo.18255012"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC12947865.1.pdf": "4602cef7f1208dc36ccdce831dbfa8fdea7c6fbe2e864adaf332bfa9eeab7bd5",
+    "sciadv.ady6378_sm.pdf": "5090cf79049e81273054436f5ffe33124d5fd99b5d6ea6ad8558281d0cc0e7b2",
+    "sciadv.ady6378-f3.jpg": "b141ebfa6f3318eb71f1ac30e43f818edacfeb0b658afa79f6c08ccddfc23ddb",
+    "sciadv.ady6378-f5.jpg": "61381040379b3cac6e74092b240adc3dfd20249c6428a5c48798a85a3eec2786",
+    "comparison.jpg": "686af4d6410c19528ea27ed55f100ab136f47194dc4729f6e69240bf618c62d0",
+    "comparison.mp4": "fcc136080b942549af2882c8abd58e796b0c0f2f1a535e020b0300321dc73a62",
+    "reproduce.py": "12b06f22503f2ea9688f8d377b2efbf4bf231b93e730a04e9659311e869db45f"
+  },
+  "tldr": {
+    "summary": "Cited 28 times since February 2026, this Science Advances hydrogen peroxide paper duplicates experimental spectra in two separate main-text figures. In Figure 3B, the aqueous electrolysis chamber (CE) and non-aqueous organic chamber (OCR) share all 1,025 ESR vector points identically. In Figure 5C, post-electrolysis cathode and anode XRD traces share identical baseline noise (r = 0.996).",
+    "metrics": [
+      {
+        "value": "1,025 / 1,025",
+        "label": "Identical ESR vector points in Fig. 3B (CE vs OCR)"
+      },
+      {
+        "value": "r = 0.9961",
+        "label": "Peak-free baseline XRD match in Fig. 5C (cathode vs anode)"
+      },
+      {
+        "value": "0 raw files",
+        "label": "ESR or XRD source files deposited in Zenodo archive"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact verification checks and negative controls across Guo et al. (2026, Sci Adv 12:eady6378)",
+    "columns": [
+      "Figure and trace pair",
+      "Published label",
+      "Exact measured correlation & shift"
+    ],
+    "rows": [
+      [
+        "Fig. 3B ESR (Duplicated)",
+        "Aqueous CE vs Organic OCR",
+        "1,025/1,025 exact x; dy = 25.340 +/- 0.001 pt; diff r = 0.99999985"
+      ],
+      [
+        "Fig. 3B ESR (Span check)",
+        "Horizontal x-span of 6 curves",
+        "CE & OCR = 116.500 pt vs SN, TOP, OAR, AE = 111.835 pt"
+      ],
+      [
+        "Fig. 3B ESR (Negative ctrl)",
+        "OAR vs CE (same 9-line DMPO-H*)",
+        "Level r = 0.9043, first-diff r = 0.2393 (distinct scan)"
+      ],
+      [
+        "Fig. 5C XRD (Duplicated)",
+        "Pd/PdNP Cathode vs Anode (10-37 deg)",
+        "Trace r = 0.9921, diff r = 0.8572, standalone 2D r = 0.9961"
+      ],
+      [
+        "Fig. 5C XRD (Negative ctrl)",
+        "Pd foil & Pd/PdNP vs Cathode",
+        "Baseline first-difference r = 0.1178 and 0.0696 (distinct scans)"
+      ],
+      [
+        "Zenodo 10.5281/zenodo.18255012",
+        "Deposited data & code archive",
+        "Contains only 60.6 KB Sobol script; 0 raw ESR or XRD data files"
+      ]
+    ],
+    "note": "Anodic ESR (AE vs OAR), UV-vis (Fig. 4C), 360-h stability (Fig. 3E), bare-Pd XRD (Fig. S24), FTIR (Fig. S18), NMR (Fig. S13/S17b), and SEM (Fig. 5D) show no duplication."
+  },
+  "comparisons": [
+    {
+      "id": "guo-2026-sciadv-esr-xrd-audit",
+      "title": "Duplicated spectra versus within-panel negative controls in Guo et al. (2026)",
+      "description": "Every value comes directly from the official Science Advances PDF (PMC12947865) and standalone publisher figure JPEGs.",
+      "columns": [
+        "Comparison pair",
+        "Published claim",
+        "Exact vector / pixel measurement"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 3B ESR: CE vs OCR",
+            "Aqueous cathode vs organic chamber",
+            "1,025/1,025 exact x; dy = 25.340 pt; diff r = 0.99999985 (564 extrema)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5C XRD: Cathode vs Anode",
+            "Post-electrolysis Pd/PdNP electrodes",
+            "Baseline 10-37 deg trace r = 0.9921; standalone 2D r = 0.9961 (dy = 272 px)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 3B Negative Control: OAR vs CE",
+            "Two independent DMPO-H* scans",
+            "Level r = 0.9043, first-diff r = 0.2393 (distinct acquisition)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 5C Negative Control: Foil vs Cathode",
+            "Two independent Pd XRD scans",
+            "Baseline first-diff r = 0.1178 (distinct acquisition)"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Figure 3B raw PDF content-stream translation (CE vs OCR)",
+      "expression": "CE  (draw 131): q 1 0 0 1 382.72 562.5431 cm (1,025 path ops, width 116.500 pt)\nOCR (draw 132): q 1 0 0 1 382.72 537.2031 cm (1,025 path ops, width 116.500 pt)\nVertical CTM shift = 25.3400 pt; dx = 0.000 (1,025/1,025); max |dy| = 0.001 pt"
+    },
+    {
+      "name": "Figure 5C peak-free baseline alignment (10-37 degrees, n = 320 px)",
+      "expression": "Embedded 3159x2855: dy = 272.095 +/- 0.172 px, trace r = 0.9921, diff r = 0.8572\nStandalone publisher JPEG: dy = 68 px, normalized 2D patch r = 0.996106"
+    }
+  ],
+  "pythonScript": "ce_y, ocr_y = 562.5431, 537.2031\nshift = ce_y - ocr_y\nwidth_dup, width_others = 499.220 - 382.720, 494.091 - 382.256\nassert abs(shift - 25.34) < 1e-9 and width_dup - width_others > 4.6\nprint(f'Fig 3B exact CTM shift={shift:.4f} pt; CE/OCR width={width_dup:.3f} pt vs others={width_others:.3f} pt (+{width_dup-width_others:.3f} pt)')\n",
+  "pythonVerificationStdout": "Fig 3B exact CTM shift=25.3400 pt; CE/OCR width=116.500 pt vs others=111.835 pt (+4.665 pt)"
+}

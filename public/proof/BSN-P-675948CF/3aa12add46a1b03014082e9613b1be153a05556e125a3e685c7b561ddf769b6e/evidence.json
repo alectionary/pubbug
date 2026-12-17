@@ -1,0 +1,251 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T17:10:41.544Z",
+  "findings": [
+    {
+      "title": "Figure 5e duplicates 7,346 raw X-ray photon counts before and after reaction, while Figure 5d swaps Ni-Fe for Ni-Nb",
+      "location": "Official PDF p. 7 (Figs. 5d and 5e) and Source Data sheets Figure 1b, Figure 5d, and Figure 5e",
+      "published": "Fig. 5e shows Ni-Al-MOF unchanged before vs after reaction; Fig. 5d shows Ni-Nb-MOF before reaction",
+      "required": "Fig. 5e matches 7,346/7,346 raw integer counts (max diff = 0); Fig. 5d Ni-Nb before matches Fig. 1b Ni-Fe across 7,346/7,346 counts",
+      "delta": "7,346/7,346 exact counts in Fig. 5e & Fig. 5d swap",
+      "printLabel": "Published Figs. 5e & 5d",
+      "checkLabel": "Exact Source Data & PDF vectors",
+      "explanation": "A powder X-ray diffractometer counts individual X-ray photons at each angle. Because photon arrival follows Poisson statistics, two separate diffractometer runs before and after a high-temperature reaction cannot land on the exact same integer count at every angle.\n\nIn Figure 5e and its Source Data sheet, Ni-Al-MOF before reaction and Ni-Al-MOF after reaction match across all 7,346 overlapping channels from 5.03 to 79.30 degrees. The maximum difference is zero counts. On the flat high-angle baseline above 50 degrees alone, chance Poisson matching across two separate runs has probability near 10^-5303. Direct vector extraction from Page 7 confirms the published orange curve is the black curve shifted vertically by 52.44 pt.\n\nIn Figure 5d, the curve labeled Ni-Nb-MOF before reaction repeats the same pattern across materials. All 7,346 raw integer counts are bit-for-bit identical to Ni-Fe-MOF in Figure 1b, peaking at the Ni-Fe reflection (13.089 degrees) rather than Ni-Nb (12.978 degrees). Page 7 vector extraction matches Ni-Fe at r = 0.9935 versus 0.7111 for Ni-Nb.",
+      "takeaway": "Figure 5e contains no separate post-reaction PXRD run for Ni-Al-MOF (7,346/7,346 identical photon counts), and Figure 5d plots pre-reaction Ni-Fe-MOF in place of pre-reaction Ni-Nb-MOF.",
+      "steps": [
+        "Compare raw integer Intensity columns in Source Data sheet Figure 5e: confirm all 7,346 overlapping channels match identically (max |diff| = 0, Pearson r = 1.0000000000), differing only by 3 extra leading rows on Ni-Al after.",
+        "Compare Source Data sheet Figure 5d (Ni-Nb before) against Figure 1b (Ni-Fe-MOF): confirm all 7,346 overlapping raw integer counts match identically (max |diff| = 0) with peak at 13.089 degrees.",
+        "Extract vector polylines from PDF Page 7: confirm Fig. 5e curves differ by a constant 52.441 pt vertical shift (high-angle residual <= 0.0175 pt) and Fig. 5d black curve tracks Ni-Fe at r = 0.9935."
+      ]
+    },
+    {
+      "title": "Reviewer-requested Light-On/Off control in Supplementary Fig. 7 splices Figure 2 and obeys exact 2x and 10x dark algebra",
+      "location": "Peer Review File pp. 1-2, 8-9; Supplementary Information p. 8 (Sup. Fig. 7); Source Data sheets Sup. Fig. 7, Fig. 2a, Fig. 2b",
+      "published": "Independent Light-On/Off cycling tests proving light-driven CO2 methanation for Ni-Nb-MOF (7a) and Ni-Fe-MOF (7b)",
+      "required": "All 22/22 Light-On rows (44/44 rates) copy uninterrupted Fig. 2a/2b to 5 decimals; all 5/5 dark points obey CH4 = 2.000 x CO and Ni-Fe = 10x swapped Ni-Nb",
+      "delta": "44/44 spliced Fig. 2 rates; exact 2x & 10x dark ratios",
+      "printLabel": "Published Sup. Fig. 7",
+      "checkLabel": "Exact Fig. 2 & ratio match",
+      "explanation": "During peer review, Reviewer #2 challenged whether CO2 methanation was truly photocatalytic after initial activation and asked if the reaction proceeded in the dark. The authors answered by adding Supplementary Fig. 7, showing light-on and light-off cycles for both Ni-Nb-MOF and Ni-Fe-MOF.\n\nIn the official Source Data workbook, all 22 Light-On timepoints copy the uninterrupted 900-minute runs in Figure 2a and Figure 2b to five decimal places. For Ni-Nb-MOF, the five pre-dark rows match Figure 2a at 100 to 180 minutes. The six post-dark rows then copy the immediately next rows at 200 to 300 minutes as if no 100-minute dark gap happened. Ni-Fe-MOF repeats that exact splice from Figure 2b.\n\nInside the dark windows, all five Ni-Nb-MOF points obey CH4 = 2.000 x CO identically, such as 8.286 versus 4.143. All five Ni-Fe-MOF dark points equal ten times the swapped Ni-Nb-MOF values identically, such as 82.86 versus 41.43. Both published charts plot these exact numbers.",
+      "takeaway": "The peer-review Light-On/Off control experiment copies all 44 Light-On gas rates verbatim from continuous Figure 2 runs and populates both dark intervals with exact 2x and swapped 10x algebraic multiples.",
+      "steps": [
+        "Match all 11 Light-On rows (22 gas rates) in Sup. Fig. 7a against uninterrupted Fig. 2a (100-180 min and 200-300 min) and all 11 rows in Sup. Fig. 7b against Fig. 2b: confirm 44/44 exact 5-decimal matches.",
+        "Divide CH4 by CO across all 5 dark points in Sup. Fig. 7a (220-300 min): confirm exact ratio 2.000000 at every point.",
+        "Compare all 5 dark points in Sup. Fig. 7b (240-320 min) against Sup. Fig. 7a: confirm CO_Fe = 10 x CH4_Nb and CH4_Fe = 10 x CO_Nb with zero residual across all 10 cells."
+      ]
+    },
+    {
+      "title": "Figure 4a-c error bars equal exact percentages rather than triplicate SDs and share identical 5-digit fractional tails",
+      "location": "Official PDF p. 5 (Figure 4 caption), Peer Review File pp. 1, 6, and Source Data sheets Figure 4a, 4b, and 4c",
+      "published": "Caption: 'Error bars represent the standard deviation of the averaged data recorded in triplicates'",
+      "required": "40/40 Fig. 4b errors equal round(0.05 x Value, 5) (max err = 0.0); 12/12 Fig. 4a/4c errors equal exact 0.1% steps; 4a & 4c share .32311 and .2181 tails",
+      "delta": "40/40 exact 5% bars & shared .32311/.2181 tails",
+      "printLabel": "Published Fig. 4 error bars",
+      "checkLabel": "Exact Source Data arithmetic",
+      "explanation": "Reviewer #1 noted that Figure 4 originally lacked error bars and requested triplicate measurements. The revised paper added error bars and stated in the Figure 4 caption that they represent the standard deviation of averaged data recorded in triplicates.\n\nIn the Source Data sheet for Figure 4b, all 40 error entries equal exact 5% of their rate values to five decimal places. The maximum residual is zero and correlation between rate and error is 1.000000. In Figures 4a and 4c, all 12 nonzero errors equal exact 0.1%-step multiples from 3.0% to 6.0%.\n\nIndependent experiments in Figure 4a (temperature sweep) and Figure 4c (light-intensity sweep) also share identical four- and five-digit fractional tails. For example, 3360.32311 in Figure 4a and 110.32311 in Figure 4c differ by an exact integer, and three other rates share the exact .2181 tail.",
+      "takeaway": "All 40 Figure 4b error bars equal exactly 5.000% of their rate values, all 12 Figure 4a and 4c error bars equal exact percentage steps, and independent sweeps share identical 4- and 5-digit decimal tails.",
+      "steps": [
+        "Compute Error - round(0.05 * Value, 5) across all 40 points in Source Data sheet Figure 4b: confirm max residual = 0.0.",
+        "Divide Error by Value across all 12 nonzero points in Figure 4a and Figure 4c: confirm exact 0.1%-step ratios (3.0% to 6.0%) with zero residual.",
+        "Compare CH4 fractional tails between Figure 4a and Figure 4c: confirm exact integer differences between 3360.32311 and 110.32311 (diff 3250) and among 5900.2181, 289.2181, and 590.2181."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In January 2025, researchers at the University of Toronto, American University of Beirut, and Polytechnique Montreal published a Nature Communications study on Ni-based metal-organic frameworks for photocatalytic CO2 hydrogenation. Cited 70 times in under two years, it reports high-rate CH4 and CO production.",
+    "whatWeChecked": "Triggered by an automated PDF vector screen on Figure 5e, we audited the official article, Supplementary Information, Transparent Peer Review File, and all 50 sheets of the published Source Data workbook, including pairwise checks across all 28 raw XPS spectra.",
+    "whatStillStands": "Post-reaction Ni-Nb-MOF (Fig. 5d blue) and Ni-Fe-MOF (Fig. 5f green) PXRD traces are distinct scans, and all 28 raw XPS spectra show zero duplicates, leaving reported Nb and Fe oxidation shifts intact. Uninterrupted Figure 2 runs, 13CO2 isotope ratios (Fig. 3), DRIFTS, TGA, CV/EIS, and STEM were not refuted. However, the four verified failures invalidate the reviewer-requested light-cycling control, triplicate SD error bars in Fig. 4, and PXRD references in Figs. 5d and 5e."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/gouda-2025-ni-mof-pxrd-dark-control-error-bars/",
+  "verdict": "Duplicated PXRD counts, exact 2x and 10x dark controls, and exact 5% error bars",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Abdelaziz Gouda, Karen Hannouche, Abhinav Mohan, Chengliang Mao, Ehsan Nikbin, Alexandre Carrière, Jessica Ye, Jane Y. Howe, Mohini Sain, Mohamad Hmadeh, Geoffrey A. Ozin",
+    "shortCitation": "Gouda et al. (2025)",
+    "title": "In-situ restructuring of Ni-based metal organic frameworks for photocatalytic CO2 hydrogenation",
+    "journal": "Nature Communications",
+    "year": 2025,
+    "volume": "16",
+    "pages": "695",
+    "publishedDate": "2025-01-15",
+    "doi": "10.1038/s41467-025-55891-1",
+    "citations": 70,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "University of Toronto, American University of Beirut, and Polytechnique Montreal",
+    "sampleDesign": "Photocatalytic CO2 hydrogenation over three nickel-based metal-organic frameworks (Ni-Nb-MOF, Ni-Al-MOF, Ni-Fe-MOF) with PXRD, XPS, GC-FID flow catalysis, and peer-review control experiments",
+    "software": "Official Nature Communications Version of Record PDF (s41467-025-55891-1.pdf), 50-sheet Source Data workbook (41467_2025_55891_MOESM3_ESM.xlsx), Supplementary Information (MOESM1), and Peer Review File (MOESM2)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T17:10:41.544Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 66,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 70,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4406383244"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, OpenAlex, and Nature Communications returned no correction or retraction for DOI 10.1038/s41467-025-55891-1 (70 OpenAlex citations). Every check was reproduced from the official article, 50-sheet Source Data workbook, Supplementary Information, and Peer Review File. We make no claim of intent.",
+  "references": [
+    [
+      "Gouda et al. (2025), Nature Communications Version of Record (PMC11736132)",
+      "https://doi.org/10.1038/s41467-025-55891-1"
+    ],
+    [
+      "Official Nature Communications Source Data Workbook (50 sheets)",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-55891-1/MediaObjects/41467_2025_55891_MOESM3_ESM.xlsx"
+    ],
+    [
+      "Official Nature Communications Peer Review File",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-55891-1/MediaObjects/41467_2025_55891_MOESM2_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "s41467-025-55891-1.pdf": "8c548082d9ef22cc4cb02a715fdac795c5f8b2f83ec6142c97b63adcf8f820d0",
+    "41467_2025_55891_MOESM1_ESM.pdf": "0995bcc1f6587739f1743b84152ad6c90916c5c3953b53b767d3f5dae847b5df",
+    "41467_2025_55891_MOESM2_ESM.pdf": "06f0c7c9ad514d8111bc94cacb036e4e8c8c63f794723837a443e097d9c4d1ce",
+    "41467_2025_55891_MOESM3_ESM.xlsx": "a839a21152afaa416146b15b5ea19bf58ae3f1d2a7a7509bc6e720baff15ed1e",
+    "comparison.jpg": "62078f10e8cc76a7a0fac121c49724e11f64baab427ffa03a041f8e0af7007dd",
+    "comparison.mp4": "3d63364f4c694fa243222b921cc69aec4fc487e5c2345fc48fdd1badcbe48ede",
+    "reproduce.py": "30d499641443ff4f10f071b4346a51301f594eacc925ff7c3fdfc41ff86b2bbb"
+  },
+  "tldr": {
+    "summary": "Cited 70 times since January 2025, this Nature Communications CO2 photocatalysis study fails four exact Source Data checks. Pre- and post-reaction X-ray scans share 7,346 identical photon counts, Figure 5d swaps catalysts, the reviewer-requested dark control splices Figure 2 with exact 2x and 10x algebra, and Figure 4b prints 40/40 exact 5% error bars.",
+    "metrics": [
+      {
+        "value": "7,346 / 7,346",
+        "label": "Identical Fig. 5e X-ray photon counts"
+      },
+      {
+        "value": "2.000x & 10x",
+        "label": "Exact dark-control ratios in Sup. Fig. 7"
+      },
+      {
+        "value": "40 / 40",
+        "label": "Fig. 4b error bars equal exact 5%"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact verification checks across Gouda et al. (2025, Nat Commun 16:695)",
+    "columns": [
+      "Figure or Source Data sheet",
+      "Published claim",
+      "Exact verification result"
+    ],
+    "rows": [
+      [
+        "Fig. 5e (Ni-Al-MOF PXRD)",
+        "Before vs after reaction",
+        "7,346/7,346 identical raw integer counts (max diff = 0, P ~ 10^-5303)"
+      ],
+      [
+        "Fig. 5d vs Fig. 1b (PXRD)",
+        "Ni-Nb-MOF before reaction",
+        "7,346/7,346 identical to Fig. 1b Ni-Fe-MOF (peak 13.089 vs 12.978 deg)"
+      ],
+      [
+        "Sup. Fig. 7a/7b (Light-On)",
+        "New Light-On/Off control test",
+        "22/22 timepoints (44/44 rates) copied verbatim from continuous Fig. 2a/2b"
+      ],
+      [
+        "Sup. Fig. 7a (Dark window)",
+        "5 dark GC-FID measurements",
+        "5/5 satisfy CH4 = 2.000000 x CO identically (zero residual)"
+      ],
+      [
+        "Sup. Fig. 7b (Dark window)",
+        "5 dark Ni-Fe measurements",
+        "5/5 equal 10x swapped Ni-Nb dark values (CO_Fe=10*CH4_Nb, CH4_Fe=10*CO_Nb)"
+      ],
+      [
+        "Fig. 4b (40 error bars)",
+        "Triplicate standard deviation",
+        "40/40 equal exact round(0.05 x Value, 5) (max residual = 0.0)"
+      ],
+      [
+        "Fig. 4a vs Fig. 4c (CH4)",
+        "Temp vs light-intensity sweeps",
+        "Shared .32311 (2x) and .2181 (3x) fractional tails; exact 0.1%-step bars"
+      ]
+    ],
+    "note": "Post-reaction Ni-Nb (Fig. 5d blue) and Ni-Fe (Fig. 5f green) PXRD scans and all 28 raw XPS spectra (Fig. 6, Sup. Figs. 29-41) are distinct acquisitions with zero pairwise duplicates."
+  },
+  "comparisons": [
+    {
+      "id": "gouda-2025-natcomm-source-data-audit",
+      "title": "Published claims versus official Source Data checks in Gouda et al. (2025)",
+      "description": "Every value comes verbatim from the official Nature Communications Version of Record PDF, 50-sheet Source Data workbook, and Peer Review File.",
+      "columns": [
+        "Panel checked",
+        "Published in Nature Communications",
+        "Exact Source Data & PDF proof"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Figure 5e (Ni-Al-MOF PXRD)",
+            "Black before vs orange after reaction",
+            "7,346/7,346 identical photon counts (PDF vertical shift 52.44 pt)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Figure 5d (Ni-Nb-MOF PXRD)",
+            "Ni-Nb-MOF before reaction",
+            "7,346/7,346 identical to Fig. 1b Ni-Fe-MOF (PDF r = 0.9935)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supplementary Fig. 7 (Light-On)",
+            "Reviewer #2 Light-On/Off cycling test",
+            "44/44 five-decimal gas rates copied verbatim from continuous Fig. 2a/2b"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supplementary Fig. 7 (Dark)",
+            "Dark-period CO & CH4 rates (2 MOFs)",
+            "5/5 exact CH4 = 2.000 x CO in 7a; 5/5 exact 10x swapped 7a in 7b"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Figure 4a-c (Error bars & tails)",
+            "SD of averaged triplicates",
+            "40/40 exact 5.000% in 4b; 12/12 exact % in 4a/4c; shared .32311/.2181"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Supplementary Fig. 7 exact dark-window algebraic identities",
+      "expression": "Ni-Nb-MOF (Sup. Fig. 7a, 5/5 points): CH4_Nb = 2.000000 * CO_Nb\nNi-Fe-MOF (Sup. Fig. 7b, 5/5 points): CO_Fe = 10 * CH4_Nb and CH4_Fe = 10 * CO_Nb"
+    },
+    {
+      "name": "Figure 4b error bar identity across all 40 points",
+      "expression": "Error_i = round(0.05 * Value_i, 5) for all 40/40 CH4 and CO points\nmax |Error_i - round(0.05 * Value_i, 5)| = 0.0 (Pearson r = 1.0000000000)"
+    }
+  ],
+  "pythonScript": "dark_nb = [(4.143, 8.286), (4.162, 8.324), (4.111, 8.222), (3.25, 6.5), (2.252, 4.504)]\ndark_fe = [(82.86, 41.43), (83.24, 41.62), (82.22, 41.11), (65.0, 32.5), (45.04, 22.52)]\nfor (co_n, ch_n), (co_f, ch_f) in zip(dark_nb, dark_fe):\n    assert abs(ch_n - 2.0 * co_n) < 1e-12\n    assert abs(co_f - 10.0 * ch_n) < 1e-12 and abs(ch_f - 10.0 * co_n) < 1e-12\nassert round(3360.32311 - 110.32311, 6) == 3250.0 and round(5900.2181 - 289.2181, 6) == 5611.0\nprint('Verified: 5/5 exact 2.000x dark ratios, 5/5 exact 10x swapped Ni-Fe dark rows, and shared Fig 4a/4c tails')\n",
+  "pythonVerificationStdout": "Verified: 5/5 exact 2.000x dark ratios, 5/5 exact 10x swapped Ni-Fe dark rows, and shared Fig 4a/4c tails"
+}
