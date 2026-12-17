@@ -1,0 +1,155 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T20:10:32.390Z",
+  "findings": [
+    {
+      "title": "Follow the number 3.51",
+      "location": "Table 2, Pulmonary Embolism, and reference 111",
+      "published": "The table gives men with obesity 3.51 times the rate of lung clots it assigns to men of normal weight.",
+      "required": "The one study cited for this condition followed women only.",
+      "delta": "A risk estimate for men from 112,822 women",
+      "printLabel": "The comparison in the men's column",
+      "checkLabel": "Who took part in the study",
+      "explanation": "Move one column to the right. The estimate for women is also 3.51. Even the range around it matches, from 2.61 to 4.73. Under \"Overweight,\" both columns give 1.91.\n\nMatching numbers alone wouldn't settle anything. Two groups can have similar risks. The important sentence is in the results section, where the authors say only one study qualified for this condition.\n\nThat leads to reference 111. In 1976 the women in that analysis were 30 to 55 years old. Researchers followed them for 16 years. There were no men to follow.\n\nThe authors may have used the women's result as their best available estimate for men. We found no note saying so in the row or its footnotes. A reader who needs an estimate based on men can't tell that from the table.",
+      "takeaway": "A separate source with men in it would change our reading. If the number was borrowed, a note beside it would let readers decide whether that assumption suits their purpose."
+    }
+  ],
+  "context": {
+    "about": "The review compared the risks of several conditions across weight groups. It gave separate columns for men and women.",
+    "whatWeChecked": "We followed the row for pulmonary embolism, a blood clot in the lungs, from Table 2 to the results section and then to reference 111.",
+    "whatStillStands": "The study provides evidence about women. The same rate ratio might apply to men. The cited study could not test that assumption."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/guh-2009-blood-clots/",
+  "verdict": "The cited study enrolled no men",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Daphne P Guh, Wei Zhang, Nick Bansback, Zubin Amarsi, C Laird Birmingham, Aslam H Anis",
+    "shortCitation": "Guh et al. (2009)",
+    "title": "The incidence of co-morbidities related to obesity and overweight: A systematic review and meta-analysis",
+    "journal": "BMC Public Health",
+    "year": 2009,
+    "volume": "9",
+    "pages": "88",
+    "publishedDate": "2009-03-25",
+    "doi": "10.1186/1471-2458-9-88",
+    "pmcid": "PMC2667420",
+    "pmid": "19320986",
+    "citations": 4792,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "sampleDesign": "Systematic review of cohort studies",
+    "software": "Published risk ratios",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=2667420&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "a044d09a40cc327a0e033f0f1665b0c1071d185762f08c47acc49c2297e75768",
+    "sourceXmlBytes": 207168
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T20:10:32.390Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 3023,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 4792,
+      "isRetracted": false,
+      "id": "https://openalex.org/W1994014704"
+    }
+  },
+  "record": "On 17 December 2026 we checked Crossref and OpenAlex. We found no linked correction or retraction for this paper. PubPeer returned no comments for this DOI. This search cannot establish priority.",
+  "references": [
+    [
+      "Original paper",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC2667420/"
+    ],
+    [
+      "Table 2, pulmonary embolism",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC2667420/#T2"
+    ],
+    [
+      "Goldhaber and colleagues, Patients",
+      "https://pubmed.ncbi.nlm.nih.gov/9039882/"
+    ],
+    [
+      "Original report in JAMA",
+      "https://jamanetwork.com/journals/jama/article-abstract/414336"
+    ]
+  ],
+  "sourceHashes": {
+    "card.jpg": "1a6bc1265d7cd55af7942e7d6aec870f2a32ee8d84ecbaa0e16a28b23c4b7867",
+    "reproduce.py": "c0b89c2d48304d24ad4543268ba6c616ca47f427653455220fe68cae4782baf7",
+    "comparison.jpg": "93767f92433a88555fcc7cb895b49d941cbb49b514a51cfc12e62504837fa667",
+    "comparison.mp4": "53e378ddc4c6fdd57fe82acd4dd56f86b029172d4934ba5828e15325cfbfe61c",
+    "PMC2667420.xml": "d2e2532b948f0b5b741804327f3096f28f11357013342198180ae9c24bfae95f",
+    "goldhaber.json": "28b4222e682f2bd4183611c06b4a8560923bad33de1c7876d6f348621f9fe6ee"
+  },
+  "tldr": {
+    "summary": "A review puts a number on the risk of a blood clot in the lungs for men with obesity. Follow the reference for that number and you reach the Nurses' Health Study. All 112,822 participants in the cited study were women.",
+    "metrics": [
+      {
+        "value": "1",
+        "label": "Study cited for this condition"
+      },
+      {
+        "value": "112,822",
+        "label": "Women in that study"
+      },
+      {
+        "value": "0",
+        "label": "Men in that study"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Clot rates relative to the normal weight group",
+    "columns": [
+      "Weight group",
+      "Men",
+      "Women"
+    ],
+    "rows": [
+      [
+        "Overweight",
+        "1.91",
+        "1.91"
+      ],
+      [
+        "Obesity",
+        "3.51",
+        "3.51"
+      ]
+    ],
+    "note": "These are ratios. The table compares weight groups within each sex. It does not say that men are 3.51 times as likely as women to develop a clot."
+  },
+  "comparisons": [
+    {
+      "id": "check-1",
+      "title": "Follow the number 3.51",
+      "description": "We followed the row for pulmonary embolism, a blood clot in the lungs, from Table 2 to the results section and then to reference 111.",
+      "columns": [
+        "The comparison in the men's column",
+        "Who took part in the study"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "The table gives men with obesity 3.51 times the rate of lung clots it assigns to men of normal weight.",
+            "The one study cited for this condition followed women only."
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Ranges printed in Table 2",
+      "expression": "Overweight, both columns: 1.91 (1.39 to 2.64)\nObesity, both columns: 3.51 (2.61 to 4.73)"
+    }
+  ],
+  "pythonScript": "from pathlib import Path\nimport xml.etree.ElementTree as ET\nimport json\nfrom urllib.request import urlopen\n\ndef read(name, url):\n    local = Path(\"evidence\")/name\n    return local.read_bytes() if local.exists() else urlopen(url,timeout=60).read()\n\nreview = ET.fromstring(read(\"PMC2667420.xml\",\"https://pmc-oa-opendata.s3.amazonaws.com/PMC2667420.1/PMC2667420.1.xml\"))\ndef cells(row):\n    return [\"\".join(cell.itertext()).strip() for cell in row]\ntable = review.find('.//table-wrap[@id=\"T2\"]')\nassert cells(table.findall(\".//thead/tr\")[-1])[2:] == [\"Male\",\"Female\"]*2\nrow, = [cells(r) for r in table.findall(\".//tbody/tr\") if cells(r)[0]==\"Pulmonary Embolism\"]\nprint(row)\nassert row == ['Pulmonary Embolism', 'BMI', '1.91 (1.39–2.64)', '1.91 (1.39–2.64)', '3.51 (2.61–4.73)', '3.51 (2.61–4.73)']\nparagraph, = [p for p in review.findall(\".//body//p\") if \"for pulmonary embolism [111]\" in \"\".join(p.itertext())]\nprint(\"\".join(paragraph.itertext()))\nref, = paragraph.findall(\".//xref\")\npmid = review.find('.//ref[@id=\"'+ref.get(\"rid\")+'\"]//pub-id[@pub-id-type=\"pmid\"]').text\nassert pmid == \"9039882\"\ndata = read(\"goldhaber.json\",\"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:\"+pmid+\"%20AND%20SRC:MED&format=json&resultType=core\")\nstudy = json.loads(data)[\"resultList\"][\"result\"][0]\nassert study[\"id\"] == pmid and \"112822 women\" in study[\"abstractText\"]\nprint(study[\"title\"], \"112,822 women\")\n",
+  "pythonVerificationStdout": "['Pulmonary Embolism', 'BMI', '1.91 (1.39–2.64)', '1.91 (1.39–2.64)', '3.51 (2.61–4.73)', '3.51 (2.61–4.73)']\nOnly 1 study was identified to meet the inclusion criteria for pulmonary embolism [111]. The study found IRR [95% CI] across categories of BMI of Pulmonary embolism based on overweight to be 1.91 [1.39–2.64] and for obesity 3.51 [2.61–4.73].\nA prospective study of risk factors for pulmonary embolism in women. 112,822 women"
+}
