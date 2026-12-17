@@ -32180,6 +32180,519 @@
         "sha256": "7418df99f7d443c9ecedaf33fd6bfa8996de281adbf3012b79d3cfa92f2f98b4"
       },
       "history": []
+    },
+    {
+      "caseId": "BSN-P-A4DA33A8",
+      "type": "paper",
+      "slug": "cao-2020-student-anxiety-precision",
+      "publicSlug": "cao-2020-student-anxiety-precision",
+      "canonicalUrl": "https://pubbug.org/cases/cao-2020-student-anxiety-precision",
+      "aliases": [],
+      "doi": "10.1016/j.psychres.2020.112934",
+      "pmcid": "PMC7102633",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1016/j.psychres.2020.112934",
+          "pmcid": "PMC7102633",
+          "pmid": "32229390",
+          "shortCitation": "Cao et al. (2020)",
+          "title": "The psychological impact of the COVID-19 epidemic on college students in China",
+          "journal": "Psychiatry Research",
+          "year": 2020,
+          "citations": 7199,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7102633/",
+            "https://pubmed.ncbi.nlm.nih.gov/32229390/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "open",
+      "epistemicClass": "mathematical-contradiction",
+      "auditKind": "statistical-check",
+      "headline": "Can 39 students support such a narrow interval?",
+      "summary": "Only 39 of 7,143 students reported an infected relative or acquaintance. The paper estimates roughly three times the odds of greater anxiety in this group. Its reported log-odds standard error of 0.120 is less than half the lower bound of 0.265 under ordinary ordered logistic regression.",
+      "claimRevisionHash": "7095aba20124ab1e5f351bc090b7277669d47b51511cc3730017a7e5e7dd4355",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Tables 2 and 3 · Anxiety severity"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "public-health-policy",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 7199,
+          "citationsPerYear": 1028.4
+        },
+        "priorityTier": "P1",
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The interval around the estimate is the issue. Assuming a 95% Wald interval, the printed odds ratio and interval imply the same standard error as Table 3, so changing only the standard error cell would leave the discrepancy unresolved.",
+        "xEligible": false,
+        "rationale": "Can 39 students support such a narrow interval?"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-A4DA33A8/7095aba20124ab1e5f351bc090b7277669d47b51511cc3730017a7e5e7dd4355/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "Published PDF",
+              "artifactSha256": "a511a9414914e8b78f7f882668af9e576bcf17d55f6340b5b365c39271255a17",
+              "artifactType": "pdf",
+              "location": "Tables 2 and 3 · Anxiety severity",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "",
+          "benchmarkCorpusId": "",
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "not-applicable"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The interval around the estimate is the issue. Assuming a 95% Wald interval, the printed odds ratio and interval imply the same standard error as Table 3, so changing only the standard error cell would leave the discrepancy unresolved.",
+          "whatStillStands": "The counts support the direction of the association. Nineteen of the 39 exposed students reported some anxiety, compared with 1,757 of 7,104 others. This simpler comparison cannot recover the adjusted result.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "isolated-paper",
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Which weights, variance estimator and sampling adjustments produced the interval from 2.377 to 3.804?",
+        "location": "Tables 2 and 3 · Anxiety severity",
+        "whatStillStands": "The calculation uses the usual unweighted proportional-odds model and its model-based standard error. The paper mentions cluster sampling. Survey weights or a different variance estimator would need a separate check.",
+        "sourceArtifacts": [
+          {
+            "name": "Published PDF",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7102633/pdf/",
+            "sha256": "a511a9414914e8b78f7f882668af9e576bcf17d55f6340b5b365c39271255a17"
+          }
+        ],
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-A4DA33A8/7095aba20124ab1e5f351bc090b7277669d47b51511cc3730017a7e5e7dd4355/evidence.json",
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-A4DA33A8/7095aba20124ab1e5f351bc090b7277669d47b51511cc3730017a7e5e7dd4355/reproduce.py"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": false,
+        "waybackArchived": false,
+        "pubbugSynced": true,
+        "reviewReceipted": false,
+        "editorialPassed": false,
+        "magazineGrade": false,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-A4DA33A8/7095aba20124ab1e5f351bc090b7277669d47b51511cc3730017a7e5e7dd4355/proof.zip",
+        "sha256": "71b4eed2e56a57ce82593997b58b95a8c21607c23a635e6f70ab4126ee7d7187"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-1A9F7B84",
+      "type": "paper",
+      "slug": "gao-2020-social-media-odds",
+      "publicSlug": "gao-2020-social-media-odds",
+      "canonicalUrl": "https://pubbug.org/cases/gao-2020-social-media-odds",
+      "aliases": [],
+      "doi": "10.1371/journal.pone.0231924",
+      "pmcid": "PMC7162477",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1371/journal.pone.0231924",
+          "pmcid": "PMC7162477",
+          "pmid": "32298385",
+          "shortCitation": "Gao et al. (2020)",
+          "title": "Mental health problems and social media exposure during COVID-19 outbreak",
+          "journal": "PLOS ONE",
+          "year": 2020,
+          "citations": 3318,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7162477/",
+            "https://pubmed.ncbi.nlm.nih.gov/32298385/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "open",
+      "epistemicClass": "mathematical-contradiction",
+      "auditKind": "statistical-check",
+      "headline": "The survey counts and Figure 3’s estimates cannot all fit the same model",
+      "summary": "Gao and colleagues reported 91% higher adjusted odds of screening positive for both anxiety and depression among frequent viewers than among those with little exposure. With the other estimates in Figure 3 held within rounding, the increase would have to be below 80%.",
+      "claimRevisionHash": "08f5e5b39d6f8dc933b092214e1877935324133406d3df62ca83758f8996dfa8",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Figure 3 · Combined anxiety and depression"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "public-health-policy",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 3318,
+          "citationsPerYear": 474.0
+        },
+        "priorityTier": "P1",
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "The reported estimates cannot all be correct together under this model. The bound is a limit on what can fit the table, not a replacement estimate.",
+        "xEligible": false,
+        "rationale": "The survey counts and Figure 3’s estimates cannot all fit the same model"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-1A9F7B84/08f5e5b39d6f8dc933b092214e1877935324133406d3df62ca83758f8996dfa8/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "Published PDF",
+              "artifactSha256": "1951b89924fc08d95057de16a67895da6ebbf1eafcfdbe9aae06eb01609ed798",
+              "artifactType": "pdf",
+              "location": "Figure 3 · Combined anxiety and depression",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "S1 Data · Sheet1, rows 2–4828",
+              "artifactSha256": "1b9814a7877960086d8a7438a19292f29df0840654a1bc60d40c34e017c81520",
+              "artifactType": "spreadsheet",
+              "location": "Figure 3 · Combined anxiety and depression",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "",
+          "benchmarkCorpusId": "",
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "not-applicable"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": "The reported estimates cannot all be correct together under this model. The bound is a limit on what can fit the table, not a replacement estimate.",
+          "whatStillStands": "A simpler model using the six available covariates still finds a positive association. Its odds ratio is 1.47 with a 95% interval of 1.11 to 1.95. The survey cannot establish whether exposure caused the symptoms.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "isolated-paper",
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Can the authors share the exact model specification, group counts used in the fit and the original regression output for Figure 3?",
+        "location": "Figure 3 · Combined anxiety and depression",
+        "whatStillStands": "This check assumes ordinary unweighted logistic regression with the categories in Figure 3, no interactions and the full survey sample. A different sample or model could change the bound.",
+        "sourceArtifacts": [
+          {
+            "name": "Published PDF",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7162477/pdf/",
+            "sha256": "1951b89924fc08d95057de16a67895da6ebbf1eafcfdbe9aae06eb01609ed798"
+          },
+          {
+            "name": "S1 Data · Sheet1, rows 2–4828",
+            "url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0231924.s002&type=supplementary",
+            "sha256": "1b9814a7877960086d8a7438a19292f29df0840654a1bc60d40c34e017c81520"
+          }
+        ],
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-1A9F7B84/08f5e5b39d6f8dc933b092214e1877935324133406d3df62ca83758f8996dfa8/evidence.json",
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-1A9F7B84/08f5e5b39d6f8dc933b092214e1877935324133406d3df62ca83758f8996dfa8/reproduce.py"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": false,
+        "waybackArchived": false,
+        "pubbugSynced": true,
+        "reviewReceipted": false,
+        "editorialPassed": false,
+        "magazineGrade": false,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-1A9F7B84/08f5e5b39d6f8dc933b092214e1877935324133406d3df62ca83758f8996dfa8/proof.zip",
+        "sha256": "7956fe59d5381c5446ffde27048ccf65332ccf145158ee42631ba3a0dd02b3a2"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-A9B143D3",
+      "type": "paper",
+      "slug": "huang-zhao-2020-survey-odds",
+      "publicSlug": "huang-zhao-2020-survey-odds",
+      "canonicalUrl": "https://pubbug.org/cases/huang-zhao-2020-survey-odds",
+      "aliases": [],
+      "doi": "10.1016/j.psychres.2020.112954",
+      "pmcid": "PMC7152913",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1016/j.psychres.2020.112954",
+          "pmcid": "PMC7152913",
+          "pmid": "32325383",
+          "shortCitation": "Huang and Zhao (2020)",
+          "title": "Generalized anxiety disorder, depressive symptoms and sleep quality during COVID-19 outbreak in China: a web-based cross-sectional survey",
+          "journal": "Psychiatry Research",
+          "year": 2020,
+          "citations": 4414,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7152913/",
+            "https://pubmed.ncbi.nlm.nih.gov/32325383/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "open",
+      "epistemicClass": "mathematical-contradiction",
+      "auditKind": "statistical-check",
+      "headline": "Thirteen unadjusted odds ratios disagree with the survey counts",
+      "summary": "Of 3,155 people under 35, 1,199 met the anxiety screening threshold. In the older group, 1,341 of 4,081 did. Those counts give an odds ratio of 1.25. Table 5 reports 1.77. The same check fails for all 13 comparisons we can reconstruct directly across anxiety, depression and poor sleep.",
+      "claimRevisionHash": "efce56dea83dd30e046b74c51f5c7a6254776c607153269c8b5077cf60113878",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Tables 1–5 · Age, sex and occupation"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "public-health-policy",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 4414,
+          "citationsPerYear": 630.6
+        },
+        "priorityTier": "P1",
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "The younger group still had higher odds of anxiety, but the difference shrinks from 77% to 25%. A separate calculation shows that the adjusted depression and sleep estimates cannot both fit the published group totals under the assumptions below.",
+        "xEligible": false,
+        "rationale": "Thirteen unadjusted odds ratios disagree with the survey counts"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-A9B143D3/efce56dea83dd30e046b74c51f5c7a6254776c607153269c8b5077cf60113878/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "Published PDF",
+              "artifactSha256": "2af5d7bab59935e223792c6b98337c239b3cf32c340312462930f9d4ab5e8695",
+              "artifactType": "pdf",
+              "location": "Tables 1–5 · Age, sex and occupation",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "2021 corrigendum",
+              "artifactSha256": "dfbe919d92430cd7529850741327f191ce7a184de6e4a385454bef46aa60775d",
+              "artifactType": "pdf",
+              "location": "Tables 1–5 · Age, sex and occupation",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "",
+          "benchmarkCorpusId": "",
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "not-applicable"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": "The younger group still had higher odds of anxiety, but the difference shrinks from 77% to 25%. A separate calculation shows that the adjusted depression and sleep estimates cannot both fit the published group totals under the assumptions below.",
+          "whatStillStands": "The overall prevalence estimates stand apart from the regression discrepancies. The counts still show more anxiety and depression in the younger group. The adjusted check cannot identify which model or table needs correction.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "isolated-paper",
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Can the authors provide the model syntax, the sample size for each fit and corrected counts for the two inconsistent cells in Table 2?",
+        "location": "Tables 1–5 · Age, sex and occupation",
+        "whatStillStands": "The adjusted check assumes both models used the same 7,236 people, the five listed predictors and ordinary logistic regression. Different samples, weighting or extra terms could change that result.",
+        "sourceArtifacts": [
+          {
+            "name": "Published PDF",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7152913/pdf/",
+            "sha256": "2af5d7bab59935e223792c6b98337c239b3cf32c340312462930f9d4ab5e8695"
+          },
+          {
+            "name": "2021 corrigendum",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8026267/",
+            "sha256": "dfbe919d92430cd7529850741327f191ce7a184de6e4a385454bef46aa60775d"
+          }
+        ],
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-A9B143D3/efce56dea83dd30e046b74c51f5c7a6254776c607153269c8b5077cf60113878/evidence.json",
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-A9B143D3/efce56dea83dd30e046b74c51f5c7a6254776c607153269c8b5077cf60113878/reproduce.py"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": false,
+        "waybackArchived": false,
+        "pubbugSynced": true,
+        "reviewReceipted": false,
+        "editorialPassed": false,
+        "magazineGrade": false,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-A9B143D3/efce56dea83dd30e046b74c51f5c7a6254776c607153269c8b5077cf60113878/proof.zip",
+        "sha256": "4697268b7d1f74bff1b3aebd8ac8d6e0086a8b692f3b185dada2131a1e156f15"
+      },
+      "history": []
     }
   ]
 }

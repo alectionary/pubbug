@@ -3,6 +3,7 @@ import { appliesTo } from "@/lib/review-scope";
 import { IMPACT_OUTCOME_LABELS } from "@/lib/impact";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
+import surveyNotes from "../../../../data/survey-notes.json";
 import replays from "../../../../data/workbook-replays.json";
 import "./case-brief.css";
 import { Guided } from "@/components/Guided";
@@ -123,6 +124,7 @@ export default async function Page({ params }: Props) {
 
   const brief = buildFindingBrief(c);
   const reading = caseReading(c);
+  const note = surveyNotes.find((item) => item.slug === c.slug);
   const priorityMeta = brief.study.priorityTier
     ? PRIORITY_META[brief.study.priorityTier]
     : null;
@@ -446,6 +448,20 @@ export default async function Page({ params }: Props) {
                   <summary>Read the original analysis summary</summary>
                   <p className="brief-summary">{brief.finding.summary}</p>
                 </details>
+              )}
+
+              {note && (
+                <section aria-label="Evidence and context">
+                  <h3 className="brief-subhead">
+                    {c.caseId === "BSN-P-ACC1100C" ? "How later reviews read the result" : "How to check the numbers"}
+                  </h3>
+                  {note.detail.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                  <ul>
+                    {note.links.map(([text, href]) => (
+                      <li key={href}><a href={href}>{text}</a></li>
+                    ))}
+                  </ul>
+                </section>
               )}
 
               {c.proof && (
