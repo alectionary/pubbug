@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Play } from "lucide-react";
+import { Calculator } from "lucide-react";
 import { calculate, type Proof } from "@/lib/proof";
 
 export function Replay({
@@ -20,28 +20,47 @@ export function Replay({
         ? "mismatch"
         : "consistent"
     : undefined;
+  const heading = run
+    ? run.inconclusive
+      ? "Inconclusive"
+      : run.mismatch
+        ? "Discrepancy reproduced"
+        : "Consistent"
+    : "";
   return (
     <div className="replay-wrap">
-      <button
-        type="button"
-        aria-expanded={!!run}
-        className="run"
-        onClick={() => setRun(run ? undefined : calculate(proof))}
-      >
-        <Play size={14} fill="currentColor" />
-        {run ? "Hide proof" : "Run proof"}
-      </button>
+      {!defaultOpen && (
+        <button
+          type="button"
+          aria-expanded={!!run}
+          className="run"
+          onClick={() => setRun(run ? undefined : calculate(proof))}
+        >
+          <Calculator size={14} />
+          {run ? "Hide calculation" : "Check math"}
+        </button>
+      )}
       {run && (
-        <div className="output" data-state={state} role="status">
-          <b>
-            {run.inconclusive
-              ? "Inconclusive"
-              : run.mismatch
-                ? "Discrepancy reproduced"
-                : "Consistent"}
-          </b>
-          <code>{run.formula}</code>Reported {proof.operator} {proof.reported} ·
-          Computed <strong>{run.result}</strong>
+        <div className="output math-check" data-state={state} role="status">
+          <div className="math-check-head">
+            <b>{heading}</b>
+            <span>Browser recomputation</span>
+          </div>
+          <div className="math-check-grid">
+            <div className="math-check-cell">
+              <span>Paper reports</span>
+              <div className="math-check-val">
+                {proof.operator} {proof.reported}
+              </div>
+            </div>
+            <div className="math-check-cell">
+              <span>Math gives</span>
+              <div className="math-check-val math-check-computed">
+                <strong>{run.result}</strong>
+              </div>
+            </div>
+          </div>
+          <code>{run.formula}</code>
           <small>
             Recalculated on this device. Check the source and assumptions
             separately.

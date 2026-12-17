@@ -201,10 +201,9 @@ async function main() {
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
       const comfort = page.locator('article:has(h3 a[href="/cases/PB-003"])');
-      await comfort.getByText("Run proof").click();
-      await page.getByText("98.1 or 100.0", { exact: true }).waitFor();
-      await fit();
       await comfort.locator("h3 a").click();
+      await page.locator(".math-check").getByText("98.1 or 100.0", { exact: true }).waitFor();
+      await fit();
       await page.getByText("Write a verification or challenge").waitFor();
       await page.waitForLoadState("networkidle");
       await page.getByText("Write a verification or challenge").click();

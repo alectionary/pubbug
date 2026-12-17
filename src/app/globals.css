@@ -6721,7 +6721,9 @@ button.idea-tag.active {
 
 .tracker-section {
   scroll-margin-top: 76px;
-  margin-top: 12px;
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
 }
 
 .tracker-head {
@@ -7286,5 +7288,368 @@ button.idea-tag.active {
     flex-basis: 100%;
     max-width: 100%;
     margin-left: 0;
+  }
+}
+
+.math-check {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.math-check-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.math-check-head span {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--dim);
+}
+
+.math-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.math-check-cell {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 14%, var(--line));
+}
+
+.math-check-cell > span {
+  display: block;
+  font-size: 11.5px;
+  font-family: var(--mono);
+  color: var(--dim);
+  margin-bottom: 3px;
+}
+
+.math-check-val {
+  font: 600 18px/1.25 var(--mono);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.math-check-computed strong {
+  font-weight: 650;
+}
+
+.case-shell {
+  width: 100%;
+}
+
+.case-header {
+  padding-bottom: 22px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.case-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.case-crumbs {
+  margin-bottom: 0;
+}
+
+.case-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dim);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .case-back:hover {
+    color: var(--ink);
+    text-decoration: none;
+  }
+}
+
+.case-id-tag {
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+.case-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.case-header h1 {
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  max-width: 34ch;
+  margin: 0 0 12px;
+}
+
+.case-citation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.case-paper-link {
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--dim);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .case-paper-link:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+}
+
+.case-citation-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13px;
+  font-family: var(--mono);
+  color: var(--dim);
+}
+
+.case-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.52fr) minmax(320px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.case-canvas {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.case-evidence-card {
+  margin-bottom: 0;
+}
+
+.case-section-label {
+  display: block;
+  font: 550 11px/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+.case-evidence-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+
+.case-evidence-head h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.case-evidence-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.case-math-section {
+  margin: 14px 0 18px;
+}
+
+.case-disclosures {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.case-disclosures details {
+  margin: 0;
+}
+
+.case-disclosures summary {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.case-related h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.case-rail {
+  position: sticky;
+  top: 76px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 0;
+}
+
+.case-verify-card,
+.case-rail-card {
+  margin-bottom: 0;
+  padding: 18px 20px;
+}
+
+.case-verify-card h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.case-question {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.48;
+  color: var(--ink);
+}
+
+.case-tally {
+  margin-bottom: 12px;
+  line-height: 1.45;
+}
+
+.case-siblings {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.case-siblings strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.case-siblings ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.case-siblings a {
+  font-size: 13.5px;
+  color: var(--green);
+}
+
+.case-rail-links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.case-rail-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 0 -10px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 120ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .case-rail-links a:hover {
+    background: var(--well);
+    text-decoration: none;
+  }
+}
+
+.case-rail-links a svg {
+  margin: 0;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.case-tool-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.case-tool-buttons .run {
+  font-size: 12.5px;
+  padding: 6px 10px;
+}
+
+.case-rail-meta-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  font-family: var(--mono);
+}
+
+.case-rail-meta-links a {
+  color: var(--dim);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .case-rail-meta-links a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 960px) {
+  .case-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .case-rail {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  .math-check-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
