@@ -242,10 +242,16 @@ export function DeepAuditRunner({
     setByokStage("Pass 1/2: Running full forensic, statistical & logical audit…");
     try {
       const pass1Prompt = `${SUPER_VALIDATOR_SYSTEM_PROMPT}\n\n${buildSuperValidatorPass1Prompt(input)}`;
-      const pass1Text = await runByokStream(cfg, pass1Prompt, () => {});
+      const pass1Text = await runByokStream(cfg, pass1Prompt, {
+        onProgress: (m) => setByokStage(`Pass 1/2: ${m}`),
+        onDelta: () => {},
+      });
       setByokStage("Pass 2/2: Running hostile Overturn & anti-false-positive challenge…");
       const pass2Prompt = `${SUPER_VALIDATOR_SYSTEM_PROMPT}\n\n${buildSuperValidatorChallengePrompt(input, pass1Text)}`;
-      const pass2Text = await runByokStream(cfg, pass2Prompt, () => {});
+      const pass2Text = await runByokStream(cfg, pass2Prompt, {
+        onProgress: (m) => setByokStage(`Pass 2/2: ${m}`),
+        onDelta: () => {},
+      });
       setDeepResult(
         parseDeepAuditJson(pass2Text, {
           mode: input.mode,

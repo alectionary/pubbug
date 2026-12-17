@@ -40,7 +40,7 @@ import {
 } from "@/lib/forensics/xray-sheet";
 import { auditMlCodeFiles, type CodeAuditReport } from "@/lib/forensics/code-audit";
 import { screenJatsXml } from "@/lib/domain/preflight-gate";
-import { extractBibtexEntries } from "@/lib/forensics/bibtex";
+import { parseReferenceFile } from "@/lib/forensics/bibtex";
 import { readPages } from "@/app/notebook/check";
 import {
   CREDIT_PACKS,
@@ -389,10 +389,10 @@ export function SuperValidator({
           }
         } else if (lower.endsWith(".py") || lower.endsWith(".ipynb")) {
           codeFiles.push({ name: f.name, content: await f.text() });
-        } else if (lower.endsWith(".bib")) {
-          const entries = extractBibtexEntries(await f.text());
-          for (const entry of entries) {
-            if (entry.doi) bibDois.add(entry.doi);
+        } else if (lower.endsWith(".bib") || lower.endsWith(".ris")) {
+          const parsedRefs = parseReferenceFile(await f.text());
+          for (const ident of parsedRefs.identifiers) {
+            bibDois.add(ident);
           }
         } else {
           const plain = await f.text();
@@ -1096,9 +1096,9 @@ export function SuperValidator({
                         <article key={s.id} className="sv-finding-card">
                           <div className="meta">
                             <span
-                              className={s.decisionError ? "pill pill-challenge" : "pill"}
+                              className={s.isDecisionError ? "pill pill-challenge" : "pill"}
                             >
-                              {s.decisionError ? "Decision error" : "StatCheck mismatch"}
+                              {s.isDecisionError ? "Decision error" : "StatCheck mismatch"}
                             </span>
                             <span>{s.rawMatch}</span>
                           </div>

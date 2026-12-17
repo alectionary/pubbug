@@ -209,10 +209,10 @@ function scanAbstractLeads(text: string): CollaboratorWorkLead[] {
   for (const s of runStatCheck(text).slice(0, 3)) {
     leads.push({
       detector: "statcheck",
-      label: s.decisionError
+      label: s.isDecisionError
         ? "Reported p-value decision error"
         : "Reported p-value mismatch",
-      severity: s.decisionError ? "CRITICAL" : "HIGH",
+      severity: s.isDecisionError ? "CRITICAL" : "HIGH",
       excerpt: s.rawMatch.slice(0, 180),
       detail: s.explanation,
     });

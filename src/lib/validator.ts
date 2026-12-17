@@ -302,7 +302,7 @@ export function summarizeDeterministicSignals(opts: {
       lines.push(`- [Arithmetic] ${n.excerpt} -> ${n.result}`);
     }
     for (const s of a.statChecks.slice(0, 10)) {
-      lines.push(`- [StatCheck${s.decisionError ? " DECISION ERROR" : ""}] ${s.rawMatch} -> ${s.explanation}`);
+      lines.push(`- [StatCheck${s.isDecisionError ? " DECISION ERROR" : ""}] ${s.rawMatch} -> ${s.explanation}`);
     }
     for (const g of a.grimChecks.slice(0, 8)) {
       lines.push(`- [GRIM] ${g.rawMatch} -> ${g.explanation}`);
