@@ -43,6 +43,10 @@ export const PreflightSchema = z.object({
     })
     .optional(),
   sourceSha256: z.string().max(128).optional(),
+  sourceFormat: z
+    .enum(["pdf", "xml_html_only", "xlsx_csv", "image", "code"])
+    .optional(),
+  uninspectedSupplements: z.array(z.string().max(160)).max(20).optional(),
   proof: z
     .object({
       method: ProofMethodSchema,

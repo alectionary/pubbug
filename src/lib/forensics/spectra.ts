@@ -267,51 +267,227 @@ export function compareSpectraCurves(
   };
 }
 
+function colIndexToLetter(idx: number): string {
+  let n = idx + 1;
+  let out = "";
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    out = String.fromCharCode(65 + rem) + out;
+    n = Math.floor((n - 1) / 26);
+  }
+  return out;
+}
+
+function isMonotonicSequence(vals: number[]): boolean {
+  if (vals.length < 8) return false;
+  let nonDec = true;
+  let nonInc = true;
+  let distinct = false;
+  for (let i = 1; i < vals.length; i++) {
+    const prev = vals[i - 1] ?? 0;
+    const cur = vals[i] ?? 0;
+    if (cur < prev - 1e-9) nonDec = false;
+    if (cur > prev + 1e-9) nonInc = false;
+    if (Math.abs(cur - prev) > 1e-12) distinct = true;
+  }
+  return distinct && (nonDec || nonInc);
+}
+
+const SPECTRAL_AXIS_RE =
+  /\b(?:wavenumber|cm-1|cm\^-1|raman|shift|2\s*theta|2θ|binding|energy|ev|wavelength|nm|ppm|m\/z|mz|frequency|hz)\b/i;
+const GENERIC_AXIS_RE = /\b(?:time|voltage|potential|temp|temperature|x)\b/i;
+
 export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
-  const lines = text
+  const rawLines = text
     .replace(/\r\n/g, "\n")
     .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
-  const firstLine = lines[0];
-  if (lines.length < 6 || !firstLine) return [];
-  const sep = firstLine.includes("\t")
+    .filter((l) => l.trim().length > 0);
+  if (rawLines.length < 6) return [];
+
+  const sampleLine =
+    rawLines.slice(0, 15).reduce((best, l) => (l.length > best.length ? l : best), rawLines[0] ?? "");
+  const sep = sampleLine.includes("\t")
     ? "\t"
-    : firstLine.includes(";")
+    : sampleLine.includes(";")
       ? ";"
       : ",";
-  const firstCols = firstLine.split(sep).map((s) => s.replace(/^"|"$/g, "").trim());
-  const hasHeader = firstCols.some((c) => !Number.isFinite(Number(c)));
-  const headers = hasHeader
-    ? firstCols
-    : firstCols.map((_, i) => (i === 0 ? "X" : `Trace ${i}`));
-  const startRow = hasHeader ? 1 : 0;
 
-  const colCount = headers.length;
-  const curves: SpectrumCurve[] = [];
-  for (let c = 1; c < Math.min(colCount, 64); c++) {
-    const points: CurvePoint[] = [];
-    for (let r = startRow; r < lines.length; r++) {
-      const rowLine = lines[r];
-      if (!rowLine) continue;
-      const cells = rowLine.split(sep);
-      if (!cells[0]?.trim() || !cells[c]?.trim()) continue;
-      const x = Number(cells[0]);
-      const y = Number(cells[c]);
-      if (Number.isFinite(x) && Number.isFinite(y)) {
-        points.push({ x, y });
+  const grid = rawLines.map((l) =>
+    l.split(sep).map((s) => s.replace(/^"|"$/g, "").trim()),
+  );
+  const colCount = Math.min(
+    64,
+    grid.slice(0, 30).reduce((m, r) => Math.max(m, r.length), 0),
+  );
+  if (colCount < 2) return [];
+
+  const colNumCount = Array.from({ length: colCount }, () => 0);
+  const colFirstNumRow = Array.from({ length: colCount }, () => -1);
+  for (let r = 0; r < grid.length; r++) {
+    const row = grid[r];
+    if (!row) continue;
+    for (let c = 0; c < Math.min(row.length, colCount); c++) {
+      const s = row[c] ?? "";
+      if (s !== "" && Number.isFinite(Number(s))) {
+        colNumCount[c] = (colNumCount[c] ?? 0) + 1;
+        if ((colFirstNumRow[c] ?? -1) < 0) colFirstNumRow[c] = r;
       }
     }
-    if (points.length >= 8) {
-      curves.push({
-        id: `csv-${c}`,
-        label: headers[c] || `Trace ${c}`,
-        source,
-        points,
-      });
+  }
+
+  const buildHeader = (c: number): string => {
+    const firstNum = colFirstNumRow[c] ?? 0;
+    const headerLimit = Math.min(firstNum > 0 ? firstNum : 1, 8);
+    const parts: string[] = [];
+    for (let r = 0; r < headerLimit; r++) {
+      const val = (grid[r]?.[c] ?? "").trim();
+      if (!val || Number.isFinite(Number(val))) continue;
+      if (/^(?:long name|unit|units|annotation|comments?)$/i.test(val)) continue;
+      if (!parts.includes(val)) parts.push(val);
+    }
+    return parts.join(" · ");
+  };
+
+  const extractBlockCurves = (xCol: number, yCols: number[], disambiguateCols: boolean): SpectrumCurve[] => {
+    const baseLabels = yCols.map((c) => buildHeader(c));
+    const labelFreq = new Map<string, number>();
+    for (const lbl of baseLabels) {
+      if (lbl) labelFreq.set(lbl, (labelFreq.get(lbl) ?? 0) + 1);
+    }
+    const curves: SpectrumCurve[] = [];
+    for (let idx = 0; idx < yCols.length; idx++) {
+      const c = yCols[idx];
+      if (c === undefined) continue;
+      const points: CurvePoint[] = [];
+      const startRow = Math.max(0, colFirstNumRow[xCol] ?? 0, colFirstNumRow[c] ?? 0);
+      for (let r = startRow; r < grid.length; r++) {
+        const row = grid[r];
+        if (!row) continue;
+        const sx = row[xCol] ?? "";
+        const sy = row[c] ?? "";
+        if (!sx || !sy) continue;
+        const x = Number(sx);
+        const y = Number(sy);
+        if (Number.isFinite(x) && Number.isFinite(y)) {
+          points.push({ x, y });
+        }
+      }
+      if (points.length >= 8) {
+        const base = baseLabels[idx] || "";
+        const needsColTag = disambiguateCols && (!base || (labelFreq.get(base) ?? 0) > 1);
+        const label = needsColTag
+          ? base
+            ? `${base} (Col ${colIndexToLetter(c)})`
+            : `Col ${colIndexToLetter(c)}`
+          : base || `Trace ${c}`;
+        curves.push({
+          id: `csv-${c}`,
+          label,
+          source,
+          points,
+        });
+      }
+    }
+    return curves;
+  };
+
+  if ((colNumCount[0] ?? 0) >= 8) {
+    const yCols: number[] = [];
+    for (let c = 1; c < colCount; c++) {
+      if ((colNumCount[c] ?? 0) >= 8) yCols.push(c);
+    }
+    const standard = extractBlockCurves(0, yCols, false);
+    if (standard.length >= 1) return standard;
+  }
+
+  const blocks: number[][] = [];
+  let curBlock: number[] = [];
+  for (let c = 0; c < colCount; c++) {
+    if ((colNumCount[c] ?? 0) >= 8) {
+      curBlock.push(c);
+    } else if (curBlock.length > 0) {
+      blocks.push(curBlock);
+      curBlock = [];
     }
   }
-  return curves;
+  if (curBlock.length > 0) blocks.push(curBlock);
+
+  let bestCurves: SpectrumCurve[] = [];
+  let bestScore = -1;
+  for (const block of blocks) {
+    if (block.length < 3) continue;
+    const axisCols = new Map<number, number>();
+    for (const c of block) {
+      const startRow = Math.max(0, colFirstNumRow[c] ?? 0);
+      const vals: number[] = [];
+      for (let r = startRow; r < grid.length; r++) {
+        const s = grid[r]?.[c] ?? "";
+        if (s !== "" && Number.isFinite(Number(s))) vals.push(Number(s));
+      }
+      if (!isMonotonicSequence(vals)) continue;
+      const hdr = buildHeader(c);
+      const prio = SPECTRAL_AXIS_RE.test(hdr) ? 3 : GENERIC_AXIS_RE.test(hdr) ? 2 : 1;
+      axisCols.set(c, prio);
+    }
+    if (axisCols.size === 0) continue;
+
+    const maxPrio = Math.max(...axisCols.values());
+    const primaryAxes = block.filter((c) => axisCols.get(c) === maxPrio);
+    const isInterleavedXY =
+      maxPrio >= 2 &&
+      primaryAxes.length >= 2 &&
+      primaryAxes.every((c, idx) => idx === 0 || c - (primaryAxes[idx - 1] ?? c) >= 2);
+
+    let curves: SpectrumCurve[] = [];
+    if (isInterleavedXY) {
+      const yCols: Array<{ xCol: number; yCol: number }> = [];
+      const blockEnd = (block[block.length - 1] ?? 0) + 1;
+      for (let idx = 0; idx < primaryAxes.length; idx++) {
+        const xCol = primaryAxes[idx];
+        if (xCol === undefined) continue;
+        const nextAxis = primaryAxes[idx + 1] ?? blockEnd;
+        for (const c of block) {
+          if (c > xCol && c < nextAxis && !axisCols.has(c)) {
+            yCols.push({ xCol, yCol: c });
+          }
+        }
+      }
+      const baseLabels = yCols.map(({ yCol }) => buildHeader(yCol));
+      const labelFreq = new Map<string, number>();
+      for (const lbl of baseLabels) {
+        if (lbl) labelFreq.set(lbl, (labelFreq.get(lbl) ?? 0) + 1);
+      }
+      for (let idx = 0; idx < yCols.length; idx++) {
+        const pair = yCols[idx];
+        if (!pair) continue;
+        const extracted = extractBlockCurves(pair.xCol, [pair.yCol], false);
+        const curve = extracted[0];
+        if (!curve) continue;
+        const base = baseLabels[idx] || "";
+        const needsColTag = !base || (labelFreq.get(base) ?? 0) > 1;
+        curve.label = needsColTag
+          ? base
+            ? `${base} (Col ${colIndexToLetter(pair.yCol)})`
+            : `Col ${colIndexToLetter(pair.yCol)}`
+          : base;
+        curves.push(curve);
+      }
+    } else {
+      const xCol = primaryAxes[0];
+      if (xCol === undefined) continue;
+      const yCols = block.filter(
+        (c) => c !== xCol && !(axisCols.has(c) && (axisCols.get(c) ?? 0) >= 2),
+      );
+      curves = extractBlockCurves(xCol, yCols, true);
+    }
+
+    const score = curves.length * 10 + maxPrio;
+    if (curves.length >= 2 && score > bestScore) {
+      bestScore = score;
+      bestCurves = curves;
+    }
+  }
+  return bestCurves;
 }
 
 export interface RangeStats {

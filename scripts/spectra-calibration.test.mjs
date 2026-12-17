@@ -235,3 +235,42 @@ test("flat channels and large offsets do not create affine matches", () => {
   assert.equal(compareSpectraCurves(curves[1], curves[0]), null);
   assert.equal(sweepSpectraPairs(curves).flaggedPairs.length, 0);
 });
+
+test("parseCsvCurves extracts Origin-style multi-row header side-by-side FTIR blocks and interleaved XPS pairs", () => {
+  const ftirRows = [
+    "Figure 3c,,,,,,,,",
+    ",long name,voltage,capacity,,Wavenumber,transmittance/%,transmittance/%,transmittance/%",
+    ",unit,V,mAh/g,,cm-1,,,",
+    ",annotation,cycle 1,cycle 1,,,,,",
+  ];
+  for (let i = 0; i < 60; i++) {
+    const wn = (800 + i * 2).toFixed(2);
+    const s1 = (90 - 6 * Math.exp(-(((i - 20) / 7) ** 2)) + 0.05 * Math.sin(i * 1.1)).toFixed(5);
+    const s2 = (1.5625 * Number(s1) - 47.1875).toFixed(5);
+    const s3 = (85 - 9 * Math.exp(-(((i - 35) / 8) ** 2)) + 0.08 * Math.cos(i * 1.7)).toFixed(5);
+    ftirRows.push(`,${i === 0 ? "" : ""},${(0.1 + i * 0.03).toFixed(3)},${(i * 0.5).toFixed(2)},,${wn},${s1},${s2},${s3}`);
+  }
+  const ftirCurves = parseCsvCurves(ftirRows.join("\n"), "origin-ftir.csv");
+  assert.equal(ftirCurves.length, 3);
+  assert.match(ftirCurves[0].label, /Col G/);
+  assert.match(ftirCurves[1].label, /Col H/);
+  const sweep = sweepSpectraPairs(ftirCurves);
+  assert.equal(sweep.flaggedPairs.length, 1);
+  assert.equal(sweep.flaggedPairs[0].curveA, ftirCurves[0].label);
+  assert.equal(sweep.flaggedPairs[0].curveB, ftirCurves[1].label);
+
+  const xpsRows = [
+    "Figure 3d,,,,,",
+    ",long name,Binding Energy (E),,Binding Energy (E),",
+    ",unit,eV,Counts / s,eV,Counts / s",
+  ];
+  for (let i = 0; i < 40; i++) {
+    const be = (696 - i * 0.2).toFixed(2);
+    const y1 = (1000 + 800 * Math.exp(-(((i - 15) / 4) ** 2)) + ((i * 37) % 19)).toFixed(1);
+    const y2 = (1200 + 600 * Math.exp(-(((i - 22) / 5) ** 2)) + ((i * 53) % 23)).toFixed(1);
+    xpsRows.push(`,,${be},${y1},${be},${y2}`);
+  }
+  const xpsCurves = parseCsvCurves(xpsRows.join("\n"), "origin-xps.csv");
+  assert.equal(xpsCurves.length, 2);
+  assert.equal(sweepSpectraPairs(xpsCurves).flaggedPairs.length, 0);
+});

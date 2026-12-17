@@ -14,6 +14,48 @@ const execFileAsync = promisify(execFile);
 const base = (process.env.PUBBUG_API_URL || "https://pubbug.org").replace(/\/+$/, "");
 const here = dirname(fileURLToPath(import.meta.url));
 const localRequire = createRequire(import.meta.url);
+const useLocalForensics =
+  process.env.PUBBUG_LOCAL_FORENSICS === "1" &&
+  !existsSync(join(here, "lib")) &&
+  existsSync(join(here, "..", "scripts", "load-engine.mjs"));
+
+const LOCAL_FORENSIC_API_TOOLS = new Set([
+  "audit_paper",
+  "preflight_anti_fp",
+  "xray_spreadsheet",
+  "scan_tables",
+  "scan_image",
+  "compare_spectra",
+  "audit_code",
+  "check_proof",
+  "instructions",
+]);
+
+let localMcpEnginePromise = null;
+async function getLocalMcpEngine() {
+  if (!localMcpEnginePromise) {
+    localMcpEnginePromise = (async () => {
+      const { require } = await import("../scripts/load-engine.mjs");
+      const { NextRequest } = require("next/server");
+      const mcpRoute = require("../src/app/api/mcp/route.ts");
+      return { NextRequest, mcpRoute };
+    })();
+  }
+  return localMcpEnginePromise;
+}
+
+async function callLocalMcpRoute(method, params) {
+  const { NextRequest, mcpRoute } = await getLocalMcpEngine();
+  const req = new NextRequest("http://127.0.0.1/api/mcp", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  const res = await mcpRoute.POST(req);
+  const json = await res.json();
+  if (json.error) throw Error(json.error.message || "Local MCP error");
+  return json.result;
+}
 
 async function loadForensicModule(modName) {
   const bundled = join(here, "lib", `${modName}.cjs`);
@@ -308,8 +350,8 @@ async function runLocalTool(name, args) {
         .map((sheet) => {
           if (sheet.colCount < 3 || sheet.rowCount < 8) return null;
           const csvLines = sheet.rows
-            .slice(0, 600)
-            .map((r) => r.map((c) => c.value).join(","))
+            .slice(0, 2000)
+            .map((r) => r.map((c) => c.value.replace(/,/g, ";")).join(","))
             .join("\n");
           const curves = spectraMod.parseCsvCurves(csvLines, `${filePath}:${sheet.name}`);
           if (curves.length < 2) return null;
@@ -326,6 +368,7 @@ async function runLocalTool(name, args) {
       return ok({
         filePath,
         summary: parsed.summary,
+        workbookMeta: parsed.workbookMeta,
         anomalies: parsed.anomalies,
         prngHits: prng.prngHits,
         pairHits: prng.pairHits,
@@ -367,8 +410,8 @@ async function runLocalTool(name, args) {
         .map((sheet) => {
           if (sheet.colCount < 3 || sheet.rowCount < 8) return null;
           const csvLines = sheet.rows
-            .slice(0, 800)
-            .map((r) => r.map((c) => c.value).join(","))
+            .slice(0, 2000)
+            .map((r) => r.map((c) => c.value.replace(/,/g, ";")).join(","))
             .join("\n");
           const curves = spectraMod.parseCsvCurves(csvLines, `${filePath}:${sheet.name}`);
           if (curves.length < 2) return null;
@@ -703,9 +746,14 @@ async function runLocalTool(name, args) {
 }
 
 async function callRemoteMcp(method, params) {
+  const headers = { "Content-Type": "application/json" };
+  const agentKey = (process.env.PUBBUG_AGENT_KEY || "").trim();
+  if (agentKey) {
+    headers.Authorization = `Bearer ${agentKey}`;
+  }
   const res = await fetch(`${base}/api/mcp`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     signal: AbortSignal.timeout(45000),
   });
@@ -738,6 +786,23 @@ async function handle({ method, params } = {}) {
       const remote = await callRemoteMcp("tools/list", {});
       remoteTools = Array.isArray(remote?.tools) ? remote.tools : [];
     } catch {}
+    if (useLocalForensics) {
+      try {
+        const local = await callLocalMcpRoute("tools/list", {});
+        const localForensicTools = (Array.isArray(local?.tools) ? local.tools : []).filter((t) =>
+          LOCAL_FORENSIC_API_TOOLS.has(t?.name),
+        );
+        if (localForensicTools.length > 0) {
+          const byName = new Map(localForensicTools.map((t) => [t.name, t]));
+          const merged = remoteTools.map((t) => byName.get(t?.name) ?? t);
+          const seen = new Set(merged.map((t) => t?.name));
+          for (const t of localForensicTools) {
+            if (!seen.has(t.name)) merged.push(t);
+          }
+          remoteTools = merged;
+        }
+      } catch {}
+    }
     return { tools: [...remoteTools, ...LOCAL_TOOLS] };
   }
   if (method === "tools/call") {
@@ -745,6 +810,9 @@ async function handle({ method, params } = {}) {
     const args = params?.arguments || {};
     if (localNames.has(name)) {
       return runLocalTool(name, args);
+    }
+    if (useLocalForensics && LOCAL_FORENSIC_API_TOOLS.has(name)) {
+      return callLocalMcpRoute("tools/call", { name, arguments: args });
     }
     return callRemoteMcp("tools/call", { name, arguments: args });
   }

@@ -35,7 +35,9 @@ export interface SpreadsheetAnomaly {
     | "suspicious_comment"
     | "repeated_block"
     | "partial_reuse"
-    | "terminal_digit";
+    | "terminal_digit"
+    | "constant_ratio"
+    | "constant_row_shares";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   sheet: string;
   location: string;
@@ -60,12 +62,22 @@ export interface SpreadsheetAnomaly {
   };
 }
 
+export interface WorkbookMeta {
+  hasCalcChain: boolean;
+  calcChainCount: number;
+  creator?: string | undefined;
+  lastModifiedBy?: string | undefined;
+  created?: string | undefined;
+  modified?: string | undefined;
+}
+
 export interface SpreadsheetReport {
   filename: string;
   format: "xlsx" | "csv";
   sheets: ParsedSheet[];
   anomalies: SpreadsheetAnomaly[];
   partialMatches: PartialSeriesMatch[];
+  workbookMeta?: WorkbookMeta | undefined;
   summary: {
     sheetCount: number;
     hiddenSheetCount: number;
@@ -74,6 +86,28 @@ export interface SpreadsheetReport {
     anomalyCount: number;
     partialReuseCount: number;
   };
+}
+
+function longestContiguousRun(rows: number[]): number[] {
+  if (rows.length === 0) return [];
+  const sorted = [...rows].toSorted((x, y) => x - y);
+  let bestStart = 0;
+  let bestLen = 1;
+  let curStart = 0;
+  for (let k = 1; k < sorted.length; k++) {
+    if ((sorted[k] ?? 0) !== (sorted[k - 1] ?? 0) + 1) {
+      if (k - curStart >= bestLen) {
+        bestStart = curStart;
+        bestLen = k - curStart;
+      }
+      curStart = k;
+    }
+  }
+  if (sorted.length - curStart >= bestLen) {
+    bestStart = curStart;
+    bestLen = sorted.length - curStart;
+  }
+  return sorted.slice(bestStart, bestStart + bestLen);
 }
 
 function colToIndex(letters: string): number {
@@ -662,11 +696,50 @@ function analyzeSheets(
         const uniq = new Set(vals.map((v) => v.toFixed(6))).size;
         const diffs = vals.slice(1).map((v, i) => v - (vals[i] ?? 0));
         const firstDiff = diffs[0];
-        const isMonotonicGrid =
+        const exactUniformGrid =
           diffs.length >= 5 &&
           firstDiff !== undefined &&
           diffs.every((d) => Math.abs(d - firstDiff) < 1e-6);
-        if (uniq >= 5 && !isMonotonicGrid) {
+        let roundedLinearAxis = false;
+        if (!exactUniformGrid && vals.length >= 10) {
+          const nonDec = diffs.every((d) => d >= -1e-9);
+          const nonInc = diffs.every((d) => d <= 1e-9);
+          if (nonDec || nonInc) {
+            const nPts = vals.length;
+            const mx = (nPts - 1) / 2;
+            const my = vals.reduce((s, v) => s + v, 0) / nPts;
+            let numI = 0;
+            let denI = 0;
+            let denV = 0;
+            for (let k = 0; k < nPts; k++) {
+              const di = k - mx;
+              const dv = (vals[k] ?? 0) - my;
+              numI += di * dv;
+              denI += di * di;
+              denV += dv * dv;
+            }
+            const linR = denI > 0 && denV > 0 ? numI / Math.sqrt(denI * denV) : 0;
+            if (Math.abs(linR) > 0.99999) {
+              const sl = numI / denI;
+              const ic = my - sl * mx;
+              let maxRes = 0;
+              let minV = vals[0] ?? 0;
+              let maxV = vals[0] ?? 0;
+              for (let k = 0; k < nPts; k++) {
+                const v = vals[k] ?? 0;
+                if (v < minV) minV = v;
+                if (v > maxV) maxV = v;
+                const res = Math.abs(v - (sl * k + ic));
+                if (res > maxRes) maxRes = res;
+              }
+              const spanV = maxV - minV;
+              if (spanV > 1e-9 && maxRes / spanV < 5e-4) {
+                roundedLinearAxis = true;
+              }
+            }
+          }
+        }
+        if (uniq >= 5 && !exactUniformGrid && !roundedLinearAxis) {
           numericCols.push({
             col: c,
             letter: indexToCol(c),
@@ -792,26 +865,240 @@ function analyzeSheets(
             den2y += uy * uy;
           }
           const r2 = den2x > 1e-12 && den2y > 1e-12 ? num2 / Math.sqrt(den2x * den2y) : 0;
-          if (
+          const slope = num / denX;
+          const intercept = meanY - slope * meanX;
+          let maxAffineRes = 0;
+          let minY = ys[0] ?? 0;
+          let maxY = ys[0] ?? 0;
+          let xNonDec = true;
+          let xNonInc = true;
+          for (let k = 0; k < xs.length; k++) {
+            const xk = xs[k] ?? 0;
+            const yk = ys[k] ?? 0;
+            if (yk < minY) minY = yk;
+            if (yk > maxY) maxY = yk;
+            const res = Math.abs(yk - (slope * xk + intercept));
+            if (res > maxAffineRes) maxAffineRes = res;
+            if (k > 0) {
+              const prevX = xs[k - 1] ?? 0;
+              if (xk < prevX - 1e-9) xNonDec = false;
+              if (xk > prevX + 1e-9) xNonInc = false;
+            }
+          }
+          const ySpan = maxY - minY;
+          const xSpan = Math.max(...xs) - Math.min(...xs);
+          const relMaxResidual = ySpan > 1e-12 ? maxAffineRes / ySpan : 1;
+          const qTolX = Math.max(0.025, xSpan * 2e-3);
+          const qTolY = Math.max(0.025, ySpan * 2e-3);
+          let flatCountX = 0;
+          let flatCountY = 0;
+          const distinctSmallX = new Set<string>();
+          const distinctSmallY = new Set<string>();
+          for (let k = 0; k < d2x.length; k++) {
+            const vx = d2x[k] ?? 0;
+            const vy = d2y[k] ?? 0;
+            if (Math.abs(vx) <= qTolX) {
+              flatCountX++;
+              distinctSmallX.add(vx.toFixed(4));
+            }
+            if (Math.abs(vy) <= qTolY) {
+              flatCountY++;
+              distinctSmallY.add(vy.toFixed(4));
+            }
+          }
+          const isPiecewiseLinearRamp =
+            d2x.length >= 20 &&
+            flatCountX / d2x.length >= 0.9 &&
+            flatCountY / d2y.length >= 0.9 &&
+            distinctSmallX.size <= 5 &&
+            distinctSmallY.size <= 5;
+          const noisyMatch =
+            !isPiecewiseLinearRamp &&
             signChanges >= Math.max(3, Math.floor(d2x.length * 0.25)) &&
-            Math.abs(r2) > 0.9
-          ) {
-            const slope = num / denX;
-            const intercept = meanY - slope * meanX;
+            Math.abs(r2) > 0.9;
+          const oversampledExactMatch =
+            !isPiecewiseLinearRamp &&
+            !xNonDec &&
+            !xNonInc &&
+            signChanges >= Math.max(3, Math.floor(d2x.length * 0.05)) &&
+            Math.abs(r2) > 0.995 &&
+            relMaxResidual < 1e-3;
+          if (noisyMatch || oversampledExactMatch) {
+            const isExactLock =
+              Math.abs(r2) > 0.999 && relMaxResidual < 1e-4 && xs.length >= 20;
             for (const ref of flaggedCells) {
               cellLookup.get(ref)?.flags.push("shifted_column");
             }
             anomalies.push({
               id: `affine-${sheet.name}-${a.letter}-${b.letter}`,
               kind: "shifted_column",
-              severity: "HIGH",
+              severity: isExactLock ? "CRITICAL" : "HIGH",
               sheet: sheet.name,
               location: `${sheet.name}!${a.letter}:${a.letter} & ${b.letter}:${b.letter}`,
               title: `Affine-scaled noisy column pair (r = ${r.toFixed(6)}, r₂ = ${r2.toFixed(4)})`,
-              detail: `Column ${b.letter} ("${b.header}") tracks ${slope.toFixed(4)} × ${a.letter} + ${intercept.toFixed(4)} across ${xs.length} rows with raw r = ${r.toFixed(6)} and 2nd-difference noise correlation r₂ = ${r2.toFixed(4)}.`,
+              detail: `Column ${b.letter} ("${b.header}") tracks ${slope.toFixed(4)} × ${a.letter} + ${intercept.toFixed(4)} across ${xs.length} rows with raw r = ${r.toFixed(6)}, 2nd-difference noise correlation r₂ = ${r2.toFixed(4)}, and relMaxResidual = ${relMaxResidual.toExponential(2)}.`,
               cells: flaggedCells,
             });
           }
+        }
+      }
+    }
+
+    const literalCols = numericCols.filter((nc) =>
+      nc.rows.every((r) => !cellLookup.get(`${nc.letter}${r + 1}`)?.formula),
+    );
+    const coveredShareCols = new Set<number>();
+    for (let start = 0; start < literalCols.length; start++) {
+      const startCol = literalCols[start];
+      if (!startCol || coveredShareCols.has(startCol.col)) continue;
+      for (const width of [6, 5, 4, 3]) {
+        if (start + width > literalCols.length) continue;
+        const grp = literalCols.slice(start, start + width);
+        if (grp.some((g) => coveredShareCols.has(g.col))) continue;
+        const firstCol = grp[0];
+        const lastCol = grp[grp.length - 1];
+        if (!firstCol || !lastCol) continue;
+        if (lastCol.col - firstCol.col !== width - 1) continue;
+        const rowMaps = grp.map((g) => {
+          const m = new Map<number, number>();
+          for (let k = 0; k < g.rows.length; k++) {
+            const rv = g.rows[k];
+            const vv = g.vals[k];
+            if (rv !== undefined && vv !== undefined) m.set(rv, vv);
+          }
+          return m;
+        });
+        const rawCommonRows = firstCol.rows.filter((r) =>
+          rowMaps.every((m) => {
+            const v = m.get(r);
+            return v !== undefined && v > 0;
+          }),
+        );
+        const commonRows = longestContiguousRun(rawCommonRows);
+        if (commonRows.length < 5) continue;
+        const rowSums = commonRows.map((r) =>
+          rowMaps.reduce((s, m) => s + (m.get(r) ?? 0), 0),
+        );
+        const meanSum = rowSums.reduce((s, v) => s + v, 0) / rowSums.length;
+        const sumSpan = Math.max(...rowSums) - Math.min(...rowSums);
+        if (meanSum < 1e-9 || sumSpan / meanSum < 0.01) continue;
+        const shareMeans: number[] = [];
+        let maxShareSpread = 0;
+        for (let ci = 0; ci < width; ci++) {
+          const m = rowMaps[ci];
+          if (!m) continue;
+          const shares = commonRows.map(
+            (r, ri) => (m.get(r) ?? 0) / (rowSums[ri] ?? 1),
+          );
+          const sm = shares.reduce((s, v) => s + v, 0) / shares.length;
+          shareMeans.push(sm);
+          const spread = Math.max(...shares.map((sv) => Math.abs(sv - sm)));
+          if (spread > maxShareSpread) maxShareSpread = spread;
+        }
+        if (
+          maxShareSpread < 1e-3 &&
+          shareMeans.every((sm) => sm > 0.01 && sm < 0.98)
+        ) {
+          for (const g of grp) coveredShareCols.add(g.col);
+          const pctLabel = shareMeans
+            .map((sm) => `${(sm * 100).toFixed(1)}%`)
+            .join(" / ");
+          const flaggedCells = commonRows
+            .slice(0, 20)
+            .flatMap((r) => grp.map((g) => `${g.letter}${r + 1}`));
+          for (const ref of flaggedCells) {
+            cellLookup.get(ref)?.flags.push("constant_row_shares");
+          }
+          anomalies.push({
+            id: `const-shares-${sheet.name}-${firstCol.letter}-${lastCol.letter}`,
+            kind: "constant_row_shares",
+            severity: maxShareSpread < 1e-4 ? "CRITICAL" : "HIGH",
+            sheet: sheet.name,
+            location: `${sheet.name}!${firstCol.letter}:${lastCol.letter}`,
+            title: `Fixed literal row shares across ${commonRows.length} rows (${pctLabel})`,
+            detail: `Literal columns ${firstCol.letter}:${lastCol.letter} split each row's total into identical fixed proportions (${pctLabel}) across ${commonRows.length} rows with 0 formulas (max share spread ${maxShareSpread.toExponential(2)}), despite varying row sums. Check whether an undisclosed proportional allocation replaced independent layer/component measurements.`,
+            cells: flaggedCells,
+            meta: { literalOnly: true },
+          });
+          break;
+        }
+      }
+    }
+
+    for (let i = 0; i < numericCols.length; i++) {
+      const a = numericCols[i];
+      if (!a) continue;
+      const mapA = new Map<number, number>();
+      for (let k = 0; k < a.rows.length; k++) {
+        const rVal = a.rows[k];
+        const vVal = a.vals[k];
+        if (rVal !== undefined && vVal !== undefined) mapA.set(rVal, vVal);
+      }
+      for (let j = i + 1; j < numericCols.length; j++) {
+        const b = numericCols[j];
+        if (!b || Math.abs(b.col - a.col) > 4) continue;
+        if (coveredShareCols.has(a.col) && coveredShareCols.has(b.col)) continue;
+        if (fullColumnCloneKeys.has(`${sheet.name}:${a.letter}:${b.letter}`)) continue;
+        const mapB = new Map<number, number>();
+        for (let k = 0; k < b.rows.length; k++) {
+          const rVal = b.rows[k];
+          const vVal = b.vals[k];
+          if (rVal !== undefined && vVal !== undefined) mapB.set(rVal, vVal);
+        }
+        const allShared: number[] = [];
+        for (const br of b.rows) {
+          const av = mapA.get(br);
+          if (av !== undefined && Math.abs(av) >= 1e-9) allShared.push(br);
+        }
+        const sharedRows = longestContiguousRun(allShared);
+        if (sharedRows.length < 5) continue;
+        const ratios: number[] = [];
+        const xs: number[] = [];
+        let hasFormula = false;
+        for (const r of sharedRows) {
+          const cellA = cellLookup.get(`${a.letter}${r + 1}`);
+          const cellB = cellLookup.get(`${b.letter}${r + 1}`);
+          if (cellA?.formula || cellB?.formula) {
+            hasFormula = true;
+            break;
+          }
+          const av = mapA.get(r) ?? 0;
+          const bv = mapB.get(r) ?? 0;
+          xs.push(av);
+          ratios.push(bv / av);
+        }
+        if (hasFormula || sharedRows.length < 5) continue;
+        const xSpan = Math.max(...xs) - Math.min(...xs);
+        const xMeanAbs = xs.reduce((s, v) => s + Math.abs(v), 0) / xs.length;
+        if (xMeanAbs < 1e-9 || xSpan / xMeanAbs < 0.01) continue;
+        const meanR = ratios.reduce((s, v) => s + v, 0) / ratios.length;
+        if (Math.abs(meanR) < 1e-6 || Math.abs(meanR - 1) < 1e-3) continue;
+        const maxDev = Math.max(...ratios.map((rv) => Math.abs(rv - meanR)));
+        const relSpread = maxDev / Math.abs(meanR);
+        if (relSpread < 1e-3) {
+          const isSyntheticCv =
+            Math.abs(meanR) <= 0.25 &&
+            (/\b(?:sd|std|stdev|sem|se|err|error|cv)\b/i.test(b.header) ||
+              relSpread < 1e-4);
+          const flaggedCells = sharedRows
+            .slice(0, 40)
+            .flatMap((r) => [`${a.letter}${r + 1}`, `${b.letter}${r + 1}`]);
+          for (const ref of flaggedCells) {
+            cellLookup.get(ref)?.flags.push("constant_ratio");
+          }
+          anomalies.push({
+            id: `const-ratio-${sheet.name}-${a.letter}-${b.letter}`,
+            kind: "constant_ratio",
+            severity: isSyntheticCv ? "CRITICAL" : "HIGH",
+            sheet: sheet.name,
+            location: `${sheet.name}!${a.letter}:${a.letter} → ${b.letter}:${b.letter}`,
+            title: isSyntheticCv
+              ? `Exact constant dispersion ratio (${b.header} = ${(meanR * 100).toFixed(2)}% × ${a.header})`
+              : `Exact constant literal ratio (${b.letter} / ${a.letter} = ${meanR.toFixed(6)})`,
+            detail: `Every literal value in ${b.letter} ("${b.header}") equals ${meanR.toFixed(6)} × ${a.letter} ("${a.header}") across ${sharedRows.length} rows with 0 formulas (relative spread ${relSpread.toExponential(2)}). Check whether an undisclosed constant CV or scaling factor was used instead of measured replicates.`,
+            cells: flaggedCells,
+            meta: { literalOnly: true },
+          });
         }
       }
     }
@@ -918,12 +1205,21 @@ function analyzeSheets(
     }
   }
 
+  const DECONV_ENVELOPE_RE =
+    /\b(?:envelope|backg(?:roun)?d|baseline|fit\s*sum|total\s*fit|residual)\b/i;
   const partialReport = scanPartialSeriesReuse(literalRuns, { maxMatches: 30 });
   const partialMatches = partialReport.matches.filter((m) => {
     if (!m.crossSheet && !m.rowShifted && !m.beforeDisagrees && !m.afterDisagrees) {
       const k1 = `${m.a.sheet}:${m.a.colLetter}:${m.b.colLetter}`;
       const k2 = `${m.a.sheet}:${m.b.colLetter}:${m.a.colLetter}`;
       if (fullColumnCloneKeys.has(k1) || fullColumnCloneKeys.has(k2)) return false;
+    }
+    if (
+      !m.crossSheet &&
+      !m.rowShifted &&
+      (DECONV_ENVELOPE_RE.test(m.a.header) || DECONV_ENVELOPE_RE.test(m.b.header))
+    ) {
+      return false;
     }
     return true;
   });
@@ -1058,7 +1354,24 @@ export async function analyzeXlsxBuffer(
     );
   }
 
-  return analyzeSheets(filename, "xlsx", sheets);
+  const calcChainXml = entries.get("xl/calcChain.xml") || "";
+  const coreXml = entries.get("docProps/core.xml") || "";
+  const extractCoreTag = (tag: string): string | undefined => {
+    const m = coreXml.match(new RegExp(`(?:<|:)${tag}(?:\\s[^>]*)?>([^<]+)<`, "i"));
+    const val = m?.[1]?.trim();
+    return val ? decodeXmlEntities(val) : undefined;
+  };
+  const workbookMeta: WorkbookMeta = {
+    hasCalcChain: calcChainXml.length > 0,
+    calcChainCount: calcChainXml ? (calcChainXml.match(/<c\b/g)?.length ?? 0) : 0,
+    creator: extractCoreTag("creator"),
+    lastModifiedBy: extractCoreTag("lastModifiedBy"),
+    created: extractCoreTag("created"),
+    modified: extractCoreTag("modified"),
+  };
+
+  const report = analyzeSheets(filename, "xlsx", sheets);
+  return { ...report, workbookMeta };
 }
 
 export function analyzeCsvText(

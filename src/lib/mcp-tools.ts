@@ -261,6 +261,18 @@ export const MCP_TOOLS = [
           description:
             "Optional 64-character hex SHA-256 digest of the inspected primary source file.",
         },
+        sourceFormat: {
+          type: "string",
+          enum: ["pdf", "xml_html_only", "xlsx_csv", "image", "code"],
+          description:
+            "Optional format of the inspected primary artifact (passing xml_html_only on Math / Tables triggers a reminder to verify the official typeset PDF via OpenAlex/Unpaywall/VoR mirrors).",
+        },
+        uninspectedSupplements: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Optional list of Source Data workbooks or supplements not yet inspected (explicitly recorded as unverified-here instead of assumed clean).",
+        },
       },
       required: ["lens", "location", "summary"],
       additionalProperties: false,

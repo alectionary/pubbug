@@ -359,7 +359,9 @@ export function calculate(p: Proof): ProofResult {
       throw new Error("Reported p-value must be between 0 and 1.");
     const val = pFromFisher2x2(a, b, c, d);
     if (!Number.isFinite(val))
-      throw new Error("Use non-negative integer event counts ≤ group totals.");
+      throw new Error(
+        "Use [events1, total1, events2, total2] with non-negative integer event counts ≤ group totals.",
+      );
     return {
       ...compare(val, y, op, tolerance, true),
       result: String(Number(val.toPrecision(6))),

@@ -325,3 +325,39 @@ test("spreadsheet baseline note qualifies cross-header pairs when partial_splice
   assert.match(baselineNote, /cross-header signal pairs/);
   assert.match(baselineNote, /1 additional partial\/same-header splice flagged/);
 });
+
+test("xray-sheet catches oversampled smooth affine-scaled spectra as CRITICAL and skips rounded linear ramps", () => {
+  const lines = ["Wavenumber,cap_1,cap_2,slice_4,slice_7,slice_5"];
+  for (let i = 0; i < 200; i++) {
+    const wn = (650 + i * 0.5).toFixed(2);
+    const cap1 = (0.01 + i * 0.02667).toFixed(2);
+    const cap2 = (0.01 + i * 0.02667 + ((i % 7) === 0 ? 0.01 : 0)).toFixed(2);
+    const base =
+      90 -
+      8 * Math.exp(-(((i - 55) / 14) ** 2)) -
+      5 * Math.exp(-(((i - 135) / 18) ** 2)) +
+      0.04 * Math.sin(i * 0.45);
+    const r = Number(base.toFixed(5));
+    const u = Number((1.5625 * r - 47.1875).toFixed(5));
+    const s = Number(
+      (
+        88 -
+        12 * Math.exp(-(((i - 52) / 16) ** 2)) -
+        3 * Math.exp(-(((i - 140) / 15) ** 2)) +
+        0.06 * Math.cos(i * 0.61)
+      ).toFixed(5),
+    );
+    lines.push(`${wn},${cap1},${cap2},${r},${u},${s}`);
+  }
+  const rep = analyzeCsvText(lines.join("\n"), "ftir-oversampled.csv");
+  const affineHits = rep.anomalies.filter((a) => a.id.startsWith("affine-"));
+  assert.equal(affineHits.length, 1);
+  assert.equal(affineHits[0].severity, "CRITICAL");
+  assert.match(affineHits[0].location, /D:D & E:E/);
+  assert.match(affineHits[0].detail, /1\.5625 × D \+ -47\.1875/);
+  assert.match(affineHits[0].detail, /relMaxResidual/);
+  assert.equal(
+    rep.anomalies.some((a) => a.location.includes("B:B") || a.location.includes("C:C")),
+    false,
+  );
+});

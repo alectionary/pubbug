@@ -49,6 +49,14 @@ export interface PreflightInput {
       }
     | undefined;
   sourceSha256?: string | undefined;
+  sourceFormat?:
+    | "pdf"
+    | "xml_html_only"
+    | "xlsx_csv"
+    | "image"
+    | "code"
+    | undefined;
+  uninspectedSupplements?: string[] | undefined;
 }
 export const PROOF_CLAIM = "arithmetic_mismatch" as const;
 export const PROOF_LENSES: ReadonlyArray<PreflightLens> = [
@@ -574,6 +582,48 @@ export async function runAntiFalsePositivePreflight(
         detail: "Expected a 64-character hex SHA-256 digest of the inspected source file.",
       });
     }
+  }
+
+  if (input.lens === "Math / Tables" && input.sourceFormat === "xml_html_only") {
+    checks.push({
+      id: "pdf-verification",
+      label: "Typeset PDF not yet verified (XML/HTML only)",
+      outcome: "warn",
+      detail:
+        "Check OpenAlex (locations[].pdf_url), Unpaywall, or institutional Gold VoR mirrors to verify the table directly on the official typeset PDF before concluding this is not an XML/HTML conversion artefact.",
+    });
+  } else if (input.lens === "Math / Tables" && input.sourceFormat === "pdf") {
+    checks.push({
+      id: "pdf-verification",
+      label: "Verified directly on typeset PDF",
+      outcome: "pass",
+      detail: "Numbers were checked against the official published PDF.",
+    });
+  }
+
+  const uninspected = (input.uninspectedSupplements || [])
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (uninspected.length > 0) {
+    checks.push({
+      id: "coverage-gaps",
+      label: `${uninspected.length} supplement(s) marked unverified-here`,
+      outcome: "warn",
+      detail: `Uninspected supplement/workbook scope explicitly recorded (${uninspected.slice(0, 6).join(", ")}). Fetch and scan all Source Data MOESM files up front or keep these marked unverified-here rather than clean.`,
+    });
+  }
+
+  const SMALL_N_RE = /\bn\s*(?:=|->|→|to)\s*[12]\b/i;
+  const OVERCLAIM_REFUTE_RE =
+    /\b(?:overturns?|refutes?|disproves?|invalidates?|collapses?)\b/i;
+  if (SMALL_N_RE.test(input.summary) && OVERCLAIM_REFUTE_RE.test(input.summary)) {
+    checks.push({
+      id: "sample-loss-overclaim",
+      label: "Sample-loss / SE-inflation wording check",
+      outcome: "warn",
+      detail:
+        "Summary reduces a group to n ≤ 2 while using strong refutation wording. Removing duplicates with n ≤ 2 inflates standard error; prefer 'undetermined' or 'not established' pending raw data rather than 'refuted' or 'overturned'.",
+    });
   }
 
   const tone = sanitizeNeutralTone(input.summary);
