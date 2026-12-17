@@ -4,7 +4,7 @@ import { appliesTo } from "../review-scope";
 export function subscription(c:UnifiedCase) {
   return {
     path:c.canonicalPath, journal:c.journal, group:c.group, doi:c.doi,
-    version:[c.canonicalPath,c.claimRevisionHash,c.status,c.reproductions,c.challenges,c.commentCount,c.response,c.revisionNote].join("|")
+    version:[c.canonicalPath,c.claimRevisionHash,c.status,c.reproductions,c.challenges,c.commentCount,c.correspondence?.eventCount,c.publicUpdates?.length,c.response,c.revisionNote].join("|")
   };
 }
 

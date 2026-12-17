@@ -4,6 +4,7 @@ import { ArrowRight, Shuffle } from "lucide-react";
 import { studioLink } from "@/lib/assignment";
 import { count } from "@/lib/participation";
 import { Invite } from "./Invite";
+import { Review } from "./Review";
 import { Replay } from "./Replay";
 import type { Finding } from "./Findings";
 import s from "./Investigation.module.css";
@@ -97,11 +98,13 @@ export function ShareFinding({item}:{item:Pick<Finding,"path"|"title"|"slug">}) 
 export function Investigation({items,live}:{items:Finding[];live:boolean}) {
   const [mode,choose] = useState("");
   const [interest,filter] = useState("");
+  const [checked,complete] = useState("");
   const [index,pick] = useState(0);
   const pool = items.filter(x=>x.open && (mode!=="quick" || x.proof));
   const options = pool.filter(x=>!interest || x.group===interest);
   const item = options[index % options.length];
   function start(next:string) {
+    complete("");
     choose(next);
     pick(0);
     filter("");
@@ -127,8 +130,11 @@ export function Investigation({items,live}:{items:Finding[];live:boolean}) {
         <h2><a href={item.path}>{item.title}</a></h2>
         {mode==="quick" && item.proof ? <>
           <p>{item.lead}</p>
-          <Replay proof={item.proof} onRun={()=>{count("start"); count("finish");}}/>
-          <p>Check the denominator, units and rounding in the original. What could explain the difference?</p>
+          <Replay proof={item.proof} onRun={()=>{count("start"); count("finish"); complete(item.path);}}/>
+          {checked===item.path && <div className={s.draft}>
+            <p>Can you get the same answer from the <a href={item.source} target="_blank" rel="noreferrer">original source</a>? Check units, rounding and assumptions. Write your own calculation here before signing in. You can publish anonymously with an account.</p>
+            <Review id={item.id} source={item.source} location={item.location} question={item.question} published={[]} {...(item.community ? {} : {scope:{caseId:item.caseId,claimRevisionHash:item.hash}})}/>
+          </div>}
         </> : mode==="agent" ? <>
           <p>Ask your agent to repeat the check and test another explanation. Inspect its sources before sharing a result.</p>
           <div className={s.links}>{["Codex","Claude"].map(name=><a key={name} className="cta" onClick={()=>count("agent_open")} href={studioLink(item.slug)+"&agent="+name.toLowerCase()+"#load"}>Open in {name}</a>)}</div>

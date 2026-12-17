@@ -33,6 +33,7 @@ export default async function Page({ searchParams }: {
   const findings = cases.map(c => ({
     ...caseReading(c), ...subscription(c), paper: c.paperTitle,
     year: c.year, status: !snapshot && c.status === "open" ? "Review unavailable" : STATUS_LABELS[c.status],
+    caseId: c.caseId, hash: c.claimRevisionHash, community: c.origin==="community",
     id: c.pbId || c.caseId, response: c.response, revision: c.revisionNote,
     open: c.status === "open" && !c.corrected, proof: c.proof, slug: c.slug,
     reviews: c.reproductions, challenges: c.challenges, comments: c.commentCount,

@@ -9,7 +9,7 @@ import styles from "./PaperRecord.module.css";
 export type Finding = {
   title: string; lead: string; path: string; paper: string; doi: string;
   journal: string; year: number;
-  group:string; open:boolean; proof?:Proof | undefined; slug:string; target:string;
+  caseId:string; hash?:string | undefined; community:boolean; group:string; open:boolean; proof?:Proof | undefined; slug:string; target:string;
   location:string; question:string; source:string; version:string;
   revision?:string | undefined; reviews:number; challenges:number; comments:number;
   status: string; id: string; response?: string | undefined;
@@ -71,6 +71,7 @@ export function Feedback() {
 export function Findings({items, live}: {items: Finding[]; live: boolean}) {
   const [limit, setLimit] = useState(10);
   useEffect(() => { count("feed"); }, []);
+  const [expanded,expand] = useState<string[]>([]);
   const [view,setView] = useState("Featured");
   const visible = items.filter(x=>view==="Featured" || (view==="Open questions" ? x.open : view==="Responses & revisions" ? x.response || x.revision : x.challenges || x.reviews));
   return <section className={styles.stream} aria-label="Findings">
@@ -87,9 +88,9 @@ export function Findings({items, live}: {items: Finding[]; live: boolean}) {
       {live && !!(item.reviews || item.challenges) && <p><a href={item.path+"#review"}>{item.reviews} reproductions · {item.challenges} challenges</a></p>}
       <a className={styles.read} href={item.path} aria-label={"Read the finding · " + item.title}>Read the finding →</a>
       <a className={styles.citation} href={paperLink(item.doi)}>{item.paper}</a>
-      <details className={styles.more}><summary>Investigate, follow or share</summary>
+      <details className={styles.more} onToggle={event=>{const open=event.currentTarget.open; expand(old=>open ? [...old,item.path] : old.filter(path=>path!==item.path));}}><summary>Investigate, follow or share</summary>
         <a href={item.path+item.target}>Check the evidence</a> · <a href={item.path+"#verify"}>Verify or challenge</a> · <a href={"/studio?check="+encodeURIComponent(item.slug)+"#load"}>Investigate with AI</a>
-        <Follow item={item} items={items}/><ShareFinding item={item}/>
+        {expanded.includes(item.path) && <><Follow item={item} items={items}/><ShareFinding item={item}/></>}
       </details>
     </article>)}
     {visible.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
