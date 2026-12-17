@@ -1055,6 +1055,120 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
   return findings;
 }
 
+const DISPERSION_TABLE_RE =
+  /\b(?:standard\s+deviation|std\.?\s*dev|variance|dispersion|\bsd\s+test\b)\b/i;
+const PREC_COL_RE = /\b(?:precision|ppv)\b/i;
+const REC_COL_RE = /\b(?:recall|sensitivity|tpr)\b/i;
+const F1_COL_RE = /\b(?:f1(?:\s*[- ]?(?:score|index|measure))?|f-measure)\b/i;
+const KAPPA_COL_RE = /\b(?:kappa|cohen['’]?s?\s*kappa|κ)\b/i;
+
+export function scanMlClassificationTables(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    if (DISPERSION_TABLE_RE.test(tbl.caption)) continue;
+    const colMap: Record<string, number> = {};
+    tbl.headers.forEach((h, i) => {
+      if (SKIP_DIAG_COL_RE.test(h)) return;
+      if (colMap.acc === undefined && ACC_RE.test(h)) colMap.acc = i;
+      else if (colMap.prec === undefined && PREC_COL_RE.test(h)) colMap.prec = i;
+      else if (colMap.rec === undefined && REC_COL_RE.test(h)) colMap.rec = i;
+      else if (colMap.f1 === undefined && F1_COL_RE.test(h)) colMap.f1 = i;
+      else if (colMap.kappa === undefined && KAPPA_COL_RE.test(h)) colMap.kappa = i;
+    });
+    const hasF1Triplet =
+      colMap.prec !== undefined &&
+      colMap.rec !== undefined &&
+      colMap.f1 !== undefined;
+    const hasKappaAcc =
+      colMap.kappa !== undefined && colMap.acc !== undefined;
+    if (!hasF1Triplet && !hasKappaAcc) continue;
+
+    // Guard against unlabeled SD/dispersion tables where every metric value is tiny (< 0.25)
+    const sampleAccs: number[] = [];
+    for (const row of tbl.rows) {
+      if (colMap.acc !== undefined) {
+        const p = parseFirstProbability(row[colMap.acc] ?? "");
+        if (p) sampleAccs.push(p.isPct || p.value > 1.05 ? p.value / 100 : p.value);
+      }
+    }
+    if (sampleAccs.length >= 2 && sampleAccs.every((v) => v < 0.25)) continue;
+
+    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row) continue;
+      const rowLabel = (row[0] ?? `Row ${rIdx + 1}`).slice(0, 60);
+
+      const getProb = (col: number | undefined): number | null => {
+        if (col === undefined || col >= row.length) return null;
+        const p = parseFirstProbability(row[col] ?? "");
+        if (!p) return null;
+        const v = p.isPct || p.value > 1.05 ? p.value / 100 : p.value;
+        return v >= -1 && v <= 1.005 ? v : null;
+      };
+
+      const acc = getProb(colMap.acc);
+      const prec = getProb(colMap.prec);
+      const rec = getProb(colMap.rec);
+      const f1 = getProb(colMap.f1);
+      const kappa = getProb(colMap.kappa);
+
+      if (
+        prec !== null &&
+        rec !== null &&
+        f1 !== null &&
+        prec > 0 &&
+        rec > 0 &&
+        f1 > 0
+      ) {
+        const hm = (2 * prec * rec) / (prec + rec);
+        if (f1 > hm + 0.004) {
+          const copiedAcc = acc !== null && Math.abs(f1 - acc) < 1e-6;
+          findings.push({
+            id: `ml-tbl-f1-${tbl.id}-${rIdx}`,
+            detector: "ml_metrics",
+            label: copiedAcc
+              ? "Table F1 equals Accuracy and exceeds harmonic upper bound"
+              : "Table F1 exceeds harmonic upper bound",
+            severity: "CRITICAL",
+            excerpt: `${rowLabel}: Acc=${acc !== null ? acc.toFixed(3) : "—"}, P=${prec.toFixed(3)}, R=${rec.toFixed(3)}, F1=${f1.toFixed(3)}`,
+            reported: `F1 = ${f1.toFixed(3)}`,
+            computed: `≤ ${hm.toFixed(3)} (harmonic mean of P=${prec.toFixed(3)}, R=${rec.toFixed(3)})`,
+            explanation: copiedAcc && acc !== null
+              ? `Reported F1 (${f1.toFixed(3)}) is verbatim identical to Accuracy (${acc.toFixed(3)}) and exceeds the harmonic upper bound 2PR/(P+R) = ${hm.toFixed(3)}, which holds even under k-fold CV averaging by Jensen's inequality.`
+              : `Reported F1 (${f1.toFixed(3)}) exceeds the harmonic upper bound 2PR/(P+R) = ${hm.toFixed(3)} (which cannot be exceeded by k-fold CV averaging by Jensen's inequality).`,
+            assumption:
+              "Applies to binary or matched-weight macro F1 computed from the same precision and recall.",
+            proof: {
+              method: "f1Bound",
+              inputs: [Number(prec.toFixed(3)), Number(rec.toFixed(3)), 3],
+              reported: f1.toFixed(3),
+              operator: "=",
+            },
+          });
+        }
+      }
+
+      if (acc !== null && kappa !== null && acc > 0 && kappa > acc + 0.002) {
+        findings.push({
+          id: `ml-tbl-kappa-${tbl.id}-${rIdx}`,
+          detector: "ml_metrics",
+          label: "Table Cohen's kappa exceeds Accuracy",
+          severity: "CRITICAL",
+          excerpt: `${rowLabel}: Accuracy=${acc.toFixed(3)}, Kappa=${kappa.toFixed(3)}`,
+          reported: `Kappa = ${kappa.toFixed(3)}`,
+          computed: `≤ ${acc.toFixed(3)} (Accuracy)`,
+          explanation: `Cohen's kappa = (Acc − p_e) / (1 − p_e) cannot exceed Accuracy (${acc.toFixed(3)}) for any non-negative chance agreement p_e ≥ 0; printed Kappa = ${kappa.toFixed(3)} would require negative chance agreement.`,
+          assumption:
+            "Applies to standard unweighted Cohen's kappa on the same evaluation set as Accuracy.",
+        });
+      }
+    }
+  }
+  return findings;
+}
+
 export function scanClinicalAndMatrixTables(text: string): {
   tablesParsed: number;
   findings: AdvancedFinding[];
@@ -1064,6 +1178,7 @@ export function scanClinicalAndMatrixTables(text: string): {
 
   const findings: AdvancedFinding[] = [
     ...scanBayesDiagnosticTables(tables),
+    ...scanMlClassificationTables(tables),
     ...scanCiPContradictions(tables),
     ...scanRct2x2Tables(tables),
     ...scanBetaRatioTables(tables),
