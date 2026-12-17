@@ -36081,6 +36081,229 @@
         "sha256": "80586cb3d88641a1ea8f68013645af7b3e9355a6939ff890d4bc788883f5e0ab"
       },
       "history": []
+    },
+    {
+      "caseId": "BSN-P-7A493A93",
+      "type": "paper",
+      "slug": "verbruggen-2012-adalimumab-erosive-hand-oa-ard",
+      "publicSlug": "verbruggen-2012-adalimumab-erosive-hand-oa-ard",
+      "canonicalUrl": "https://bunsen.science/audits/verbruggen-2012-adalimumab-erosive-hand-oa-ard/",
+      "aliases": [
+        "/audits/verbruggen-2012-adalimumab-erosive-hand-oa-ard/"
+      ],
+      "doi": "10.1136/ard.2011.149849",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1136/ard.2011.149849",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Verbruggen et al. (2012)",
+          "title": "Tumour necrosis factor blockade for the treatment of erosive osteoarthritis of the interphalangeal finger joints: a double blind, randomised trial on structure modification",
+          "journal": "Annals of the Rheumatic Diseases",
+          "year": 2012,
+          "citations": 238,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "17 of 20 baseline p-values miss, OR = 0.12 sits outside [0.78, 1.03], and Table 4 flips a withdrawal",
+      "summary": "Cited 238 times including in The Lancet and 2018 EULAR guidelines, this adalimumab hand-arthritis trial breaks basic statistical checks across all four tables. Seventeen of 20 baseline p-values fail declared tests, Table 2 prints an odds ratio outside its 95% CI, primary patient progression prints P = 0.09 versus 0.273, and Table 4 flips a withdrawal arm.",
+      "claimRevisionHash": "740c36058da2afd5d27dab103c8be9da0d4d1695dc1c48c84ba406981c9f8d8f",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Table 2 PIP vs DIP joint CI midpoint and Wald p-value",
+            "Primary patient progression (12/30 vs 8/30) and 6-month GUSS Wald check"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 238,
+          "citationsPerYear": 15.9
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.296,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "17 of 20 baseline p-values miss, OR = 0.12 sits outside [0.78, 1.03], and Table 4 flips a withdrawal",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (238 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/verbruggen-2012-adalimumab-erosive-hand-oa-ard/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "ARD_10.1136_ard.2011.149849.pdf",
+              "artifactSha256": "04acd8bc5b13419cc75efb2b606e6fcde80693896657cf11d74c47a4bd7d11d6",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 893, Table 1 Baseline Characteristics (N = 30 vs N = 30), and Methods p. 894",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "ARD_10.1136_ard.2011.149849.pdf",
+              "artifactSha256": "04acd8bc5b13419cc75efb2b606e6fcde80693896657cf11d74c47a4bd7d11d6",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 895, Table 2 Risk Factors for Erosive Progression",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "ARD_10.1136_ard.2011.149849.pdf",
+              "artifactSha256": "04acd8bc5b13419cc75efb2b606e6fcde80693896657cf11d74c47a4bd7d11d6",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 894-896, Results text, Table 3, Table 4, and safety narrative",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The paper's overall negative conclusion stands untouched: adalimumab did not significantly reduce overall erosive progression across all finger joints (15/429 versus 9/419, GEE P = 0.37) or improve clinical pain and function scores. In the exploratory swollen-joint subgroup, raw counts (9/62 versus 3/81, Fisher P = 0.031) and 6-month GUSS change (corrected two-sided Wald P = 0.043) remain below 0.05, and 2018 EULAR guidelines already do not recommend TNF blockade. However, pervasive statistical and table-integrity failures across all four tables require correction.",
+          "whatStillStands": "The paper's overall negative conclusion stands untouched: adalimumab did not significantly reduce overall erosive progression across all finger joints (15/429 versus 9/419, GEE P = 0.37) or improve clinical pain and function scores. In the exploratory swollen-joint subgroup, raw counts (9/62 versus 3/81, Fisher P = 0.031) and 6-month GUSS change (corrected two-sided Wald P = 0.043) remain below 0.05, and 2018 EULAR guidelines already do not recommend TNF blockade. However, pervasive statistical and table-integrity failures across all four tables require correction.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "17 of 20 baseline p-values miss, OR = 0.12 sits outside [0.78, 1.03], and Table 4 flips a withdrawal",
+        "location": "Official PDF p. 893, Table 1 Baseline Characteristics (N = 30 vs N = 30), and Methods p. 894; Official PDF p. 895, Table 2 Risk Factors for Erosive Progression; Official PDF pp. 894-896, Results text, Table 3, Table 4, and safety narrative",
+        "whatStillStands": "The paper's overall negative conclusion stands untouched: adalimumab did not significantly reduce overall erosive progression across all finger joints (15/429 versus 9/419, GEE P = 0.37) or improve clinical pain and function scores. In the exploratory swollen-joint subgroup, raw counts (9/62 versus 3/81, Fisher P = 0.031) and 6-month GUSS change (corrected two-sided Wald P = 0.043) remain below 0.05, and 2018 EULAR guidelines already do not recommend TNF blockade. However, pervasive statistical and table-integrity failures across all four tables require correction.",
+        "sourceArtifacts": [
+          {
+            "name": "ARD_10.1136_ard.2011.149849.pdf",
+            "url": null,
+            "sha256": "04acd8bc5b13419cc75efb2b606e6fcde80693896657cf11d74c47a4bd7d11d6"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "f858314a630d16574f3975e970d951e0ae796b301905c6e4d9e1cad2dde9b6ad"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "30b8eeb5acd99b509de4df8bd9dbbc2b41a859008f56bc48348889d435773047"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "abd86a677b3a02064bead880757b7ac814f8ad46fb411e08d5f0c2bf65cc7f01"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-7A493A93/740c36058da2afd5d27dab103c8be9da0d4d1695dc1c48c84ba406981c9f8d8f/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-7A493A93/740c36058da2afd5d27dab103c8be9da0d4d1695dc1c48c84ba406981c9f8d8f/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "ed8f535c5dda21946cb3bc4c96ca36472c90942d046ab4c7dd1e4a2c2a6434b1",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-7A493A93/740c36058da2afd5d27dab103c8be9da0d4d1695dc1c48c84ba406981c9f8d8f/proof.zip",
+        "sha256": "b9ba66cb5c0ac6612f1c51693c29150faaab7a1ee36575165ae987bcb381025c"
+      },
+      "history": []
     }
   ]
 }
