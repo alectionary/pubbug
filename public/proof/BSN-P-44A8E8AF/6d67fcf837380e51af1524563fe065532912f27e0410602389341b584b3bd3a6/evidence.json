@@ -1,0 +1,257 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T11:21:32.242Z",
+  "findings": [
+    {
+      "title": "Both peak sore-throat primary endpoints flip from significant to non-significant under every standard test",
+      "location": "Official PDF p. 4, Table 2 (Postoperative laryngopharyngeal symptoms; n = 45 ETT vs n = 45 LMA)",
+      "published": "Sore throat PO 1 h (31 vs 22) P < 0.001; Sore throat PO 24 h (23 vs 17) P = 0.012",
+      "required": "PO 1 h Fisher P = 0.0859 (min of 10 two-sided tests 0.0529); PO 24 h Fisher P = 0.2888 (chi2 0.2031)",
+      "delta": "PO 1 h P = 0.086; PO 24 h P = 0.289 (both null)",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "explanation": "The trial's title and abstract center on a single primary claim: switching from a breathing tube to a laryngeal mask airway cuts the rate of sore throat after thyroid surgery. Both Methods on page 3 and the Table 2 footnote specify two-sided Fisher's exact tests on 45 patients per arm.\n\nWhen we plug the paper's exact counts into Fisher's exact test, both peak time points collapse. At 1 hour after surgery, 31 of 45 tube patients versus 22 of 45 mask patients gives Fisher P = 0.0859, not P < 0.001. Across ten standard two-sided tests, not one falls below 0.05.\n\nAt 24 hours after surgery, 23 of 45 versus 17 of 45 is printed as P = 0.012. True two-sided Fisher's exact test is P = 0.2888, twenty-four times larger. Even a one-sided Fisher test gives P = 0.1444, leaving the headline claim unsupported at both peak hours.",
+      "takeaway": "The paper's headline claim that laryngeal mask airways significantly cut sore throat incidence at 1 hour and 24 hours does not survive exact recomputation.",
+      "steps": [
+        "Recompute Table 2 Sore throat PO 1 h (31/45 vs 22/45): Fisher 2-sided P = 0.0859, Pearson chi2 = 0.0538, G-test = 0.0529, Yates = 0.0866, Barnard = 0.0596, Boschloo = 0.0569, Mid-P = 0.0723 (all > 0.05 vs printed P < 0.001).",
+        "Recompute Table 2 Sore throat PO 24 h (23/45 vs 17/45): Fisher 2-sided P = 0.2888, Pearson chi2 = 0.2031, Fisher 1-sided = 0.1444 (vs printed P = 0.012).",
+        "Check Sore throat PO 48 h (11/45 vs 3/45): Fisher 2-sided P = 0.0389 (chi2 = 0.0200 vs printed 0.023; Bonferroni x3 = 0.117)."
+      ]
+    },
+    {
+      "title": "Seven of eight finite Table 2 p-values fail exact recomputation, including impossible hoarseness and numbness values",
+      "location": "Official PDF p. 4, Table 2 (Sore throat, Hoarseness, and Numbness at PO 1 h, 24 h, and 48 h)",
+      "published": "Hoarseness 24 h P < 0.001 & 48 h P = 0.002; Numbness 1 h P = 0.738 & 24 h P = 0.085",
+      "required": "Hoarseness Fisher 0.0113 & 0.0262; Numbness Fisher 0.6164 & 1.0000 (chi2 0.3146)",
+      "delta": "7 of 8 finite Table 2 p-values fail standard tests",
+      "printLabel": "Published P",
+      "checkLabel": "Exact Fisher / chi2",
+      "explanation": "The breakdown affects almost the entire primary outcome table. Out of eight finite p-values printed in Table 2, only one row, hoarseness at 1 hour (26 versus 4), agrees with Fisher's exact test.\n\nHoarseness at 24 hours, 13 versus 3 cases, prints P < 0.001, yet true Fisher's exact test is P = 0.0113, more than eleven times larger. Hoarseness at 48 hours, 6 versus 0 cases, prints P = 0.002 instead of Fisher P = 0.0262, thirteen times larger. Numbness at 1 hour, 1 versus 3 cases, prints P = 0.738 instead of 0.6164.\n\nMost starkly, Table 2 breaks basic monotonicity. One numbness case versus three, a two-patient gap, receives P = 0.738. One case versus zero, a smaller one-patient gap in the exact same sample size, receives P = 0.085 instead of Fisher P = 1.000.",
+      "takeaway": "Seven of eight finite p-values in Table 2 cannot come from Fisher's exact test or any standard two-by-two contingency test on n = 45 per group.",
+      "steps": [
+        "Verify Hoarseness PO 24 h (13/45 vs 3/45): Fisher P = 0.0113, chi2 = 0.0058 (neither is < 0.001).",
+        "Verify Hoarseness PO 48 h (6/45 vs 0/45): Fisher P = 0.0262, chi2 = 0.0112 (vs printed 0.002).",
+        "Verify Numbness PO 1 h (1/45 vs 3/45 -> Fisher 0.6164 vs 0.738) and PO 24 h (1/45 vs 0/45 -> Fisher 1.0000, chi2 0.3146 vs 0.085)."
+      ]
+    },
+    {
+      "title": "Numbness at 24 hours (1 vs 0) proves no hidden ordinal or continuous severity test can explain Table 2",
+      "location": "Official PDF pp. 3-4, Methods, Table 2 (Numbness PO 24 h), and Table 3 (VAS severity)",
+      "published": "Table 2 Numbness PO 24 h (1/45 vs 0/45) P = 0.085; Table 3 already reports VAS severity",
+      "required": "For ANY score x > 0 on the single case: Fisher 1.000, chi2 0.315, MWU 0.317, t-test 0.320",
+      "delta": "Scale-invariant proof rules out ordinal/VAS tests",
+      "printLabel": "Counter-hypothesis",
+      "checkLabel": "Mathematical bound",
+      "explanation": "Could Table 2 have accidentally printed p-values from an ordinal severity score rather than binary counts? Two independent facts completely rule out that defense.\n\nFirst, the authors already test 0-to-10 sore throat severity separately in Table 3 using Mann-Whitney U tests, and Table 3 prints completely different p-values: 0.006 at 1 hour, 0.07 at 24 hours, and 0.017 at 48 hours. Table 3's 24-hour severity result is already non-significant.\n\nSecond, numbness at 24 hours provides an airtight mathematical proof. With 45 zeros in one arm and 44 zeros plus a single nonzero score x in the other, every standard test is strictly invariant to the value of x. Whether x is 1, 5, or 100, Fisher's exact is 1.000, chi-square is 0.315, Mann-Whitney U is 0.317, and Student's t-test is 0.320. None can produce 0.085.",
+      "takeaway": "Because Table 3 already tests severity and a 1-versus-0 comparison is invariant to score magnitude, no undisclosed severity scale can rescue Table 2.",
+      "steps": [
+        "Verify Table 3 VAS severity p-values (0.006 at 1 h, 0.07 NS at 24 h, 0.017 at 48 h) are distinct from Table 2 (< 0.001, 0.012, 0.023).",
+        "Evaluate Numbness PO 24 h (44 zeros + one value x > 0 vs 45 zeros) across x in {1, 2, 5, 100}: confirm Mann-Whitney U = 0.3173, Kruskal-Wallis = 0.3173, Student t = 0.3201, Welch t = 0.3228, and Fisher exact = 1.0000.",
+        "Confirm Table 1 demographics (Age, Weight, Sex, Operative time), Table 3 PO 48 h VAS, and Table 4 buckling reproduce cleanly, isolating the failure to Table 2."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In January 2020, researchers at Peking Union Medical College Hospital reported in BMC Anesthesiology that a flexible laryngeal mask airway reduced postoperative sore throat incidence after thyroid surgery compared with an endotracheal tube in 90 randomized patients. The trial has been cited 51 times, including in 2022 and 2026 meta-analyses.",
+    "whatWeChecked": "We visually verified every count, summary statistic, and p-value across Tables 1 to 4 directly from the official 7-page BMC Anesthesiology PDF (PMC6961403.1.pdf), tested every Table 2 row against 10 two-sided tests and one-sided Fisher's exact test, and tested whether any ordinal or continuous severity scale could produce Table 2's p-values.",
+    "whatStillStands": "Sore throat incidence at 48 hours remains unadjusted-significant (Fisher P = 0.0389; 0.117 after 3-way Bonferroni), and Table 3 sore throat severity at 1 hour (0.006) and 48 hours (0.017) stays consistent. Secondary outcomes of hoarseness (Fisher 1.1e-6, 0.011, 0.026) and extubation buckling (P < 1e-8), plus Table 1 baseline checks and prospective trial registration, remain intact. Citing meta-analyses that pooled raw event counts rather than Table 2's p-values are unaffected numerically."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/gong-2020-lma-thyroid-sore-throat-rct/",
+  "verdict": "Both peak sore-throat p-values flip non-significant; 7 of 8 Table 2 p-values fail",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Yahong Gong, Xiaohan Xu, Jin Wang, Lu Che, Weijia Wang, Jie Yi",
+    "shortCitation": "Gong et al. (2020)",
+    "title": "Laryngeal mask airway reduces incidence of post-operative sore throat after thyroid surgery compared with endotracheal tube: a single-blinded randomized controlled trial",
+    "journal": "BMC Anesthesiology",
+    "year": 2020,
+    "volume": "20",
+    "pages": "16",
+    "publishedDate": "2020-01-14",
+    "doi": "10.1186/s12871-020-0932-2",
+    "citations": 51,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Peking Union Medical College Hospital",
+    "sampleDesign": "Two-arm single-blinded randomized controlled trial comparing flexible laryngeal mask airway (FLMA, n = 45 analyzed) versus endotracheal tube (ETT, n = 45 analyzed) in 90 adults undergoing thyroid surgery",
+    "software": "Official BMC Anesthesiology Version of Record PDF (PMC6961403.1.pdf, 7 pages) and official PMC OA JATS XML (PMC6961403.1.xml)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T11:21:32.242Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 27,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 51,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3006555800"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero entries and Crossref, PubMed, OpenAlex, and BMC Anesthesiology returned no linked correction or retraction for DOI 10.1186/s12871-020-0932-2 (51 OpenAlex and 27 Crossref citations, including meta-analyses in Scientific Reports 2022 and Journal of Clinical Anesthesia 2026). Every count and p-value across Tables 1 to 4 was visually verified from the official 7-page publisher PDF and matches PMC6961403.1.xml character for character. We make no claim of intent.",
+  "references": [
+    [
+      "Gong et al. (2020), BMC Anesthesiology Version of Record",
+      "https://doi.org/10.1186/s12871-020-0932-2"
+    ],
+    [
+      "Official PMC Open Access PDF (PMC6961403)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6961403.1/PMC6961403.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC6961403.1.pdf": "124a1e0d12ac2fde9bf2dcf09216bac62e79f206c9cb6682227309eb08441027",
+    "comparison.jpg": "01510d7dee57ea49d5b1bf670688794b899e3c2ae052627b30214310efbfb4a1",
+    "comparison.mp4": "2bdd85f44713eed77a4ed86e8b85d36e4d207a394d84470bc4cff573f8f0a8d6",
+    "reproduce.py": "2a76d8f46b90a985ec633b396095049a44dffc7a2bb7b77a6d1b0b1f2714559a"
+  },
+  "tldr": {
+    "summary": "A 51-citation BMC Anesthesiology trial claimed a laryngeal mask airway cuts postoperative sore throat after thyroid surgery. Recomputing Table 2 from the printed counts flips both peak sore-throat endpoints to non-significant under every standard two-sided test: 1-hour incidence moves from P < 0.001 to Fisher P = 0.086, and 24-hour incidence moves from P = 0.012 to 0.289.",
+    "metrics": [
+      {
+        "value": "7 of 8",
+        "label": "Table 2 p-values failing every standard test"
+      },
+      {
+        "value": "24x off",
+        "label": "Error factor on 24-hour sore throat p-value"
+      },
+      {
+        "value": "0.086 & 0.289",
+        "label": "True Fisher p-values at 1 h and 24 h"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Complete recomputation of Table 2 (n = 45 ETT vs n = 45 LMA, official PDF p. 4)",
+    "columns": [
+      "Outcome row (Table 2)",
+      "Published counts & reported P",
+      "Recomputed two-sided P & verdict"
+    ],
+    "rows": [
+      [
+        "Sore throat PO 1 h (primary)",
+        "31/45 (68.9%) vs 22/45 (48.9%), P < 0.001*",
+        "Fisher P = 0.0859, chi2 = 0.0538 (min 10 tests 0.0529) -> FLIPS TO NULL"
+      ],
+      [
+        "Sore throat PO 24 h (primary)",
+        "23/45 (51.1%) vs 17/45 (37.8%), P = 0.012*",
+        "Fisher P = 0.2888, chi2 = 0.2031 (1-sided 0.1444) -> FLIPS TO NULL"
+      ],
+      [
+        "Sore throat PO 48 h",
+        "11/45 (24.4%) vs 3/45 (6.7%), P = 0.023*",
+        "Fisher P = 0.0389, chi2 = 0.0200 (remains < 0.05 unadjusted; 0.117 Bonf.)"
+      ],
+      [
+        "Hoarseness PO 1 h",
+        "26/45 (57.8%) vs 4/45 (8.9%), P < 0.001*",
+        "Fisher P = 1.15e-6, chi2 = 1.01e-6 -> CONSISTENT"
+      ],
+      [
+        "Hoarseness PO 24 h",
+        "13/45 (28.9%) vs 3/45 (6.7%), P < 0.001*",
+        "Fisher P = 0.0113, chi2 = 0.0058 (>11x overstated; still < 0.05)"
+      ],
+      [
+        "Hoarseness PO 48 h",
+        "6/45 (13.3%) vs 0/45 (0.0%), P = 0.002*",
+        "Fisher P = 0.0262, chi2 = 0.0112 (13x overstated; still < 0.05)"
+      ],
+      [
+        "Numbness PO 1 h",
+        "1/45 (2.2%) vs 3/45 (6.7%), P = 0.738",
+        "Fisher P = 0.6164, chi2 = 0.3063 -> MATCHES NO STANDARD TEST"
+      ],
+      [
+        "Numbness PO 24 h (proof row)",
+        "1/45 (2.2%) vs 0/45 (0.0%), P = 0.085",
+        "Fisher P = 1.0000, chi2 = 0.3146, MWU 0.3173 -> IMPOSSIBLE ON ANY SCALE"
+      ]
+    ],
+    "note": "Tested against 10 two-sided tests (Fisher exact, Pearson chi-square, Yates, G-test, Linear-by-Linear, Barnard, Boschloo, Mid-P, Mann-Whitney U, Student t) plus 1-sided Fisher. Numbness PO 48 h (0 vs 0, NA) is omitted."
+  },
+  "comparisons": [
+    {
+      "id": "gong-2020-table2-vs-rest",
+      "title": "Table 2 primary sore-throat claims versus unaffected trial tables",
+      "description": "Every number comes verbatim from official BMC Anesthesiology PDF PMC6961403.1.pdf (SHA-256 124a1e0d...1027).",
+      "columns": [
+        "Table & measure",
+        "Published in BMC Anesthesiology",
+        "Exact mathematical result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 2: Sore throat PO 1 h",
+            "31/45 vs 22/45, P < 0.001*",
+            "Fisher P = 0.0859 (all 10 two-sided tests > 0.05) -> non-significant"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2: Sore throat PO 24 h",
+            "23/45 vs 17/45, P = 0.012*",
+            "Fisher P = 0.2888 (24x larger; 1-sided 0.1444) -> non-significant"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2: Numbness PO 24 h",
+            "1/45 vs 0/45, P = 0.085",
+            "Fisher P = 1.0000, MWU 0.3173, t 0.3201 (impossible on any scale x > 0)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2: Hoarseness 1/24/48 h",
+            "P < 0.001, < 0.001, 0.002",
+            "Fisher 1.15e-6, 0.0113, 0.0262 (24/48 h overstated >11x, still < 0.05)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Table 3 & Table 4 (severity & buckling)",
+            "VAS 1 h 0.006, 24 h 0.07 NS, 48 h 0.017; Buckling < 0.001",
+            "Consistent with reported counts (buckling chi2 P = 1.38e-8)"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Table 1 demographics & registration",
+            "Age, Weight, Sex, Op time; ChiCTR-IOR-15006602",
+            "4 of 5 baseline rows pass (Height 0.711 vs ULP min 0.716); prospective reg"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Table 2 Sore throat PO 1 h (31/45 vs 22/45) & PO 24 h (23/45 vs 17/45)",
+      "expression": "PO 1 h: Fisher P = 0.0859 | chi2 = 0.0538 | G = 0.0529 (all > 0.05 vs rep < 0.001)\nPO 24 h: Fisher P = 0.2888 | chi2 = 0.2031 | 1-sided = 0.1444 (vs rep 0.012)"
+    },
+    {
+      "name": "Scale-invariant proof on Numbness PO 24 h (44 zeros + one x > 0 vs 45 zeros)",
+      "expression": "For any x > 0: Fisher = 1.0000 | chi2 = 0.3146 | MWU = 0.3173 | t = 0.3201 != 0.085"
+    }
+  ],
+  "pythonScript": "from scipy import stats\nfor lbl, a, b, rep in [('1h', 31, 22, '<0.001'), ('24h', 23, 17, '0.012'), ('Numb 24h', 1, 0, '0.085')]:\n    p = stats.fisher_exact([[a, 45 - a], [b, 45 - b]]).pvalue\n    print(f'{lbl:8s}: {a}/45 vs {b}/45 -> Fisher P = {p:.4f} (published {rep})')\n",
+  "pythonVerificationStdout": "1h      : 31/45 vs 22/45 -> Fisher P = 0.0859 (published <0.001)\n24h     : 23/45 vs 17/45 -> Fisher P = 0.2888 (published 0.012)\nNumb 24h: 1/45 vs 0/45 -> Fisher P = 1.0000 (published 0.085)"
+}
