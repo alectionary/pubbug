@@ -1,0 +1,38 @@
+import { readFileSync } from "node:fs";
+
+const read = name => JSON.parse(readFileSync(new URL("../data/" + name + ".json", import.meta.url), "utf8"));
+const openings = read("article-openings");
+const bodies = read("article-bodies");
+const cases = process.argv.includes("--incoming") ? JSON.parse(readFileSync(0, "utf8")) : read("ledger").cases;
+const normalize = text => typeof text === "string" ? text.trim().replace(/\s+/g," ").toLowerCase() : "";
+const paragraphs = new Map();
+const errors = [];
+for (const c of cases) {
+  if (c.type !== "paper") continue;
+  const id = c.caseId;
+  const opening = openings[id];
+  const body = bodies[id];
+  const issue = reason => errors.push(id + " (" + c.slug + ") " + reason + ". Expected revision " + c.claimRevisionHash);
+  if (!opening || !body || !c.claimRevisionHash || opening.revision !== c.claimRevisionHash || body.revision !== c.claimRevisionHash) {
+    issue("needs an opening and full article for this revision");
+    continue;
+  }
+  if (!Array.isArray(body.paragraphs) || body.paragraphs.length < 3) {
+    issue("needs a worked explanation, interpretation and limitations in at least three paragraphs");
+    continue;
+  }
+  const sources = [c.summary, c.investigationPacket?.question, c.investigationPacket?.whatStillStands].map(normalize);
+  const fields = [opening.title, opening.lead, ...body.paragraphs].map(normalize);
+  if (fields.some(text => !text || /^(todo|tbd|placeholder|lorem ipsum)\b/.test(text)) || new Set(fields).size !== fields.length)
+    issue("has missing, placeholder or repeated text");
+  if (fields.slice(1).some(text => sources.includes(text)))
+    issue("repeats source text verbatim");
+  for (const text of fields.slice(2)) {
+    if (paragraphs.has(text)) issue("reuses a paragraph from " + paragraphs.get(text));
+    paragraphs.set(text, id);
+  }
+}
+if (errors.length) {
+  console.error(errors.join("\n") + "\nFollow AGENTS.md and update data/article-openings.json and data/article-bodies.json together.");
+  process.exitCode = 1;
+}

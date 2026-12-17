@@ -8,13 +8,13 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/check-articles.mjs && next build",
     "start": "next start",
     "typecheck": "node -e \"require('node:fs').rmSync('.next/types',{recursive:true,force:true})\" && tsc --noEmit",
     "verify:registry": "node scripts/verify-registry.mjs",
     "verify:formal": "node scripts/formal-verify.mjs",
     "lint": "oxlint --deny-warnings src scripts bin store extension next.config.ts",
-    "test": "python3 scripts/netcheck.py NET.md && python3 scripts/package-extension.py --check && node scripts/check-packages.mjs && node --test scripts/*.test.mjs && node scripts/verify-registry.mjs && node scripts/moderation.mjs",
+    "test": "node scripts/check-articles.mjs && python3 scripts/netcheck.py NET.md && python3 scripts/package-extension.py --check && node scripts/check-packages.mjs && node --test scripts/*.test.mjs && node scripts/verify-registry.mjs && node scripts/moderation.mjs",
     "validate": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {

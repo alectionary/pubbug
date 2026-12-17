@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -13,12 +14,14 @@ source = Path(sys.argv[1]) / "public/audits"
 incoming = json.loads((source / "ledger.json").read_text())
 if incoming["schema"] != records["schema"]:
     raise ValueError("Unknown schema")
-for case in incoming["cases"]:
-    if case["type"] != "paper":
-        continue
+selected = [case for case in incoming["cases"] if case["type"] == "paper" and (len(sys.argv) == 2 or case["caseId"] in sys.argv[2:])]
+candidates = {**index, **{case["caseId"]: case for case in selected}}
+subprocess.run(
+    ["node", str(root / "scripts/check-articles.mjs"), "--incoming"],
+    input=json.dumps(list(candidates.values())), text=True, check=True,
+)
+for case in selected:
     key, rev, slug = case["caseId"], case["claimRevisionHash"], case["publicSlug"]
-    if len(sys.argv) > 2 and key not in sys.argv[2:]:
-        continue
     if not (re.fullmatch("BSN-P-[A-F0-9]+", key) and re.fullmatch("[a-f0-9]{64}", rev) and re.fullmatch("[a-z0-9-]+", slug)):
         raise ValueError(key)
     old = index.get(key)

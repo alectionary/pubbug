@@ -39,12 +39,11 @@ test("full articles follow the reviewed revision and leave community reports int
   for (const c of cases) {
     const reading = caseReading(c);
     assert.ok(reading.lead && reading.title, c.slug);
-    if (reading.articleId) {
-      const body = articleBody(reading.articleId, c.claimRevisionHash);
-      assert.ok(body.length > 1, c.slug);
-      assert.ok(body.every(p => p !== c.summary && p !== reading.lead && p !== c.steps), c.slug);
-      assert.deepEqual(articleBody(reading.articleId, "changed"), []);
-    }
+    assert.equal(reading.articleId, c.caseId, c.slug);
+    const body = articleBody(reading.articleId, c.claimRevisionHash);
+    assert.ok(body.length >= 3, c.slug);
+    assert.ok(body.every(p => p !== c.summary && p !== reading.lead && p !== c.steps), c.slug);
+    assert.deepEqual(articleBody(reading.articleId, "changed"), []);
     assert.equal(caseReading({ ...c, origin: "community" }).articleId, undefined);
     assert.equal(caseReading({ ...c, claimRevisionHash: "changed" }).articleId, undefined);
     if (c.pbId === "PB-001" || c.slug === "huang-zhao-2020-survey-odds") assert.notEqual(reading.lead, c.summary, c.slug);
