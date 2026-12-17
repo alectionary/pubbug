@@ -35634,6 +35634,230 @@
         "sha256": "0552d2f20bade93a9e9f81aaae63433d6be665e3e25b8028fa523d2ca7cf872f"
       },
       "history": []
+    },
+    {
+      "caseId": "BSN-P-F993534E",
+      "type": "paper",
+      "slug": "bhatt-2020-prevent-win-vitamin-d-prediabetes-rct",
+      "publicSlug": "bhatt-2020-prevent-win-vitamin-d-prediabetes-rct",
+      "canonicalUrl": "https://bunsen.science/audits/bhatt-2020-prevent-win-vitamin-d-prediabetes-rct/",
+      "aliases": [
+        "/audits/bhatt-2020-prevent-win-vitamin-d-prediabetes-rct/"
+      ],
+      "doi": "10.1038/s41598-019-56904-y",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41598-019-56904-y",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Bhatt et al. (2020)",
+          "title": "Vitamin D Supplementation in Overweight/obese Asian Indian Women with Prediabetes Reduces Glycemic Measures and Truncal Subcutaneous Fat: A 78 Weeks Randomized Placebo-Controlled Trial (PREVENT-WIN Trial)",
+          "journal": "Scientific Reports",
+          "year": 2020,
+          "citations": 68,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "corrected",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "All 3 primary glycemic claims fail their own CIs, Week 52 is copied into Week 78, and body mass sums to 119%",
+      "summary": "In this 68-citation Vitamin D prediabetes trial cited by the 2024 Endocrine Society Guideline, all three primary glycemic outcomes fail their own 95% confidence intervals and exact two-sample t-tests. Meanwhile, Tables 5, 7, and 8 copy Week 52 cells verbatim into Week 78, and DXA body mass sums to 119 percent.",
+      "claimRevisionHash": "895068456f97bc99a365e05ad189452342a2d16a2e0e743d401e426ff51d3b22",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Exact Student and Welch t-tests on Table 3 ITT FBG (n = 61 vs 60)",
+            "Exact t-test on Table 3 ITT 2-h OGTT (n = 61 vs 60)",
+            "Table 7 DXA mass and percentage conservation checks"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 68,
+          "citationsPerYear": 9.7
+        },
+        "priorityTier": "P0",
+        "impactTier": "bounded",
+        "impactRank": 1.05,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "All 3 primary glycemic claims fail their own CIs, Week 52 is copied into Week 78, and body mass sums to 119%",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (68 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/bhatt-2020-prevent-win-vitamin-d-prediabetes-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC6959323.1.pdf",
+              "artifactSha256": "63a5ec3278359a746448e610bc4a204fd553fcd721634bbfd2db92fdeb88809a",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 1, 7 (Abstract, Table 3, and Table 4, n = 61 vs n = 60)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC6959323.1.pdf",
+              "artifactSha256": "63a5ec3278359a746448e610bc4a204fd553fcd721634bbfd2db92fdeb88809a",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 7, 8, 10 (Table 4 HOMA-IR, Table 5 Lipids, Table 7 DXA, Table 8 PWV)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 4",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC6959323.1.pdf",
+              "artifactSha256": "63a5ec3278359a746448e610bc4a204fd553fcd721634bbfd2db92fdeb88809a",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 7, 10 (Table 4 HOMA-IR and Table 7 DXA body composition)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 4",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Serum 25(OH)D levels increased at Week 78 with Student P = 0.0011 and NCT02513875 was registered. What fails are all three headline glycemic claims (null on exact tests and CIs), 25+ Week-52 duplicates copied into Week 78, and 119% DXA body mass.",
+          "whatStillStands": "Serum 25(OH)D levels increased at Week 78 with Student P = 0.0011 and NCT02513875 was registered. What fails are all three headline glycemic claims (null on exact tests and CIs), 25+ Week-52 duplicates copied into Week 78, and 119% DXA body mass.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "All 3 primary glycemic claims fail their own CIs, Week 52 is copied into Week 78, and body mass sums to 119%",
+        "location": "Official PDF pp. 1, 7 (Abstract, Table 3, and Table 4, n = 61 vs n = 60); Official PDF pp. 7, 8, 10 (Table 4 HOMA-IR, Table 5 Lipids, Table 7 DXA, Table 8 PWV); Official PDF pp. 7, 10 (Table 4 HOMA-IR and Table 7 DXA body composition)",
+        "whatStillStands": "Serum 25(OH)D levels increased at Week 78 with Student P = 0.0011 and NCT02513875 was registered. What fails are all three headline glycemic claims (null on exact tests and CIs), 25+ Week-52 duplicates copied into Week 78, and 119% DXA body mass.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC6959323.1.pdf",
+            "url": null,
+            "sha256": "63a5ec3278359a746448e610bc4a204fd553fcd721634bbfd2db92fdeb88809a"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "593639bb8502e44b7f781492c5fdabf6416b4c6fe6d772210ce06e1ed07c137a"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "24f77e285c68904a8d6cfd9c7bf60c0b4672fa96c715b6c8bec874d8d82b2bda"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "4cd7b2d4d8f21c1bcf7983a76700b68b2e66d188d581dd90e7bcfe6be5234164"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-F993534E/895068456f97bc99a365e05ad189452342a2d16a2e0e743d401e426ff51d3b22/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-F993534E/895068456f97bc99a365e05ad189452342a2d16a2e0e743d401e426ff51d3b22/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "eeffee504ca6e348d1e8d24bae6a3d15d255e3d99b1cfa728aaf8e5fb01909c6",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-F993534E/895068456f97bc99a365e05ad189452342a2d16a2e0e743d401e426ff51d3b22/proof.zip",
+        "sha256": "0de860ac04e0f16203af1d47f186c15b3a7abcace8b737ddd613bc46fccd6246"
+      },
+      "history": []
     }
   ]
 }
