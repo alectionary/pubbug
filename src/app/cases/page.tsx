@@ -1,9 +1,10 @@
+import { ArrowRight } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
-import { paperLink } from "@/lib/community";
 import {
   EPISTEMIC_LABELS,
   STATUS_LABELS,
   unifiedCases,
+  type CaseStatus,
 } from "@/lib/ledger";
 import {
   breadcrumbJsonLd,
@@ -13,6 +14,36 @@ import {
 import { community } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
+
+const SHORT_STATUS: Record<CaseStatus, string> = {
+  open: "Needs check",
+  reproduced: "Reproduced",
+  disputed: "Disputed",
+  overturned: "Overturned",
+  withdrawn: "Withdrawn",
+  corrected: "Corrected",
+  retracted: "Retracted",
+};
+
+function statusPillClass(status: CaseStatus) {
+  if (status === "disputed" || status === "overturned" || status === "withdrawn") {
+    return "pill pill-challenge";
+  }
+  if (status === "reproduced") return "pill pill-verified";
+  if (status === "corrected") return "pill pill-corrected";
+  if (status === "retracted") return "pill pill-retracted";
+  return "pill";
+}
+
+function statusDotClass(status: CaseStatus) {
+  if (status === "reproduced") return "tracker-dot dot-verified";
+  if (status === "disputed" || status === "overturned" || status === "withdrawn") {
+    return "tracker-dot dot-challenge";
+  }
+  if (status === "corrected") return "tracker-dot dot-corrected";
+  if (status === "retracted") return "tracker-dot dot-retracted";
+  return "tracker-dot dot-open";
+}
 
 export const metadata = buildMetadata({
   title: "Open Investigation Cases · Reproducible Scientific Ledger",
@@ -88,29 +119,42 @@ export default async function Page() {
           JSON ledger
         </a>
       </div>
-      {cases.map((c) => (
-        <article key={c.slug} className="card finding-card">
-          <div className="meta">
-            <span className="pill">{STATUS_LABELS[c.status]}</span>
-            <span className="pill">{EPISTEMIC_LABELS[c.epistemicClass]}</span>
-            <span>{c.caseId}</span>
-            <span>
-              · {c.journal}
-              {c.year > 0 ? ` · ${c.year}` : ""}
-            </span>
-          </div>
-          <h2>
-            <a href={c.canonicalPath}>{c.title}</a>
-          </h2>
-          <p>
-            <a href={paperLink(c.doi)}>{c.paperTitle}</a> · {c.location}
-          </p>
-          <div className="actions">
-            <a href={c.canonicalPath}>Open case →</a>
-            <a href={paperLink(c.doi)}>Paper dossier</a>
-          </div>
-        </article>
-      ))}
+      <div className="tracker-box">
+        <div className="tracker-list">
+          {cases.map((c) => (
+            <article key={c.slug} className="tracker-row">
+              <span
+                className={statusDotClass(c.status)}
+                title={STATUS_LABELS[c.status]}
+                aria-hidden="true"
+              />
+              <div className="tracker-main">
+                <h3>
+                  <a href={c.canonicalPath}>{c.title}</a>
+                </h3>
+                <div className="tracker-meta">
+                  <span className="tracker-id">{c.pbId || c.caseId}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {c.journal}
+                    {c.year > 0 ? ` (${c.year})` : ""}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{EPISTEMIC_LABELS[c.epistemicClass]}</span>
+                </div>
+              </div>
+              <span className={statusPillClass(c.status) + " tracker-status"}>
+                {SHORT_STATUS[c.status]}
+              </span>
+              <ArrowRight
+                size={15}
+                className="tracker-chevron"
+                aria-hidden="true"
+              />
+            </article>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
