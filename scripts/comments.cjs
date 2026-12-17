@@ -16,7 +16,7 @@ const { chromium } = require("playwright");
       const editor = thread.getByLabel("Add a comment");
       const root = "Which row? " + width;
       await editor.fill(root);
-      const handle = "reader-" + width;
+      const handle = "thread-reader-" + width;
       await thread.getByLabel("PubBug name").fill(handle);
       await thread.getByLabel("Password",{exact:true}).fill("only-for-isolated-test");
       await thread.getByRole("button",{name:"Create account"}).click();
