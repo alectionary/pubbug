@@ -22,6 +22,7 @@ import {
   type UnifiedCase,
 } from "@/lib/ledger";
 import {
+  caseCitations,
   classifyCorrectionScope,
   compareCasesByImpact,
   type CorrectionScope,
@@ -347,6 +348,7 @@ export default async function Page({ params }: Props) {
             </span>
           )}
 
+          {paperRecord?.epistemic_standing === "corrected" && <b className="pill pill-corrected">Correction recorded</b>}
           {meta?.isRetracted && (
             <b className="pill pill-retracted">Retracted</b>
           )}
