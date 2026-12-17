@@ -1,0 +1,70 @@
+{
+  "schema": "pubbug.archive.v1",
+  "reviewedAt": "2026-12-17",
+  "previouslyUnknown": null,
+  "canonicalUrl": "https://pubbug.org/cases/narin-2021-xray-file-headers",
+  "paper": {
+    "role": "primary",
+    "doi": "10.1007/s10044-021-00984-y",
+    "pmcid": "PMC8106971",
+    "pmid": "33994847",
+    "shortCitation": "Narin et al. (2021)",
+    "title": "Automatic detection of coronavirus disease (COVID-19) using X-ray images and deep convolutional neural networks",
+    "journal": "Pattern Analysis and Applications",
+    "year": 2021,
+    "citations": 2268,
+    "issn": null,
+    "funders": [],
+    "openAccessUrls": [
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8106971/",
+      "https://github.com/drcerenkaya/COVID-19-DetectionV2"
+    ]
+  },
+  "sourceArtifacts": [
+    {
+      "name": "Publisher article",
+      "url": "https://link.springer.com/article/10.1007/s10044-021-00984-y",
+      "sha256": "7ed22104326e33b8d6b676513e39c60ba9ae2ebfe5fbb1b7202b9e9874e9ea52"
+    },
+    {
+      "name": "full.zip",
+      "url": "https://www.mediafire.com/file/3k4theqo7n2f0kg/c_b_covid_fold5.zip/file",
+      "sha256": "4ad44a7387f2c3330ac1dd7c999bfb6b1e54dc51c03dd5c137972797a862f90e"
+    },
+    {
+      "name": "tree.json",
+      "url": "https://api.github.com/repos/ieee8023/covid-chestxray-dataset/git/trees/6a4242344473ccb5ed0d2148d8c7bfb1691e4ed8?recursive=1",
+      "sha256": "f49f3eb601e0f05f7b3af4a22fb1b777523a086cb2a6d0bef0fc163623bbdc2b"
+    },
+    {
+      "name": "metadata.csv",
+      "url": "https://raw.githubusercontent.com/ieee8023/covid-chestxray-dataset/6a4242344473ccb5ed0d2148d8c7bfb1691e4ed8/metadata.csv",
+      "sha256": "44c17f903525980c3720c3b978d8c01663e5437c43a4df229a4040e87efc27ef"
+    }
+  ],
+  "review": {
+    "slug": "narin-2021-xray-file-headers",
+    "headline": "File headers revealed all 622 test labels in a COVID-19 X-ray study",
+    "lead": "A simple rule sorted every test file in the authors’ released split into COVID-19 or bacterial pneumonia without looking at a single pixel. That raises a question about what the study’s high scores can tell us about disease.",
+    "detail": [
+      "Narin and colleagues reported 99.7% accuracy for ResNet50 across five folds of their bacterial pneumonia comparison. They suggested the system could help radiologists. To understand why a high score is hard to interpret here, follow the images back to their sources.",
+      "Every COVID-19 example came from the Cohen collection. The healthy controls came from ChestX-ray8, and both pneumonia groups came from a separate Kaggle collection. Across all three comparisons, knowing which collection supplied an image gives away the answer. None of the five networks had to distinguish COVID-19 from a control drawn from the same collection.",
+      "JPEG files contain tables that tell software how the image was compressed. We found just four table patterns among the 2,218 bacterial training files. We called a test file bacterial if it matched one of those patterns and COVID-19 otherwise. Files without JPEG tables counted as unmatched.",
+      "All 554 bacterial test files matched. All 68 COVID-19 test files fell outside the set, including 42 that were themselves JPEGs. We explored the file properties after seeing the labels. The rule missed 32 COVID-19 training files, so the perfect score applies only to this test split.",
+      "The archive name says Fold 5. Table 4 lists 69 COVID-19 images and 555 bacterial images for that fold, two more images than the released test folder contains. The released counts fit several other folds. We cannot identify the exact run or compare our score directly with the paper’s five-fold result.",
+      "We also matched 274 of the 341 COVID-19 files byte for byte to images in the original collection. Those files map to 164 patient IDs. Even if each unmatched file came from a different person, that leaves at most 231 patients under the collection’s identifiers. The paper describes 341 patients. Four IDs appeared on both sides of the released split, accounting for eight COVID-19 test images.",
+      "The networks received decoded pixels. Our check cannot tell whether they relied on visual traces of image processing, signs of disease or both. The reported scores may be accurate. The authors proposed testing at multiple centers. To test the clinical interpretation, keep the models fixed and evaluate them on new patients, with both diagnoses represented at each site under the same imaging conditions."
+    ],
+    "summary": "Compression tables alone separated 554 bacterial pneumonia files from 68 COVID-19 files in the released test split. All three comparisons in the paper confound image source with diagnosis.",
+    "question": "Can the evaluation distinguish disease recognition from differences between the collections?",
+    "location": "Data section, Table 4 and the released bacterial pneumonia training and test folders",
+    "assumption": "The published accuracies may describe the benchmark correctly. The exact fold used for the released archive remains uncertain.",
+    "impact": "The study offers no within-collection comparison of COVID-19 and controls. Independent evaluation on new patients from matched sources would test the diagnostic claim.",
+    "stands": "The file check does not reveal what the networks learned or measure their accuracy on new patients."
+  },
+  "files": {
+    "reproduce.py": "1c71f3db98dd706acd1e64e35006f6f839638a1c7c8c555b51f227b43c5f9c24",
+    "results.txt": "d5c23ea91797639623a0b8c493faf93d7cc383af3555ec53d471b624939daed9",
+    "README.txt": "9935bd1c9ca33b7eb6c0fb61e1510a95ff98a0f7feee5c299bfa889692d1577b"
+  }
+}

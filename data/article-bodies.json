@@ -1386,5 +1386,17 @@
       "Applying both requirements to the 29 patients labelled good responders leaves 17 who qualify. The other 12 may have improved. The discrepancy concerns which category describes that improvement.",
       "The six-month blood sugar comparison uses a different outcome, HbA1c. After accounting for the starting value, steroid use and duration of diabetes, the estimated difference still favours anakinra by about one percentage point."
     ]
+  },
+  "BSN-P-82FB5E91": {
+    "revision": "45f4dc7a9f1cd35f96fd9425f4e94683b34c578ca0b236fed2b65f4f2ae992e2",
+    "paragraphs": [
+      "Narin and colleagues reported 99.7% accuracy for ResNet50 across five folds of their bacterial pneumonia comparison. They suggested the system could help radiologists. To understand why a high score is hard to interpret here, follow the images back to their sources.",
+      "Every COVID-19 example came from the Cohen collection. The healthy controls came from ChestX-ray8, and both pneumonia groups came from a separate Kaggle collection. Across all three comparisons, knowing which collection supplied an image gives away the answer. None of the five networks had to distinguish COVID-19 from a control drawn from the same collection.",
+      "JPEG files contain tables that tell software how the image was compressed. We found just four table patterns among the 2,218 bacterial training files. We called a test file bacterial if it matched one of those patterns and COVID-19 otherwise. Files without JPEG tables counted as unmatched.",
+      "All 554 bacterial test files matched. All 68 COVID-19 test files fell outside the set, including 42 that were themselves JPEGs. We explored the file properties after seeing the labels. The rule missed 32 COVID-19 training files, so the perfect score applies only to this test split.",
+      "The archive name says Fold 5. Table 4 lists 69 COVID-19 images and 555 bacterial images for that fold, two more images than the released test folder contains. The released counts fit several other folds. We cannot identify the exact run or compare our score directly with the paper’s five-fold result.",
+      "We also matched 274 of the 341 COVID-19 files byte for byte to images in the original collection. Those files map to 164 patient IDs. Even if each unmatched file came from a different person, that leaves at most 231 patients under the collection’s identifiers. The paper describes 341 patients. Four IDs appeared on both sides of the released split, accounting for eight COVID-19 test images.",
+      "The networks received decoded pixels. Our check cannot tell whether they relied on visual traces of image processing, signs of disease or both. The reported scores may be accurate. The authors proposed testing at multiple centers. To test the clinical interpretation, keep the models fixed and evaluate them on new patients, with both diagnoses represented at each site under the same imaging conditions."
+    ]
   }
 }

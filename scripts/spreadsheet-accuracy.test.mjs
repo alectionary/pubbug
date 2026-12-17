@@ -3,6 +3,7 @@ import test from "node:test";
 import { require } from "./load-engine.mjs";
 
 const {analyzeSheets,parseDelimited} = require("../src/lib/forensics/spreadsheet.ts");
+const {analyzeXlsxBuffer,analyzeCsvText} = require("../src/lib/forensics/xray-sheet.ts");
 const scan = rows => analyzeSheets([{name:"Example",rows}],"example.csv");
 const signal = Array.from({length:32},(_,i) => i*7%31);
 
@@ -200,4 +201,127 @@ test("two-row potential unit header still skips uniform triangular CV ramps",()=
     ...tri.map(v=>[v,v]),
   ];
   assert.equal(scan(rows).findings.length,0);
+});
+
+function buildStoredZip(files) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const [name, text] of files) {
+    const nameBuf = Buffer.from(name, "utf8");
+    const dataBuf = Buffer.from(text, "utf8");
+    const local = Buffer.alloc(30 + nameBuf.length + dataBuf.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt32LE(dataBuf.length, 18);
+    local.writeUInt32LE(dataBuf.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    nameBuf.copy(local, 30);
+    dataBuf.copy(local, 30 + nameBuf.length);
+    localParts.push(local);
+
+    const central = Buffer.alloc(46 + nameBuf.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt32LE(dataBuf.length, 20);
+    central.writeUInt32LE(dataBuf.length, 24);
+    central.writeUInt16LE(nameBuf.length, 28);
+    central.writeUInt32LE(offset, 42);
+    nameBuf.copy(central, 46);
+    centralParts.push(central);
+    offset += local.length;
+  }
+  const cdBuf = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(cdBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  const out = Buffer.concat([...localParts, cdBuf, eocd]);
+  return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+}
+
+test("xray-sheet skips self-closing empty XML cells without shifting column letters and computes within-group mean shift", async () => {
+  const rowXml = [];
+  rowXml.push('<row r="1"><c r="A1" t="s"><v>0</v></c></row>');
+  rowXml.push('<row r="2"><c r="A2" t="s"><v>1</v></c><c r="B2" t="s"><v>2</v></c><c r="BM2" t="s"><v>3</v></c></row>');
+  for (let i = 0; i < 12; i++) {
+    const r = i + 3;
+    const t = Number((i * 6.5).toFixed(3));
+    const hi1 = Number((30 + Math.sin(i * 0.7) * 4).toFixed(4));
+    const hi2 = Number((28 + Math.cos(i * 0.6) * 3).toFixed(4));
+    const lo = Number((10 + Math.sin(i * 0.9) * 2).toFixed(4));
+    const tilLo = Number((4 + Math.sin(i * 1.1) * 1.5).toFixed(4));
+    const tilHi = Number((9 + Math.cos(i * 0.8) * 1.8).toFixed(4));
+    // Styled self-closing empty cells AV..BL precede BM..BO (matching Excel sparse-group exports).
+    rowXml.push(
+      `<row r="${r}">` +
+      `<c r="A${r}"><v>${t}</v></c>` +
+      `<c r="B${r}"><v>${hi1}</v></c>` +
+      `<c r="C${r}"><v>${hi2}</v></c>` +
+      `<c r="D${r}"><v>${lo}</v></c>` +
+      `<c r="E${r}"><v>${lo}</v></c>` +
+      `<c r="AV${r}" s="1"/>` +
+      `<c r="AW${r}" s="1"/>` +
+      `<c r="BM${r}"><v>${tilLo}</v></c>` +
+      `<c r="BN${r}"><v>${tilHi}</v></c>` +
+      `<c r="BO${r}"><v>${tilLo}</v></c>` +
+      `</row>`,
+    );
+  }
+  const ab = buildStoredZip([
+    ["xl/workbook.xml", '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ["xl/_rels/workbook.xml.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+    ["xl/sharedStrings.xml", '<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Extended Data Figure 1c</t></si><si><t>Time (min)</t></si><si><t>Control Group</t></si><si><t>TIL Treg</t></si></sst>'],
+    ["xl/worksheets/sheet1.xml", `<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rowXml.join("")}</sheetData></worksheet>`],
+  ]);
+  const xr = await analyzeXlsxBuffer(ab, "sparse_groups.xlsx");
+  const clones = xr.anomalies.filter((a) => a.kind === "cloned_column");
+  assert.equal(clones.length, 2);
+  const bmClone = clones.find((a) => a.location === "Sheet1!BM:BM & BO:BO");
+  assert.ok(bmClone, "BM === BO must not be shifted onto empty column AV");
+  assert.equal(bmClone.severity, "HIGH");
+  assert.equal(bmClone.meta?.withinGroup, true);
+  assert.equal(bmClone.meta?.groupRawN, 3);
+  assert.equal(bmClone.meta?.groupDedupN, 2);
+  assert.ok((bmClone.meta?.groupMeanShift ?? 0) > 0, "removing low-value duplicate raises group mean");
+
+  const ctrlClone = clones.find((a) => a.location === "Sheet1!D:D & E:E");
+  assert.ok(ctrlClone);
+  assert.equal(ctrlClone.severity, "HIGH");
+  assert.equal(ctrlClone.meta?.groupRawN, 4);
+  assert.equal(ctrlClone.meta?.groupDedupN, 3);
+  assert.ok((ctrlClone.meta?.groupMeanShift ?? 0) > 0);
+});
+
+test("xray-sheet keeps cross-condition clones CRITICAL while calibrating within-group duplicates to HIGH", () => {
+  const lines = ["GroupA,GroupB"];
+  for (let i = 0; i < 12; i++) {
+    const v = Number((5 + Math.sin(i * 0.9) * 3).toFixed(4));
+    lines.push(`${v},${v}`);
+  }
+  const rep = analyzeCsvText(lines.join("\n"), "cross_group.csv");
+  const clone = rep.anomalies.find((a) => a.kind === "cloned_column");
+  assert.ok(clone);
+  assert.equal(clone.severity, "CRITICAL");
+  assert.equal(clone.meta?.withinGroup, false);
+});
+
+test("spreadsheet baseline note qualifies cross-header pairs when partial_splice catches same-header duplicates", () => {
+  const rows = [
+    ["Group A", "Group A", "Group B"],
+    ...Array.from({ length: 20 }, (_, i) => {
+      const a = Number((10 + Math.sin(i * 0.8) * 3 + ((i * 7) % 5) * 0.2).toFixed(4));
+      const b = Number((20 + Math.cos(i * 0.6) * 4 + ((i * 5) % 7) * 0.3).toFixed(4));
+      return [a, a, b];
+    }),
+  ];
+  const rep = scan(rows);
+  assert.ok(rep.findings.some((f) => f.kind === "partial_splice"));
+  const baselineNote = rep.notes.find((n) => n.startsWith("Negative-control baseline:"));
+  assert.ok(baselineNote);
+  assert.match(baselineNote, /cross-header signal pairs/);
+  assert.match(baselineNote, /1 additional partial\/same-header splice flagged/);
 });
