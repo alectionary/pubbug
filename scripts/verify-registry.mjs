@@ -231,7 +231,13 @@ const lead=require("../data/checks.json").find(c=>c.slug===feature);
 const pairs=require("../data/figure1g.json");
 assert.equal(pairs.length,501);
 assert.ok(pairs.every(([c,d,e,f])=>Math.abs(d-f-255000)<0.000001 && Math.abs(c-e+0.05)<0.000001));
-const publication=(number,handle,outcome,days=0)=>({number,handle,status:"published",created:Date.now()-days*86400000,comment:{doi:lead.doi,location:lead.location,outcome}});
+const { pinReview } = require("../src/lib/pin-review.ts");
+const publication = (number, handle, outcome, days = 0) => {
+  const comment = { doi: lead.doi, location: lead.location, outcome };
+  const scope = pinReview(comment);
+  assert.ok(scope);
+  return { number, handle, status: "published", created: Date.now() - days * 86400000, comment: { ...comment, ...scope } };
+};
 const mixed=publicData([publication(1,"peer","Verify",8),publication(2,"peer","Challenge"),publication(3,"other","Verify"),publication(4,"third","Unsure"),publication(5,"fourth",undefined)]);
 const summary=progress(mixed);
 assert.equal(summary.completed,1);
