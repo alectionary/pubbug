@@ -9,6 +9,7 @@ const MCP_MODULES = [
   "partial-series",
   "xray-sheet",
   "supplement",
+  "windowed-noise",
   "spectra",
   "panel-challenge",
   "image-decode",
@@ -61,7 +62,8 @@ try {
         },
       })
       .outputText.replace(/require\("\.\/partial-series"\)/g, 'require("./partial-series.cjs")')
-      .replace(/require\("\.\/panel-challenge"\)/g, 'require("./panel-challenge.cjs")');
+      .replace(/require\("\.\/panel-challenge"\)/g, 'require("./panel-challenge.cjs")')
+      .replace(/require\("\.\/windowed-noise"\)/g, 'require("./windowed-noise.cjs")');
     const actual = await readFile(join(mcpDir, "package", "lib", `${mod}.cjs`), "utf8");
     assert.equal(
       actual,

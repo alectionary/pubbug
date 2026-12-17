@@ -16,8 +16,8 @@ import {
   type ContextGuardrail,
 } from "./advanced";
 import { scanClinicalAndMatrixTables } from "./clinical-tables";
+import { scanRegressionTables } from "./stat-table";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
-
 
 export interface AuditCoverage {
   scope: "full_text" | "abstract_only" | "pasted_text" | "metadata_only";
@@ -104,12 +104,18 @@ export async function runDeterministicAudit(
     () => scanClinicalAndMatrixTables(scanBody),
     { tablesParsed: 0, findings: [] },
   );
+  const regTableResult = runIsolated(
+    "regression_tables",
+    () => scanRegressionTables(scanBody),
+    { tablesParsed: 0, findings: [] },
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
     ...regChecks,
     ...carlisleChecks,
     ...clinicalResult.findings,
+    ...regTableResult.findings,
   ];
   const logicChecks = runIsolated(
     "logic_checks",
@@ -132,7 +138,7 @@ export async function runDeterministicAudit(
           : "metadata_only";
   const coverage: AuditCoverage = {
     scope,
-    tablesParsed: clinicalResult.tablesParsed,
+    tablesParsed: Math.max(clinicalResult.tablesParsed, regTableResult.tablesParsed),
     detectorsRun,
     detectorErrors,
   };
