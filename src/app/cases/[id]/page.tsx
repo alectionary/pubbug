@@ -34,6 +34,7 @@ import { normalizeIdentifier } from "@/lib/proof";
 import {
   breadcrumbJsonLd,
   buildMetadata,
+  caseSeoDescription,
   checkQaJsonLd,
   findingReportJsonLd,
   truncateText,
@@ -75,10 +76,7 @@ export async function generateMetadata({ params }: Props) {
     citation && !c.title.toLowerCase().includes(c.journal.toLowerCase())
       ? `${truncateText(c.title, 54)} (${citation})`
       : truncateText(c.title, 68);
-  const description = truncateText(
-    `${c.paperTitle}${citation ? ` (${citation}` : ""}${c.doi ? `${citation ? ", " : " ("}DOI ${c.doi})` : citation ? ")" : ""} — ${c.location}: ${c.summary || c.question}`,
-    160,
-  );
+  const description = caseSeoDescription(c);
   return buildMetadata({
     title: seoTitle,
     description,

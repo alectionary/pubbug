@@ -513,9 +513,30 @@ export function checkSeoDescription(c: {
   question: string;
   response?: string | undefined;
 }): string {
+  const shortPaper = truncateText(c.title, 58);
   const detail = c.response ? `Author response: ${c.response}` : c.question;
   return truncateText(
-    `Open scientific check on "${c.title}" (${c.journal}, ${c.year}, DOI ${c.doi}). ${detail}`,
+    `${shortPaper} (${c.journal}, ${c.year}, DOI ${c.doi}). ${detail}`,
+    160,
+  );
+}
+
+export function caseSeoDescription(c: {
+  paperTitle: string;
+  journal: string;
+  year: number;
+  doi: string;
+  location: string;
+  summary: string;
+  question: string;
+}): string {
+  const shortPaper = truncateText(c.paperTitle, 52);
+  const citation = [c.journal, c.year > 0 ? String(c.year) : "", c.doi ? `DOI ${c.doi}` : ""]
+    .filter(Boolean)
+    .join(", ");
+  const detail = c.summary || c.question || c.location;
+  return truncateText(
+    `${shortPaper}${citation ? ` (${citation})` : ""} — ${detail}`,
     160,
   );
 }

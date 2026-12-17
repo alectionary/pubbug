@@ -8,6 +8,7 @@ const {
   SITE_URL,
   buildMetadata,
   breadcrumbJsonLd,
+  caseSeoDescription,
   checkQaJsonLd,
   checkSeoDescription,
   checkSeoTitle,
@@ -90,7 +91,7 @@ test("buildMetadata outputs canonical, RSS alternate, Open Graph, and Twitter ta
   assert.ok((meta.description ?? "").length <= 160);
 });
 
-test("check SEO titles and descriptions surface paper title, journal, year, and DOI", () => {
+test("check and case SEO descriptions preserve DOI and stay within 160 chars", () => {
   for (const check of checks) {
     const title = checkSeoTitle(check);
     const desc = checkSeoDescription(check);
@@ -98,6 +99,11 @@ test("check SEO titles and descriptions surface paper title, journal, year, and 
     assert.ok(title.includes(check.journal), check.slug);
     assert.ok(desc.includes(check.doi), check.slug);
     assert.ok(desc.length <= 160, `${check.slug} desc length ${desc.length}`);
+  }
+  for (const item of unifiedCases(null)) {
+    const desc = caseSeoDescription(item);
+    assert.ok(desc.includes(item.doi), item.slug);
+    assert.ok(desc.length <= 160, `${item.slug} desc length ${desc.length}`);
   }
 });
 
