@@ -11,6 +11,18 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async rewrites() {
+    return [
+      {
+        source: "/paper/:paperId([^/]+)\\.json",
+        destination: "/api/paper-record/:paperId",
+      },
+      {
+        source: "/paper/:paperId([^/]+)/agent.txt",
+        destination: "/api/paper-record/:paperId?format=txt",
+      },
+    ];
+  },
   images: {
     unoptimized: true,
   },

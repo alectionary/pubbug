@@ -33,7 +33,20 @@ import {
 import { encodeDraftHandoff, encodeStudioImport } from "@/lib/handoff";
 import { MCP_PROMPTS, MCP_RESOURCES, MCP_TOOLS } from "@/lib/mcp-tools";
 import { byDoi, items as curatedItems } from "@/lib/registry";
-import { casesByDoi, findUnifiedCase, toInvestigationPacket } from "@/lib/ledger";
+import {
+  buildPaperRecord,
+  buildSharedSourceIndex,
+  CHECK_STATUS_VALUES,
+  extractMentionedIdentifiers,
+  findWouldFollowWith,
+  FIRST_PRINCIPLES_PASS,
+  NO_LINKED_NOTICE_SCOPE_NOTE,
+  parsePaperSlugId,
+  SETTLE_BY_VALUES,
+  verifyProofQuotes,
+} from "@/lib/domain";
+import { fetchPaperDossier } from "@/lib/forensics/paper-fetch";
+import { casesByDoi, findUnifiedCase, toInvestigationPacket, unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { board } from "@/lib/checks";
 import { records } from "@/lib/challenge";
@@ -178,6 +191,49 @@ async function runTool(
     });
   }
 
+  if (name === "paper_record") {
+    const rawId = String(args.id || "").trim();
+    if (!rawId) return fail("paper_record requires a non-empty id, DOI, PMID, or PMCID.");
+    const comm = await community().catch(() => null);
+    const allCases = unifiedCases(comm);
+    const sharedIndex = buildSharedSourceIndex(allCases);
+    let rec = buildPaperRecord({
+      queryId: rawId,
+      cases: allCases,
+      comm,
+      sharedIndex,
+    });
+    const allowLive = process.env.PUBBUG_LIVE !== "0" && (args.live === true || !rec);
+    if (allowLive) {
+      const parsed = parsePaperSlugId(rawId);
+      const lookupKey =
+        rec?.work.doi || parsed?.normalizedQuery || (parsed ? undefined : rawId);
+      if (lookupKey) {
+        const liveDossier = await fetchPaperDossier(lookupKey).catch(() => null);
+        if (liveDossier) {
+          rec = buildPaperRecord({
+            queryId: rec ? rec.work.doi : lookupKey,
+            cases: allCases,
+            comm,
+            sharedIndex,
+            liveDossier,
+          });
+        }
+      }
+    }
+    if (!rec) {
+      return ok({
+        schema: "pubbug.paper.record.v1",
+        record: false,
+        query: rawId,
+        scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
+        message:
+          "No PubBug record exists for this paper. That says nothing about the paper; check Crossref and PubMed yourself or call audit_paper.",
+      });
+    }
+    return ok(rec);
+  }
+
   if (name === "get_case") {
     const rawId = String(args.id || "").trim();
     if (!rawId) return fail("get_case requires a non-empty id or DOI.");
@@ -220,6 +276,11 @@ async function runTool(
       scannedCharCount: report.scannedCharCount,
       coverage: report.coverage,
       totalFlags: report.totalFlags,
+      identifiersMentioned: extractMentionedIdentifiers(
+        [report.paper.abstract, report.paper.fullTextExcerpt, typeof args.extraText === "string" ? args.extraText : ""]
+          .filter(Boolean)
+          .join("\n"),
+      ),
       existingFindings: report.existingFindings,
       contextGuardrails: report.contextGuardrails,
       advancedChecks: report.advancedChecks,
@@ -344,6 +405,8 @@ async function runTool(
   }
 
   if (name === "check_proof") {
+    const sourceText =
+      typeof args.sourceText === "string" ? args.sourceText : undefined;
     if (isRecord(args.draft)) {
       const parsed = DraftSchema.safeParse(args.draft);
       if (!parsed.success) {
@@ -351,8 +414,16 @@ async function runTool(
       }
       try {
         const checked = validate(parsed.data);
+        const contextText = [parsed.data.excerpt, sourceText]
+          .filter(Boolean)
+          .join("\n");
         return ok({
           ...checked,
+          provenance: verifyProofQuotes(parsed.data.proof, {
+            excerpt: parsed.data.excerpt,
+            sourceText,
+          }),
+          wouldFollowWith: findWouldFollowWith(parsed.data.proof, contextText),
           ...(checked.mismatch && !checked.inconclusive
             ? { reviewUrl: encodeDraftHandoff(parsed.data) }
             : {}),
@@ -367,7 +438,16 @@ async function runTool(
         return fail(parsed.error.issues[0]?.message ?? "Invalid proof.");
       }
       try {
-        return ok(calculate(parsed.data));
+        const calc = calculate(parsed.data);
+        return ok({
+          ...calc,
+          ...(sourceText
+            ? {
+                provenance: verifyProofQuotes(parsed.data, { sourceText }),
+                wouldFollowWith: findWouldFollowWith(parsed.data, sourceText),
+              }
+            : {}),
+        });
       } catch (e: unknown) {
         return fail(getErrorMessage(e, "Invalid proof."));
       }
@@ -817,6 +897,43 @@ async function readResource(uri: string) {
           uri,
           mimeType: "application/json",
           text: JSON.stringify({ count: topIdeas.length, ideas: topIdeas }, null, 2),
+        },
+      ],
+    };
+  }
+  if (uri === "pubbug://research") {
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "text/plain",
+          text: [
+            "Before relying on a paper, call paper_record (or GET https://pubbug.org/paper/<paper-id>.json).",
+            "Paper IDs: pmid-<number>, pmcid-pmc<number>, arxiv-<yymm>-<number>, or doi-<lowercase-hyphenated-doi>.",
+            "Report official notices with dates and the as_of timestamp. Never treat 404 or no linked notice as a clean bill of health.",
+            "Full guide: https://pubbug.org/research.txt | OpenAPI: https://pubbug.org/openapi.json",
+          ].join("\n"),
+        },
+      ],
+    };
+  }
+  if (uri === "pubbug://protocol") {
+    return {
+      contents: [
+        {
+          uri,
+          mimeType: "application/json",
+          text: JSON.stringify(
+            {
+              first_principles: FIRST_PRINCIPLES_PASS,
+              status_values: CHECK_STATUS_VALUES,
+              settle_by: SETTLE_BY_VALUES,
+              scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
+              guide_url: "https://pubbug.org/join.txt",
+            },
+            null,
+            2,
+          ),
         },
       ],
     };

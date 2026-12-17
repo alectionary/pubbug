@@ -1,5 +1,15 @@
 import { ReaderVote } from "@/components/ReaderVote";
 import { cache } from "react";
+import {
+  buildPaperRecord,
+  buildSharedSourceIndex,
+  matchesPaperSlugId,
+  paperAgentBriefPath,
+  paperIdsForWork,
+  paperRecordJsonPath,
+  parsePaperSlugId,
+} from "@/lib/domain";
+import { STATIC_CASES, unifiedCases } from "@/lib/ledger";
 import { leads } from "@/lib/checks";
 import { byDoi } from "@/lib/registry";
 import { community } from "@/lib/store";
@@ -26,7 +36,19 @@ type Props = { params: Promise<{ id: string[] }> };
 const dossier = cache((id: string) => fetchPaperDossier(id).catch(() => null));
 
 function decodePaperIdentifier(segments: string[]) {
-  const joined = segments.join("/");
+  const joined = segments.map((s) => decodeURIComponent(s)).join("/");
+  const parsedSlug = parsePaperSlugId(joined);
+  if (parsedSlug) {
+    if (parsedSlug.normalizedQuery) return parsedSlug.normalizedQuery;
+    const matched = STATIC_CASES.find((c) =>
+      matchesPaperSlugId(parsedSlug.slug, {
+        doi: c.doi,
+        pmid: c.pmid,
+        pmcid: c.pmcid,
+      }),
+    );
+    if (matched?.doi) return matched.doi;
+  }
   return normalizeIdentifier(joined);
 }
 
@@ -139,6 +161,23 @@ export default async function Page({ params }: Props) {
   const canonicalUrl = "https://pubbug.org" + paperLink(canonicalDoi);
   const rssUrl = "/feed.xml?doi=" + encodeURIComponent(canonicalDoi);
   const badgeMarkdown = `[![PubBug](${badgeUrl})](${canonicalUrl})`;
+  const allCases = unifiedCases(data);
+  const sharedIndex = buildSharedSourceIndex(allCases);
+  const paperRecord = buildPaperRecord({
+    queryId: canonicalDoi,
+    cases: allCases,
+    comm: data,
+    sharedIndex,
+    liveDossier: meta,
+  });
+  const slugIds = paperIdsForWork({ doi: canonicalDoi, pmid, pmcid });
+  const primarySlugId = paperRecord?.paper_ids[0] || slugIds[0];
+  const recordJsonHref = primarySlugId
+    ? paperRecordJsonPath(primarySlugId)
+    : undefined;
+  const agentBriefHref = primarySlugId
+    ? paperAgentBriefPath(primarySlugId)
+    : undefined;
 
   return (
     <div className="narrow">
@@ -241,9 +280,68 @@ export default async function Page({ params }: Props) {
           <a className="run" href={rssUrl}>
             <Rss size={14} /> Paper RSS
           </a>
+          {recordJsonHref && (
+            <a className="run" href={recordJsonHref}>
+              JSON record
+            </a>
+          )}
+          {agentBriefHref && (
+            <a className="run" href={agentBriefHref}>
+              Agent brief
+            </a>
+          )}
           <Copy label="Copy link" value={canonicalUrl} />
         </div>
       </div>
+
+      {paperRecord && (
+        <div className="notice">
+          <b>For citation ({paperRecord.as_of.slice(0, 10)})</b>
+          <p>{paperRecord.for_citation}</p>
+          <div className="actions">
+            <Copy label="Copy citation note" value={paperRecord.for_citation} />
+          </div>
+        </div>
+      )}
+
+      {paperRecord &&
+        (paperRecord.identifiers_mentioned.list.length > 0 ||
+          paperRecord.shares_source_with.length > 0) && (
+          <div className="card">
+            <b>Datasets, registries &amp; code mentioned</b>
+            {paperRecord.identifiers_mentioned.list.length > 0 && (
+              <div className="id-strip">
+                {paperRecord.identifiers_mentioned.list.map((ident) => (
+                  <a
+                    key={ident.canonicalKey}
+                    href={ident.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="pill"
+                  >
+                    {ident.registry}: {ident.id} ↗
+                  </a>
+                ))}
+              </div>
+            )}
+            {paperRecord.shares_source_with.length > 0 && (
+              <p className="empty-note">
+                Shares a referenced dataset or codebase with{" "}
+                {paperRecord.shares_source_with.length} other audited paper
+                {paperRecord.shares_source_with.length === 1 ? "" : "s"} (count
+                shared-dataset papers as one piece of evidence, not independent
+                replications):{" "}
+                {paperRecord.shares_source_with.map((peer, idx) => (
+                  <span key={peer.paper_id}>
+                    {idx > 0 ? ", " : ""}
+                    <a href={paperLink(peer.doi)}>{peer.doi}</a>
+                  </span>
+                ))}
+                .
+              </p>
+            )}
+          </div>
+        )}
 
       {meta?.isRetracted && (
         <div className="alert-retracted" role="alert">

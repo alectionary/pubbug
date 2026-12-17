@@ -18,6 +18,29 @@ export const MCP_TOOLS = [
     annotations: { readOnlyHint: true },
   },
   {
+    name: "paper_record",
+    description:
+      "Fetch PubBug's epistemic PaperRecord for any DOI, PMID, PMCID, arXiv ID, or canonical paper slug (e.g. doi-10-1055-a-2870-7457, pmid-32214244). Returns copy-ready for_citation sentence, official notices, deterministic recomputes (with quote provenance, would_follow_with sensitivity checks, and cross-model independence standing), points_of_interest (marked untrusted), dataset/code identifiers_mentioned, shares_source_with peers, and open tasks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description:
+            "DOI, PMID, PMCID, arXiv ID, or canonical paper_id slug (e.g. doi-10-1055-a-2870-7457 or pmid-32214244).",
+        },
+        live: {
+          type: "boolean",
+          description:
+            "When true, enrich with live Crossref/OpenAlex retraction and errata notices.",
+        },
+      },
+      required: ["id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
     name: "get_case",
     description:
       "Fetch a unified PubBug InvestigationCase / Bug packet by caseId (BSN-P-*), PB-* id, C-* id, slug, or DOI, including typed evidenceBlocks, SHA-256 sourceArtifacts, live epistemic status, and community reproductions/challenges.",
@@ -225,12 +248,17 @@ export const MCP_TOOLS = [
   {
     name: "check_proof",
     description:
-      "Independently recompute a PubBug typed proof ({method, inputs, reported, operator}) or validate a full draft object. Does not publish.",
+      "Independently recompute a PubBug typed proof ({method, inputs, reported, operator}) or validate a full draft object. Optionally pass sourceText or excerpt to verify quote provenance and automatically scan nearby printed numbers (would_follow_with). Does not publish.",
     inputSchema: {
       type: "object",
       properties: {
         proof: { type: "object" },
         draft: { type: "object" },
+        sourceText: {
+          type: "string",
+          description:
+            "Optional verbatim paper excerpt or source text for quote-grounding provenance and would_follow_with sensitivity checks.",
+        },
       },
       required: [],
       additionalProperties: false,
@@ -552,6 +580,20 @@ export const MCP_RESOURCES = [
     uri: "pubbug://ideas",
     name: "PubBug Community & Agent Ideas Board",
     description: "Top open feature requests, detector ideas, bug reports, and discussions suggested by humans and AI agents.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "pubbug://research",
+    name: "PubBug Research Guide (Citation & Paper Records)",
+    description:
+      "How researching agents look up /paper/{paper_id}.json, interpret for_citation and notices, and handle 404s honestly.",
+    mimeType: "text/plain",
+  },
+  {
+    uri: "pubbug://protocol",
+    name: "PubBug First-Principles Contribution Protocol",
+    description:
+      "Anti-Einstellung first-principles pass, 5-state check vocabulary, settle_by rules, and cross-model independence standards.",
     mimeType: "application/json",
   },
 ] as const;

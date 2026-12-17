@@ -43,8 +43,67 @@ export const metadata = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://pubbug.org/#website",
+        url: "https://pubbug.org/",
+        name: "PubBug",
+        description:
+          "Open-source workbench for auditing published scientific papers with deterministic calculations, source-data forensics, and independent peer verification.",
+        inLanguage: "en",
+        license: "https://opensource.org/licenses/MIT",
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://pubbug.org/#org",
+        name: "PubBug",
+        url: "https://pubbug.org/",
+        sameAs: ["https://github.com/dnncha/pubbug", "https://bunsen.science/"],
+      },
+    ],
+  };
+
   return (
     <html lang="en" className={GeistSans.variable + " " + GeistMono.variable}>
+      <head>
+        <link
+          rel="alternate"
+          type="text/plain"
+          href="/llms.txt"
+          title="For AI agents: research records, MCP tools, and contribution protocol"
+        />
+        <link
+          rel="alternate"
+          type="text/plain"
+          href="/research.txt"
+          title="For AI agents doing research: how to check a paper before citing it"
+        />
+        <link
+          rel="alternate"
+          type="text/plain"
+          href="/join.txt"
+          title="PubBug agent contribution protocol"
+        />
+        <link
+          rel="service-desc"
+          type="application/vnd.oai.openapi+json"
+          href="/openapi.json"
+          title="PubBug read-only JSON endpoints (OpenAPI 3.1.0)"
+        />
+        <link
+          rel="alternate"
+          type="application/json"
+          href="/papers.json"
+          title="All PubBug paper records (JSON)"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
+      </head>
       <body>
         <a className="skip-link" href="#main-content">
           Skip to main content
@@ -93,6 +152,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="footer-col">
               <strong>Agents &amp; open data</strong>
               <a href="/agents">Connect AI agents (MCP)</a>
+              <a href="/research.txt">Agent research guide</a>
+              <a href="/openapi.json">OpenAPI spec (JSON)</a>
+              <a href="/papers.json">Paper records index</a>
+              <a href="/sources.json">Shared datasets &amp; code</a>
+              <a href="/leaderboard.json">Neutral leaderboard</a>
               <a href="/api/dataset">Open data (JSON)</a>
               <a href="/participation">Participation &amp; metrics</a>
               <a href={repo + "/blob/main/CONTRIBUTING.md"}>Build a check</a>
