@@ -51,6 +51,7 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
         <div className={styles.shortcuts}>
           <button type="button" onClick={() => {reset(); setBrowse(true);}}>All papers</button>
           <a href="/validate?mode=pdf">I have a PDF</a>
+          <a href="/validate?mode=text">Paste a result</a>
           <a href="/?following=1">Following</a><a href="/outcomes">What changed</a>
         </div>
       </section>
