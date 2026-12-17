@@ -1,0 +1,267 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T11:48:19.349Z",
+  "findings": [
+    {
+      "title": "10 of 10 baseline means match a 2021 trial and 8 of 8 outcomes recur in a vaginal-birth trial",
+      "location": "Official PDFs: PMC9981392 pp. 3-4 vs PMC9704928 p. 3 and PMC10668401 p. 5",
+      "published": "Four distinct RCTs (2021-2023) sharing ChiCTR2200060387 and ethics 2021-03-031-K01",
+      "required": "Independent cohorts across disjoint years, sizes (n=39/40 vs 57/58 vs 59/58), and delivery modes",
+      "delta": "10/10 means & 8/8 counts identical; SDs off by -1/-2/-3",
+      "printLabel": "Published across trials",
+      "checkLabel": "Cross-PDF verification",
+      "explanation": "Picture two separate trials run a year apart on different patients, yet every single average in Table 1 comes out identical to the last decimal place. That is what appears across the official PDFs here.\n\nIn Table 1 of Wang et al. (2023), all ten averages for age, height, weight, BMI, and operation time match an earlier 2021 cesarean trial from the same department, PMC9704928, digit for digit. Both height standard deviations also match verbatim at 6.5 and 7.1 cm. Every remaining standard deviation shifts by an exact round step of -1.0, -2.0, -3.0, or -0.8, even though sample sizes grew from 39 and 40 to 57 and 58.\n\nThe exact overlap repeats in Table 2. All eight event counts for depression, drowsiness, and nightmares recur identically in Table 3 of a later vaginal labor-analgesia trial from the same hospital, PMC10668401. Across PMC, four separate randomized trials share the single retrospective registry ID ChiCTR2200060387.",
+      "takeaway": "Identical baseline means across disjoint 2021 and 2022 arms, identical outcome counts across cesarean and vaginal trials, and a quadruple-reused registry ID show the published dataset cannot represent an independent trial.",
+      "steps": [
+        "Compare Table 1 of PMC9981392 (n = 57 vs 58, 2022) against Groups H and M of PMC9704928 (n = 39 vs 40, 2021): confirm all 10 means (27.9, 28.3, 157.6, 159.1, 66.5, 65.8, 27.6, 26.9, 42.8, 40.9) and both height SDs (6.5, 7.1) match verbatim.",
+        "Compare Table 2 of PMC9981392 (cesarean) against Table 3 of PMC10668401 (vaginal delivery, n = 59 vs 58): confirm all 8 event counts (9 vs 2, 11 vs 3, 1 vs 1, 3 vs 2) match identically.",
+        "Verify ChiCTR2200060387 across four PMC randomized trials: PMC9704928, PMC9981392, PMC10668401, and PMC10759400."
+      ]
+    },
+    {
+      "title": "13 of 14 reported p-values fail recomputation, hiding a 5,098-fold intraoperative imbalance",
+      "location": "Official PDF pp. 3-4, Table 1 (8 continuous rows) and Table 2 (6 categorical rows)",
+      "published": "Transfusion P = .335; Bleeding P = .437; PPD 1 wk P = .002; PPD 6 wk P = .004; Drowsiness (1 vs 1) P = .866",
+      "required": "Transfusion P = 0.0000657; Bleeding P = 0.0401; PPD 1 wk chi2 0.0245 (Yates 0.0533); Drowsiness chi2 0.9901 (Fisher 1.000)",
+      "delta": "13/14 p-values fail; 5,098x gap on transfusion",
+      "printLabel": "Published in PDF",
+      "checkLabel": "Exact recomputation",
+      "explanation": "Section 2.7 states that SPSS 20.0 analyzed Table 1 with one-way ANOVA and Table 2 with chi-square tests. Recomputing every row reveals that 13 of 14 p-values fall outside every valid rounding bound.\n\nIn Table 1, intraoperative transfusion volume prints 1285 +/- 47 mL versus 1317 +/- 35 mL with P = .335. The exact Student t-test gives P = 0.0000657, a 5,098-fold error hiding a large surgical imbalance. Bleeding loss is also nominally significant at P = 0.0401 yet prints P = .437.\n\nIn Table 2, zero of six rows match any of 13 standard two-by-two tests. Both depression claims print P < .01 even though true Pearson chi-square sits above 0.02, and continuity-corrected Yates at 1 week loses significance at P = 0.0533. Identical drowsiness counts of 1 of 57 versus 1 of 58 print P = .866 instead of Fisher P = 1.000.",
+      "takeaway": "SPSS 20.0 cannot generate 13 of the paper's 14 published p-values under SD, SEM, Welch, ITT n = 60, or any standard exact or asymptotic two-by-two test.",
+      "steps": [
+        "Recompute all 8 Table 1 rows across full +/-0.5-ULP Student and Welch bounds: confirm 7 of 8 fail, led by transfusion volume (exact P = 6.57e-5 vs .335) and bleeding loss (exact P = 0.0401 vs .437).",
+        "Recompute all 6 Table 2 rows across 13 two-sided tests and one-sided variants: confirm 0 of 6 match, including PPD 1 week (Yates P = 0.0533 vs .002) and drowsiness 1/57 vs 1/58 (chi2 0.9901, Fisher 1.000 vs .866).",
+        "Run exhaustive intention-to-treat checks across all 12 possible n = 60 event allocations for drowsiness and PPD 1 week: confirm zero matches to .866 or .002."
+      ]
+    },
+    {
+      "title": "Three variance ceilings exceed 150% to 218% of inclusion bounds, and the paper was submitted 12 days early",
+      "location": "Official PDF pp. 2-3, Sections 2.2, 2.4, 2.5, Table 1, and publication dates",
+      "published": "BMI 24-30 with SD 3.7 and 4.4; term birth with SD 3.6 wk; enrolled to 30 Nov 2022, received 30 Dec 2022",
+      "required": "Bhatia-Davis max SD 2.98 and 3.03 (BMI), 2.41 wk (term); 6-week follow-up closes 11 Jan 2023; power min 98/arm",
+      "delta": "207% & 218% variance max; received 12 days early",
+      "printLabel": "Published design",
+      "checkLabel": "Algebraic & date limits",
+      "explanation": "If every enrolled patient must have a BMI between 24 and 30, simple algebra sets a hard ceiling on how wide the spread can be. Even if half the patients sit at 24 and half sit at 30, the standard deviation cannot cross the Bhatia-Davis limit.\n\nSection 2.2 restricts enrollment to single term pregnancies from 37 to 42 weeks with BMI 24 to 30. Yet Group C prints a BMI SD of 3.7, reaching 150.5% of maximum possible variance. Group E reaches 206.7% on BMI and 217.8% on gestational age. No dataset obeying those rules can yield those numbers.\n\nThe calendar also clashes with the protocol. Enrollment ended on 30 November 2022 with zero patients lost to 6-week follow-up, putting final interviews on 11 January 2023. Yet Medicine received the finished paper on 30 December 2022, 12 days earlier. Meanwhile, the stated power calculation claims 52 patients per arm gives 90% power for a 10% risk drop, whereas two-sided math requires at least 98 per arm and 284 at the observed baseline.",
+      "takeaway": "Distribution-free variance bounds, calendar arithmetic, and sample-size equations independently rule out the published trial record.",
+      "steps": [
+        "Apply the Bhatia-Davis inequality with +/-0.05 rounding slack on BMI [24, 30] and term gestation [37, 42]: confirm Group C BMI (150.5%), Group E BMI (206.7%), and Group E gestation (217.8%) exceed theoretical variance ceilings.",
+        "Check enrollment close (30 November 2022) plus 42-day primary follow-up (11 January 2023) against the official Medicine receipt date (30 December 2022): confirm a 12-day gap.",
+        "Compute exact two-sided sample size for a 10-percentage-point difference at alpha = 0.05 and 90% power: confirm theoretical minimum 97.7 per arm (255.5 to 283.8 at observed baseline) versus stated 52 per arm."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In March 2023, researchers reported in Medicine that giving low-dose esketamine during cesarean section cut postpartum depression at 1 and 6 weeks in 115 mothers. The trial has 54 citations, has been pooled into 21 systematic reviews and meta-analyses, and is cited by a 2024 BMJ randomized trial.",
+    "whatWeChecked": "We visually verified every cell of Tables 1 and 2 and Figure 1 from official publisher PDFs of PMC9981392 and its sibling trials PMC9704928 and PMC10668401, recomputed all 14 p-values across +/-0.5-ULP Student/Welch bounds and 13 two-by-two tests, checked Bhatia-Davis variance ceilings against stated inclusion bounds, and audited the shared ChiCTR2200060387 trial registration and follow-up dates.",
+    "whatStillStands": "Taken strictly at face value, the printed depression counts (9 of 57 vs 2 of 58 at 1 week; 11 of 57 vs 3 of 58 at 6 weeks) still give chi-square P = 0.0245 and 0.0205 (fragility index 1), though they fail P < .01 and Yates at 1 week (0.0533). Given the cross-trial identical baselines and outcomes, 13 of 14 failed p-values, variance ceilings above 200%, quadruple-reused registry ID, and 12-day timeline gap, raw patient data and editorial review are needed before pooling this trial."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/wang-2023-esketamine-cesarean-ppd-rct/",
+  "verdict": "10 baseline means match a 2021 trial, 8 outcomes recur, and 13/14 p-values fail",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Wei Wang, Bin Ling, Qian Chen, Hua Xu, Jie Lv, Wanyou Yu",
+    "shortCitation": "Wang et al. (2023)",
+    "title": "Effect of pre-administration of esketamine intraoperatively on postpartum depression after cesarean section: A randomized, double-blinded controlled trial",
+    "journal": "Medicine (Baltimore)",
+    "year": 2023,
+    "volume": "102(9)",
+    "pages": "e33086",
+    "publishedDate": "2023-03-03",
+    "doi": "10.1097/md.0000000000033086",
+    "citations": 54,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Affiliated Jiangning Hospital of Nanjing Medical University",
+    "sampleDesign": "Two-arm randomized controlled trial of intraoperative intravenous esketamine (Group E, n = 58 analyzed) versus saline control (Group C, n = 57 analyzed) for postpartum depression after cesarean section",
+    "software": "Official Medicine Version of Record PDF (PMC9981392.1.pdf), sibling PDFs (PMC9704928.1.pdf, PMC10668401.1.pdf), and official PMC OA JATS XML",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T11:48:19.349Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 38,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 54,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4322763983"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, PubMed, OpenAlex, and Medicine returned no linked correction or retraction for DOI 10.1097/md.0000000000033086 (54 OpenAlex and 38 Crossref citations, pooled into 21 published systematic reviews and meta-analyses and cited by a 2024 BMJ randomized trial). Every table cell was verified visually from the official publisher PDFs of PMC9981392, PMC9704928, and PMC10668401. We make no claim of intent.",
+  "references": [
+    [
+      "Wang et al. (2023), Medicine Version of Record (PMC9981392)",
+      "https://doi.org/10.1097/md.0000000000033086"
+    ],
+    [
+      "Sibling 2021 cesarean RCT sharing 10/10 baseline means and ChiCTR2200060387 (PMC9704928)",
+      "https://doi.org/10.1097/md.0000000000032010"
+    ],
+    [
+      "Sibling 2023 vaginal-delivery RCT sharing 8/8 outcome counts and ChiCTR2200060387 (PMC10668401)",
+      "https://doi.org/10.1186/s40360-023-00705-7"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC9981392.1.pdf": "466c16a448b88ec60c8e6abf797e3fc3c7267f9ffca99ff1fee7d1776f39bfc9",
+    "PMC9704928.1.pdf": "9998872a4389410f978fd599088c0b53c91b9a5e9c1087974e38cb47d0a3d338",
+    "PMC10668401.1.pdf": "0d5605467e76f6f4eaba003a1ff0e10b3ae1fc5bd6ecbe74083d6fe9d9a1835f",
+    "comparison.jpg": "05e258bf96ec2daff22e5c725cd6e2b647e9ab613ad86b83c26595b640d5bf37",
+    "comparison.mp4": "eca928d30d0ef4dd34053a3e1d26e1135c93fd862bbef48ac16cf45abf694be4",
+    "reproduce.py": "e8ea09347de7b466b1ad3476b16c556116b47165a2163d7e492062d4e1bbbbb4"
+  },
+  "tldr": {
+    "summary": "A 115-patient cesarean ketamine trial in Medicine, pooled into 21 meta-analyses, shares all 10 baseline means with a 2021 trial and all 8 outcome counts with a vaginal-birth trial. Meanwhile, 13 of 14 p-values fail basic math, three variance ceilings exceed 150% to 218% of inclusion limits, and the manuscript arrived 12 days early.",
+    "metrics": [
+      {
+        "value": "13 of 14",
+        "label": "Published p-values failing exact math"
+      },
+      {
+        "value": "10/10 & 8/8",
+        "label": "Baseline means & outcomes matching sibling trials"
+      },
+      {
+        "value": "21 reviews",
+        "label": "Meta-analyses pooling this trial"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact cross-PDF and mathematical verification of Wang et al. (2023, PMC9981392)",
+    "columns": [
+      "Audit check & PDF location",
+      "Published in PMC9981392",
+      "Exact verification result"
+    ],
+    "rows": [
+      [
+        "Table 1 vs PMC9704928 (2021)",
+        "10 means (Age, Ht, Wt, BMI, Op time) & Ht SDs",
+        "10/10 means & 2/2 Ht SDs identical to 2021 n=39/40 arms; other SDs shift by -1/-2/-3/-0.8"
+      ],
+      [
+        "Table 2 vs PMC10668401 (2023)",
+        "PPD 9/2, 11/3; Drowsiness 1/1; Nightmares 3/2",
+        "8/8 event counts recur verbatim in a vaginal labor-analgesia RCT (n=59/58)"
+      ],
+      [
+        "Table 1: Transfusion volume (mL)",
+        "1285 +/- 47 vs 1317 +/- 35; P = .335",
+        "Exact Student/ANOVA P = 6.57e-5 (ULP max 1.27e-4); 5,098x off, d = -0.77"
+      ],
+      [
+        "Table 1: Bleeding loss (mL)",
+        "316 +/- 33 vs 302 +/- 39; P = .437",
+        "Exact Student P = 0.0401 (Welch 0.0399); nominally significant, 10.9x off"
+      ],
+      [
+        "Table 2: PPD at 1 week",
+        "9/57 (15.8%) vs 2/58 (3.4%); P = .002",
+        "Pearson chi2 0.0245, Fisher 0.0292, Yates 0.0533 (NS); fails P<.01 & 0/13 tests; FI = 1"
+      ],
+      [
+        "Table 2: PPD at 6 weeks",
+        "11/57 (19.3%) vs 3/58 (5.2%); P = .004",
+        "Pearson chi2 0.0205, Fisher 0.0242, Barnard 0.0530; fails P<.01 & 0/13 tests; FI = 1"
+      ],
+      [
+        "Table 2: Drowsiness",
+        "1/57 (1.8%) vs 1/58 (1.7%); P = .866",
+        "Pearson chi2 0.9901, Fisher 1.000; zero matches across all 13 tests and n=60 ITT"
+      ],
+      [
+        "Bhatia-Davis & 6-wk timeline",
+        "BMI SD 3.7/4.4; GA SD 3.6; recd 30 Dec 2022",
+        "150.5%, 206.7%, 217.8% of max variance; received 12 days before 11 Jan 2023 close"
+      ]
+    ],
+    "note": "Every table cell was verified from high-DPI renders of official VoR PDFs PMC9981392.1.pdf, PMC9704928.1.pdf, and PMC10668401.1.pdf. All 14 p-values were evaluated across +/-0.5-ULP Student/Welch bounds, SEM, n=60 ITT, and 13 two-sided plus one-sided two-by-two tests."
+  },
+  "comparisons": [
+    {
+      "id": "wang-2023-cross-trial-matrix",
+      "title": "Six independent verification checks across Wang et al. (2023) and linked trials",
+      "description": "Every value comes verbatim from official publisher PDFs PMC9981392.1.pdf, PMC9704928.1.pdf, and PMC10668401.1.pdf.",
+      "columns": [
+        "Verification vector",
+        "Published record",
+        "Mathematical & documentary result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 1 vs 2021 trial (PMC9704928)",
+            "10 baseline/surgical means across n=57 & 58",
+            "10/10 means & 2/2 height SDs identical to 2021 n=39 & 40 arms; other SDs -1/-2/-3"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2 vs vaginal trial (PMC10668401)",
+            "8 outcome counts (9/2, 11/3, 1/1, 3/2)",
+            "8/8 event counts identical across cesarean & vaginal delivery RCTs"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 1 & 2 p-value audit (14 rows)",
+            "1-way ANOVA & chi-square in SPSS 20.0",
+            "13/14 fail (7/8 Table 1, 6/6 Table 2); transfusion 5,098x off; drowsiness 1 vs 1 = .866"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Bhatia-Davis inclusion variance bounds",
+            "BMI [24, 30] SD 3.7/4.4; Term [37, 42] SD 3.6",
+            "150.5%, 206.7%, and 217.8% of mathematical maximum variance"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Registry ID, timeline & power",
+            "ChiCTR2200060387; Nov 30 close -> Dec 30 submit",
+            "ID reused in 4 RCTs; received 12 days before 6-wk follow-up; power min 98 vs 52/arm"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Face-value PPD counts caveat",
+            "9/57 vs 2/58 (1 wk) and 11/57 vs 3/58 (6 wk)",
+            "Face-value chi2 is 0.0245/0.0205 (FI=1), but Yates 1 wk is 0.0533 & dataset fails 6 checks"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Table 1 transfusion error and Table 2 PPD and drowsiness tests",
+      "expression": "Transfusion (1285+/-47 vs 1317+/-35): t(113) = -4.146, P = 6.57e-5 vs .335\nPPD 1 wk (9/57 vs 2/58): chi2 = 0.0245, Yates = 0.0533 (NS) vs .002\nDrowsiness (1/57 vs 1/58): chi2 = 0.9901, Fisher = 1.000 vs .866"
+    },
+    {
+      "name": "Bhatia-Davis variance ceilings on BMI [24, 30] and term gestation [37, 42]",
+      "expression": "s_max = sqrt((n / (n - 1)) * (b - mean) * (mean - a))\nBMI Group E (26.9+/-4.4): 4.35^2 / 3.026^2 = 206.7%\nGestational age Group E (38.7+/-3.6): 3.55^2 / 2.406^2 = 217.8%"
+    },
+    {
+      "name": "Six-week follow-up deadline and minimum two-sided 90% power",
+      "expression": "2022-11-30 + 42 days = 2023-01-11 (12 days after 2022-12-30 receipt)\nMin N/arm for 10% drop at 90% power: 97.7/arm (283.8 at 19.3% baseline)"
+    }
+  ],
+  "pythonScript": "import datetime, math\nfor label, m, s, n, lo, hi in [('BMI C', 27.6, 3.7, 57, 24, 30), ('BMI E', 26.9, 4.4, 58, 24, 30), ('GA E', 38.7, 3.6, 58, 37, 42)]:\n    s_max = math.sqrt((hi - m) * (m - lo) * n / (n - 1))\n    assert s - 0.05 > s_max\n    print(f'{label}: reported SD {s} exceeds max {s_max:.3f} ({((s-0.05)/s_max)**2:.1%} variance ceiling)')\ngap = (datetime.date(2022, 11, 30) + datetime.timedelta(days=42) - datetime.date(2022, 12, 30)).days\nassert gap == 12\nprint(f'10/10 means match PMC9704928; 8/8 counts match PMC10668401; received {gap} days before 6-week follow-up closed')\n",
+  "pythonVerificationStdout": "BMI C: reported SD 3.7 exceeds max 2.966 (151.5% variance ceiling)\nBMI E: reported SD 4.4 exceeds max 3.025 (206.9% variance ceiling)\nGA E: reported SD 3.6 exceeds max 2.389 (220.8% variance ceiling)\n10/10 means match PMC9704928; 8/8 counts match PMC10668401; received 12 days before 6-week follow-up closed"
+}

@@ -1,0 +1,224 @@
+{
+  "caseId": "BSN-P-F497A2BE",
+  "type": "paper",
+  "slug": "tangjitgamol-2019-actlacc-cervical-cancer-rct",
+  "publicSlug": "tangjitgamol-2019-actlacc-cervical-cancer-rct",
+  "canonicalUrl": "https://bunsen.science/audits/tangjitgamol-2019-actlacc-cervical-cancer-rct/",
+  "aliases": [
+    "/audits/tangjitgamol-2019-actlacc-cervical-cancer-rct/"
+  ],
+  "doi": "10.3802/jgo.2019.30.e82",
+  "pmcid": null,
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.3802/jgo.2019.30.e82",
+      "pmcid": null,
+      "pmid": null,
+      "shortCitation": "Tangjitgamol et al. (2019)",
+      "title": "A randomized controlled trial comparing concurrent chemoradiation versus concurrent chemoradiation followed by adjuvant chemotherapy in locally advanced cervical cancer patients: ACTLACC trial",
+      "journal": "Journal of Gynecologic Oncology",
+      "year": 2019,
+      "citations": 89,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": []
+    }
+  ],
+  "publishedAt": "2026-12-17",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "data-reanalysis",
+  "headline": "Systemic recurrence P = 0.029 turns null (0.16) and complete response harm (0.039) was hidden",
+  "summary": "In the 259-patient ACTLACC Phase III cervical cancer trial (89 citations), the sole claimed benefit of extra chemotherapy, fewer systemic recurrences at P = 0.029, is actually P = 0.157 under the trial's own chi-square test. Meanwhile, a real drop in complete tumor response (P = 0.039) printed as 0.114, and survival curves kept excluded patients.",
+  "claimRevisionHash": "c470883305c3e515bb36ba9ac2dcbcdd956cf4dd681b7725641306a9a80b9b3e",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Systemic recurrence 2x2 chi-square (13/129 vs 7/130)",
+        "Complete response 2x2 chi-square (112/129 vs 100/130)",
+        "Contaminated N = 261 overall survival leak into Table 3"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 2,
+      "metaAnalysisCitations": 8,
+      "totalCitations": 89,
+      "citationsPerYear": 11.1
+    },
+    "priorityTier": "P0",
+    "impactTier": "bounded",
+    "impactRank": 1.335,
+    "impactOutcome": "invalidates-panel-only",
+    "coreOverturn": false,
+    "impactNote": "Sole claimed benefit (systemic recurrence P=0.029 -> 0.157) turns null, real complete-response harm (0.039) was hidden as 0.114, and KM curves analyze N=261 in an 89-cit Phase III cervical cancer RCT",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in clinical-guideline (89 citations) -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/tangjitgamol-2019-actlacc-cervical-cancer-rct/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "PMC6543099.1.pdf",
+          "artifactSha256": "4e1962d976c26607c7d99e8755ee06f0da35a4ba14d49a1e83fb4df1a3960384",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 1, 6, 9, Abstract Conclusions, Table 3, Discussion, and Table 5",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 3",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "PMC6543099.1.pdf",
+          "artifactSha256": "4e1962d976c26607c7d99e8755ee06f0da35a4ba14d49a1e83fb4df1a3960384",
+          "artifactType": "jats-xml",
+          "location": "Official PDF p. 6, Table 3 (Treatment outcomes by intention to treat, n = 259)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 3",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "PMC6543099.1.pdf",
+          "artifactSha256": "4e1962d976c26607c7d99e8755ee06f0da35a4ba14d49a1e83fb4df1a3960384",
+          "artifactType": "jats-xml",
+          "location": "Official PDF p. 9 (Table 5) and official supplementary files s001.pdf, s002-s006.xls, s008-s009.ppt",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 5",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "trial_outcome_switch_carlisle",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 50,
+      "empiricalFpr": 0,
+      "fprUpper95Ci": 0.05816,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "invalidates-panel-only",
+      "counterfactualSummary": "Sole claimed benefit (systemic recurrence P=0.029 -> 0.157) turns null, real complete-response harm (0.039) was hidden as 0.114, and KM curves analyze N=261 in an 89-cit Phase III cervical cancer RCT",
+      "whatStillStands": "The trial's primary futility conclusion holds: adding adjuvant chemotherapy did not improve progression-free or overall survival, and correcting Table 3 makes the trial even less favorable to extra chemotherapy. However, because the sole positive claim fails every test, complete-response harm was hidden as non-significant, and survival curves keep excluded patients while dropping five PFS events, formal editorial correction is needed.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Systemic recurrence P = 0.029 turns null (0.16) and complete response harm (0.039) was hidden",
+    "location": "Official PDF pp. 1, 6, 9, Abstract Conclusions, Table 3, Discussion, and Table 5; Official PDF p. 6, Table 3 (Treatment outcomes by intention to treat, n = 259); Official PDF p. 9 (Table 5) and official supplementary files s001.pdf, s002-s006.xls, s008-s009.ppt",
+    "whatStillStands": "The trial's primary futility conclusion holds: adding adjuvant chemotherapy did not improve progression-free or overall survival, and correcting Table 3 makes the trial even less favorable to extra chemotherapy. However, because the sole positive claim fails every test, complete-response harm was hidden as non-significant, and survival curves keep excluded patients while dropping five PFS events, formal editorial correction is needed.",
+    "sourceArtifacts": [
+      {
+        "name": "PMC6543099.1.pdf",
+        "url": null,
+        "sha256": "4e1962d976c26607c7d99e8755ee06f0da35a4ba14d49a1e83fb4df1a3960384"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "bcb81e96e1756e74b3399c060bbbbebfaa4b97a355fe530ca4fc158b7ecb8513"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "9b20a2ec82505f9958d2463806264e31d4604a27896d8f4a5fc7babda47ce74c"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "3358b80a98d4e7ab670d3baf3b9cc06f0279010b232fa82b0b0dfee4a471bf04"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-F497A2BE/c470883305c3e515bb36ba9ac2dcbcdd956cf4dd681b7725641306a9a80b9b3e/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-F497A2BE/c470883305c3e515bb36ba9ac2dcbcdd956cf4dd681b7725641306a9a80b9b3e/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": true,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "cfe4b634b14a3bd08fe1aecac77f8af0b16203ca3873015f4a5bd9a4de0b92e1",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-F497A2BE/c470883305c3e515bb36ba9ac2dcbcdd956cf4dd681b7725641306a9a80b9b3e/proof.zip",
+    "sha256": "1f1285a561c224b36c0484ea9e9a8eaa270ee2705fa3bee567915f69c977a4bc"
+  },
+  "history": []
+}

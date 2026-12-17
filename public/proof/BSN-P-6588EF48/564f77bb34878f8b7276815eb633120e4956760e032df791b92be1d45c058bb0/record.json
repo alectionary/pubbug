@@ -1,0 +1,234 @@
+{
+  "caseId": "BSN-P-6588EF48",
+  "type": "paper",
+  "slug": "wang-2023-esketamine-cesarean-ppd-rct",
+  "publicSlug": "wang-2023-esketamine-cesarean-ppd-rct",
+  "canonicalUrl": "https://bunsen.science/audits/wang-2023-esketamine-cesarean-ppd-rct/",
+  "aliases": [
+    "/audits/wang-2023-esketamine-cesarean-ppd-rct/"
+  ],
+  "doi": "10.1097/md.0000000000033086",
+  "pmcid": null,
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1097/md.0000000000033086",
+      "pmcid": null,
+      "pmid": null,
+      "shortCitation": "Wang et al. (2023)",
+      "title": "Effect of pre-administration of esketamine intraoperatively on postpartum depression after cesarean section: A randomized, double-blinded controlled trial",
+      "journal": "Medicine (Baltimore)",
+      "year": 2023,
+      "citations": 54,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": []
+    }
+  ],
+  "publishedAt": "2026-12-17",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "data-reanalysis",
+  "headline": "10 of 10 baseline means match a 2021 trial and 13 of 14 p-values fail math",
+  "summary": "A 115-patient cesarean ketamine trial in Medicine, pooled into 21 meta-analyses, shares all 10 baseline means with a 2021 trial and all 8 outcome counts with a vaginal-birth trial. Meanwhile, 13 of 14 p-values fail basic math, three variance ceilings exceed 150% to 218% of inclusion limits, and the manuscript arrived 12 days early.",
+  "claimRevisionHash": "564f77bb34878f8b7276815eb633120e4956760e032df791b92be1d45c058bb0",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Table 1 transfusion error and Table 2 PPD and drowsiness tests",
+        "Bhatia-Davis variance ceilings on BMI [24, 30] and term gestation [37, 42]",
+        "Six-week follow-up deadline and minimum two-sided 90% power"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "headline-reversing",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 1,
+      "metaAnalysisCitations": 21,
+      "totalCitations": 54,
+      "citationsPerYear": 13.5
+    },
+    "priorityTier": "P0",
+    "impactTier": "high",
+    "impactRank": 2.796,
+    "impactOutcome": "reverses-headline",
+    "coreOverturn": true,
+    "impactNote": "Cross-trial identical baseline means and outcomes, 13/14 failed p-values, >200% variance impossibilities, and 12-day timeline gap in a cesarean trial pooled into 21 meta-analyses",
+    "xEligible": true,
+    "rationale": "headline-reversing in clinical-guideline (54 citations) -> P0"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/wang-2023-esketamine-cesarean-ppd-rct/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "PMC9981392.1.pdf",
+          "artifactSha256": "466c16a448b88ec60c8e6abf797e3fc3c7267f9ffca99ff1fee7d1776f39bfc9",
+          "artifactType": "jats-xml",
+          "location": "Official PDFs: PMC9981392 pp. 3-4 vs PMC9704928 p. 3 and PMC10668401 p. 5",
+          "sheet": null,
+          "cellRange": "PMC9981392",
+          "tableRef": null,
+          "figurePanel": null
+        },
+        {
+          "artifactName": "PMC9981392.1.pdf",
+          "artifactSha256": "466c16a448b88ec60c8e6abf797e3fc3c7267f9ffca99ff1fee7d1776f39bfc9",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 3-4, Table 1 (8 continuous rows) and Table 2 (6 categorical rows)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 1",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "PMC9981392.1.pdf",
+          "artifactSha256": "466c16a448b88ec60c8e6abf797e3fc3c7267f9ffca99ff1fee7d1776f39bfc9",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 2-3, Sections 2.2, 2.4, 2.5, Table 1, and publication dates",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 1",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "trial_outcome_switch_carlisle",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 50,
+      "empiricalFpr": 0,
+      "fprUpper95Ci": 0.05816,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "reverses-headline",
+      "counterfactualSummary": "Cross-trial identical baseline means and outcomes, 13/14 failed p-values, >200% variance impossibilities, and 12-day timeline gap in a cesarean trial pooled into 21 meta-analyses",
+      "whatStillStands": "Taken strictly at face value, the printed depression counts (9 of 57 vs 2 of 58 at 1 week; 11 of 57 vs 3 of 58 at 6 weeks) still give chi-square P = 0.0245 and 0.0205 (fragility index 1), though they fail P < .01 and Yates at 1 week (0.0533). Given the cross-trial identical baselines and outcomes, 13 of 14 failed p-values, variance ceilings above 200%, quadruple-reused registry ID, and 12-day timeline gap, raw patient data and editorial review are needed before pooling this trial.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "10 of 10 baseline means match a 2021 trial and 13 of 14 p-values fail math",
+    "location": "Official PDFs: PMC9981392 pp. 3-4 vs PMC9704928 p. 3 and PMC10668401 p. 5; Official PDF pp. 3-4, Table 1 (8 continuous rows) and Table 2 (6 categorical rows); Official PDF pp. 2-3, Sections 2.2, 2.4, 2.5, Table 1, and publication dates",
+    "whatStillStands": "Taken strictly at face value, the printed depression counts (9 of 57 vs 2 of 58 at 1 week; 11 of 57 vs 3 of 58 at 6 weeks) still give chi-square P = 0.0245 and 0.0205 (fragility index 1), though they fail P < .01 and Yates at 1 week (0.0533). Given the cross-trial identical baselines and outcomes, 13 of 14 failed p-values, variance ceilings above 200%, quadruple-reused registry ID, and 12-day timeline gap, raw patient data and editorial review are needed before pooling this trial.",
+    "sourceArtifacts": [
+      {
+        "name": "PMC9981392.1.pdf",
+        "url": null,
+        "sha256": "466c16a448b88ec60c8e6abf797e3fc3c7267f9ffca99ff1fee7d1776f39bfc9"
+      },
+      {
+        "name": "PMC9704928.1.pdf",
+        "url": null,
+        "sha256": "9998872a4389410f978fd599088c0b53c91b9a5e9c1087974e38cb47d0a3d338"
+      },
+      {
+        "name": "PMC10668401.1.pdf",
+        "url": null,
+        "sha256": "0d5605467e76f6f4eaba003a1ff0e10b3ae1fc5bd6ecbe74083d6fe9d9a1835f"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "05e258bf96ec2daff22e5c725cd6e2b647e9ab613ad86b83c26595b640d5bf37"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "eca928d30d0ef4dd34053a3e1d26e1135c93fd862bbef48ac16cf45abf694be4"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "e8ea09347de7b466b1ad3476b16c556116b47165a2163d7e492062d4e1bbbbb4"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-6588EF48/564f77bb34878f8b7276815eb633120e4956760e032df791b92be1d45c058bb0/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-6588EF48/564f77bb34878f8b7276815eb633120e4956760e032df791b92be1d45c058bb0/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": true,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "f1b2ddec44e7f192b00a0d16691d3f234494c7fb71119de50d3ef0acf713e21e",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-6588EF48/564f77bb34878f8b7276815eb633120e4956760e032df791b92be1d45c058bb0/proof.zip",
+    "sha256": "7418df99f7d443c9ecedaf33fd6bfa8996de281adbf3012b79d3cfa92f2f98b4"
+  },
+  "history": []
+}

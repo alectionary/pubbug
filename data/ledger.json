@@ -31525,7 +31525,7 @@
       "auditKind": "curve-duplication",
       "headline": "DNA matches HSA and Insulin matches Lipase down to random detector noise in Figure 3a",
       "summary": "A 1,586-citation Nature Communications landmark study reported growing ZIF-8 crystal shells around eleven proteins and single-stranded DNA. Extracting the vector paths from Figure 3a shows two separate X-ray diffraction duplications affecting four of twelve samples: DNA is a verbatim shifted copy of HSA, and Insulin copies Lipase before dropping into a hidden flat cliff.",
-      "claimRevisionHash": "aae6ce6573cab07012258bae5730de7141a33f3a729a7e0e2951230967d9c1a6",
+      "claimRevisionHash": "070090ce563272a710df98ad1459be3a04286ad9be357aeca8efce6e9cd4d93f",
       "revised": false,
       "revisionNote": null,
       "grandfathered": false,
@@ -31651,17 +31651,17 @@
           {
             "name": "comparison.jpg",
             "url": null,
-            "sha256": "cc4d6dfd02347eb4c81c6730ffef0bdfac5485520fede9139aab0f31788e14e7"
+            "sha256": "e18c764ad3dac496fec416741d8e57ca1cc660d9e7e9d4674ac8a06aae338d95"
           },
           {
             "name": "comparison.mp4",
             "url": null,
-            "sha256": "28835982856d6d27236a7ac95971cc1753dbff5ec1c37e488bed2ee402df29fd"
+            "sha256": "1bc18d7b40392544fc029552b16da3487eb1ea507ea2dc769917374aaf02aef1"
           },
           {
             "name": "fig3a-proof.png",
             "url": null,
-            "sha256": "772a1d17eef4756df31dc10617d77895a7437f42905039b8eb3f5066f2efb34e"
+            "sha256": "0af95ca59e5c788148e9fbc4b4c03e815e461e30b64c68efba699bf109731db7"
           },
           {
             "name": "reproduce.py",
@@ -31669,8 +31669,8 @@
             "sha256": "c50bfa175db824e9bddaf260b947eaa9624a0319e6c4b66aa4238651a5585c70"
           }
         ],
-        "reproducerUrl": "https://pubbug.org/proof/BSN-P-B213D7F1/aae6ce6573cab07012258bae5730de7141a33f3a729a7e0e2951230967d9c1a6/reproduce.py",
-        "evidenceUrl": "https://pubbug.org/proof/BSN-P-B213D7F1/aae6ce6573cab07012258bae5730de7141a33f3a729a7e0e2951230967d9c1a6/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-B213D7F1/070090ce563272a710df98ad1459be3a04286ad9be357aeca8efce6e9cd4d93f/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-B213D7F1/070090ce563272a710df98ad1459be3a04286ad9be357aeca8efce6e9cd4d93f/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -31682,7 +31682,7 @@
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
-        "editorialReceipted": true,
+        "editorialReceipted": false,
         "proofStandardComplete": true,
         "xEligible": true
       },
@@ -31714,14 +31714,17 @@
       },
       "postCorrections": [],
       "drift": [
-        "pubbug-unsynced"
+        "pubbug-unsynced",
+        "invalid-editorial-receipt"
       ],
       "publication": {
         "discoveredAt": null,
-        "archive": "https://pubbug.org/proof/BSN-P-B213D7F1/aae6ce6573cab07012258bae5730de7141a33f3a729a7e0e2951230967d9c1a6/proof.zip",
-        "sha256": "b57943c68bcd9deb535cd86cfb230da7847517aad38c142ead763bd4d97d0d1e"
+        "archive": "https://pubbug.org/proof/BSN-P-B213D7F1/070090ce563272a710df98ad1459be3a04286ad9be357aeca8efce6e9cd4d93f/proof.zip",
+        "sha256": "706101e93ab80566f04bc9d1eabfb64fab3299d0c3d46315071f5d384cae2518"
       },
-      "history": []
+      "history": [
+        "aae6ce6573cab07012258bae5730de7141a33f3a729a7e0e2951230967d9c1a6"
+      ]
     },
     {
       "caseId": "BSN-P-7F3349DF",
@@ -31756,7 +31759,7 @@
       "auditKind": "data-reanalysis",
       "headline": "Every blood panel misses 13% to 15% of white blood cells and breaks red-cell math",
       "summary": "A 178-citation knee osteoarthritis trial in Trials argued that turmeric matched diclofenac on pain while proving safer on blood tests. Yet every column across all 278 blood draws in Table 7 breaks basic arithmetic: 13% to 15% of white blood cells vanish, 16 of 16 red-cell equations fail, and the primary pain-change row contradicts three checks.",
-      "claimRevisionHash": "aaea8d4693be2ce2f076d2b76a78a704029920c06188f891e182ca95a7a1c0c3",
+      "claimRevisionHash": "586b7367a74de06e4d478cd771e5167ddbe6f52891720cdf7ff60a1b10571905",
       "revised": false,
       "revisionNote": null,
       "grandfathered": false,
@@ -31880,12 +31883,12 @@
           {
             "name": "comparison.jpg",
             "url": null,
-            "sha256": "660f11d410fd99a1d2986935aa2cfa2924c9c8b19a143a17b1eb0da47f0c48a0"
+            "sha256": "69736094f2d34e44e94be2773115b0fac4b795a7e1372ecba29e08b592addbb8"
           },
           {
             "name": "comparison.mp4",
             "url": null,
-            "sha256": "f1822fbe611d6e0c271cbad4f9764aed2fc635b69f592664fa5b502b2eda4195"
+            "sha256": "655eab5882973c894b55a43d2b7c91cd95ad2205e285be5f43d49e20e989a76c"
           },
           {
             "name": "reproduce.py",
@@ -31893,8 +31896,8 @@
             "sha256": "0acb5109b76f1f8423964341309b2e410899ed2192bc51192da0189c8c15f05d"
           }
         ],
-        "reproducerUrl": "https://pubbug.org/proof/BSN-P-7F3349DF/aaea8d4693be2ce2f076d2b76a78a704029920c06188f891e182ca95a7a1c0c3/reproduce.py",
-        "evidenceUrl": "https://pubbug.org/proof/BSN-P-7F3349DF/aaea8d4693be2ce2f076d2b76a78a704029920c06188f891e182ca95a7a1c0c3/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-7F3349DF/586b7367a74de06e4d478cd771e5167ddbe6f52891720cdf7ff60a1b10571905/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-7F3349DF/586b7367a74de06e4d478cd771e5167ddbe6f52891720cdf7ff60a1b10571905/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -31906,7 +31909,7 @@
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
-        "editorialReceipted": true,
+        "editorialReceipted": false,
         "proofStandardComplete": false,
         "xEligible": false
       },
@@ -31938,14 +31941,17 @@
       },
       "postCorrections": [],
       "drift": [
-        "pubbug-unsynced"
+        "pubbug-unsynced",
+        "invalid-editorial-receipt"
       ],
       "publication": {
         "discoveredAt": null,
-        "archive": "https://pubbug.org/proof/BSN-P-7F3349DF/aaea8d4693be2ce2f076d2b76a78a704029920c06188f891e182ca95a7a1c0c3/proof.zip",
-        "sha256": "06524796b214a38dea8dccbe36339d011cf09d8062b3cc64ec2293053b5fe99c"
+        "archive": "https://pubbug.org/proof/BSN-P-7F3349DF/586b7367a74de06e4d478cd771e5167ddbe6f52891720cdf7ff60a1b10571905/proof.zip",
+        "sha256": "0c29fa13ccaa6d351f38909fe1752d2d053f3de321427448e378c9d431698006"
       },
-      "history": []
+      "history": [
+        "aaea8d4693be2ce2f076d2b76a78a704029920c06188f891e182ca95a7a1c0c3"
+      ]
     },
     {
       "caseId": "BSN-P-6588EF48",
@@ -31980,7 +31986,7 @@
       "auditKind": "data-reanalysis",
       "headline": "10 of 10 baseline means match a 2021 trial and 13 of 14 p-values fail math",
       "summary": "A 115-patient cesarean ketamine trial in Medicine, pooled into 21 meta-analyses, shares all 10 baseline means with a 2021 trial and all 8 outcome counts with a vaginal-birth trial. Meanwhile, 13 of 14 p-values fail basic math, three variance ceilings exceed 150% to 218% of inclusion limits, and the manuscript arrived 12 days early.",
-      "claimRevisionHash": "564f77bb34878f8b7276815eb633120e4956760e032df791b92be1d45c058bb0",
+      "claimRevisionHash": "bbc42a134fd8b43674cbab58b479dc58a2b848ad0887973fa852b48c1dc55847",
       "revised": false,
       "revisionNote": null,
       "grandfathered": false,
@@ -32114,12 +32120,12 @@
           {
             "name": "comparison.jpg",
             "url": null,
-            "sha256": "05e258bf96ec2daff22e5c725cd6e2b647e9ab613ad86b83c26595b640d5bf37"
+            "sha256": "c38ff87c050d9e15d67aa108188d375ea321e88bd0c2d7785798a04cd934191b"
           },
           {
             "name": "comparison.mp4",
             "url": null,
-            "sha256": "eca928d30d0ef4dd34053a3e1d26e1135c93fd862bbef48ac16cf45abf694be4"
+            "sha256": "04aaa89728cd600fa86fc0f80a2a2ab2d7f44b362969ac4a46d2ad3259ac9af0"
           },
           {
             "name": "reproduce.py",
@@ -32127,8 +32133,8 @@
             "sha256": "e8ea09347de7b466b1ad3476b16c556116b47165a2163d7e492062d4e1bbbbb4"
           }
         ],
-        "reproducerUrl": "https://pubbug.org/proof/BSN-P-6588EF48/564f77bb34878f8b7276815eb633120e4956760e032df791b92be1d45c058bb0/reproduce.py",
-        "evidenceUrl": "https://pubbug.org/proof/BSN-P-6588EF48/564f77bb34878f8b7276815eb633120e4956760e032df791b92be1d45c058bb0/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-6588EF48/bbc42a134fd8b43674cbab58b479dc58a2b848ad0887973fa852b48c1dc55847/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-6588EF48/bbc42a134fd8b43674cbab58b479dc58a2b848ad0887973fa852b48c1dc55847/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -32140,7 +32146,7 @@
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
-        "editorialReceipted": true,
+        "editorialReceipted": false,
         "proofStandardComplete": false,
         "xEligible": false
       },
@@ -32172,14 +32178,17 @@
       },
       "postCorrections": [],
       "drift": [
-        "pubbug-unsynced"
+        "pubbug-unsynced",
+        "invalid-editorial-receipt"
       ],
       "publication": {
         "discoveredAt": null,
-        "archive": "https://pubbug.org/proof/BSN-P-6588EF48/564f77bb34878f8b7276815eb633120e4956760e032df791b92be1d45c058bb0/proof.zip",
-        "sha256": "7418df99f7d443c9ecedaf33fd6bfa8996de281adbf3012b79d3cfa92f2f98b4"
+        "archive": "https://pubbug.org/proof/BSN-P-6588EF48/bbc42a134fd8b43674cbab58b479dc58a2b848ad0887973fa852b48c1dc55847/proof.zip",
+        "sha256": "9bc9191e29bf44405c8a30350bec5d48c7410acc83a148cebafbd0fd1229d417"
       },
-      "history": []
+      "history": [
+        "564f77bb34878f8b7276815eb633120e4956760e032df791b92be1d45c058bb0"
+      ]
     },
     {
       "caseId": "BSN-P-B4C4EEA2",
@@ -32214,7 +32223,7 @@
       "auditKind": "data-reanalysis",
       "headline": "Primary WOMAC function rows hold stiffness values, flipping a sign, and BMI fails math",
       "summary": "A 225-citation four-arm knee osteoarthritis trial in BMC Musculoskeletal Disorders, cited by 26+ reviews and guidelines, has 12 corrupted cells in primary Table 3 that put stiffness numbers into function rows and invert an ozone-versus-PRP sign. Meanwhile, Table 1's overall BMI exceeds every arm, sex counts miss by 10, and a Stata bug breaks Table 2.",
-      "claimRevisionHash": "e824a9d90fc9f5ea3c64f8646d3a5443d73698b207181f47e205848f5a647627",
+      "claimRevisionHash": "787ea506c741e0c800f8a633f2ed404080b1ab6b821bf7b0142b81e3bae901f3",
       "revised": false,
       "revisionNote": null,
       "grandfathered": false,
@@ -32338,12 +32347,12 @@
           {
             "name": "comparison.jpg",
             "url": null,
-            "sha256": "2263b09254419e39c6d1c3bd4cc6842f7bf5df1da484cb8de2449cefad37cfdf"
+            "sha256": "86d9e9ca20cf01178592af63b5716533e5e5d9116a81712a3bd69a45e82109a0"
           },
           {
             "name": "comparison.mp4",
             "url": null,
-            "sha256": "07ee8e2c7e77aec20da0455e92c551c6217df999d977c413cc947502a90bca77"
+            "sha256": "cf6f8c01ac87d1e29e5e59291e62596511b779f7e2def20aa3e32fe306a6d143"
           },
           {
             "name": "reproduce.py",
@@ -32351,8 +32360,8 @@
             "sha256": "2394051f532604a82a7e375ac9a7a799fb3d68b35a16e9ff47168d2f7f3a5514"
           }
         ],
-        "reproducerUrl": "https://pubbug.org/proof/BSN-P-B4C4EEA2/e824a9d90fc9f5ea3c64f8646d3a5443d73698b207181f47e205848f5a647627/reproduce.py",
-        "evidenceUrl": "https://pubbug.org/proof/BSN-P-B4C4EEA2/e824a9d90fc9f5ea3c64f8646d3a5443d73698b207181f47e205848f5a647627/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-B4C4EEA2/787ea506c741e0c800f8a633f2ed404080b1ab6b821bf7b0142b81e3bae901f3/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-B4C4EEA2/787ea506c741e0c800f8a633f2ed404080b1ab6b821bf7b0142b81e3bae901f3/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -32364,7 +32373,7 @@
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
-        "editorialReceipted": true,
+        "editorialReceipted": false,
         "proofStandardComplete": false,
         "xEligible": false
       },
@@ -32396,14 +32405,17 @@
       },
       "postCorrections": [],
       "drift": [
-        "pubbug-unsynced"
+        "pubbug-unsynced",
+        "invalid-editorial-receipt"
       ],
       "publication": {
         "discoveredAt": null,
-        "archive": "https://pubbug.org/proof/BSN-P-B4C4EEA2/e824a9d90fc9f5ea3c64f8646d3a5443d73698b207181f47e205848f5a647627/proof.zip",
-        "sha256": "c033b77adf810e910dfee8647b562e1d12768fdf43cd55fadefa06ac4d2e051d"
+        "archive": "https://pubbug.org/proof/BSN-P-B4C4EEA2/787ea506c741e0c800f8a633f2ed404080b1ab6b821bf7b0142b81e3bae901f3/proof.zip",
+        "sha256": "6a933e900937188ad19e730821a24e4c5e165e85b0bb3f94a9cbcd2df9e58100"
       },
-      "history": []
+      "history": [
+        "e824a9d90fc9f5ea3c64f8646d3a5443d73698b207181f47e205848f5a647627"
+      ]
     },
     {
       "caseId": "BSN-P-F497A2BE",
@@ -32438,7 +32450,7 @@
       "auditKind": "data-reanalysis",
       "headline": "Systemic recurrence P = 0.029 turns null (0.16) and complete response harm (0.039) was hidden",
       "summary": "In the 259-patient ACTLACC Phase III cervical cancer trial (89 citations), the sole claimed benefit of extra chemotherapy, fewer systemic recurrences at P = 0.029, is actually P = 0.157 under the trial's own chi-square test. Meanwhile, a real drop in complete tumor response (P = 0.039) printed as 0.114, and survival curves kept excluded patients.",
-      "claimRevisionHash": "c470883305c3e515bb36ba9ac2dcbcdd956cf4dd681b7725641306a9a80b9b3e",
+      "claimRevisionHash": "884a09c3b3747551cefd483d51416696065834884808031ae129a940c52a0fe9",
       "revised": false,
       "revisionNote": null,
       "grandfathered": false,
@@ -32562,12 +32574,12 @@
           {
             "name": "comparison.jpg",
             "url": null,
-            "sha256": "bcb81e96e1756e74b3399c060bbbbebfaa4b97a355fe530ca4fc158b7ecb8513"
+            "sha256": "6fd59df13a52ee04b89080580954d745dc120d160901480ce0e81f62d64cbddc"
           },
           {
             "name": "comparison.mp4",
             "url": null,
-            "sha256": "9b20a2ec82505f9958d2463806264e31d4604a27896d8f4a5fc7babda47ce74c"
+            "sha256": "fdd41c87a1902bcd275986e2fb987c39174eee08532418c30eee38529ba9cdc6"
           },
           {
             "name": "reproduce.py",
@@ -32575,8 +32587,8 @@
             "sha256": "3358b80a98d4e7ab670d3baf3b9cc06f0279010b232fa82b0b0dfee4a471bf04"
           }
         ],
-        "reproducerUrl": "https://pubbug.org/proof/BSN-P-F497A2BE/c470883305c3e515bb36ba9ac2dcbcdd956cf4dd681b7725641306a9a80b9b3e/reproduce.py",
-        "evidenceUrl": "https://pubbug.org/proof/BSN-P-F497A2BE/c470883305c3e515bb36ba9ac2dcbcdd956cf4dd681b7725641306a9a80b9b3e/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-F497A2BE/884a09c3b3747551cefd483d51416696065834884808031ae129a940c52a0fe9/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-F497A2BE/884a09c3b3747551cefd483d51416696065834884808031ae129a940c52a0fe9/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -32588,7 +32600,7 @@
         "reviewReceipted": false,
         "editorialPassed": true,
         "magazineGrade": true,
-        "editorialReceipted": true,
+        "editorialReceipted": false,
         "proofStandardComplete": false,
         "xEligible": false
       },
@@ -32620,14 +32632,17 @@
       },
       "postCorrections": [],
       "drift": [
-        "pubbug-unsynced"
+        "pubbug-unsynced",
+        "invalid-editorial-receipt"
       ],
       "publication": {
         "discoveredAt": null,
-        "archive": "https://pubbug.org/proof/BSN-P-F497A2BE/c470883305c3e515bb36ba9ac2dcbcdd956cf4dd681b7725641306a9a80b9b3e/proof.zip",
-        "sha256": "1f1285a561c224b36c0484ea9e9a8eaa270ee2705fa3bee567915f69c977a4bc"
+        "archive": "https://pubbug.org/proof/BSN-P-F497A2BE/884a09c3b3747551cefd483d51416696065834884808031ae129a940c52a0fe9/proof.zip",
+        "sha256": "24cd09532bc1da396d9873fa97470ebc03c9301e5bc09cbf24164c7b436ce269"
       },
-      "history": []
+      "history": [
+        "c470883305c3e515bb36ba9ac2dcbcdd956cf4dd681b7725641306a9a80b9b3e"
+      ]
     },
     {
       "caseId": "BSN-P-A4DA33A8",
@@ -33139,6 +33154,1123 @@
         "discoveredAt": null,
         "archive": "https://pubbug.org/proof/BSN-P-A9B143D3/efce56dea83dd30e046b74c51f5c7a6254776c607153269c8b5077cf60113878/proof.zip",
         "sha256": "4697268b7d1f74bff1b3aebd8ac8d6e0086a8b692f3b185dada2131a1e156f15"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-158341CF",
+      "type": "paper",
+      "slug": "heidarzadeh-rad-2020-probiotic-depression-bdnf-rct",
+      "publicSlug": "heidarzadeh-rad-2020-probiotic-depression-bdnf-rct",
+      "canonicalUrl": "https://bunsen.science/audits/heidarzadeh-rad-2020-probiotic-depression-bdnf-rct/",
+      "aliases": [
+        "/audits/heidarzadeh-rad-2020-probiotic-depression-bdnf-rct/"
+      ],
+      "doi": "10.5056/jnm20079",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.5056/jnm20079",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Heidarzadeh-Rad et al. (2020)",
+          "title": "Effects of a Psychobiotic Supplement on Serum Brain-derived Neurotrophic Factor Levels in Depressive Patients: A Post Hoc Analysis of a Randomized Clinical Trial",
+          "journal": "Journal of Neurogastroenterology and Motility",
+          "year": 2020,
+          "citations": 116,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Primary placebo result sits outside its CI, totals beat all arms, and Scheffe fails",
+      "summary": "Pooled into 26 meta-analyses, this 116-citation JNM trial prints primary placebo BDNF change at +0.009 outside its own 95% confidence interval of -0.047 to -0.039, compressing its implied spread 18.4-fold. Table 1 totals exceed every arm, antidepressant differences were hidden, and Supplementary Table 1 fails Scheffe by 6.56-fold.",
+      "claimRevisionHash": "0145d9571db8efffa01865d11ce66fb388057a60d968acbd2e2fd2e703f4ce68",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Table 1 exact pooled duration and Age ANOVA",
+            "Table 2 Placebo CI width versus Figure 1 SD"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 116,
+          "citationsPerYear": 16.6
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.183,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Primary placebo result sits outside its CI, totals beat all arms, and Scheffe fails",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (116 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/heidarzadeh-rad-2020-probiotic-depression-bdnf-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC7547201.1.pdf",
+              "artifactSha256": "a64253ec212042bd37c85ab12643100756625ef3eca9e3b69bea5fa764dbd7de",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 490, Table 2 and Results text",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC7547201.1.pdf",
+              "artifactSha256": "a64253ec212042bd37c85ab12643100756625ef3eca9e3b69bea5fa764dbd7de",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 489-490, Table 1 and Results text",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC7547201.1.pdf",
+              "artifactSha256": "a64253ec212042bd37c85ab12643100756625ef3eca9e3b69bea5fa764dbd7de",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 491, 493, Page 8 vectors, and Supplementary Tables 1-2",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Baseline and endpoint log-BDNF confidence intervals reconstruct baseline ANOVA (P = 0.090) accurately, and replacing placebo's corrupted change CI with the wider Figure-derived SD (0.178) still leaves Probiotic vs Placebo significant at P = 0.020. Tables 3 and 5 match Morris d_ppc2 effect sizes, and Table 4 BDI differences match square-root back-transformation. However, the corrupted primary Table 2 CI, impossible Table 1 totals, concealed medication imbalance, correlation errors, and Supplementary Scheffe breaches require correction so meta-analyses do not ingest an 18.4-fold compressed placebo SD.",
+          "whatStillStands": "Baseline and endpoint log-BDNF confidence intervals reconstruct baseline ANOVA (P = 0.090) accurately, and replacing placebo's corrupted change CI with the wider Figure-derived SD (0.178) still leaves Probiotic vs Placebo significant at P = 0.020. Tables 3 and 5 match Morris d_ppc2 effect sizes, and Table 4 BDI differences match square-root back-transformation. However, the corrupted primary Table 2 CI, impossible Table 1 totals, concealed medication imbalance, correlation errors, and Supplementary Scheffe breaches require correction so meta-analyses do not ingest an 18.4-fold compressed placebo SD.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Primary placebo result sits outside its CI, totals beat all arms, and Scheffe fails",
+        "location": "Official PDF p. 490, Table 2 and Results text; Official PDF pp. 489-490, Table 1 and Results text; Official PDF pp. 491, 493, Page 8 vectors, and Supplementary Tables 1-2",
+        "whatStillStands": "Baseline and endpoint log-BDNF confidence intervals reconstruct baseline ANOVA (P = 0.090) accurately, and replacing placebo's corrupted change CI with the wider Figure-derived SD (0.178) still leaves Probiotic vs Placebo significant at P = 0.020. Tables 3 and 5 match Morris d_ppc2 effect sizes, and Table 4 BDI differences match square-root back-transformation. However, the corrupted primary Table 2 CI, impossible Table 1 totals, concealed medication imbalance, correlation errors, and Supplementary Scheffe breaches require correction so meta-analyses do not ingest an 18.4-fold compressed placebo SD.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC7547201.1.pdf",
+            "url": null,
+            "sha256": "a64253ec212042bd37c85ab12643100756625ef3eca9e3b69bea5fa764dbd7de"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "86daf3ff236879dec8ff1d9a6b054a0bfcf2495351055e92b623f3b4b45f0e8b"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "72684bd81bccaf1bf2f05b7c6d74fe5eab2676c75e60f73a7c74c40637a98996"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "3d0e5c45a63ad2b52213e8fd848084b8d0e5484222c5846ed58bebb532232182"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-158341CF/0145d9571db8efffa01865d11ce66fb388057a60d968acbd2e2fd2e703f4ce68/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-158341CF/0145d9571db8efffa01865d11ce66fb388057a60d968acbd2e2fd2e703f4ce68/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "16d22a5045ec11aa77f9479e215d7e56f95e248273b7675e862407020a051bdf",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-158341CF/0145d9571db8efffa01865d11ce66fb388057a60d968acbd2e2fd2e703f4ce68/proof.zip",
+        "sha256": "64caf6aa29346927b6ddb28e5783dd9b77496afd623910054d085d8de6d21639"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-612384B0",
+      "type": "paper",
+      "slug": "rahimlou-2016-ginger-nafld-rct",
+      "publicSlug": "rahimlou-2016-ginger-nafld-rct",
+      "canonicalUrl": "https://bunsen.science/audits/rahimlou-2016-ginger-nafld-rct/",
+      "aliases": [
+        "/audits/rahimlou-2016-ginger-nafld-rct/"
+      ],
+      "doi": "10.5812/hepatmon.34897",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.5812/hepatmon.34897",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Rahimlou et al. (2016)",
+          "title": "Ginger Supplementation in Nonalcoholic Fatty Liver Disease: A Randomized, Double-Blind, Placebo-Controlled Pilot Study",
+          "journal": "Hepatitis Monthly",
+          "year": 2016,
+          "citations": 107,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Zero placebo men meet the ALT rule, primary ALT turns null, and ANCOVA breaks",
+      "summary": "A 107-citation ginger fatty-liver trial in Hepatitis Monthly, pooled into 55+ meta-analyses, fails mathematical checks across all three tables. Even generously re-reading Tables 1 and 2 as SEM, zero placebo men could meet the ALT eligibility rule, primary ALT turns null at P = 0.058, six paired p-values violate Cauchy-Schwarz, and ANCOVA math breaks.",
+      "claimRevisionHash": "7fe012730e6cb0b02898c4178a6f45c957aec45a8b056d75a175656ae9994a5a",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Samuelson maximum placebo ALT versus mandatory 1.5x ULN inclusion cutoff",
+            "Cauchy-Schwarz r = -1 paired-t ceilings (Table 2, granting SEM)",
+            "OLS ANCOVA grand-mean conservation violation on hs-CRP"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 55,
+          "totalCitations": 107,
+          "citationsPerYear": 9.7
+        },
+        "priorityTier": "P0",
+        "impactTier": "high",
+        "impactRank": 2.727,
+        "impactOutcome": "reverses-headline",
+        "coreOverturn": true,
+        "impactNote": "Zero placebo men meet ALT eligibility, primary ALT turns null (0.0584), 6/16 paired p-values violate Cauchy-Schwarz, and ANCOVA math breaks in a 107-cit NAFLD RCT pooled into 55+ meta-analyses",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (107 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/rahimlou-2016-ginger-nafld-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC4834197.1.pdf",
+              "artifactSha256": "314c5e525d3df4dc9e429a795d28a014514ac13d3d8151e5a44e9f32446e9cd9",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 3-4, Table 2 (Before and After values) and Table 3 (Mean Changes)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC4834197.1.pdf",
+              "artifactSha256": "314c5e525d3df4dc9e429a795d28a014514ac13d3d8151e5a44e9f32446e9cd9",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 2-4, Section 3.1, Table 2, Table 3, and NCT02535195",
+              "sheet": null,
+              "cellRange": "NCT02535195",
+              "tableRef": "Table 2",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC4834197.1.pdf",
+              "artifactSha256": "314c5e525d3df4dc9e429a795d28a014514ac13d3d8151e5a44e9f32446e9cd9",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 2-4, Table 1, Sections 4.1 & 4.3, and ClinicalTrials.gov NCT02535195",
+              "sheet": null,
+              "cellRange": "NCT02535195",
+              "tableRef": "Table 1",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "reverses-headline",
+          "counterfactualSummary": "Zero placebo men meet ALT eligibility, primary ALT turns null (0.0584), 6/16 paired p-values violate Cauchy-Schwarz, and ANCOVA math breaks in a 107-cit NAFLD RCT pooled into 55+ meta-analyses",
+          "whatStillStands": "Re-reading Tables 1 and 2 as mislabeled SEM resolves the baseline waist-circumference t-test flag and prevents immediate correlation failures above 1. Yet even under that generous rescue, zero placebo men could meet the ALT eligibility rule, primary ALT is non-significant in Table 3, six paired p-values violate Cauchy-Schwarz, hs-CRP breaks ANCOVA conservation, and Table 1 uses a hidden 22-vs-22 split. Raw patient data and editorial review are needed before pooling this trial.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Zero placebo men meet the ALT rule, primary ALT turns null, and ANCOVA breaks",
+        "location": "Official PDF pp. 3-4, Table 2 (Before and After values) and Table 3 (Mean Changes); Official PDF pp. 2-4, Section 3.1, Table 2, Table 3, and NCT02535195; Official PDF pp. 2-4, Table 1, Sections 4.1 & 4.3, and ClinicalTrials.gov NCT02535195",
+        "whatStillStands": "Re-reading Tables 1 and 2 as mislabeled SEM resolves the baseline waist-circumference t-test flag and prevents immediate correlation failures above 1. Yet even under that generous rescue, zero placebo men could meet the ALT eligibility rule, primary ALT is non-significant in Table 3, six paired p-values violate Cauchy-Schwarz, hs-CRP breaks ANCOVA conservation, and Table 1 uses a hidden 22-vs-22 split. Raw patient data and editorial review are needed before pooling this trial.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC4834197.1.pdf",
+            "url": null,
+            "sha256": "314c5e525d3df4dc9e429a795d28a014514ac13d3d8151e5a44e9f32446e9cd9"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "24dd9be1594102801af87d84e1f2e02df5dbf408fee8651f84e66e8086cc6176"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "d5a05fd608bab92ad0c3aa27a0e84363f62d6254daa438f9776165cc3cfb390e"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "7b0d5f574b75f3d9940f71e232a988ccff49beadb36dc214d430816bb7e99b49"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-612384B0/7fe012730e6cb0b02898c4178a6f45c957aec45a8b056d75a175656ae9994a5a/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-612384B0/7fe012730e6cb0b02898c4178a6f45c957aec45a8b056d75a175656ae9994a5a/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "e09ec033cc2e79514077822fb2a0331ab4f94a4cf4fbe1c53afbc1d9c2e8ae57",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced",
+        "invalid-editorial-receipt"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-612384B0/7fe012730e6cb0b02898c4178a6f45c957aec45a8b056d75a175656ae9994a5a/proof.zip",
+        "sha256": "a57993769ad27ade4d4d3a9e76e0cd6d2b0fbba029a8e9bc2e4600a06b36ae39"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-C568F0B2",
+      "type": "paper",
+      "slug": "seo-2017-ptz-ertapenem-esbl-uti-rct",
+      "publicSlug": "seo-2017-ptz-ertapenem-esbl-uti-rct",
+      "canonicalUrl": "https://bunsen.science/audits/seo-2017-ptz-ertapenem-esbl-uti-rct/",
+      "aliases": [
+        "/audits/seo-2017-ptz-ertapenem-esbl-uti-rct/"
+      ],
+      "doi": "10.1186/s12879-017-2502-x",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s12879-017-2502-x",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Seo et al. (2017)",
+          "title": "Randomized controlled trial of piperacillin-tazobactam, cefepime and ertapenem for the treatment of urinary tract infection caused by extended-spectrum beta-lactamase-producing Escherichia coli",
+          "journal": "BMC Infectious Diseases",
+          "year": 2017,
+          "citations": 131,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Two antibiotic arms share 33 comorbidity scores and hide an APACHE II gap",
+      "summary": "Cited by IDSA, ESCMID, and Surviving Sepsis 2026 guidelines, this 131-citation antibiotic trial repeats patient records across its two main arms. Added during peer review, Table 4C shares all 33 comorbidity scores and 22 of 23 rare gene pairs with Table 4B, contradicts Table 3, and accompanies a 57-fold APACHE II mismatch.",
+      "claimRevisionHash": "ec1719017e93fc6ffb73a225c6ad76b3012a5704692b91735482f27f4766b04f",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Exact combinatorial probability of identical 33-patient CCI bins & rare gene pairings",
+            "Three-arm one-way ANOVA on Table 2 baseline APACHE II"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 131,
+          "citationsPerYear": 13.1
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.182,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Two antibiotic arms share 33 comorbidity scores and hide an APACHE II gap",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (131 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/seo-2017-ptz-ertapenem-esbl-uti-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC5463388.1.pdf",
+              "artifactSha256": "8db0269b56faf99ef1c3ba0fc48aee559fccd974cd9276292e08000c708101fe",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 5-7, Table 4B vs Table 4C, and Open Peer Review V1/V2 PDFs",
+              "sheet": null,
+              "cellRange": "V1",
+              "tableRef": "Table 4B",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC5463388.1.pdf",
+              "artifactSha256": "8db0269b56faf99ef1c3ba0fc48aee559fccd974cd9276292e08000c708101fe",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 3-7, Tables 2, 3, and 4C",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC5463388.1.pdf",
+              "artifactSha256": "8db0269b56faf99ef1c3ba0fc48aee559fccd974cd9276292e08000c708101fe",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 2-4, WHO ICTRP KCT0001895, and Results text",
+              "sheet": null,
+              "cellRange": "KCT0001895",
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Table 2 Age (P = 0.285 vs 0.281) and Charlson Comorbidity Index (P = 0.958 vs 0.951) confirm standard one-way ANOVA, and later independent randomized trials such as MERINO inform ESBL antimicrobial guidelines separately. Within Seo et al. (2017), however, Table 4C's duplicated 33-patient records, primary outcome contradiction, and hidden APACHE II imbalance require original patient-level records and formal editorial review.",
+          "whatStillStands": "Table 2 Age (P = 0.285 vs 0.281) and Charlson Comorbidity Index (P = 0.958 vs 0.951) confirm standard one-way ANOVA, and later independent randomized trials such as MERINO inform ESBL antimicrobial guidelines separately. Within Seo et al. (2017), however, Table 4C's duplicated 33-patient records, primary outcome contradiction, and hidden APACHE II imbalance require original patient-level records and formal editorial review.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Two antibiotic arms share 33 comorbidity scores and hide an APACHE II gap",
+        "location": "Official PDF pp. 5-7, Table 4B vs Table 4C, and Open Peer Review V1/V2 PDFs; Official PDF pp. 3-7, Tables 2, 3, and 4C; Official PDF pp. 2-4, WHO ICTRP KCT0001895, and Results text",
+        "whatStillStands": "Table 2 Age (P = 0.285 vs 0.281) and Charlson Comorbidity Index (P = 0.958 vs 0.951) confirm standard one-way ANOVA, and later independent randomized trials such as MERINO inform ESBL antimicrobial guidelines separately. Within Seo et al. (2017), however, Table 4C's duplicated 33-patient records, primary outcome contradiction, and hidden APACHE II imbalance require original patient-level records and formal editorial review.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC5463388.1.pdf",
+            "url": null,
+            "sha256": "8db0269b56faf99ef1c3ba0fc48aee559fccd974cd9276292e08000c708101fe"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "9083f6fdccf80fe91e8c44c7c68b087f82fb3a4a96847de824359b9513199797"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "3fd2a4cff09569f844de3d367f1fefd50c05d32316427f67ff4fd525a753fa53"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "14e4ff30fadfcf0a85d9b5e6fdfdef003bc3f52f335a7de0ff902cf898c894a8"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C568F0B2/ec1719017e93fc6ffb73a225c6ad76b3012a5704692b91735482f27f4766b04f/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C568F0B2/ec1719017e93fc6ffb73a225c6ad76b3012a5704692b91735482f27f4766b04f/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "fb56ab626ddb475f90b72d567751a80be3973efd20ac0c16205f424f5752ba90",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-C568F0B2/ec1719017e93fc6ffb73a225c6ad76b3012a5704692b91735482f27f4766b04f/proof.zip",
+        "sha256": "748cb7eb91471d094b3d1335946b7896cd1d7d37bce203fe76510f641ead4c63"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-7018E8C8",
+      "type": "paper",
+      "slug": "serrat-2020-nat-fm-fibromyalgia-rct",
+      "publicSlug": "serrat-2020-nat-fm-fibromyalgia-rct",
+      "canonicalUrl": "https://bunsen.science/audits/serrat-2020-nat-fm-fibromyalgia-rct/",
+      "aliases": [
+        "/audits/serrat-2020-nat-fm-fibromyalgia-rct/"
+      ],
+      "doi": "10.3390/jcm9103348",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3390/jcm9103348",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Serrat et al. (2020)",
+          "title": "Effectiveness of a Multicomponent Treatment for Fibromyalgia Based on Pain Neuroscience Education, Exercise Therapy, Psychological Support, and Nature Exposure (NAT-FM): A Pragmatic Randomized Controlled Trial",
+          "journal": "Journal of Clinical Medicine",
+          "year": 2020,
+          "citations": 116,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "An 81% vs 44% split prints P = 0.39, pain prints d = 5.62, and 37 patients vanish",
+      "summary": "A 116-citation fibromyalgia nature-therapy trial in Journal of Clinical Medicine hides severe baseline imbalances behind impossible chi-squared values, inflates every Cohen's d effect size (including an impossible d = 5.62 for pain), and conceals 22% to 40% missing data behind a 5.9% CONSORT dropout figure.",
+      "claimRevisionHash": "78bc09db2b1eb2847e595e6244be2384a4319b9e8e563b7b082b42fe32950345",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Exact 2x2 Pearson chi-squared & collapsing bound (Table 3)",
+            "Effect-size inflation artifact & NNT denominator inversion"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 116,
+          "citationsPerYear": 16.6
+        },
+        "priorityTier": "P0",
+        "impactTier": "bounded",
+        "impactRank": 1.183,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "An 81% vs 44% split prints P = 0.39, pain prints d = 5.62, and 37 patients vanish",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (116 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/serrat-2020-nat-fm-fibromyalgia-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC7603188.1.pdf",
+              "artifactSha256": "7e9190d26f511afd1d8c93abc433094d30e48689a9f82b429672710b7111d2b4",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 11, Table 3 (Baseline Characteristics) and Section 3.1",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 3",
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC7603188.1.pdf",
+              "artifactSha256": "7e9190d26f511afd1d8c93abc433094d30e48689a9f82b429672710b7111d2b4",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 12-14, Tables 4 and 5, and Sections 2.6 & 3.3",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC7603188.1.pdf",
+              "artifactSha256": "7e9190d26f511afd1d8c93abc433094d30e48689a9f82b429672710b7111d2b4",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 4, 15-17, Figure 1, Section 3.5, Table 6, Table S1, and NCT04190771",
+              "sheet": null,
+              "cellRange": "S1",
+              "tableRef": "Table 6",
+              "figurePanel": "Figure 1"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Table 4's linear mixed-model B estimates, 95% confidence intervals, and t-statistics are internally self-consistent, and unadjusted post-treatment FIQR means (50.69 vs 69.18) still yield a raw d of 1.03, so this audit does not establish that the raw treatment difference is zero. However, baseline randomization balance, all reported effect-size magnitudes, CONSORT attrition, NNT, and mediation claims fail mathematical verification and require correction.",
+          "whatStillStands": "Table 4's linear mixed-model B estimates, 95% confidence intervals, and t-statistics are internally self-consistent, and unadjusted post-treatment FIQR means (50.69 vs 69.18) still yield a raw d of 1.03, so this audit does not establish that the raw treatment difference is zero. However, baseline randomization balance, all reported effect-size magnitudes, CONSORT attrition, NNT, and mediation claims fail mathematical verification and require correction.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "An 81% vs 44% split prints P = 0.39, pain prints d = 5.62, and 37 patients vanish",
+        "location": "Official PDF p. 11, Table 3 (Baseline Characteristics) and Section 3.1; Official PDF pp. 12-14, Tables 4 and 5, and Sections 2.6 & 3.3; Official PDF pp. 4, 15-17, Figure 1, Section 3.5, Table 6, Table S1, and NCT04190771",
+        "whatStillStands": "Table 4's linear mixed-model B estimates, 95% confidence intervals, and t-statistics are internally self-consistent, and unadjusted post-treatment FIQR means (50.69 vs 69.18) still yield a raw d of 1.03, so this audit does not establish that the raw treatment difference is zero. However, baseline randomization balance, all reported effect-size magnitudes, CONSORT attrition, NNT, and mediation claims fail mathematical verification and require correction.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC7603188.1.pdf",
+            "url": null,
+            "sha256": "7e9190d26f511afd1d8c93abc433094d30e48689a9f82b429672710b7111d2b4"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "8393b60cfed610170cb639225ef5468eaf2293454a393398f2e2858ce731c4ab"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "4ce99083455751aa348767a16e170bf6fce694b88fa78f7c2a3ad6d9da97a483"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "22cb76b872e098540050175f12fe69d6e3fb26c66b278fa18f300eb2e0caedc1"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-7018E8C8/78bc09db2b1eb2847e595e6244be2384a4319b9e8e563b7b082b42fe32950345/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-7018E8C8/78bc09db2b1eb2847e595e6244be2384a4319b9e8e563b7b082b42fe32950345/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "1112abedbffface95fb5dc8d630a57704af158228cfb58c04f2823b2a9fc8748",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-7018E8C8/78bc09db2b1eb2847e595e6244be2384a4319b9e8e563b7b082b42fe32950345/proof.zip",
+        "sha256": "398a833ba9bbaab8029612e302412ff31214765640ce7926cda0048d16a7dc61"
+      },
+      "history": []
+    },
+    {
+      "caseId": "BSN-P-0F21B1AB",
+      "type": "paper",
+      "slug": "yang-2017-anthocyanins-prediabetes-rct",
+      "publicSlug": "yang-2017-anthocyanins-prediabetes-rct",
+      "canonicalUrl": "https://bunsen.science/audits/yang-2017-anthocyanins-prediabetes-rct/",
+      "aliases": [
+        "/audits/yang-2017-anthocyanins-prediabetes-rct/"
+      ],
+      "doi": "10.3390/nu9101104",
+      "pmcid": null,
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3390/nu9101104",
+          "pmcid": null,
+          "pmid": null,
+          "shortCitation": "Yang et al. (2017)",
+          "title": "Role of Purified Anthocyanins in Improving Cardiometabolic Risk Factors in Chinese Men and Women with Prediabetes or Early Untreated Diabetes: A Randomized Controlled Trial",
+          "journal": "Nutrients",
+          "year": 2017,
+          "citations": 116,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": []
+        }
+      ],
+      "publishedAt": "2026-12-17",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "16 of 17 subgroup claims fail math, dropouts clash on page 5, and LDL/HDL fails",
+      "summary": "A 116-citation purified-anthocyanins trial in Nutrients, cited in 22 meta-analyses, fails mathematical checks across its subgroup claims, attrition counts, and lipid ratio row. Sixteen of 17 claimed P < 0.001 subgroup interactions fail recomputation, page 5 text contradicts CONSORT dropouts on the same page, removing LOCF zeros turns LDL-c and HbA1c ANCOVA non-significant, and Table 2's LDL-c/HDL-c row violates Cauchy-Schwarz.",
+      "claimRevisionHash": "f7323dfc6cc679ac2c661f99181bf3a242a1cb608a5cf22dc6167dc84467d6bb",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Exact 2x2 subgroup interaction test (Table S6 FG x HbA1c example)",
+            "Table 2 Placebo LDL-c/HDL-c variance triangle inequality"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 116,
+          "citationsPerYear": 11.6
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.152,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "16 of 17 subgroup claims fail math, dropouts clash on page 5, and LDL/HDL fails",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (116 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/yang-2017-anthocyanins-prediabetes-rct/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC5691720.1.pdf",
+              "artifactSha256": "f4245b20a91cec7fa4687a2e821bb17d506a271e410747be0fe956cb88d822b6",
+              "artifactType": "jats-xml",
+              "location": "Official PDF p. 8, Section 3.3, and Supplementary Tables S6 to S10",
+              "sheet": null,
+              "cellRange": "S6",
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "PMC5691720.1.pdf",
+              "artifactSha256": "f4245b20a91cec7fa4687a2e821bb17d506a271e410747be0fe956cb88d822b6",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 5-7, Section 3.1, Figure 1, Section 4.4, and Tables 2-3",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 1"
+            },
+            {
+              "artifactName": "PMC5691720.1.pdf",
+              "artifactSha256": "f4245b20a91cec7fa4687a2e821bb17d506a271e410747be0fe956cb88d822b6",
+              "artifactType": "jats-xml",
+              "location": "Official PDF pp. 5-7, Table 1, Table 2, Table 3, and Section 3.2",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "trial_outcome_switch_carlisle",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 50,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.05816,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "All five supplementary subgroup tables conserve exact N = 160 weighted means and variances against Tables 2 and 3, confirming a genuine underlying dataset. Direct enzymatic HDL-c and LDL-c assays explain the Friedewald gap with TC > HDL + LDL holding in every column, and secondary marker Apo B stays nominally significant (P = 0.021 to 0.033) after LOCF deconvolution. However, 16 of 17 subgroup interaction claims, the same-page attrition contradiction, the withheld completer table, and the impossible LDL/HDL row require formal correction.",
+          "whatStillStands": "All five supplementary subgroup tables conserve exact N = 160 weighted means and variances against Tables 2 and 3, confirming a genuine underlying dataset. Direct enzymatic HDL-c and LDL-c assays explain the Friedewald gap with TC > HDL + LDL holding in every column, and secondary marker Apo B stays nominally significant (P = 0.021 to 0.033) after LOCF deconvolution. However, 16 of 17 subgroup interaction claims, the same-page attrition contradiction, the withheld completer table, and the impossible LDL/HDL row require formal correction.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "16 of 17 subgroup claims fail math, dropouts clash on page 5, and LDL/HDL fails",
+        "location": "Official PDF p. 8, Section 3.3, and Supplementary Tables S6 to S10; Official PDF pp. 5-7, Section 3.1, Figure 1, Section 4.4, and Tables 2-3; Official PDF pp. 5-7, Table 1, Table 2, Table 3, and Section 3.2",
+        "whatStillStands": "All five supplementary subgroup tables conserve exact N = 160 weighted means and variances against Tables 2 and 3, confirming a genuine underlying dataset. Direct enzymatic HDL-c and LDL-c assays explain the Friedewald gap with TC > HDL + LDL holding in every column, and secondary marker Apo B stays nominally significant (P = 0.021 to 0.033) after LOCF deconvolution. However, 16 of 17 subgroup interaction claims, the same-page attrition contradiction, the withheld completer table, and the impossible LDL/HDL row require formal correction.",
+        "sourceArtifacts": [
+          {
+            "name": "PMC5691720.1.pdf",
+            "url": null,
+            "sha256": "f4245b20a91cec7fa4687a2e821bb17d506a271e410747be0fe956cb88d822b6"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "57d79368c90d74e52f1dc2e2f259e0685bea51d0ad67a53ae63834e7bdc145c6"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "3e9727b13c55f15c8ce0d4a1b83a58ea1a3d6eea36f562d0343d40e0c3987fee"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "792c782e2ab7b0c1ed48cc292f3d02cd45c0ef02250cb0929ceeff504a6f8380"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-0F21B1AB/f7323dfc6cc679ac2c661f99181bf3a242a1cb608a5cf22dc6167dc84467d6bb/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-0F21B1AB/f7323dfc6cc679ac2c661f99181bf3a242a1cb608a5cf22dc6167dc84467d6bb/revision-evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "0c16dc83c2d38aca3145a69dc49e2f6b430c06cb8454e54780acee9d7f8d3e30",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-0F21B1AB/f7323dfc6cc679ac2c661f99181bf3a242a1cb608a5cf22dc6167dc84467d6bb/proof.zip",
+        "sha256": "f21aece7d85782ae950f831b5c2a5c24c4a2171cf5d6cd8ab3f9c63df79c6711"
       },
       "history": []
     }

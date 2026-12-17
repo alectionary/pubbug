@@ -1,0 +1,162 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "shep-2019-curcumin-diclofenac-knee-oa-rct",
+  "caseId": "BSN-P-7F3349DF",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "40b09c4952d3fad3d71dc0195f4c10a376f292b15dc7801fc1585e99731c8b2a",
+  "claimRevisionHash": "586b7367a74de06e4d478cd771e5167ddbe6f52891720cdf7ff60a1b10571905",
+  "recordedAtUtc": "2026-12-17T12:21:26.377Z",
+  "canonicalUrl": "https://bunsen.science/audits/shep-2019-curcumin-diclofenac-knee-oa-rct/",
+  "verdict": "20 of 20 blood-test checks fail across 278 panels and the primary pain change fails math",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1186/s13063-019-3327-2",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Shep et al. (2019)"
+  },
+  "tldr": {
+    "summary": "A 178-citation knee osteoarthritis trial in Trials argued that turmeric matched diclofenac on pain while proving safer on blood tests. Yet every column across all 278 blood draws in Table 7 breaks basic arithmetic: 13% to 15% of white blood cells vanish, 16 of 16 red-cell equations fail, and the primary pain-change row contradicts three checks.",
+    "metrics": [
+      {
+        "value": "20 of 20",
+        "label": "Hematology checks failing across 278 CBCs"
+      },
+      {
+        "value": "85% vs 100%",
+        "label": "Five-part white blood cell differential sum"
+      },
+      {
+        "value": "178 cites",
+        "label": "Citations across OA reviews and meta-analyses"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "All 278 complete blood counts fail 20 of 20 distribution-free hematology equations",
+      "location": "Official PDF p. 9, Table 7 (Laboratory safety evaluation; Curcumin n = 70, Diclofenac n = 69, before and after)",
+      "published": "5-part WBC sums 84.78% to 86.61%; PCV 44.79% to 45.38%; MCH 29.02 to 29.29 pg; Hb 14.67 to 14.74 g/dL",
+      "required": "5-part WBC sum = 100%; PCV max 40.51% to 41.90%; MCH max 27.12 to 27.54 pg; Hb min 15.03 to 15.28 g/dL",
+      "delta": "13.4%-15.2% WBCs missing; red cells off 8-13 SE",
+      "printLabel": "Published in Table 7",
+      "checkLabel": "Exact hematology bounds",
+      "explanation": "A standard complete blood count obeys two ironclad rules of arithmetic. First, the five white blood cell types are slices of a pie that must add up to 100%. Because averages add linearly, the group averages must still sum to 100%, regardless of skewness.\n\nIn Table 7, all four arm-and-timepoint columns fail. The five leukocyte averages sum to 84.78%, 85.52%, 84.79%, and 86.61%, leaving 13.4% to 15.2% of white blood cells missing across all 278 blood tests.\n\nSecond, every hematology analyzer derives red-cell indices from exact Wintrobe formulas linking Hb, RBC, PCV, MCV, MCH, and MCHC. By the Cauchy-Schwarz inequality, no dataset of any shape can cross those product limits.\n\nYet all four identities fail across all four columns, 16 of 16 checks in total. Printed PCV exceeds its maximum by up to 13.3 SE, MCH exceeds its maximum by up to 13.4 SE, and Hb falls below its MCV-independent minimum by up to 12.1 SE. Meanwhile, this mixed-sex Indian cohort prints an identical Hb mean of 14.67 g/dL in three columns with a tight SD of 0.35 to 0.37 g/dL.",
+      "takeaway": "No real hematology analyzer or manual Wintrobe calculation can produce Table 7's 278 blood panels, invalidating the laboratory safety dataset backing half the trial's core thesis.",
+      "steps": [
+        "Sum Table 7's five leukocyte percentages in all four columns: confirm totals of 84.78%, 85.52%, 84.79%, and 86.61% (deficits of 15.22%, 14.48%, 15.21%, and 13.39%).",
+        "Compute exact +/-0.005-ULP Cauchy-Schwarz bounds for PCV = RBC * MCV / 10, MCH = MCV * MCHC / 100, Hb = PCV * MCHC / 100, and Hb = RBC * MCH / 10 across all four columns: confirm 16 of 16 fail.",
+        "Verify that PCV and MCH violations survive even an extreme +/-0.5 individual patient lab-rounding slack in all four columns."
+      ]
+    },
+    {
+      "title": "The primary Day 28 pain-change cell breaks three equations at once and injects a false P = 0.046",
+      "location": "Official PDF pp. 5-6, Table 2 (VAS pain intensity) and Figure 2 caption",
+      "published": "Curcumin Baseline 7.84 +/- 0.63, Day 28 2.20 +/- 0.81, Change -5.93 +/- 0.99 vs Diclofenac -5.61 +/- 0.88; P = 0.82t; Fig. 2 r = 0.50",
+      "required": "Exact mean change 2.20 - 7.84 = -5.64 (ULP [-5.65, -5.63]); printed row gives t = -2.01, P = 0.0461; printed SD implies r = 0.5779",
+      "delta": "Off -0.29 (29x ULP); printed row gives P = 0.046",
+      "printLabel": "Published in Table 2",
+      "checkLabel": "Exact arithmetic",
+      "explanation": "Table 2 reports the trial's primary endpoint, 0-to-10 knee pain, analyzed explicitly by independent t-test. Four of its five rows reproduce cleanly. The key summary row, Curcumin pain reduction at Day 28, fails three separate checks simultaneously.\n\nFirst, subtraction fails. With 70 patients completing both visits, the average change must equal Day 28 minus Baseline: 2.20 minus 7.84 equals -5.64. Table 2 prints -5.93 +/- 0.99, off by 0.29 points, 29 times the rounding limit. Diclofenac matches exactly at -5.61.\n\nSecond, plugging the printed numbers into the stated independent t-test yields t = -2.01 and P = 0.0461, a statistically significant curcumin advantage that contradicts the printed P = 0.82 by 15-fold.\n\nThird, Figure 2 states a baseline-to-relief correlation of r = 0.50 for curcumin and 0.73 for diclofenac. Exact variance algebra matches diclofenac at r = 0.7279, but curcumin's printed SD of 0.99 forces r = 0.5779. Substituting -5.64 +/- 0.914 reconciles all three checks, showing the printed cell injects a false P = 0.046 signal into meta-analyses.",
+      "takeaway": "Both the mean and SD of Table 2's primary Curcumin Day 28 change cell are mathematically incompatible with Baseline, Day 28, the reported P = 0.82, and Figure 2's correlation.",
+      "steps": [
+        "Check mean subtraction for Curcumin (n = 70): 2.20 - 7.84 = -5.64 (ULP [-5.65, -5.63]) versus printed -5.93 (gap -0.29).",
+        "Recompute the stated independent t-test on printed -5.93 +/- 0.99 (n=70) vs -5.61 +/- 0.88 (n=69): confirm t = -2.013, P = 0.0461 (ULP [0.0387, 0.0544]) versus reported P = 0.82.",
+        "Compute implied Corr(Initial, Relief) from variance algebra: confirm Diclofenac gives 0.7279 (matching 0.73) while Curcumin's SD = 0.99 forces 0.5779 (ULP [0.5658, 0.5897], contradicting 0.50)."
+      ]
+    },
+    {
+      "title": "Undisclosed third trial arm, per-protocol analysis labeled ITT, and conflicting baseline and safety claims",
+      "location": "Official PDF pp. 1, 3-5, 8 (Abstract, Methods, Fig. 1, Tables 1, 3, 4, 6) and ISRCTN10074826",
+      "published": "2-arm 1:1 trial (139 randomized in Abstract), ITT-LOCF analysis, comparable baselines, and 'each AE significantly less'",
+      "required": "ISRCTN10074826 registered 3 arms (2017); 149 randomized, 139 analyzed per protocol; Weight & KOOS Sport P<=0.02; only 2/8 AE CIs exclude 1",
+      "delta": "3rd arm omitted; ITT contradicted; 6/8 AE CIs cross 1",
+      "printLabel": "Published text & registry",
+      "checkLabel": "Record verification",
+      "explanation": "Cross-checking the paper's text, flow diagram, and registry record exposes four reporting contradictions alongside the impossible blood panels.\n\nFirst, ISRCTN10074826 was registered retrospectively in November 2017, seven years after the 2010 ethics approval, as a three-arm study adding a combination group. This paper reports a two-arm 1:1 trial without mentioning the third arm, which appeared separately in 2020.\n\nSecond, Methods claims intention-to-treat analysis with last observation carried forward. Yet Figure 1 shows 149 randomized patients and 10 dropouts, including two diclofenac patients who withdrew for stomach side effects. Every table analyzes only the 139 per-protocol completers while the Abstract misstates 139 randomized.\n\nThird, Results claims age, weight, height, gender, VAS, and KOOS baselines were comparable. Height is never reported, whereas baseline weight, KOOS Sport, SGPT, and SGOT all differ significantly. Fourth, Results claims each adverse event occurred significantly less with curcumin, yet Table 6's own confidence intervals exclude 1 for only 2 of 8 events.",
+      "takeaway": "Beyond the impossible blood tests, the paper omits a registered third arm, labels a per-protocol completer analysis as ITT-LOCF, and overstates baseline balance and individual adverse-event significance.",
+      "steps": [
+        "Compare ISRCTN10074826 (three arms, registered November 2017) against the two-arm 1:1 report and 2010 ethics approval kimsu/PhD/11/2010.",
+        "Compare Methods p. 3 ('intention-to-treat basis with the last observation carried forward') against Fig. 1 ('Randomized n = 149', 'Completed and Analysed per protocol n = 70 / n = 69').",
+        "Check Table 6's eight 95% RR confidence intervals and exact Fisher tests: confirm only 2 of 8 CIs exclude 1 and nausea (P = 0.78) and diarrhea (P = 0.40) are non-significant."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "shep-2019-table7-audit",
+      "title": "Table 7 hematology bounds and primary-table checks in Shep et al. (2019)",
+      "description": "Every value comes verbatim from official Trials PDF PMC6460672.1.pdf (SHA-256 fba6347e...b46a).",
+      "columns": [
+        "Audit check",
+        "Published in Trials",
+        "Exact mathematical result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "5-part WBC differential (4 columns)",
+            "84.78%, 85.52%, 84.79%, 86.61%",
+            "4/4 fail linearity (13.39% to 15.22% of white blood cells missing)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Wintrobe PCV, MCH, Hb identities (16 checks)",
+            "All 4 red-cell formulas across 4 columns",
+            "16/16 fail Cauchy-Schwarz +/-0.005-ULP bounds (up to +13.4 SE & -12.1 SE)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 2 Curcumin Day 28 VAS change",
+            "-5.93 +/- 0.99 vs -5.61 +/- 0.88; P = 0.82",
+            "Breaks subtraction (-5.64), t-test (P = 0.0461), and Fig. 2 (r = 0.578 vs 0.50)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Registry & ITT-LOCF claims",
+            "2-arm 1:1 report; ITT-LOCF claimed",
+            "ISRCTN10074826 has 3 arms; 149 randomized, 139 analyzed per protocol"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tables 3, 4, 5 & 6 arithmetic",
+            "KOOS Mann-Whitney, weight, global, AE RRs",
+            "KOOS Mann-Whitney is feasible under skewness; Tables 4-6 internal math checks out"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Distribution-free 5-part leukocyte differential identity (all 4 columns)",
+      "expression": "Mean(Neut% + Lymph% + Eos% + Mono% + Baso%) = 100.00%\nPrinted sums: 84.78%, 85.52%, 84.79%, 86.61% (missing 13.4% to 15.2%)"
+    },
+    {
+      "name": "Cauchy-Schwarz Wintrobe red-cell bounds (16 of 16 checks fail)",
+      "expression": "E[XY]/c in [mean(X)*mean(Y) +/- ((n-1)/n)*SD(X)*SD(Y)] / c\nCurcumin Before PCV: 44.79% > max 40.50% (+13.2 SE)\nCurcumin Before MCH: 29.02 > max 27.12 (+11.9 SE); Hb 14.67 < min 15.03"
+    },
+    {
+      "name": "Table 2 Day 28 VAS subtraction, t-test, and Figure 2 variance identity",
+      "expression": "2.20 - 7.84 = -5.64 != -5.93 (printed t = -2.013, P = 0.0461 vs 0.82)\nCorr(X, X-Y) = (0.63^2 + 0.99^2 - 0.81^2) / (2*0.63*0.99) = 0.5779 != 0.50"
+    }
+  ],
+  "sourceHashes": {
+    "PMC6460672.1.pdf": "fba6347eaf3f24125e8164a1a7b48356701ac4496d742f101451edde2652b46a",
+    "comparison.jpg": "69736094f2d34e44e94be2773115b0fac4b795a7e1372ecba29e08b592addbb8",
+    "comparison.mp4": "655eab5882973c894b55a43d2b7c91cd95ad2205e285be5f43d49e20e989a76c",
+    "reproduce.py": "0acb5109b76f1f8423964341309b2e410899ed2192bc51192da0189c8c15f05d"
+  },
+  "pythonScript": "import math\nwbc = [48.67+28.58+3.57+3.96, 49.08+28.99+3.39+4.06, 48.85+28.30+3.61+4.03, 49.81+29.19+3.52+4.09]\nassert all(100.0 - s > 13.0 for s in wbc)\nfac = 69 / 70\npcv_max = ((5.015 * 80.565) + fac * 0.325 * 3.135) / 10\nmch_max = ((80.565 * 33.625) + fac * 3.135 * 0.895) / 100\nhb_min = ((44.785 * 33.615) - fac * 2.725 * 0.895) / 100\nassert 44.785 > pcv_max and 29.015 > mch_max and 14.675 < hb_min\nr_cur = (0.63**2 + 0.99**2 - 0.81**2) / (2 * 0.63 * 0.99)\nassert abs((2.20 - 7.84) - (-5.93)) > 0.28 and r_cur > 0.56\nprint(f'WBC sums={[round(s,2) for s in wbc]}; PCV 44.79>{pcv_max:.2f}; MCH 29.02>{mch_max:.2f}; Hb 14.67<{hb_min:.2f}; Fig2 r={r_cur:.4f}')\n",
+  "pythonVerificationStdout": "WBC sums=[84.78, 85.52, 84.79, 86.61]; PCV 44.79>40.50; MCH 29.02>27.12; Hb 14.67<15.03; Fig2 r=0.5779"
+}

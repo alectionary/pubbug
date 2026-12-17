@@ -1,0 +1,257 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-17T11:56:23.013Z",
+  "findings": [
+    {
+      "title": "The trial's sole positive claim (systemic recurrence P = 0.029) turns non-significant under every test",
+      "location": "Official PDF pp. 1, 6, 9, Abstract Conclusions, Table 3, Discussion, and Table 5",
+      "published": "Systemic recurrence 13/129 (10.1%) in Arm A vs 7/130 (5.4%) in Arm B; individual row p = 0.029",
+      "required": "Pearson chi2 = 0.1572, Fisher 2-sided = 0.1709, Yates = 0.2373, 1-sided chi2 = 0.0786, CMH min = 0.1160",
+      "delta": "Sole claimed benefit flips to null (5.4x off)",
+      "printLabel": "Published in Table 3",
+      "checkLabel": "Exact recomputation",
+      "explanation": "The ACTLACC trial stopped early because adding three cycles of adjuvant chemotherapy failed to improve survival. Its Abstract Conclusion highlighted one lone silver lining: a statistically significant drop in systemic recurrence, 5.4% versus 10.1%, printed as P = 0.029.\n\nChecking PDF page 6 confirms that Table 3 assigns an individual p-value to every recurrence row. Plugging 13 of 129 versus 7 of 130 into the paper's own SPSS Pearson chi-square test gives P = 0.1572, more than five times larger. Fisher exact gives 0.1709, Yates gives 0.2373, and even a one-sided test stays non-significant at 0.0786.\n\nEvery benign escape fails. The counts 13 and 7 are locked by exact percentages and sums across three tables. Exhaustive search over all randomization strata caps stratified CMH at P >= 0.1160. Even a time-to-event log-rank test stays near 0.24 to 0.37 because Arm A kept more patients at risk throughout follow-up. In 2021, the authors' follow-up quietly shifted to non-significant systemic failure without correcting this 2019 report.",
+      "takeaway": "No two-by-two, stratified, alternative-denominator, or log-rank test can yield P = 0.029 from 13 of 129 versus 7 of 130, erasing the trial's sole claimed benefit.",
+      "steps": [
+        "Recompute Table 3 Systemic Recurrence (13/129 vs 7/130): confirm Pearson chi-square P = 0.1572, Fisher two-sided P = 0.1709, Yates P = 0.2373, and one-sided chi-square P = 0.0786.",
+        "Run exhaustive stratified Cochran-Mantel-Haenszel checks over all valid splits of 13 and 7 across Stage IIB/III-IVA and SCC/non-SCC strata: confirm minimum possible P = 0.1160.",
+        "Check Supplementary Fig. 2 risk sets (Arm A share r_A >= 0.498 throughout follow-up): confirm log-rank P sits near 0.24 to 0.37."
+      ]
+    },
+    {
+      "title": "Six of eight Table 3 p-values fail reproduction, masking a significant harm on complete response",
+      "location": "Official PDF p. 6, Table 3 (Treatment outcomes by intention to treat, n = 259)",
+      "published": "Complete response 112/129 (86.8%) vs 100/130 (76.9%) P = 0.114; Loco-regional 4 vs 4 P = 0.871; Alive P = 0.254",
+      "required": "Complete response chi2 P = 0.0388 (ACT worse); Loco-regional 0.9911 (Fisher 1.000); Alive 0.2190 (0.254 comes from N = 261)",
+      "delta": "6/8 rows fail; real harm on CR hidden as 0.114",
+      "printLabel": "Published in Table 3",
+      "checkLabel": "Exact SPSS chi-square",
+      "explanation": "Two rows in Table 3, Persistence at 0.037 and Progression at 0.617, match SPSS Pearson chi-square to the third decimal place. The other six rows fail.\n\nMost critically, Complete Response went in the opposite direction of the claimed benefit. In standard care, 112 of 129 patients reached complete tumor clearance, versus 100 of 130 in the extra-chemotherapy arm. Table 3 prints non-significant P = 0.114, whereas the paper's own Pearson chi-square test gives P = 0.0388, a statistically significant harm mirroring the higher persistence rate.\n\nThe remaining rows break down too. Identical recurrence rates of 4 of 129 versus 4 of 130 print P = 0.871 instead of 0.9911, and 3 versus 3 prints 0.910 instead of 0.9924. For Alive versus Dead, printed P = 0.254 does not match Table 3's 21 versus 29 deaths at 0.2190; instead, 0.2541 is the exact chi-square of 18 of 130 versus 25 of 131 from the contaminated 261-patient survival curve.",
+      "takeaway": "While Table 3 promoted a non-existent benefit at P = 0.029, it simultaneously masked a statistically significant drop in complete response at P = 0.0388.",
+      "steps": [
+        "Recompute Table 3 Complete Response (112/129 vs 100/130): confirm Pearson chi-square P = 0.0388 versus reported 0.114.",
+        "Check identical-rate rows in Table 3: Loco-regional 4/129 vs 4/130 (chi2 0.9911 vs 0.871) and Loco-regional + systemic 3/129 vs 3/130 (chi2 0.9924 vs 0.910).",
+        "Verify that chi-square on 18/130 vs 25/131 (Supplementary Fig. 3's N = 261 OS table) equals 0.2541, matching Table 3's mismatched Alive P = 0.254."
+      ]
+    },
+    {
+      "title": "Primary survival curves keep excluded patients (N = 261), drop five PFS events, and report impossible median OS",
+      "location": "Official PDF p. 9 (Table 5) and official supplementary files s001.pdf, s002-s006.xls, s008-s009.ppt",
+      "published": "KM curves N = 261 (130 vs 131) above N = 259 axis; 76 PFS events vs 81 failures; deaths 43 vs 45 vs 50; median OS 27.4 mo",
+      "required": "Excluded HIV cases absent from N = 259; all 81 failures accounted for; 3-yr OS 69.5% not 63%; overall median cannot exceed both arms",
+      "delta": "+2 excluded cases in KM; -5 PFS events; 3 death totals",
+      "printLabel": "Published files",
+      "checkLabel": "Cross-supplement check",
+      "explanation": "Inspecting all nine official supplementary files reveals systemic cohort contamination beneath the main paper. Text and CONSORT state that two HIV protocol-violation patients were excluded, leaving 129 versus 130 patients.\n\nYet both primary Kaplan-Meier plots, Supplementary Figures 2 and 3, show 130 versus 131 patients totaling 261 inside their embedded SPSS tables, sitting directly above x-axis risk labels reading 129 and 130. That same 130 and 131 denominator leaks into Table 1 and Supplementary Table 1.\n\nEvent counts also diverge across files. The primary PFS curve counts only 76 events even though three tables document 81 failures. Deaths appear in three different totals across the paper and supplements: 43, 45, and 50. In Table 5, Arm B's 3-year overall survival prints 63% instead of 69.5%, copying PFS. Finally, Supplementary Data 1 prints an impossible overall median OS of 27.4 months above both arm medians of 20.2 and 17.6 months, even though 3-year survival was 74.9%.",
+      "takeaway": "Cohort contamination, five vanished PFS events, three conflicting death totals, and an impossible median OS undermine the trial's published survival accounting.",
+      "steps": [
+        "Inspect embedded SPSS summary tables inside jgo-30-e82-s008.ppt (PFS) and s009.ppt (OS): confirm Arm A = 130, Arm B = 131, Total = 261 directly above the 129 vs 130 risk table.",
+        "Compare failure and death totals across Table 3, Section 4, Supp Data 1, and Supp Figs. 2-3: confirm 76 vs 81 PFS events and 43 vs 45 vs 50 deaths.",
+        "Check Supp Data 1 p. 7 median OS (27.4 mo overall vs 20.2 and 17.6 mo arms; min 3.2 vs 0.2 and 0.3) and Table 5 Arm B 3-yr OS (printed 63% vs actual 69.5%)."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In July 2019, the multicenter ACTLACC Phase III trial in Journal of Gynecologic Oncology tested adding three cycles of adjuvant chemotherapy after chemoradiation in 259 cervical cancer patients. Cited 89 times, including by the 2023 Lancet Oncology OUTBACK trial and Cochrane, it found no survival gain but highlighted a significant drop in systemic recurrence.",
+    "whatWeChecked": "We visually inspected all 13 pages of the official JGO PDF (PMC6543099.1.pdf) and all nine supplementary files, recomputed all eight Table 3 p-values across 2x2 tests, exhaustive stratified CMH splits, and risk-set log-rank bounds, and audited the embedded SPSS Kaplan-Meier tables and death counts.",
+    "whatStillStands": "The trial's primary futility conclusion holds: adding adjuvant chemotherapy did not improve progression-free or overall survival, and correcting Table 3 makes the trial even less favorable to extra chemotherapy. However, because the sole positive claim fails every test, complete-response harm was hidden as non-significant, and survival curves keep excluded patients while dropping five PFS events, formal editorial correction is needed."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/tangjitgamol-2019-actlacc-cervical-cancer-rct/",
+  "verdict": "Sole claimed benefit fails math, real harm was hidden, and KM curves keep excluded cases",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Siriwan Tangjitgamol, Ekkasit Tharavichitkul, Chokaew Tovanabutra, Kanyarat Rongsriyam, et al.",
+    "shortCitation": "Tangjitgamol et al. (2019)",
+    "title": "A randomized controlled trial comparing concurrent chemoradiation versus concurrent chemoradiation followed by adjuvant chemotherapy in locally advanced cervical cancer patients: ACTLACC trial",
+    "journal": "Journal of Gynecologic Oncology",
+    "year": 2019,
+    "volume": "30(4)",
+    "pages": "e82",
+    "publishedDate": "2019-07-01",
+    "doi": "10.3802/jgo.2019.30.e82",
+    "citations": 89,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-17",
+    "institution": "Faculty of Medicine Vajira Hospital, Navamindradhiraj University (Thai Gynecologic Cancer Society multicenter trial)",
+    "sampleDesign": "Phase III multicenter randomized controlled trial comparing standard concurrent chemoradiation alone (Arm A, n = 129 analyzed) versus CCRT plus 3 cycles of adjuvant paclitaxel and carboplatin (Arm B, n = 130 analyzed) in locally advanced cervical cancer",
+    "software": "Official JGO Version of Record PDF (PMC6543099.1.pdf, 13 pages), JATS XML, and all 9 official supplementary files (s001-s009)",
+    "sourceXmlUrl": null,
+    "sourceXmlSource": null,
+    "sourceXmlSha256": null,
+    "sourceXmlBytes": null
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-17T11:56:23.013Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 69,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 89,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2937537180"
+    }
+  },
+  "record": "On 17 December 2026 PubPeer returned zero comments and Crossref, PubMed, OpenAlex, and Journal of Gynecologic Oncology returned no linked correction or retraction for DOI 10.3802/jgo.2019.30.e82 (89 OpenAlex and 69 Crossref citations, including the 2023 Lancet Oncology OUTBACK Phase III trial and Cochrane review). Every number was verified visually from the official 13-page PDF and all nine supplementary files. We make no claim of intent.",
+  "references": [
+    [
+      "Tangjitgamol et al. (2019), JGO Version of Record (PMC6543099)",
+      "https://doi.org/10.3802/jgo.2019.30.e82"
+    ],
+    [
+      "Official PMC Open Access PDF (PMC6543099)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6543099.1/PMC6543099.1.pdf"
+    ],
+    [
+      "ACTLACC 2021 long-term follow-up (PMC8850888, systemic failure P = 0.094)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC8850888/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC6543099.1.pdf": "4e1962d976c26607c7d99e8755ee06f0da35a4ba14d49a1e83fb4df1a3960384",
+    "comparison.jpg": "bcb81e96e1756e74b3399c060bbbbebfaa4b97a355fe530ca4fc158b7ecb8513",
+    "comparison.mp4": "9b20a2ec82505f9958d2463806264e31d4604a27896d8f4a5fc7babda47ce74c",
+    "reproduce.py": "3358b80a98d4e7ab670d3baf3b9cc06f0279010b232fa82b0b0dfee4a471bf04"
+  },
+  "tldr": {
+    "summary": "In the 259-patient ACTLACC Phase III cervical cancer trial (89 citations), the sole claimed benefit of extra chemotherapy, fewer systemic recurrences at P = 0.029, is actually P = 0.157 under the trial's own chi-square test. Meanwhile, a real drop in complete tumor response (P = 0.039) printed as 0.114, and survival curves kept excluded patients.",
+    "metrics": [
+      {
+        "value": "0.029 -> 0.157",
+        "label": "Sole claimed benefit fails every test"
+      },
+      {
+        "value": "6 of 8",
+        "label": "Table 3 p-values failing SPSS math"
+      },
+      {
+        "value": "261 vs 259",
+        "label": "Excluded patients left in KM survival curves"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Exact verification of Table 3 outcomes and survival accounting in ACTLACC (Arm A n = 129, Arm B n = 130)",
+    "columns": [
+      "Outcome & official source",
+      "Published value & reported P",
+      "Exact verification & status"
+    ],
+    "rows": [
+      [
+        "Table 3: Systemic recurrence",
+        "13/129 (10.1%) vs 7/130 (5.4%); P = 0.029",
+        "Pearson chi2 = 0.1572, Fisher = 0.1709, CMH min = 0.1160 -> NULL"
+      ],
+      [
+        "Table 3: Complete response",
+        "112/129 (86.8%) vs 100/130 (76.9%); P = 0.114",
+        "Pearson chi2 = 0.0388 (Fisher 0.0523) -> SIGNIFICANT HARM HIDDEN"
+      ],
+      [
+        "Table 3: Total recurrence",
+        "20/129 (15.5%) vs 14/130 (10.8%); P = 0.123",
+        "Pearson chi2 = 0.2592, Fisher = 0.2755 (2.1x mismatch)"
+      ],
+      [
+        "Table 3: Loco-regional & Both",
+        "4 vs 4 (P = 0.871); 3 vs 3 (P = 0.910)",
+        "Identical rates yield chi2 0.9911 & 0.9924 (Fisher 1.000)"
+      ],
+      [
+        "Table 3: Alive / Dead of disease",
+        "108 vs 101 (21 vs 29 deaths); P = 0.254",
+        "True chi2 = 0.2190; printed 0.254 = chi2 of N=261 OS (18/130 vs 25/131)"
+      ],
+      [
+        "Supp Figs. 2 & 3 KM tables",
+        "Arm A = 130, Arm B = 131 (Total = 261)",
+        "Retains 2 excluded HIV cases above 129/130 axis; PFS drops 5 of 81 events"
+      ],
+      [
+        "Table 5 & Supp Table 5",
+        "3-yr OS 63% ACT; PP Arm B 72+13+2 in n=85",
+        "Actual 3-yr OS is 69.5% (63% is PFS); PP sums to 87 != 85; Persist P=0.0046 vs 0.023"
+      ],
+      [
+        "Supp Data 1 p. 7: Median OS",
+        "Overall 27.4 (3.2-49.0); arms 20.2 & 17.6",
+        "Impossible: overall median & min exceed both arms, and 3-yr OS = 74.9%"
+      ]
+    ],
+    "note": "Table 3 Persistence (P = 0.037) and Progression (P = 0.617) match SPSS Pearson chi-square to 3 decimal places, confirming the exact statistical test used."
+  },
+  "comparisons": [
+    {
+      "id": "tangjitgamol-2019-table3-audit",
+      "title": "Table 3 and supplementary survival verification in Tangjitgamol et al. (2019)",
+      "description": "Every value comes verbatim from official JGO PDF PMC6543099.1.pdf (SHA-256 4e1962d9...0384) and official supplements s001-s009.",
+      "columns": [
+        "Audit check",
+        "Published in JGO",
+        "Exact mathematical result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Systemic recurrence (sole claimed benefit)",
+            "13/129 vs 7/130; P = 0.029",
+            "Pearson chi2 = 0.1572, Fisher = 0.1709, CMH >= 0.1160 (null under every test)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Complete response (hidden harm)",
+            "112/129 vs 100/130; P = 0.114",
+            "Pearson chi2 = 0.0388 (significantly lower complete response with ACT)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Primary KM cohort & PFS events",
+            "Supp Figs. 2-3 SPSS tables: N = 261; 76 PFS",
+            "Includes 2 excluded HIV cases above 129/130 risk line; 5 of 81 PFS events missing"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Death counts & Table 5 3-yr OS",
+            "43 vs 45 vs 50 deaths; Table 5 OS = 63%",
+            "Three conflicting death totals; 63% is PFS (actual Arm B 3-yr OS is 69.5%)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Primary futility conclusion",
+            "ACT did not improve PFS or OS",
+            "Unchanged: correcting Table 3 makes the trial even less favorable to ACT"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Systemic recurrence 2x2 chi-square (13/129 vs 7/130)",
+      "expression": "chi2 = 259 * (13*123 - 7*116)^2 / (129 * 130 * 20 * 239) = 2.001\nPearson P = 0.1572, Fisher = 0.1709, CMH min = 0.1160 (reported P = 0.029)"
+    },
+    {
+      "name": "Complete response 2x2 chi-square (112/129 vs 100/130)",
+      "expression": "chi2 = 259 * (112*30 - 100*17)^2 / (129 * 130 * 212 * 47) = 4.269\nPearson P = 0.0388 (reported non-significant P = 0.114)"
+    },
+    {
+      "name": "Contaminated N = 261 overall survival leak into Table 3",
+      "expression": "18/130 vs 25/131 (Supp Fig. 3 KM table): chi2 = 1.301, P = 0.2541\nMatches Table 3 Alive P = 0.254 (actual 21/129 vs 29/130 chi2 P = 0.2190)"
+    }
+  ],
+  "pythonScript": "import math\ndef chi2_p(a, n1, b, n2):\n    c, d = n1 - a, n2 - b\n    tot = n1 + n2\n    stat = tot * (a * d - b * c) ** 2 / (n1 * n2 * (a + b) * (c + d))\n    return stat, math.erfc(math.sqrt(stat / 2.0))\ns1, p1 = chi2_p(13, 129, 7, 130)\ns2, p2 = chi2_p(112, 129, 100, 130)\ns3, p3 = chi2_p(18, 130, 25, 131)\nassert p1 > 0.15 and p2 < 0.04 and abs(p3 - 0.254) < 0.001\nprint(f'Systemic P={p1:.4f} (rep 0.029); CR P={p2:.4f} (rep 0.114); N=261 leak P={p3:.4f} (rep 0.254)')\n",
+  "pythonVerificationStdout": "Systemic P=0.1572 (rep 0.029); CR P=0.0388 (rep 0.114); N=261 leak P=0.2541 (rep 0.254)"
+}
