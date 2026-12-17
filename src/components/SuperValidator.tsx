@@ -9,7 +9,7 @@ import {
   LockKeyhole,
   UserCheck,
 } from "lucide-react";
-import { paperMatcher, STATUS_LABELS, unifiedCases, type UnifiedCase } from "@/lib/ledger";
+import { paperMatcher, STATUS_LABELS, unifiedCases, type CommunitySnapshot, type UnifiedCase } from "@/lib/ledger";
 import { normalizeIdentifier } from "@/lib/proof";
 import { PROVIDER_NAMES, type Provider } from "@/lib/studio";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
@@ -167,7 +167,7 @@ export function SuperValidator({
   initialQuery = "",
   showOverviewBand = true,
 }: {
-  snapshot?: import("@/lib/ledger").CommunitySnapshot | null;
+  snapshot?: CommunitySnapshot | null;
   initialTarget?: TargetMode | undefined;
   initialQuery?: string | undefined;
   showOverviewBand?: boolean | undefined;
@@ -534,10 +534,11 @@ export function SuperValidator({
   const activeAudit = paperReport || draftResult?.textReport || null;
   const activeCode = paperCodeReport || draftResult?.codeReport || null;
   const flags = draftResult?.totalFlags ?? ((activeAudit?.totalFlags || 0) + (activeCode?.findings.length || 0));
+  const cases = useMemo(() => unifiedCases(snapshot), [snapshot]);
   const preview = useMemo(() => {
     if (target !== "paper" || mode !== "Paper ID" || paperReport || !id.trim()) return [];
-    return unifiedCases(snapshot).filter(paperMatcher(id));
-  }, [snapshot, id, mode, target, paperReport]);
+    return cases.filter(paperMatcher(id));
+  }, [cases, id, mode, target, paperReport]);
 
   return (
     <>

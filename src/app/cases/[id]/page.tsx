@@ -876,7 +876,7 @@ export default async function Page({ params }: Props) {
             )}
             <div className="case-rail-links">
               <a href={paperLink(c.doi)}>
-                Paper dossier
+                Paper record
               </a>
               {c.pbId && !isCommunityProof && (
                 <a href={"/workbench#" + c.pbId}>

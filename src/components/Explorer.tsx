@@ -95,7 +95,7 @@ function orderScore(c: UnifiedCase): number {
 }
 
 const SHORT_STATUS: Record<CaseStatus, string> = {
-  open: "Needs check",
+  open: "Awaiting review",
   reproduced: "Reproduced",
   disputed: "Disputed",
   overturned: "Overturned",

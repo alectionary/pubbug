@@ -23,3 +23,21 @@ test("legacy checks require one unambiguous location", () => {
   assert.equal(assessmentCase(comment)?.caseId, c.caseId);
   assert.equal(assessmentCase({ ...comment, doi: "10.0000/other", caseId: c.caseId }), undefined);
 });
+
+const { buildRecomputeRecordForCase } = require("../src/lib/domain/recompute.ts");
+const { records } = require("../src/lib/challenge.ts");
+const { board } = require("../src/lib/checks.ts");
+test("Xia Table 5 placebo and injection-site pain have separate reviews", () => {
+  const cases = unifiedCases();
+  const placebo = cases.find(c => c.pbId === "PB-007");
+  const pain = cases.find(c => c.slug === "xia-2021-bbibp-schedule-safety");
+  assert.equal(placebo.doi.toLowerCase(), pain.doi.toLowerCase());
+  const comm = { comments: [{number:1, comment:{doi:pain.doi,location:pain.location,caseId:pain.caseId,outcome:"Challenge"}}], queue:[], reviews:[] };
+  const reviewed = unifiedCases(comm);
+  assert.equal(reviewed.find(c => c.caseId === pain.caseId).status,"disputed");
+  assert.equal(reviewed.find(c => c.caseId === placebo.caseId).status,placebo.status);
+  assert.deepEqual(buildRecomputeRecordForCase(placebo,comm).mismatch_standing,buildRecomputeRecordForCase(placebo).mismatch_standing);
+  assert.equal(records(comm)[0].key,pain.slug);
+  assert.equal(board(comm).find(c => c.slug === pain.slug).replies,1);
+  assert.equal(board(comm).find(c => c.id === placebo.pbId).replies,0);
+});
