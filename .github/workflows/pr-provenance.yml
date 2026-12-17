@@ -1,0 +1,56 @@
+name: Methodology PR Provenance
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    paths:
+      - "src/lib/forensics/**"
+      - "src/lib/proof.ts"
+      - "docs/audit-checks.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-provenance-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  provenance-advisory:
+    name: Methodology Provenance Advisory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check PR description for methodology provenance
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          node - <<'EOF'
+          const fs = require("node:fs");
+          const body = (process.env.PR_BODY || "").trim();
+          const hasLink = /https?:\/\/\S+/i.test(body);
+          const hasStudy = /\b(?:doi|10\.\d{4,9}\/|pubbug\.org|bsn-|pb-\d+|study|paper|case|fixture|record)/i.test(body);
+          const hasImpact = /\b(?:before|after|changed|caught|flagged|suppressed|removed|false positive|reduced|dropped|improved|impact|result)/i.test(body);
+          const hasProvenance = /\b(?:provenance|adapted|inspired|original|license|mit|peer-projects|commit|derived from)/i.test(body);
+
+          const missing = [];
+          if (!hasStudy) missing.push("motivating study, PubBug case/record, or fixture");
+          if (!hasImpact) missing.push("concrete before/after impact on results");
+          if (!hasProvenance) missing.push("provenance & license (commit-pinned peer link or 'original')");
+          if (!hasLink) missing.push("deep links (DOI, case/record, code, or source commit)");
+
+          const lines = ["### Methodology PR Provenance Check (Advisory)", ""];
+          if (missing.length === 0) {
+            lines.push("PR description includes study motivation, before/after impact, provenance, and deep links.");
+          } else {
+            const msg = `Methodology PR touches forensics/proof/audit-checks but may be missing: ${missing.join("; ")}. See .github/pull_request_template.md and AGENTS.md.`;
+            console.log(`::warning::${msg}`);
+            lines.push(`**Advisory reminder (non-blocking):** This PR touches \`src/lib/forensics/\`, \`src/lib/proof.ts\`, or \`docs/audit-checks.md\`, and appears to be missing:`);
+            lines.push("");
+            for (const item of missing) lines.push(`- ${item}`);
+            lines.push("");
+            lines.push("See `.github/pull_request_template.md` and `AGENTS.md` for the provenance checklist.");
+          }
+          const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+          if (summaryPath) fs.appendFileSync(summaryPath, lines.join("\n") + "\n");
+          EOF

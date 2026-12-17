@@ -17,3 +17,12 @@ Apply William Zinsser’s *On Writing Well* to articles, tool descriptions, form
 In an article, put the reported and calculated values side by side, with their units and denominators. Spend the next paragraph showing how to get there. Use the ending to say what changes for the reader or which specific record could settle the question. Keep uncertainty next to the claim it qualifies. Cut a repeated conclusion before cutting a caveat.
 
 In the interface, name the action that happens next. Use “Draft a comment” when a button opens an editor. Reserve “Post” for publication. Tell readers when a file leaves their browser. Read the heading, instructions and button together, then cut anything they say twice.
+
+## Provenance for methodology pull requests
+
+Whenever a pull request adds or changes a forensic detector, proof rule, preflight guardrail, or audit check (`src/lib/forensics/`, `src/lib/proof.ts`, or `docs/audit-checks.md`), include four things in the PR description with deep links:
+
+1. **What changed** — links to the modified files or rules.
+2. **Which study or case motivated it** — links to the DOI, PubBug case or verification record, or synthetic fixture where the gap or false positive appeared.
+3. **How it changed the result** — concrete before-and-after counts, false positives removed, or verdict/scope shifts.
+4. **Provenance** — commit-pinned deep links to any adapted MIT-licensed peer project or published method (or state "original"), plus an update to `docs/peer-projects.md` when crediting a peer repository.
