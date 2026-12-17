@@ -1,7 +1,7 @@
 "use client";
 import { studioLink } from "@/lib/assignment";
 import { useState, useEffect, useMemo } from "react";
-import { ArrowRight, Search, Shuffle, X } from "lucide-react";
+import { Search, Shuffle, X } from "lucide-react";
 import { Copy } from "./Submit";
 import { normalizeIdentifier } from "@/lib/proof";
 import type { board } from "@/lib/checks";
@@ -231,7 +231,6 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
                   >
                     Studio
                   </a>
-                  <ArrowRight size={15} className="tracker-chevron" aria-hidden="true" />
                 </article>
               );
             })}

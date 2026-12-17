@@ -165,15 +165,15 @@ export function Account({
     return (
       <div className="output" role="status">
         <b>Published #{receipt.number} · Open for peer verification</b>
-        {(assist || numeric) && <p><a href="/me">Follow your AI review and see feedback →</a></p>}
+        {(assist || numeric) && <p><a href="/me">Follow your AI review and see feedback</a></p>}
         <p>
           Your contribution is live now as {anonymous ? "Anonymous" : byline(user?.handle || "")} with an <b>Open · Unverified</b> label. Independent peers can reproduce, challenge, or flag unsupported claims.
         </p>
         <div className="actions">
-          <a className="cta" href={"/records/" + receipt.number}>View live record →</a>
-          <a className="run" href="/review">Help verify another check →</a>
-          <a href="/me">Track my contributions →</a>
-          <a href="/checks">Pick another check →</a>
+          <a className="cta" href={"/records/" + receipt.number}>View live record</a>
+          <a className="run" href="/review">Help verify another check</a>
+          <a href="/me">Track my contributions</a>
+          <a href="/checks">Pick another check</a>
           {body && !("draft" in body) && (
             <Invite
               question="What do the original sources show?"
@@ -340,7 +340,6 @@ export function Account({
                 {user.qualified
                   ? "Open moderation queue"
                   : "Review moderator responsibilities"}{" "}
-                →
               </a>
               <details>
                 <summary>Public ORCID iD{user.orcid ? " · " + user.orcid : " (optional)"}</summary>
@@ -369,8 +368,8 @@ export function Account({
                         </h3>
                         <div className="actions">
                           {publications.filter(r => r.doi.toLowerCase() === w.doi.toLowerCase() && r.date > w.created).slice(0,5).map(r =>
-                            <a key={r.number} href={r.url}>{r.label} by {byline(r.handle)} →</a>)}
-                          <a href={paperLink(w.doi)}>Open dossier →</a>
+                            <a key={r.number} href={r.url}>{r.label} by {byline(r.handle)}</a>)}
+                          <a href={paperLink(w.doi)}>Open dossier</a>
                           <a
                             href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}
                           >
@@ -477,7 +476,7 @@ export function Account({
                             : link(e.finding || "C-" + e.number)
                         }
                       >
-                        {e.comment ? "View discussion →" : "View finding →"}
+                        {e.comment ? "View discussion" : "View finding"}
                       </a>
                     )}
                     {e.status === "published" && (
@@ -569,7 +568,7 @@ function Responses({
       {responses.map((e) => (
         <p key={e.number}>
           <a href={e.url}>
-            {byline(e.handle)} {e.label} →
+            {byline(e.handle)} {e.label}
           </a>{" "}
           · {new Date(e.created).toLocaleDateString()}
         </p>

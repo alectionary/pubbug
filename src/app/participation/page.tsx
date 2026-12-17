@@ -98,7 +98,7 @@ export default async function Page() {
             Cases JSON
           </a>
           <a className="cta" href="/cases">
-            Browse cases →
+            Browse cases
           </a>
         </div>
       </div>

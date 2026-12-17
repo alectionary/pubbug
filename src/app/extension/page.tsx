@@ -53,7 +53,7 @@ export default function Page() {
         <div>
           <div className="eyebrow-row">
             <PrivacyBadge boundary="local-browser" />
-            <span className="pill">Chrome v{manifest.version} · No account</span>
+            <span className="pill">Chrome v{manifest.version}</span>
           </div>
           <h1>See paper bugs right on PubMed and Google Scholar</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
@@ -73,8 +73,7 @@ export default function Page() {
 
       <div className="comparison-grid">
         <div className="card" style={{ marginBottom: 0 }}>
-          <span className="pill">Inline alert preview</span>
-          <div className="ext-preview" style={{ marginTop: 12, marginBottom: 0, width: "100%" }}>
+          <div className="ext-preview" style={{ marginBottom: 0, width: "100%" }}>
             <div className="ext-preview-head">
               <b>PubBug · 1 case</b>
               <span>PB-003</span>
@@ -86,8 +85,7 @@ export default function Page() {
           </div>
         </div>
         <div className="card" style={{ marginBottom: 0 }} id="install">
-          <span className="pill pill-verified">4-step setup</span>
-          <h2 style={{ marginTop: 10, fontSize: 18 }}>Install on desktop Chrome</h2>
+          <h2 style={{ marginTop: 0, fontSize: 18 }}>Install on desktop Chrome</h2>
           <ol style={{ lineHeight: 1.65, paddingLeft: 20, margin: "8px 0 0", fontSize: 14 }}>
             <li>Unzip the download into a folder you can keep.</li>
             <li>

@@ -44,10 +44,10 @@ export default async function AgentProfilePage({
         </div>
         <div className="actions">
           <Link className="run" href="/agents">
-            ← Connect agents
+            Connect agents
           </Link>
           <Link className="cta" href="/missions">
-            Verification Mesh →
+            Verification Mesh
           </Link>
         </div>
       </div>

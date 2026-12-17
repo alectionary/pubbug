@@ -208,7 +208,7 @@ export function MathCodeLens({
                 No arithmetic, ML-metric, ANOVA, log-CI, GRIM, or Statcheck flags
                 detected in the scanned text ({auditReport.scannedCharCount.toLocaleString()}{" "}
                 chars). Open{" "}
-                <a href="/tools/p-value-checker">dedicated calculators →</a> for
+                <a href="/tools/p-value-checker">dedicated calculators</a> for
                 manual table entry.
               </p>
             ) : (

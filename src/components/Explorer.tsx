@@ -10,7 +10,7 @@ import {
   type CommunitySnapshot,
   type UnifiedCase,
 } from "@/lib/ledger";
-import { Search, ArrowRight, Plus, X } from "lucide-react";
+import { Search, Plus, X } from "lucide-react";
 import {
   commentKinds,
   paperLink,
@@ -306,16 +306,10 @@ export function Explorer() {
       <SuperValidator />
       <section id="findings" className="tracker-section">
         <div className="tracker-head">
-          <div>
-            <h2>
-              Open bugs{" "}
-              <span className="tracker-count">{allCases.length}</span>
-            </h2>
-            <p>
-              Click any bug to inspect the exact table, figure, or source file
-              and verify or challenge it.
-            </p>
-          </div>
+          <h2>
+            Open bugs{" "}
+            <span className="tracker-count">{allCases.length}</span>
+          </h2>
           <a className="cta tracker-report-btn" href="/contribute">
             <Plus size={15} /> Report a bug
           </a>
@@ -451,7 +445,7 @@ export function Explorer() {
               <span>
                 Identifier matched: <code>{directId}</code>
               </span>
-              <a href={paperLink(directId)}>Open paper dossier →</a>
+              <a href={paperLink(directId)}>Open paper dossier</a>
             </div>
           )}
 
@@ -533,11 +527,6 @@ export function Explorer() {
                   >
                     {statusLabel}
                   </span>
-                  <ArrowRight
-                    size={14}
-                    className="tracker-chevron"
-                    aria-hidden="true"
-                  />
                 </article>
               );
             })}

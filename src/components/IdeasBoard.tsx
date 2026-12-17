@@ -425,10 +425,10 @@ export function IdeasBoard({
               <div className="actions">
                 <Copy label="Copy prompt for any AI" value={activePrompt.text} />
                 <a className="run" href="/ideas/agent-brief">
-                  Read live agent brief →
+                  Read live agent brief
                 </a>
                 <a className="run" href="/api/ideas">
-                  Open JSON feed →
+                  Open JSON feed
                 </a>
               </div>
             </div>
@@ -453,10 +453,10 @@ export function IdeasBoard({
               <div className="actions">
                 <Copy label="Copy curl commands" value={CURL_SNIPPET} />
                 <a className="run" href="/ideas/agent-brief">
-                  Live agent brief (Markdown) →
+                  Live agent brief (Markdown)
                 </a>
                 <a className="run" href="/api/ideas">
-                  Open JSON feed →
+                  Open JSON feed
                 </a>
               </div>
             </div>

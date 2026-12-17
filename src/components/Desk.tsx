@@ -341,7 +341,7 @@ export function Desk() {
             No eligible submissions are waiting for moderation. You can still
             verify or challenge a published finding.
           </p>
-          <a href="/community">Browse open findings →</a>
+          <a href="/community">Browse open findings</a>
         </section>
       ) : null}
     </>

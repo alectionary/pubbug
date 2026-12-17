@@ -126,7 +126,7 @@ export default async function Page({
               : w.role === "comment"
                 ? "Paper comment"
                 : "Verification"}
-          <p><a href={"/records/"+w.issue}>Cite or share #{w.issue} →</a></p>
+          <p><a href={"/records/"+w.issue}>Cite or share #{w.issue}</a></p>
         </article>
       ))}
     </div>

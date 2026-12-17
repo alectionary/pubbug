@@ -2071,7 +2071,7 @@ export function Studio({
                     className="studio-lab-bridge"
                     href={session.doi ? "/lab?q=" + encodeURIComponent(session.doi) : "/lab"}
                   >
-                    Full Forensic Lab →
+                    Full Forensic Lab
                   </a>
                 </div>
               </div>

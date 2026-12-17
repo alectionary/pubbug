@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ArrowRight, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import { normalizeIdentifier } from "@/lib/proof";
 import { PROVIDER_NAMES, type Provider } from "@/lib/studio";
 import { checkNumbers } from "@/lib/forensics/numbers";
@@ -51,7 +51,7 @@ export function StartAudit() {
         <p className="hero-kicker">Open bug tracker for science · Private browser checker</p>
         <h1>Catch bugs in research papers.</h1>
         <p>Check a paper's math, source spreadsheets, figures, or code right in your browser, before you submit, during peer review, or before you cite it.</p>
-        <p className="author-link">Submitting a paper? <a href="/notebook">Check your manuscript privately with AI →</a> Bring your own AI key or use zero-retention credits.</p>
+        <p className="author-link">Submitting a paper? <a href="/notebook">Check your manuscript privately with AI</a> Bring your own AI key or use zero-retention credits.</p>
         <div className="entry-controls">
           <div className="source-switch" role="group" aria-label="Choose a source">
             {["Paper ID", "PDF", "Paste text"].map(label =>
@@ -77,7 +77,7 @@ export function StartAudit() {
           <label htmlFor="paper-id">DOI, PubMed ID or arXiv ID</label>
           <div className="search">
             <input id="paper-id" required placeholder="10.1055/a-2870-7457" value={id} onChange={e => {edit(e.target.value); warn("");}} />
-            <button>Load paper <ArrowRight size={15}/></button>
+            <button>Load paper</button>
           </div>
           <div className="hero-samples">
             <span>Try a real bug:</span>
@@ -104,7 +104,7 @@ export function StartAudit() {
             <textarea rows={3} value={text} placeholder="3 of 8 (75.0%)" onChange={e => {paste(e.target.value); show(undefined); warn("");}}/>
           </label>
           <div className="actions">
-            <button disabled={!text.trim()} onClick={() => transfer("passage", text)}>Load text <ArrowRight size={15}/></button>
+            <button disabled={!text.trim()} onClick={() => transfer("passage", text)}>Load text</button>
             <button className="run" disabled={!text.trim()} onClick={() => show(checkNumbers(text))}>Check text</button>
             <button className="run" onClick={() => {paste("3 of 8 (75.0%)"); show(checkNumbers("3 of 8 (75.0%)"));}}>Try example</button>
           </div>
@@ -114,7 +114,7 @@ export function StartAudit() {
               <b>{excerpt}</b><Replay proof={proof} defaultOpen/><small>{assumption}</small>
             </div>)}
             {results.length > 5 && <small>Showing the first five.</small>}
-            <button className="run" onClick={() => transfer("excerpt",text)}>Continue in Studio →</button>
+            <button className="run" onClick={() => transfer("excerpt",text)}>Continue in Studio</button>
           </section>}
         </div>}
         {error && <p role="alert">{error} <a href="/studio">Open Studio</a></p>}
@@ -134,10 +134,10 @@ export function StartAudit() {
           )}
         </p>
         <div className="entry-doors">
-          <a href="/lab">Inspect figures &amp; spreadsheets →</a>
-          <a href="#findings">Browse open bugs ↓</a>
-          <a href="/companion">Desktop app (Mac / Win) ↓</a>
-          <a href="/agents">Connect AI agents (MCP) →</a>
+          <a href="/lab">Inspect figures &amp; spreadsheets</a>
+          <a href="#findings">Browse open bugs</a>
+          <a href="/companion">Desktop app (Mac / Win)</a>
+          <a href="/agents">Connect AI agents (MCP)</a>
         </div>
       </div>
       <AuditLibrary studio={studio}/>

@@ -54,7 +54,6 @@ export default function Page() {
       </nav>
       <div className="eyebrow-row">
         <PrivacyBadge boundary="local-browser" />
-        <span className="pill">Zero API markup · macOS &amp; Windows</span>
       </div>
       <h1>PubBug desktop and companion</h1>
       <p className="page-lead">
@@ -77,7 +76,7 @@ export default function Page() {
               className="cta companion-dl-btn"
               href={repo + "/releases/download/companion-v1.1.0/PubBug-Companion.dmg"}
             >
-              Download for Mac ↓
+              Download for Mac
             </a>
           </div>
           <div className="card" style={{ marginBottom: 0, background: "var(--canvas)" }}>
@@ -87,14 +86,14 @@ export default function Page() {
               className="run companion-dl-btn"
               href={repo + "/releases/download/windows-v1.1.0/PubBug-Setup.exe"}
             >
-              Download for Windows ↓
+              Download for Windows
             </a>
           </div>
         </div>
         <div className="tracker-footer-tools" style={{ marginTop: 8 }}>
           <span className="tracker-footer-label">Next</span>
-          <a href="/studio?mode=presubmit">Open Pre-submission Studio →</a>
-          <a href="/agents">Connect via MCP (T3 Code, Claude, Codex) →</a>
+          <a href="/studio?mode=presubmit">Open Pre-submission Studio</a>
+          <a href="/agents">Connect via MCP (T3 Code, Claude, Codex)</a>
         </div>
       </section>
 

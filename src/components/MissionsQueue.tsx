@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Copy } from "@/components/Submit";
 
 export interface MissionRow {
@@ -181,7 +181,6 @@ export function MissionsQueue({ items }: { items: MissionRow[] }) {
                 <span className={statePillClass(m.state) + " tracker-status"}>
                   {formatState(m.state)}
                 </span>
-                <ArrowRight size={15} className="tracker-chevron" aria-hidden="true" />
               </article>
             );
           })}

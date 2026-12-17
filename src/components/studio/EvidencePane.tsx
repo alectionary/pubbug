@@ -224,7 +224,7 @@ export function EvidencePane({
                   Extract DOIs, PMIDs, and arXiv IDs locally to screen your bibliography for retractions or known PubBug findings.
                 </p>
                 <a className="run" href="/screen">
-                  Open bulk reference screener →
+                  Open bulk reference screener
                 </a>
               </div>
             ) : (
@@ -244,7 +244,7 @@ export function EvidencePane({
                       className="chip-btn active"
                       href={`/screen?ids=${encodeURIComponent(assets.bibResult.identifiers.slice(0, 60).join("\n"))}`}
                     >
-                      Screen {Math.min(60, assets.bibResult.identifiers.length)} IDs →
+                      Screen {Math.min(60, assets.bibResult.identifiers.length)} IDs
                     </a>
                   </div>
                   <ul className="evidence-ref-list">

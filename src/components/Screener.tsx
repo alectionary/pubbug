@@ -539,14 +539,14 @@ export function Screener({
                   {r.findings.map((f) => (
                     <li key={f.id}>
                       <a href={f.url.replace("https://pubbug.org", "")}>
-                        <b>{f.id.startsWith("CHK-") ? "Open question" : f.id}</b> · {f.title} →
+                        <b>{f.id.startsWith("CHK-") ? "Open question" : f.id}</b> · {f.title}
                       </a>
                     </li>
                   ))}
                 </ul>
               )}
               <div className="actions">
-                <a href={paperLink(r.doi)}>Open dossier &amp; discussion →</a>
+                <a href={paperLink(r.doi)}>Open dossier &amp; discussion</a>
                 <a href={"/audit?q=" + encodeURIComponent(r.doi)}>
                   Run automated scan
                 </a>

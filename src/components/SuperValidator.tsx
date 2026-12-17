@@ -2,18 +2,11 @@
 
 import { useState } from "react";
 import {
-  AlertTriangle,
-  ArrowRight,
   CheckCircle2,
-  Code2,
-  CreditCard,
   FileSpreadsheet,
   FileText,
   FlaskConical,
   LockKeyhole,
-  Plug,
-  ShieldAlert,
-  Sparkles,
   UserCheck,
 } from "lucide-react";
 import { normalizeIdentifier } from "@/lib/proof";
@@ -507,12 +500,9 @@ export function SuperValidator({
       <section className="intro audit-entry">
         <div className="opening">
           <div>
-            <p className="hero-kicker">
-              Super Paper Validator · Free instant scan · Pay per run or connect your own agent
-            </p>
             <h1>Check any paper, collaborator, or draft.</h1>
             <p>
-              Run every statistical, spreadsheet, code, citation, and logic check on a published paper, a prospective collaborator, or your own unpublished manuscript.
+              Run statistical, spreadsheet, code, citation, and logic checks on a published paper, a prospective collaborator, or your own unpublished manuscript.
             </p>
             <p className="author-link">
               Submitting a paper? <a href="/notebook">Check your manuscript privately with AI</a>. Bring your own AI key or use zero-retention credits.
@@ -629,7 +619,6 @@ export function SuperValidator({
                         disabled={busy || !id.trim()}
                         onClick={() => void runPaperSuperValidate()}
                       >
-                        <Sparkles size={15} />
                         {busy ? "Validating…" : "Super Validate"}
                       </button>
                       <button
@@ -638,7 +627,7 @@ export function SuperValidator({
                         disabled={busy}
                         onClick={openPaperInStudio}
                       >
-                        Load paper <ArrowRight size={15} />
+                        Load paper
                       </button>
                     </div>
                     <details className="sv-extra-attach">
@@ -763,7 +752,7 @@ export function SuperValidator({
                         disabled={!text.trim()}
                         onClick={() => runPastedTextSuperValidate()}
                       >
-                        <Sparkles size={15} /> Check text
+                        Check text
                       </button>
                       <button
                         type="button"
@@ -771,7 +760,7 @@ export function SuperValidator({
                         disabled={!text.trim()}
                         onClick={() => transferToStudio("passage", text)}
                       >
-                        Load text <ArrowRight size={15} />
+                        Load text
                       </button>
                       <button
                         type="button"
@@ -806,7 +795,7 @@ export function SuperValidator({
                           className="run"
                           onClick={() => transferToStudio("excerpt", text)}
                         >
-                          Continue in Studio →
+                          Continue in Studio
                         </button>
                       </section>
                     )}
@@ -838,7 +827,6 @@ export function SuperValidator({
                     }}
                   />
                   <button type="submit" disabled={busy || collabQuery.trim().length < 2}>
-                    <UserCheck size={15} />
                     {busy ? "Screening…" : "Screen collaborator"}
                   </button>
                 </div>
@@ -920,7 +908,7 @@ export function SuperValidator({
                     disabled={busy || !draftText.trim()}
                     onClick={() => void runPrivateDraftFiles([])}
                   >
-                    <LockKeyhole size={15} /> Validate draft locally
+                    Validate draft locally
                   </button>
                   <button
                     type="button"
@@ -947,7 +935,7 @@ export function SuperValidator({
                     Try sample draft
                   </button>
                   <a className="run" href="/lab">
-                    Inspect figures &amp; blots in Lab →
+                    Inspect figures &amp; blots in Lab
                   </a>
                 </div>
               </div>
@@ -985,11 +973,11 @@ export function SuperValidator({
             )}
 
             <div className="entry-doors">
-              <a href="/lab">Figures &amp; spreadsheet lab →</a>
-              <a href="/agents">Connect your own agents (MCP) →</a>
-              <a href="/start">2-minute guided check →</a>
-              <a href="#findings">Browse open bugs ↓</a>
-              <a href="/companion">Desktop app (Mac / Win) →</a>
+              <a href="/lab">Figures &amp; spreadsheet lab</a>
+              <a href="/agents">Connect your own agents (MCP)</a>
+              <a href="/start">2-minute guided check</a>
+              <a href="#findings">Browse open bugs</a>
+              <a href="/companion">Desktop app (Mac / Win)</a>
             </div>
           </div>
           <AuditLibrary studio={studio} />
@@ -1040,7 +1028,7 @@ export function SuperValidator({
                         className="run"
                         href={`/studio?agent=${studioAgent}&q=${encodeURIComponent(activeAudit.paper.doi)}#load`}
                       >
-                        Open in Studio →
+                        Open in Studio
                       </a>
                     )}
                     <button type="button" className="run" onClick={clearResults}>
@@ -1052,7 +1040,7 @@ export function SuperValidator({
                 {activeAudit.existingFindings.length > 0 && (
                   <div className="sv-group">
                     <h3>
-                      <ShieldAlert size={16} /> Existing PubBug &amp; Bunsen cases (
+                      Existing PubBug &amp; Bunsen cases (
                       {activeAudit.existingFindings.length})
                     </h3>
                     <div className="sv-list">
@@ -1065,7 +1053,7 @@ export function SuperValidator({
                           <strong>{c.title}</strong>
                           <div>
                             <a href={`/cases/${encodeURIComponent(c.id)}`}>
-                              Inspect full case &amp; proof →
+                              Inspect full case &amp; proof
                             </a>
                           </div>
                         </article>
@@ -1078,7 +1066,7 @@ export function SuperValidator({
                   activeAudit.paper.updates.length > 0) && (
                   <div className="sv-group">
                     <h3>
-                      <AlertTriangle size={16} /> Publisher notices &amp; retracted references
+                      Publisher notices &amp; retracted references
                     </h3>
                     <div className="sv-list">
                       {activeAudit.paper.updates.map((u) => (
@@ -1106,7 +1094,7 @@ export function SuperValidator({
                 {activeAudit.logicChecks.length > 0 && (
                   <div className="sv-group">
                     <h3>
-                      <AlertTriangle size={16} /> Logical &amp; structural contradictions (
+                      Logical &amp; structural contradictions (
                       {activeAudit.logicChecks.length})
                     </h3>
                     <div className="sv-list">
@@ -1141,7 +1129,7 @@ export function SuperValidator({
                   activeAudit.advancedChecks.length > 0) && (
                   <div className="sv-group">
                     <h3>
-                      <FlaskConical size={16} /> Math, statistics, ML &amp; clinical table checks (
+                      Math, statistics, ML &amp; clinical table checks (
                       {activeAudit.numberChecks.length +
                         activeAudit.statChecks.length +
                         activeAudit.grimChecks.length +
@@ -1224,7 +1212,7 @@ export function SuperValidator({
                 {draftResult && draftResult.sheets.length > 0 && (
                   <div className="sv-group">
                     <h3>
-                      <FileSpreadsheet size={16} /> Source spreadsheet X-Ray (
+                      Source spreadsheet check (
                       {draftResult.sheets.reduce((n, s) => n + s.anomalies.length, 0)} anomalies)
                     </h3>
                     <div className="sv-list">
@@ -1262,7 +1250,7 @@ export function SuperValidator({
                 {activeCode && (
                   <div className="sv-group">
                     <h3>
-                      <Code2 size={16} /> ML &amp; analysis code audit ({activeCode.findings.length}{" "}
+                      ML &amp; analysis code audit ({activeCode.findings.length}{" "}
                       leakage / eval flags across {activeCode.filesScanned} file(s))
                     </h3>
                     <div className="sv-list">
@@ -1316,7 +1304,7 @@ export function SuperValidator({
                     <h3>Extracted BibTeX references ({draftResult.bibDois.length} DOIs)</h3>
                     <p className="sv-muted">
                       Screen all {draftResult.bibDois.length} citations for retractions and PubBug cases in the{" "}
-                      <a href="/screen">Reference &amp; BibTeX Screener →</a>
+                      <a href="/screen">Reference &amp; BibTeX Screener</a>
                     </p>
                   </div>
                 )}
@@ -1489,7 +1477,7 @@ export function SuperValidator({
                               className="run"
                               onClick={() => void runPaperSuperValidate(w.doi)}
                             >
-                              <Sparkles size={13} /> Super Validate full paper
+                              Super Validate full paper
                             </button>
                             <small>DOI: {w.doi}</small>
                           </div>
@@ -1511,12 +1499,9 @@ export function SuperValidator({
       {showOverviewBand && (
         <section className="workflow-band sv-overview-band" aria-label="Super Paper Validator capabilities and pricing">
           <div className="sv-overview-head">
-            <div>
-              <span className="pill">Built from real Bunsen &amp; PubBug investigations</span>
-              <h2>Every fraud, data, math, code, and logic check in one place</h2>
-            </div>
+            <h2>What PubBug checks</h2>
             <a className="run" href="/validate">
-              Open dedicated Super Validator →
+              Open dedicated Super Validator
             </a>
           </div>
           <div className="sv-suite-grid">
@@ -1549,35 +1534,29 @@ export function SuperValidator({
           <div className="sv-lanes-summary">
             <article className="card sv-lane-card">
               <div className="sv-exec-top">
-                <span className="pill">
-                  <CreditCard size={13} /> Managed runs · Pay per run or credits
-                </span>
+                <h3>Managed 2-pass AI audit</h3>
                 <strong>From $5 / deep audit</strong>
               </div>
-              <h3>Want PubBug to run the 2-pass AI audit for you?</h3>
               <p>
-                Deterministic checks are always free. When you want a 2-pass AI audit with hostile Overturn Challenge and zero setup, pay per run (${CREDIT_PACKS[0]?.priceUsd}) or buy a credit pack (5 for ${CREDIT_PACKS[1]?.priceUsd}, 20 for ${CREDIT_PACKS[3]?.priceUsd}).
+                Deterministic checks are always free. For a 2-pass AI audit with hostile Overturn Challenge and no setup, pay per run (${CREDIT_PACKS[0]?.priceUsd}) or buy a credit pack (5 for ${CREDIT_PACKS[1]?.priceUsd}, 20 for ${CREDIT_PACKS[3]?.priceUsd}).
               </p>
               <div className="workflow-card-links">
-                <a href="/validate">Start a validation →</a>
-                <a href="/studio?mode=presubmit">Pre-submission check →</a>
+                <a href="/validate">Start a validation</a>
+                <a href="/studio?mode=presubmit">Pre-submission check</a>
               </div>
             </article>
 
             <article className="card sv-lane-card">
               <div className="sv-exec-top">
-                <span className="pill pill-verified">
-                  <Plug size={13} /> Bring your own agent · Free forever
-                </span>
+                <h3>Connect your own agent</h3>
                 <strong>0 PubBug markup</strong>
               </div>
-              <h3>Prefer to connect your own AI agents or API keys?</h3>
               <p>
                 Connect Claude Code, Codex, Cursor, Gemini CLI, T3 Code, or Antigravity via remote MCP (<code>https://pubbug.org/api/mcp</code>), paste your own browser API key (OpenAI, Anthropic, Gemini, OpenRouter, Ollama), or use our local Desktop Companion.
               </p>
               <div className="workflow-card-links">
-                <a href="/agents">Connect via MCP &amp; CLI →</a>
-                <a href="/studio#api-key">Use your browser API key →</a>
+                <a href="/agents">Connect via MCP &amp; CLI</a>
+                <a href="/studio#api-key">Use your browser API key</a>
               </div>
             </article>
           </div>

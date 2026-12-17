@@ -36,7 +36,7 @@ export default function Page() {
           </p>
           <div className="actions">
             <a className="cta" href="/cases">
-              Browse cases →
+              Browse cases
             </a>
             <a className="run" href="/start">
               2-min guided example
@@ -52,7 +52,7 @@ export default function Page() {
           </p>
           <div className="actions">
             <a className="cta" href="/contribute">
-              Write a report →
+              Write a report
             </a>
             <a className="run" href="/studio">
               Open in Studio
@@ -65,14 +65,14 @@ export default function Page() {
         <h2 style={{ marginTop: 0 }}>Before publication</h2>
         <p>
           You can inspect manuscripts privately without signing in. Public contributions carry your chosen handle (or stay anonymous) and receive a citable record. Always disclose AI assistance.{" "}
-          <a href="/moderation">Read the moderation policy →</a>
+          <a href="/moderation">Read the moderation policy</a>
         </p>
         <div className="actions">
           <a className="run" href="/review">
-            Moderate a submission →
+            Moderate a submission
           </a>
           <a className="run" href="/journal-club">
-            30-min journal club guide →
+            30-min journal club guide
           </a>
         </div>
       </section>

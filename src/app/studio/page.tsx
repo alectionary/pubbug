@@ -74,7 +74,7 @@ export default async function Page({ searchParams }: {
   const data = typeof check === "string" && check.startsWith("C-")
     ? await community().catch(() => null) : null;
   const row = board(data).find(c => ("slug" in c ? c.slug : c.id) === check);
-  if (!row) return <p role="alert">This check is unavailable. <a href="/checks">Choose another question →</a></p>;
+  if (!row) return <p role="alert">This check is unavailable. <a href="/checks">Choose another question</a></p>;
   return (
     <>
       <JsonLd data={schema} />

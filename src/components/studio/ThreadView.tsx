@@ -293,7 +293,7 @@ export function ThreadView({
               </p>
               <div className="thread-empty-actions">
                 <button type="button" className="run" onClick={onOpenForensics}>
-                  {forensicCount > 0 ? `Inspect ${forensicCount} finding${forensicCount === 1 ? "" : "s"} →` : "Open Forensics & Paper →"}
+                  {forensicCount > 0 ? `Inspect ${forensicCount} finding${forensicCount === 1 ? "" : "s"}` : "Open Forensics & Paper"}
                 </button>
                 <button type="button" onClick={onSetup}>Set up Codex, Claude, or Antigravity</button>
                 <button type="button" className="run" onClick={copyManualPrompt}>

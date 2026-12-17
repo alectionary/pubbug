@@ -26,7 +26,7 @@ export default function Page() {
         </div>
         <div className="actions">
           <a className="run" href="/moderation">
-            Review policy →
+            Review policy
           </a>
         </div>
       </div>

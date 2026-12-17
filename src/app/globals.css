@@ -1131,7 +1131,7 @@ aside .tool-links a,
   border-left: 2px solid var(--line);
 }
 .author-card {
-  border-left: 3px solid var(--purple);
+  border-color: color-mix(in srgb, var(--purple) 28%, var(--line));
 }
 .badge-author {
   color: var(--purple);
@@ -1263,7 +1263,7 @@ blockquote {
   margin: 14px 0;
   background: var(--well);
   padding: 13px 16px;
-  border-left: 3px solid var(--control);
+  border-left: 1px solid var(--line);
   border-radius: 0 8px 8px 0;
   color: var(--ink);
   white-space: pre-wrap;
@@ -1498,7 +1498,7 @@ footer {
 .question {
   font: 500 20px/1.38 var(--mono);
   color: var(--ink);
-  border-left: 3px solid var(--green);
+  border-left: 1px solid var(--line);
   padding: 6px 16px;
   margin: 14px 0;
 }
@@ -1652,7 +1652,6 @@ footer {
 .check-call {
   background: var(--wash);
   border: 1px solid color-mix(in srgb, var(--green) 22%, transparent);
-  border-left: 3px solid var(--green);
   border-radius: var(--radius-sm);
   padding: 14px 18px;
   margin: 16px 0 22px;
@@ -1694,7 +1693,6 @@ footer {
 .bench-result {
   padding: 12px 15px;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--control);
   border-radius: var(--radius-sm);
   background: var(--canvas);
   margin-top: 12px;
@@ -2740,7 +2738,6 @@ main:has(.studio) {
 .forensic-card {
   background: var(--canvas);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--control);
   border-radius: var(--radius-sm);
   padding: 11px 12px;
   display: flex;
@@ -3167,7 +3164,6 @@ mark.studio-mark-active {
 .ext-preview {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--action);
   border-radius: var(--radius);
   padding: 18px 22px;
   max-width: 440px;
@@ -4300,7 +4296,8 @@ nav .studio-link {
   background: var(--surface);
 }
 .report-columns section {
-  border-left: 3px solid var(--green);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 10px;
   background: var(--wash);
   margin-block: 10px;
@@ -4899,7 +4896,7 @@ nav .studio-link[aria-current="page"] {
   background: var(--well);
   padding: 12px;
   margin: 12px 0;
-  border-left: 3px solid var(--control);
+  border-left: 1px solid var(--line);
 }
 .manuscript small {
   color: var(--dim);
@@ -7191,7 +7188,7 @@ button.idea-tag.active {
 .sv-finding-card blockquote {
   margin: 4px 0;
   padding: 6px 10px;
-  border-left: 3px solid var(--control);
+  border-left: 1px solid var(--line);
   background: var(--surface);
   font-size: 13px;
   font-family: var(--mono);

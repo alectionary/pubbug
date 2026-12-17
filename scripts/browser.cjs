@@ -33,7 +33,7 @@ async function main() {
         await page.getByText("501 of 501 energy gaps").waitFor();
         await page.getByText("Overlay after correcting for the offset").click();
         await page.getByText(/aligns the traces by row/).waitFor();
-        await page.getByText("Add a source check →").click();
+        await page.getByText("Add a source check").click();
         await page.waitForLoadState("networkidle");
         await fit();
         await page.getByText("I reproduced it", { exact: true }).click();

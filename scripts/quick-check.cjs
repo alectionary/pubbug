@@ -20,7 +20,7 @@ const { chromium } = require("playwright");
       await click("Check text");
       await page.locator(".quick-check [data-state=mismatch]").getByText(/37\.5/).first().waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      await click("Continue in Studio →");
+      await click("Continue in Studio");
       await page.waitForFunction(() => document.querySelector(".studio-paste-box textarea")?.value === "3 of 8 (75.0%)");
       await click("Open in Studio");
       if (width === 390) await page.getByRole("tab",{name:/Paper & Forensics/}).click();

@@ -2,19 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import {
-  Activity,
-  CheckCircle2,
-  Clock,
   Cpu,
   Download,
   ExternalLink,
-  Eye,
-  Layers,
-  Lock,
   PauseCircle,
   PlayCircle,
   RefreshCw,
-  ShieldCheck,
   Terminal,
   Trash2,
   Zap,
@@ -178,7 +171,6 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
       <section className="compute-hero">
         <div className="compute-hero-head">
           <div className="compute-hero-copy">
-            <span className="compute-eyebrow">Volunteer Google Colab Compute</span>
             <h1>Help PubBug scan papers with spare Google Colab credits</h1>
             <p className="page-lead">
               Open our public notebook in Google Colab and press <strong>Run all</strong>. No PubBug account, no token copying, and no Google sign-in shared with us. It checks batches of public open-access papers and stops automatically after 30 minutes, or as soon as you close the tab.
@@ -191,7 +183,6 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
               target="_blank"
               rel="noreferrer"
             >
-              <Zap size={16} aria-hidden="true" />
               Open in Google Colab
               <ExternalLink size={14} aria-hidden="true" />
             </a>
@@ -282,36 +273,28 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
               Yes. Google Colab credits cannot be transferred between accounts, so your browser runs an open Python notebook inside Google's normal Colab sandbox with hard limits built in.
             </p>
           </div>
-          <span className="compute-pill is-ok">
-            <ShieldCheck size={14} aria-hidden="true" />
-            Read-only public papers
-          </span>
         </div>
 
         <div className="compute-safety-grid">
           <div className="compute-safety-card">
-            <Lock size={17} aria-hidden="true" />
             <h3>No Google sign-in or Drive access</h3>
             <p>
               PubBug never asks for your Google login, OAuth token, or billing info. The notebook never mounts Google Drive and cannot read any personal files.
             </p>
           </div>
           <div className="compute-safety-card">
-            <Clock size={17} aria-hidden="true" />
             <h3>Hard 30-minute auto-stop</h3>
             <p>
               Stops automatically after 30 minutes (or your slider limit) so you cannot burn credits overnight. Text sweeps work on <strong>Free Colab CPU (~0.1 CU/hr)</strong>. You do not need to spend paid A100 credits unless you want to.
             </p>
           </div>
           <div className="compute-safety-card">
-            <Eye size={17} aria-hidden="true" />
-            <h3>Every line visible before you click Run</h3>
+            <h3>Every line visible before you run</h3>
             <p>
               The full Python script is embedded inside the GitHub-hosted notebook with no hidden remote downloads. Read every line in Colab before pressing Run.
             </p>
           </div>
           <div className="compute-safety-card">
-            <CheckCircle2 size={17} aria-hidden="true" />
             <h3>2-worker verification, zero auto-publishing</h3>
             <p>
               Colab workers only screen public open-access papers (Europe PMC &amp; Crossref) and emit <code>unverified_lead</code> candidates that require 2 independent workers plus human review.
@@ -329,7 +312,6 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
             </p>
           </div>
           <span className="compute-pill">
-            <Layers size={14} aria-hidden="true" />
             {campaigns.length} active sweeps
           </span>
         </div>
@@ -449,12 +431,11 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
                 Only shows sessions that have actually connected and sent a heartbeat. Closed tabs clear automatically after 3 minutes.
               </p>
             </div>
-            <Activity size={16} aria-hidden="true" />
           </div>
 
           {nodes.length === 0 ? (
             <p className="compute-empty">
-              No Colab tabs connected right now. Click "Open in Google Colab" above to start one.
+              No Colab tabs connected right now.
             </p>
           ) : (
             <ul className="compute-node-list">

@@ -54,15 +54,14 @@ export default async function Page() {
         </div>
         <div className="actions">
           <a className="cta" href="/review">
-            Review a submission →
+            Review a submission
           </a>
         </div>
       </div>
 
       <div className="comparison-grid">
         <section className="card" style={{ marginBottom: 0 }}>
-          <span className="pill">Bounded automation</span>
-          <h2 style={{ marginTop: 10 }}>AI reviewed</h2>
+          <h2 style={{ marginTop: 0 }}>AI reviewed</h2>
           <p style={{ fontSize: 14 }}>
             Only fixed numerical statements qualify. PubBug checks Crossref for linked updates, verifies the original workbook's SHA-256 hash, and recalculates every row. Three separate sessions check the math, challenge the interpretation, and review neutral wording.
           </p>
@@ -80,8 +79,7 @@ export default async function Page() {
         </section>
 
         <section className="card" style={{ marginBottom: 0 }}>
-          <span className="pill pill-verified">Default standard</span>
-          <h2 style={{ marginTop: 10 }}>Human reviewed</h2>
+          <h2 style={{ marginTop: 0 }}>Human reviewed</h2>
           <p style={{ fontSize: 14 }}>
             Free text, images, clinical interpretations, and all disputes require human moderation. AI never casts a moderation vote.
           </p>

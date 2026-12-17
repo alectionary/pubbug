@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import { Queue } from "@/components/Queue";
 import { SyncStatus } from "@/components/SurfaceChrome";
 import { community } from "@/lib/store";
@@ -77,7 +76,7 @@ export default async function Page() {
             2-min guided audit
           </a>
           <a className="cta" href="/contribute">
-            Report a case →
+            Report a case
           </a>
         </div>
       </div>
@@ -90,7 +89,7 @@ export default async function Page() {
           <div className="page-head" style={{ marginBottom: 12 }}>
             <h2 style={{ margin: 0 }}>Ready for a second look ({curated.length})</h2>
             <a className="run compact-btn" href="/checks#first=1">
-              Browse all 134 open checks →
+              Browse all 134 open checks
             </a>
           </div>
           <div className="tracker-box">
@@ -121,7 +120,6 @@ export default async function Page() {
                       </div>
                     </div>
                     <span className="pill tracker-status">Verify</span>
-                    <ArrowRight size={15} className="tracker-chevron" aria-hidden="true" />
                   </article>
                 );
               })}
@@ -129,7 +127,7 @@ export default async function Page() {
             {curated.length > 15 && (
               <div className="tracker-more">
                 <a className="run" href="/cases">
-                  View all {curated.length} curated cases in the ledger →
+                  View all {curated.length} curated cases in the ledger
                 </a>
               </div>
             )}
@@ -141,12 +139,12 @@ export default async function Page() {
             <h3 style={{ marginTop: 0, fontSize: 16 }}>Quick links</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 14 }}>
               <a href="/review">
-                Moderation queue{data ? ` (${pendingCount} pending)` : ""} →
+                Moderation queue{data ? ` (${pendingCount} pending)` : ""}
               </a>
-              <a href="/missions">Blind cross-model mesh →</a>
-              <a href="/ideas">Ideas &amp; roadmap →</a>
-              <a href="/journal-club">Journal club guide →</a>
-              <a href="/me">My submissions &amp; watches →</a>
+              <a href="/missions">Blind cross-model mesh</a>
+              <a href="/ideas">Ideas &amp; roadmap</a>
+              <a href="/journal-club">Journal club guide</a>
+              <a href="/me">My submissions &amp; watches</a>
             </div>
           </div>
 
@@ -156,7 +154,7 @@ export default async function Page() {
               Check the original source, cite the exact passage, and state what would overturn your conclusion. Disclose any AI agent assistance.
             </p>
             <a href="/moderation" style={{ fontSize: 13.5 }}>
-              Review standards &amp; policy →
+              Review standards &amp; policy
             </a>
           </div>
 

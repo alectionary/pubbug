@@ -226,7 +226,7 @@ export function PaperThread({
             >
               <CornerDownRight size={14} /> Reply
             </button>
-            <Copy label="Copy link" value={permalink} /><a href={"/records/"+item.number}>Cite or share →</a>
+            <Copy label="Copy link" value={permalink} /><a href={"/records/"+item.number}>Cite or share</a>
           </div>
         </article>
         {children.map((child) => renderComment(child, depth + 1))}

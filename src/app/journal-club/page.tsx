@@ -34,10 +34,6 @@ export default function Page() {
 
       <div className="page-head">
         <div>
-          <div className="eyebrow-row">
-            <span className="pill">30 minutes</span>
-            <span className="pill">Pairs · No account needed</span>
-          </div>
           <h1>One figure, two reviewers</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
             Figure 1G shows a constant difference of 255,000 counts across 501 paired rows, while energy axes differ by 0.05 eV. Inspect the workbook in pairs and check what the paper says.
@@ -45,7 +41,7 @@ export default function Page() {
         </div>
         <div className="actions">
           <a className="run" href="/weekly?via=club">
-            This week's paper →
+            This week's paper
           </a>
           <a className="cta" href={workbook}>
             Download workbook
@@ -63,7 +59,7 @@ export default function Page() {
           Feng et al. (2024) ↗
         </a>
         <a className="run" href={"/cases/" + feature + "#evidence"}>
-          Share your evidence →
+          Share your evidence
         </a>
         <Invite
           question="Can your journal club check Figure 1G in 30 minutes?"
@@ -111,7 +107,7 @@ export default function Page() {
 
       <p style={{ marginTop: 14, fontSize: 13.5 }}>
         Moderators must be independent. Colleagues on the same network may be excluded from voting on your submission.{" "}
-        <a href="/review">Review a different paper →</a>
+        <a href="/review">Review a different paper</a>
       </p>
     </div>
   );

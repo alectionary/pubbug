@@ -119,7 +119,7 @@ function WorkbenchView({ firstItem }: { firstItem: (typeof items)[number] }) {
         <small>{item.location}</small>
         <p>{item.assumption}</p>
         <strong>{item.question}</strong>
-        <div className="actions"><a href={"/cases/" + item.id}>Review or challenge this finding →</a></div>
+        <div className="actions"><a href={"/cases/" + item.id}>Review or challenge this finding</a></div>
       </article>
       <article>
         <div className="meta">

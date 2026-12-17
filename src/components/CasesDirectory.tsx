@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { ArrowRight, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import {
   EPISTEMIC_LABELS,
   STATUS_LABELS,
@@ -262,7 +262,6 @@ export function CasesDirectory({ cases }: { cases: CaseRowSummary[] }) {
               <span className={statusPillClass(c.status) + " tracker-status"}>
                 {SHORT_STATUS[c.status]}
               </span>
-              <ArrowRight size={15} className="tracker-chevron" aria-hidden="true" />
             </article>
           ))}
         </div>

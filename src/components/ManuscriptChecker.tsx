@@ -6,11 +6,9 @@ import {
   Coins,
   FileText,
   KeyRound,
-  LockKeyhole,
   Plug,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Square,
   Trash2,
 } from "lucide-react";
@@ -720,7 +718,7 @@ export function ManuscriptChecker({
       <div className="eyebrow-row">
         <PrivacyBadge boundary="isolated-preflight" />
         <span className="pill">
-          <LockKeyhole size={14} /> {CUSTODY_DESCRIPTIONS[activeCustody].badge}
+          {CUSTODY_DESCRIPTIONS[activeCustody].badge}
         </span>
       </div>
       <h1>Check your manuscript privately with AI</h1>
@@ -901,7 +899,7 @@ export function ManuscriptChecker({
           passes context to the AI review below. Checking Excel or CSV source data or
           figures too?{" "}
           <a href="/lab?lens=sheet">
-            Scan spreadsheets locally in Forensic Lab →
+            Scan spreadsheets locally in Forensic Lab
           </a>
         </small>
       </article>
@@ -909,9 +907,7 @@ export function ManuscriptChecker({
       <section className="card private-ai-card" aria-label="AI manuscript review">
         <div className="private-ai-head">
           <div>
-            <h2>
-              <Sparkles size={17} /> AI forensic manuscript review
-            </h2>
+            <h2>AI forensic manuscript review</h2>
             <p className="private-ai-sub">
               Every mathematical discrepancy an AI proposes is replayed through
               PubBug&apos;s deterministic engine so hallucinated arithmetic gets
@@ -950,7 +946,7 @@ export function ManuscriptChecker({
             <span className="custody-lane-title">
               <Coins size={14} /> PubBug Credits (Managed AI)
             </span>
-            <small>Zero setup · Zero retention · Dual-model option</small>
+            <small>Zero retention, optional dual-model</small>
           </button>
 
           <button
@@ -1140,7 +1136,7 @@ export function ManuscriptChecker({
                 disabled={aiRunning || Boolean(busy) || !hasManuscript}
                 onClick={() => void runByokAudit()}
               >
-                <Sparkles size={15} /> Run private AI review with{" "}
+                Run private AI review with{" "}
                 {activeMeta.shortLabel}
               </button>
               {aiRunning && (
@@ -1180,7 +1176,7 @@ export function ManuscriptChecker({
                   className="journal-link"
                   onClick={() => switchLane("byok")}
                 >
-                  Run with your own API key or Ollama right now →
+                  Run with your own API key or Ollama right now
                 </button>
               </div>
             )}
@@ -1390,7 +1386,7 @@ export function ManuscriptChecker({
                 disabled={!canRunManaged}
                 onClick={() => void runManagedAudit()}
               >
-                <Sparkles size={15} /> Run managed AI review ({requiredCredits}{" "}
+                Run managed AI review ({requiredCredits}{" "}
                 {requiredCredits === 1 ? "credit" : "credits"})
               </button>
               {aiRunning && (
@@ -1430,7 +1426,7 @@ export function ManuscriptChecker({
                   : "Detect local companion"}
               </button>
               <a className="cta" href="/studio?mode=presubmit">
-                Open Pre-submission Studio →
+                Open Pre-submission Studio
               </a>
             </div>
             {companionState === "online" && (

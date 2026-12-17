@@ -4,12 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Check,
   Copy,
-  CreditCard,
   Download,
   KeyRound,
-  Plug,
-  ShieldCheck,
-  Sparkles,
   Terminal,
 } from "lucide-react";
 import {
@@ -325,10 +321,9 @@ export function DeepAuditRunner({
     <div className="sv-deep-wrap">
       <div className="sv-deep-head">
         <div>
-          <span className="pill pill-verified">2-pass deep AI validator</span>
-          <h3>Check logical contradictions, design flaws, and benign explanations</h3>
+          <h3>Deep 2-pass AI audit</h3>
           <p>
-            Run a 2-pass adversarial audit. Pass 1 looks for forensic, statistical, and logical issues, and Pass 2 tests benign explanations. Run it through PubBug credits or connect your own agent for free.
+            Pass 1 checks for forensic, statistical, and logical issues. Pass 2 tests benign explanations. Run it through PubBug credits or connect your own agent.
           </p>
         </div>
         <div className="actions">
@@ -345,16 +340,13 @@ export function DeepAuditRunner({
       <div className="sv-exec-grid">
         <section className="card sv-exec-card" aria-label="Managed hosted validation">
           <div className="sv-exec-top">
-            <span className="pill">
-              <CreditCard size={13} /> We run it for you
-            </span>
+            <h4>Pay per run or use credits</h4>
             <span className="sv-balance-badge">
               {totalCredits} credit{totalCredits === 1 ? "" : "s"} available
             </span>
           </div>
-          <h4>Pay per shot or use PubBug credits</h4>
           <p className="sv-muted">
-            Zero setup. PubBug runs the full 2-pass audit + Overturn Challenge on frontier models and refunds your credit automatically if an upstream call fails.
+            PubBug runs the 2-pass audit and Overturn Challenge on frontier models, and refunds your credit if an upstream call fails.
           </p>
 
           <div className="sv-pack-grid">
@@ -386,7 +378,6 @@ export function DeepAuditRunner({
               disabled={hostedBusy || !credits?.capabilities.hostedRunEnabled || totalCredits < 1}
               onClick={() => void runHostedDeepAudit()}
             >
-              <Sparkles size={14} />
               {hostedBusy
                 ? "Running 2-pass hosted audit…"
                 : "Run hosted 2-pass audit (1 credit)"}
@@ -440,14 +431,11 @@ export function DeepAuditRunner({
 
         <section className="card sv-exec-card" aria-label="Connect your own agent">
           <div className="sv-exec-top">
-            <span className="pill pill-verified">
-              <Plug size={13} /> Free forever
-            </span>
+            <h4>Connect your own agent or key</h4>
             <span className="sv-balance-badge">0 PubBug markup</span>
           </div>
-          <h4>Connect your own AI agent or API key</h4>
           <p className="sv-muted">
-            Run the exact same 2-pass Super Validator directly from your browser using your own API key (never touches PubBug servers), MCP agent, or local CLI.
+            Run the same 2-pass audit from your browser with your own API key (never sent to PubBug), MCP agent, or local CLI.
           </p>
 
           <div className="sv-byok-box">
@@ -504,7 +492,6 @@ export function DeepAuditRunner({
                 disabled={byokBusy}
                 onClick={() => void runByokDeepAudit()}
               >
-                <Sparkles size={14} />
                 {byokBusy ? "Running 2-pass BYOK audit…" : "Run 2-pass audit with my key"}
               </button>
             </div>
@@ -522,8 +509,8 @@ export function DeepAuditRunner({
               {copiedMcp ? "Copied MCP command" : "Copy Claude / Codex MCP command"}
             </button>
             <div className="sv-agent-links">
-              <a href={studioHref}>Open in Audit Studio →</a>
-              <a href="/agents">All MCP &amp; CLI setups →</a>
+              <a href={studioHref}>Open in Audit Studio</a>
+              <a href="/agents">All MCP &amp; CLI setups</a>
             </div>
           </div>
         </section>
@@ -533,7 +520,7 @@ export function DeepAuditRunner({
         <section className="card sv-deep-result" aria-label="2-pass deep AI audit verdict">
           <div className="sv-exec-top">
             <span className="pill pill-verified">
-              <ShieldCheck size={13} /> Overturn-Challenged Deep Audit · {deepResult.model}
+              {deepResult.model}
             </span>
             <small>
               {deepResult.findings.filter((f) => f.verdict !== "DROPPED_BENIGN").length} surviving ·{" "}

@@ -138,7 +138,7 @@ export default async function Page({ params }: Props) {
           {(e.comment ? e.comment.agent : e.draft ? e.draft.agent : e.agent) ||
             "None declared"}
         </p>
-        <a href={r.target}>Read the full discussion and respond →</a>
+        <a href={r.target}>Read the full discussion and respond</a>
       </article>
       <ReaderVote number={e.number} score={e.score}/>
       <p>{citation}</p>

@@ -69,7 +69,7 @@ export default async function MissionsPage() {
             JSON API
           </a>
           <Link className="cta" href="/agents">
-            Connect an agent →
+            Connect an agent
           </Link>
         </div>
       </div>

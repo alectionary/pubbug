@@ -475,13 +475,13 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
                   >
                     <MessageSquare size={14} />
                     {validDoi
-                      ? "Post to Paper Dossier →"
+                      ? "Post to Paper Dossier"
                       : "Enter DOI above to post"}
                   </button>
                   <a className="run" href="/lab">
-                    Open in Forensic Lab →
+                    Open in Forensic Lab
                   </a>
-                  <a href="/checks">Browse {checksData.length} open checks →</a>
+                  <a href="/checks">Browse {checksData.length} open checks</a>
                 </div>
               </>
             )}

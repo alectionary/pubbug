@@ -107,9 +107,9 @@ export default async function Page({ params }: Props) {
           <span>{record.journal}</span>
         </div>
         <h3>
-          <a href={"/cases/" + record.id}>{record.title} →</a>
+          <a href={"/cases/" + record.id}>{record.title}</a>
         </h3>
-        <a href="/audit">Check a whole paper or paste a results section →</a>
+        <a href="/audit">Check a whole paper or paste a results section</a>
       </article>
     </div>
   );

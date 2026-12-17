@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
 import replays from "../../../../data/workbook-replays.json";
 import { Guided } from "@/components/Guided";
@@ -270,7 +270,7 @@ export default async function Page({ params }: Props) {
               <ExternalLink size={13} aria-hidden="true" />
             </a>
             <a className="cta" href={studioLink(c.slug)}>
-              Audit in Studio <ArrowRight size={14} aria-hidden="true" />
+              Audit in Studio
             </a>
           </div>
         </div>
@@ -316,7 +316,7 @@ export default async function Page({ params }: Props) {
 
         {c.slug === feature && (
           <div className="check-call" style={{ marginTop: 14 }}>
-            <a href="/start">Inspect the spectra and calculated differences →</a>{" "}
+            <a href="/start">Inspect the spectra and calculated differences</a>{" "}
             · <a href={workbook}>Download Figure 1G workbook</a>
           </div>
         )}
@@ -510,11 +510,6 @@ export default async function Page({ params }: Props) {
                           <span>{item.group}</span>
                         </div>
                       </div>
-                      <ArrowRight
-                        size={14}
-                        className="tracker-chevron"
-                        aria-hidden="true"
-                      />
                     </article>
                   ))}
                 </div>
@@ -572,17 +567,16 @@ export default async function Page({ params }: Props) {
             )}
             <div className="case-rail-links">
               <a href={paperLink(c.doi)}>
-                Paper dossier <ArrowRight size={13} aria-hidden="true" />
+                Paper dossier
               </a>
               {c.pbId && !isCommunityProof && (
                 <a href={"/workbench#" + c.pbId}>
-                  Full math workbench <ArrowRight size={13} aria-hidden="true" />
+                  Full math workbench
                 </a>
               )}
               {next && (
                 <a href={next.canonicalPath}>
-                  Next open case: {next.pbId || next.journal}{" "}
-                  <ArrowRight size={13} aria-hidden="true" />
+                  Next open case: {next.pbId || next.journal}
                 </a>
               )}
             </div>

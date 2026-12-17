@@ -38,8 +38,7 @@ export default function Page() {
       <div className="page-head">
         <div>
           <div className="eyebrow-row">
-            <span className="pill pill-verified">Guided audit · 2 min</span>
-            <span className="pill">Feng et al. · Nature Communications 2024</span>
+            <span className="pill">Feng et al., Nature Communications 2024</span>
           </div>
           <h1>What explains the offset between the two spectra?</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
@@ -48,15 +47,15 @@ export default function Page() {
         </div>
         <div className="actions">
           <a className="run" href="/notebook">
-            Check your own paper →
+            Check your own paper
           </a>
         </div>
       </div>
       <FirstAudit doi={check.doi} location={check.location} source={workbook} />
       <p>Source data from <a href={check.source} target="_blank" rel="noreferrer">Feng et al., Nature Communications (2024) ↗</a>. Figure 1G, columns C to F, rows 2 to 502. Adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
       <div className="actions">
-        <a href={"/cases/" + feature}>See the discussion →</a>
-        <a href="/checks">Choose another question →</a>
+        <a href={"/cases/" + feature}>See the discussion</a>
+        <a href="/checks">Choose another question</a>
       </div>
     </div>
   );

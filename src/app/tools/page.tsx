@@ -1,19 +1,6 @@
-import {
-  ArrowUpRight,
-  FileSearch,
-  FolderSearch,
-  GitCompareArrows,
-  Images,
-  Library,
-  Lock,
-  Sheet,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { calculators } from "@/lib/tools";
-import {
-  WORKBENCH_TOOLS,
-  type WorkbenchToolSpec,
-} from "@/lib/domain/surface-architecture";
+import { WORKBENCH_TOOLS } from "@/lib/domain/surface-architecture";
 import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { JsonLd } from "@/components/JsonLd";
 import {
@@ -35,17 +22,6 @@ export const metadata = buildMetadata({
     alt: "PubBug Tools and Statistical Calculators",
   },
 });
-
-function ToolIcon({ kind }: { kind: WorkbenchToolSpec["icon"] }) {
-  if (kind === "studio") return <FolderSearch size={16} aria-hidden="true" />;
-  if (kind === "lab") return <Images size={16} aria-hidden="true" />;
-  if (kind === "preflight") return <ShieldCheck size={16} aria-hidden="true" />;
-  if (kind === "notebook") return <Lock size={16} aria-hidden="true" />;
-  if (kind === "spreadsheet") return <Sheet size={16} aria-hidden="true" />;
-  if (kind === "references") return <Library size={16} aria-hidden="true" />;
-  if (kind === "workbench") return <GitCompareArrows size={16} aria-hidden="true" />;
-  return <FileSearch size={16} aria-hidden="true" />;
-}
 
 export default function Tools() {
   return (
@@ -81,11 +57,10 @@ export default function Tools() {
         <div>
           <div className="eyebrow-row">
             <PrivacyBadge boundary="local-browser" />
-            <span className="pill">No account required</span>
           </div>
           <h1>What do you want to check?</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Every tool declares its exact privacy boundary up front. Pick a workflow below, or{" "}
+            Every tool declares its privacy boundary up front. Pick a workflow below, or{" "}
             <a href="#calculators">jump to statistical calculators</a>.
           </p>
         </div>
@@ -94,7 +69,7 @@ export default function Tools() {
             Pre-Publication Gate
           </a>
           <a className="cta" href="/studio">
-            Open Audit Studio →
+            Open Audit Studio
           </a>
         </div>
       </div>
@@ -103,12 +78,9 @@ export default function Tools() {
         {WORKBENCH_TOOLS.map((t) => (
           <a href={t.href} key={t.id} className="tool-tile">
             <div className="tool-tile-head">
-              <span className="tool-tile-icon">
-                <ToolIcon kind={t.icon} />
-              </span>
+              <h3>{t.title}</h3>
               <PrivacyBadge boundary={t.privacy} compact />
             </div>
-            <h3>{t.title}</h3>
             <p>{t.summary}</p>
             <span className="tool-tile-inputs">{t.inputs}</span>
           </a>

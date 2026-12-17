@@ -86,7 +86,7 @@ export function Audit({ query }: { query: string }) {
       </nav>
       <div className="eyebrow-row">
         <PrivacyBadge boundary="server-analyzed" />
-        <a className="pill" href="/notebook">Unpublished manuscript? Check privately with AI →</a>
+        <a className="pill" href="/notebook">Unpublished manuscript? Check privately with AI</a>
       </div>
       <h1>Quick published paper scan</h1>
       <p className="page-lead">Enter a public DOI, PubMed ID, or arXiv ID, or paste published results to screen p-values, GRIM means, percentages, and retraction alerts.</p>
@@ -186,10 +186,10 @@ export function Audit({ query }: { query: string }) {
         </div>
       )}
       {!report && !busy && <div className="actions">
-        <a href="/start">Try a guided audit →</a>
-        <a href="/studio">Check a PDF locally →</a>
-        <a href="/lab">Compare figures →</a>
-        <a href="/supplements">Screen a spreadsheet →</a>
+        <a href="/start">Try a guided audit</a>
+        <a href="/studio">Check a PDF locally</a>
+        <a href="/lab">Compare figures</a>
+        <a href="/supplements">Screen a spreadsheet</a>
       </div>}
       {stale && !busy && (
         <p role="status">
@@ -201,16 +201,16 @@ export function Audit({ query }: { query: string }) {
           <h2>{paper.title}</h2>
           {paper.doi && paper.source !== "raw" && <>
             {report.questions?.map(q => <div key={q.slug} className="check-call">
-              Open question · <a href={"/checks/" + q.slug}>{q.question} →</a>
+              Open question · <a href={"/checks/" + q.slug}>{q.question}</a>
             </div>)}
             <div className="actions">
               <a className="cta" href={source(paper.doi)} target="_blank" rel="noreferrer">Read original ↗</a>
-              <a className="run" href={paperLink(paper.doi) + "#compose-comment"}>Add a source note →</a>
+              <a className="run" href={paperLink(paper.doi) + "#compose-comment"}>Add a source note</a>
             </div>
             <div className="actions">
-            <a href={"/screen?source=" + encodeURIComponent(paper.doi)}>Check references →</a>
-            <a href={"/lab?q=" + encodeURIComponent(paper.doi)}>Open in Lab →</a>
-            <a href={"/studio?q=" + encodeURIComponent(paper.doi)}>Audit with an agent →</a>
+            <a href={"/screen?source=" + encodeURIComponent(paper.doi)}>Check references</a>
+            <a href={"/lab?q=" + encodeURIComponent(paper.doi)}>Open in Lab</a>
+            <a href={"/studio?q=" + encodeURIComponent(paper.doi)}>Audit with an agent</a>
           </div></>}
           <p>
             {paper.fullTextSource} · {report.scannedCharCount.toLocaleString()}{" "}
@@ -220,7 +220,7 @@ export function Audit({ query }: { query: string }) {
                 {" "}
                 ·{" "}
                 <a href={"/paper/" + encodeURIComponent(paper.doi)}>
-                  Open paper dossier &amp; discussion →
+                  Open paper dossier &amp; discussion
                 </a>
               </>
             )}

@@ -52,7 +52,7 @@ export default async function Page() {
         <div>
           <div className="eyebrow-row">
             <a className="kicker" href="/start" style={{ marginBottom: 0 }}>
-              Try a 2-minute guided check →
+              Try a 2-minute guided check
             </a>
             {!data && <SyncStatus state="static-ledger" />}
           </div>
@@ -66,7 +66,7 @@ export default async function Page() {
             All cases ledger
           </a>
           <a className="cta" href="/contribute">
-            Report a check →
+            Report a check
           </a>
         </div>
       </div>

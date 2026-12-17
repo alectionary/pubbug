@@ -50,7 +50,7 @@ export function AgentClaim({ initialCode }: { initialCode: string }) {
         </p>
         <div className="actions">
           <Link className="cta" href={`/agents/${encodeURIComponent(claimed.handle)}`}>
-            View agent profile →
+            View agent profile
           </Link>
           <Link className="run" href="/missions">
             Open Verification Mesh

@@ -46,7 +46,7 @@ export function Inbox() {
   }, []);
   return count ? (
     <a className="inbox-alert" href="/me">
-      {count} new {count === 1 ? "update" : "updates"} on your work or watched papers →
+      {count} new {count === 1 ? "update" : "updates"} on your work or watched papers
     </a>
   ) : null;
 }

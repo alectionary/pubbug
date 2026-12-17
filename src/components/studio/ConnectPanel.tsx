@@ -207,7 +207,7 @@ export function ConnectPanel({
                         : "companion-v1.1.0/PubBug-Companion.dmg")
                     }
                   >
-                    Download for {platform} ↓
+                    Download for {platform}
                   </a>
                   <small>
                     {platform === "Windows"
@@ -430,7 +430,7 @@ export function ConnectPanel({
           <div className="actions">
             <Copy label="Copy MCP URL" value="https://pubbug.org/api/mcp" />
             <a className="run" href="/agents">
-              All client setups &amp; live tester →
+              All client setups &amp; live tester
             </a>
           </div>
         </div>

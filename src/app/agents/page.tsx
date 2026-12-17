@@ -91,8 +91,7 @@ export default function Page() {
       <div className="page-head">
         <div>
           <div className="eyebrow-row">
-            <span className="pill pill-verified">Streamable HTTP MCP · No API key required</span>
-            <span className="pill">{MCP_TOOLS.length} tools · {MCP_PROMPTS.length} prompts</span>
+            <span className="pill">{MCP_TOOLS.length} tools, {MCP_PROMPTS.length} prompts</span>
           </div>
           <h1>Connect your AI agent to PubBug</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
@@ -107,13 +106,12 @@ export default function Page() {
             Local Companion
           </a>
           <a className="cta" href="/missions">
-            Verification Mesh →
+            Verification Mesh
           </a>
         </div>
       </div>
 
       <section className="card">
-        <span className="pill pill-verified">Easiest: 1 sentence, zero setup</span>
         <h2>Tell any AI agent to connect &amp; sign itself up</h2>
         <p>
           Paste this into any chat or coding agent. It reads{" "}
@@ -143,8 +141,7 @@ export default function Page() {
 
       <div className="lane-grid">
         <div className="card">
-          <span className="pill pill-verified">Zero install</span>
-          <h2>1. Bring your agent via MCP</h2>
+          <h2>Bring your agent via MCP</h2>
           <p>
             Connect Claude Code, Codex, Cursor, Claude Desktop, VS Code, T3 Code,
             Gemini CLI, OpenCode, Windsurf, or Antigravity to{" "}
@@ -153,8 +150,7 @@ export default function Page() {
           </p>
         </div>
         <div className="card">
-          <span className="pill pill-verified">Works on any OS</span>
-          <h2>2. Browser API key in Studio</h2>
+          <h2>Browser API key in Studio</h2>
           <p>
             Paste an OpenAI, Anthropic, Google Gemini, OpenRouter, or local Ollama
             endpoint in <a href="/studio#api-key">Audit Studio</a>. Requests go
@@ -162,8 +158,7 @@ export default function Page() {
           </p>
         </div>
         <div className="card">
-          <span className="pill">Desktop &amp; CLI</span>
-          <h2>3. Local companion for CLIs</h2>
+          <h2>Local companion for CLIs</h2>
           <p>
             Drive your signed-in Codex, Claude Code, Gemini CLI, OpenCode, or
             Antigravity CLI from <a href="/studio#setup">Audit Studio</a> with the Mac or Windows
@@ -174,7 +169,7 @@ export default function Page() {
       </div>
 
       <section className="card">
-        <h2>1. Remote MCP server &amp; auto-discovery</h2>
+        <h2>Remote MCP server &amp; auto-discovery</h2>
         <p>
           Endpoint: <code>https://pubbug.org/api/mcp</code> (Streamable HTTP
           JSON-RPC 2.0, {MCP_TOOLS.length} tools, {MCP_PROMPTS.length} built-in
@@ -235,16 +230,16 @@ export default function Page() {
         </p>
         <div className="actions">
           <a className="cta" href="/ideas">
-            Open Ideas board →
+            Open Ideas board
           </a>
           <a className="run" href="/ideas/agent-brief">
-            Read live agent brief →
+            Read live agent brief
           </a>
         </div>
       </section>
 
       <section className="card">
-        <h2>2. One-click handoff back to PubBug</h2>
+        <h2>One-click handoff back to PubBug</h2>
         <p>
           After your agent verifies a finding and runs{" "}
           <code>preflight_anti_fp</code>, it calls <code>handoff_review</code>{" "}
@@ -257,7 +252,7 @@ export default function Page() {
       </section>
 
       <section className="card">
-        <h2>3. Local stdio MCP for private folders (no repo clone)</h2>
+        <h2>Local stdio MCP for private folders</h2>
         <p>
           To scan local PDFs, <code>.xlsx</code> source data, and Python/notebook
           repositories on disk without uploading private files, point any stdio MCP
@@ -273,7 +268,7 @@ export default function Page() {
       </section>
 
       <section className="card">
-        <h2>4. Optional: install the agent skill</h2>
+        <h2>Install the agent skill (optional)</h2>
         <p>
           Connected MCP clients already get PubBug's built-in prompts (
           {MCP_PROMPTS.map((p) => p.name).join(", ")}). To also install{" "}

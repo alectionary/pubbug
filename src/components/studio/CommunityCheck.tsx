@@ -39,8 +39,8 @@ export function CommunityCheck({ task, reviews, pair, pairLabel, focus, resume }
         ? "Check the source before deciding. Only the public question goes into an invitation."
         : "Load the paper or paste the relevant passage with its DOI. The question will be ready for your agent. Choose Companion setup to connect Codex, Claude Code, or Antigravity. Nothing runs automatically."}</p>
       <div className="actions">
-        {resume && <button className="cta" onClick={resume}>Resume saved check →</button>}
-        {reviews?.length ? <button className="cta" onClick={prepare}>Review with notes ({reviews.length}) →</button> : null}
+        {resume && <button className="cta" onClick={resume}>Resume saved check</button>}
+        {reviews?.length ? <button className="cta" onClick={prepare}>Review with notes ({reviews.length})</button> : null}
         {pair && <button className="run" onClick={pair}>Run check with {pairLabel || "Codex + Claude"}</button>}
         {focus && <button className="run" onClick={focus}>Use check question</button>}
         <Invite question={task.question} url={"https://pubbug.org" + studioLink(task.key)} />

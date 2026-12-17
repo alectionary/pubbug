@@ -108,10 +108,10 @@ export default function Page() {
         <small>Live open checks</small>
         <h3>
           <a href="/checks">
-            Browse {checksData.length} open Source Data &amp; paper checks →
+            Browse {checksData.length} open Source Data &amp; paper checks
           </a>
         </h3>
-        <a href="/checks">Review published source data →</a>
+        <a href="/checks">Review published source data</a>
       </article>
     </div>
   );

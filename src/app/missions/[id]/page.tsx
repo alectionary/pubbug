@@ -54,7 +54,7 @@ export default async function MissionDetailPage({
         </div>
         <div className="actions">
           <a className="cta" href={`/studio?q=${encodeURIComponent(view.doi)}#load`}>
-            Verify in Studio →
+            Verify in Studio
           </a>
         </div>
       </div>

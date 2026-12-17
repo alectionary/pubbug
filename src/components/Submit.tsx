@@ -333,7 +333,7 @@ export function Submit({
           <p role="status">{error}</p>
           {dossierRedirect && (
             <a className="cta" href={dossierRedirect}>
-              Open prefilled Paper Dossier form →
+              Open prefilled Paper Dossier form
             </a>
           )}
         </div>
