@@ -888,11 +888,6 @@ function analyzeSheets(
           const ySpan = maxY - minY;
           const xSpan = Math.max(...xs) - Math.min(...xs);
           const relMaxResidual = ySpan > 1e-12 ? maxAffineRes / ySpan : 1;
-          // Filter out quantized piecewise-linear ramps (e.g., constant-current
-          // galvanostatic capacity sawtooths stepping by 0.83/0.84 or vertically
-          // stacked XPS energy axes) where >=90% of interior 2nd differences take
-          // <=3 discrete quantized values (e.g. {-0.01, 0, +0.01}), unlike smooth
-          // continuous spectra whose 2nd differences take many distinct values.
           const qTolX = Math.max(0.025, xSpan * 2e-3);
           const qTolY = Math.max(0.025, ySpan * 2e-3);
           let flatCountX = 0;
@@ -949,10 +944,6 @@ function analyzeSheets(
       }
     }
 
-    // Detect fixed row-composition share blocks first (e.g., 4 depth layers locked to
-    // exact 67/13/15/5% of the row sum across all treatments with 0 formulas), then
-    // detect constant adjacent-column literal ratios (e.g., synthetic 3.00% CV SDs)
-    // skipping pairs already captured inside a constant_row_shares block.
     const literalCols = numericCols.filter((nc) =>
       nc.rows.every((r) => !cellLookup.get(`${nc.letter}${r + 1}`)?.formula),
     );
@@ -1223,8 +1214,6 @@ function analyzeSheets(
       const k2 = `${m.a.sheet}:${m.b.colLetter}:${m.a.colLetter}`;
       if (fullColumnCloneKeys.has(k1) || fullColumnCloneKeys.has(k2)) return false;
     }
-    // Same-sheet spectral deconvolution tail matching its own Envelope/Baseline
-    // (e.g., XPS single-peak tail where Envelope = Component A) is expected.
     if (
       !m.crossSheet &&
       !m.rowShifted &&

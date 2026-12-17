@@ -52,7 +52,6 @@ test("xray-sheet suppresses piecewise-linear GCD capacity sawtooth and XPS Envel
     const step = i <= 100 ? i * 0.8333333 : (200 - i) * 0.8333333;
     const cap50 = Number(step.toFixed(2));
     const cap500 = Number((step * 1.0006 + 0.38).toFixed(2));
-    // Single-component peak matches Envelope across rows 40..140, differs elsewhere
     const peakA = Number((1000 + Math.sin(i * 0.15) * 400).toFixed(3));
     const env = i >= 40 && i <= 140 ? peakA : Number((peakA + 250).toFixed(3));
     rows.push(`${i},${cap50},${cap500},${peakA},${env}`);

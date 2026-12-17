@@ -237,7 +237,6 @@ test("flat channels and large offsets do not create affine matches", () => {
 });
 
 test("parseCsvCurves extracts Origin-style multi-row header side-by-side FTIR blocks and interleaved XPS pairs", () => {
-  // Origin-style sheet with blank Col A, metadata rows, electrochem block in C-D, blank Col E, FTIR block in F-I
   const ftirRows = [
     "Figure 3c,,,,,,,,",
     ",long name,voltage,capacity,,Wavenumber,transmittance/%,transmittance/%,transmittance/%",
@@ -260,7 +259,6 @@ test("parseCsvCurves extracts Origin-style multi-row header side-by-side FTIR bl
   assert.equal(sweep.flaggedPairs[0].curveA, ftirCurves[0].label);
   assert.equal(sweep.flaggedPairs[0].curveB, ftirCurves[1].label);
 
-  // Interleaved (Binding Energy, Counts/s, Binding Energy, Counts/s) XPS block must not pair X axes as Y traces
   const xpsRows = [
     "Figure 3d,,,,,",
     ",long name,Binding Energy (E),,Binding Energy (E),",

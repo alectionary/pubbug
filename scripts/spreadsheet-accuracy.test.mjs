@@ -327,8 +327,6 @@ test("spreadsheet baseline note qualifies cross-header pairs when partial_splice
 });
 
 test("xray-sheet catches oversampled smooth affine-scaled spectra as CRITICAL and skips rounded linear ramps", () => {
-  // Build an oversampled smooth non-monotonic FTIR-like curve (low 2nd-diff sign-change rate ~10-15%)
-  // paired with an exact affine transform (1.5625 * R - 47.1875), plus two 2-dp rounded linear capacity ramps.
   const lines = ["Wavenumber,cap_1,cap_2,slice_4,slice_7,slice_5"];
   for (let i = 0; i < 200; i++) {
     const wn = (650 + i * 0.5).toFixed(2);
@@ -358,7 +356,6 @@ test("xray-sheet catches oversampled smooth affine-scaled spectra as CRITICAL an
   assert.match(affineHits[0].location, /D:D & E:E/);
   assert.match(affineHits[0].detail, /1\.5625 × D \+ -47\.1875/);
   assert.match(affineHits[0].detail, /relMaxResidual/);
-  // Rounded linear capacity ramps (B & C) must not emit noisy affine anomalies
   assert.equal(
     rep.anomalies.some((a) => a.location.includes("B:B") || a.location.includes("C:C")),
     false,

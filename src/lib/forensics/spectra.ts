@@ -321,7 +321,6 @@ export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
   );
   if (colCount < 2) return [];
 
-  // Count numeric entries per column and collect non-numeric header strings above numeric data
   const colNumCount = Array.from({ length: colCount }, () => 0);
   const colFirstNumRow = Array.from({ length: colCount }, () => -1);
   for (let r = 0; r < grid.length; r++) {
@@ -392,7 +391,6 @@ export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
     return curves;
   };
 
-  // Standard layout: Column 0 is the X axis
   if ((colNumCount[0] ?? 0) >= 8) {
     const yCols: number[] = [];
     for (let c = 1; c < colCount; c++) {
@@ -402,7 +400,6 @@ export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
     if (standard.length >= 1) return standard;
   }
 
-  // Multi-block / Origin-style layout: find contiguous blocks of numeric columns
   const blocks: number[][] = [];
   let curBlock: number[] = [];
   for (let c = 0; c < colCount; c++) {
@@ -434,7 +431,6 @@ export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
     }
     if (axisCols.size === 0) continue;
 
-    // Detect interleaved (X, Y, X, Y, ...) layout where multiple columns share a spectral/generic axis header
     const maxPrio = Math.max(...axisCols.values());
     const primaryAxes = block.filter((c) => axisCols.get(c) === maxPrio);
     const isInterleavedXY =
