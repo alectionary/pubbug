@@ -315,7 +315,7 @@ export default async function Page({ params }: Props) {
               {c.corrected ? "Read correction" : "Read paper"}{" "}
               <ExternalLink size={13} aria-hidden="true" />
             </a>
-            <a className="cta" href="#repeat">
+            <a className="cta" href={trace ? "#replay" : "#repeat"}>
               Check this result
             </a>
           </div>

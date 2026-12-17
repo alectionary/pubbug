@@ -1,5 +1,6 @@
 export type Trace = {
   slug: string;
+  pdf?: boolean;
   doi: string;
   revision: string;
   url: string;

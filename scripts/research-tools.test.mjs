@@ -9,7 +9,7 @@ const {traceFor}=require("../src/lib/trace-index.ts");
 const {compareRows}=require("../src/lib/traces.ts");
 test("public workbook controls and revision binding",()=>{
   const ready=STATIC_CASES.filter(c=>traceFor(c));
-  assert.ok(ready.some(c=>c.slug.startsWith("watson")));
+  for(const prefix of ["watson","nam-2019","feng-2024","han-2023-nitrate","he-2021"]) assert.ok(ready.some(c=>traceFor(c).slug.startsWith(prefix)),prefix);
   for(const c of ready){
     const t=traceFor(c);
     assert.equal(traceFor({...c,claimRevisionHash:"changed"}),undefined);

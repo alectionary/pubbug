@@ -4,6 +4,6 @@ import type { Trace } from "./traces";
 
 export function traceFor(c: UnifiedCase) {
   const data = excerpts as Record<string,Trace>;
-  const trace = data[c.slug] ?? data[c.publicSlug];
+  const trace = data[c.caseId];
   return trace && trace.doi.toLowerCase() === c.doi.toLowerCase() && trace.revision === c.claimRevisionHash ? trace : undefined;
 }

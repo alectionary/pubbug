@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
   title: "Participation and open ledger metrics",
   description:
-    "Public participation and verification ledger metrics for PubBug: indexed cases, journals covered, epistemic classes, and active independent reviewers.",
+    "Public participation and verification ledger metrics for PubBug: indexed cases, journals covered, epistemic classes, and review activity.",
   path: "/participation",
 });
 
@@ -60,7 +60,7 @@ export default async function Page() {
     "Shared an invitation",
     "Weekly review",
     "Review desk",
-    "Ran a workbook comparison",
+    "Ran a source comparison",
     "Tried a shifted control",
     "Screened a file",
     "Accounts created",
@@ -123,7 +123,7 @@ export default async function Page() {
         <div className="metric-card">
           <span className="metric-card-label">Cases with browser checks</span>
           <strong className="metric-card-value">{executableProofs}</strong>
-          <span className="metric-card-sub">Calculations or selected workbook rows</span>
+          <span className="metric-card-sub">Calculations, workbook rows or PDF coordinates</span>
         </div>
         <div className="metric-card">
           <span className="metric-card-label">Moderators who voted · 30 days</span>

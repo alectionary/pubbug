@@ -14,7 +14,7 @@ export default function Outcomes(){
     <JsonLd data={collectionListJsonLd({name:"Research outcomes",description,path:"/outcomes",items:updates.map(c=>({name:c.title,path:c.canonicalPath,description:c.location}))})}/>
     <h1>What changed after publication?</h1>
     <p className="page-lead">These records distinguish a reply from a formal correction. A notice may concern a different part of a paper. Check its scope before drawing a conclusion.</p>
-    <p><a href="#updates">{updates.length} records with updates</a> · <a href="#workbooks">{replays.length} workbook comparisons</a> · <a href="/participation">Participation</a></p>
+    <p><a href="#updates">{updates.length} records with updates</a> · <a href="#workbooks">{replays.length} source comparisons</a> · <a href="/participation">Participation</a></p>
     <h2 id="updates">Responses and decisions</h2>
     {updates.map(c=><article className="card" key={c.caseId}>
       <small>{c.journal} · {c.year} · {c.doi}</small>
@@ -25,7 +25,7 @@ export default function Outcomes(){
       {c.publicUpdates?.map((link,i)=><p key={link}><a href={link}>Public update {i+1} ↗</a></p>)}
     </article>)}
     <h2 id="workbooks">Recheck the source data</h2>
-    <p>Run the selected rows, change the alignment and compare the result with your own reading of the workbook. Running the same calculation does not count as an independent review.</p>
+    <p>Run the selected rows, change the alignment and compare the result with your own reading of the source file. Running the same calculation does not count as an independent review.</p>
     {replays.map(c=><p key={c.caseId}><a href={c.canonicalPath+"#replay"}>{c.title}</a> · {c.journal} {c.year}</p>)}
     <a href="/tools/duplicate-spectrum-checker">Compare two other traces →</a>
   </div>;
