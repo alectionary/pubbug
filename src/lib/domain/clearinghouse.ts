@@ -1,4 +1,10 @@
 import {
+  compareImpact,
+  matchesImpactFilter,
+  type CaseImpactSummary,
+  type ImpactFilter,
+} from "../impact";
+import {
   DETECTOR_CALIBRATIONS,
   LEDGER_SCHEMA,
   LEDGER_SCHEMA_REVISION,
@@ -171,6 +177,7 @@ export type ClearinghouseRecord = {
   epistemicClass: EpistemicClass;
   claimRevisionHash: string | null;
   triage: TriageAssessment;
+  impact: CaseImpactSummary;
   proofStandard: ProofStandard;
   evidenceBlocks: UnifiedCase["evidenceBlocks"];
   journalActionHint: JournalActionHint;
@@ -214,6 +221,7 @@ export function toClearinghouseRecord(c: UnifiedCase): ClearinghouseRecord {
     epistemicClass: c.epistemicClass,
     claimRevisionHash: c.claimRevisionHash || null,
     triage,
+    impact: c.impact,
     proofStandard,
     evidenceBlocks: c.evidenceBlocks,
     journalActionHint: journalActionHintFor(c, triage),
@@ -229,6 +237,8 @@ export function toClearinghouseRecord(c: UnifiedCase): ClearinghouseRecord {
 export type ClearinghouseQuery = {
   priorityTier?: string | undefined;
   minPriority?: string | undefined;
+  impact?: string | undefined;
+  sort?: string | undefined;
   severity?: string | undefined;
   epistemicClass?: string | undefined;
   status?: string | undefined;
@@ -254,6 +264,12 @@ export function filterClearinghouseCases(
     const ceiling = PRIORITY_RANK[query.minPriority.toUpperCase() as PriorityTier];
     if (ceiling !== undefined) {
       records = records.filter((r) => PRIORITY_RANK[r.triage.priorityTier] <= ceiling);
+    }
+  }
+  if (query.impact) {
+    const raw = query.impact.toLowerCase();
+    if (raw === "high" || raw === "major" || raw === "bounded" || raw === "core") {
+      records = records.filter((r) => matchesImpactFilter(r.impact, raw as ImpactFilter));
     }
   }
   if (query.severity) {
@@ -308,10 +324,32 @@ export function filterClearinghouseCases(
     );
   }
 
+  const sort = (query.sort || "").toLowerCase();
+  if (sort === "impact") {
+    return records.toSorted(
+      (a, b) => compareImpact(a.impact, b.impact) || a.caseId.localeCompare(b.caseId),
+    );
+  }
+  if (sort === "citations") {
+    return records.toSorted(
+      (a, b) =>
+        (b.impact.totalCitations ?? -1) - (a.impact.totalCitations ?? -1) ||
+        compareImpact(a.impact, b.impact) ||
+        a.caseId.localeCompare(b.caseId),
+    );
+  }
+  if (sort === "velocity") {
+    return records.toSorted(
+      (a, b) =>
+        (b.impact.citationsPerYear ?? -1) - (a.impact.citationsPerYear ?? -1) ||
+        compareImpact(a.impact, b.impact) ||
+        a.caseId.localeCompare(b.caseId),
+    );
+  }
   return records.toSorted(
     (a, b) =>
       PRIORITY_RANK[a.triage.priorityTier] - PRIORITY_RANK[b.triage.priorityTier] ||
-      (b.triage.downstreamImpact.totalCitations || 0) - (a.triage.downstreamImpact.totalCitations || 0) ||
+      compareImpact(a.impact, b.impact) ||
       a.caseId.localeCompare(b.caseId),
   );
 }

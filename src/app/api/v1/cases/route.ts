@@ -28,6 +28,8 @@ export async function GET(req: Request) {
   const filtered = filterClearinghouseCases(unifiedCases(data), {
     priorityTier: url.searchParams.get("priorityTier") || undefined,
     minPriority: url.searchParams.get("minPriority") || undefined,
+    impact: url.searchParams.get("impact") || undefined,
+    sort: url.searchParams.get("sort") || undefined,
     severity: url.searchParams.get("severity") || undefined,
     epistemicClass: url.searchParams.get("epistemicClass") || undefined,
     status: url.searchParams.get("status") || undefined,

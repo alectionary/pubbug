@@ -151,6 +151,7 @@ export type DraftMeta = {
   paperTitle?: string | undefined;
   journal?: string | undefined;
   year?: number | undefined;
+  citations?: number | undefined;
   source?: string | undefined;
   pmid?: string | undefined;
   pmcid?: string | undefined;

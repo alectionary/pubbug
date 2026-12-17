@@ -1,6 +1,11 @@
 import rawLedger from "../../data/ledger.json";
 import { leads } from "./checks";
 import { source as doiSource, type publicData } from "./community";
+import {
+  deriveCaseImpact,
+  type CaseImpactSummary,
+  type ImpactTier,
+} from "./impact";
 import { methods, normalizeIdentifier, type Proof } from "./proof";
 import { items } from "./registry";
 
@@ -87,6 +92,11 @@ export type TriageAssessment = {
     citationsPerYear: number | null;
   };
   priorityTier: PriorityTier;
+  impactTier?: ImpactTier | undefined;
+  impactRank?: number | undefined;
+  impactOutcome?: ImpactTestOutcome | undefined;
+  coreOverturn?: boolean | undefined;
+  impactNote?: string | null | undefined;
   xEligible: boolean;
   rationale: string;
 };
@@ -245,6 +255,7 @@ export type UnifiedCase = {
   revisionNote?: string | undefined;
   evidenceBlocks: EvidenceBlock[];
   triage?: TriageAssessment | undefined;
+  impact: CaseImpactSummary;
   proofStandard?: ProofStandard | undefined;
   proof?: Proof | undefined;
   category?: string | undefined;
@@ -428,6 +439,23 @@ function buildStaticCases(): UnifiedCase[] {
     const baseStatus: CaseStatus =
       initialStatus === "reproduced" ? "open" : initialStatus;
 
+    const epistemicClass = asEpistemic(entry.epistemicClass);
+    const paperTitle =
+      primaryWork?.title || pb?.paperTitle || check?.title || doi;
+    const journal =
+      primaryWork?.journal || pb?.journal || check?.journal || "Published article";
+    const year = Number(primaryWork?.year || pb?.year || check?.year || 0);
+    const impact = deriveCaseImpact({
+      triage: entry.triage,
+      impactOutcome: entry.proofStandard?.impactTest?.outcome,
+      epistemicClass,
+      evidenceBlocks: rawBlocks,
+      journal,
+      paperTitle,
+      year,
+      citations: primaryWork?.citations ?? null,
+    });
+
     out.push({
       caseId: entry.caseId,
       slug,
@@ -443,11 +471,9 @@ function buildStaticCases(): UnifiedCase[] {
       pmid: pb?.pmid || primaryWork?.pmid || undefined,
       works,
       title: pb?.title || entry.headline || check?.question || entry.slug,
-      paperTitle:
-        primaryWork?.title || pb?.paperTitle || check?.title || doi,
-      journal:
-        primaryWork?.journal || pb?.journal || check?.journal || "Published article",
-      year: Number(primaryWork?.year || pb?.year || check?.year || 0),
+      paperTitle,
+      journal,
+      year,
       location: pb?.location || check?.location || packet.location || "Published result",
       question: check?.question || pb?.question || packet.question || entry.headline || "",
       summary: entry.summary || pb?.assumption || check?.steps || "",
@@ -459,7 +485,7 @@ function buildStaticCases(): UnifiedCase[] {
       source: pb?.source || primaryWork?.openAccessUrls?.[0] || doiSource(doi),
       credit: entry.canonicalUrl || pb?.credit || check?.credit,
       corrected,
-      epistemicClass: asEpistemic(entry.epistemicClass),
+      epistemicClass,
       baseStatus,
       status: baseStatus,
       claimRevisionHash: entry.claimRevisionHash,
@@ -467,6 +493,7 @@ function buildStaticCases(): UnifiedCase[] {
       revisionNote: entry.revisionNote || undefined,
       evidenceBlocks: rawBlocks,
       triage: entry.triage,
+      impact,
       proofStandard: entry.proofStandard,
       proof: pb?.proof,
       category: pb?.category,
@@ -525,6 +552,13 @@ function buildStaticCases(): UnifiedCase[] {
       status,
       revised: false,
       evidenceBlocks: [{ kind: "executable_math", proof: pb.proof }],
+      impact: deriveCaseImpact({
+        epistemicClass: "mathematical-contradiction",
+        evidenceBlocks: [{ kind: "executable_math", proof: pb.proof }],
+        journal: pb.journal,
+        paperTitle: pb.paperTitle,
+        year: pb.year,
+      }),
       proof: pb.proof,
       category: pb.category,
       investigationPacket: {
@@ -590,6 +624,14 @@ function buildStaticCases(): UnifiedCase[] {
       status: "open",
       revised: false,
       evidenceBlocks: [{ kind: blockKind, locations: [check.location] }],
+      impact: deriveCaseImpact({
+        epistemicClass:
+          blockKind === "executable_math" ? "mathematical-contradiction" : "artifact-anomaly",
+        evidenceBlocks: [{ kind: blockKind, locations: [check.location] }],
+        journal: check.journal,
+        paperTitle: check.title,
+        year: check.year,
+      }),
       investigationPacket: {
         question: check.question,
         location: check.location,
@@ -684,6 +726,17 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       entry.draft.location +
       " confirm these numbers, or is there another explanation?";
     const src = entry.draft.meta?.source || doiSource(entry.draft.doi);
+    const paperTitle = entry.draft.meta?.paperTitle || entry.draft.doi;
+    const journal = entry.draft.meta?.journal || "Community report";
+    const year =
+      entry.draft.meta?.year || new Date(entry.created).getUTCFullYear();
+    const citations =
+      typeof entry.draft.meta?.citations === "number"
+        ? entry.draft.meta.citations
+        : null;
+    const evidenceBlocks: EvidenceBlock[] = [
+      { kind: "executable_math", proof: entry.draft.proof },
+    ];
     return {
       caseId: id,
       slug: id,
@@ -703,17 +756,17 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
           doi: entry.draft.doi,
           pmcid: entry.draft.meta?.pmcid || null,
           pmid: entry.draft.meta?.pmid || null,
-          title: entry.draft.meta?.paperTitle || entry.draft.doi,
-          journal: entry.draft.meta?.journal || "Community report",
-          year:
-            entry.draft.meta?.year || new Date(entry.created).getUTCFullYear(),
+          title: paperTitle,
+          journal,
+          year,
+          citations,
           openAccessUrls: [src],
         },
       ],
       title: cat + " · " + entry.draft.location,
-      paperTitle: entry.draft.meta?.paperTitle || entry.draft.doi,
-      journal: entry.draft.meta?.journal || "Community report",
-      year: entry.draft.meta?.year || new Date(entry.created).getUTCFullYear(),
+      paperTitle,
+      journal,
+      year,
       location: entry.draft.location,
       question,
       summary: entry.draft.assumption,
@@ -727,7 +780,15 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       baseStatus: "open",
       status: computeLiveStatus("open", revStats.verify, revStats.challenge),
       revised: false,
-      evidenceBlocks: [{ kind: "executable_math", proof: entry.draft.proof }],
+      evidenceBlocks,
+      impact: deriveCaseImpact({
+        epistemicClass: "mathematical-contradiction",
+        evidenceBlocks,
+        journal,
+        paperTitle,
+        year,
+        citations,
+      }),
       proof: entry.draft.proof,
       category: cat,
       handle: entry.handle,
@@ -806,6 +867,7 @@ export function toInvestigationPacket(c: UnifiedCase) {
     summary: c.summary,
     evidenceBlocks: c.evidenceBlocks,
     triage: c.triage || null,
+    impact: c.impact,
     proofStandard: c.proofStandard || null,
     proof: c.proof || null,
     sourceArtifacts: c.investigationPacket.sourceArtifacts,

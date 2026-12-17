@@ -1,6 +1,57 @@
+import { fetchOpenAlexBatch } from "./batch";
 import { publicData, type Entry } from "./community";
+import { normalizeIdentifier } from "./proof";
 
 export type StorePayload = Record<string, unknown>;
+
+const CITATION_CACHE_TTL_MS = 60 * 60 * 1000;
+const citationCache = new Map<string, { citations: number; fetchedAt: number }>();
+
+async function enrichCommunityCitations(entries: Entry[]): Promise<Entry[]> {
+  const now = Date.now();
+  const missingIds: string[] = [];
+  for (const entry of entries) {
+    if (!entry.draft) continue;
+    if (typeof entry.draft.meta?.citations === "number") continue;
+    const norm = normalizeIdentifier(entry.draft.doi);
+    const key = norm.toLowerCase();
+    const cached = citationCache.get(key);
+    if (cached && now - cached.fetchedAt < CITATION_CACHE_TTL_MS) continue;
+    missingIds.push(norm);
+  }
+  const uniqueMissing = [...new Set(missingIds)].slice(0, 40);
+  if (uniqueMissing.length > 0) {
+    try {
+      const works = await Promise.race([
+        fetchOpenAlexBatch(uniqueMissing),
+        new Promise<Map<string, { cited_by_count?: number }>>((resolve) =>
+          setTimeout(() => resolve(new Map()), 2500),
+        ),
+      ]);
+      for (const [key, work] of works.entries()) {
+        if (typeof work.cited_by_count === "number" && Number.isFinite(work.cited_by_count)) {
+          citationCache.set(key, { citations: work.cited_by_count, fetchedAt: now });
+        }
+      }
+    } catch {}
+  }
+  return entries.map((entry) => {
+    if (!entry.draft || typeof entry.draft.meta?.citations === "number") return entry;
+    const key = normalizeIdentifier(entry.draft.doi).toLowerCase();
+    const cached = citationCache.get(key);
+    if (!cached) return entry;
+    return {
+      ...entry,
+      draft: {
+        ...entry.draft,
+        meta: {
+          ...entry.draft.meta,
+          citations: cached.citations,
+        },
+      },
+    };
+  });
+}
 
 export interface CommunityStoreResponse {
   profiles?: Array<{ handle: string; orcid: string }>;
@@ -36,8 +87,9 @@ export async function community() {
     registrations30d = null,
     viaInvite30d = null,
   } = (await res.json()) as CommunityStoreResponse;
+  const enrichedEntries = await enrichCommunityCitations(entries);
   return {
-    ...publicData(entries),
+    ...publicData(enrichedEntries),
     profiles,
     pendingCount,
     registrations30d,

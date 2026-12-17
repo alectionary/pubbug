@@ -2,6 +2,16 @@
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import {
+  compareImpact,
+  DOMAIN_RISK_LABELS,
+  formatCitationsShort,
+  IMPACT_TIER_LABELS,
+  impactPillClass,
+  matchesImpactFilter,
+  type CaseImpactSummary,
+  type ImpactFilter,
+} from "@/lib/impact";
+import {
   EPISTEMIC_LABELS,
   STATUS_LABELS,
   type CaseStatus,
@@ -11,8 +21,6 @@ import {
   type StructuralSeverity,
 } from "@/lib/ledger";
 import {
-  PRIORITY_META,
-  SEVERITY_META,
   TRIAGE_PRESETS,
   matchesTriagePreset,
   type TriagePresetId,
@@ -39,18 +47,10 @@ export interface CaseRowSummary {
   evidenceKinds: EvidenceBlockKind[];
   reproductions: number;
   challenges: number;
+  impact: CaseImpactSummary;
 }
 
-type DirectorySort = "impact" | "citations" | "newest" | "year";
-
-const UNRANKED = 99;
-
-function priorityPillClass(tier: PriorityTier): string {
-  if (tier === "P0") return "pill pill-p0";
-  if (tier === "P1") return "pill pill-p1";
-  if (tier === "P2") return "pill pill-p2";
-  return "pill pill-muted";
-}
+type DirectorySort = "impact" | "citations" | "velocity" | "newest" | "year";
 
 function rowToPresetInput(c: CaseRowSummary): TriagePresetInput {
   const triage =
@@ -59,11 +59,11 @@ function rowToPresetInput(c: CaseRowSummary): TriagePresetInput {
           priorityTier: c.priorityTier,
           structuralSeverity: c.structuralSeverity,
           downstreamImpact: {
-            domainRisk: "other" as const,
-            guidelineOrTrialRefs: 0,
+            domainRisk: c.impact.domainRisk,
+            guidelineOrTrialRefs: c.impact.guidelineOrTrialRefs,
             metaAnalysisCitations: 0,
             totalCitations: c.totalCitations,
-            citationsPerYear: null,
+            citationsPerYear: c.impact.citationsPerYear,
           },
           xEligible: false,
           rationale: "",
@@ -83,25 +83,6 @@ function matchesRowPreset(c: CaseRowSummary, preset: TriagePresetId): boolean {
     return c.totalCitations >= 100;
   }
   return matchesTriagePreset(rowToPresetInput(c), preset);
-}
-
-function compareRowsByImpact(a: CaseRowSummary, b: CaseRowSummary): number {
-  const priorityA = a.priorityTier ? PRIORITY_META[a.priorityTier].rank : UNRANKED;
-  const priorityB = b.priorityTier ? PRIORITY_META[b.priorityTier].rank : UNRANKED;
-  if (priorityA !== priorityB) return priorityA - priorityB;
-
-  const severityA = a.structuralSeverity
-    ? SEVERITY_META[a.structuralSeverity].rank
-    : UNRANKED;
-  const severityB = b.structuralSeverity
-    ? SEVERITY_META[b.structuralSeverity].rank
-    : UNRANKED;
-  if (severityA !== severityB) return severityA - severityB;
-
-  if (a.totalCitations !== b.totalCitations) {
-    return b.totalCitations - a.totalCitations;
-  }
-  return b.year - a.year;
 }
 
 const SHORT_STATUS: Record<CaseStatus, string> = {
@@ -147,6 +128,7 @@ export function CasesDirectory({ cases }: { cases: CaseRowSummary[] }) {
   const [query, setQuery] = useState("");
   const [cls, setCls] = useState<"all" | EpistemicClass>("all");
   const [preset, setPreset] = useState<TriagePresetId>("all");
+  const [impact, setImpact] = useState<ImpactFilter>("all");
   const [status, setStatus] = useState<"all" | CaseStatus>("all");
   const [journal, setJournal] = useState("");
   const [sortBy, setSortBy] = useState<DirectorySort>("impact");
@@ -170,6 +152,7 @@ export function CasesDirectory({ cases }: { cases: CaseRowSummary[] }) {
     const list = cases.filter((c) => {
       if (cls !== "all" && c.epistemicClass !== cls) return false;
       if (!matchesRowPreset(c, preset)) return false;
+      if (!matchesImpactFilter(c.impact, impact)) return false;
       if (status !== "all" && c.status !== status) return false;
       if (journal && c.journal !== journal) return false;
       if (!q) return true;
@@ -182,6 +165,8 @@ export function CasesDirectory({ cases }: { cases: CaseRowSummary[] }) {
         c.pbId || "",
         c.location,
         EPISTEMIC_LABELS[c.epistemicClass],
+        IMPACT_TIER_LABELS[c.impact.impactTier],
+        DOMAIN_RISK_LABELS[c.impact.domainRisk],
       ]
         .join(" ")
         .toLowerCase()
@@ -189,16 +174,27 @@ export function CasesDirectory({ cases }: { cases: CaseRowSummary[] }) {
     });
     if (sortBy === "newest") return list;
     return list.toSorted((a, b) => {
-      if (sortBy === "impact") return compareRowsByImpact(a, b);
       if (sortBy === "citations") {
-        return b.totalCitations - a.totalCitations || compareRowsByImpact(a, b);
+        return (
+          (b.impact.totalCitations ?? -1) - (a.impact.totalCitations ?? -1) ||
+          compareImpact(a.impact, b.impact)
+        );
       }
-      return b.year - a.year || compareRowsByImpact(a, b);
+      if (sortBy === "velocity") {
+        return (
+          (b.impact.citationsPerYear ?? -1) - (a.impact.citationsPerYear ?? -1) ||
+          compareImpact(a.impact, b.impact)
+        );
+      }
+      if (sortBy === "year") {
+        return b.year - a.year || compareImpact(a.impact, b.impact);
+      }
+      return compareImpact(a.impact, b.impact);
     });
-  }, [cases, cls, preset, status, journal, query, sortBy]);
+  }, [cases, cls, preset, impact, status, journal, query, sortBy]);
 
   const hasFilters = Boolean(
-    query.trim() || cls !== "all" || preset !== "all" || status !== "all" || journal,
+    query.trim() || cls !== "all" || preset !== "all" || impact !== "all" || status !== "all" || journal,
   );
   const visible = filtered.slice(0, limit);
 
@@ -206,6 +202,7 @@ export function CasesDirectory({ cases }: { cases: CaseRowSummary[] }) {
     setQuery("");
     setCls("all");
     setPreset("all");
+    setImpact("all");
     setStatus("all");
     setJournal("");
     setSortBy("impact");
@@ -305,6 +302,20 @@ export function CasesDirectory({ cases }: { cases: CaseRowSummary[] }) {
           </div>
           <div className="tracker-filters">
             <select
+              aria-label="Filter by impact"
+              value={impact}
+              onChange={(e) => {
+                setImpact(e.target.value as ImpactFilter);
+                setLimit(PAGE_SIZE);
+              }}
+            >
+              <option value="all">All impact</option>
+              <option value="high">High impact</option>
+              <option value="major">Major impact</option>
+              <option value="bounded">Bounded impact</option>
+              <option value="core">Core claim overturned</option>
+            </select>
+            <select
               aria-label="Filter by journal"
               value={journal}
               onChange={(e) => {
@@ -335,20 +346,30 @@ export function CasesDirectory({ cases }: { cases: CaseRowSummary[] }) {
               ))}
             </select>
             <select
-              aria-label="Sort cases"
+              aria-label="Sort investigation cases"
               value={sortBy}
               onChange={(e) => {
                 setSortBy(e.target.value as DirectorySort);
                 setLimit(PAGE_SIZE);
               }}
             >
-              <option value="impact">Severity &amp; impact</option>
+              <option value="impact">Biggest impact</option>
               <option value="citations">Most cited</option>
+              <option value="velocity">Citations / year</option>
               <option value="newest">Newest</option>
               <option value="year">Publication year</option>
             </select>
           </div>
         </div>
+        <details className="impact-explainer">
+          <summary>How impact tiers and sorting work</summary>
+          <p>
+            <strong>High</strong>, <strong>Major</strong>, and <strong>Bounded</strong>{" "}
+            impact tiers combine whether the finding overturns the paper&apos;s core claim
+            or primary data with total citations, citation pace (citations/year), and
+            clinical, diagnostic, or guideline stakes.
+          </p>
+        </details>
       </div>
 
       {!visible.length ? (
@@ -360,70 +381,54 @@ export function CasesDirectory({ cases }: { cases: CaseRowSummary[] }) {
         </div>
       ) : (
         <div className="tracker-list">
-          {visible.map((c) => {
-            const severityMeta = c.structuralSeverity
-              ? SEVERITY_META[c.structuralSeverity]
-              : null;
-            return (
-              <article key={c.slug} className="tracker-row">
-                <span
-                  className={statusDotClass(c.status)}
-                  title={STATUS_LABELS[c.status]}
-                  aria-hidden="true"
-                />
-                <div className="tracker-main">
-                  <h3>
-                    <a href={c.canonicalPath}>{c.title}</a>
-                  </h3>
-                  <div className="tracker-meta">
-                    {c.priorityTier && (
-                      <span
-                        className={priorityPillClass(c.priorityTier)}
-                        title={PRIORITY_META[c.priorityTier].label}
-                      >
-                        {PRIORITY_META[c.priorityTier].shortLabel}
+          {visible.map((c) => (
+            <article key={c.slug} className="tracker-row">
+              <span
+                className={statusDotClass(c.status)}
+                title={STATUS_LABELS[c.status]}
+                aria-hidden="true"
+              />
+              <div className="tracker-main">
+                <h3>
+                  <a href={c.canonicalPath}>{c.title}</a>
+                </h3>
+                <div className="tracker-meta">
+                  <span className={impactPillClass(c.impact.impactTier)}>
+                    {IMPACT_TIER_LABELS[c.impact.impactTier]}
+                  </span>
+                  {c.impact.totalCitations !== null && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="tracker-citations">
+                        {formatCitationsShort(
+                          c.impact.totalCitations,
+                          c.impact.citationsPerYear,
+                        )}
                       </span>
-                    )}
-                    {severityMeta && (
-                      <span
-                        className={
-                          severityMeta.isHeadline
-                            ? "pill pill-headline"
-                            : "pill pill-muted"
-                        }
-                        title={severityMeta.label}
-                      >
-                        {severityMeta.shortLabel}
-                      </span>
-                    )}
-                    {c.pbId && (
-                      <>
-                        <span className="tracker-id">{c.pbId}</span>
-                        <span aria-hidden="true">·</span>
-                      </>
-                    )}
-                    <span>
-                      {c.journal}
-                      {c.year > 0 ? ` (${c.year})` : ""}
-                    </span>
-                    {c.totalCitations > 0 && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="tracker-citations">
-                          {c.totalCitations.toLocaleString()} cit.
-                        </span>
-                      </>
-                    )}
-                    <span aria-hidden="true">·</span>
-                    <span>{SHORT_CLASS[c.epistemicClass]}</span>
-                  </div>
+                    </>
+                  )}
+                  <span aria-hidden="true">·</span>
+                  <span>{DOMAIN_RISK_LABELS[c.impact.domainRisk]}</span>
+                  {c.pbId && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="tracker-id">{c.pbId}</span>
+                    </>
+                  )}
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {c.journal}
+                    {c.year > 0 ? ` (${c.year})` : ""}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{SHORT_CLASS[c.epistemicClass]}</span>
                 </div>
-                <span className={statusPillClass(c.status) + " tracker-status"}>
-                  {SHORT_STATUS[c.status]}
-                </span>
-              </article>
-            );
-          })}
+              </div>
+              <span className={statusPillClass(c.status) + " tracker-status"}>
+                {SHORT_STATUS[c.status]}
+              </span>
+            </article>
+          ))}
         </div>
       )}
 
