@@ -52,7 +52,7 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
           <button type="button" onClick={() => {reset(); setBrowse(true);}}>All papers</button>
           <a href="/validate?mode=pdf">I have a PDF</a>
           <a href="/validate?mode=text">Paste a result</a>
-          <a href="/?following=1">Following</a><a href="/outcomes">What changed</a>
+          <span className="author-link"><a href="/notebook">Check a private draft</a></span>
         </div>
       </section>
       {!query.trim() && !browse ? following ? <Following items={findings} live={live}/> : <Findings items={findings} live={live}/> : <>

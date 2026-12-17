@@ -75,7 +75,7 @@ export function Findings({items, live}: {items: Finding[]; live: boolean}) {
   const [view,setView] = useState("Featured");
   const visible = items.filter(x=>view==="Featured" || (view==="Open questions" ? x.open : view==="Responses & revisions" ? x.response || x.revision : x.challenges || x.reviews));
   return <section className={styles.stream} aria-label="Findings">
-    <div className={styles.bar}><h2>Findings</h2><a href="/cases">Browse cases</a></div>
+    <div className={styles.bar}><h2>Findings</h2><a href="/?following=1">Following</a><a href="/outcomes">What changed</a><a href="/cases">Browse cases</a></div>
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
     <div className={styles.filters}>{["Featured","Open questions","Responses & revisions","Reader reviews"].map(name=><button key={name} aria-pressed={view===name} onClick={()=>{setView(name);setLimit(10);}}>{name}</button>)}</div>
     {!visible.length && <p>No findings in this view right now.</p>}
