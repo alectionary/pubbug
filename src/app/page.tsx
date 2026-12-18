@@ -31,7 +31,7 @@ export default async function Page({ searchParams }: {
   if (filters.size && !(filters.size === 1 && filters.has("q"))) redirect("/cases?" + filters);
   const snapshot = await community().catch(() => null);
   const cases = unifiedCases(snapshot);
-  const picks = ["BSN-P-18D730A1", "BSN-P-3F1D3400", "BSN-P-8DE30EA2", "PB-001", "PB-004", "PB-003", "PB-007"];
+  const picks = ["BSN-P-18D730A1", "PB-001", "BSN-P-3F1D3400", "BSN-P-8DE30EA2", "PB-004", "PB-003", "PB-007"];
   const rank = (id: string) => picks.includes(id) ? picks.indexOf(id) : picks.length;
   const findings = cases.map(c => ({
     ...caseReading(c), film: filmFor(c)?.slug, ...subscription(c), paper: c.paperTitle,

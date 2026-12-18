@@ -24,10 +24,14 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       }
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
-      const first = page.getByRole("region",{name:"Findings"}).locator("article").first();
-      assert.match(await first.innerText(), /black plastic/);
-      assert.equal(await first.locator("button,.math-check").count(),0);
-      await first.locator("h3 a").click();
+      const stories = page.getByRole("region",{name:"Findings"}).locator("article");
+      const feature = stories.first();
+      assert.equal(await feature.locator("button,.math-check").count(),0);
+      if (local) assert.match(await feature.getByRole("link",{name:/Watch the comparison/}).getAttribute("href"),/ozturk-2020-covid-xray-dimensions#film$/);
+      const corrected = stories.filter({hasText:/black plastic/});
+      assert.match(await corrected.innerText(), /black plastic/);
+      assert.equal(await corrected.locator("button,.math-check").count(),0);
+      await corrected.locator("h3 a").click();
       await page.waitForURL(/PB-001$/,{waitUntil:"networkidle"});
       await page.locator(".case-body").getByText(/actual exposure/).scrollIntoViewIfNeeded();
       if (local) {

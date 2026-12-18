@@ -1,4 +1,5 @@
 import type { UnifiedCase } from "../ledger";
+import { filmFor } from "./films";
 import { impactTarget } from "./disputes";
 
 export function patientQuestion(cases: UnifiedCase[]) {
@@ -7,7 +8,7 @@ export function patientQuestion(cases: UnifiedCase[]) {
     c.proof?.method !== "frequency" || c.proof.inputs[0] !== 52 || c.proof.reported !== "99.7" ||
     c.corrected || !["open","reproduced","disputed"].includes(c.status)) return null;
   return {
-    caseId:c.caseId, hash:c.claimRevisionHash, path:c.canonicalPath, source:c.source,
+    film:filmFor(c), caseId:c.caseId, hash:c.claimRevisionHash, path:c.canonicalPath, source:c.source,
     location:c.location, question:c.question, target:impactTarget(c), disputed:c.status==="disputed"
   };
 }

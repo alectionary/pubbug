@@ -3,6 +3,7 @@ import { useId, useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { PatientQuestion } from "@/lib/domain/first-check";
 import { count } from "@/lib/participation";
+import { ProofFilm } from "./ProofFilm";
 import { Invite } from "./Invite";
 import { Review } from "./Review";
 import s from "./FirstCheck.module.css";
@@ -20,7 +21,7 @@ export function FirstCheck({item}:{item:PatientQuestion}) {
       <div>
         <div className={s.kicker}>Check a published result</div>
         <h1>How many patients is <span>99.7% of 52?</span></h1>
-        <p>The study says 99.7% of 52 patients felt little or no discomfort during an endoscopy. Which count fits if each patient counts once and equally?</p>
+        <p>Researchers reported that 99.7% of 52 patients felt little or no discomfort during an endoscopy. Which count fits if each answer has the same weight?</p>
       </div>
       <svg viewBox="0 0 338 184" className={s.people} role="img" aria-label={oneLess ? "51 of 52 patients filled in" : "52 patients in four rows of 13"}>
         <defs>
@@ -47,10 +48,16 @@ export function FirstCheck({item}:{item:PatientQuestion}) {
             <div>{n} of 52 <b>{(100*n/52).toFixed(1)}%</b></div>
           </div>)}
         </div>
-        <p>Move just one patient out of the group who felt comfortable and the rate drops from 100% to 98.1%. It skips right over 99.7%.</p>
+        <p>If everyone’s answer carries the same weight, changing one answer takes you straight from 100% to 98.1%. You skip right over 99.7%.</p>
       </div>}
     </div>
     {answer && <div className={s.contribute}>
+      {item.film && <details onToggle={event=>{
+        if (!event.currentTarget.open) event.currentTarget.querySelector("video")?.pause();
+      }}>
+        <summary>Watch what one answer changes</summary>
+        <ProofFilm film={item.film}/>
+      </details>}
       <h2>What did the researchers count?</h2>
       <p>A score of 0 meant no discomfort. A score of 1 meant very little. Look for those scores in the results. Did the researchers count several ratings per person or give some answers more weight?</p>
       <a className="cta" onClick={()=>count("try_source")} href={item.source} rel="noreferrer" target="_blank">Open the study <ArrowUpRight size={16}/></a>
