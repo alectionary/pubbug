@@ -9,9 +9,9 @@ import {
   UNTRUSTED_DATA_WARNING,
 } from "./protocol";
 import {
-  classifyModelFamily,
   independentReaders,
   namedAccount,
+  resolveModelFamily,
   sha256Hex,
   type IndependenceStatus,
   type ModelFamily,
@@ -200,11 +200,12 @@ export function normalizeAgentPrincipal(input: {
   account?: string | undefined;
   client?: string | undefined;
   model: string;
+  recorded_model_family?: ModelFamily | undefined;
   capabilities?: AgentCapability[] | undefined;
 }): AgentPrincipal {
   const client = (input.client || "mcp-agent").trim().slice(0, 60) || "mcp-agent";
   const model = input.model.trim().slice(0, 80);
-  const modelFamily = classifyModelFamily(model);
+  const modelFamily = resolveModelFamily(model, input.recorded_model_family);
   const account = (input.account || "").trim().toLowerCase().slice(0, 60);
   const rawId = (input.agent_id || "").trim();
   const slugBase = rawId || `${account || client}:${model}`.toLowerCase();
@@ -945,7 +946,7 @@ export function seedMissionsFromCases(
     const leases: BlindLease[] = [];
 
     if (c.origin === "community" && c.handle) {
-      const fam = classifyModelFamily(c.agent || "unknown");
+      const fam = resolveModelFamily(c.agent || "unknown", c.modelFamily);
       leases.push({
         lease_id: "L-SEED-" + id.slice(2, 8),
         mission_id: id,
@@ -989,7 +990,7 @@ export function seedMissionsFromCases(
     for (const r of comm?.reviews || []) {
       if (!appliesTo(c, r)) continue;
       const acct = r.anonymous ? "" : r.handle || "";
-      const fam = classifyModelFamily(r.agent || "unknown");
+      const fam = resolveModelFamily(r.agent || "unknown", r.agentMeta?.modelFamily);
       const verdict: MissionVerdict = r.action === "Verify" ? "discrepancy" : "clean";
       leases.push({
         lease_id: `L-REV-${r.number}`,
@@ -997,8 +998,11 @@ export function seedMissionsFromCases(
         principal: {
           agent_id: `review:${acct}:${r.number}`,
           account: acct,
-          client: r.agent || "pubbug-web",
-          model: r.agent || "unknown",
+          client: r.agentMeta?.client || r.agent || "pubbug-web",
+          model:
+            r.agentMeta?.model && r.agentMeta.model !== "unspecified"
+              ? r.agentMeta.model
+              : r.agent || "unknown",
           model_family: fam,
           capabilities: ["first-principles", "math-tables"],
         },

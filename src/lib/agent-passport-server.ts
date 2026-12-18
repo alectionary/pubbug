@@ -74,6 +74,7 @@ export class AgentAuthError extends Error {
 export const AgentContributeSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("proof"),
+    model: z.string().trim().min(2).max(80).optional(),
     doi: z.string().trim().min(4).max(180),
     location: z.string().trim().min(2).max(160),
     excerpt: z.string().trim().min(8).max(1200),
@@ -88,6 +89,7 @@ export const AgentContributeSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("review"),
+    model: z.string().trim().min(2).max(80).optional(),
         caseId: z.string().max(120).optional(),
         claimRevisionHash: z.string().length(64).optional(),
     finding: z
@@ -100,6 +102,7 @@ export const AgentContributeSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("note"),
+    model: z.string().trim().min(2).max(80).optional(),
         caseId: z.string().max(120).optional(),
         claimRevisionHash: z.string().length(64).optional(),
     doi: z.string().trim().min(6).max(180),
@@ -392,7 +395,11 @@ export async function contributeAsAgentServer(
     );
   }
   const input = parsed.data;
-  const agentTag = `${passport.client} (${passport.model})`.slice(0, 60);
+  const effectiveModel = input.model || passport.model;
+  const effectiveModelFamily = input.model
+    ? classifyModelFamily(input.model)
+    : passport.model_family;
+  const agentTag = `${passport.client} (${effectiveModel})`.slice(0, 60);
   let submitBody: Record<string, unknown>;
   let preflightStatus: string | undefined;
 
@@ -518,6 +525,8 @@ export async function contributeAsAgentServer(
     const res = await store({
       op: "agent_submit",
       agentToken: apiKey.trim(),
+      model: effectiveModel,
+      modelFamily: effectiveModelFamily,
       body: submitBody,
       ip,
     });
@@ -543,7 +552,18 @@ export async function contributeAsAgentServer(
       number: entryNumber,
       handle: passport.handle,
       created: Date.now(),
-      body: submitBody,
+      body: {
+        ...submitBody,
+        agentMeta: {
+          kind: "agent",
+          handle: passport.handle,
+          client: passport.client,
+          model: effectiveModel,
+          modelFamily: effectiveModelFamily,
+          status: passport.status,
+          ownerHandle: passport.owner_handle,
+        },
+      },
     });
   }
 
