@@ -60,15 +60,6 @@
 .comparison b {display:block;font:550 26px/1.35 var(--sans);color:var(--ink)}
 .comparison > div {color:var(--dim);font-size:14px}
 .comparison > div + div {border-left:1px solid var(--control);padding-left:clamp(16px,4vw,36px)}
-.contribute {max-width:680px;margin-inline:auto}
-.result {margin-top:22px;background:var(--well);padding:clamp(14px,3vw,26px);border-radius:12px}
-.result strong {font-size:18px}
-.result p {margin:0;font-size:16px}
-.comparison {display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,6vw,58px);margin:22px 0;font-variant-numeric:tabular-nums}
-.comparison b {float:right}
-.dots {display:grid;grid-template-columns:repeat(13,1fr);gap:clamp(3px,.65vw,8px);margin-bottom:10px}
-.dots i {aspect-ratio:1;border-radius:50%;background:var(--green)}
-.dots i[data-empty=true] {background:var(--surface);border:1px solid var(--dim)}
 .contribute {margin-block:28px 14px}
 .contribute :global(.cta),.share button {min-height:44px}
 .contribute .note,.contribute details p {font-size:15px;margin:16px 0 6px}

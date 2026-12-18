@@ -20,7 +20,7 @@ export function FirstCheck({item}:{item:PatientQuestion}) {
       <div>
         <div className={s.kicker}>Check a published result</div>
         <h1>How many patients is <span>99.7% of 52?</span></h1>
-        <p>A study says 99.7% of 52 patients felt little or no discomfort during an endoscopy. If each patient counts once, which answer fits?</p>
+        <p>The study says 99.7% of 52 patients felt little or no discomfort during an endoscopy. Which count fits if each patient counts once and equally?</p>
       </div>
       <svg viewBox="0 0 338 184" className={s.people} role="img" aria-label={oneLess ? "51 of 52 patients filled in" : "52 patients in four rows of 13"}>
         <defs>
@@ -41,18 +41,18 @@ export function FirstCheck({item}:{item:PatientQuestion}) {
     </div>
     <div aria-live="polite" aria-atomic="true">
       {answer && <div className={s.result}>
-        <strong>{answer==="Neither" ? "Exactly. Neither count fits." : answer==="51 patients" ? "51 patients would give a lower percentage." : "52 patients would mean everyone."}</strong>
+        <strong>{answer==="Neither" ? "Exactly. Neither count fits." : answer==="51 patients" ? "51 out of 52 rounds to 98.1%." : "That would mean everyone."}</strong>
         <div className={s.comparison}>
           {[51,52].map(n=><div key={n}>
             <div>{n} of 52 <b>{(100*n/52).toFixed(1)}%</b></div>
           </div>)}
         </div>
-        <p>No whole count falls between them. A different group size or a weighted estimate could explain the percentage.</p>
+        <p>Move just one patient out of the group who felt comfortable and the rate drops from 100% to 98.1%. It skips right over 99.7%.</p>
       </div>}
     </div>
     {answer && <div className={s.contribute}>
       <h2>What did the researchers count?</h2>
-      <p>Look for comfort scores 0–1 in the results. Do the methods describe a different group or give some responses more weight?</p>
+      <p>A score of 0 meant no discomfort. A score of 1 meant very little. Look for those scores in the results. Did the researchers count several ratings per person or give some answers more weight?</p>
       <a className="cta" onClick={()=>count("try_source")} href={item.source} rel="noreferrer" target="_blank">Open the study <ArrowUpRight size={16}/></a>
       <p className={s.note}>Your answer stays here. To add evidence, write what you checked and where you found it. Publishing requires an account and can be anonymous.</p>
       <Review firstCheck id="PB-003" target={item.target} source={item.source} location={item.location} question={item.question} published={[]} scope={{caseId:item.caseId,claimRevisionHash:item.hash}}/>

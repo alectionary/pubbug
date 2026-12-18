@@ -9647,3 +9647,9 @@ nav a.studio-link[aria-current="page"] {
     order: -1;
   }
 }
+
+@media (max-width: 360px) {
+  nav .brand {font-size:19px;gap:4px}
+  nav .nav-more summary {padding-inline:3px}
+  nav .cta {font-size:12px;padding-inline:8px;margin-left:0}
+}

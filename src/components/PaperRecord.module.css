@@ -246,3 +246,7 @@
   .finder .searchAction {padding-inline:13px}
   .tools {font-size:13px;column-gap:16px}
 }
+.watch {display:inline-flex;gap:6px;align-items:center;color:var(--accent);min-height:44px;font-weight:550;text-decoration:none}
+@media(hover:hover) and (pointer:fine) {
+  .watch:hover {text-decoration:underline;text-underline-offset:3px}
+}
