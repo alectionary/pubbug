@@ -90,6 +90,8 @@ def classify(sentences,case):
             continue
         direct=re.search(r"\b(?:we|our|in this (?:paper|study|work|analysis|review|model|trial))\b",sentence,re.I)
         extracted=re.search(r"\b(?:extracted|obtained|adopted|downloaded|taken|retrieved|derived|adapted|sourced|drawn) from\b",sentence,re.I)
+        if re.search(r"\b(?:higher|lower|greater|less|better|worse) than\b|\bcompared (?:with|to)\b",sentence,re.I):
+            continue
         if not (direct or extracted):
             continue
         action=REUSE.search(sentence)
@@ -108,7 +110,7 @@ def classify(sentences,case):
         anchors=sorted({"ta":"Table ","fi":"Figure ","pa":"Panel ","eq":"Equation "}[a]+b for a,b in labels & markers(sentence))
         numeric=sorted(numbers & set(re.findall(r"(?<![\w.])\d+\.\d+%?",sentence)))
         specific=bool((numeric or anchors) and overlap or len(overlap)>=3)
-        if action[0].lower()=="using" and not specific and not re.search(r"\b(we|from|our|analysis)\b",sentence,re.I):
+        if action[0].lower()=="using" and not specific and not re.search(r"\b(we|our|this study|this paper)\b",sentence[:action.start()],re.I):
             continue
         score=(2 if specific else 1,len(overlap),-len(sentence))
         text=re.sub(r"[\[(]\s*PUBBUGTARGET\s*[\])]", " [source] ", sentence).replace("PUBBUGTARGET","[source]")

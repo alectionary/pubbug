@@ -24,6 +24,8 @@ class Discovery(unittest.TestCase):
         self.assertEqual(lit.classify(sentences,other)["kind"],"paper_candidate")
         self.assertEqual(lit.classify(context("The dataset that Smith et al. "+ref+" gathered was used in this paper."),case)["kind"],"paper_candidate")
         for text in ["Smith et al. "+ref+" used a dataset of 50 images.",
+                     "Smith et al. "+ref+" achieved 75% accuracy using GPS data, lower than our model.",
+                     "Smith et al. "+ref+" achieved 75% accuracy using GPS data, matching our estimates.",
                      "An earlier population.("+ref+") Second, the data are derived from administrative codes.",
                      "The initial study. "+ref+" Second, our data were derived from another database.",
                      "We did not use the coefficient "+ref, "The authors used the coefficient "+ref,
