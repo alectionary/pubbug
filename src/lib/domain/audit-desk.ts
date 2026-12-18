@@ -8,8 +8,9 @@ export function publicSource(value: string) {
 
 export function statements(text:string) {
   const unique = new Map<string,string>();
-  for (const line of text.split(/(?:\r?\n|(?<=[.!?])\s+(?=[A-Z]))+/)) {
-    const claim = line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/,"").trim();
+  const clean = text.replace(/^[ \t]*(?:[-*•]|\d+[.)])[ \t]+/gm,"");
+  for (const line of clean.split(/(?:\r?\n|(?<=[.!?])\s+(?=[A-Z]))+/)) {
+    const claim = line.trim();
     if (claim) unique.set(claim.replace(/\s+/g," "),claim);
   }
   return [...unique.values()];
