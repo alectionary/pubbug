@@ -50,7 +50,7 @@ export function useDiscovery(items:Finding[]) {
     </select>
     <select aria-label="Topic" value={topic} onChange={event=>{setTopic(event.target.value);reset();}}>
       <option value="">All topics</option>
-      {[...new Set(filtered.map(item=>item.group))].sort().map(group=>
+      {[...new Set(filtered.map(item=>item.group))].toSorted().map(group=>
         <option key={group} value={group}>{group} ({filtered.filter(item=>item.group===group).length})</option>)}
     </select>
     <button type="button" disabled={!visible.length} title="Pick a finding you haven’t opened in this tab" onClick={()=>{
@@ -64,9 +64,23 @@ export function useDiscovery(items:Finding[]) {
   return {view,controls,visible,limit,setLimit};
 }
 
-export function Evidence({item}:{item:Finding}) {
+export function SizeComparison({item}:{item:Finding}) {
+  if (item.film !== "ozturk-2020-covid-xray-dimensions" || item.hash !== "e8fc764ebc5d64df8eede019c6c129ced80639f3272f29d1a615550f4cf71476") return null;
+  return <figure className={s.sizes}>
+    <table aria-label="Original X-ray files by size and label">
+      <thead><tr><th scope="col">Image size</th><th scope="col">COVID</th><th scope="col">Other labels</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1,024 × 1,024 px</th><td>0</td><td><strong>1,000</strong></td></tr>
+        <tr><th scope="row">Any other size</th><td><strong>125</strong></td><td>0</td></tr>
+      </tbody>
+    </table>
+    <figcaption>The files before resizing. This can’t tell us what the model learned.</figcaption>
+  </figure>;
+}
+
+export function Evidence({item,math}:{item:Finding;math:boolean}) {
   const [open,setOpen] = useState(false);
-  const movie = item.film && "/films/"+item.film+"/comparison";
+  const movie = !math && item.film && "/films/"+item.film+"/comparison";
   if (!movie && !(item.proof && item.eligible)) return <a className={s.jump} href={item.path+item.target}>See the evidence</a>;
   return <details className={s.preview} onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary>{movie ? "Play here" : "Run the calculation"}</summary>

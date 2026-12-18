@@ -1,5 +1,5 @@
 "use client";
-import { Evidence, useDiscovery } from "./Discovery";
+import { Evidence, SizeComparison, useDiscovery } from "./Discovery";
 import { Follow, ShareFinding } from "./Investigation";
 import type { Proof } from "@/lib/proof";
 import { useEffect, useState } from "react";
@@ -91,8 +91,9 @@ export function Findings({items, live}: {items: Finding[]; live: boolean}) {
       {item.lead && item.lead !== item.title && <p>{item.lead}</p>}
       {item.response && <p><b>Author response</b> {item.response}</p>}
       {item.revision && view==="Responses & revisions" && <p><b>What changed</b> {item.revision}</p>}
+      <SizeComparison item={item}/>
       <div className={styles.evidenceRow}>
-      <Evidence item={item}/>
+      <Evidence key={view} item={item} math={view==="Run calculations"}/>
       <details className={styles.more} onToggle={event=>{const open=event.currentTarget.open; expand(old=>open ? [...old,item.path] : old.filter(path=>path!==item.path));}}>
         <summary>Source and reviews{live && item.reviews+item.challenges>0 ? " ("+(item.reviews+item.challenges)+")" : ""}</summary>
         <a className={styles.citation} href={paperLink(item.doi)}>{item.paper}</a>

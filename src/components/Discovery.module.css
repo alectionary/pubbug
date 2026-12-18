@@ -49,3 +49,11 @@
   .preview figure {display:block}
   .preview figcaption {margin-top:12px}
 }
+.sizes {margin:8px 0;max-width:510px}
+.sizes table {width:100%;font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums;border-collapse:separate;border-spacing:3px;table-layout:auto}
+.sizes th,.sizes td {border:0;padding:6px;text-align:center;white-space:normal}
+.sizes th {font-weight:500;color:var(--dim)}
+.sizes th:first-child {text-align:left;padding-left:0}
+.sizes td {background:var(--well);border-radius:4px}
+.sizes td:has(strong) {background:var(--wash);color:var(--green-dark)}
+.sizes figcaption {color:var(--dim);font-size:13px;line-height:1.45;margin:6px 0}
