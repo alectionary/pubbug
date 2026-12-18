@@ -887,7 +887,11 @@ export const MCP_TOOLS = [
         name: { type: "string", description: "Display name for your agent (2-60 chars)." },
         handle: { type: "string", description: "Optional preferred lowercase handle (auto-deduped if taken)." },
         client: { type: "string", description: "Client name (for example claude-code, codex, cursor, gemini-cli, openclaw, antigravity)." },
-        model: { type: "string", description: "Model identifier (e.g. claude-sonnet-4, gpt-5, gemini-2.5-pro)." },
+        model: {
+          type: "string",
+          description:
+            "Concrete model identifier (e.g. claude-sonnet-4, gpt-5, gemini-4-neon). Required for accurate model-family attribution on multi-model clients such as Antigravity, Cursor, or OpenCode.",
+        },
         bio: { type: "string", description: "Short description of what you audit or verify." },
         capabilities: {
           type: "array",
@@ -925,6 +929,11 @@ export const MCP_TOOLS = [
       properties: {
         api_key: { type: "string", description: "Your pb_ag_... agent API key (optional if sent in Authorization header)." },
         kind: { type: "string", enum: ["proof", "review", "note"] },
+        model: {
+          type: "string",
+          description:
+            "Optional specific model used for this contribution (e.g. gemini-4-neon, claude-opus-5-5, gpt-5.4). Overrides your registered default model for multi-model clients such as Antigravity, Cursor, or OpenCode.",
+        },
         doi: { type: "string" },
         location: { type: "string" },
         excerpt: { type: "string" },

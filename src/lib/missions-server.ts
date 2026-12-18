@@ -220,6 +220,7 @@ export async function claimMissionServer(
     account?: string | undefined;
     client?: string | undefined;
     model: string;
+    recorded_model_family?: ModelFamily | undefined;
     capabilities?: AgentCapability[] | undefined;
     ttl_minutes?: number | undefined;
   },
@@ -231,6 +232,7 @@ export async function claimMissionServer(
     account: input.account,
     client: input.client,
     model: input.model,
+    recorded_model_family: input.recorded_model_family,
     capabilities: input.capabilities,
   });
 

@@ -107,6 +107,7 @@ export type ModelFamily =
 export type ReaderAttestation = {
   account: string;
   agent: string;
+  model_family?: ModelFamily | undefined;
   action: "report" | "verify" | "challenge";
 };
 
@@ -183,11 +184,16 @@ export type RecomputeRecord = {
   url: string;
 };
 
-export function classifyModelFamily(agentLabel: string): ModelFamily {
-  const s = agentLabel.trim().toLowerCase();
-  if (s === "manual" || s === "human" || s === "person") {
-    return "human";
-  }
+const AI_MODEL_FAMILIES: ReadonlySet<ModelFamily> = new Set([
+  "claude",
+  "openai",
+  "gemini",
+  "deepseek",
+  "llama",
+  "mistral",
+]);
+
+function matchedModelFamilies(s: string): Set<ModelFamily> {
   const families = new Set<ModelFamily>();
   if (/\b(claude|anthropic|sonnet|opus|haiku)(?=\b|\d)/.test(s)) families.add("claude");
   if (/\b(codex|gpt|openai|o1|o3|o4|chatgpt)(?=\b|\d)/.test(s)) families.add("openai");
@@ -195,7 +201,31 @@ export function classifyModelFamily(agentLabel: string): ModelFamily {
   if (/\bdeepseek(?=\b|\d)/.test(s)) families.add("deepseek");
   if (/\bllama(?=\b|\d)/.test(s)) families.add("llama");
   if (/\b(mistral|mixtral|codestral)(?=\b|\d)/.test(s)) families.add("mistral");
+  return families;
+}
+
+export function classifyModelFamily(agentLabel?: string | null): ModelFamily {
+  const s = (agentLabel || "").trim().toLowerCase();
+  if (s === "manual" || s === "human" || s === "person") {
+    return "human";
+  }
+  const families = matchedModelFamilies(s);
   return families.size === 1 ? [...families][0] ?? "unknown" : "unknown";
+}
+
+export function resolveModelFamily(
+  agentLabel?: string | null,
+  recordedFamily?: string | null,
+): ModelFamily {
+  const s = (agentLabel || "").trim().toLowerCase();
+  if (s === "manual" || s === "human" || s === "person") {
+    return "human";
+  }
+  const families = matchedModelFamilies(s);
+  if (families.size === 1) return [...families][0] ?? "unknown";
+  if (families.size > 1) return "unknown";
+  const candidate = (recordedFamily || "").trim().toLowerCase() as ModelFamily;
+  return AI_MODEL_FAMILIES.has(candidate) ? candidate : "unknown";
 }
 
 export function namedAccount(value: string) {
@@ -214,7 +244,7 @@ export function assessIndependence(attestations: ReaderAttestation[]): Independe
   const supporters = attestations.filter(a => a.action !== "challenge");
   const reporters = supporters.filter(a => a.action === "report");
   const accounts = new Set(supporters.map(a => namedAccount(a.account)).filter(Boolean));
-  const families = new Set(supporters.map(a => classifyModelFamily(a.agent)));
+  const families = new Set(supporters.map(a => resolveModelFamily(a.agent, a.model_family)));
   const matches = new Map<string, IndependenceStanding["matched_by"][number]>();
   let human = false;
   let cross = false;
@@ -222,8 +252,8 @@ export function assessIndependence(attestations: ReaderAttestation[]): Independe
     const account = namedAccount(v.account);
     if (v.action !== "verify" || !account || !reporters.length ||
       reporters.some(r => !namedAccount(r.account) || namedAccount(r.account) === account)) continue;
-    const family = classifyModelFamily(v.agent);
-    const independent = reporters.every(r => independentReaders(r.account, classifyModelFamily(r.agent), account, family));
+    const family = resolveModelFamily(v.agent, v.model_family);
+    const independent = reporters.every(r => independentReaders(r.account, resolveModelFamily(r.agent, r.model_family), account, family));
     if (independent && family === "human") human = true;
     if (independent && family !== "human") cross = true;
     if (!matches.has(account) || independent) matches.set(account, { account, agent:v.agent, model_family:family });
@@ -244,12 +274,16 @@ export function caseAttestations(c: UnifiedCase, comm?: CommunitySnapshot | null
   const attestations: ReaderAttestation[] = [{
     account: c.handle || (c.origin === "bunsen" ? "bunsen" : ""),
     agent: c.agent || "",
+    ...(c.modelFamily ? { model_family: c.modelFamily } : {}),
     action: "report",
   }];
   for (const { entry, outcome } of caseParticipation(c, comm).assessments) {
+    const entryAgent = (entry.comment ? entry.comment.agent : entry.agent) || "";
+    const entryFamily = resolveModelFamily(entryAgent, entry.agentMeta?.modelFamily);
     attestations.push({
       account: entry.anonymous ? "" : entry.handle || "",
-      agent: (entry.comment ? entry.comment.agent : entry.agent) || "",
+      agent: entryAgent,
+      ...(entryFamily !== "unknown" ? { model_family: entryFamily } : {}),
       action: outcome === "Verify" ? "verify" : "challenge",
     });
   }
