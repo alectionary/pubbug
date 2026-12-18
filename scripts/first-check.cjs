@@ -33,6 +33,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       const diagram = example.getByRole("img",{name:/52 patients/});
       assert.equal(await diagram.locator("use").count(),52);
       assert.ok(await diagram.evaluate(svg=>Array.from(svg.querySelectorAll("use")).every(person=>person.getBoundingClientRect().width>0)));
+      assert.equal(await example.locator("video").count(),0);
       await capture("home");
       const tools = page.getByText("More tools",{exact:true});
       await tools.click();
@@ -47,6 +48,16 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await example.getByText("100.0%",{exact:true}).waitFor();
       }
       await capture("answer");
+      if (local) {
+        const toggle = example.getByText("Watch what one answer changes");
+        await toggle.click();
+        const film = example.locator("video");
+        await film.waitFor();
+        assert.match(await film.getAttribute("src"),/ohara-2026-enteroscopy-sedation/);
+        assert.ok(await film.evaluate(video=>video.paused));
+        await toggle.click();
+        await film.waitFor({state:"hidden"});
+      }
       const source = example.getByRole("link",{name:/Open the study/});
       assert.equal(await source.getAttribute("href"),"https://pmc.ncbi.nlm.nih.gov/articles/PMC13289828/");
       await page.route("https://pmc.ncbi.nlm.nih.gov/**",route=>route.abort());
