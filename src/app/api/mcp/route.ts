@@ -496,7 +496,19 @@ async function runTool(
           fetched.bytes.length >= 4 &&
           fetched.bytes[0] === 0x50 &&
           fetched.bytes[1] === 0x4b;
-        if (isZip || filename.toLowerCase().endsWith(".xlsx") || fetched.contentType.includes("spreadsheet")) {
+        const isOle2 =
+          fetched.bytes.length >= 4 &&
+          fetched.bytes[0] === 0xd0 &&
+          fetched.bytes[1] === 0xcf &&
+          fetched.bytes[2] === 0x11 &&
+          fetched.bytes[3] === 0xe0;
+        if (
+          isZip ||
+          isOle2 ||
+          /\.xlsx?$/i.test(filename) ||
+          fetched.contentType.includes("spreadsheet") ||
+          fetched.contentType.includes("ms-excel")
+        ) {
           isXlsx = true;
           xlsxAb = new Uint8Array(fetched.bytes).buffer;
         } else {
