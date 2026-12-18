@@ -344,7 +344,7 @@ export default async function Page({ params }: Props) {
             </div>
           )}
           <section className="result-check" aria-label="Check this result">
-            {c.revisionNote && <details id="revision" open={c.caseId === "PB-021"}>
+            {c.revisionNote && <details id="revision" open={c.pbId === "PB-021"}>
               <summary>What PubBug revised</summary>
               <p>{c.revisionNote}</p>
               <a href="#investigation">Compare the publication history</a>
