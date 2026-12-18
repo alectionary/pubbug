@@ -2581,22 +2581,360 @@ export function scanPooledSdVarianceTables(
       const ssW = (a1.n - 1) * sd1 * sd1 + (a2.n - 1) * sd2 * sd2;
       const ssB = a1.n * (mu1 - expMu) ** 2 + a2.n * (mu2 - expMu) ** 2;
       const expSd = Math.sqrt((ssW + ssB) / (tot.n - 1));
-      if (expSd <= 0) continue;
+      const s1FromSem = sd1 * Math.sqrt(a1.n);
+      const s2FromSem = sd2 * Math.sqrt(a2.n);
+      const ssWSem =
+        (a1.n - 1) * s1FromSem * s1FromSem + (a2.n - 1) * s2FromSem * s2FromSem;
+      const expSem = Math.sqrt((ssWSem + ssB) / (tot.n - 1)) / Math.sqrt(tot.n);
+      if (expSd <= 0 || expSem <= 0) continue;
       const ratio = Math.max(sdT / expSd, expSd / sdT);
-      if (ratio > 1.35 && Math.abs(sdT - expSd) > 2) {
+      const ratioSem = Math.max(sdT / expSem, expSem / sdT);
+      if (
+        ratio > 1.35 &&
+        ratioSem > 1.35 &&
+        Math.min(Math.abs(sdT - expSd), Math.abs(sdT - expSem)) > 1.0
+      ) {
         const rowLabel = (row[0] ?? "Row").trim();
         findings.push({
           id: `pooled-sd-${findings.length + 1}`,
           detector: "clinical_rct_2x2",
           label: `Pooled SD contradicts subgroup variance decomposition (${tbl.id})`,
-          severity: ratio >= 1.8 ? "CRITICAL" : "HIGH",
+          severity: Math.min(ratio, ratioSem) >= 1.8 ? "CRITICAL" : "HIGH",
           excerpt: `${tbl.id} · ${rowLabel}: ${tot.h} = ${muT} ± ${sdT} vs ${a1.h} (${mu1} ± ${sd1}) + ${a2.h} (${mu2} ± ${sd2})`,
-          reported: `Pooled SD = ${sdT}`,
-          computed: `Exact pooled SD = ${expSd.toFixed(2)} (${ratio.toFixed(2)}× discrepancy)`,
-          explanation: `In ${tbl.id} (${rowLabel}), the subgroup means pool consistently (${expMu.toFixed(2)} vs ${muT}), but combining ${a1.n} and ${a2.n} subjects yields pooled SD = ${expSd.toFixed(2)} via exact SS_within + SS_between decomposition versus reported ${sdT}.`,
+          reported: `Pooled dispersion = ${sdT}`,
+          computed: `Exact pooled SD = ${expSd.toFixed(2)} (${ratio.toFixed(2)}×); if SEM, ${expSem.toFixed(2)} (${ratioSem.toFixed(2)}×)`,
+          explanation: `In ${tbl.id} (${rowLabel}), the subgroup means pool consistently (${expMu.toFixed(2)} vs ${muT}), but combining ${a1.n} and ${a2.n} subjects contradicts reported ${sdT} under both SD (exact ${expSd.toFixed(2)}) and SEM (exact ${expSem.toFixed(2)}) interpretations.`,
           assumption:
-            "Assumes All/Total column is the exact union of the two disjoint subgroups with sample SDs (denominator n − 1) and no row-specific missingness.",
+            "Assumes All/Total column is the exact union of the two disjoint subgroups with sample SD or SEM and no row-specific missingness.",
         });
+      }
+    }
+  }
+  return findings;
+}
+
+const SIMPLE_COUNT_PCT_RE = /^(\d+)\s*\(\s*(\d+(?:\.\d+)?)\s*%?\s*\)$/;
+const SUMMARY_CHI2_HEAD_RE = /(?:χ\s*[²2]|chi\s*[- ]?(?:sq(?:uare)?|2)|^x\s*[²2]$)/i;
+const PCT_CONTEXT_RE =
+  /(?:\bn\s*\(\s*%\s*\)|no\.?\s*\(\s*%\s*\)|\(\s*%\s*\)|%|number\s*\(\s*%\s*\))/i;
+const PROSE_RATIO_CI_RE =
+  /\b(aOR|AOR|OR|aHR|AHR|HR|aRR|ARR|RR|IRR|SHR)\b\s*(?:[=:,]|of|was|were)?\s*(\d+(?:\.\d+)?)\s*[,;]?\s*(?:\(|\[)?\s*(?:95%\s*)?CI\s*[:=,]?\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([+-]?\d+(?:\.\d+)?)\s*(?:\)|\])?/g;
+const SUMMARY_ORDER_LABEL_RE =
+  /\b(?:median|iqr|interquartile|range|min\s*[-–—]\s*max|q1|q3)\b/i;
+const SUMMARY_ORDER_SKIP_RE = /\b(?:mean|sd|se|ci|95%|or|hr|rr)\b|±/i;
+const SUMMARY_ORDER_CELL_RE =
+  /^([+-]?\d+(?:\.\d+)?)\s*[[(]\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([+-]?\d+(?:\.\d+)?)\s*[\])]$/;
+const ARM_SUM_NONCOUNT_RE =
+  /±|\b(?:mean|median|age|score|bmi|height|weight|rate|ratio|p[\s-]?val)\b/i;
+const ARM_SUM_INT_CELL_RE = /^(\d+)(?:\s*\(\s*\d+(?:\.\d+)?\s*%?\s*\))?$/;
+
+function compute2x2ChiStats(
+  a: number,
+  n1: number,
+  c: number,
+  n2: number,
+): { pearson: number; yates: number; g2: number } | null {
+  const b = n1 - a;
+  const d = n2 - c;
+  if (a < 0 || b < 0 || c < 0 || d < 0) return null;
+  const total = n1 + n2;
+  const r1 = a + c;
+  const r2 = b + d;
+  if (r1 <= 0 || r2 <= 0) return null;
+  const det = a * d - b * c;
+  const denom = n1 * n2 * r1 * r2;
+  if (denom <= 0) return null;
+  const pearson = (total * det * det) / denom;
+  const adj = Math.max(0, Math.abs(det) - total / 2);
+  const yates = (total * adj * adj) / denom;
+  let g2 = 0;
+  for (const [o, e] of [
+    [a, (n1 * r1) / total],
+    [b, (n1 * r2) / total],
+    [c, (n2 * r1) / total],
+    [d, (n2 * r2) / total],
+  ] as Array<[number, number]>) {
+    if (o > 0 && e > 0) g2 += 2 * o * Math.log(o / e);
+  }
+  return { pearson, yates, g2 };
+}
+
+export function scanSummaryTableChiSquare(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const nCols: Array<{ i: number; n: number; h: string }> = [];
+    let chiCol = -1;
+    for (let i = 0; i < tbl.headers.length; i++) {
+      const h = tbl.headers[i] ?? "";
+      const mn = h.match(/\bn\s*=\s*(\d+)/i);
+      if (mn?.[1]) nCols.push({ i, n: Number(mn[1]), h });
+      if (chiCol < 0 && SUMMARY_CHI2_HEAD_RE.test(h)) chiCol = i;
+    }
+    if (nCols.length !== 2 || chiCol < 0) continue;
+    const c1 = nCols[0];
+    const c2 = nCols[1];
+    if (!c1 || !c2 || c1.n < 10 || c2.n < 10) continue;
+    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row) continue;
+      const m1 = (row[c1.i] ?? "").trim().match(SIMPLE_COUNT_PCT_RE);
+      const m2 = (row[c2.i] ?? "").trim().match(SIMPLE_COUNT_PCT_RE);
+      const repStr = (row[chiCol] ?? "").trim().replace(/[†‡§*]+$/, "");
+      if (!m1?.[1] || !m1[2] || !m2?.[1] || !m2[2]) continue;
+      if (!/^\d+(?:\.\d+)?$/.test(repStr)) continue;
+      const k1 = Number(m1[1]);
+      const p1 = Number(m1[2]);
+      const k2 = Number(m2[1]);
+      const p2 = Number(m2[2]);
+      if (k1 > c1.n || k2 > c2.n || p1 > 100.5 || p2 > 100.5) continue;
+      if (
+        Math.abs(p1 - (100 * k1) / c1.n) > 3.5 ||
+        Math.abs(p2 - (100 * k2) / c2.n) > 3.5
+      ) {
+        continue;
+      }
+      const rep = Number(repStr);
+      const stats = compute2x2ChiStats(k1, c1.n, k2, c2.n);
+      if (!stats) continue;
+      const closest = Math.min(
+        Math.abs(rep - stats.pearson),
+        Math.abs(rep - stats.yates),
+        Math.abs(rep - stats.g2),
+      );
+      const minStat = Math.min(stats.pearson, stats.yates, stats.g2);
+      const maxStat = Math.max(stats.pearson, stats.yates, stats.g2);
+      const sigFlip =
+        (rep >= 3.841 && maxStat < 3.841) || (rep < 3.841 && minStat >= 3.841);
+      if (closest > Math.max(1.5, 0.35 * minStat) && (sigFlip || closest > 3.0)) {
+        const rowLabel = (row[0] ?? `Row ${rIdx + 1}`).trim().slice(0, 60);
+        findings.push({
+          id: `clin-chi2-${tbl.id}-${rIdx}`,
+          detector: "clinical_rct_2x2",
+          label: sigFlip
+            ? `2×2 table χ² contradicts arm counts with α = 0.05 significance flip (${tbl.id})`
+            : `2×2 table χ² contradicts arm counts (${tbl.id})`,
+          severity: sigFlip ? "CRITICAL" : "HIGH",
+          excerpt: `${tbl.id} · ${rowLabel}: ${k1}/${c1.n} vs ${k2}/${c2.n}, printed χ² = ${repStr}`,
+          reported: `χ² = ${repStr}`,
+          computed: `Pearson χ² = ${stats.pearson.toFixed(2)}, Yates = ${stats.yates.toFixed(2)}, G² = ${stats.g2.toFixed(2)}`,
+          explanation: `Recomputing the 2×2 table (${k1}/${c1.n} vs ${k2}/${c2.n}) yields Pearson χ² = ${stats.pearson.toFixed(2)}, Yates χ² = ${stats.yates.toFixed(2)}, and G² = ${stats.g2.toFixed(2)}, contradicting printed χ² = ${repStr}${sigFlip ? " and flipping statistical significance at α = 0.05 (critical χ² = 3.841)" : ""}.`,
+          assumption:
+            "Assumes a 2×2 test comparing the printed counts against the column header arm sample sizes without row-level missingness or multi-category df > 1.",
+        });
+      }
+    }
+  }
+  return findings;
+}
+
+export function scanTableCountPercentAndArmSums(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const nCols: Array<{ i: number; n: number; h: string }> = [];
+    for (let i = 0; i < tbl.headers.length; i++) {
+      const h = tbl.headers[i] ?? "";
+      const mn = h.match(/\bn\s*=\s*(\d+)/i);
+      if (mn?.[1]) nCols.push({ i, n: Number(mn[1]), h });
+    }
+    if (!nCols.length) continue;
+
+    const totalN = nCols.reduce((s, x) => s + x.n, 0);
+    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row) continue;
+      const rLbl = (row[0] ?? "").trim();
+      const rowIsCountPct = PCT_CONTEXT_RE.test(rLbl);
+      let rowCountSum = 0;
+      for (const nc of nCols) {
+        const mc = (row[nc.i] ?? "").trim().match(SIMPLE_COUNT_PCT_RE);
+        if (mc?.[1]) rowCountSum += Number(mc[1]);
+      }
+      for (const nc of nCols) {
+        if (nc.n < 10) continue;
+        const rawCell = (row[nc.i] ?? "").trim();
+        const hasExplicitPct = rawCell.includes("%");
+        if (!hasExplicitPct && !rowIsCountPct && !PCT_CONTEXT_RE.test(nc.h)) {
+          continue;
+        }
+        const m = rawCell.match(SIMPLE_COUNT_PCT_RE);
+        if (!m?.[1] || !m[2]) continue;
+        const k = Number(m[1]);
+        const p = Number(m[2]);
+        if (k <= 0 || k > nc.n || p <= 0 || p > 100) continue;
+        const exactPct = (100 * k) / nc.n;
+        if (exactPct - p < 5.0) continue;
+        if (rowCountSum > nc.n && Math.abs(p - (100 * k) / rowCountSum) <= 1.5) {
+          continue;
+        }
+        if (totalN > nc.n && Math.abs(p - (100 * k) / totalN) <= 1.5) continue;
+        const impliedN = (100 * k) / p;
+        if (impliedN <= nc.n * 1.12) continue;
+        findings.push({
+          id: `clin-cntpct-${tbl.id}-${rIdx}-${nc.i}`,
+          detector: "clinical_rct_2x2",
+          label: `Printed percentage implies denominator exceeding column N (${tbl.id})`,
+          severity: "CRITICAL",
+          excerpt: `${tbl.id} · ${rLbl.slice(0, 50)} (${nc.h.slice(0, 35)}): ${rawCell}`,
+          reported: rawCell,
+          computed: `${k}/${nc.n} = ${exactPct.toFixed(1)}% (printed ${p}% implies N ≈ ${impliedN.toFixed(1)} > ${nc.n})`,
+          explanation: `In ${tbl.id} (${rLbl || `Row ${rIdx + 1}`}), ${k} out of n = ${nc.n} equals ${exactPct.toFixed(1)}%; printed ${p}% implies a denominator of ≈ ${impliedN.toFixed(1)} > ${nc.n}, which cannot be explained by missing observations (missingness only shrinks the denominator and raises the percentage).`,
+          assumption:
+            "Assumes the percentage uses column subjects (denominator ≤ header N) rather than multi-event episode counts.",
+        });
+      }
+    }
+
+    if (nCols.length === 3) {
+      const sorted = nCols.toSorted((a, b) => b.n - a.n);
+      const tot = sorted[0];
+      const a1 = sorted[1];
+      const a2 = sorted[2];
+      if (
+        tot &&
+        a1 &&
+        a2 &&
+        tot.n === a1.n + a2.n &&
+        a1.n >= 5 &&
+        a2.n >= 5 &&
+        POOLED_HEADER_RE.test(tot.h)
+      ) {
+        for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+          const row = tbl.rows[rIdx];
+          if (!row) continue;
+          const rLbl = (row[0] ?? "").trim();
+          if (ARM_SUM_NONCOUNT_RE.test(rLbl)) continue;
+          const mT = (row[tot.i] ?? "").trim().match(ARM_SUM_INT_CELL_RE);
+          const m1 = (row[a1.i] ?? "").trim().match(ARM_SUM_INT_CELL_RE);
+          const m2 = (row[a2.i] ?? "").trim().match(ARM_SUM_INT_CELL_RE);
+          if (!mT?.[1] || !m1?.[1] || !m2?.[1]) continue;
+          const vT = Number(mT[1]);
+          const v1 = Number(m1[1]);
+          const v2 = Number(m2[1]);
+          if (vT > tot.n || v1 > a1.n || v2 > a2.n) continue;
+          if (vT !== v1 + v2) {
+            findings.push({
+              id: `clin-armsum-${tbl.id}-${rIdx}`,
+              detector: "clinical_rct_2x2",
+              label: `Total count does not equal sum of disjoint arm counts (${tbl.id})`,
+              severity: Math.abs(vT - (v1 + v2)) >= 5 ? "CRITICAL" : "HIGH",
+              excerpt: `${tbl.id} · ${rLbl || `Row ${rIdx + 1}`}: ${tot.h} = ${vT} vs ${a1.h} (${v1}) + ${a2.h} (${v2})`,
+              reported: `Total = ${vT}`,
+              computed: `${v1} + ${v2} = ${v1 + v2} (discrepancy ${vT - (v1 + v2) >= 0 ? "+" : ""}${vT - (v1 + v2)})`,
+              explanation: `In ${tbl.id} (${rLbl || `Row ${rIdx + 1}`}), header sample sizes partition exactly (${a1.n} + ${a2.n} = ${tot.n}), yet the printed row total (${vT}) disagrees with the sum of subgroup counts (${v1} + ${v2} = ${v1 + v2}).`,
+              assumption:
+                "Assumes the two subgroup columns form an exhaustive disjoint partition of the Total column for this row.",
+            });
+          }
+        }
+      }
+    }
+  }
+  return findings;
+}
+
+export function scanProseRatioCiBounds(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const prose = text
+    .replace(/=== TABLE[\s\S]*?(?=\n\n|$)/g, " ")
+    .replace(/[−–—]/g, "-");
+  for (const m of prose.matchAll(PROSE_RATIO_CI_RE)) {
+    const full = m[0];
+    const metric = m[1] ?? "Ratio";
+    const est = Number(m[2]);
+    const lo = Number(m[3]);
+    const hi = Number(m[4]);
+    if (
+      !Number.isFinite(est) ||
+      !Number.isFinite(lo) ||
+      !Number.isFinite(hi) ||
+      lo <= 0 ||
+      hi <= 0
+    ) {
+      continue;
+    }
+    const tol = Math.max(0.015, 0.01 * Math.abs(hi - lo));
+    const reversed = lo > hi + 0.01;
+    const outside = est < lo - tol || est > hi + tol;
+    if (!reversed && !outside) continue;
+    const key = `prose-ci:${metric}:${est}:${lo}:${hi}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push({
+      id: `clin-prose-ci-${findings.length + 1}`,
+      detector: "clinical_ci_p",
+      label: reversed
+        ? "Prose ratio 95% CI has reversed bounds (lower > upper)"
+        : "Prose ratio estimate sits outside its own 95% CI",
+      severity: "CRITICAL",
+      excerpt: full.trim().slice(0, 100),
+      reported: full.trim().slice(0, 100),
+      computed: reversed
+        ? `Lower bound (${lo}) must be ≤ upper bound (${hi})`
+        : `Must sit in [${lo}, ${hi}]`,
+      explanation: reversed
+        ? `In manuscript prose, ${metric} = ${est} is paired with a reversed 95% confidence interval [${lo}, ${hi}] where lower > upper.`
+        : `In manuscript prose, ${metric} = ${est} lies strictly outside its printed 95% confidence interval [${lo}, ${hi}].`,
+      assumption:
+        "Confirm the cited prose confidence interval belongs to the immediately preceding ratio estimate.",
+      proof: reversed
+        ? undefined
+        : {
+            method: "ciBound",
+            inputs: [lo, hi],
+            reported: String(est),
+            operator: "=",
+          },
+    });
+  }
+  return findings;
+}
+
+export function scanSummaryOrderingTables(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const capIsMed = SUMMARY_ORDER_LABEL_RE.test(tbl.caption);
+    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || isSpanningRow(row)) continue;
+      const rLbl = (row[0] ?? "").trim();
+      const rowIsMed = SUMMARY_ORDER_LABEL_RE.test(rLbl);
+      for (let cIdx = 1; cIdx < row.length; cIdx++) {
+        const cHdr = (tbl.headers[cIdx] ?? "").trim();
+        if (!rowIsMed && !SUMMARY_ORDER_LABEL_RE.test(cHdr) && !capIsMed) {
+          continue;
+        }
+        if (SUMMARY_ORDER_SKIP_RE.test(`${rLbl} ${cHdr}`)) continue;
+        const cell = (row[cIdx] ?? "").trim().replace(/[−–—]/g, "-");
+        const m = cell.match(SUMMARY_ORDER_CELL_RE);
+        if (!m?.[1] || !m[2] || !m[3]) continue;
+        const med = Number(m[1]);
+        const lo = Number(m[2]);
+        const hi = Number(m[3]);
+        if (!Number.isFinite(med) || !Number.isFinite(lo) || !Number.isFinite(hi)) {
+          continue;
+        }
+        const tol = Math.max(0.05, 0.01 * Math.abs(hi - lo));
+        if (lo > hi + tol || med < lo - tol || med > hi + tol) {
+          findings.push({
+            id: `clin-med-ord-${tbl.id}-${rIdx}-${cIdx}`,
+            detector: "clinical_ci_p",
+            label: `Median sits outside its own printed IQR/range (${tbl.id})`,
+            severity: "CRITICAL",
+            excerpt: `${tbl.id} · ${rLbl.slice(0, 50)} (${cHdr.slice(0, 35)}): ${cell}`,
+            reported: cell,
+            computed: `Must satisfy ${lo} ≤ median (${med}) ≤ ${hi}`,
+            explanation: `In ${tbl.id} (${rLbl || `Row ${rIdx + 1}`}), the printed order statistic (${med}) violates summary ordering against its bracketed interval [${lo}, ${hi}].`,
+            assumption:
+              "Applies when the bracketed pair represents [Q1, Q3] or [min, max] rather than an IQR width.",
+          });
+        }
       }
     }
   }
@@ -2608,28 +2946,34 @@ export function scanClinicalAndMatrixTables(text: string): {
   findings: AdvancedFinding[];
 } {
   const tables = parseTablesFromText(text);
-  if (!tables.length) return { tablesParsed: 0, findings: [] };
-
   const rawFindings: AdvancedFinding[] = [
-    ...scanBayesDiagnosticTables(tables),
-    ...scanProbabilityCiBounds(tables),
-    ...scanBoundedScaleVariance(tables),
-    ...scanPrePostTriangleInequality(tables),
-    ...scanMlClassificationTables(tables),
-    ...scanCiPContradictions(tables),
-    ...scanMeanDiffCiPContradictions(tables),
-    ...scanRegressionSignConflicts(tables),
-    ...scanTablePointOutsideCi(tables),
-    ...scanRct2x2Tables(tables),
-    ...scanAnovaEtaSquaredTables(tables, text),
-    ...scanAnovaMeanSquareTables(tables),
-    ...scanNegativeRSquaredTables(tables),
-    ...scanWbcDifferentialSums(tables),
-    ...scanPooledSdVarianceTables(tables),
-    ...scanCrossTableDuplicatedColumns(tables),
-    ...scanBetaRatioTables(tables),
-    ...scanExtremeSmdTables(tables),
-    ...scanCorrelationMatrices(tables),
+    ...(tables.length
+      ? [
+          ...scanBayesDiagnosticTables(tables),
+          ...scanProbabilityCiBounds(tables),
+          ...scanBoundedScaleVariance(tables),
+          ...scanPrePostTriangleInequality(tables),
+          ...scanMlClassificationTables(tables),
+          ...scanCiPContradictions(tables),
+          ...scanMeanDiffCiPContradictions(tables),
+          ...scanRegressionSignConflicts(tables),
+          ...scanTablePointOutsideCi(tables),
+          ...scanRct2x2Tables(tables),
+          ...scanSummaryTableChiSquare(tables),
+          ...scanTableCountPercentAndArmSums(tables),
+          ...scanSummaryOrderingTables(tables),
+          ...scanAnovaEtaSquaredTables(tables, text),
+          ...scanAnovaMeanSquareTables(tables),
+          ...scanNegativeRSquaredTables(tables),
+          ...scanWbcDifferentialSums(tables),
+          ...scanPooledSdVarianceTables(tables),
+          ...scanCrossTableDuplicatedColumns(tables),
+          ...scanBetaRatioTables(tables),
+          ...scanExtremeSmdTables(tables),
+          ...scanCorrelationMatrices(tables),
+        ]
+      : []),
+    ...scanProseRatioCiBounds(text),
   ];
   const dedup = new Set<string>();
   const findings = rawFindings.filter((f) => {
