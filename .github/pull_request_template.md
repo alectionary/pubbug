@@ -6,13 +6,13 @@ For calculations, include an independent reference, assumptions, a passing examp
 
 ## Methodology & detector provenance (if adding or changing a check)
 
-Skip this section for routine UI, copy, or dependency updates. When changing `src/lib/forensics/`, `src/lib/proof.ts`, or `docs/audit-checks.md`, keep every change scannable on **one row per issue** (connecting the fix/detector, where the bug or gap came from, the motivating study/case/record, and the empirical `before → after` result):
+Skip this section for routine UI, copy, or dependency updates. When changing `src/lib/forensics/`, `src/lib/proof.ts`, or `docs/audit-checks.md`, keep every change scannable on **one row per issue** (connecting the fix/detector, which PR or introducing commit created the bug or gap, the motivating study/case/record, the empirical `before → after` result, and how our implementation compares to any MIT peer project):
 
-### Summary of Changes, Bug Origin & Impact
+### Summary of Changes, Bug Origin & Peer Comparison
 
-| Fix / Capability & Location | Bug / Gap Origin (PR / Commit) | Motivating Study (DOI · Case · Record) | Impact (`before → after`) |
-| :--- | :--- | :--- | :--- |
-| _e.g. Shared `<f .../>` parser ([`xray-sheet.ts`](src/lib/forensics/xray-sheet.ts))_ | _e.g. commit `abc1234` / PR `#24` (or "New detector")_ | _e.g. Author (Year), DOI · Case ID · Record URL_ | _e.g. `10 → 0` FPs; `0 → 2` TPs; negative controls clean_ |
+| Fix / Capability & Location | Bug / Gap Origin (PR / Commit) | Motivating Study (DOI · Case · Record) | Impact (`before → after`) | Peer Inspiration vs. Our Implementation |
+| :--- | :--- | :--- | :--- | :--- |
+| _e.g. Shared `<f .../>` parser ([`xray-sheet.ts`](src/lib/forensics/xray-sheet.ts))_ | _e.g. PR `#24` (or commit `abc1234` via `git blame` if no PR; or "New detector")_ | _e.g. Author (Year), DOI · Case ID · Record URL_ | _e.g. `10 → 0` FPs; `0 → 2` TPs; negative controls clean_ | _e.g. Inspired by `owner/repo@sha` (tighter because ...), or "PubBug-original"_ |
 
 *(Split into **FP Fixes** and **New / Restored Detectors** tables if a PR includes both.)*
 
@@ -22,4 +22,7 @@ Skip this section for routine UI, copy, or dependency updates. When changing `sr
 | :--- | :--- | :--- | :--- |
 | _Author (Year) · Case · Record_ | _`0 → 2` (...)_ | _`6 → 0` (...)_ | _Clean sheets/tables checked_ |
 
-- **Provenance & license:** Link the exact commit and file for any adapted MIT-licensed peer project or published method (or state "original"), and update [`docs/peer-projects.md`](docs/peer-projects.md) if crediting a peer repository.
+### Peer Coverage & Credit
+
+- **Peer coverage ledger:** List only MIT peers from [`docs/peer-projects.md`](docs/peer-projects.md) actually executed or inspected at their current commit SHA for this PR (never cite a peer from memory of an earlier batch, and do not list PubBug's own `bunsen` ledger as an external peer).
+- **Provenance & license:** Link the exact commit and file for any adapted MIT-licensed peer project or published method (or state "original"), and update [`docs/peer-projects.md`](docs/peer-projects.md) whenever crediting a peer repository.

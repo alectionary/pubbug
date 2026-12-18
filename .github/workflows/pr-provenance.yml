@@ -21,12 +21,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
       - name: Check PR description for methodology provenance
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           node - <<'EOF'
           const fs = require("node:fs");
+          const { execFileSync } = require("node:child_process");
           const body = (process.env.PR_BODY || "").trim();
           const hasLink = /https?:\/\/\S+/i.test(body);
           const hasStudy = /\b(?:doi|10\.\d{4,9}\/|pubbug\.org|bsn-|pb-\d+|study|paper|case|fixture|record)/i.test(body);
@@ -36,23 +41,52 @@ jobs:
           const hasTable =
             /^\|.+\|$/m.test(body) && /^\|[\s:|-]+\|$/m.test(body);
           const mentionsFix =
-            /\b(?:fp|fps|false positive|false positives|bug|regression|fix(?:ed|es)?)\b/i.test(body);
+            /\b(?:fp|fps|false positive|false positives|bug|gap|regression|fix(?:ed|es)?)\b/i.test(body);
           const hasBugOrigin =
-            /(?:\/commit\/[0-9a-f]{7,40}|\/pull\/\d+|\bcommit\s+`?[0-9a-f]{7,40}\b|#\d+|\bpr\s*#?\d+\b|\b(?=[0-9a-f]{7,40}\b)(?=[0-9a-f]*[a-f])(?=[0-9a-f]*[0-9])[0-9a-f]{7,40}\b|\b(?:introduced|bug origin|gap origin|source of bug)\b)/i.test(body);
-          const hasProvenance = /\b(?:provenance|adapted|inspired|original|license|mit|peer-projects|commit|derived from)/i.test(body);
+            /(?:\/commit\/[0-9a-f]{7,40}|\/pull\/\d+|\bcommit\s+`?[0-9a-f]{7,40}\b|#\d+|\bpr\s*#?\d+\b|\b(?=[0-9a-f]{7,40}\b)(?=[0-9a-f]*[a-f])(?=[0-9a-f]*[0-9])[0-9a-f]{7,40}\b|\b(?:introduced|bug origin|gap origin|source of bug|new detector)\b)/i.test(body);
+          const hasProvenance = /\b(?:provenance|adapted|inspired|original|license|mit|peer-projects|commit|derived from|peer comparison|peer coverage)\b/i.test(body);
+
+          let changedFiles = [];
+          try {
+            changedFiles = execFileSync("git", ["diff", "--name-only", "HEAD^1", "HEAD"], { encoding: "utf8" })
+              .split(/\r?\n/)
+              .map((s) => s.trim())
+              .filter(Boolean);
+          } catch {}
+          const touchedPeerDocs = changedFiles.includes("docs/peer-projects.md");
+
+          let creditedPeers = [];
+          try {
+            const peerDoc = fs.readFileSync("docs/peer-projects.md", "utf8");
+            const peerSlugs = [...peerDoc.matchAll(/^\|\s*\[([^/\]]+\/[^\]]+)\]\(https:\/\/github\.com\//gm)]
+              .map((m) => m[1]);
+            const creditCtx = /\b(?:adapted|inspired|ported|derived|built on|based on|credit(?:ed|ing)?)\b/i;
+            for (const slug of peerSlugs) {
+              const repoName = slug.split("/")[1] || slug;
+              const slugRe = new RegExp(`\\b${slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+              const repoRe = new RegExp(`\\b${repoName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+              const matchingLines = body.split(/\r?\n/).filter((ln) => slugRe.test(ln) || repoRe.test(ln));
+              if (matchingLines.some((ln) => creditCtx.test(ln))) {
+                creditedPeers.push(slug);
+              }
+            }
+          } catch {}
 
           const missing = [];
-          if (!hasTable) missing.push("one-line-per-issue markdown summary table (change, origin, motivating study, before -> after impact)");
+          if (!hasTable) missing.push("one-line-per-issue markdown summary table (change, bug/gap origin, motivating study, before -> after impact, peer comparison)");
           if (!hasStudy) missing.push("motivating study, PubBug case/record, or fixture");
           if (!hasImpact) missing.push("concrete before/after impact on results");
           if (!hasTpFp) missing.push("per-study TP/FP bottom-line numbers (e.g. TPs caught and FPs removed before -> after)");
-          if (mentionsFix && !hasBugOrigin) missing.push("introducing PR or commit for FP/bug fixes (via git blame / git log)");
-          if (!hasProvenance) missing.push("provenance & license (commit-pinned peer link or 'original')");
+          if (mentionsFix && !hasBugOrigin) missing.push("introducing PR or commit for bug/gap/FP fixes (via git blame / git log)");
+          if (!hasProvenance) missing.push("provenance, peer comparison, & license (commit-pinned peer link or 'PubBug-original')");
           if (!hasLink) missing.push("deep links (DOI, case/record, code, or source commit)");
+          if (creditedPeers.length > 0 && !touchedPeerDocs) {
+            missing.push(`docs/peer-projects.md credit update (PR body cites ${creditedPeers.join(", ")} as inspiration/source without updating docs/peer-projects.md)`);
+          }
 
           const lines = ["### Methodology PR Provenance Check (Advisory)", ""];
           if (missing.length === 0) {
-            lines.push("PR description includes the one-line summary table, bug/gap origin, study motivation, per-study TP/FP bottom-line numbers, provenance, and deep links.");
+            lines.push("PR description includes the one-line summary table, bug/gap origin, study motivation, per-study TP/FP bottom-line numbers, peer provenance/credits, and deep links.");
           } else {
             const msg = `Methodology PR touches forensics/proof/audit-checks but may be missing: ${missing.join("; ")}. See .github/pull_request_template.md and AGENTS.md.`;
             console.log(`::warning::${msg}`);
