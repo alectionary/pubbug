@@ -111,8 +111,8 @@ export function TraceStage({scene}:{scene:NonNullable<ReturnType<typeof traceSce
             <polyline points={scene.target} stroke="#d97706" strokeWidth="2" strokeDasharray="5 4" fill="none"/>
           </svg>
           <div className={s.scores}>
-            <div>Same {unit}<strong>{scene.same}</strong></div>
-            <div>Shift by one {unit}<strong>{scene.shift}</strong></div>
+            <div>Same {unit}<strong>{scene.same} match</strong></div>
+            <div>Shift by one {unit}<strong>{scene.shift} match</strong></div>
           </div>
         </div>}
       </Stage>

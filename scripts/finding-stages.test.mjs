@@ -27,7 +27,7 @@ test("walkthroughs use the article revision and exclude withdrawn and community 
 
 test("worksheets keep reported inequalities, intervals, proportions and bounds distinct",()=>{
   const sheets = new Map();
-  for (const c of cases.filter(c=>c.pbId && c.proof && !filmFor(c))) {
+  for (const c of cases.filter(item=>item.pbId && item.proof && !filmFor(item))) {
     const sheet = worksheet(c.pbId,c.proof);
     assert.ok(sheet,c.pbId);
     assert.doesNotMatch(sheet.computed,/NaN|undefined|Infinity/);
