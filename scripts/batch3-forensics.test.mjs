@@ -219,4 +219,28 @@ test("clinical-tables catches 100% Sens with <100% NPV and Bhatia-Davis bounded-
   const maxAge2 = bhatiaDavisMaxSd(76.2, 65, 80, 170);
   assert.ok(maxAge1 !== null && 7.1 <= maxAge1);
   assert.ok(maxAge2 !== null && 6.3 <= maxAge2);
+
+  const boundaryTable = [
+    "Table 2. Post-operative outcomes (mean ± SD)",
+    "Variable\tArm A (n = 30)\tArm B (n = 30)",
+    "SpO2 (%)\t100.0 ± 0.5\t99.9 ± 0.8",
+    "MMSE score\t30.0 ± 0.5\t0.0 ± 0.5",
+  ].join("\n");
+  const boundaryRes = scanClinicalAndMatrixTables(boundaryTable);
+  assert.equal(boundaryRes.tablesParsed, 1);
+  assert.equal(
+    boundaryRes.findings.filter((f) => /Bhatia–Davis/i.test(f.label)).length,
+    0,
+  );
+
+  const boundaryImpossibleTable = [
+    "Table 2b. Impossible boundary SD (mean ± SD)",
+    "Variable\tArm A (n = 30)\tArm B (n = 30)",
+    "MMSE score\t30.0 ± 3.0\t29.5 ± 0.8",
+  ].join("\n");
+  const boundaryImpRes = scanClinicalAndMatrixTables(boundaryImpossibleTable);
+  assert.equal(boundaryImpRes.tablesParsed, 1);
+  const boundaryHits = boundaryImpRes.findings.filter((f) => /Bhatia–Davis/i.test(f.label));
+  assert.equal(boundaryHits.length, 1);
+  assert.match(boundaryHits[0].computed, /1\.245/);
 });

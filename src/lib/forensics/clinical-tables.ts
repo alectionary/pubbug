@@ -1171,26 +1171,30 @@ export function scanBoundedScaleVariance(
           continue;
         }
         const impliedSd = isSemTable ? disp * Math.sqrt(nVal) : disp;
+        // Displayed-mean rounding-interval guard (adapted from wanshuiyin/Anti-Autoresearch
+        // af7f6d2437, tools/check_stat_consistency.py, MIT) avoids near-boundary FPs.
+        const hMean = halfUnit(m[1]);
+        const muLo = Math.max(scaleSpec.min, mean - hMean);
+        const muHi = Math.min(scaleSpec.max, mean + hMean);
+        if (muLo > muHi) continue;
         const middle = (scaleSpec.min + scaleSpec.max) / 2;
-        const closestMean = Math.max(mean - halfUnit(m[1]), Math.min(middle, mean + halfUnit(m[1])));
+        const closestMean = Math.min(Math.max(middle, muLo), muHi);
         const conservativeMax = bhatiaDavisMaxSd(closestMean, scaleSpec.min, scaleSpec.max, nVal);
-        const minSd = (disp - halfUnit(m[2])) * (isSemTable ? Math.sqrt(nVal) : 1);
+        const minSd = Math.max(0, disp - halfUnit(m[2])) * (isSemTable ? Math.sqrt(nVal) : 1);
         if (conservativeMax === null || minSd <= conservativeMax) continue;
-        const maxSd = bhatiaDavisMaxSd(mean, scaleSpec.min, scaleSpec.max, nVal);
-        if (maxSd === null) continue;
-        if (impliedSd > maxSd * 1.01 + 0.05) {
+        if (minSd > conservativeMax * 1.01 + 0.05) {
           const armLabel = tbl.headers[colIdx] ?? `Col ${colIdx + 1}`;
           findings.push({
             id: `clin-bd-${tbl.id}-${rIdx}-${colIdx}`,
             detector: "clinical_bayes",
             label: `Bounded-scale dispersion exceeds Bhatia–Davis ceiling (${scaleSpec.name})`,
             severity: "CRITICAL",
-            excerpt: `${label.slice(0, 48)} (${armLabel}): ${mean} ± ${disp}${isSemTable ? " (SEM)" : " (SD)"}`,
+            excerpt: `${label.slice(0, 48)} (${armLabel}): ${m[1]} ± ${m[2]}${isSemTable ? " (SEM)" : " (SD)"}`,
             reported: isSemTable
-              ? `SEM = ${disp} → SD = ${impliedSd.toFixed(3)}`
+              ? `SEM = ${m[2]} → SD = ${impliedSd.toFixed(3)}`
               : `SD = ${impliedSd.toFixed(3)}`,
-            computed: `SD ≤ ${maxSd.toFixed(3)} on [${scaleSpec.min}, ${scaleSpec.max}] (n = ${nVal})`,
-            explanation: `By the exact sample Bhatia–Davis inequality on [${scaleSpec.min}, ${scaleSpec.max}], a sample of size n = ${nVal} with mean ${mean} cannot have sample SD above √((${scaleSpec.max} − ${mean})(${mean} − ${scaleSpec.min}) × ${nVal}/${nVal - 1}) = ${maxSd.toFixed(3)}, whereas the reported dispersion implies SD = ${impliedSd.toFixed(3)}.`,
+            computed: `SD ≤ ${conservativeMax.toFixed(3)} on [${scaleSpec.min}, ${scaleSpec.max}] (n = ${nVal})`,
+            explanation: `By the exact sample Bhatia–Davis inequality on [${scaleSpec.min}, ${scaleSpec.max}], a sample of size n = ${nVal} with displayed mean ${m[1]} (worst-case μ = ${Number(closestMean.toFixed(4))} within rounding) cannot have sample SD above ${conservativeMax.toFixed(3)}, whereas the reported dispersion implies SD ≥ ${minSd.toFixed(3)} (point estimate ${impliedSd.toFixed(3)}).`,
             assumption:
               "Applies when the reported variable lies strictly within its standard instrument domain and uses the printed arm sample size.",
           });
