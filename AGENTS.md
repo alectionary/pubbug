@@ -20,9 +20,12 @@ In the interface, name the action that happens next. Use “Draft a comment” w
 
 ## Provenance for methodology pull requests
 
-Whenever a pull request adds or changes a forensic detector, proof rule, preflight guardrail, or audit check (`src/lib/forensics/`, `src/lib/proof.ts`, or `docs/audit-checks.md`), include four things in the PR description with deep links:
+Whenever a pull request adds or changes a forensic detector, proof rule, preflight guardrail, or audit check (`src/lib/forensics/`, `src/lib/proof.ts`, or `docs/audit-checks.md`), use the **one-line-per-issue table format** in `.github/pull_request_template.md` rather than splitting changes, bug origins, studies, and impact across separate prose lists:
 
-1. **What changed** — links to the modified files or rules.
-2. **Which study or case motivated it** — links to the DOI, PubBug case or verification record, or synthetic fixture where the gap or false positive appeared.
-3. **Per-study TP / FP bottom line (before vs. after)** — concrete before-and-after counts for each motivating study and negative control: TPs newly caught or strengthened, automated detector FPs removed, analytical/framing FPs prevented, and clean negative-control sheets/tables verified with `0` new FPs.
-4. **Provenance** — commit-pinned deep links to any adapted MIT-licensed peer project or published method (or state "original"), plus an update to `docs/peer-projects.md` when crediting a peer repository.
+1. **One-line summary table** (split into **FP Fixes** and **New / Restored Detectors** when a PR includes both) with four columns on every row:
+   - **Fix / Capability & Location** — concise description with deep link to the modified file/lines.
+   - **Bug / Gap Origin (PR / Commit)** — for FP fixes or regressions, identify the introducing commit or PR via `git blame` / `git log -S`; for brand-new checks, note "New detector".
+   - **Motivating Study (DOI · Case · Record)** — deep links to the DOI, PubBug case/record URL, or synthetic fixture where the issue appeared.
+   - **Impact (`before → after`)** — exact empirical TP/FP or coverage counts measured on primary artifacts.
+2. **Per-study TP / FP scorecard** — compact one-row-per-study rollup of TPs newly caught or strengthened (`before → after`), automated detector/framing FPs eliminated (`before → after`), and clean negative-control sheets/tables verified with `0` new FPs.
+3. **Provenance & license** — commit-pinned deep links to any adapted MIT-licensed peer project or published method (or state "original"), plus an update to `docs/peer-projects.md` when crediting a peer repository.
