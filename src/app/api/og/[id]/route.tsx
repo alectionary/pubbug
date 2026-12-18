@@ -132,10 +132,10 @@ export async function GET(
   ctx: { params: Promise<{ id: string }> },
 ) {
   const id = (await ctx.params).id;
-  const candidate = staticCards[id] ? undefined : findUnifiedCase(id);
+  const candidate = staticCards[id] ? undefined : findUnifiedCase(id,await community().catch(()=>null));
   const reading = candidate && caseReading(candidate);
   let record: CardSpec | undefined = candidate && reading ? {
-    id: STATUS_LABELS[candidate.baseStatus],
+    id: STATUS_LABELS[candidate.status],
     title: reading.title,
     journal: candidate.journal,
     year: candidate.year

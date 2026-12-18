@@ -1,4 +1,6 @@
 "use client";
+import { AuditDesk } from "./AuditDesk";
+import { publicSource } from "@/lib/domain/audit-desk";
 import { Following, Investigation } from "./Investigation";
 import { Findings, type Finding } from "./Findings";
 import { count } from "@/lib/participation";
@@ -9,6 +11,7 @@ import { paperLink } from "@/lib/community";
 import styles from "./PaperRecord.module.css";
 
 export function PaperDirectory({ following, findings, rows, initial, live }: { following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
+  const [audit,show] = useState(false);
   const [query, setQuery] = useState(initial);
   const [filter, setFilter] = useState("All papers");
   const [limit, setLimit] = useState(12);
@@ -31,28 +34,44 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
     setFilter("All papers");
     setLimit(12);
   }
+  if (audit) return <AuditDesk initial={query} items={findings} close={()=>{reset();show(false);}}/>;
+  const isReport = publicSource(query) || (!id && (/^https?:\/\//i.test(query) || /[.!?]\s+[A-Z]/.test(query) || query.length>180) && !results.length);
   return (
     <div className={styles.directory}>
       <section className={styles.finder}>
         <h1>Does the science hold up?</h1>
-        <p>Explore surprising findings in published research. Check the evidence yourself or investigate with your AI.</p>
+        <p>Check a paper, investigate a claim or verify an AI audit.</p>
         <Investigation items={findings} live={live}/>
         <form role="search" onSubmit={event => {
           event.preventDefault();
+          if (isReport) {show(true);return;}
           if (query.trim()) count(results.length ? "paper_search" : "no_match");
           if (open && direct) window.location.assign(paperLink(direct));
           else { setBrowse(true); requestAnimationFrame(() => document.getElementById("papers")?.focus()); }
         }}>
           <Search size={21} aria-hidden="true"/>
-          <input type="search" aria-label="Find a paper" placeholder="Search by title, DOI or PMID" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
+          <input type="search" aria-label="Find a paper" placeholder="Title, DOI, PMID, X post or audit" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={reset}><X size={17}/></button>}
-          <button className="cta" type="submit">{open ? "Open paper" : "Search"}</button>
+          <button className="cta" type="submit">{isReport ? "Audit the audit" : open ? "Open paper" : "Search"}</button>
         </form>
         <div className={styles.shortcuts}>
+          <button type="button" className="run" onClick={()=>show(true)}>Audit the audit</button>
+          <a href="/notebook">Check a private draft</a>
+          <a href="/screen">Before you cite</a>
+          <a href="/agent">Connect my AI</a>
           <button type="button" onClick={() => {reset(); setBrowse(true);}}>All papers</button>
           <a href="/validate?mode=pdf">I have a PDF</a>
         </div>
       </section>
+      {!following && !browse && !query.trim() && <section className={styles.stream}>
+        <div className={styles.bar}><h2>Happening now</h2><a href="/investigations">All investigations →</a></div>
+        <article className={styles.story}>
+          <div className={styles.byline}>18 December 2026 · Independent replay</div>
+          <h3><a href="/investigations/blacklight">Can we repeat Blacklight’s random number matches?</a></h3>
+          <p>We tried three papers. Two matched throughout. In the third, one difference stood out among thousands of readings.</p>
+          <a href="/investigations/blacklight#results">See the exceptions</a> · <a href="/outcomes#accountability">How often does PubBug change its findings?</a>
+        </article>
+      </section>}
       {!query.trim() && !browse ? following ? <Following items={findings} live={live}/> : <Findings items={findings} live={live}/> : <>
       <button className="run" onClick={reset}>← Back to findings</button>
       <section id="papers" tabIndex={-1} aria-label="Paper records">
