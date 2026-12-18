@@ -28,3 +28,9 @@ export const questions = [
   "Which searches failed? Record exclusions, rounding, how many comparisons you tried and the result of a control.",
   "Who checked independently? Disclose shared code, source files, AI tools, prior exposure and replies."
 ];
+
+export function revisionBreakdown<T extends {revised:boolean; revisionNote?:string | undefined}>(cases:T[]) {
+  const revised = cases.filter(c=>c.revised);
+  const explicit = revised.filter(c=>/\bwe (?:also )?withdraw\b/i.test(c.revisionNote || ""));
+  return {revised,explicit};
+}

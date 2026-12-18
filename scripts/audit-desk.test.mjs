@@ -29,3 +29,11 @@ test("reject non-public import destinations before fetching",async()=>{
   const response=await GET(new Request("https://pubbug.org/api/audit-source?url=https://localhost"));
   assert.equal(response.status,400);
 });
+
+test("withdrawn interpretations can coexist with an open case",()=>{
+  const {revisionBreakdown}=require("../src/lib/domain/audit-desk.ts");
+  const {resolutionCounts}=require("../src/lib/ledger.ts");
+  const cases=["We withdraw the inference. We also withdraw the cause.","We also withdraw the claim.","The journal may withdraw it."].map(revisionNote=>({revised:true,baseStatus:"open",revisionNote}));
+  assert.deepEqual(revisionBreakdown(cases).explicit,cases.slice(0,2));
+  assert.equal(resolutionCounts(cases).withdrawn,0);
+});

@@ -27,6 +27,11 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
       for (const path of ["/investigations","/investigations/blacklight","/outcomes"]) {
         const response=await page.goto(base+path,{waitUntil:"networkidle"});
         assert.equal(response.status(),200);
+        if (path==="/outcomes") {
+          const summary=await page.locator("#accountability").innerText();
+          assert.match(summary,/\d+ revision notes explicitly/);
+          assert.match(summary,/\d+ whole cases withdrawn/);
+        }
         await fit();
       }
       console.log("Audit review, private notes, download and investigations passed",width);
