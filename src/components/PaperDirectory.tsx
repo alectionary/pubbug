@@ -50,7 +50,7 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
           else { setBrowse(true); requestAnimationFrame(() => document.getElementById("papers")?.focus()); }
         }}>
           <Search size={21} aria-hidden="true"/>
-          <input type="search" aria-label="Find a paper" placeholder="Title, DOI, PMID, X post or audit" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
+          <input onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !paperIdentifier(value)) {e.preventDefault();setQuery(value);show(true);}}} type="search" aria-label="Find a paper" placeholder="Title, DOI, PMID, X post or audit" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={reset}><X size={17}/></button>}
           <button className="cta" type="submit">{isReport ? "Review" : open ? "Open paper" : "Search"}</button>
         </form>
@@ -58,7 +58,7 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
           <button type="button" className="run" onClick={()=>show(true)}>Audit the audit</button>
           <a href="/notebook">Check my draft privately</a>
           <a href="/screen">Before you cite</a>
-          <a href="/agent">Connect my AI</a>
+          <a href="/agents">Connect my AI</a>
           <button type="button" onClick={() => {reset(); setBrowse(true);}}>All papers</button>
           <a href="/validate?mode=pdf">I have a PDF</a>
         </div>

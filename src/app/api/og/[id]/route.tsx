@@ -17,6 +17,12 @@ type CardSpec = {
 };
 
 const staticCards: Record<string, CardSpec> = {
+  blacklight: {
+    id: "Three source files checked",
+    title: "Two numerical matches held throughout. One had 11 exceptions. What explains them?",
+    journal: "Blacklight replay · PubBug",
+    year: 2026,
+  },
   challenge: {
     id: "Source data review",
     title: "What explains the offset between these spectra?",

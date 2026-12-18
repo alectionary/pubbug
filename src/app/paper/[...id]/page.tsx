@@ -39,6 +39,7 @@ import {
 import { byline, source as doiSource, paperLink } from "@/lib/community";
 import { Copy } from "@/components/Submit";
 import { WatchButton } from "@/components/WatchButton";
+import { replays as blacklight } from "@/lib/domain/blacklight";
 import { PaperThread } from "@/components/PaperThread";
 import { JsonLd } from "@/components/JsonLd";
 import {
@@ -473,6 +474,10 @@ export default async function Page({ params }: Props) {
       )}
 
 
+          {blacklight.filter(r=>[norm,inputNorm].includes(r.doi) || [norm,inputNorm].includes(r.id.toLowerCase())).map(r=><aside className="card" key={r.id}>
+            <h2><a href={"/investigations/blacklight#"+r.id}>Blacklight replay · {r.name}</a></h2>
+            <p>{r.result}. The cause remains open.</p><p>{r.question}</p>
+          </aside>)}
           <section id="cases">
             <h2 className={styles.sectionTitle}>Cases on this paper</h2>
             {casesForPaper.length === 0 && <p>{data ? "No one has posted a case here yet. The paper’s results may still need checking." : "No saved cases are available."} <a href={"/validate?q=" + query}>Start a check</a></p>}

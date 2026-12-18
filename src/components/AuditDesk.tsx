@@ -5,6 +5,7 @@ import { paperLink } from "@/lib/community";
 import type { Finding } from "./Findings";
 import s from "./AuditDesk.module.css";
 
+import { replays } from "@/lib/domain/blacklight";
 import { checkNumbers } from "@/lib/forensics/numbers";
 import { runStatCheckSummary } from "@/lib/forensics/statcheck";
 import { Replay } from "./Replay";
@@ -23,15 +24,16 @@ export function AuditDesk({initial,items,close}:{initial:string;items:Finding[];
   const claim = claims[active] || "";
   const ids = identifiers(paper || claim);
   const papers = ids.length ? ids : identifiers(text);
-  const matches = items.filter(item=> papers.includes(item.doi.toLowerCase()) || text.toLowerCase().includes(item.paper.toLowerCase()) && item.paper.length>30 || claim.includes(item.path));
+  const lower=text.toLowerCase();
+  const matches = items.filter(item=> papers.includes(item.doi.toLowerCase()) || item.paper.length>30 && lower.includes(item.paper.toLowerCase()) || claim.includes(item.path));
   const remote = publicSource(text);
   const checks = checkNumbers(claim);
   const stats = runStatCheckSummary(claim);
-  function report(){return [source,paper,...claims.flatMap(part=>[part,...questions.flatMap((q,i)=>[q,notes[key(part,i)] || "Unchecked"])])].join("\n\n");}
+  function report(){return [source,paper,...claims.flatMap(part=>[part,...checkNumbers(part).map(n=>n.excerpt+" · "+n.result+" · "+n.assumption),...runStatCheckSummary(part).findings.map(f=>f.rawMatch+" · "+f.explanation),...questions.flatMap((q,i)=>[q,notes[key(part,i)] || "Unchecked"])])].join("\n\n");}
   async function load() {
     wait(true);
     try {
-      const response = await fetch("/api/audit-source?url="+encodeURIComponent(text.trim().split("?")[0]));
+      const response = await fetch("/api/audit-source?url="+encodeURIComponent(text.trim().replace(/\?.*$/,"")));
       if (!response.ok) throw Error();
       const data = await response.json();
       credit(text); set(data.text); tell("Check the original for images, replies and missing context.");
@@ -58,7 +60,8 @@ export function AuditDesk({initial,items,close}:{initial:string;items:Finding[];
       <p>We split the text into statements and removed duplicate lines. Check the context before treating one as a claim.</p>
       {papers.map(id=><a key={id} href={paperLink(id)} target="_blank" rel="noreferrer">Check {id} ↗ </a>)}
       {matches.map(item=><div key={item.path}><a href={item.path+"#investigation"} target="_blank" rel="noreferrer">{item.title}</a> · {item.status}<p>{item.lead}</p>{item.proof && <Replay proof={item.proof}/>}<a href={item.path+"#verify"} target="_blank" rel="noreferrer">Challenge or verify</a> · <a href={item.path+"#compose-comment"} target="_blank" rel="noreferrer">Respond</a></div>)}
-      {!matches.length && <p>No matching finding here. The claim remains unchecked.</p>}
+      {replays.filter(r=>papers.includes(r.doi) || papers.includes(r.id.toLowerCase())).map(r=><p key={r.id}><a href={"/investigations/blacklight#"+r.id} target="_blank" rel="noreferrer">Blacklight replay · {r.result}</a> · Cause unresolved</p>)}
+      {!matches.length && !replays.some(r=>papers.includes(r.doi) || papers.includes(r.id.toLowerCase())) && <p>No matching finding here. The claim remains unchecked.</p>}
       {questions.map((q,i)=><label key={q}>{q}<textarea rows={2} value={notes[key(claim,i)] || ""} onChange={e=>write({...notes,[key(claim,i)]:e.target.value})}/></label>)}
       <div className="actions">
         <button className="run" disabled={!active} onClick={()=>select(active-1)}>Previous</button>
