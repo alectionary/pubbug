@@ -99,6 +99,6 @@ export function Findings({items, live}: {items: Finding[]; live: boolean}) {
       </details>
     </article>)}
     {visible.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
-    <div className={styles.archive}><a href="/cases">Browse cases</a><a href="/outcomes">What changed</a><a href="/investigations">Investigations</a></div>
+    <div className={styles.archive}><a href="/cases">Browse cases</a><a href="/outcomes">What changed</a><a href="/investigations">Investigations</a><a href="/investigations/blacklight#results">Blacklight results</a></div>
   </section>;
 }

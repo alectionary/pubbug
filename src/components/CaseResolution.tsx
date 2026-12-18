@@ -10,13 +10,13 @@ export function CaseResolution({ record }: {record: Investigation}) {
   return <section className="card resolution" id="investigation" aria-labelledby="investigation-title">
     <h2 id="investigation-title">{closed ? "After the decision" : "What would settle this?"}</h2>
     <p>{record.next}</p>
-    <details open>
-      <summary>Does the criticism hold up?</summary>
+    <details>
+      <summary>What the evidence shows</summary>
       <p><strong>Observation</strong> · {evidence.arithmetic ? "Reported "+evidence.reported+" · Calculated "+evidence.computed+" · "+evidence.arithmetic.replaceAll("_"," ") : "Check the original source. No automatic calculation is available here."}</p>
-      <p><strong>Is it an error?</strong> · {record.resolution === "outstanding" ? "No final decision recorded." : "Recorded outcome: "+record.resolution} A repeatable result can still have another explanation.</p>
+      <p><strong>Is it an error?</strong> · {record.resolution === "outstanding" ? "The question remains open." : "Recorded outcome: "+record.resolution}</p>
       <p><strong>What changes?</strong> · {record.impact || "The effect on the conclusion remains open."}</p>
-      {record.unaffected && <p><strong>What survives?</strong> · {record.unaffected}</p>}
-      <p><strong>Why did it happen?</strong> · A numerical match alone cannot establish cause or intent. Compare the methods, exclusions and any replies.</p>
+      {record.unaffected && <p><strong>What still holds?</strong> · {record.unaffected}</p>}
+      <p><strong>Why did it happen?</strong> · A calculation alone can’t establish cause or intent. Check the methods and any replies.</p>
       {events.filter(e=>e.kind.startsWith("Author response")).map(e=><p key={e.id}><a href={e.url}>{e.kind} · {e.date?.slice(0,10)}</a></p>)}
     </details>
     <div className="actions">
