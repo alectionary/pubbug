@@ -269,7 +269,7 @@ function jatsFragmentToText(xml: string): string {
     .trim();
 }
 
-function jatsToText(xml: string, pmcid: string): string {
+export function jatsToText(xml: string, pmcid: string): string {
   const article = xml.match(/<article(?:\s[^>]*)?>([\s\S]*?)<\/article>/i)?.[1];
   if (!article || /<html\b/i.test(xml)) return "";
   const id = article.match(
@@ -277,8 +277,9 @@ function jatsToText(xml: string, pmcid: string): string {
   )?.[1];
   if (!id || "PMC" + id !== pmcid) return "";
   const body = article.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1];
-  if (!body) return "";
-  return jatsFragmentToText(body);
+  const floats = article.match(/<floats-group\b[^>]*>([\s\S]*?)<\/floats-group>/i)?.[1];
+  if (!body && !floats) return "";
+  return jatsFragmentToText([body ?? "", floats ?? ""].filter(Boolean).join("\n"));
 }
 
 type BiocPassage = {

@@ -40,6 +40,7 @@ export interface SpreadsheetAnomaly {
     | "constant_row_shares"
     | "keyboard_digit_run"
     | "fixed_triplet_ratios"
+    | "half_split_template"
     | "simplex_mixture"
     | "constant_group_sd"
     | "exact_sum_modulus";
@@ -1646,6 +1647,126 @@ function analyzeSheets(
           meta: { literalOnly: true },
         });
         start += 2;
+      }
+    }
+
+    // Within-column half-split shared multiplier template (e.g. bottom 20 rows = k_i * top 20 rows across >= 3 distinct columns)
+    const halfSplitByLen = new Map<
+      number,
+      Array<{
+        col: (typeof literalCols)[number];
+        rows: number[];
+        topVals: number[];
+        ratios: number[];
+      }>
+    >();
+    for (const nc of literalCols) {
+      if (isPhysicalAxisHeader(nc.header)) continue;
+      const runRows = longestContiguousRun(nc.rows);
+      if (runRows.length < 16 || runRows.length > 100 || runRows.length % 2 !== 0) continue;
+      const half = runRows.length / 2;
+      const valByRow = new Map<number, number>();
+      for (let k = 0; k < nc.rows.length; k++) {
+        const rv = nc.rows[k];
+        const vv = nc.vals[k];
+        if (rv !== undefined && vv !== undefined) valByRow.set(rv, vv);
+      }
+      const vs = runRows.map((r) => valByRow.get(r) ?? 0);
+      let nonDec = true;
+      let nonInc = true;
+      for (let k = 1; k < vs.length; k++) {
+        if ((vs[k] ?? 0) < (vs[k - 1] ?? 0) - 1e-9) nonDec = false;
+        if ((vs[k] ?? 0) > (vs[k - 1] ?? 0) + 1e-9) nonInc = false;
+      }
+      if (nonDec || nonInc) continue;
+      const topVals = vs.slice(0, half);
+      if (topVals.some((v) => Math.abs(v) < 1e-9)) continue;
+      const ratios = topVals.map((v, idx) =>
+        Math.round(((vs[half + idx] ?? 0) / v) * 1000) / 1000,
+      );
+      const nonUnitCount = ratios.filter((rv) => rv >= 0.5 && rv <= 2.0 && Math.abs(rv - 1) > 0.003).length;
+      if (new Set(ratios).size < 3 || nonUnitCount < half * 0.5) continue;
+      const bucket = halfSplitByLen.get(half) ?? [];
+      bucket.push({ col: nc, rows: runRows, topVals, ratios });
+      halfSplitByLen.set(half, bucket);
+    }
+
+    for (const [half, grp] of halfSplitByLen.entries()) {
+      if (grp.length < 3) continue;
+      // Guardrail: top halves must be distinct series (median pairwise |r| < 0.85), preventing double-fires on constant-shifted columns
+      const topAbsRs: number[] = [];
+      for (let i = 0; i < grp.length; i++) {
+        const gi = grp[i];
+        if (!gi) continue;
+        for (let j = i + 1; j < grp.length; j++) {
+          const gj = grp[j];
+          if (!gj) continue;
+          const xs = gi.topVals;
+          const ys = gj.topVals;
+          const mx = xs.reduce((s, v) => s + v, 0) / xs.length;
+          const my = ys.reduce((s, v) => s + v, 0) / ys.length;
+          let num = 0;
+          let dx = 0;
+          let dy = 0;
+          for (let k = 0; k < xs.length; k++) {
+            const u = (xs[k] ?? 0) - mx;
+            const v = (ys[k] ?? 0) - my;
+            num += u * v;
+            dx += u * u;
+            dy += v * v;
+          }
+          topAbsRs.push(dx > 1e-12 && dy > 1e-12 ? Math.abs(num / Math.sqrt(dx * dy)) : 1);
+        }
+      }
+      topAbsRs.sort((u, v) => u - v);
+      const medianTopR = topAbsRs[Math.floor(topAbsRs.length / 2)] ?? 1;
+      if (medianTopR >= 0.85) continue;
+
+      const modal: number[] = [];
+      for (let i = 0; i < half; i++) {
+        const counts = new Map<number, number>();
+        for (const item of grp) {
+          const rv = item.ratios[i] ?? 1;
+          counts.set(rv, (counts.get(rv) ?? 0) + 1);
+        }
+        let bestVal = 1;
+        let bestCnt = -1;
+        for (const [rv, cnt] of counts.entries()) {
+          if (cnt > bestCnt) {
+            bestCnt = cnt;
+            bestVal = rv;
+          }
+        }
+        modal.push(bestVal);
+      }
+      if (new Set(modal).size < 3) continue;
+      let matched = 0;
+      const totalCells = grp.length * half;
+      for (const item of grp) {
+        for (let i = 0; i < half; i++) {
+          if (Math.abs((item.ratios[i] ?? 0) - (modal[i] ?? 0)) <= 0.0025) matched++;
+        }
+      }
+      if (matched / totalCells >= 0.72) {
+        const firstCol = grp[0]?.col.letter ?? "";
+        const lastCol = grp[grp.length - 1]?.col.letter ?? "";
+        const flaggedCells = grp
+          .slice(0, 6)
+          .flatMap((item) => item.rows.slice(half, half + 6).map((r) => `${item.col.letter}${r + 1}`));
+        for (const ref of flaggedCells) {
+          cellLookup.get(ref)?.flags.push("half_split_template");
+        }
+        anomalies.push({
+          id: `half-split-${sheet.name}-${firstCol}-${lastCol}-${half}`,
+          kind: "half_split_template",
+          severity: "CRITICAL",
+          sheet: sheet.name,
+          location: `${sheet.name}!${firstCol}:${lastCol}`,
+          title: `Within-column half-split shared multiplier template (${matched}/${totalCells} bottom-half cells across ${grp.length} columns)`,
+          detail: `Across ${grp.length} distinct literal columns (median top-half |r| = ${medianTopR.toFixed(2)}, 0 formulas), ${matched}/${totalCells} (${((matched / totalCells) * 100).toFixed(1)}%) bottom-half rows match top-half rows scaled by one shared ${half}-element multiplier template (${modal.slice(0, 6).join(", ")}…).`,
+          cells: flaggedCells,
+          meta: { literalOnly: true },
+        });
       }
     }
 

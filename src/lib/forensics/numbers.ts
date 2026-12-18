@@ -361,7 +361,11 @@ function scanPercentOfN(
       );
       if (
         LOCAL_BLOCK.test(before) ||
-        /^\s*(?:CI\b|confidence|power|[-–—])/i.test(after)
+        /^\s*(?:CI\b|confidence|power|[-–—])/i.test(after) ||
+        /^\s*(?:\[[^\]]{1,24}\]\s*)?(?:±|\+\/-)\s*\d/.test(after) ||
+        /\b(?:hba1c|a1c|spo2|sao2|lvef|fev1|fvc|hematocrit|hct|mmol\/mol)\b/i.test(
+          before.slice(-45) + " " + after.slice(0, 35),
+        )
       )
         continue;
       const right = direct.exec(after);

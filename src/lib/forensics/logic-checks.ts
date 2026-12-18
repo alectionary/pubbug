@@ -282,7 +282,15 @@ function scanPercentageSumOverflow(text: string): LogicFinding[] {
       const b = Number(bRaw);
       if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
       const total = a + b;
-      if (total > 102.5 && total <= 200 && !/\b(?:arm|group|cohort|respectively|vs\.?|versus)\b/i.test(matchText)) {
+      if (
+        total > 102.5 &&
+        total <= 200 &&
+        !/\b(?:arm|group|cohort|respectively|vs\.?|versus|department|departments|specialty|specialties|ward|clinic|center|centre|hospital|subgroup)\b/i.test(
+          matchText,
+        ) &&
+        !/\d\s*[–—-]\s*\d+(?:\.\d+)?\s*%/.test(matchText) &&
+        !/\)\s*(?:,|;|and)\s+[A-Z]/.test(matchText)
+      ) {
         const key = `sexpct:${aRaw}:${bRaw}`;
         if (seen.has(key)) continue;
         seen.add(key);
