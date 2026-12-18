@@ -11,7 +11,7 @@ import { paperIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
 import { paperLink } from "@/lib/community";
 import styles from "./PaperRecord.module.css";
 
-export function PaperDirectory({ weekly, following, findings, rows, initial, live }: { weekly:{slug:string;question:string}|null; following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
+export function PaperDirectory({ coverage, weekly, following, findings, rows, initial, live }: { coverage:React.ReactNode; weekly:{slug:string;question:string}|null; following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
   const [audit,show] = useState(false);
   const [query, setQuery] = useState(initial);
   const [filter, setFilter] = useState("All papers");
@@ -103,7 +103,7 @@ export function PaperDirectory({ weekly, following, findings, rows, initial, liv
         </div>}
       </section>
       {isReport && <p className={styles.empty}>Choose Review to check the claim. You decide whether to open any public link.</p>}
-      {!isReport && (!query.trim() && !browse ? following ? <Following items={findings} live={live}/> : <><Findings weekly={weekly} items={findings} live={live}/><Investigation items={findings} live={live}/></> : <>
+      {!isReport && (!query.trim() && !browse ? following ? <Following items={findings} live={live}/> : <>{coverage}<Findings weekly={weekly} items={findings} live={live}/><Investigation items={findings} live={live}/></> : <>
       <button className="run" onClick={reset}>← Back to findings</button>
       <section id="papers" tabIndex={-1} aria-label="Paper records">
         <div className={styles.bar}>

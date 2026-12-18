@@ -54,6 +54,10 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.equal(await feature.locator("button,.math-check").count(),0);
       if (local) assert.match(await feature.getByRole("link",{name:/Watch the comparison/}).getAttribute("href"),/ozturk-2020-covid-xray-dimensions#film$/);
       if (local) {
+        await page.getByText("How we count",{exact:true}).click();
+        await page.getByText("Download the scan totals by run").waitFor();
+        await fit();
+        await page.getByText("How we count",{exact:true}).click();
         await feature.getByText("Play here",{exact:true}).click();
         await feature.locator("video[controls] track[kind=captions]").waitFor({state:"attached"});
         await fit();
@@ -79,6 +83,15 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await corrected.locator("h3 a").click();
       await page.waitForURL(/PB-001$/,{waitUntil:"networkidle"});
       await page.getByRole("button",{name:"Copy finding with evidence"}).waitFor();
+      if (local) {
+        const stage = page.getByRole("figure",{name:"Calculation walkthrough"});
+        await stage.scrollIntoViewIfNeeded();
+        await stage.locator('[data-step="3"]').waitFor({timeout:18000});
+        assert.match(await stage.innerText(), /420,000/);
+        await fit();
+        await stage.getByRole("button",{name:"Replay calculation"}).click();
+        await stage.locator('[data-step="0"]').waitFor();
+      }
       await page.locator(".case-body").getByText(/actual exposure/).scrollIntoViewIfNeeded();
       if (local) {
         await page.getByRole("button",{name:"I need more context"}).click();

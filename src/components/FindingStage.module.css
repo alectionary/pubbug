@@ -1,0 +1,41 @@
+.show {margin:24px 0;max-width:680px}
+.show > div {border-radius:14px;overflow:hidden;background:var(--well)}
+.sheet {
+  position:absolute;inset:0;display:grid;grid-template-columns:55% 45%;
+  background:var(--well);color:var(--ink);font:500 16px/1.35 var(--sans);
+  font-variant-numeric:tabular-nums;
+}
+.source {display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px 24px}
+.source > strong {font:500 24px/1.1 var(--serif)}
+.formula {background:var(--surface);border:1px solid var(--control);border-radius:7px;transition:box-shadow .3s ease}
+.cells {transition:color .3s ease}
+.cells > div {display:flex;align-items:center;justify-content:space-between;padding:5px 2px}
+.cells > div + div {border-top:1px solid var(--line)}
+.cells b {border-left:1px solid var(--line);min-width:76px;text-align:right;font-weight:600}
+.formula {display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 12px}
+.formula i {font:italic 20px/1.2 var(--serif);color:var(--dim)}
+.output {display:grid;grid-template-rows:1fr 1fr;background:var(--surface);border:0}
+.output > div {display:flex;align-content:center;align-items:baseline;gap:4px 8px;flex-wrap:wrap;padding:16px 26px;transition:background .35s ease}
+.output span {width:100%;color:var(--dim);font-size:15px}
+.output strong {font:550 38px/1.15 var(--sans);letter-spacing:-.04em}
+.answer {border-top:1px solid var(--line);color:var(--green-dark)}
+.answer strong {transition:opacity .35s ease}
+.sheet:not([data-step="3"]) .answer {visibility:hidden}
+.sheet:not([data-step="3"]) .answer strong {opacity:0}
+.sheet[data-step="1"] .output > div:first-child,.sheet[data-step="3"] .answer {background:var(--wash)}
+.sheet[data-step="2"] .cells {color:var(--green-dark)}
+.sheet[data-step="3"] .formula {box-shadow:0 0 0 2px var(--green)}
+.sheet[data-size="compact"] {grid-template-columns:1fr;grid-template-rows:230px 118px;font-size:15px}
+.sheet[data-size="compact"] .source {padding:8px 16px;gap:8px}
+.sheet[data-size="compact"] .output {grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+.sheet[data-size="compact"] .output > div {display:block;padding:14px 10px;font-size:13px}
+.sheet[data-size="compact"] .output span {font-size:14px}
+.sheet[data-size="compact"] .answer {border:0;border-left:1px solid var(--line)}
+.sheet[data-size="compact"] .output strong {display:block;font-size:29px;margin:6px 0}
+.show figcaption {color:var(--dim);font:400 15px/1.55 var(--sans);margin-top:12px}
+.show button {display:flex;align-items:center;gap:6px;background:none;border:0;color:var(--green-dark);min-height:44px;font:500 14px var(--sans);cursor:pointer;padding:0}
+.transcript {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce) {
+  .show button {display:none}
+  .show * {transition:none}
+}
