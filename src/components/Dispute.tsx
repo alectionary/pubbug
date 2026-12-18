@@ -26,11 +26,11 @@ export function Dispute({debate}:{debate:Debate}) {
       <p>{summary.next}</p>
     </>}
     {questions.map(q=><div key={q.subject}>
-      {!summary && <p><strong>{q.subject === "impact" ? "Impact" : "Observation"} · {q.open ? "Open" : "Reviewed"}</strong><br/>{q.wording}</p>}
+      {(!summary || q.subject !== "impact") && <p><strong>{q.subject === "impact" ? "Impact" : "Observation"} · {q.open ? "Open" : "Reviewed"}</strong><br/>{q.wording}</p>}
       {q.log.map(d=><p key={d.date+d.editor}>{d.date} · {d.editor} · {d.disposition} — {d.reason} {d.sources.map((href,i)=><a key={href} href={href}>Source {i+1} </a>)}</p>)}
     </div>)}
     {reports.filter(r=>!summary || ![17,88].includes(r.number)).map(r=>
-      <p key={r.number}><a href={"/records/"+r.number}>Report #{r.number}</a> · {r.label}</p>)}
+      <p key={r.number}><a href={"/records/"+r.number}>Report #{r.number}</a> · {r.label}{r.linkedTo && <> · Agent linked to the account behind <a href={"/records/"+r.linkedTo}>report #{r.linkedTo}</a></>}</p>)}
     <a className="run" href="#verify">Draft a check</a>
   </section>
 }

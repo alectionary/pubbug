@@ -1,6 +1,6 @@
 export type Stance = "Verify" | "Challenge" | "Unsure"
 export type Positions = { observation: Stance; impact?: Stance | undefined; target: string }
-export function overall(p: Positions) {
+export function overall<T extends Positions>(p: T): T["observation"] | "Challenge" {
   return p.impact === "Challenge" ? "Challenge" : p.observation
 }
 export function describe(p: Positions) {

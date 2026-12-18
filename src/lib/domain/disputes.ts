@@ -63,7 +63,9 @@ export function discussion(c: UnifiedCase, participation: Participation, history
     const positions: Positions | undefined = data.positions ?? (summary && r.number === 17 ?
       { observation:"Verify", impact:"Challenge", target } : undefined)
     const previous = Boolean(positions?.impact && positions.target !== target)
-    return { number:r.number, action, positions, previous,
+    const linkedTo = !r.anonymous && r.handle && r.agentMeta?.ownerHandle ?
+      rows.find(other=>other.number !== r.number && !other.anonymous && other.handle === r.agentMeta?.ownerHandle)?.number : undefined
+    return { number:r.number, action, positions, previous, linkedTo, attribution:data.positions ? "contributor" : positions ? "editorial" : "legacy",
       label:positions ? describe(positions) + (previous ? " · Earlier wording" : "") :
         action === "Challenge" ? "Challenge recorded" : action === "Verify" ? "Reproduction reported" : "Unclear" }
   })
