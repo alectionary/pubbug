@@ -227,14 +227,18 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
   for (let i = 0; i < lines.length; i++) {
     const raw = (lines[i] ?? "").trim();
     if (raw.length < 16 || raw.length > 500) continue;
-    const nums = raw.match(/-?\d+(?:\.\d+)?/g);
+    const hasTableDelim =
+      raw.includes("\t") || raw.includes("|") || /\S\s{2,}\S/.test(raw);
+    if (!hasTableDelim) continue;
+    const nums = raw.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
     if (!nums || nums.length < 4) continue;
-    const decimalOrLarge = nums.filter((n) => n.includes(".") || Math.abs(Number(n)) >= 15);
+    const nonYearNums = nums.filter((n) => !/^(?:19|20)\d{2}$/.test(n));
+    const decimalOrLarge = nonYearNums.filter(
+      (n) => n.includes(".") || Math.abs(Number(n)) >= 15,
+    );
     if (decimalOrLarge.length < 3) continue;
     const uniqueNums = new Set(nums);
     if (uniqueNums.size < 3) continue;
-    const allYears = nums.every((n) => /^(?:19|20)\d{2}$/.test(n));
-    if (allYears) continue;
 
     const fingerprint = nums.join("|");
     const prev = seenRows.get(fingerprint);
