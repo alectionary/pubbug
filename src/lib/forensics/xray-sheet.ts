@@ -38,6 +38,8 @@ export interface SpreadsheetAnomaly {
     | "terminal_digit"
     | "constant_ratio"
     | "constant_row_shares"
+    | "keyboard_digit_run"
+    | "fixed_triplet_ratios"
     | "simplex_mixture"
     | "constant_group_sd"
     | "exact_sum_modulus";
@@ -91,6 +93,88 @@ export interface SpreadsheetReport {
   };
 }
 
+const PHYSICAL_AXIS_HEADER_RE =
+  /(?:\b(?:raman\s*shift|wavenumber|wave\s*number|wavelength|binding\s*energy|photon\s*energy|kinetic\s*energy|excitation\s*energy|2\s*theta|diffraction\s*angle|scattering\s*angle|retention\s*time|elution\s*time|potential|voltage|m\/z|mass[\s/-]*to[\s/-]*charge)\b|\benergy\s*\(\s*(?:eV|keV|meV)\s*\)|\btime\s*\(\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)|\bvs\.?\s*(?:rhe|she|sce|nhe|ag\/agcl|hg\/hgo|hg\/hg2so4|li\/li\+?)|\bcm\s*[-−–]?\s*1\b|cm⁻¹|Å\s*[-−–]?\s*1|Å⁻¹|\bR\s*\+\s*[αa]\s*\(?\s*Å|[κk]\s*\(\s*Å|h[νv]\s*\(\s*eV\s*\)|2θ)/i;
+
+const SD_HEADER_RE =
+  /\b(?:sd|std|stdev|s\.?d\.?|std\.?\s*dev(?:iation)?)\b/i;
+const SEM_HEADER_RE =
+  /\b(?:sem|s\.?e\.?m\.?|se|std\.?\s*err(?:or)?|error|err)\b/i;
+const EXPERIMENTAL_ARM_RE =
+  /\b(?:ctrl|control|treat(?:ed|ment)?|group|arm|wt|ko|mut(?:ant)?|vehicle|veh|pbs|drug|dose|rep(?:licate)?|sample|mouse|mice|donor|patient|lnp|ipm|fapi|day|week|hour|mean|avg|average)\b/i;
+
+export function isPhysicalAxisHeader(header: string): boolean {
+  return PHYSICAL_AXIS_HEADER_RE.test(header);
+}
+
+function editDistanceAtMostOne(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  if (a === b) return true;
+  let i = 0;
+  let j = 0;
+  let diffs = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+    } else {
+      diffs++;
+      if (diffs > 1) return false;
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else {
+        i++;
+        j++;
+      }
+    }
+  }
+  return diffs + (a.length - i) + (b.length - j) <= 1;
+}
+
+function isSqrtIntegerRatio(slope: number): boolean {
+  if (!Number.isFinite(slope) || slope <= 0) return false;
+  const r = slope < 1 ? 1 / slope : slope;
+  const n = Math.round(r * r);
+  if (n < 2 || n > 100) return false;
+  return Math.abs(r - Math.sqrt(n)) / r < 1e-4;
+}
+
+export function isBenignSdSemPair(
+  headerA: string,
+  headerB: string,
+  slope: number,
+  intercept = 0,
+  colDist = 1,
+  spanB = 1,
+): boolean {
+  if (!isSqrtIntegerRatio(slope)) return false;
+  if (Math.abs(intercept) > Math.max(1e-5, Math.abs(spanB) * 1e-4)) {
+    return false;
+  }
+  const aIsSd = SD_HEADER_RE.test(headerA);
+  const bIsSd = SD_HEADER_RE.test(headerB);
+  const aIsSem = SEM_HEADER_RE.test(headerA);
+  const bIsSem = SEM_HEADER_RE.test(headerB);
+  if (colDist <= 4 && ((aIsSd && bIsSem) || (bIsSd && aIsSem))) {
+    return true;
+  }
+  if (colDist <= 2 && (aIsSd !== bIsSd)) {
+    const otherRaw = aIsSd ? headerB : headerA;
+    if (EXPERIMENTAL_ARM_RE.test(otherRaw)) return false;
+    const leaf = (otherRaw.split(/[·/:]/).pop() ?? otherRaw)
+      .replace(/[^a-z]/gi, "")
+      .toLowerCase();
+    if (
+      leaf.length <= 1 ||
+      editDistanceAtMostOne(leaf, "sem") ||
+      editDistanceAtMostOne(leaf, "se")
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 const METADATA_FOOTER_ROW_RE =
   /\b(?:lloq|uloq|plate\s+lod|lowest\s+quantifiable|upper\s+limit|lower\s+limit|missing\s+data\s+freq|assay\s+warning|normalization|limit\s+of\s+detection|limit\s+of\s+quantification)\b/i;
 
@@ -104,23 +188,52 @@ function isMetadataFooterRow(sheet: ParsedSheet, r: number): boolean {
   return false;
 }
 
+function localBlockHeader(
+  sheet: ParsedSheet,
+  col: number,
+  firstDataRow: number | undefined,
+): string | null {
+  if (firstDataRow === undefined || firstDataRow <= 0) return null;
+  for (let delta = 1; delta <= 2; delta++) {
+    const r = firstDataRow - delta;
+    if (r < 0) break;
+    const cell = sheet.rows[r]?.[col];
+    if (cell && cell.num === null) {
+      const txt = cell.value.trim();
+      if (txt) return txt;
+    }
+  }
+  return null;
+}
+
 function isNormalizedSiblingPair(
   a: { col: number; header: string },
   b: { col: number; header: string },
+  sheet?: ParsedSheet,
+  firstDataRow?: number,
 ): boolean {
   if (Math.abs(b.col - a.col) !== 1) return false;
   const normRe = /\bnormali[zs]ed\b/i;
-  const aNorm = normRe.test(a.header);
-  const bNorm = normRe.test(b.header);
-  if (aNorm === bNorm) return false;
-  const prefA = a.header.includes("·")
-    ? a.header.split("·")[0]?.trim().toLowerCase()
-    : "";
-  const prefB = b.header.includes("·")
-    ? b.header.split("·")[0]?.trim().toLowerCase()
-    : "";
-  if (prefA && prefB) return prefA === prefB;
-  return true;
+  const checkPair = (hdrA: string, hdrB: string): boolean => {
+    const aNorm = normRe.test(hdrA);
+    const bNorm = normRe.test(hdrB);
+    if (aNorm === bNorm) return false;
+    const prefA = hdrA.includes("·")
+      ? hdrA.split("·")[0]?.trim().toLowerCase()
+      : "";
+    const prefB = hdrB.includes("·")
+      ? hdrB.split("·")[0]?.trim().toLowerCase()
+      : "";
+    if (prefA && prefB) return prefA === prefB;
+    return true;
+  };
+  if (checkPair(a.header, b.header)) return true;
+  if (sheet && firstDataRow !== undefined) {
+    const locA = localBlockHeader(sheet, a.col, firstDataRow);
+    const locB = localBlockHeader(sheet, b.col, firstDataRow);
+    if (locA && locB && checkPair(locA, locB)) return true;
+  }
+  return false;
 }
 
 function solve3x3(A: number[][], rhs: number[]): number[] | null {
@@ -406,7 +519,10 @@ function parseWorksheet(
     if (row > 2000 || col > 80) continue;
     const ref = colLetters + rowDigits;
     const type = attrs.match(/\bt="([^"]+)"/)?.[1] || "";
-    const formulaText = inner.match(/<f(?:\s[^>]*)?>([\s\S]*?)<\/f>/)?.[1];
+    const formulaMatch = inner.match(/<f\b([^>]*?)(?:\/>|>([\s\S]*?)<\/f>)/);
+    const formulaRaw = formulaMatch?.[2];
+    const formulaAttrs = formulaMatch?.[1] ?? "";
+    const sharedSi = formulaAttrs.match(/\bsi="([^"]+)"/)?.[1];
     const valText = inner.match(/<v>([\s\S]*?)<\/v>/)?.[1];
     const isText = inner.match(/<is>([\s\S]*?)<\/is>/)?.[1];
 
@@ -421,7 +537,15 @@ function parseWorksheet(
     } else if (valText !== undefined) {
       value = decodeXmlEntities(valText);
     }
-    const formula = formulaText !== undefined ? decodeXmlEntities(formulaText).trim() : undefined;
+    const formula =
+      formulaRaw !== undefined
+        ? decodeXmlEntities(formulaRaw).trim() ||
+          (sharedSi !== undefined ? `=SHARED(${sharedSi})` : "=FORMULA")
+        : formulaMatch
+          ? sharedSi !== undefined
+            ? `=SHARED(${sharedSi})`
+            : "=FORMULA"
+          : undefined;
     const num =
       value !== "" && type !== "s" && type !== "inlineStr" && Number.isFinite(Number(value))
         ? Number(value)
@@ -463,8 +587,6 @@ function parseWorksheet(
     rows.push(rowCells);
   }
 
-  // Propagate merged group-header spans (rows 0–5, <= 6 cols) and sparse horizontal
-  // group headers above numeric data so replicate columns retain their group label.
   const headerGrid: string[][] = Array.from(
     { length: Math.min(6, maxRow) },
     (_, r) =>
@@ -917,6 +1039,15 @@ function analyzeSheets(
           .flatMap((r) => [`${a.letter}${r + 1}`, `${b.letter}${r + 1}`]);
 
         if (exactMatches === xs.length) {
+          const aAxis = isPhysicalAxisHeader(a.header);
+          const bAxis = isPhysicalAxisHeader(b.header);
+          if (
+            (aAxis && bAxis) ||
+            (aAxis && b.header === b.letter) ||
+            (bAxis && a.header === a.letter)
+          ) {
+            continue;
+          }
           for (const ref of flaggedCells) {
             cellLookup.get(ref)?.flags.push("cloned_column");
           }
@@ -925,12 +1056,28 @@ function analyzeSheets(
           continue;
         }
 
+        let formulaCellsA = 0;
+        let formulaCellsB = 0;
+        for (const r of sharedRows) {
+          if (cellLookup.get(`${a.letter}${r + 1}`)?.formula) formulaCellsA++;
+          if (cellLookup.get(`${b.letter}${r + 1}`)?.formula) formulaCellsB++;
+        }
+        const pairHasFormulas =
+          formulaCellsA >= sharedRows.length * 0.5 ||
+          formulaCellsB >= sharedRows.length * 0.5;
+
         const meanDiff = diffs.reduce((s, d) => s + d, 0) / diffs.length;
         const maxShiftErr = Math.max(
           ...diffs.map((d) => Math.abs(d - meanDiff)),
         );
         const span = Math.max(...xs) - Math.min(...xs);
         if (span > 1e-6 && maxShiftErr < Math.max(1e-5, span * 1e-5)) {
+          if (
+            pairHasFormulas ||
+            (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header))
+          ) {
+            continue;
+          }
           fullColumnCloneKeys.add(`${sheet.name}:${a.letter}:${b.letter}`);
           for (const ref of flaggedCells) {
             cellLookup.get(ref)?.flags.push("shifted_column");
@@ -964,10 +1111,8 @@ function analyzeSheets(
         if (
           Math.abs(r) > 0.99995 &&
           xs.length >= 10 &&
-          !isNormalizedSiblingPair(a, b)
+          !isNormalizedSiblingPair(a, b, sheet, sharedRows[0])
         ) {
-          // Leave-one-out leverage guard: prevent a single extreme footer/outlier row
-          // (such as an unlabeled ULOQ row) from locking r and r2 near 1.0.
           let maxLevIdx = 0;
           let maxLev = -1;
           for (let k = 0; k < xs.length; k++) {
@@ -1084,6 +1229,27 @@ function analyzeSheets(
             Math.abs(r2) > 0.995 &&
             relMaxResidual < 1e-3;
           if (noisyMatch || oversampledExactMatch) {
+            if (pairHasFormulas) {
+              continue;
+            }
+            if (
+              isPhysicalAxisHeader(a.header) &&
+              isPhysicalAxisHeader(b.header)
+            ) {
+              continue;
+            }
+            if (
+              isBenignSdSemPair(
+                a.header,
+                b.header,
+                slope,
+                intercept,
+                Math.abs(b.col - a.col),
+                ySpan,
+              )
+            ) {
+              continue;
+            }
             const isExactLock =
               Math.abs(r2) > 0.999 && relMaxResidual < 1e-4 && xs.length >= 20;
             for (const ref of flaggedCells) {
@@ -1196,10 +1362,11 @@ function analyzeSheets(
       }
       for (let j = i + 1; j < numericCols.length; j++) {
         const b = numericCols[j];
-        if (!b || Math.abs(b.col - a.col) > 4) continue;
+        if (!b || Math.abs(b.col - a.col) > 6) continue;
         if (isNormalizedSiblingPair(a, b)) continue;
         if (coveredShareCols.has(a.col) && coveredShareCols.has(b.col)) continue;
         if (fullColumnCloneKeys.has(`${sheet.name}:${a.letter}:${b.letter}`)) continue;
+        if (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) continue;
         const mapB = new Map<number, number>();
         for (let k = 0; k < b.rows.length; k++) {
           const rVal = b.rows[k];
@@ -1213,9 +1380,12 @@ function analyzeSheets(
         }
         const sharedRows = longestContiguousRun(allShared);
         if (sharedRows.length < 5) continue;
+        if (isNormalizedSiblingPair(a, b, sheet, sharedRows[0])) continue;
         const ratios: number[] = [];
         const xs: number[] = [];
+        const ys: number[] = [];
         let hasFormula = false;
+        let maxDecimalsB = 0;
         for (const r of sharedRows) {
           const cellA = cellLookup.get(`${a.letter}${r + 1}`);
           const cellB = cellLookup.get(`${b.letter}${r + 1}`);
@@ -1226,7 +1396,14 @@ function analyzeSheets(
           const av = mapA.get(r) ?? 0;
           const bv = mapB.get(r) ?? 0;
           xs.push(av);
+          ys.push(bv);
           ratios.push(bv / av);
+          const rawB = cellB?.value ?? "";
+          const dotIdx = rawB.indexOf(".");
+          if (dotIdx >= 0) {
+            const dec = rawB.length - dotIdx - 1;
+            if (dec > maxDecimalsB) maxDecimalsB = dec;
+          }
         }
         if (hasFormula || sharedRows.length < 5) continue;
         const xSpan = Math.max(...xs) - Math.min(...xs);
@@ -1234,10 +1411,46 @@ function analyzeSheets(
         if (xMeanAbs < 1e-9 || xSpan / xMeanAbs < 0.01) continue;
         const meanR = ratios.reduce((s, v) => s + v, 0) / ratios.length;
         if (Math.abs(meanR) < 1e-6 || Math.abs(meanR - 1) < 1e-3) continue;
+        const ySpan = Math.max(...ys) - Math.min(...ys);
+        if (
+          isBenignSdSemPair(
+            a.header,
+            b.header,
+            meanR,
+            0,
+            Math.abs(b.col - a.col),
+            ySpan,
+          )
+        ) {
+          continue;
+        }
         const maxDev = Math.max(...ratios.map((rv) => Math.abs(rv - meanR)));
         const relSpread = maxDev / Math.abs(meanR);
-        if (relSpread < 1e-3) {
+        let roundedExactK: number | null = null;
+        if (
+          relSpread >= 1e-3 &&
+          relSpread < 0.015 &&
+          sharedRows.length >= 12 &&
+          maxDecimalsB <= 2 &&
+          xSpan / xMeanAbs >= 0.05
+        ) {
+          const scale = 10 ** maxDecimalsB;
+          const candK = Math.round(meanR * 100) / 100;
+          if (
+            Math.abs(candK - 1) >= 0.005 &&
+            xs.every((xv, idx) => {
+              const expected = Math.round(candK * xv * scale) / scale;
+              return Math.abs((ys[idx] ?? 0) - expected) <= 1e-9;
+            })
+          ) {
+            roundedExactK = candK;
+          }
+        }
+        const withinExactColLimit = Math.abs(b.col - a.col) <= 4;
+        if ((withinExactColLimit && relSpread < 1e-3) || roundedExactK !== null) {
+          const displayK = roundedExactK ?? meanR;
           const isSyntheticCv =
+            roundedExactK === null &&
             Math.abs(meanR) <= 0.25 &&
             (/\b(?:sd|std|stdev|sem|se|err|error|cv)\b/i.test(b.header) ||
               relSpread < 1e-4);
@@ -1255,12 +1468,184 @@ function analyzeSheets(
             location: `${sheet.name}!${a.letter}:${a.letter} → ${b.letter}:${b.letter}`,
             title: isSyntheticCv
               ? `Exact constant dispersion ratio (${b.header} = ${(meanR * 100).toFixed(2)}% × ${a.header})`
-              : `Exact constant literal ratio (${b.letter} / ${a.letter} = ${meanR.toFixed(6)})`,
-            detail: `Every literal value in ${b.letter} ("${b.header}") equals ${meanR.toFixed(6)} × ${a.letter} ("${a.header}") across ${sharedRows.length} rows with 0 formulas (relative spread ${relSpread.toExponential(2)}). Check whether an undisclosed constant CV or scaling factor was used instead of measured replicates.`,
+              : roundedExactK !== null
+                ? `Exact rounded literal ratio (${b.letter} = round(${roundedExactK.toFixed(2)} × ${a.letter}, ${maxDecimalsB}))`
+                : `Exact constant literal ratio (${b.letter} / ${a.letter} = ${meanR.toFixed(6)})`,
+            detail:
+              roundedExactK !== null
+                ? `All ${sharedRows.length}/${sharedRows.length} literal values in ${b.letter} ("${b.header}") equal round(${roundedExactK.toFixed(2)} × ${a.letter} ("${a.header}"), ${maxDecimalsB}) with 0 formulas (relative spread ${relSpread.toExponential(2)}). Check whether one arm was scaled from another rather than measured independently.`
+                : `Every literal value in ${b.letter} ("${b.header}") equals ${displayK.toFixed(6)} × ${a.letter} ("${a.header}") across ${sharedRows.length} rows with 0 formulas (relative spread ${relSpread.toExponential(2)}). Check whether an undisclosed constant CV or scaling factor was used instead of measured replicates.`,
             cells: flaggedCells,
             meta: { literalOnly: true },
           });
         }
+      }
+    }
+
+    for (const col of literalCols) {
+      if (isPhysicalAxisHeader(col.header)) continue;
+      let hiPrecCount = 0;
+      let totalPairs = 0;
+      let adj1Pairs = 0;
+      let longRunCells = 0;
+      const runSampleVals: string[] = [];
+      const hiPrecRefs: string[] = [];
+      for (const r of col.rows) {
+        const ref = `${col.letter}${r + 1}`;
+        const cell = cellLookup.get(ref);
+        if (!cell || cell.formula) continue;
+        let digits = cell.value.replace(/[^0-9]/g, "").replace(/^0+/, "");
+        if (digits.length >= 15) digits = digits.slice(0, digits.length - 2);
+        if (digits.length < 8) continue;
+        hiPrecCount++;
+        hiPrecRefs.push(ref);
+        let run = 1;
+        let maxRun = 1;
+        for (let k = 0; k < digits.length - 1; k++) {
+          totalPairs++;
+          if (Math.abs(digits.charCodeAt(k + 1) - digits.charCodeAt(k)) === 1) {
+            adj1Pairs++;
+            run++;
+            if (run > maxRun) maxRun = run;
+          } else {
+            run = 1;
+          }
+        }
+        if (maxRun >= 5) {
+          longRunCells++;
+          if (runSampleVals.length < 3) runSampleVals.push(cell.value);
+        }
+      }
+      if (hiPrecCount < 8 || totalPairs < 80 || longRunCells < 2) continue;
+      const adjRate = adj1Pairs / totalPairs;
+      const zScore =
+        (adj1Pairs - 0.18 * totalPairs) / Math.sqrt(totalPairs * 0.18 * 0.82);
+      if (adjRate >= 0.27 && zScore >= 4.0) {
+        const flaggedCells = hiPrecRefs.slice(0, 40);
+        for (const ref of flaggedCells) {
+          cellLookup.get(ref)?.flags.push("keyboard_digit_run");
+        }
+        anomalies.push({
+          id: `kbd-run-${sheet.name}-${col.letter}`,
+          kind: "keyboard_digit_run",
+          severity: "MEDIUM",
+          sheet: sheet.name,
+          location: `${sheet.name}!${col.letter}:${col.letter}`,
+          title: `Excess sequential adjacent digits in ${col.header} (${(adjRate * 100).toFixed(1)}%)`,
+          detail: `Column ${col.letter} ("${col.header}") has ${adj1Pairs}/${totalPairs} adjacent digit pairs differing by 1 (${(adjRate * 100).toFixed(1)}%) across ${hiPrecCount} high-precision literal cells, with ${longRunCells} cells containing ≥5-digit sequential runs (e.g. ${runSampleVals.join(", ")}).`,
+          cells: flaggedCells,
+          meta: { literalOnly: true },
+        });
+      }
+    }
+
+    for (let start = 0; start + 2 < literalCols.length; start++) {
+      const c1 = literalCols[start];
+      const c2 = literalCols[start + 1];
+      const c3 = literalCols[start + 2];
+      if (!c1 || !c2 || !c3) continue;
+      if (c2.col !== c1.col + 1 || c3.col !== c2.col + 1) continue;
+      if (
+        isPhysicalAxisHeader(c1.header) ||
+        isPhysicalAxisHeader(c2.header) ||
+        isPhysicalAxisHeader(c3.header)
+      ) {
+        continue;
+      }
+      const m1 = new Map<number, number>();
+      const m2 = new Map<number, number>();
+      const m3 = new Map<number, number>();
+      for (let k = 0; k < c1.rows.length; k++) {
+        const rv = c1.rows[k];
+        const vv = c1.vals[k];
+        if (rv !== undefined && vv !== undefined) m1.set(rv, vv);
+      }
+      for (let k = 0; k < c2.rows.length; k++) {
+        const rv = c2.rows[k];
+        const vv = c2.vals[k];
+        if (rv !== undefined && vv !== undefined) m2.set(rv, vv);
+      }
+      for (let k = 0; k < c3.rows.length; k++) {
+        const rv = c3.rows[k];
+        const vv = c3.vals[k];
+        if (rv !== undefined && vv !== undefined) m3.set(rv, vv);
+      }
+      const templateCounts = new Map<string, number[]>();
+      const validRows: number[] = [];
+      const r1Vals: number[] = [];
+      for (const r of c1.rows) {
+        const v1 = m1.get(r);
+        const v2 = m2.get(r);
+        const v3 = m3.get(r);
+        if (
+          v1 === undefined ||
+          v2 === undefined ||
+          v3 === undefined ||
+          Math.abs(v1) < 1e-6
+        ) {
+          continue;
+        }
+        const q2 = v2 / v1;
+        const q3 = v3 / v1;
+        if (!Number.isFinite(q2) || !Number.isFinite(q3)) continue;
+        validRows.push(r);
+        r1Vals.push(v1);
+        if (
+          Math.abs(q2 - 1) < 0.025 ||
+          Math.abs(q3 - 1) < 0.025 ||
+          Math.abs(q2 - q3) < 0.05 ||
+          (q2 - 1) * (q3 - 1) >= 0 ||
+          Math.abs((q2 + q3) / 2 - 1) > 0.025
+        ) {
+          continue;
+        }
+        const k2 = (Math.round(q2 * 100) / 100).toFixed(2);
+        const k3 = (Math.round(q3 * 100) / 100).toFixed(2);
+        const key = `${k2}/${k3}`;
+        const list = templateCounts.get(key) ?? [];
+        list.push(r);
+        templateCounts.set(key, list);
+      }
+      if (validRows.length < 10) continue;
+      const r1Span = Math.max(...r1Vals) - Math.min(...r1Vals);
+      const r1Mean =
+        r1Vals.reduce((s, v) => s + Math.abs(v), 0) / r1Vals.length;
+      if (r1Mean < 1e-9 || r1Span / r1Mean < 0.1) continue;
+      const ranked = [...templateCounts.entries()].toSorted(
+        (u, v) => v[1].length - u[1].length,
+      );
+      const top3 = ranked.slice(0, 3).filter(([, rows]) => rows.length >= 3);
+      const top3Matched = top3.reduce((s, [, rows]) => s + rows.length, 0);
+      const top1Count = top3[0]?.[1].length ?? 0;
+      const coverage = top3Matched / validRows.length;
+      if (
+        (top3Matched >= 8 && top1Count >= 4 && coverage >= 0.55) ||
+        (top1Count >= 8 && top3Matched >= 14 && coverage >= 0.35)
+      ) {
+        const matchedRows = top3.flatMap(([, rows]) => rows).slice(0, 20);
+        const flaggedCells = matchedRows.flatMap((r) => [
+          `${c1.letter}${r + 1}`,
+          `${c2.letter}${r + 1}`,
+          `${c3.letter}${r + 1}`,
+        ]);
+        for (const ref of flaggedCells) {
+          cellLookup.get(ref)?.flags.push("fixed_triplet_ratios");
+        }
+        const tplSummary = top3
+          .map(([key, rows]) => `(${key.replace("/", ", ")}) ×${rows.length}`)
+          .join(", ");
+        anomalies.push({
+          id: `triplet-ratio-${sheet.name}-${c1.letter}-${c3.letter}`,
+          kind: "fixed_triplet_ratios",
+          severity: "MEDIUM",
+          sheet: sheet.name,
+          location: `${sheet.name}!${c1.letter}:${c3.letter}`,
+          title: `Repeating fixed-ratio replicate triplets (${top3Matched}/${validRows.length} rows match top ${top3.length} templates)`,
+          detail: `Literal triplet block ${c1.letter}:${c3.letter} ("${c1.header}") repeats fixed (rep2/rep1, rep3/rep1) ratio templates across ${top3Matched}/${validRows.length} rows (${(coverage * 100).toFixed(1)}%, 0 formulas): ${tplSummary}. Check whether replicates were generated via fixed multipliers around replicate 1.`,
+          cells: flaggedCells,
+          meta: { literalOnly: true },
+        });
+        start += 2;
       }
     }
 
@@ -1388,7 +1773,6 @@ function analyzeSheets(
       });
     }
 
-    // Low-rank / convex 3-basis simplex mixture detector across sample-by-feature matrices.
     if (sheet.rowCount >= 10 && sheet.colCount >= 12 && sheet.rowCount <= 400) {
       const prefixGroups = new Map<
         string,
@@ -1415,7 +1799,6 @@ function analyzeSheets(
 
       for (const [prefix, entries] of prefixGroups.entries()) {
         if (entries.length < 8 || entries.length > 60) continue;
-        // Identify literal numeric columns varying across the sample group
         const featureCols: number[] = [];
         for (let c = 1; c < sheet.colCount; c++) {
           const vals: number[] = [];
@@ -1447,7 +1830,6 @@ function analyzeSheets(
           row.map((v, j) => v / (colScales[j] ?? 1)),
         );
 
-        // Candidate 3-row bases: trailing 3, leading 3, and farthest-point 3 vertices
         const nRows = entries.length;
         const candidateBases: Array<[number, number, number]> = [
           [nRows - 3, nRows - 2, nRows - 1],
@@ -1587,8 +1969,6 @@ function analyzeSheets(
       }
     }
 
-    // Emit exact cloned-column anomalies with within-group replicate vs. cross-condition
-    // severity calibration and deduplicated group n / mean-shift direction-of-effect metrics.
     const dupColSetByGroup = new Map<string, Set<number>>();
     for (const cl of sheetExactClones) {
       const hA = cl.a.header.trim();
@@ -1702,6 +2082,27 @@ function analyzeSheets(
       !m.crossSheet &&
       !m.rowShifted &&
       (DECONV_ENVELOPE_RE.test(m.a.header) || DECONV_ENVELOPE_RE.test(m.b.header))
+    ) {
+      return false;
+    }
+    if (
+      m.possibleAxis &&
+      isPhysicalAxisHeader(m.a.header) &&
+      isPhysicalAxisHeader(m.b.header)
+    ) {
+      return false;
+    }
+    if (
+      !m.crossSheet &&
+      !m.rowShifted &&
+      isBenignSdSemPair(
+        m.a.header,
+        m.b.header,
+        m.slope,
+        m.offset,
+        Math.abs(colToIndex(m.b.colLetter) - colToIndex(m.a.colLetter)),
+        1,
+      )
     ) {
       return false;
     }
