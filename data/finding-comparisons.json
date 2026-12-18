@@ -918,5 +918,53 @@
     "rightLabel": "Pick the middle two per row",
     "right": "1.0 MCC",
     "note": "Taking every ticket above 9 catches all 20 winners and 171 losers. This tests a mathematical guarantee. The 64 datasets are a separate question."
+  },
+  "BSN-P-C1627500": {
+    "revision": "b8943b2f6856f73005162b4e9575f3af48915a2c5df0d925ffa9f096da3e9b87",
+    "leftLabel": "Horizontal positions",
+    "left": "1,431 of 1,431 align",
+    "rightLabel": "Vertical gap",
+    "right": "Varies slightly",
+    "note": "The fresh and three-month curves follow each other even between peaks. The original scans would show what changed during storage."
+  },
+  "BSN-P-FD39B426": {
+    "revision": "7e6b810ba372f47d4866c3d32426a6f685fac987edede68309a6a43dc904514a",
+    "leftLabel": "Figure 6b after rescaling",
+    "left": "3 similar curves",
+    "rightLabel": "Figures 6d and 6e",
+    "right": "Ratios agree",
+    "note": "Dividing green yield by red yield gives the reported ratios. The detector readings could explain why the three spectra look so similar."
+  },
+  "BSN-P-D3C7E382": {
+    "revision": "734754c642c8819d2557ef52d63b69d137dd9051ebd063df9d5fff4c5dec7157",
+    "leftLabel": "Position 4",
+    "left": "Rescale and shift",
+    "rightLabel": "Position 5",
+    "right": "Close, with small gaps",
+    "note": "The formula leaves small differences in intensity. The detector files could show whether those differences are typical measurement noise."
+  },
+  "BSN-P-ABD97C5E": {
+    "revision": "597fc3fa15e8c14c7376121fcb1c7510b3d9663d2a58a59f15ede0002a3f58d6",
+    "leftLabel": "If the offset were constant",
+    "left": "Flat difference",
+    "rightLabel": "At −0.31 V and −0.51 V",
+    "right": "Sloping difference",
+    "note": "The gap changes at a nearly steady rate across much of the plot. Background correction can produce a slope like this."
+  },
+  "BSN-P-85D75937": {
+    "revision": "c07bf269042703899f5fa32c5cc77922da0821f49e77565e0de2c9e38000c726",
+    "leftLabel": "Shared positions in Figure 5h",
+    "left": "408 points",
+    "rightLabel": "Original instrument readings",
+    "right": "Count unknown",
+    "note": "The count includes the ends of curved segments in the drawing. The small rises and dips on either side of the peak follow each other closely."
+  },
+  "BSN-P-B213D7F1": {
+    "revision": "070090ce563272a710df98ad1459be3a04286ad9be357aeca8efce6e9cd4d93f",
+    "leftLabel": "DNA and albumin",
+    "left": "Align after a shift",
+    "rightLabel": "Insulin and lipase",
+    "right": "Align until a flat tail",
+    "note": "The insulin line flattens while the lipase line keeps varying. These comparisons describe the published drawing. Microscopy adds separate evidence."
   }
 }
