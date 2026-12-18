@@ -1,0 +1,41 @@
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
+(async()=>{
+  const browser = await chromium.launch({args:["--no-sandbox"]});
+  try {
+    for (const width of [390,1280]) {
+      const page = await browser.newPage({viewport:{width,height:850}});
+      page.setDefaultTimeout(12000);
+      const fit = async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),page.url());
+      await page.goto(base,{waitUntil:"networkidle"});
+      await page.getByRole("button",{name:"Audit the audit",exact:true}).click();
+      const requests=[];
+      page.on("request",r=>requests.push(r.url()+(r.postData() || "")));
+      await page.getByLabel("Post, GitHub").fill("PRIVATE-TEST 3 of 8 (75.0%).\nThe effect persists.");
+      await page.getByText("Discrepancy reproduced",{exact:true}).waitFor();
+      await page.getByLabel("What did you reproduce").fill("PRIVATE-TEST calculation");
+      await page.getByText("Next statement",{exact:true}).click();
+      await page.getByText("The effect persists.",{exact:true}).waitFor();
+      await fit();
+      await page.getByText("Previous",{exact:true}).click();
+      assert.equal(await page.getByLabel("What did you reproduce").inputValue(),"PRIVATE-TEST calculation");
+      const download = page.waitForEvent("download");
+      await page.getByText("Download review").click();
+      assert.match(require("node:fs").readFileSync(await (await download).path(),"utf8"),/PRIVATE-TEST calculation/);
+      assert.ok(!requests.some(r=>r.includes("PRIVATE-TEST")));
+      for (const path of ["/investigations","/investigations/blacklight","/outcomes"]) {
+        const response=await page.goto(base+path,{waitUntil:"networkidle"});
+        assert.equal(response.status(),200);
+        if (path==="/outcomes") {
+          const summary=await page.locator("#accountability").innerText();
+          assert.match(summary,/\d+ revision notes explicitly/);
+          assert.match(summary,/\d+ whole cases withdrawn/);
+        }
+        await fit();
+      }
+      console.log("Audit review, private notes, download and investigations passed",width);
+      await page.close();
+    }
+  } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

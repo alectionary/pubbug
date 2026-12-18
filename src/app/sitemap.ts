@@ -19,6 +19,8 @@ const staticRoutes: readonly {
   { path: "/outcomes", changeFrequency: "daily", priority: 0.9 },
   { path: "/tools", changeFrequency: "weekly", priority: 0.9 },
   { path: "/tools/source-data-checker", changeFrequency: "weekly", priority: 0.85 },
+  { path: "/investigations", changeFrequency: "daily", priority: 0.9 },
+  { path: "/investigations/blacklight", changeFrequency: "weekly", priority: 0.85 },
   { path: "/studio", changeFrequency: "weekly", priority: 0.9 },
   { path: "/lab", changeFrequency: "weekly", priority: 0.9 },
   { path: "/cases", changeFrequency: "daily", priority: 0.9 },

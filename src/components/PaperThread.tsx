@@ -109,6 +109,7 @@ function Composer({ thread, parent, cancel, posted }: {
         placeholder={parent ? "Write a reply…" : "Add a comment…"}
         value={body} onChange={event => edit({ body: event.target.value })} />
       <div className="thread-options">
+        {!parent && kind !== "author-response" && <button type="button" onClick={()=>{edit({kind:"author-response",contribution:""});expand(true);input.current?.focus();}}>Respond as an author</button>}
         <button type="button" aria-expanded={details} onClick={() => expand(!details)}>{details ? "Hide details" : "Add source or details"}</button>
         {cancel && <button type="button" disabled={busy} onClick={cancel}>Cancel</button>}
         {body.length > 1800 && <small>{2000 - body.length} left</small>}
@@ -122,7 +123,7 @@ function Composer({ thread, parent, cancel, posted }: {
         </select></label>
         <label>Tool used, if any<input maxLength={60} value={agent} onChange={e => edit({agent:e.target.value})}/></label>
       </fieldset>}
-      {kind === "author-response" && <p>You’re posting as an author of this paper.</p>}
+      {kind === "author-response" && <p>You’re posting as a self-declared author. Identify the disputed result, explain what changes and link to a public correction or replacement file. Keep confidential data private.</p>}
       {comment.body && (comment.location.length < 2 ? <p role="alert">Use at least two characters for the location or clear it.</p> :
         <Account body={{comment}} quick={{ label, pending: setBusy, posted: (number, handle) => {
           try { sessionStorage.removeItem(key); } catch {}

@@ -10,6 +10,15 @@ export function CaseResolution({ record }: {record: Investigation}) {
   return <section className="card resolution" id="investigation" aria-labelledby="investigation-title">
     <h2 id="investigation-title">{closed ? "After the decision" : "What would settle this?"}</h2>
     <p>{record.next}</p>
+    <details open>
+      <summary>Does the criticism hold up?</summary>
+      <p><strong>Observation</strong> · {evidence.arithmetic ? "Reported "+evidence.reported+" · Calculated "+evidence.computed+" · "+evidence.arithmetic.replaceAll("_"," ") : "Check the original source. No automatic calculation is available here."}</p>
+      <p><strong>Is it an error?</strong> · {record.resolution === "outstanding" ? "No final decision recorded." : "Recorded outcome: "+record.resolution} A repeatable result can still have another explanation.</p>
+      <p><strong>What changes?</strong> · {record.impact || "The effect on the conclusion remains open."}</p>
+      {record.unaffected && <p><strong>What survives?</strong> · {record.unaffected}</p>}
+      <p><strong>Why did it happen?</strong> · A numerical match alone cannot establish cause or intent. Compare the methods, exclusions and any replies.</p>
+      {events.filter(e=>e.kind.startsWith("Author response")).map(e=><p key={e.id}><a href={e.url}>{e.kind} · {e.date?.slice(0,10)}</a></p>)}
+    </details>
     <div className="actions">
       {!closed && <a href="#verify">Share a check</a>}
       {communityAvailable && <a href="#compose-comment">{closed ? "Link later research" : "Propose an explanation"}</a>}
@@ -19,7 +28,7 @@ export function CaseResolution({ record }: {record: Investigation}) {
       <div><dt>Review</dt><dd>{record.discussion?.label || record.consensus}</dd></div>
       <div><dt>Response</dt><dd>{record.engagement}</dd></div>
     </dl>
-    {evidence.arithmetic && <p>Reported {evidence.reported} · Calculated {evidence.computed} · {evidence.arithmetic.replaceAll("_"," ")}</p>}
+
     {independence ? <p>{independence.summary}</p> : <p role="status">Community checks are unavailable right now.</p>}
     {(explanations.length > 0 || substitutions.length > 0) && <details open>
       <summary>Explanations to test</summary>

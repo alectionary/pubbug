@@ -17,6 +17,12 @@ type CardSpec = {
 };
 
 const staticCards: Record<string, CardSpec> = {
+  blacklight: {
+    id: "Three source files checked",
+    title: "Two numerical matches held throughout. One had 11 exceptions. What explains them?",
+    journal: "Blacklight replay · PubBug",
+    year: 2026,
+  },
   challenge: {
     id: "Source data review",
     title: "What explains the offset between these spectra?",
@@ -132,10 +138,10 @@ export async function GET(
   ctx: { params: Promise<{ id: string }> },
 ) {
   const id = (await ctx.params).id;
-  const candidate = staticCards[id] ? undefined : findUnifiedCase(id);
+  const candidate = staticCards[id] ? undefined : findUnifiedCase(id,await community().catch(()=>null));
   const reading = candidate && caseReading(candidate);
   let record: CardSpec | undefined = candidate && reading ? {
-    id: STATUS_LABELS[candidate.baseStatus],
+    id: STATUS_LABELS[candidate.status],
     title: reading.title,
     journal: candidate.journal,
     year: candidate.year

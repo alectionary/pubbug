@@ -1,3 +1,4 @@
+import { Accountability } from "@/components/Accountability";
 import { STATIC_CASES, STATUS_LABELS } from "@/lib/ledger";
 import { buildMetadata, collectionListJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
@@ -15,6 +16,7 @@ export default function Outcomes(){
     <h1>What changed after publication?</h1>
     <p className="page-lead">These records distinguish a reply from a formal correction. A notice may concern a different part of a paper. Check its scope before drawing a conclusion.</p>
     <p><a href="#updates">{updates.length} records with updates</a> · <a href="#workbooks">{replays.length} source comparisons</a> · <a href="/participation">Participation</a></p>
+    <Accountability/>
     <h2 id="updates">Responses and decisions</h2>
     {updates.map(c=><article className="card" key={c.caseId}>
       <small>{c.journal} · {c.year} · {c.doi}</small>

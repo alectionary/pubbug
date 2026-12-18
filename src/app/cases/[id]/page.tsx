@@ -326,6 +326,8 @@ export default async function Page({ params }: Props) {
         <article className="case-story" aria-labelledby="case-title">
           <h1 id="case-title">{reading.title}</h1>
           <a href="#investigation">Review progress and case history ↓</a>
+          {comments && <> · <a href="#compose-comment">Respond as an author or reader</a></>}
+          {["overturned","withdrawn"].includes(c.baseStatus) && <p role="status"><strong>{STATUS_LABELS[c.baseStatus]}</strong> · This earlier finding should no longer be relied on. {c.revisionNote}</p>}
           {reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
 
           {paragraphs.length > 0 && (
@@ -1007,6 +1009,8 @@ export default async function Page({ params }: Props) {
                 details={c.summary || c.excerpt || c.steps}
                 url={c.canonicalUrl}
               />
+              <Copy label="Copy reply for X" value={["Can anyone check this against the source?",STATUS_LABELS[c.status]+" · "+c.location.slice(0,80),c.canonicalUrl+"#investigation"].join("\n")} />
+              <a href={"/api/og/"+encodeURIComponent(c.slug)+"?v="+encodeURIComponent(c.claimRevisionHash || c.status)} download={c.slug+".png"}>Download evidence card</a>
               <Copy label="Copy link" value={c.canonicalUrl} />
               <WatchButton doi={c.doi} title={c.paperTitle} />
             </div>
