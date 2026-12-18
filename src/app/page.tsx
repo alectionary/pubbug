@@ -5,6 +5,7 @@ import { filmFor } from "@/lib/domain/films";
 import { caseReading } from "@/lib/domain/case-reading";
 import { community } from "@/lib/store";
 import { redirect } from "next/navigation";
+import { Coverage } from "@/components/Coverage";
 import { PaperDirectory } from "@/components/PaperDirectory";
 import { paperDirectory } from "@/lib/domain/paper-directory";
 import { STATUS_LABELS, unifiedCases } from "@/lib/ledger";
@@ -43,5 +44,5 @@ export default async function Page({ searchParams }: {
     target: traceFor(c) ? "#replay" : c.proof ? "#calculation" : "#repeat",
     source: c.source, location: c.location, question: c.question,
   })).toSorted((a,b) => rank(a.film ? a.caseId : a.id) - rank(b.film ? b.caseId : b.id) || b.year - a.year);
-  return <PaperDirectory following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
+  return <PaperDirectory coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length}/>} following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }

@@ -219,6 +219,7 @@ async function main() {
         assert.equal(report.action,"Challenge");
         assert.equal(packet.investigation.discussion.reports.filter(r=>r.number===report.number).length,1);
         await page.getByText("All cases", { exact: true }).click();
+        await page.waitForURL(/\/cases$/, {waitUntil:"domcontentloaded"});
         await fit();
         await page.context().clearCookies();
       }
