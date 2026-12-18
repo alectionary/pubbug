@@ -22,6 +22,12 @@ const ACC_RE = /\b(accuracy|acc\.?)\b/i;
 const LR_POS_RE = /(?:\blr\s*\+|\bpos(?:itive)?\s*lr\b|\bplr\b|\+\s*lr\b)/i;
 const SKIP_DIAG_COL_RE =
   /(?:\/|\b(?:sd|std|se|sem|diff|gain|delta|change|rank|time|param|ratio|ap|auprc)\b)/i;
+const POOLED_DIAG_TABLE_RE =
+  /\b(?:pooled|meta[\s-]?analys\w*|summary\s+(?:estimates|roc)|macro[\s-]?(?:avg|average)|micro[\s-]?(?:avg|average)|multi[\s-]?(?:class|label)|cross[\s-]?validat\w*|\d+[\s-]?fold)\b/i;
+const PROB_METRIC_HEAD_RE =
+  /\b(?:auc(?:[\s-]*roc)?|auroc|roc[\s-]*auc|c[\s-]*stat(?:istic)?|sensitiv\w*|sens\.?|specific\w*|spec\.?|ppv|npv|accuracy|acc\.?|f\s*1(?:\s*score)?)\b/i;
+const MEAN_SPREAD_CELL_RE =
+  /^(-?\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*\)$/;
 const N_GROUP_RE = /\bn\s*=\s*(\d[\d, ]*)/gi;
 const POOLED_HEADER_RE = /\b(?:overall|pooled|total|all|combined)\b/i;
 const SMD_HEAD_RE =
@@ -311,6 +317,13 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
   ];
 
   for (const tbl of tables) {
+    const hasHeterogeneityCol = tbl.headers.some((h) => /\bi\s*[²2]\b/i.test(h));
+    if (
+      hasHeterogeneityCol ||
+      POOLED_DIAG_TABLE_RE.test(`${tbl.caption} ${tbl.headers.join(" ")}`)
+    ) {
+      continue;
+    }
     const colMap: Record<string, number> = {};
     const counts: Record<string, number> = {};
     for (let idx = 0; idx < tbl.headers.length; idx++) {
@@ -712,6 +725,22 @@ export function scanRct2x2Tables(tables: ParsedTextTable[]): AdvancedFinding[] {
       )
     ) {
       const pCol = firstPCol;
+      const parsedRows: Array<{
+        rIdx: number;
+        rowLabel: string;
+        a: number;
+        b: number;
+        pct1: string;
+        pct2: string;
+        pv: { op: "<" | "<=" | ">" | ">=" | "="; value: number };
+        pFisher: number;
+        pPearson: number;
+        pYates: number;
+        pMin: number;
+        pMax: number;
+      }> = [];
+      let siblingUnadjustedMatches = 0;
+
       for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
         const row = tbl.rows[rIdx];
         if (!row || Math.max(c1, c2, pCol) >= row.length || isSpanningRow(row)) continue;
@@ -734,22 +763,63 @@ export function scanRct2x2Tables(tables: ParsedTextTable[]): AdvancedFinding[] {
         if (!Number.isFinite(pFisher)) continue;
         const pMin = Math.min(pFisher, pPearson, pYates);
         const pMax = Math.max(pFisher, pPearson, pYates);
-        const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
-
         if (
+          pv.op === "=" &&
+          (Math.abs(pv.value - pPearson) <= 0.015 || Math.abs(pv.value - pFisher) <= 0.015)
+        ) {
+          siblingUnadjustedMatches++;
+        }
+        parsedRows.push({
+          rIdx,
+          rowLabel: (row[0] || `Row ${rIdx + 1}`).slice(0, 60),
+          a,
+          b,
+          pct1: m1[2],
+          pct2: m2[2],
+          pv,
+          pFisher,
+          pPearson,
+          pYates,
+          pMin,
+          pMax,
+        });
+      }
+
+      for (const item of parsedRows) {
+        const { rIdx, rowLabel, a, b, pct1, pct2, pv, pFisher, pPearson, pYates, pMin, pMax } =
+          item;
+        const extremeFalseSig =
           (pv.op === "<" || pv.op === "<=" || pv.op === "=") &&
           pv.value <= 0.01 &&
-          pMin > 0.25
-        ) {
+          pMin > 0.25;
+        const calibratedFalseSig =
+          siblingUnadjustedMatches >= 1 &&
+          (pv.op === "<" || pv.op === "<=" || pv.op === "=") &&
+          pv.value <= 0.045 &&
+          pMin >= 0.12 &&
+          pMin / Math.max(pv.value, 1e-6) >= 3.5;
+        const extremeHiddenSig =
+          (pv.op === "=" || pv.op === ">" || pv.op === ">=") &&
+          pv.value >= 0.25 &&
+          pMax < 0.002;
+        const calibratedHiddenSig =
+          siblingUnadjustedMatches >= 1 &&
+          (pv.op === "=" || pv.op === ">" || pv.op === ">=") &&
+          pv.value >= 0.1 &&
+          pPearson <= 0.04 &&
+          pMax <= 0.06 &&
+          pv.value / Math.max(pPearson, 1e-6) >= 2.5;
+
+        if (extremeFalseSig || calibratedFalseSig) {
           findings.push({
             id: `clin-2x2-fp-${tbl.id}-${rIdx}`,
             detector: "clinical_rct_2x2",
             label: "2×2 event counts contradict significant p-value",
             severity: "CRITICAL",
-            excerpt: `${rowLabel}: ${a}/${n1} (${m1[2]}%) vs ${b}/${n2} (${m2[2]}%), p ${pv.op} ${pv.value}`,
+            excerpt: `${rowLabel}: ${a}/${n1} (${pct1}%) vs ${b}/${n2} (${pct2}%), p ${pv.op} ${pv.value}`,
             reported: `p ${pv.op} ${pv.value}`,
             computed: `Fisher p = ${pFisher.toFixed(4)} (χ² p = ${pPearson.toFixed(4)})`,
-            explanation: `From the printed 2×2 counts (${a}/${n1} vs ${b}/${n2}), exact Fisher (p = ${pFisher.toFixed(4)}), Pearson χ² (p = ${pPearson.toFixed(4)}), and Yates χ² (p = ${pYates.toFixed(4)}) all exceed 0.25, contradicting printed p ${pv.op} ${pv.value}.`,
+            explanation: `From the printed 2×2 counts (${a}/${n1} vs ${b}/${n2}), exact Fisher (p = ${pFisher.toFixed(4)}), Pearson χ² (p = ${pPearson.toFixed(4)}), and Yates χ² (p = ${pYates.toFixed(4)}) are non-significant, contradicting printed p ${pv.op} ${pv.value}.`,
             assumption:
               "Assumes an unadjusted two-arm comparison of independent binary outcomes using the stated arm denominators.",
             proof: {
@@ -759,20 +829,19 @@ export function scanRct2x2Tables(tables: ParsedTextTable[]): AdvancedFinding[] {
               operator: pv.op,
             },
           });
-        } else if (
-          (pv.op === "=" || pv.op === ">" || pv.op === ">=") &&
-          pv.value >= 0.25 &&
-          pMax < 0.002
-        ) {
+        } else if (extremeHiddenSig || calibratedHiddenSig) {
           findings.push({
             id: `clin-2x2-fn-${tbl.id}-${rIdx}`,
             detector: "clinical_rct_2x2",
             label: "2×2 event counts contradict non-significant p-value",
             severity: "HIGH",
-            excerpt: `${rowLabel}: ${a}/${n1} (${m1[2]}%) vs ${b}/${n2} (${m2[2]}%), p ${pv.op} ${pv.value}`,
+            excerpt: `${rowLabel}: ${a}/${n1} (${pct1}%) vs ${b}/${n2} (${pct2}%), p ${pv.op} ${pv.value}`,
             reported: `p ${pv.op} ${pv.value}`,
-            computed: `Fisher p = ${pFisher.toExponential(2)}`,
-            explanation: `Printed 2×2 counts (${a}/${n1} vs ${b}/${n2}) yield Fisher p = ${pFisher.toExponential(2)} and χ² p = ${pPearson.toExponential(2)}, contradicting printed p ${pv.op} ${pv.value}.`,
+            computed:
+              pFisher < 0.001
+                ? `Fisher p = ${pFisher.toExponential(2)}`
+                : `χ² p = ${pPearson.toFixed(4)} (Fisher p = ${pFisher.toFixed(4)})`,
+            explanation: `Printed 2×2 counts (${a}/${n1} vs ${b}/${n2}) yield Pearson χ² p = ${pPearson.toFixed(4)} and Fisher p = ${pFisher.toFixed(4)}, contradicting printed p ${pv.op} ${pv.value}.`,
             assumption:
               "Verify whether the p-value belongs to a different column, adjusted model, or phase-specific denominator.",
             proof: {
@@ -1429,7 +1498,6 @@ export function scanTablePointOutsideCi(
     const headerBlob = tbl.headers.join(" ");
     const hasCiContext = TABLE_CI_CONTEXT_RE.test(tbl.caption + " " + headerBlob);
 
-    // Branch A: separate estimate (beta/ratio) + 95% CI columns on the same row
     const estCols = tbl.headers
       .map((h, i) => ((BETA_HEAD_RE.test(h) || RATIO_HEAD_RE.test(h)) && !CI_HEAD_RE.test(h) ? i : -1))
       .filter((i) => i >= 0);
@@ -1459,7 +1527,6 @@ export function scanTablePointOutsideCi(
         if (est === null || !ci) continue;
         const [lo, hi] = ci;
         if (hi <= lo) continue;
-        // Positive ratio columns with standard bounds are already checked by scanCiPContradictions
         if (
           !BETA_HEAD_RE.test(tbl.headers[estCol] ?? "") &&
           est > 0 &&
@@ -1506,7 +1573,6 @@ export function scanTablePointOutsideCi(
       }
     }
 
-    // Branch B: inline est (lo-hi) cells in CI-labelled or interval-reporting tables
     const hasIntervalCells =
       hasCiContext ||
       tbl.rows.some((r) => r.some((c) => INLINE_CI_CELL_RE.test(c)));
@@ -1579,6 +1645,295 @@ export function scanTablePointOutsideCi(
   return findings;
 }
 
+export function scanProbabilityCiBounds(tables: ParsedTextTable[]): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+
+  for (const tbl of tables) {
+    const metricPairs: Array<{ metricCol: number; ciCol: number | null; name: string }> = [];
+    for (let idx = 0; idx < tbl.headers.length; idx++) {
+      const h = tbl.headers[idx] ?? "";
+      if (!PROB_METRIC_HEAD_RE.test(h) || SKIP_DIAG_COL_RE.test(h)) continue;
+      const nextH = tbl.headers[idx + 1] ?? "";
+      metricPairs.push({
+        metricCol: idx,
+        ciCol: CI_HEAD_RE.test(nextH) ? idx + 1 : null,
+        name: h.trim(),
+      });
+    }
+    if (!metricPairs.length) continue;
+
+    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || isSpanningRow(row)) continue;
+      const rowLabel = row
+        .slice(0, 2)
+        .map((c) => c.trim())
+        .filter(Boolean)
+        .join(" / ")
+        .slice(0, 60) || `Row ${rIdx + 1}`;
+
+      for (const { metricCol, ciCol, name } of metricPairs) {
+        if (metricCol >= row.length) continue;
+        const estCell = (row[metricCol] ?? "").trim();
+        const estParsed = parseFirstProbability(estCell);
+        if (!estParsed || estParsed.isPct) continue;
+        const est = estParsed.value;
+        if (est <= 0 || est > 1.001) continue;
+
+        const ciCell =
+          ciCol !== null && ciCol < row.length ? (row[ciCol] ?? "").trim() : estCell;
+        const bounds = parseCiBounds(ciCell);
+        if (!bounds) continue;
+        const [lo, hi] = bounds;
+        if (lo < 0 || lo > 1.0 || hi <= 1.002 || hi >= 2.0) continue;
+
+        const key = `${tbl.id}:${rIdx}:${metricCol}:${est}:${lo}:${hi}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        findings.push({
+          id: `clin-prob-ci-${tbl.id}-${metricCol}-${rIdx}`,
+          detector: "clinical_ci_p",
+          label: "Bounded [0, 1] metric 95% CI exceeds 1.00",
+          severity: "HIGH",
+          excerpt: `${rowLabel} (${name}): ${est} (95% CI ${lo}–${hi})`,
+          reported: `${name} = ${est} (95% CI ${lo}–${hi})`,
+          computed: "Upper bound must be ≤ 1.000",
+          explanation: `${name} is strictly bounded in [0, 1], yet its printed 95% CI upper limit (${hi}) exceeds 1.000 by +${(hi - 1).toFixed(3)}, indicating an untransformed normal-approximation Wald interval without logit/arcsine transformation or truncation.`,
+          assumption:
+            "Applies to probability-scale [0, 1] diagnostic metrics rather than percentage-scale values or unbounded ratios.",
+        });
+      }
+    }
+  }
+
+  return findings;
+}
+
+export function scanAnovaEtaSquaredTables(
+  tables: ParsedTextTable[],
+  fullText: string,
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const DF_HEAD_RE = /^(?:df|d\.f\.|df\s*1)$/i;
+  const F_HEAD_RE = /^(?:f|f[\s-]*(?:val(?:ue)?|stat(?:istic)?|ratio))$/i;
+  const ETA_HEAD_RE =
+    /(?:partial\s*(?:eta|η)\s*(?:squared|sq\.?|2|²)|η\s*p?\s*[2²]|eta\s*p?\s*(?:squared|sq\.?|2|²))/i;
+
+  const proseByDf1 = new Map<number, Array<{ df2: number; f: number }>>();
+  for (const m of fullText.matchAll(
+    /F\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(\d+(?:\.\d+)?)/g,
+  )) {
+    const df1 = Number(m[1]);
+    const df2 = Number(m[2]);
+    const f = Number(m[3]);
+    if (!Number.isFinite(df1) || !Number.isFinite(df2) || !Number.isFinite(f)) continue;
+    if (df1 <= 0 || df2 < 2 || f <= 0) continue;
+    const key = Math.round(df1 * 100);
+    const list = proseByDf1.get(key) ?? [];
+    list.push({ df2, f });
+    proseByDf1.set(key, list);
+  }
+
+  for (const tbl of tables) {
+    const dfCol = tbl.headers.findIndex((h) => DF_HEAD_RE.test(h.trim()));
+    const fCol = tbl.headers.findIndex((h) => F_HEAD_RE.test(h.trim()));
+    const etaCol = tbl.headers.findIndex((h) => ETA_HEAD_RE.test(h.trim()));
+    if (dfCol < 0 || fCol < 0 || etaCol < 0) continue;
+
+    let tableErrorDf: number | null = null;
+    for (const row of tbl.rows) {
+      const label = (row[0] ?? "").trim();
+      if (/^(?:error|residual|within)/i.test(label)) {
+        const shift = row.length - tbl.headers.length;
+        const idx = dfCol + (Math.abs(shift) <= 1 ? shift : 0);
+        const dfVal = parseStrictNumber(row[idx] ?? "");
+        if (dfVal !== null && dfVal >= 2) {
+          tableErrorDf = dfVal;
+          break;
+        }
+      }
+    }
+
+    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || isSpanningRow(row)) continue;
+      const rawShift = row.length - tbl.headers.length;
+      if (Math.abs(rawShift) > 1) continue;
+      const shift = rawShift;
+      const dfIdx = dfCol + shift;
+      const fIdx = fCol + shift;
+      const etaIdx = etaCol + shift;
+      if (
+        dfIdx < 0 ||
+        fIdx < 0 ||
+        etaIdx < 0 ||
+        Math.max(dfIdx, fIdx, etaIdx) >= row.length
+      ) {
+        continue;
+      }
+
+      const df1 = parseStrictNumber(row[dfIdx] ?? "");
+      const fVal = parseStrictNumber(row[fIdx] ?? "");
+      const etaRep = parseStrictNumber(row[etaIdx] ?? "");
+      if (
+        df1 === null ||
+        fVal === null ||
+        etaRep === null ||
+        df1 <= 0 ||
+        df1 > 50 ||
+        fVal <= 0 ||
+        etaRep <= 0 ||
+        etaRep > 1
+      ) {
+        continue;
+      }
+
+      const proseHits = proseByDf1.get(Math.round(df1 * 100)) ?? [];
+      let df2: number | null = tableErrorDf;
+      let df2Source = "table error row";
+      if (df2 === null && proseHits.length > 0) {
+        const exactMatch = proseHits.find((h) => Math.abs(h.f - fVal) <= 0.15);
+        if (exactMatch) {
+          df2 = exactMatch.df2;
+          df2Source = `prose F(${df1}, ${df2}) = ${exactMatch.f}`;
+        } else {
+          const counts = new Map<number, number>();
+          for (const h of proseHits) {
+            counts.set(h.df2, (counts.get(h.df2) ?? 0) + 1);
+          }
+          let bestDf2 = -1;
+          let bestCnt = 0;
+          for (const [k, cnt] of counts.entries()) {
+            if (cnt > bestCnt) {
+              bestCnt = cnt;
+              bestDf2 = k;
+            }
+          }
+          if (bestCnt >= 2 && bestDf2 >= 2) {
+            df2 = bestDf2;
+            df2Source = `modal prose df2 = ${bestDf2}`;
+          }
+        }
+      }
+      if (df2 === null) continue;
+
+      const etaComp = (fVal * df1) / (fVal * df1 + df2);
+      const diff = Math.abs(etaRep - etaComp);
+      if (diff <= 0.05) continue;
+
+      const labelParts =
+        shift === 1
+          ? [(row[0] ?? "").trim(), (row[1] ?? "").trim()].filter(Boolean)
+          : [(row[0] ?? "").trim()].filter(Boolean);
+      const rowLabel = labelParts.join(" — ").slice(0, 60) || `Row ${rIdx + 1}`;
+      findings.push({
+        id: `clin-anova-eta-${tbl.id}-${rIdx}`,
+        detector: "anova_eta",
+        label: "ANOVA table partial η² contradicts F and degrees of freedom",
+        severity: diff >= 0.12 ? "CRITICAL" : "HIGH",
+        excerpt: `${rowLabel}: df=${df1}, F=${fVal}, partial η²=${etaRep} (error df=${df2})`,
+        reported: `partial η² = ${etaRep}`,
+        computed: `partial η² = ${etaComp.toFixed(3)} (Δ = ${diff.toFixed(3)})`,
+        explanation: `Using F(${df1}, ${df2}) = ${fVal} (${df2Source}), exact partial η² = (F × df1) / (F × df1 + df2) = ${etaComp.toFixed(3)}, contradicting printed partial η² = ${etaRep} (difference ${diff.toFixed(3)}).`,
+        assumption:
+          "Assumes standard fixed-effects ANOVA partial η² using the matched denominator df2.",
+        proof: {
+          method: "eta",
+          inputs: [fVal, df1, df2],
+          reported: String(etaRep),
+          operator: "=",
+        },
+      });
+    }
+  }
+
+  return findings;
+}
+
+export function scanCrossTableDuplicatedColumns(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (tables.length < 2) return findings;
+
+  const colProfiles: Array<{
+    tblIdx: number;
+    tbl: ParsedTextTable;
+    colIdx: number;
+    header: string;
+    tokens: Map<string, string>;
+  }> = [];
+
+  for (let tIdx = 0; tIdx < tables.length; tIdx++) {
+    const tbl = tables[tIdx];
+    if (!tbl) continue;
+    const maxCols = Math.max(
+      tbl.headers.length,
+      ...tbl.rows.map((r) => r.length),
+    );
+    for (let c = 0; c < maxCols; c++) {
+      const tokens = new Map<string, string>();
+      for (const row of tbl.rows) {
+        if (isSpanningRow(row)) continue;
+        const rowLbl = (row[0] ?? "").toLowerCase();
+        if (/\bn\s*\(\s*%\s*\)|%/.test(rowLbl)) continue;
+        const raw = (row[c] ?? "").trim();
+        const m = MEAN_SPREAD_CELL_RE.exec(raw);
+        if (!m?.[1] || !m[2]) continue;
+        if (!m[1].includes(".") && !m[2].includes(".")) continue;
+        const key = `${Number(m[1])}|${Number(m[2])}`;
+        if (!tokens.has(key)) tokens.set(key, raw);
+      }
+      if (tokens.size >= 8) {
+        colProfiles.push({
+          tblIdx: tIdx,
+          tbl,
+          colIdx: c,
+          header: (tbl.headers[c] || `Col ${c + 1}`).trim(),
+          tokens,
+        });
+      }
+    }
+  }
+
+  const emittedPairs = new Set<string>();
+  for (let i = 0; i < colProfiles.length; i++) {
+    const a = colProfiles[i];
+    if (!a) continue;
+    for (let j = i + 1; j < colProfiles.length; j++) {
+      const b = colProfiles[j];
+      if (!b || a.tblIdx === b.tblIdx) continue;
+      const shared: string[] = [];
+      for (const [k, raw] of a.tokens.entries()) {
+        if (b.tokens.has(k)) shared.push(raw);
+      }
+      const minSize = Math.min(a.tokens.size, b.tokens.size);
+      const overlap = minSize > 0 ? shared.length / minSize : 0;
+      if (shared.length >= 8 && overlap >= 0.5) {
+        const pairKey = `${a.tbl.id}:${a.colIdx}:${b.tbl.id}:${b.colIdx}`;
+        if (emittedPairs.has(pairKey)) continue;
+        emittedPairs.add(pairKey);
+        findings.push({
+          id: `clin-xtab-dup-${a.tbl.id}-${a.colIdx}-${b.tbl.id}-${b.colIdx}`,
+          detector: "cross_table_dup",
+          label: "Duplicated mean (spread) column across distinct tables",
+          severity: "CRITICAL",
+          excerpt: `${a.tbl.id} col ${a.colIdx + 1} (${a.header}) ↔ ${b.tbl.id} col ${b.colIdx + 1} (${b.header}): ${shared.length}/${minSize} matches (${shared.slice(0, 4).join(", ")})`,
+          reported: `${shared.length}/${minSize} identical mean (spread) entries (${(overlap * 100).toFixed(1)}%)`,
+          computed: "Distinct tables/arms should not repeat verbatim decimal mean (SD/SE) columns",
+          explanation: `${shared.length} of ${minSize} decimal mean (spread) values (${(overlap * 100).toFixed(1)}%) in ${b.tbl.id} column ${b.colIdx + 1} ("${b.header}") match ${a.tbl.id} column ${a.colIdx + 1} ("${a.header}") verbatim (e.g. ${shared.slice(0, 4).join(", ")}). Verify whether one table column was copied from a different arm or timepoint.`,
+          assumption:
+            "Verify the two tables do not intentionally reprint the exact same baseline subgroup column.",
+        });
+      }
+    }
+  }
+
+  return findings;
+}
+
 export function scanClinicalAndMatrixTables(text: string): {
   tablesParsed: number;
   findings: AdvancedFinding[];
@@ -1588,12 +1943,15 @@ export function scanClinicalAndMatrixTables(text: string): {
 
   const rawFindings: AdvancedFinding[] = [
     ...scanBayesDiagnosticTables(tables),
+    ...scanProbabilityCiBounds(tables),
     ...scanBoundedScaleVariance(tables),
     ...scanPrePostTriangleInequality(tables),
     ...scanMlClassificationTables(tables),
     ...scanCiPContradictions(tables),
     ...scanTablePointOutsideCi(tables),
     ...scanRct2x2Tables(tables),
+    ...scanAnovaEtaSquaredTables(tables, text),
+    ...scanCrossTableDuplicatedColumns(tables),
     ...scanBetaRatioTables(tables),
     ...scanExtremeSmdTables(tables),
     ...scanCorrelationMatrices(tables),

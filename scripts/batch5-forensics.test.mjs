@@ -136,7 +136,6 @@ test("half_split_template flags distinct columns sharing one bottom-half multipl
   assert.equal(hits.length, 1);
   assert.equal(hits[0].severity, "CRITICAL");
 
-  // Guardrail counterexample: 4 constant-shifted copies of ONE column (like Ayoub MOESM5) must NOT double-fire half_split_template
   const base20 = [
     0.89, 0.84, 0.91, 0.78, 0.86, 0.93, 0.81, 0.88, 0.79, 0.92,
     0.85, 0.80, 0.88, 0.76, 0.83, 0.90, 0.77, 0.84, 0.75, 0.89,
