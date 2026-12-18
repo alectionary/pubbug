@@ -50,7 +50,9 @@ export interface SpreadsheetAnomaly {
     | "shared_decimal_tails"
     | "joule_power_mismatch"
     | "exact_divisor_pattern"
-    | "recursive_row_drag";
+    | "recursive_row_drag"
+    | "duplicate_data_rows"
+    | "contradictory_feature_labels";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   sheet: string;
   location: string;
@@ -112,6 +114,8 @@ const JOULE_I_HEADER_RE = /\bcurrent\s*density\b/i;
 const JOULE_V_HEADER_RE = /\b(?:cell\s+)?(?:voltage|potential)\b/i;
 const JOULE_P_HEADER_RE = /\bpower\s*density\b/i;
 const JOULE_POW10_SCALES = [1e-6, 1e-3, 1, 1e3, 1e6];
+const TABULAR_TARGET_HEADER_RE =
+  /^(?:target|label|class|outcome|diagnosis|disease|y|status)$/i;
 
 function isGenomicCoordIntervalPair(
   headerA: string,
@@ -3122,6 +3126,230 @@ function analyzeSheets(
             meta: { literalOnly: true },
           });
           break;
+        }
+      }
+    }
+
+    if (sheet.rowCount >= 51 && sheet.colCount >= 5) {
+      let dataStartRow = -1;
+      for (let r = 0; r < Math.min(10, sheet.rowCount); r++) {
+        const row = sheet.rows[r];
+        if (!row) continue;
+        let numInRow = 0;
+        for (let c = 0; c < sheet.colCount; c++) {
+          const cell = row[c];
+          if (cell && cell.num !== null && !cell.formula) numInRow++;
+        }
+        if (numInRow >= 5) {
+          dataStartRow = r;
+          break;
+        }
+      }
+      const candidateRows = dataStartRow >= 0 ? sheet.rowCount - dataStartRow : 0;
+      if (dataStartRow >= 0 && candidateRows >= 50) {
+        const numCols: number[] = [];
+        const strCols: number[] = [];
+        const colDistinctNums = new Map<number, Set<number>>();
+        for (let c = 0; c < sheet.colCount; c++) {
+          let numOk = 0;
+          let strOk = 0;
+          const distinct = new Set<number>();
+          for (let r = dataStartRow; r < sheet.rowCount; r++) {
+            const cell = sheet.rows[r]?.[c];
+            if (!cell || cell.formula) continue;
+            if (cell.num !== null) {
+              numOk++;
+              distinct.add(cell.num);
+            } else if (cell.value.trim() !== "") {
+              strOk++;
+            }
+          }
+          if (numOk >= 0.9 * candidateRows) {
+            numCols.push(c);
+            colDistinctNums.set(c, distinct);
+          } else if (strOk >= 0.9 * candidateRows) {
+            strCols.push(c);
+          }
+        }
+        const highCardNumCols = numCols.filter(
+          (c) => (colDistinctNums.get(c)?.size ?? 0) >= 10,
+        );
+        const hasPhysicalSweepHeader = numCols.some((c) => {
+          const h = sheet.headers[c] ?? "";
+          return (
+            isPhysicalAxisHeader(h) ||
+            JOULE_I_HEADER_RE.test(h) ||
+            JOULE_V_HEADER_RE.test(h) ||
+            JOULE_P_HEADER_RE.test(h)
+          );
+        });
+        if (numCols.length >= 5 && highCardNumCols.length >= 3) {
+          const trackedCols = [...numCols, ...strCols].toSorted((a, b) => a - b);
+          const numColSet = new Set(numCols);
+          const rowCounts = new Map<string, number>();
+          const lastSeenRow = new Map<string, number>();
+          const dupRefs: string[] = [];
+          let farDupCount = 0;
+          const completeRows: Array<{
+            rowIdx: number;
+            ref: string;
+            fullKey: string;
+            cells: Map<number, string>;
+          }> = [];
+          for (let r = dataStartRow; r < sheet.rowCount; r++) {
+            const row = sheet.rows[r];
+            if (!row) continue;
+            let valid = true;
+            const parts: string[] = [];
+            const cells = new Map<number, string>();
+            for (const c of trackedCols) {
+              const cell = row[c];
+              if (!cell || cell.formula) {
+                valid = false;
+                break;
+              }
+              if (numColSet.has(c)) {
+                if (cell.num === null) {
+                  valid = false;
+                  break;
+                }
+                const norm = String(cell.num === 0 ? 0 : cell.num);
+                parts.push(norm);
+                cells.set(c, norm);
+              } else {
+                const trimmed = cell.value.trim();
+                if (!trimmed) {
+                  valid = false;
+                  break;
+                }
+                parts.push(trimmed);
+                cells.set(c, trimmed);
+              }
+            }
+            if (!valid) continue;
+            const fullKey = parts.join("\u001f");
+            const firstCol = trackedCols[0] ?? 0;
+            const ref = row[firstCol]?.ref ?? `${indexToCol(firstCol)}${r + 1}`;
+            const prev = rowCounts.get(fullKey) ?? 0;
+            const lastSeen = lastSeenRow.get(fullKey);
+            if (lastSeen !== undefined && r - lastSeen >= 5) farDupCount++;
+            lastSeenRow.set(fullKey, r);
+            rowCounts.set(fullKey, prev + 1);
+            if (prev >= 1 && dupRefs.length < 40) dupRefs.push(ref);
+            completeRows.push({ rowIdx: r, ref, fullKey, cells });
+          }
+
+          if (completeRows.length >= 50) {
+            const lastCol = numCols[numCols.length - 1];
+            const lastHeader =
+              lastCol !== undefined
+                ? (sheet.headers[lastCol]?.split("·").pop() ?? "").trim()
+                : "";
+            const lastVals =
+              lastCol !== undefined ? colDistinctNums.get(lastCol) : undefined;
+            const isBinaryTarget =
+              lastCol !== undefined &&
+              TABULAR_TARGET_HEADER_RE.test(lastHeader) &&
+              lastVals !== undefined &&
+              lastVals.size === 2 &&
+              lastVals.has(0) &&
+              lastVals.has(1);
+
+            const uniqueCount = rowCounts.size;
+            const dupCount = completeRows.length - uniqueCount;
+            const dupRate = dupCount / completeRows.length;
+            const farDupRate = farDupCount / completeRows.length;
+            let repeatedProfiles = 0;
+            let maxMult = 1;
+            for (const cnt of rowCounts.values()) {
+              if (cnt >= 2) {
+                repeatedProfiles++;
+                if (cnt > maxMult) maxMult = cnt;
+              }
+            }
+            const passesAdjacencyGuard =
+              isBinaryTarget || (farDupCount >= 20 && farDupRate >= 0.2);
+            if (
+              !hasPhysicalSweepHeader &&
+              dupCount >= 20 &&
+              dupRate >= 0.25 &&
+              repeatedProfiles >= 10 &&
+              passesAdjacencyGuard
+            ) {
+              for (const ref of dupRefs) {
+                lookup?.get(ref)?.flags.push("duplicate_data_rows");
+              }
+              anomalies.push({
+                id: `duprows-${sheet.name}`,
+                kind: "duplicate_data_rows",
+                severity: dupRate >= 0.45 ? "CRITICAL" : "HIGH",
+                sheet: sheet.name,
+                location: `${sheet.name}!rows ${dataStartRow + 1}-${sheet.rowCount}`,
+                title: `Excessive exact duplicate tabular rows (${dupCount}/${completeRows.length} = ${(dupRate * 100).toFixed(1)}%)`,
+                detail: `Across ${completeRows.length} complete literal data rows (${numCols.length} numeric columns, ${highCardNumCols.length} high-cardinality) in ${sheet.name}, only ${uniqueCount} rows are unique; ${dupCount} rows (${(dupRate * 100).toFixed(1)}%) are exact duplicates spanning ${repeatedProfiles} distinct repeated profiles (${farDupCount} non-adjacent repeats, max multiplicity ${maxMult}×). Random train/test splitting on duplicated tabular rows causes direct data leakage and inflates classifier metrics.`,
+                cells: dupRefs,
+                meta: { literalOnly: true },
+              });
+            }
+
+            if (lastCol !== undefined) {
+              const featureCols = trackedCols.filter((c) => c !== lastCol);
+              const featureHighCard = highCardNumCols.filter((c) => c !== lastCol);
+              if (
+                isBinaryTarget &&
+                featureCols.length >= 4 &&
+                featureHighCard.length >= 3
+              ) {
+                const featLabels = new Map<string, Set<string>>();
+                const featRefs = new Map<string, string[]>();
+                for (const item of completeRows) {
+                  const lbl = item.cells.get(lastCol);
+                  if (lbl === undefined) continue;
+                  const fKey = featureCols
+                    .map((c) => item.cells.get(c) ?? "")
+                    .join("\u001f");
+                  let set = featLabels.get(fKey);
+                  if (!set) {
+                    set = new Set<string>();
+                    featLabels.set(fKey, set);
+                  }
+                  set.add(lbl);
+                  let refs = featRefs.get(fKey);
+                  if (!refs) {
+                    refs = [];
+                    featRefs.set(fKey, refs);
+                  }
+                  if (refs.length < 4) refs.push(item.ref);
+                }
+                let conflictProfiles = 0;
+                const conflictRefs: string[] = [];
+                for (const [fKey, lbls] of featLabels.entries()) {
+                  if (lbls.size > 1) {
+                    conflictProfiles++;
+                    for (const ref of featRefs.get(fKey) ?? []) {
+                      if (conflictRefs.length < 40) conflictRefs.push(ref);
+                    }
+                  }
+                }
+                if (conflictProfiles >= 3) {
+                  for (const ref of conflictRefs) {
+                    lookup?.get(ref)?.flags.push("contradictory_feature_labels");
+                  }
+                  anomalies.push({
+                    id: `labelconflict-${sheet.name}`,
+                    kind: "contradictory_feature_labels",
+                    severity: "CRITICAL",
+                    sheet: sheet.name,
+                    location: `${sheet.name}!rows ${dataStartRow + 1}-${sheet.rowCount}`,
+                    title: `Identical feature vectors assigned opposite binary labels (${conflictProfiles} profiles)`,
+                    detail: `In ${sheet.name}, ${conflictProfiles} distinct feature profiles across ${featureCols.length} columns appear with both 0 and 1 in binary target column "${lastHeader}", indicating label corruption or inconsistent target polarity across merged datasets.`,
+                    cells: conflictRefs,
+                    meta: { literalOnly: true },
+                  });
+                }
+              }
+            }
+          }
         }
       }
     }

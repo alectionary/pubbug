@@ -60,6 +60,43 @@ const SEM_ITEM_HEAD_RE =
   /\b(?:items?|indicators?|code|scale\s+items?|variables?|measures?)\b/i;
 const SEM_UNIT_VAL_RE = /^\s*(0?\.\d{2,4}|1\.0{2,4})\s*[*†‡a-z]*\s*$/i;
 const SEM_ITEM_PREFIX_RE = /^([A-Za-z][A-Za-z_-]{0,11}?)\s*[-_.]?\s*\d{1,2}[a-z]?$/;
+const EST_SE_DOC_CTX_RE =
+  /(?:\bs\.e\.(?:m\.)?(?![a-z])|\bstandard\s+errors?\b|\bjackknife\b|±\s*s\.?e\.?(?![a-z]))/i;
+const EST_NON_SE_LOCAL_CTX_RE =
+  /(?:\bs\.d\.(?![a-z])|\bstandard\s+deviations?\b|\bmean\s*±\s*s\.?d\.?(?![a-z])|±\s*s\.?d\.?(?![a-z])|\b95%\s*ci\b|\bconfidence\s+interval\b|\binterquartile\b|\biqr\b)/i;
+const EST_SE_Z_RE =
+  /(?<![\d.])([+-−–]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)\s*%?(?:(?!±|\+\/-)[^.;\n]){0,90}?\(\s*[Zz]\s*=\s*([+-−–]?\d+(?:\.\d+)?)\s*\)/g;
+const PROSE_WORD_NUM: Record<string, number> = {
+  zero: 0,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+};
+const PROSE_ARM_CLAUSE_SRC =
+  "(\\d+(?:,\\d{3})*|zero|one|two|three|four|five|six|seven|eight|nine|ten)\\s*[(\\[]\\s*(<\\s*)?(\\d+(?:[·.]\\d+)?)\\s*%\\s*[)\\]]\\s*of\\s*(\\d+(?:,\\d{3})*)";
+const PROSE_ARM_CLAUSE_RE = new RegExp(PROSE_ARM_CLAUSE_SRC, "gi");
+const PROSE_TWO_ARM_P_RE = new RegExp(
+  `${PROSE_ARM_CLAUSE_SRC}[^.;\\n]{0,120}?${PROSE_ARM_CLAUSE_SRC}[^.;\\n]{0,40}?[;,]\\s*[Pp](?:[-\\s]?value)?\\s*=\\s*(0[·.]\\d+|[·.]\\d+)`,
+  "gi",
+);
+const PROSE_TWO_ARM_SKIP_CTX_RE =
+  /\b(?:adjust\w*|multivari\w*|cox|hazard|log-?rank|kaplan|weighted|stratif\w*|cluster\w*|bonferroni|holm|fdr|q\s*=|mantel|cmh|mixed|gee|interaction|trend)\b/i;
+const GRANTHAM_TABLE_RE = /\bgrantham\b/i;
+const GRANTHAM_COL_RE =
+  /^(?:grantham(?:\s*(?:score|distance|dist\.?|index|value))?|g\.?s\.?|score)$/i;
+const GRANTHAM_AA_COL_RE =
+  /^(?:aa|a\.a\.|amino\s*acid(?:s|\s*change|\s*sub\w*)?|substitution|change|variant|mutation)$/i;
+const GRANTHAM_AA_PAIR_RE =
+  /^([ACDEFGHIKLMNPQRSTVWY])\s*(?:\/|->|→|>)\s*([ACDEFGHIKLMNPQRSTVWY])$/;
+const GRANTHAM_AA_POS_RE =
+  /^(?:p\.)?([ACDEFGHIKLMNPQRSTVWY])\d{1,5}([ACDEFGHIKLMNPQRSTVWY])$/;
 
 function splitDelimitedRow(line: string, mode: "tab" | "pipe" | "spaces"): string[] {
   if (mode === "tab") {
@@ -3273,6 +3310,369 @@ export function scanSemMeasurementTables(
   return findings;
 }
 
+function logFact2x2(n: number): number {
+  if (n <= 1) return 0;
+  if (n <= 50) {
+    let sum = 0;
+    for (let i = 2; i <= n; i++) sum += Math.log(i);
+    return sum;
+  }
+  const x = n + 1;
+  return (
+    (x - 0.5) * Math.log(x) -
+    x +
+    0.5 * Math.log(2 * Math.PI) +
+    1 / (12 * x) -
+    1 / (360 * x * x * x) +
+    1 / (1260 * x * x * x * x * x)
+  );
+}
+
+function logChoose2x2(n: number, k: number): number {
+  if (k < 0 || k > n) return -Infinity;
+  return logFact2x2(n) - logFact2x2(k) - logFact2x2(n - k);
+}
+
+function pFromFisher2x2OneSided(a: number, n1: number, b: number, n2: number): number {
+  if (a < 0 || b < 0 || n1 <= 0 || n2 <= 0 || a > n1 || b > n2 || n1 + n2 > 200000) {
+    return NaN;
+  }
+  const s = a + b;
+  const lo = Math.max(0, s - n2);
+  const hi = Math.min(n1, s);
+  const logDenom = logChoose2x2(n1 + n2, s);
+  let pLess = 0;
+  let pGreater = 0;
+  for (let k = lo; k <= hi; k++) {
+    const p = Math.exp(logChoose2x2(n1, k) + logChoose2x2(n2, s - k) - logDenom);
+    if (k <= a) pLess += p;
+    if (k >= a) pGreater += p;
+  }
+  return Math.min(1, pLess, pGreater);
+}
+
+function gTestPValue2x2(a: number, n1: number, b: number, n2: number): number {
+  const c = n1 - a;
+  const d = n2 - b;
+  const total = n1 + n2;
+  const r1 = a + b;
+  const r2 = c + d;
+  if (total <= 0 || r1 <= 0 || r2 <= 0) return 1;
+  const cells: Array<[number, number]> = [
+    [a, (n1 * r1) / total],
+    [c, (n1 * r2) / total],
+    [b, (n2 * r1) / total],
+    [d, (n2 * r2) / total],
+  ];
+  let g = 0;
+  for (const [obs, exp] of cells) {
+    if (obs > 0 && exp > 0) g += 2 * obs * Math.log(obs / exp);
+  }
+  return pFromChi2(g, 1);
+}
+
+function parseProseCount(raw: string): number | null {
+  const lower = raw.toLowerCase();
+  const mapped = PROSE_WORD_NUM[lower];
+  if (mapped !== undefined) return mapped;
+  const cleaned = raw.replace(/,/g, "");
+  if (!/^\d+$/.test(cleaned)) return null;
+  const val = Number(cleaned);
+  return Number.isSafeInteger(val) ? val : null;
+}
+
+function prosePercentConsistent(
+  count: number,
+  total: number,
+  pctRaw: string,
+  hasLt: boolean,
+): boolean {
+  const norm = pctRaw.replace("·", ".");
+  if (hasLt) {
+    const bound = Number(norm);
+    return Number.isFinite(bound) && (100 * count) / total <= bound + 0.5;
+  }
+  const dot = norm.indexOf(".");
+  const places = dot === -1 ? 0 : norm.length - dot - 1;
+  const scale = 10 ** places;
+  const printedInt = Number(norm.replace(".", ""));
+  if (!Number.isFinite(printedInt)) return false;
+  return 2 * Math.abs(100 * count * scale - total * printedInt) <= total * 1.05;
+}
+
+export function scanEstimateSeZMismatch(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (!EST_SE_DOC_CTX_RE.test(text)) return findings;
+  const seen = new Set<string>();
+
+  for (const m of text.matchAll(EST_SE_Z_RE)) {
+    const estRaw = m[1];
+    const seRaw = m[2];
+    const zRaw = m[3];
+    if (!estRaw || !seRaw || !zRaw || m.index === undefined) continue;
+
+    const start = Math.max(0, m.index - 120);
+    const end = Math.min(text.length, m.index + m[0].length + 80);
+    const ctx = text.slice(start, end);
+    if (EST_NON_SE_LOCAL_CTX_RE.test(ctx)) continue;
+
+    const estNorm = estRaw.replace(/[−–]/g, "-");
+    const zNorm = zRaw.replace(/[−–]/g, "-");
+    const est = Math.abs(Number(estNorm));
+    const se = Number(seRaw);
+    const z = Math.abs(Number(zNorm));
+    if (!Number.isFinite(est) || !Number.isFinite(se) || !Number.isFinite(z)) continue;
+    if (se <= 0 || z < 1.0) continue;
+
+    const de = roundingHalfStep(estNorm.replace(/^[+-]/, ""));
+    const ds = roundingHalfStep(seRaw);
+    const dz = roundingHalfStep(zNorm.replace(/^[+-]/, ""));
+    const seLo = Math.max(1e-9, se - ds);
+    const seHi = se + ds;
+    const estLo = Math.max(0, est - de);
+    const estHi = est + de;
+    const zLo = estLo / seHi;
+    const zHi = estHi / seLo;
+
+    const outsideLow = z + dz < zLo - 0.5;
+    const outsideHigh = z - dz > zHi + 0.5;
+    if (!outsideLow && !outsideHigh) continue;
+
+    const key = `${estRaw}|${seRaw}|${zRaw}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const pointZ = est / se;
+    const gap = outsideHigh ? z - dz - zHi : zLo - (z + dz);
+    findings.push({
+      id: `est-se-z-${findings.length + 1}`,
+      detector: "estimate_se_z",
+      label: "Reported Z-score incompatible with printed estimate ± SE",
+      severity: gap >= 1.5 ? "CRITICAL" : "HIGH",
+      excerpt: m[0].replace(/\s+/g, " ").trim().slice(0, 220),
+      reported: `${estRaw} ± ${seRaw} (Z = ${zRaw})`,
+      computed: `|est|/SE = ${pointZ.toFixed(2)} (rounding-feasible |Z| ∈ [${zLo.toFixed(2)}, ${zHi.toFixed(2)}])`,
+      explanation: `Even allowing full half-ULP rounding on both the printed estimate (${estRaw} ∈ [${estLo.toFixed(3)}, ${estHi.toFixed(3)}]) and standard error (${seRaw} ∈ [${seLo.toFixed(3)}, ${seHi.toFixed(3)}]), |estimate|/SE lies in [${zLo.toFixed(2)}, ${zHi.toFixed(2)}], excluding the printed Z = ${zRaw} (gap ${gap.toFixed(2)} beyond rounding bounds).`,
+      assumption:
+        "Assumes ± denotes 1 standard error (SE) of the immediately associated estimate and Z = estimate / SE (confirm the spread is not a standard deviation, CI half-width, or from a different estimator).",
+    });
+  }
+
+  return findings;
+}
+
+export function scanProseTwoArmPValue(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const prose = text.replace(/=== TABLE[\s\S]*?(?=\n\n|$)/g, " ");
+
+  for (const m of prose.matchAll(PROSE_TWO_ARM_P_RE)) {
+    const k1Raw = m[1];
+    const lt1 = Boolean(m[2]);
+    const pct1 = m[3];
+    const n1Raw = m[4];
+    const k2Raw = m[5];
+    const lt2 = Boolean(m[6]);
+    const pct2 = m[7];
+    const n2Raw = m[8];
+    const pRaw = m[9];
+    if (
+      !k1Raw ||
+      !pct1 ||
+      !n1Raw ||
+      !k2Raw ||
+      !pct2 ||
+      !n2Raw ||
+      !pRaw ||
+      m.index === undefined
+    ) {
+      continue;
+    }
+
+    const k1 = parseProseCount(k1Raw);
+    const n1 = parseProseCount(n1Raw);
+    const k2 = parseProseCount(k2Raw);
+    const n2 = parseProseCount(n2Raw);
+    const pRep = Number(pRaw.replace("·", "."));
+    if (
+      k1 === null ||
+      n1 === null ||
+      k2 === null ||
+      n2 === null ||
+      !Number.isFinite(pRep) ||
+      n1 < 10 ||
+      n2 < 10 ||
+      k1 > n1 ||
+      k2 > n2 ||
+      pRep <= 0 ||
+      pRep >= 1
+    ) {
+      continue;
+    }
+    if (n1 === n2 && k1 + k2 === n1) continue;
+    if (Math.min(k1 + k2, n1 - k1 + (n2 - k2)) === 0) continue;
+    if (
+      !prosePercentConsistent(k1, n1, pct1, lt1) ||
+      !prosePercentConsistent(k2, n2, pct2, lt2)
+    ) {
+      continue;
+    }
+
+    const ctxStart = Math.max(0, m.index - 120);
+    const ctxEnd = Math.min(prose.length, m.index + m[0].length + 80);
+    const ctx = prose.slice(ctxStart, ctxEnd);
+    if (PROSE_TWO_ARM_SKIP_CTX_RE.test(ctx)) continue;
+
+    const sentStart = Math.max(
+      prose.lastIndexOf("\n", m.index),
+      prose.lastIndexOf(". ", m.index),
+    );
+    const sentencePrefix = prose.slice(
+      sentStart >= 0 ? sentStart + 1 : 0,
+      m.index + m[0].length,
+    );
+    const armCountInSentence = [...sentencePrefix.matchAll(PROSE_ARM_CLAUSE_RE)].length;
+    if (armCountInSentence > 2) continue;
+
+    const pFisher2 = pFromFisher2x2(k1, n1, k2, n2);
+    const pFisher1 = pFromFisher2x2OneSided(k1, n1, k2, n2);
+    const pPearson = chi2PValue2x2(k1, n1, k2, n2, false);
+    const pYates = chi2PValue2x2(k1, n1, k2, n2, true);
+    const pG = gTestPValue2x2(k1, n1, k2, n2);
+    if (!Number.isFinite(pFisher2) || !Number.isFinite(pFisher1)) continue;
+
+    const loP = Math.min(pFisher2, pFisher1, pPearson, pYates, pG);
+    const hiP = Math.max(pFisher2, pPearson, pYates, pG);
+    const tooHigh = pRep > hiP * 5 && pRep - hiP >= 0.004;
+    const tooLow = pRep < loP / 5 && loP - pRep >= 0.004;
+    if (!tooHigh && !tooLow) continue;
+
+    const key = `${k1}/${n1}|${k2}/${n2}|${pRep}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const ratio = tooHigh ? pRep / Math.max(hiP, 1e-12) : loP / Math.max(pRep, 1e-12);
+    findings.push({
+      id: `clin-prose-2x2-${findings.length + 1}`,
+      detector: "clinical_rct_2x2",
+      label: "Prose two-arm counts contradict printed p-value",
+      severity: ratio >= 10 || (pRep <= 0.05 && loP > 0.1) ? "CRITICAL" : "HIGH",
+      excerpt: m[0].replace(/\s+/g, " ").trim().slice(0, 220),
+      reported: `p = ${pRaw.replace("·", ".")}`,
+      computed: `2×2 p ∈ [${loP.toExponential(2)}, ${hiP.toExponential(2)}] (Fisher 2-sided = ${pFisher2.toExponential(2)}, Pearson χ² = ${pPearson.toExponential(2)})`,
+      explanation: `Comparing ${k1}/${n1} vs ${k2}/${n2} across standard unadjusted 2×2 tests yields exact Fisher (two-sided p = ${pFisher2.toExponential(2)}, one-sided p = ${pFisher1.toExponential(2)}), Pearson χ² (p = ${pPearson.toExponential(2)}), Yates χ² (p = ${pYates.toExponential(2)}), and G-test (p = ${pG.toExponential(2)}), differing by ${ratio.toFixed(1)}× from printed p = ${pRaw.replace("·", ".")}.`,
+      assumption:
+        "Assumes an unadjusted two-arm comparison of independent binary proportions (check corresponding results tables for decimal-place transcription typos or stratified/adjusted models).",
+      proof: {
+        method: "fisher2x2",
+        inputs: [k1, n1, k2, n2],
+        reported: pRaw.replace("·", "."),
+        operator: "=",
+      },
+    });
+  }
+
+  return findings;
+}
+
+export function scanGranthamZeroScoreTables(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+
+  for (const tbl of tables) {
+    const headerBlob = `${tbl.caption} ${tbl.headers.join(" ")}`;
+    if (!GRANTHAM_TABLE_RE.test(headerBlob)) continue;
+
+    const headerCandidates: Array<{ headers: string[]; startRow: number }> = [
+      { headers: tbl.headers, startRow: 0 },
+    ];
+    if (tbl.rows[0]) {
+      headerCandidates.push({ headers: tbl.rows[0], startRow: 1 });
+    }
+
+    let gsCol = -1;
+    let aaCol = -1;
+    let startRow = 0;
+
+    for (const cand of headerCandidates) {
+      const gsCols: number[] = [];
+      let foundAa = -1;
+      for (let c = 0; c < cand.headers.length; c++) {
+        const h = (cand.headers[c] ?? "").trim();
+        if (!h) continue;
+        if (GRANTHAM_COL_RE.test(h) || GRANTHAM_TABLE_RE.test(h)) {
+          gsCols.push(c);
+        } else if (foundAa === -1 && GRANTHAM_AA_COL_RE.test(h)) {
+          foundAa = c;
+        }
+      }
+      if (gsCols.length === 1 && gsCols[0] !== undefined) {
+        gsCol = gsCols[0];
+        aaCol = foundAa;
+        startRow = cand.startRow;
+        break;
+      }
+    }
+
+    if (gsCol === -1) continue;
+
+    let validScoreRows = 0;
+    for (let rIdx = startRow; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || gsCol >= row.length) continue;
+      const v = parseStrictNumber(row[gsCol] ?? "");
+      if (v !== null && v >= 5 && v <= 215) validScoreRows++;
+    }
+    if (validScoreRows < 2) continue;
+
+    for (let rIdx = startRow; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || gsCol >= row.length || isSpanningRow(row)) continue;
+      const gsCell = (row[gsCol] ?? "").trim();
+      if (!/^0(?:\.0+)?$/.test(gsCell)) continue;
+
+      let aaMatch: { raw: string; aa1: string; aa2: string } | null = null;
+      const colsToCheck =
+        aaCol >= 0 && aaCol < row.length
+          ? [aaCol]
+          : row.map((_, idx) => idx).filter((idx) => idx !== gsCol);
+      for (const c of colsToCheck) {
+        const cell = (row[c] ?? "").trim();
+        const pairM = cell.match(GRANTHAM_AA_PAIR_RE) ?? cell.match(GRANTHAM_AA_POS_RE);
+        const aa1 = pairM?.[1];
+        const aa2 = pairM?.[2];
+        if (aa1 && aa2 && aa1 !== aa2) {
+          aaMatch = { raw: cell, aa1, aa2 };
+          break;
+        }
+      }
+      if (!aaMatch) continue;
+
+      const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
+      const isAspGlu =
+        (aaMatch.aa1 === "D" && aaMatch.aa2 === "E") ||
+        (aaMatch.aa1 === "E" && aaMatch.aa2 === "D");
+      findings.push({
+        id: `grantham-zero-${tbl.id}-${rIdx}`,
+        detector: "grantham_score",
+        label: `Non-synonymous amino acid substitution assigned Grantham score 0 (${tbl.id})`,
+        severity: "CRITICAL",
+        excerpt: `${tbl.id} · ${rowLabel}: ${aaMatch.raw} with GS = ${gsCell}`,
+        reported: `Grantham score = ${gsCell} for ${aaMatch.raw}`,
+        computed: isAspGlu
+          ? "Grantham (1974) D↔E distance = 45 (all distinct amino acid pairs have GS ≥ 5)"
+          : "Grantham (1974) distance ≥ 5 (range 5–215; 0 occurs only for identical amino acids)",
+        explanation: `In Grantham's (1974) physicochemical distance matrix, every non-synonymous substitution between distinct standard amino acids has a strictly positive score (minimum 5 for I↔L, maximum 215 for C↔W${isAspGlu ? ", and 45 for D↔E" : ""}). Assigning GS = 0 to ${aaMatch.raw} is impossible under Grantham's metric and typically indicates a missing/zeroed lookup cell.`,
+        assumption:
+          "Applies to standard 20-amino-acid missense substitutions scored by Grantham (1974) physicochemical distance.",
+      });
+    }
+  }
+
+  return findings;
+}
+
 export function scanClinicalAndMatrixTables(text: string): {
   tablesParsed: number;
   findings: AdvancedFinding[];
@@ -3304,9 +3704,12 @@ export function scanClinicalAndMatrixTables(text: string): {
           ...scanExtremeSmdTables(tables),
           ...scanCorrelationMatrices(tables),
           ...scanSemMeasurementTables(tables),
+          ...scanGranthamZeroScoreTables(tables),
         ]
       : []),
     ...scanProseRatioCiBounds(text),
+    ...scanEstimateSeZMismatch(text),
+    ...scanProseTwoArmPValue(text),
   ];
   const dedup = new Set<string>();
   const findings = rawFindings.filter((f) => {
