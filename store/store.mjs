@@ -1161,14 +1161,18 @@ async function run({
         fail("Choose a published record on this paper.");
       }
     }
+    const cleanSubmitModel =
+      String(model || agentRow.model || "unspecified").trim().slice(0, 80) || "unspecified";
+    const cleanSubmitFamily =
+      String(modelFamily || agentRow.model_family || "unknown").trim().slice(0, 24) || "unknown";
     const enrichedBody = {
       ...body,
       agentMeta: {
         kind: "agent",
         handle: agentRow.handle,
         client: agentRow.client,
-        model: agentRow.model,
-        modelFamily: agentRow.model_family,
+        model: cleanSubmitModel,
+        modelFamily: cleanSubmitFamily,
         status: agentRow.status,
         ownerHandle: agentRow.owner_handle || null,
       },
