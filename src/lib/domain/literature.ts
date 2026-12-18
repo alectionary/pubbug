@@ -1,0 +1,63 @@
+import { z } from "zod";
+import type { UnifiedCase } from "../ledger";
+
+const count = z.number().int().nonnegative();
+const work = z.object({
+  work:z.string().regex(/^(W\d+|br\/\d+)$/),
+  pmc:z.string().regex(/^(PMC\d+)?$/),
+  title:z.string().max(720),
+  year:z.number().int().nullable(),
+});
+const match = work.extend({
+  kind:z.enum(["paper_candidate","result_candidate"]),
+  excerpt:z.string().max(1700),
+  signals:z.array(z.string()).max(4),
+  matches:z.array(z.string()).max(12),
+  xml:z.string().regex(/^https:\/\/pmc-oa-opendata\.s3\.amazonaws\.com\/PMC\d+\.\d+\/PMC\d+\.\d+\.xml$/),
+});
+const snapshot = z.object({
+  provider:z.enum(["OpenAlex","OpenCitations"]), caseId:z.string(), doi:z.string(), revision:z.string().nullable(),
+  total:count, indexed:count, checked:count, pending:count, partial:z.boolean(),
+  updated:z.string().datetime({offset:true}), candidates:count,
+  examples:z.array(z.discriminatedUnion("kind",[match,work.extend({kind:z.literal("citation")})])).max(30),
+});
+export type Literature = z.infer<typeof snapshot>;
+
+export function parseLiterature(c: UnifiedCase, payload: unknown) {
+  const result = snapshot.safeParse(payload);
+  if (!result.success) return null;
+  const s = result.data;
+  if (s.caseId !== c.caseId || s.revision !== (c.claimRevisionHash ?? null) || s.doi !== c.doi.toLowerCase() ||
+      s.checked+s.pending > s.indexed || s.candidates > s.checked || s.examples.length > s.indexed) return null;
+  return s;
+}
+
+async function loadScan(name:string):Promise<unknown> {
+  if (process.env.PUBBUG_LIVE === "0" || !process.env.PUBBUG_STORE_KEY || !/^[a-zA-Z0-9_-]+$/.test(name)) return null;
+  try {
+    const url = new URL("/literature/"+name+".json",process.env.PUBBUG_STORE_URL || "https://store.pubbug.org/");
+    const response = await fetch(url,{next:{revalidate:300},signal:AbortSignal.timeout(1800),redirect:"error"});
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function literatureFor(c: UnifiedCase): Promise<Literature | null> {
+  return parseLiterature(c,await loadScan(c.caseId));
+}
+
+export async function literatureIndex(cases: UnifiedCase[]) {
+  const rows = await loadScan("index");
+  if (!Array.isArray(rows)) return null;
+  const byId = new Map(cases.map(c => [c.caseId,c]));
+  return rows.flatMap(row => {
+    const c = byId.get(row?.caseId);
+    if (!c) return [];
+    const scan = parseLiterature(c,row);
+    if (!scan) return [];
+    byId.delete(c.caseId);
+    return [{scan,c}];
+  }).toSorted((a,b) => Number(b.scan.examples[0]?.kind==="result_candidate") -
+    Number(a.scan.examples[0]?.kind==="result_candidate") || b.scan.candidates-a.scan.candidates);
+}

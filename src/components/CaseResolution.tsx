@@ -1,3 +1,4 @@
+import { CitingPapers } from "./Literature";
 import type { caseResolution } from "@/lib/domain/case-resolution";
 import "./case-resolution.css";
 
@@ -37,6 +38,7 @@ export function CaseResolution({ record }: {record: Investigation}) {
         {e.detail && <p>{e.detail}</p>}
       </li>)}</ol>
     </details>
+    <CitingPapers scan={graph.literature}/>
     <details>
       <summary>Connected research</summary>
       {graph.works.map(work => <p key={[work.role, work.doi, work.pmid, work.pmcid].join(":")}>{work.role === "primary" ? "Primary paper" : "Companion paper"} · <a href={"/paper/"+encodeURIComponent(work.doi || work.pmid || work.pmcid || "")}>{work.title || work.doi}</a></p>)}

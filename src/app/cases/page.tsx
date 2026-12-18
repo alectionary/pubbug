@@ -72,6 +72,7 @@ export default async function Page() {
           <a className="run" href="/checks">
             Find a case to review
           </a>
+          <a className="run" href="/literature">Explore later papers</a>
           <a className="run" href="/api/cases">
             JSON API
           </a>

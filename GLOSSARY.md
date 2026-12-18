@@ -57,3 +57,9 @@ A **reproduction** or **challenge** submitted as a **review** or a top-level com
 **Proposed explanation** is a reader’s account of why a result might differ. Other readers can attach supporting evidence or counterevidence to that explanation.
 
 **Downstream dependency** is a later conclusion that relies on a particular result. A reader proposing a dependency links to the later work and explains how it uses the result. A citation alone establishes only that one work mentions another.
+
+**Citation** is a reference from one work to another. A citation may supply background alone.
+
+**Possible study use** is a passage near a reference that describes using data, estimates or another part of the cited study.
+
+**Possible result match** is a possible study use that also matches details of the claim under review. Readers must still check which result the later conclusion relies on.

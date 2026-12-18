@@ -2,5 +2,12 @@ store.pubbug.org {
     request_body {
         max_size 32KB
     }
-    reverse_proxy 127.0.0.1:3978
+    handle_path /literature/* {
+        root * /srv/pubbug-literature/public
+        header Cache-Control "public, max-age=300"
+        file_server
+    }
+    handle {
+        reverse_proxy 127.0.0.1:3978
+    }
 }

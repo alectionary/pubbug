@@ -1,3 +1,4 @@
+import { literatureFor } from "@/lib/domain/literature";
 import { caseResolution } from "@/lib/domain/case-resolution";
 import { findUnifiedCase, unifiedCases, toInvestigationPacket } from "@/lib/ledger";
 import { caseParticipation } from "@/lib/review-scope";
@@ -20,7 +21,7 @@ export async function GET(
   return Response.json(
     {
       ...toInvestigationPacket(found),
-      investigation: caseResolution(found, data, unifiedCases(data)),
+      investigation: caseResolution(found, data, unifiedCases(data), await literatureFor(found)),
       reviews,
       comments,
     },

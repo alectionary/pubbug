@@ -1,3 +1,4 @@
+import type { Literature } from "./literature";
 import { caseDecision, type CommunitySnapshot, type UnifiedCase } from "../ledger";
 import { caseParticipation } from "../review-scope";
 import { assessIndependence, buildRecomputeRecordForCase, caseAttestations } from "./recompute";
@@ -39,7 +40,7 @@ function evidenceLinks(c: UnifiedCase, cases: UnifiedCase[]) {
   return { works:c.works, sources:sources.identifiers, edges };
 }
 
-export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, cases: UnifiedCase[]) {
+export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, cases: UnifiedCase[], literature: Literature | null = null) {
   const { assessments, comments, reviews } = caseParticipation(c, data);
   const revision = c.claimRevisionHash ?? null;
   const replay = buildRecomputeRecordForCase(c, data);
@@ -118,7 +119,7 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
     resolution,
     events:events.toSorted((a,b) => (a.date ?? "").localeCompare(b.date ?? "")),
     explanations, substitutions:replay?.would_follow_with ?? [], next,
-    graph:{...evidenceLinks(c,cases), downstream},
+    graph:{...evidenceLinks(c,cases), downstream, literature},
     impact:c.proofStandard?.impactTest.counterfactualSummary || c.impact.impactNote || null,
     unaffected:c.proofStandard?.impactTest.whatStillStands || c.investigationPacket.whatStillStands || null,
   };

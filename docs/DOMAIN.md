@@ -44,3 +44,11 @@ The case ID persists across claim revisions. The current revision scopes reviews
 The case detail and packet endpoints expose an investigation with separate evidence, independence, consensus, editorial, engagement and resolution fields. Independence describes the supporters even when a challenge makes consensus disputed. Anonymous checks count as observations. An independent match requires named accounts and known methods on both sides. A manual check is self-reported.
 
 The graph distinguishes shared works, source mentions, investigation links, proposed citations and proposed dependencies. Readers attach supporting or opposing evidence directly to a proposed explanation. These contributions do not change the case decision.
+
+## Automatic literature discovery
+
+The recurring Atlas worker reads the public case directory. It matches primary works by identifier and pages through OpenAlex citation links. When the returned DOI points to another version, it checks the exact cited DOI in OpenCitations instead. Searches larger than 10,000 works are partitioned by publication year. The worker revisits complete searches weekly and rechecks available text monthly.
+
+For each eligible citing paper the worker reads the latest public JATS XML available from the PMC archive. It matches bibliography identifiers and follows inline reference links to the body. A single-reference passage with reuse language can become a lead. Matches to the case location, numbers or distinctive terms can raise the lead to a possible result match. Grouped citations, indirect references and inaccessible text can be missed. Excerpts are abbreviated and the marker [source] replaces the reference.
+
+The case API exposes coverage and up to 30 examples under investigation.graph.literature. The directory uses one example per case. Scans are checked against case ID, DOI and claim revision before display. The worker has no community credentials. It cannot post an assessment or change a case decision.

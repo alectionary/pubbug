@@ -1,3 +1,4 @@
+import { literatureFor } from "@/lib/domain/literature";
 import { CaseResolution } from "@/components/CaseResolution";
 import { caseResolution } from "@/lib/domain/case-resolution";
 import { articleBody } from "@/lib/domain/article-body";
@@ -848,7 +849,7 @@ export default async function Page({ params }: Props) {
           {c.slug === first && <NumericCheck id="figure7a" />}
           {c.slug === feature && <NumericCheck id="figure1g" />}
 
-          <CaseResolution record={caseResolution(c, data, allCases)} />
+          <CaseResolution record={caseResolution(c, data, allCases, await literatureFor(c))} />
 
           {comments ? (
             <PaperThread

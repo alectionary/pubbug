@@ -23,3 +23,7 @@
 .resolution a { text-decoration: underline; text-underline-offset: .18em; }
 .thread-editor > label { display: grid; gap: 4px; margin-block: 10px; }
 .thread-editor > label select { width: 100%; max-width: 100%; padding: 8px; font: inherit; }
+.literature-lead { border-inline-start: 3px solid var(--blue); padding-inline-start: 16px; margin-block: 20px; }
+.literature-lead blockquote { margin: 10px 0; line-height: 1.65; }
+.literature-lead small { color: var(--dim); }
+#citing-papers { scroll-margin-top: 6rem; }
