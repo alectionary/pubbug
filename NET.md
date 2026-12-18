@@ -74,3 +74,5 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 18 December 2026 · Homepage navigation. Moving tools into a disclosure left the guided exercise without a direct link in the main content. The first browser check now opens More tools and checks all five destinations at both widths. The first audit test follows the link through publication. Visibility depends on the rendered menu.
 
 18 December 2026 · Participation labels. Removing quiz events shifted the account and submission rows in the browser test. The report now requires a label keyed by each event name. Type checking rejects extra and missing labels before launch.cjs verifies the rendered counts.
+
+18 December 2026 · Reported matches. The paper citation promoted one matching submission to independent reproduction. The inner-loop sweep in scripts/investigations.test.mjs checks citation language and labels across report counts (rung 4). Restoring the citation error and separately planting the old badge each failed within 1.4 seconds on Agent37. All six focused tests passed after repair.

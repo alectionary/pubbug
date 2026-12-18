@@ -58,3 +58,15 @@ test("copied findings preserve scope, source, revision and withdrawal",()=>{
   for (const token of ["Observation","Limit",item.source,item.canonicalUrl,"v1","2026-10-12"]) assert.ok(copy("open").includes(token));
   assert.doesNotMatch(copy("withdrawn"),/Observation/);
 });
+
+test("neither a citation nor a status label promotes match reports to independent proof",()=>{
+  const { buildForCitationSentence } = require("../src/lib/domain/paper-record.ts");
+  const { STATUS_LABELS } = require("../src/lib/ledger.ts");
+  for (const n of [1,2,10]) {
+    const cases=Array.from({length:n},()=>({status:"reproduced"}));
+    const text=buildForCitationSentence({cases,asOfDate:"2026-12-18",notices:[],recomputed:[],liveNoticesChecked:true});
+    assert.doesNotMatch(text,/independently reproduced/i);
+    assert.match(text,new RegExp(n+" with reported matches"));
+    assert.equal(STATUS_LABELS.reproduced,"Match reported");
+  }
+});
