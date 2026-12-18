@@ -16,7 +16,7 @@ export function reviewStanding(c: UnifiedCase, data?: CommunitySnapshot | null) 
 }
 
 export function resultNote(c: UnifiedCase, lead: string, limit: string, status: string, accessed: string) {
-  const update = c.journalEvents?.filter(e => e.revision === c.claimRevisionHash && e.kind === "Claim updated").map(e=>e.date).sort().at(-1);
+  const update = c.journalEvents?.filter(e => e.revision === c.claimRevisionHash && e.kind === "Claim updated").map(e=>e.date).toSorted().at(-1);
   const inactive = ["withdrawn","overturned"].includes(c.baseStatus);
   return [
     c.paperTitle + " · " + c.doi,

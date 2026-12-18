@@ -1,4 +1,5 @@
 "use client";
+import { TitleLookup } from "./TitleLookup";
 import { AuditDesk } from "./AuditDesk";
 import { publicSource } from "@/lib/domain/audit-desk";
 import { Following, Investigation } from "./Investigation";
@@ -134,6 +135,7 @@ export function PaperDirectory({ weekly, following, findings, rows, initial, liv
         ))}
         {!results.length && (id ? <p className={styles.empty}><a href={paperLink(id)}>Look up {id}</a> to start a check.</p> :
           <p className={styles.empty}>No papers match. Try a DOI or PubMed ID, or <button type="button" onClick={reset}>clear the filters</button>.</p>)}
+        {!results.length && !id && filter === "All papers" && query.trim().length >= 4 && <TitleLookup key={query} query={query.trim()}/>}
         {results.length > limit && <button className="run" onClick={() => setLimit(limit + 12)}>Show more papers</button>}
       </section>
       </> )}

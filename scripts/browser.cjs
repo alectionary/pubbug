@@ -36,7 +36,7 @@ async function main() {
         await page.getByText("Add a source check").click();
         await page.waitForLoadState("networkidle");
         await fit();
-        await page.getByText("I reproduced it", { exact: true }).click();
+        await page.getByText("I got the same result", { exact: true }).click();
         await page
           .getByLabel("Source values or exact passage")
           .fill("Figure 1G rows 2–502");
@@ -199,7 +199,7 @@ async function main() {
         console.log("Published proposed explanation at", width);
         const wang = "/cases/wang-2020-mask-coefficients";
         await page.goto(base + wang + "#verify", {waitUntil:"networkidle"});
-        await page.getByText("I reproduced it", {exact:true}).click();
+        await page.getByText("I got the same result", {exact:true}).click();
         const interpretation = page.getByLabel("Does the evidence support this interpretation?");
         await interpretation.selectOption("Challenge");
         await page.getByLabel("Source values or exact passage").fill("Table 4, second survey");

@@ -28,7 +28,7 @@ export function FindingView() {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest("a");
       if (link?.hash === "#verify") progress("review_open");
-      else if (link?.closest(".case-primary-actions, .result-check") && link.hash !== "#discussion") progress("evidence_open");
+      else if (link?.closest(".case-primary-actions, .result-check") && !["#discussion","#investigation"].includes(link.hash)) progress("evidence_open");
     }
     document.addEventListener("click", trackLink);
     return () => document.removeEventListener("click", trackLink);
@@ -106,7 +106,7 @@ export function Findings({items, live, weekly}: {weekly:{slug:string;question:st
     </article>
     {index === 0 && view === "Featured" && <aside className={styles.investigate}>
       {weekly && <div><strong>This week’s investigation</strong><a href={"/weekly/"+weekly.slug}>{weekly.question}</a></div>}
-      <div><strong>When PubBug changes its mind</strong><a href="/cases/PB-021#revision">Why three percentages can look impossible when studies are pooled</a><a href="/outcomes">See all revisions and journal updates →</a></div>
+      <div><strong>When PubBug changes its mind</strong><a href="/cases/PB-021#revision">Why three percentages can look impossible when studies are pooled</a><a href="/outcomes">See revisions and journal updates →</a><a href="/literature">Check where later papers used a result →</a></div>
     </aside>}
     </div>)}
     {visible.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
