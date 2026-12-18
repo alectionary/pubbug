@@ -53,29 +53,44 @@ export default async function Page() {
     byStatus.set(c.status, 1 + (byStatus.get(c.status) ?? 0));
   }
 
-  const labels = [
-    "Visited",
-    "Club guide",
-    "Started a check",
-    "Calculation completed",
-    "Began evidence",
-    "Reached sign-up",
-    "Shared an invitation",
-    "Weekly review",
-    "Review desk",
-    "Ran a source comparison",
-    "Tried a shifted control",
-    "Screened a file",
-    "Viewed findings feed", "Viewed a finding after the feed", "Viewed a finding", "Entered review text", "Met review length requirements", "Review published in browser",
-    "Feedback · source inaccessible", "Feedback · unclear check", "Feedback · too technical", "Feedback · clear",
-    "Submitted matching search", "Submitted unmatched search", "Reached the end of the explanation",
-    "Typed a search", "Viewed a paper after searching", "Opened evidence or source", "Chose to review",
-    "Picked an investigation", "Chose an AI agent", "Followed updates", "Visited on a later UTC day in this browser",
-    "Saw the patient question", "Tried an answer", "Opened the study from the question", "Started a review from the question", "Published a review from the question",
-    "Accounts created",
-    "Submissions received",
-  ];
-  const events = [...stages, "registered", "submitted"];
+  const events = [...stages, "registered", "submitted"] as const;
+  const labels: Record<typeof events[number], string> = {
+    visit: "Visited",
+    club: "Club guide",
+    start: "Started a check",
+    finish: "Calculation completed",
+    draft: "Began evidence",
+    signup: "Reached sign-up",
+    share: "Shared an invitation",
+    weekly: "Weekly review",
+    review: "Review desk",
+    replay: "Ran a source comparison",
+    control: "Tried a shifted control",
+    workbook: "Screened a file",
+    feed: "Viewed findings feed",
+    opened: "Viewed a finding after the feed",
+    finding: "Viewed a finding",
+    writing: "Entered review text",
+    ready: "Met review length requirements",
+    published_review: "Review published in browser",
+    source_hard: "Feedback · source inaccessible",
+    unclear: "Feedback · unclear check",
+    too_much: "Feedback · too technical",
+    clear: "Feedback · clear",
+    paper_search: "Submitted matching search",
+    no_match: "Submitted unmatched search",
+    story_end: "Reached the end of the explanation",
+    searching: "Typed a search",
+    paper_open: "Viewed a paper after searching",
+    evidence_open: "Opened evidence or source",
+    review_open: "Chose to review",
+    match: "Picked an investigation",
+    agent_open: "Chose an AI agent",
+    follow: "Followed updates",
+    return_day: "Visited on a later UTC day in this browser",
+    registered: "Accounts created",
+    submitted: "Submissions received",
+  };
 
   const total = (step: string) => live?.totals.reduce((sum,row) => sum + (row.stage === step ? row.n : 0),0) ?? 0;
   const paths = [
@@ -229,9 +244,9 @@ export default async function Page() {
                 </tr>
               </thead>
               <tbody>
-                {events.map((event, i) => (
+                {events.map(event => (
                   <tr key={event}>
-                    <th>{labels[i]}</th>
+                    <th>{labels[event]}</th>
                     {channels.map((c) => (
                       <td key={c}>
                         {live.totals.find((r) => r.source === c && r.stage === event)?.n || 0}

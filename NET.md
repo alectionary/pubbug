@@ -72,3 +72,5 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 18 December 2026 · Withdrawn statements. Live text on 62635d0 failed a check for separate statements and whole cases. The outcomes page now pairs the decision counts with revisionBreakdown. scripts/audit-desk.test.mjs covers multiple withdrawals per note and open cases. scripts/audit-desk.cjs checks both labels. Above: types and source rules cannot infer a withdrawal from free prose. The count names its two exact phrases.
 
 18 December 2026 · Homepage navigation. Moving tools into a disclosure left the guided exercise without a direct link in the main content. The first browser check now opens More tools and checks all five destinations at both widths. The first audit test follows the link through publication. Visibility depends on the rendered menu.
+
+18 December 2026 · Participation labels. Removing quiz events shifted the account and submission rows in the browser test. The report now requires a label keyed by each event name. Type checking rejects extra and missing labels before launch.cjs verifies the rendered counts.
