@@ -1,3 +1,5 @@
+import { CaseResolution } from "@/components/CaseResolution";
+import { caseResolution } from "@/lib/domain/case-resolution";
 import { articleBody } from "@/lib/domain/article-body";
 import { caseReading } from "@/lib/domain/case-reading";
 import { caseParticipation } from "@/lib/review-scope";
@@ -317,6 +319,7 @@ export default async function Page({ params }: Props) {
 
         <article className="case-story" aria-labelledby="case-title">
           <h1 id="case-title">{reading.title}</h1>
+          <a href="#investigation">Review progress and case history ↓</a>
           {reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
 
           {paragraphs.length > 0 && (
@@ -375,7 +378,7 @@ export default async function Page({ params }: Props) {
 
         {trace && <TraceReplay trace={trace} />}
         {c.publication && (
-          <section className="card publication-record" aria-label="Finding record">
+          <section id="case-record" className="card publication-record" aria-label="Finding record">
             <div>Reported by <a href="/@bunsen">Bunsen</a> · <time>{c.publishedAt}</time> · {c.caseId}</div>
             <div>{data ? <><a href="#review">{c.reproductions} reproduction {c.reproductions === 1 ? "report" : "reports"} · {c.challenges} {c.challenges === 1 ? "challenge" : "challenges"}</a></> : "Community review unavailable"}</div>
             <div>Journal action — {c.status === "corrected" ? "Correction" : c.status === "retracted" ? "Retraction" : "None recorded"}</div>
@@ -844,6 +847,8 @@ export default async function Page({ params }: Props) {
 
           {c.slug === first && <NumericCheck id="figure7a" />}
           {c.slug === feature && <NumericCheck id="figure1g" />}
+
+          <CaseResolution record={caseResolution(c, data, allCases)} />
 
           {comments ? (
             <PaperThread

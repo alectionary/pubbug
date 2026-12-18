@@ -116,6 +116,7 @@ const command = z.union([
           excerpt: text.max(500).default(""),
           body: text.min(1).max(2000),
           evidenceUrl: text.max(300).optional(),
+          contribution: z.enum(["explanation","supports","against","cites","depends"]).optional(),
           replyTo: z.number().int().positive().optional(),
           authorDeclared: z.boolean().optional(),
           agent,
@@ -256,10 +257,27 @@ async function request(req: NextRequest) {
           return fail(
             "For an independent check include source values and at least 40 characters of reasoning.",
           );
+        if (cm.contribution) {
+          if (cm.outcome || cm.authorDeclared || cm.kind === "author-response" || (!cm.caseId && !cm.replyTo))
+            return fail("Choose a case and submit this separately from a review or author response.");
+          if ((cm.contribution === "supports" || cm.contribution === "against") && !cm.replyTo)
+            return fail("Reply directly to the explanation.");
+          if (cm.contribution !== "explanation" && !cm.evidenceUrl && !cm.excerpt)
+            return fail("Include a source link or a quotation.");
+          if ((cm.contribution === "cites" || cm.contribution === "depends") && !cm.evidenceUrl)
+            return fail("Link to the later work.");
+        }
         if (cm.replyTo) {
           const parent = records(await community()).find(r=>r.entry.number===cm.replyTo);
           if (!parent || parent.doi.toLowerCase() !== cm.doi.toLowerCase())
             return fail("Choose a published record on this paper.");
+          if (cm.contribution) {
+            const target = parent.entry.comment;
+            const evidence = cm.contribution === "supports" || cm.contribution === "against";
+            if (evidence ? target?.contribution !== "explanation" || target.caseId !== cm.caseId ||
+              target.claimRevisionHash !== cm.claimRevisionHash : !parent.entry.draft || cm.caseId)
+              return fail("Choose the original explanation or case on this revision.");
+          }
         }
         if (cm.evidenceUrl) {
           try {

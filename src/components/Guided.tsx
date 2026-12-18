@@ -35,7 +35,7 @@ export function Guided({
   const [excerpt, quote] = useState(""),
     [body, write] = useState(initialReasoning),
     [agent, tool] = useState("");
-  const key = checkDraftKey(doi, location);
+  const key = checkDraftKey(doi, location) + (scope ? ":" + scope.caseId + ":" + (scope.claimRevisionHash || "original") : "");
   const [storage, status] = useState<"loading" | "ready" | "unavailable">("loading");
   const [sent, submitted] = useState(false);
   const [discarded, setDiscarded] = useState<{
@@ -162,7 +162,7 @@ export function Guided({
             />
           </label>
           <label>
-            Agent used, if any
+            Agent used, if any · Enter “manual” for a check by hand.
             <input
               maxLength={60}
               value={agent}

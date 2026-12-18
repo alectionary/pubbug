@@ -197,7 +197,9 @@ export type InvestigationPacket = {
 
 type Correspondence = { status: string; office: string | null; eventCount: number; lastEventDate: string | null };
 type Publication = { discoveredAt: string | null; archive: string; sha256: string };
+type JournalEvent = { kind:string; detail:string; revision:string; date:string };
 type LedgerEntryRaw = {
+  journalEvents?: JournalEvent[];
   dialogue?: Correspondence;
   postCorrections?: string[];
   publication?: Publication;
@@ -238,6 +240,7 @@ export type UnifiedCase = {
   publicUpdates?: string[] | undefined;
   publication?: Publication | undefined;
   history?: string[] | undefined;
+  journalEvents?: JournalEvent[] | undefined;
   publishedAt?: string | undefined;
   origin: "bunsen" | "curated" | "community";
   group: "Data" | "Statistics" | "Figures" | "Methods" | "Community";
@@ -483,6 +486,7 @@ function buildStaticCases(): UnifiedCase[] {
       publicUpdates: entry.postCorrections,
       publication: entry.publication,
       history: entry.history,
+      journalEvents: entry.journalEvents,
       publishedAt: entry.publishedAt,
       group: groupFromBlocks(rawBlocks, check?.group),
       doi,
@@ -684,19 +688,30 @@ export function currentReviewQueue(data?: CommunitySnapshot | null) {
   return reviewQueue(reviews, queue);
 }
 
+export function caseDecision(status: CaseStatus) {
+  switch (status) {
+    case "corrected":
+    case "retracted":
+    case "overturned":
+    case "withdrawn":
+      return status;
+    default:
+      return "outstanding";
+  }
+}
+
+export function resolutionCounts(cases: UnifiedCase[]) {
+  const counts = { outstanding:0, corrected:0, retracted:0, withdrawn:0, overturned:0 };
+  for (const c of cases) counts[caseDecision(c.baseStatus)]++;
+  return counts;
+}
+
 function computeLiveStatus(
   baseStatus: CaseStatus,
   reproductions: number,
   challenges: number,
 ): CaseStatus {
-  if (
-    baseStatus === "corrected" ||
-    baseStatus === "retracted" ||
-    baseStatus === "overturned" ||
-    baseStatus === "withdrawn"
-  ) {
-    return baseStatus;
-  }
+  if (caseDecision(baseStatus) !== "outstanding") return baseStatus;
   if (baseStatus === "disputed" || challenges > 0) return "disputed";
   if (reproductions > 0) return "reproduced";
   return "open";
@@ -777,7 +792,7 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       }),
       proof: entry.draft.proof,
       category: cat,
-      handle: entry.handle,
+      handle: entry.anonymous ? "" : entry.handle,
       score: entry.score,
       investigationPacket: {
         question,
@@ -840,6 +855,7 @@ export function toInvestigationPacket(c: UnifiedCase) {
     slug: c.slug,
     canonicalUrl: c.canonicalUrl,
     status: c.status,
+    resolution: caseDecision(c.baseStatus),
     epistemicClass: c.epistemicClass,
     claimRevisionHash: c.claimRevisionHash || null,
     works: c.works,

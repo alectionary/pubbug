@@ -25,7 +25,7 @@ export function Review({
   question?: string | undefined;
   published?: ReturnType<typeof publicData>["reviews"] | undefined;
 }) {
-  const storageKey = "pubbug_review_" + id;
+  const storageKey = "pubbug_review_" + id + (scope?.claimRevisionHash ? ":" + scope.claimRevisionHash : "");
   const [action, select] = useState<"Verify" | "Challenge">("Verify");
   const [independentCalculation, set] = useState("");
   const [evidence, note] = useState("");
@@ -153,7 +153,7 @@ export function Review({
           />
         </label>
         <label>
-          Agent used (optional)
+          Agent used (optional) · Enter “manual” for a check by hand.
           <input
             maxLength={60}
             value={agent}

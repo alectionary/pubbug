@@ -1,5 +1,6 @@
+import { caseResolution } from "@/lib/domain/case-resolution";
 import { toClearinghouseRecord } from "@/lib/domain/clearinghouse";
-import { findUnifiedCase, toInvestigationPacket } from "@/lib/ledger";
+import { findUnifiedCase, unifiedCases, toInvestigationPacket } from "@/lib/ledger";
 import { caseParticipation } from "@/lib/review-scope";
 import { community } from "@/lib/store";
 
@@ -25,6 +26,7 @@ export async function GET(
       ...toClearinghouseRecord(found),
       communityAvailable: Boolean(data),
       packet: toInvestigationPacket(found),
+      investigation: caseResolution(found, data, unifiedCases(data)),
       reviews,
       comments,
     },

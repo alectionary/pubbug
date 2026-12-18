@@ -1,0 +1,25 @@
+.resolution {
+  margin-block: 20px;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 6rem;
+}
+.resolution h2 { margin: 0 0 8px; }
+.resolution p { margin: 10px 0; line-height: 1.55; }
+.resolution dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px,100%),1fr));
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+  gap: 12px;
+}
+.resolution dt, .resolution time { color: var(--dim); font-size: .85rem; }
+.resolution dd { margin: 3px 0 0; font-weight: 600; }
+.resolution dd::first-letter { text-transform: uppercase; }
+.resolution details { border-top: 1px solid var(--line); padding-block: 12px; }
+.resolution summary { font-weight: 600; cursor: pointer; }
+.resolution ol { margin: 8px 0 0; padding: 0 0 0 16px; }
+.resolution li { padding: 6px 0; }
+.resolution time { display: inline-block; margin-right: 12px; font-variant-numeric: tabular-nums; }
+.resolution a { text-decoration: underline; text-underline-offset: .18em; }
+.thread-editor > label { display: grid; gap: 4px; margin-block: 10px; }
+.thread-editor > label select { width: 100%; max-width: 100%; padding: 8px; font: inherit; }

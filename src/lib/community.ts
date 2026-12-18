@@ -14,7 +14,16 @@ export const commentKinds = {
 
 export type CommentKind = keyof typeof commentKinds;
 
+export const contributionLabels = {
+  explanation: "Propose an explanation",
+  supports: "Evidence for this explanation",
+  against: "Evidence against this explanation",
+  cites: "Later work cites this paper",
+  depends: "Later work relies on this result",
+} as const;
+
 export type CommentData = {
+  contribution?: keyof typeof contributionLabels | undefined;
   caseId?: string | undefined;
   claimRevisionHash?: string | undefined;
   doi: string;

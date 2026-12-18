@@ -1,4 +1,5 @@
-import { findUnifiedCase, toInvestigationPacket } from "@/lib/ledger";
+import { caseResolution } from "@/lib/domain/case-resolution";
+import { findUnifiedCase, unifiedCases, toInvestigationPacket } from "@/lib/ledger";
 import { caseParticipation } from "@/lib/review-scope";
 import { community } from "@/lib/store";
 
@@ -19,6 +20,7 @@ export async function GET(
   return Response.json(
     {
       ...toInvestigationPacket(found),
+      investigation: caseResolution(found, data, unifiedCases(data)),
       reviews,
       comments,
     },

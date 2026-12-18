@@ -170,6 +170,11 @@ async function main() {
         );
         await page.locator(".case-primary-actions a[href='#discussion']").click();
         const discussion = page.locator("#discussion");
+        await page.locator("#investigation").getByText("Connected research").click();
+        await fit();
+        await discussion.getByLabel("Contribution", {exact:true}).selectOption("explanation");
+        await discussion.getByLabel("Paper location").waitFor();
+        await discussion.getByText("Hide details").click();
         const editor = discussion.getByLabel("Add a comment");
         await editor.fill("Isolated check of aligned rows for browser test " + width);
         assert.equal(await discussion.getByLabel("Paper location").count(), 0);
@@ -187,10 +192,11 @@ async function main() {
         const receipt = await page.getByText(/Published #\d+/).innerText();
         await consensus.publish(Number(receipt.match(/#(\d+)/)[1]));
         await page.reload({ waitUntil: "networkidle" });
-        await page
+        await discussion
           .getByText("Isolated check of aligned rows for browser test " + width)
           .waitFor();
-        console.log("Published independent paper check at", width);
+        await page.locator("#investigation").getByText("Isolated check of aligned rows for browser test " + width).waitFor();
+        console.log("Published proposed explanation at", width);
         await page.getByText("All cases", { exact: true }).click();
         await fit();
         await page.context().clearCookies();

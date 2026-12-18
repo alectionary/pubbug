@@ -2,7 +2,7 @@ import { Plus } from "lucide-react";
 import { Explorer } from "@/components/Explorer";
 import { JsonLd } from "@/components/JsonLd";
 import { SyncStatus } from "@/components/SurfaceChrome";
-import { unifiedCases } from "@/lib/ledger";
+import { resolutionCounts, unifiedCases } from "@/lib/ledger";
 import {
   breadcrumbJsonLd,
   buildMetadata,
@@ -29,6 +29,7 @@ export const metadata = buildMetadata({
 export default async function Page() {
   const data = await community().catch(() => null);
   const cases = unifiedCases(data);
+  const counts = resolutionCounts(cases);
   return (
     <div className="narrow-wide">
       <JsonLd
@@ -80,6 +81,11 @@ export default async function Page() {
         </div>
       </div>
 
+      <p className="actions" aria-label="Case outcomes">
+        <strong>{counts.outstanding} still open</strong>
+        {Object.entries(counts).filter(([status, total]) => status !== "outstanding" && total > 0).map(([status,total]) =>
+          <a key={status} href={"/cases?status="+status}>{total} {status}</a>)}
+      </p>
       <Explorer snapshot={data} />
     </div>
   );

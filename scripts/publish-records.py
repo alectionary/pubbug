@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import hashlib
 import json
 import re
@@ -53,11 +54,32 @@ for case in selected:
     packet["evidenceUrl"] = base + ("revision-evidence.json" if "revision-evidence.json" in files else "evidence.json")
     packet["reproducerUrl"] = base + ("reproduce.py" if "reproduce.py" in files else "proof.zip")
     case["publication"] = dict(discoveredAt=evidence.get("discoveredAtUtc"), archive=base+"proof.zip", sha256=hashlib.sha256(bundle.read_bytes()).hexdigest())
-    if old and old.get("publication") and rev != old["claimRevisionHash"]:
-        (target.parent / old["claimRevisionHash"] / "record.json").write_text(json.dumps(old, indent=2, ensure_ascii=False)+"\n")
     case["history"] = list((old or {}).get("history", []))
+    case["journalEvents"] = list((old or {}).get("journalEvents", []))
+    now = datetime.now(timezone.utc).isoformat()
+    def append_event(kind, detail):
+        case["journalEvents"].append(dict(kind=kind, detail=detail, revision=rev, date=now))
+
+    if not old:
+        append_event("Claim deposited", case.get("headline", ""))
     if old and old.get("publication") and rev != old["claimRevisionHash"]:
+        if rev in case["history"]:
+            raise ValueError("Cannot reuse a retired revision " + key)
+        snapshot = target.parent / old["claimRevisionHash"] / "record.json"
+        if snapshot.exists() and json.loads(snapshot.read_text()) != old:
+            raise ValueError("Cannot overwrite an archived claim " + key)
+        if not snapshot.exists():
+            with snapshot.open("x") as output:
+                output.write(json.dumps(old, indent=2, ensure_ascii=False)+"\n")
         case["history"].append(old["claimRevisionHash"])
+        append_event("Claim updated", case.get("revisionNote") or case.get("headline", ""))
+    if case.get("status") != (old or {}).get("status"):
+        append_event("Source status recorded", case.get("status") or "unknown")
+    if case.get("dialogue") != (old or {}).get("dialogue") and case.get("dialogue"):
+        append_event("Journal correspondence updated", case["dialogue"].get("status", ""))
+    for link in case.get("postCorrections") or []:
+        if link not in ((old or {}).get("postCorrections") or []):
+            append_event("Public update", link)
     index[key] = case
 records["cases"] = list(index.values())
 ledger.write_text(json.dumps(records, ensure_ascii=False, indent=2)+"\n")
