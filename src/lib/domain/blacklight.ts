@@ -24,4 +24,3 @@ export const replays=[
       "A processing step such as filling missing values could change how readers should interpret those features. We did not test the remaining patients, reproduce the risk model or assess clinical consequences."
     ]}
 ];
-

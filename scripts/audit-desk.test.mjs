@@ -15,3 +15,17 @@ test("split repeated statements without splitting decimal values or DOI suffixes
   assert.deepEqual(statements(text),["Difference 1.25 in 10.1000/a.b.","Check PMID: 123456."]);
   assert.deepEqual(identifiers(text),["10.1000/a.b","pmid:123456"]);
 });
+
+test("the public replay packet preserves the selected rows, misses and controls",async()=>{
+  const {GET}=require("../src/app/investigations/blacklight.json/route.ts");
+  const packet=await GET().json();
+  assert.deepEqual(packet.checks.map(r=>r.entry),[1,251,500]);
+  assert.match(packet.checks[0].result,/59,733 of 59,744/);
+  assert.ok(packet.checks.every(r=>r.shiftedMatches===0 && r.source.startsWith("https://") && r.details.length>=3));
+});
+
+test("reject non-public import destinations before fetching",async()=>{
+  const {GET}=require("../src/app/api/audit-source/route.ts");
+  const response=await GET(new Request("https://pubbug.org/api/audit-source?url=https://localhost"));
+  assert.equal(response.status,400);
+});
