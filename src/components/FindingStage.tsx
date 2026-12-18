@@ -5,6 +5,8 @@ import {Stage, type Act} from "../../vendor/stageshow/stage";
 import {calculate,type Proof} from "@/lib/proof";
 import s from "./FindingStage.module.css";
 
+const format = (n:number)=>n.toLocaleString("en-US",{maximumFractionDigits:4});
+
 const sheets:Record<string,{title:string;labels:string[];unit:string;method:string}> = {
   "PB-001":{title:"Daily reference dose",labels:["ng per kg per day","Body weight in kg"],unit:"ng/day",method:"product"},
   "PB-004":{title:"Part-time workers",labels:["Likely","Unlikely"],unit:"workers",method:"sum"},
@@ -40,7 +42,7 @@ export function FindingStage({id,proof,assumption}:{id:string;proof:Proof;assump
   const sheet = sheets[id];
   if (!sheet || sheet.method!==proof.method || sheet.labels.length!==proof.inputs.length) return null;
   const result = calculate(proof);
-  const format = (n:number)=>n.toLocaleString("en-US",{maximumFractionDigits:4});
+
   const printed = format(Number(proof.reported));
   const computed = format(Number(result.result));
   const formula = proof.inputs.map(format).join(({product:" × ",ratio:" ÷ ",percent:" ÷ "} as Record<string,string>)[proof.method] || " + ") + (proof.method==="percent" ? " × 100" : "");
@@ -51,7 +53,7 @@ export function FindingStage({id,proof,assumption}:{id:string;proof:Proof;assump
           <div className={s.source}>
             <strong>{sheet.title}</strong>
             <div className={s.cells} data-target="inputs">
-              {sheet.labels.map((label,i)=><div key={label}><span>{label}</span><b>{format(proof.inputs[i]!)}</b></div>)}
+              {proof.inputs.map((value,i)=><div key={sheet.labels[i]}><span>{sheet.labels[i]}</span><b>{format(value)}</b></div>)}
             </div>
             <div className={s.formula} data-target="formula"><i>ƒx</i>{formula}</div>
           </div>
