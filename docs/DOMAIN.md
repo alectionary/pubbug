@@ -52,3 +52,5 @@ The recurring Atlas worker reads the public case directory. It matches primary w
 For each eligible citing paper the worker reads the latest public JATS XML available from the PMC archive. It matches bibliography identifiers and follows inline reference links to the body. A single-reference passage with reuse language can become a lead. Matches to the case location, numbers or distinctive terms can raise the lead to a possible result match. Grouped citations, indirect references and inaccessible text can be missed. Excerpts are abbreviated and the marker [source] replaces the reference.
 
 The case API exposes coverage and up to 30 examples under investigation.graph.literature. The directory uses one example per case. Scans are checked against case ID, DOI and claim revision before display. The worker has no community credentials. It cannot post an assessment or change a case decision.
+
+The passage must also indicate use by the later authors or direct extraction from a source. The excerpt must contain the matched action and object. This conservative rule deliberately misses some implicit reuse.

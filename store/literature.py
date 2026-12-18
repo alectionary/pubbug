@@ -85,11 +85,18 @@ def classify(sentences,case):
         sentence=sentence.split(r"\documentclass")[0].strip()
         if "PUBBUGTARGET" not in sentence or NEGATIVE.search(sentence):
             continue
+        attribution=re.sub(r"[\[(]?\s*PUBBUGTARGET\s*[\])]?", " ",sentence)
+        if re.search(r"\.\s*PUBBUGTARGET\s+[A-Z]",sentence):
+            continue
+        direct=re.search(r"\b(?:we|our|in this (?:paper|study|work|analysis|review|model|trial))\b",sentence,re.I)
+        extracted=re.search(r"\b(?:extracted|obtained|adopted|downloaded|taken|retrieved|derived|adapted|sourced|drawn) from\b",sentence,re.I)
+        if not (direct or extracted):
+            continue
         action=REUSE.search(sentence)
         obj=OBJECT.search(sentence)
         if re.search(r"\b(?:can|may|could|might|should) be (?:used|calculated|derived|estimated)|\b(?:they|their investigation|previously)\b",sentence,re.I):
             continue
-        if not action or not obj or re.search(r"\b(?:they|et al\.?|the authors|previous studies)\s+(?:also\s+)?"+re.escape(action[0])+r"\b",sentence,re.I):
+        if not action or not obj or re.search(r"\b(?:they|et al\.?|the authors|previous studies)\s+(?:also\s+)?"+re.escape(action[0])+r"\b",attribution,re.I):
             continue
         pos=sentence.index("PUBBUGTARGET")
         if max(abs(action.start()-pos),abs(obj.start()-pos))>150:
@@ -108,6 +115,9 @@ def classify(sentences,case):
         words=text.split()
         index=next(i for i,word in enumerate(words) if "[source]" in word)
         start=max(0,min(index-13,len(words)-23))
+        selected=" ".join(words[start:start+23]).lower()
+        if action[0].lower() not in selected or obj[0].lower() not in selected:
+            continue
         quote=("… " if start else "")+" ".join(words[start:start+23])+(" …" if start+23<len(words) else "")
         if not best or score>best[0]:
             best=(score,dict(kind="result_candidate" if specific else "paper_candidate",excerpt=quote,

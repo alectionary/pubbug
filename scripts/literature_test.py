@@ -22,7 +22,10 @@ class Discovery(unittest.TestCase):
         self.assertEqual(lit.classify(sentences,case)["kind"],"result_candidate")
         other=dict(case,location="Figure 1",question="How many participants?",summary="")
         self.assertEqual(lit.classify(sentences,other)["kind"],"paper_candidate")
-        for text in ["We did not use the coefficient "+ref, "The authors used the coefficient "+ref,
+        self.assertEqual(lit.classify(context("The dataset that Smith et al. "+ref+" gathered was used in this paper."),case)["kind"],"paper_candidate")
+        for text in ["Smith et al. "+ref+" used a dataset of 50 images.",
+                     "The initial study. "+ref+" Second, our data were derived from another database.",
+                     "We did not use the coefficient "+ref, "The authors used the coefficient "+ref,
                      "We used the coefficient "+ref.replace("r1","other"),"We used the coefficient "+ref.replace("r1","r1 r2"),
                      "We used the coefficient "+ref+', <xref ref-type="bibr" rid="r2">2</xref>',
                      "We used the coefficient. Other papers disagree "+ref,
