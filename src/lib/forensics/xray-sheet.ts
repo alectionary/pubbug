@@ -102,7 +102,7 @@ export interface SpreadsheetReport {
 }
 
 const PHYSICAL_AXIS_HEADER_RE =
-  /(?:\b(?:raman\s*shift|wavenumber|wave\s*number|wavelength|binding\s*energy|photon\s*energy|kinetic\s*energy|excitation\s*energy|2\s*theta|diffraction\s*angle|scattering\s*angle|retention\s*time|elution\s*time|potential|voltage|m\/z|mass[\s/-]*to[\s/-]*charge|relative\s+pressure|p\s*\/\s*p\s*[0o₀]|dgooh|dgoh|dgo|dgh)\b|\benergy\s*\(\s*(?:eV|keV|meV)\s*\)|(?:^|[\s_·-])time\s*\(\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)|\b1000\s*\/\s*t\b|\btemp(?:erature)?\.?\s*\(\s*(?:°?\s*c|k|°?\s*f)\s*\)|\bp\s*\(\s*(?:m?w\s*\/\s*cm\s*[²2]|w\s*cm\s*[-−]?\s*2)\s*\)|\bchannel\s+length\s*\(\s*(?:u|µ|μ|n|m)?m\s*\)|\bvs\.?\s*(?:rhe|she|sce|nhe|ag\/agcl|hg\/hgo|hg\/hg2so4|li\/li\+?)|\bcm\s*[-−–]?\s*1\b|cm⁻¹|Å\s*[-−–]?\s*1|Å⁻¹|\bR\s*\+\s*[αa]\s*\(?\s*Å|[κk]\s*\(\s*Å|h[νv]\s*\(\s*eV\s*\)|2θ)/i;
+  /(?:\b(?:raman\s*shift|wavenumber|wave\s*number|wavelength|binding\s*energy|photon\s*energy|kinetic\s*energy|excitation\s*energy|2\s*theta|diffraction\s*angle|scattering\s*angle|retention\s*time|elution\s*time|potential|voltage|m\/z|mass[\s/-]*to[\s/-]*charge|relative\s+pressure|p\s*\/\s*p\s*[0o₀]|dgooh|dgoh|dgo|dgh)\b|\benergy\s*\(\s*(?:eV|keV|meV)\s*\)|(?:^|[\s_·-])time\s*\(\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)|\b1000\s*\/\s*t\b|\btemp(?:erature)?\.?\s*\(\s*(?:°?\s*c|k|°?\s*f)\s*\)|\bp\s*\(\s*(?:m?w\s*\/\s*cm\s*[²2]|w\s*cm\s*[-−]?\s*2)\s*\)|\bchannel\s+length\s*\(\s*(?:u|µ|μ|n|m)?m\s*\)|\bvs\.?\s*(?:rhe|she|sce|nhe|ag\/agcl|hg\/hgo|hg\/hg2so4|li\/li\+?)|\bcm\s*[-−–]?\s*1\b|cm⁻¹|Å\s*[-−–]?\s*1|Å⁻¹|\bR\s*\+\s*[αa]\s*\(?\s*Å|[κk]\s*\(\s*Å|h[νv]\s*\(\s*eV\s*\)|(?:^|[\s_·-])(?:E\s*\/\s*eV|(?:time|t)\s*(?:\(|\/)\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)?|area(?:\s+dose)?\s*\(\s*(?:u|µ|μ|n|m|c)?(?:c\/cm2|m2|m²)\s*\))|2θ)/i;
 
 const GENOMIC_START_HEADER_RE =
   /^(?:start|chromstart|txstart|peak_?start|pos_?start)$/i;
@@ -284,6 +284,21 @@ function isBenignElectrochemMirrorOrPowerPair(
     return true;
   }
   return false;
+}
+
+const MAXQUANT_REDUNDANT_PAIRS: Array<[string, string]> = [
+  ["peptide counts (all)", "peptides"],
+  ["peptide counts (razor+unique)", "razor + unique peptides"],
+  ["peptide counts (unique)", "unique peptides"],
+  ["sequence length", "sequence lengths"],
+];
+
+function isMaxQuantRedundantPair(headerA: string, headerB: string): boolean {
+  const a = (headerA.split("·").pop() ?? headerA).trim().toLowerCase();
+  const b = (headerB.split("·").pop() ?? headerB).trim().toLowerCase();
+  return MAXQUANT_REDUNDANT_PAIRS.some(
+    ([x, y]) => (a === x && b === y) || (a === y && b === x),
+  );
 }
 
 export function isPhysicalAxisHeader(header: string): boolean {
@@ -1349,9 +1364,38 @@ function analyzeSheets(
             }
           }
         }
+        let segmentedUniformGrid = false;
+        if (!exactUniformGrid && !roundedLinearAxis && diffs.length >= 15) {
+          const nonDec = diffs.every((d) => d >= -1e-9);
+          const nonInc = diffs.every((d) => d <= 1e-9);
+          if (nonDec || nonInc) {
+            const stepCounts = new Map<string, number>();
+            for (const d of diffs) {
+              if (Math.abs(d) <= 1e-9) continue;
+              const key = d.toFixed(5);
+              stepCounts.set(key, (stepCounts.get(key) ?? 0) + 1);
+            }
+            let bestCount = 0;
+            for (const cnt of stepCounts.values()) {
+              if (cnt > bestCount) bestCount = cnt;
+            }
+            if (bestCount / diffs.length >= 0.98) {
+              segmentedUniformGrid = true;
+            }
+          }
+        }
         const geometricGrid =
-          !exactUniformGrid && !roundedLinearAxis && isGeometricGrid(vals);
-        if (uniq >= 5 && !exactUniformGrid && !roundedLinearAxis && !geometricGrid) {
+          !exactUniformGrid &&
+          !roundedLinearAxis &&
+          !segmentedUniformGrid &&
+          isGeometricGrid(vals);
+        if (
+          uniq >= 5 &&
+          !exactUniformGrid &&
+          !roundedLinearAxis &&
+          !segmentedUniformGrid &&
+          !geometricGrid
+        ) {
           const candidateCol = {
             col: c,
             letter: indexToCol(c),
@@ -1425,7 +1469,8 @@ function analyzeSheets(
             (aAxis && b.header === b.letter) ||
             (bAxis && a.header === a.letter) ||
             (a.monotonicTimeAxis && b.monotonicTimeAxis) ||
-            (a.unlabelledAxis && b.unlabelledAxis && Math.abs(b.col - a.col) >= 2)
+            (a.unlabelledAxis && b.unlabelledAxis && Math.abs(b.col - a.col) >= 2) ||
+            isMaxQuantRedundantPair(a.header, b.header)
           ) {
             continue;
           }
@@ -1452,7 +1497,7 @@ function analyzeSheets(
           ...diffs.map((d) => Math.abs(d - meanDiff)),
         );
         const span = Math.max(...xs) - Math.min(...xs);
-        if (span > 1e-6 && maxShiftErr < Math.max(1e-5, span * 1e-5)) {
+        if (span > 1e-6 && maxShiftErr < Math.min(1e-5, span * 1e-4)) {
           if (
             pairHasFormulas ||
             (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) ||
@@ -1526,7 +1571,12 @@ function analyzeSheets(
             }
             rLoo = dxL > 0 && dyL > 0 ? numL / Math.sqrt(dxL * dyL) : 0;
           }
-          if (Math.abs(rLoo) <= 0.99) continue;
+          if (
+            Math.abs(rLoo) <= 0.99 ||
+            (maxLev > 0.9 && Math.abs(rLoo) <= 0.99995)
+          ) {
+            continue;
+          }
           const d2x: number[] = [];
           const d2y: number[] = [];
           for (let k = 1; k < xs.length - 1; k++) {
@@ -1553,7 +1603,50 @@ function analyzeSheets(
             den2x += ux * ux;
             den2y += uy * uy;
           }
-          const r2 = den2x > 1e-12 && den2y > 1e-12 ? num2 / Math.sqrt(den2x * den2y) : 0;
+          const r2Raw =
+            den2x > 1e-12 && den2y > 1e-12
+              ? num2 / Math.sqrt(den2x * den2y)
+              : 0;
+          let r2 = r2Raw;
+          if (
+            d2x.length >= 8 &&
+            Math.abs(r2Raw) > 0.85 &&
+            den2x > 1e-12 &&
+            den2y > 1e-12
+          ) {
+            let maxD2LevIdx = 0;
+            let maxD2Lev = -1;
+            for (let k = 0; k < d2x.length; k++) {
+              const ux = (d2x[k] ?? 0) - m2x;
+              const uy = (d2y[k] ?? 0) - m2y;
+              const lev = (ux * ux) / den2x + (uy * uy) / den2y;
+              if (lev > maxD2Lev) {
+                maxD2Lev = lev;
+                maxD2LevIdx = k;
+              }
+            }
+            const n2Loo = d2x.length - 1;
+            const m2xLoo =
+              (m2x * d2x.length - (d2x[maxD2LevIdx] ?? 0)) / n2Loo;
+            const m2yLoo =
+              (m2y * d2y.length - (d2y[maxD2LevIdx] ?? 0)) / n2Loo;
+            let num2L = 0;
+            let dx2L = 0;
+            let dy2L = 0;
+            for (let k = 0; k < d2x.length; k++) {
+              if (k === maxD2LevIdx) continue;
+              const ux = (d2x[k] ?? 0) - m2xLoo;
+              const uy = (d2y[k] ?? 0) - m2yLoo;
+              num2L += ux * uy;
+              dx2L += ux * ux;
+              dy2L += uy * uy;
+            }
+            const r2Loo =
+              dx2L > 1e-12 && dy2L > 1e-12
+                ? num2L / Math.sqrt(dx2L * dy2L)
+                : 0;
+            if (Math.abs(r2Loo) < Math.abs(r2)) r2 = r2Loo;
+          }
           const slope = num / denX;
           const intercept = meanY - slope * meanX;
           let maxAffineRes = 0;
@@ -1618,7 +1711,8 @@ function analyzeSheets(
             }
             if (
               (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) ||
-              (a.monotonicTimeAxis && b.monotonicTimeAxis)
+              (a.monotonicTimeAxis && b.monotonicTimeAxis) ||
+              isGenomicCoordIntervalPair(a.header, b.header, xs, ys)
             ) {
               continue;
             }
@@ -2909,6 +3003,7 @@ function analyzeSheets(
 
     const multiDecRefs: string[] = [];
     let multiDecDiv3 = 0;
+    let multiDecDiv5 = 0;
     let sheetHasFormula = false;
     for (let r = 0; r < Math.min(sheet.rowCount, 120); r++) {
       for (let c = 0; c < Math.min(sheet.colCount, 40); c++) {
@@ -2930,6 +3025,8 @@ function analyzeSheets(
               if (code >= 0 && code <= 9) dsum += code;
             }
             if (dsum % 3 === 0) multiDecDiv3++;
+            const lastDigit = decMatch[1].charAt(decMatch[1].length - 1);
+            if (lastDigit === "0" || lastDigit === "5") multiDecDiv5++;
             multiDecRefs.push(cell.ref);
           }
         }
@@ -2937,9 +3034,11 @@ function analyzeSheets(
     }
     if (
       !sheetHasFormula &&
+      sheet.rowCount <= 500 &&
       multiDecRefs.length >= 18 &&
       multiDecRefs.length <= 200 &&
-      multiDecDiv3 === multiDecRefs.length
+      multiDecDiv3 === multiDecRefs.length &&
+      multiDecDiv5 < multiDecRefs.length
     ) {
       const flagged = multiDecRefs.slice(0, 40);
       for (const ref of flagged) {
