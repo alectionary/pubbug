@@ -1429,5 +1429,16 @@
       "It can be useful to borrow an estimate when direct evidence is missing. A reader needs to know when that has happened. We found no explanation beside these figures that tells us whether the authors did so.",
       "The comparison for women may apply to men too. To test that, we would need a study that followed men in the different weight groups. A citation to such a study or a note explaining the assumption would settle what the men's column represents."
     ]
+  },
+  "BSN-P-10061487": {
+    "revision": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
+    "paragraphs": [
+      "Take line 38 of the original Cleveland heart disease file. The app’s data file includes that record on lines 329 and 1092, counting the header. The age, blood pressure and cholesterol agree. Four categories, including chest pain, use different number codes. The two rows also give opposite answers to the question the model is supposed to learn.",
+      "The app combines two sets of rows. In the first 1,025, a 1 in the answer column means the Cleveland record shows no disease. In the last 270, a 1 means disease is present. The app’s code displays “You Have Heart Disease” for a prediction of 1. When we ran the model, it returned 0 for line 329 and 1 for line 1092.",
+      "The CardioRisk AI project had already flagged reversed labels in a Kaggle version of the Cleveland data. The problem here is what happens when the same model learns from two sets of rows that use opposite meanings for 1. Flipping every answer would still leave one set backwards.",
+      "We scored the same predictions twice. They agreed with the app’s answer column on 357 of 389 test rows (91.8%). They agreed with the original Cleveland diagnoses on 61 of 389 (15.7%). Those are our measurements of the linked model. The paper reports separate experiments, and these scores do not replace the results in its tables.",
+      "Neither score tells us how well the app would work for a new patient. The 389 test rows trace back to 240 distinct Cleveland records. Only four of those records were missing from the training set. A fresh test would need one consistent coding scheme and people whose records the model had never seen.",
+      "We used the 29 April 2022 version of the code linked in the paper. We tested the model directly, bypassing the website’s input form. Establishing what the website actually showed anyone would require the version deployed at the time and a record of its inputs and outputs."
+    ]
   }
 }

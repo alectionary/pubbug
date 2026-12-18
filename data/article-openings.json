@@ -883,5 +883,10 @@
     "revision": "d597271a45a74ae2e65790fccccfc951c27cc4c7829581389f3c4374f3aefc04",
     "title": "Where did the estimate for men come from?",
     "lead": "A review reports how the risk of a clot in the lungs varies with weight in men. The only study it cites for that result followed 112,822 women and no men."
+  },
+  "BSN-P-10061487": {
+    "revision": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
+    "title": "A heart disease model gave opposite answers for 36 of 54 paired records",
+    "lead": "A 2022 study linked to an app that tells people whether they have heart disease. We rebuilt its model and found 54 records that appeared in two different forms in the test set. For 36 of them, the model said yes to one version and no to the other."
   }
 }
