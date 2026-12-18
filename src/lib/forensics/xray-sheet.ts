@@ -83,7 +83,7 @@ export interface WorkbookMeta {
 
 export interface SpreadsheetReport {
   filename: string;
-  format: "xlsx" | "csv";
+  format: "xlsx" | "xls" | "csv";
   sheets: ParsedSheet[];
   anomalies: SpreadsheetAnomaly[];
   partialMatches: PartialSeriesMatch[];
@@ -107,6 +107,112 @@ const SEM_HEADER_RE =
   /\b(?:sem|s\.?e\.?m\.?|se|std\.?\s*err(?:or)?|error|err)\b/i;
 const EXPERIMENTAL_ARM_RE =
   /\b(?:ctrl|control|treat(?:ed|ment)?|group|arm|wt|ko|mut(?:ant)?|vehicle|veh|pbs|drug|dose|rep(?:licate)?|sample|mouse|mice|donor|patient|lnp|ipm|fapi|day|week|hour|mean|avg|average)\b/i;
+
+const DESCRIPTIVE_STATS_LABEL_RE =
+  /^(?:mean|standard\s+error|median|mode|standard\s+deviation|sample\s+variance|variance|pooled\s+variance|observations|hypothesized\s+mean\s+difference|df|t\s+stat|p\(t<=t\)\s+(?:one|two)-tail|t\s+critical\s+(?:one|two)-tail|f\s+critical\s+one-tail|kurtosis|skewness|range|minimum|maximum|sum|count|confidence\s+level\s*\(\s*\d+(?:\.\d+)?%\s*\))$/i;
+const DESCRIPTIVE_STATS_SIGNATURE_RE =
+  /^(?:standard\s+error|standard\s+deviation|sample\s+variance|pooled\s+variance|hypothesized\s+mean\s+difference|t\s+stat|p\(t<=t\)\s+(?:one|two)-tail|t\s+critical\s+(?:one|two)-tail|f\s+critical\s+one-tail|kurtosis|skewness|confidence\s+level\s*\(\s*\d+(?:\.\d+)?%\s*\))$/i;
+const BARE_TIME_AXIS_RE =
+  /^(?:time|timepoint|time\s*point|weeks?|days?|hours?|hrs?|mins?|minutes?|secs?|seconds?)$/i;
+
+function hasToolpakLabelsInCol(sheet: ParsedSheet, labelCol: number): boolean {
+  if (labelCol < 0) return false;
+  const matched = new Set<string>();
+  let hasSignature = false;
+  for (let r = 0; r < sheet.rowCount; r++) {
+    const label = sheet.rows[r]?.[labelCol]?.value?.trim();
+    if (!label) continue;
+    if (DESCRIPTIVE_STATS_LABEL_RE.test(label)) {
+      const norm = label.toLowerCase().replace(/\s+/g, " ");
+      matched.add(norm);
+      if (DESCRIPTIVE_STATS_SIGNATURE_RE.test(label)) hasSignature = true;
+    }
+  }
+  return hasSignature && matched.size >= 4;
+}
+
+function isDescriptiveStatsColumn(sheet: ParsedSheet, col: number): boolean {
+  if (col <= 0) return false;
+  if (hasToolpakLabelsInCol(sheet, col - 1)) return true;
+  if (col >= 2 && hasToolpakLabelsInCol(sheet, col - 2)) {
+    let prevHasNumeric = false;
+    for (let r = 0; r < sheet.rowCount; r++) {
+      const lbl = sheet.rows[r]?.[col - 2]?.value?.trim();
+      if (lbl && DESCRIPTIVE_STATS_LABEL_RE.test(lbl)) {
+        if (sheet.rows[r]?.[col - 1]?.num !== null && sheet.rows[r]?.[col]?.num !== null) {
+          prevHasNumeric = true;
+          break;
+        }
+      }
+    }
+    if (prevHasNumeric) return true;
+  }
+  return false;
+}
+
+function isGeometricGrid(vals: number[]): boolean {
+  if (vals.length < 8) return false;
+  for (let k = 0; k < vals.length; k++) {
+    if ((vals[k] ?? 0) <= 0) return false;
+  }
+  const logVals = vals.map((v) => Math.log(v));
+  const diffs = logVals.slice(1).map((v, i) => v - (logVals[i] ?? 0));
+  const nonDec = diffs.every((d) => d >= -1e-9);
+  const nonInc = diffs.every((d) => d <= 1e-9);
+  if (!nonDec && !nonInc) return false;
+  const n = logVals.length;
+  const mx = (n - 1) / 2;
+  const my = logVals.reduce((s, v) => s + v, 0) / n;
+  let num = 0;
+  let denX = 0;
+  let denY = 0;
+  for (let k = 0; k < n; k++) {
+    const dx = k - mx;
+    const dy = (logVals[k] ?? 0) - my;
+    num += dx * dy;
+    denX += dx * dx;
+    denY += dy * dy;
+  }
+  if (denX <= 0 || denY <= 0) return false;
+  const r = num / Math.sqrt(denX * denY);
+  if (Math.abs(r) <= 0.99999) return false;
+  const slope = num / denX;
+  if (Math.abs(slope) < Math.log(1.01)) return false;
+  const intercept = my - slope * mx;
+  let maxRes = 0;
+  let minLog = logVals[0] ?? 0;
+  let maxLog = logVals[0] ?? 0;
+  for (let k = 0; k < n; k++) {
+    const lv = logVals[k] ?? 0;
+    if (lv < minLog) minLog = lv;
+    if (lv > maxLog) maxLog = lv;
+    const res = Math.abs(lv - (slope * k + intercept));
+    if (res > maxRes) maxRes = res;
+  }
+  const spanLog = maxLog - minLog;
+  return spanLog > 1e-6 && maxRes / spanLog < 5e-4;
+}
+
+function isMonotonicTimeAxis(col: {
+  header: string;
+  rows: number[];
+  vals: number[];
+}): boolean {
+  const leaf = (
+    col.header.includes("·")
+      ? (col.header.split("·").pop() ?? col.header)
+      : col.header
+  ).trim();
+  if (!BARE_TIME_AXIS_RE.test(leaf)) return false;
+  if (col.vals.length < 4) return false;
+  for (let k = 0; k < col.vals.length; k++) {
+    if ((col.vals[k] ?? -1) < 0) return false;
+    if (k > 0 && (col.rows[k] ?? -2) === (col.rows[k - 1] ?? -1) + 1) {
+      if ((col.vals[k] ?? 0) <= (col.vals[k - 1] ?? 0)) return false;
+    }
+  }
+  return true;
+}
 
 export function isPhysicalAxisHeader(header: string): boolean {
   return PHYSICAL_AXIS_HEADER_RE.test(header);
@@ -654,6 +760,17 @@ function parseWorksheet(
     }
   }
 
+  return buildParsedSheet(name, state, cellMap, maxRow, maxCol, xml);
+}
+
+function buildParsedSheet(
+  name: string,
+  state: ParsedSheet["state"],
+  cellMap: Map<string, SheetCell>,
+  maxRow: number,
+  maxCol: number,
+  mergeXml = "",
+): ParsedSheet {
   const rows: SheetCell[][] = [];
   for (let r = 0; r < maxRow; r++) {
     const rowCells: SheetCell[] = [];
@@ -681,19 +798,21 @@ function parseWorksheet(
         return cell && cell.num === null ? cell.value.trim() : "";
       }),
   );
-  for (const mm of xml.matchAll(/<mergeCell\b[^>]*\bref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/g)) {
-    const c1 = colToIndex(mm[1] ?? "A");
-    const r1 = parseInt(mm[2] ?? "1", 10) - 1;
-    const c2 = Math.min(colToIndex(mm[3] ?? "A"), maxCol - 1);
-    const r2 = Math.min(parseInt(mm[4] ?? "1", 10) - 1, headerGrid.length - 1);
-    if (r1 < 0 || r1 >= headerGrid.length || c1 >= maxCol || c2 - c1 > 6) continue;
-    const anchor = headerGrid[r1]?.[c1] ?? "";
-    if (!anchor) continue;
-    for (let rr = r1; rr <= r2; rr++) {
-      const hRow = headerGrid[rr];
-      if (!hRow) continue;
-      for (let cc = c1; cc <= c2; cc++) {
-        if (!hRow[cc]) hRow[cc] = anchor;
+  if (mergeXml) {
+    for (const mm of mergeXml.matchAll(/<mergeCell\b[^>]*\bref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/g)) {
+      const c1 = colToIndex(mm[1] ?? "A");
+      const r1 = parseInt(mm[2] ?? "1", 10) - 1;
+      const c2 = Math.min(colToIndex(mm[3] ?? "A"), maxCol - 1);
+      const r2 = Math.min(parseInt(mm[4] ?? "1", 10) - 1, headerGrid.length - 1);
+      if (r1 < 0 || r1 >= headerGrid.length || c1 >= maxCol || c2 - c1 > 6) continue;
+      const anchor = headerGrid[r1]?.[c1] ?? "";
+      if (!anchor) continue;
+      for (let rr = r1; rr <= r2; rr++) {
+        const hRow = headerGrid[rr];
+        if (!hRow) continue;
+        for (let cc = c1; cc <= c2; cc++) {
+          if (!hRow[cc]) hRow[cc] = anchor;
+        }
       }
     }
   }
@@ -864,7 +983,7 @@ function isPowerOfTen(val: number): boolean {
 
 function analyzeSheets(
   filename: string,
-  format: "xlsx" | "csv",
+  format: "xlsx" | "xls" | "csv",
   sheets: ParsedSheet[],
 ): SpreadsheetReport {
   const anomalies: SpreadsheetAnomaly[] = [];
@@ -875,6 +994,7 @@ function analyzeSheets(
   const literalRuns: NumericRunInput[] = [];
   const fullColumnCloneKeys = new Set<string>();
   const unlabelledAxisColKeys = new Set<string>();
+  const monotonicTimeAxisColKeys = new Set<string>();
 
   for (const sheet of sheets) {
     if (sheet.state !== "visible") {
@@ -1058,15 +1178,17 @@ function analyzeSheets(
       rows: number[];
       vals: number[];
       unlabelledAxis: boolean;
+      monotonicTimeAxis: boolean;
     }> = [];
 
     for (let c = 0; c < sheet.colCount; c++) {
+      if (isDescriptiveStatsColumn(sheet, c)) continue;
       const rIdx: number[] = [];
       const vals: number[] = [];
       let runStart = -1;
       let runVals: number[] = [];
       const flushRun = () => {
-        if (runVals.length >= 16) {
+        if (runVals.length >= 16 && !isGeometricGrid(runVals)) {
           literalRuns.push({
             sheet: sheet.name,
             colLetter: indexToCol(c),
@@ -1146,7 +1268,9 @@ function analyzeSheets(
             }
           }
         }
-        if (uniq >= 5 && !exactUniformGrid && !roundedLinearAxis) {
+        const geometricGrid =
+          !exactUniformGrid && !roundedLinearAxis && isGeometricGrid(vals);
+        if (uniq >= 5 && !exactUniformGrid && !roundedLinearAxis && !geometricGrid) {
           const candidateCol = {
             col: c,
             letter: indexToCol(c),
@@ -1155,12 +1279,17 @@ function analyzeSheets(
             vals,
           };
           const unlabelledAxis = isUnlabelledMonotonicAxis(candidateCol, sheet);
+          const monotonicTimeAxis = isMonotonicTimeAxis(candidateCol);
           if (unlabelledAxis) {
             unlabelledAxisColKeys.add(`${sheet.name}:${candidateCol.letter}`);
+          }
+          if (monotonicTimeAxis) {
+            monotonicTimeAxisColKeys.add(`${sheet.name}:${candidateCol.letter}`);
           }
           numericCols.push({
             ...candidateCol,
             unlabelledAxis,
+            monotonicTimeAxis,
           });
         }
       }
@@ -1214,6 +1343,7 @@ function analyzeSheets(
             (aAxis && bAxis) ||
             (aAxis && b.header === b.letter) ||
             (bAxis && a.header === a.letter) ||
+            (a.monotonicTimeAxis && b.monotonicTimeAxis) ||
             (a.unlabelledAxis && b.unlabelledAxis && Math.abs(b.col - a.col) >= 2)
           ) {
             continue;
@@ -1245,6 +1375,7 @@ function analyzeSheets(
           if (
             pairHasFormulas ||
             (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) ||
+            (a.monotonicTimeAxis && b.monotonicTimeAxis) ||
             (a.unlabelledAxis && b.unlabelledAxis && Math.abs(b.col - a.col) >= 2)
           ) {
             continue;
@@ -1404,8 +1535,8 @@ function analyzeSheets(
               continue;
             }
             if (
-              isPhysicalAxisHeader(a.header) &&
-              isPhysicalAxisHeader(b.header)
+              (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) ||
+              (a.monotonicTimeAxis && b.monotonicTimeAxis)
             ) {
               continue;
             }
@@ -2520,6 +2651,8 @@ function analyzeSheets(
       (m.possibleAxis &&
         isPhysicalAxisHeader(m.a.header) &&
         isPhysicalAxisHeader(m.b.header)) ||
+      (monotonicTimeAxisColKeys.has(`${m.a.sheet}:${m.a.colLetter}`) &&
+        monotonicTimeAxisColKeys.has(`${m.b.sheet}:${m.b.colLetter}`)) ||
       (unlabelledAxisColKeys.has(`${m.a.sheet}:${m.a.colLetter}`) &&
         unlabelledAxisColKeys.has(`${m.b.sheet}:${m.b.colLetter}`))
     ) {
@@ -2605,10 +2738,502 @@ function analyzeSheets(
   };
 }
 
+function decodeBiff8Rk(rk: number): number {
+  let num: number;
+  if (rk & 0x02) {
+    num = rk >> 2;
+  } else {
+    const buf = new ArrayBuffer(8);
+    const dv = new DataView(buf);
+    dv.setUint32(0, 0, true);
+    dv.setUint32(4, rk & 0xfffffffc, true);
+    num = dv.getFloat64(0, true);
+  }
+  return rk & 0x01 ? num / 100 : num;
+}
+
+function decodeBiff8Latin1(bytes: Uint8Array, start: number, len: number): string {
+  let out = "";
+  const end = Math.min(bytes.length, start + len);
+  for (let i = start; i < end; i++) {
+    out += String.fromCharCode(bytes[i] ?? 0);
+  }
+  return out;
+}
+
+function decodeBiff8Utf16(bytes: Uint8Array, start: number, chars: number): string {
+  let out = "";
+  let pos = start;
+  for (let i = 0; i < chars && pos + 1 < bytes.length; i++, pos += 2) {
+    out += String.fromCharCode((bytes[pos] ?? 0) | ((bytes[pos + 1] ?? 0) << 8));
+  }
+  return out;
+}
+
+function readBiff8InlineString(
+  bytes: Uint8Array,
+  offset: number,
+  lenBytes: 1 | 2,
+): string {
+  if (offset + lenBytes >= bytes.length) return "";
+  const charCount =
+    lenBytes === 1
+      ? (bytes[offset] ?? 0)
+      : (bytes[offset] ?? 0) | ((bytes[offset + 1] ?? 0) << 8);
+  const flags = bytes[offset + lenBytes] ?? 0;
+  let pos = offset + lenBytes + 1;
+  const isUtf16 = (flags & 0x01) !== 0;
+  if (flags & 0x08) pos += 2;
+  if (flags & 0x04) pos += 4;
+  return isUtf16
+    ? decodeBiff8Utf16(bytes, pos, charCount)
+    : decodeBiff8Latin1(bytes, pos, charCount);
+}
+
+function parseBiff8Sst(chunks: Uint8Array[]): string[] {
+  const first = chunks[0];
+  if (!first || first.length < 8) return [];
+  const firstDv = new DataView(first.buffer, first.byteOffset, first.byteLength);
+  const uniqueCount = firstDv.getUint32(4, true);
+  if (uniqueCount > 2_000_000) return [];
+
+  let chunkIdx = 0;
+  let pos = 8;
+
+  const ensureBytes = (n: number): boolean => {
+    while (chunkIdx < chunks.length) {
+      const cur = chunks[chunkIdx];
+      if (!cur) return false;
+      if (pos + n <= cur.length) return true;
+      chunkIdx++;
+      pos = 0;
+    }
+    return false;
+  };
+
+  const readU8 = (): number => {
+    if (!ensureBytes(1)) return 0;
+    const cur = chunks[chunkIdx];
+    const v = cur?.[pos] ?? 0;
+    pos += 1;
+    return v;
+  };
+
+  const readU16 = (): number => {
+    const lo = readU8();
+    const hi = readU8();
+    return lo | (hi << 8);
+  };
+
+  const readU32 = (): number => {
+    const b0 = readU8();
+    const b1 = readU8();
+    const b2 = readU8();
+    const b3 = readU8();
+    return (b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)) >>> 0;
+  };
+
+  const skipBytes = (count: number): void => {
+    let rem = count;
+    while (rem > 0 && chunkIdx < chunks.length) {
+      const cur = chunks[chunkIdx];
+      if (!cur) break;
+      const avail = cur.length - pos;
+      if (avail <= 0) {
+        chunkIdx++;
+        pos = 0;
+        continue;
+      }
+      const step = Math.min(rem, avail);
+      pos += step;
+      rem -= step;
+    }
+  };
+
+  const strings: string[] = [];
+  for (let s = 0; s < uniqueCount; s++) {
+    if (!ensureBytes(3)) break;
+    const charCount = readU16();
+    let flags = readU8();
+    let isUtf16 = (flags & 0x01) !== 0;
+    const richRuns = flags & 0x08 ? readU16() : 0;
+    const extBytes = flags & 0x04 ? readU32() : 0;
+
+    let str = "";
+    let remChars = charCount;
+    while (remChars > 0 && chunkIdx < chunks.length) {
+      const cur = chunks[chunkIdx];
+      if (!cur) break;
+      if (pos >= cur.length) {
+        chunkIdx++;
+        pos = 0;
+        if (chunkIdx >= chunks.length) break;
+        const nextChunk = chunks[chunkIdx];
+        if (!nextChunk || nextChunk.length === 0) break;
+        flags = nextChunk[0] ?? 0;
+        isUtf16 = (flags & 0x01) !== 0;
+        pos = 1;
+        continue;
+      }
+      const bytesPerChar = isUtf16 ? 2 : 1;
+      const availChars = Math.floor((cur.length - pos) / bytesPerChar);
+      if (availChars <= 0) {
+        chunkIdx++;
+        pos = 0;
+        if (chunkIdx < chunks.length) {
+          const nextChunk = chunks[chunkIdx];
+          if (nextChunk && nextChunk.length > 0) {
+            flags = nextChunk[0] ?? 0;
+            isUtf16 = (flags & 0x01) !== 0;
+            pos = 1;
+          }
+        }
+        continue;
+      }
+      const take = Math.min(remChars, availChars);
+      str += isUtf16
+        ? decodeBiff8Utf16(cur, pos, take)
+        : decodeBiff8Latin1(cur, pos, take);
+      pos += take * bytesPerChar;
+      remChars -= take;
+    }
+    if (richRuns > 0) skipBytes(richRuns * 4);
+    if (extBytes > 0) skipBytes(extBytes);
+    strings.push(str);
+  }
+  return strings;
+}
+
+function extractOle2WorkbookStream(u8: Uint8Array): Uint8Array | null {
+  if (u8.length < 512) return null;
+  if (u8[0] !== 0xd0 || u8[1] !== 0xcf || u8[2] !== 0x11 || u8[3] !== 0xe0) {
+    return null;
+  }
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const secShift = dv.getUint16(30, true);
+  const miniShift = dv.getUint16(32, true);
+  if (secShift < 7 || secShift > 16 || miniShift < 4 || miniShift > secShift) {
+    return null;
+  }
+  const secSize = 1 << secShift;
+  const miniSize = 1 << miniShift;
+  const dirStart = dv.getInt32(48, true);
+  const miniCutoff = dv.getUint32(56, true);
+  const miniFatStart = dv.getInt32(60, true);
+  const difatStart = dv.getInt32(68, true);
+  const numDifat = dv.getUint32(72, true);
+
+  const sectorOffset = (sec: number): number => 512 + sec * secSize;
+  const fatSectors: number[] = [];
+  for (let i = 0; i < 109; i++) {
+    const s = dv.getInt32(76 + i * 4, true);
+    if (s >= 0) fatSectors.push(s);
+  }
+  let curDifat = difatStart;
+  const seenDifat = new Set<number>();
+  for (let d = 0; d < numDifat && curDifat >= 0 && !seenDifat.has(curDifat); d++) {
+    seenDifat.add(curDifat);
+    const off = sectorOffset(curDifat);
+    if (off + secSize > u8.length) break;
+    const entries = secSize / 4 - 1;
+    for (let i = 0; i < entries; i++) {
+      const s = dv.getInt32(off + i * 4, true);
+      if (s >= 0) fatSectors.push(s);
+    }
+    curDifat = dv.getInt32(off + entries * 4, true);
+  }
+
+  const fat: number[] = [];
+  for (const fs of fatSectors) {
+    const off = sectorOffset(fs);
+    if (off + secSize > u8.length) continue;
+    for (let i = 0; i < secSize; i += 4) {
+      fat.push(dv.getInt32(off + i, true));
+    }
+  }
+
+  const readRegularStream = (startSec: number, limitBytes?: number): Uint8Array => {
+    const parts: Uint8Array[] = [];
+    let total = 0;
+    let sec = startSec;
+    const seen = new Set<number>();
+    while (sec >= 0 && sec < fat.length && !seen.has(sec)) {
+      seen.add(sec);
+      const off = sectorOffset(sec);
+      if (off >= u8.length) break;
+      const chunk = u8.subarray(off, Math.min(u8.length, off + secSize));
+      parts.push(chunk);
+      total += chunk.length;
+      if (limitBytes !== undefined && total >= limitBytes) break;
+      sec = fat[sec] ?? -2;
+    }
+    const finalLen = limitBytes !== undefined ? Math.min(limitBytes, total) : total;
+    const out = new Uint8Array(finalLen);
+    let cursor = 0;
+    for (const p of parts) {
+      const take = Math.min(p.length, finalLen - cursor);
+      if (take <= 0) break;
+      out.set(p.subarray(0, take), cursor);
+      cursor += take;
+    }
+    return out;
+  };
+
+  const dirBytes = readRegularStream(dirStart);
+  const dirDv = new DataView(
+    dirBytes.buffer,
+    dirBytes.byteOffset,
+    dirBytes.byteLength,
+  );
+  let rootStart = -1;
+  let rootSize = 0;
+  let wbStart = -1;
+  let wbSize = 0;
+
+  for (let off = 0; off + 128 <= dirBytes.length; off += 128) {
+    const nameBytesLen = dirDv.getUint16(off + 64, true);
+    const objType = dirBytes[off + 66] ?? 0;
+    const startSec = dirDv.getInt32(off + 116, true);
+    const size = dirDv.getUint32(off + 120, true);
+    if (objType === 5) {
+      rootStart = startSec;
+      rootSize = size;
+      continue;
+    }
+    if (objType !== 2 || nameBytesLen < 2 || nameBytesLen > 64) continue;
+    const chars = Math.max(0, Math.floor(nameBytesLen / 2) - 1);
+    const name = decodeBiff8Utf16(dirBytes, off, chars);
+    if (/^(?:workbook|book)$/i.test(name)) {
+      wbStart = startSec;
+      wbSize = size;
+      break;
+    }
+  }
+  if (wbStart < 0 || wbSize <= 0) return null;
+
+  if (wbSize < miniCutoff && miniFatStart >= 0 && rootStart >= 0) {
+    const miniStream = readRegularStream(rootStart, rootSize);
+    const miniFatBytes = readRegularStream(miniFatStart);
+    const mfDv = new DataView(
+      miniFatBytes.buffer,
+      miniFatBytes.byteOffset,
+      miniFatBytes.byteLength,
+    );
+    const miniFat: number[] = [];
+    for (let i = 0; i + 4 <= miniFatBytes.length; i += 4) {
+      miniFat.push(mfDv.getInt32(i, true));
+    }
+    const out = new Uint8Array(wbSize);
+    let cursor = 0;
+    let sec = wbStart;
+    const seen = new Set<number>();
+    while (sec >= 0 && sec < miniFat.length && !seen.has(sec) && cursor < wbSize) {
+      seen.add(sec);
+      const off = sec * miniSize;
+      if (off >= miniStream.length) break;
+      const take = Math.min(miniSize, wbSize - cursor, miniStream.length - off);
+      out.set(miniStream.subarray(off, off + take), cursor);
+      cursor += take;
+      sec = miniFat[sec] ?? -2;
+    }
+    return out;
+  }
+
+  return readRegularStream(wbStart, wbSize);
+}
+
+export function parseXlsBuffer(u8: Uint8Array): ParsedSheet[] {
+  const stream = extractOle2WorkbookStream(u8);
+  if (!stream || stream.length < 8) return [];
+  const dv = new DataView(stream.buffer, stream.byteOffset, stream.byteLength);
+
+  const boundSheets: Array<{
+    offset: number;
+    state: ParsedSheet["state"];
+    name: string;
+  }> = [];
+  let sst: string[] = [];
+
+  let pos = 0;
+  while (pos + 4 <= stream.length) {
+    const recType = dv.getUint16(pos, true);
+    const recLen = dv.getUint16(pos + 2, true);
+    const bodyStart = pos + 4;
+    const bodyEnd = bodyStart + recLen;
+    if (bodyEnd > stream.length) break;
+
+    if (recType === 0x0085 && recLen >= 8) {
+      const sheetOffset = dv.getUint32(bodyStart, true);
+      const visCode = stream[bodyStart + 4] ?? 0;
+      const sheetType = stream[bodyStart + 5] ?? 0;
+      if (sheetType === 0) {
+        const state: ParsedSheet["state"] =
+          visCode === 2 ? "veryHidden" : visCode === 1 ? "hidden" : "visible";
+        const name =
+          readBiff8InlineString(stream, bodyStart + 6, 1) ||
+          `Sheet${boundSheets.length + 1}`;
+        boundSheets.push({ offset: sheetOffset, state, name });
+      }
+      pos = bodyEnd;
+    } else if (recType === 0x00fc) {
+      const chunks: Uint8Array[] = [stream.subarray(bodyStart, bodyEnd)];
+      pos = bodyEnd;
+      while (pos + 4 <= stream.length) {
+        const nextType = dv.getUint16(pos, true);
+        const nextLen = dv.getUint16(pos + 2, true);
+        if (nextType !== 0x003c || pos + 4 + nextLen > stream.length) break;
+        chunks.push(stream.subarray(pos + 4, pos + 4 + nextLen));
+        pos += 4 + nextLen;
+      }
+      sst = parseBiff8Sst(chunks);
+    } else if (recType === 0x000a) {
+      break;
+    } else {
+      pos = bodyEnd;
+    }
+  }
+
+  const sheets: ParsedSheet[] = [];
+  for (const bs of boundSheets) {
+    if (bs.offset >= stream.length) continue;
+    const cellMap = new Map<string, SheetCell>();
+    let maxRow = 0;
+    let maxCol = 0;
+    let lastFormulaCell: SheetCell | null = null;
+
+    const putCell = (
+      row: number,
+      col: number,
+      value: string,
+      num: number | null,
+      formula?: string,
+    ): SheetCell => {
+      if (row + 1 > maxRow) maxRow = row + 1;
+      if (col + 1 > maxCol) maxCol = col + 1;
+      const cell: SheetCell = {
+        ref: `${indexToCol(col)}${row + 1}`,
+        row,
+        col,
+        value,
+        num,
+        flags: [],
+      };
+      if (formula !== undefined) cell.formula = formula;
+      cellMap.set(`${row}:${col}`, cell);
+      return cell;
+    };
+
+    let sp = bs.offset;
+    let bofDepth = 0;
+    while (sp + 4 <= stream.length) {
+      const recType = dv.getUint16(sp, true);
+      const recLen = dv.getUint16(sp + 2, true);
+      const bStart = sp + 4;
+      const bEnd = bStart + recLen;
+      if (bEnd > stream.length) break;
+
+      if (recType === 0x0809) {
+        bofDepth++;
+      } else if (recType === 0x000a) {
+        bofDepth--;
+        if (bofDepth <= 0) break;
+      } else if (bofDepth === 1) {
+        if (recType === 0x0203 && recLen >= 14) {
+          const row = dv.getUint16(bStart, true);
+          const col = dv.getUint16(bStart + 2, true);
+          const val = dv.getFloat64(bStart + 6, true);
+          if (Number.isFinite(val)) putCell(row, col, String(val), val);
+          lastFormulaCell = null;
+        } else if (recType === 0x027e && recLen >= 10) {
+          const row = dv.getUint16(bStart, true);
+          const col = dv.getUint16(bStart + 2, true);
+          const val = decodeBiff8Rk(dv.getUint32(bStart + 6, true));
+          if (Number.isFinite(val)) putCell(row, col, String(val), val);
+          lastFormulaCell = null;
+        } else if (recType === 0x00bd && recLen >= 6) {
+          const row = dv.getUint16(bStart, true);
+          const firstCol = dv.getUint16(bStart + 2, true);
+          const lastCol = dv.getUint16(bEnd - 2, true);
+          for (let c = firstCol; c <= lastCol; c++) {
+            const rkOff = bStart + 4 + (c - firstCol) * 6 + 2;
+            if (rkOff + 4 > bEnd - 2) break;
+            const val = decodeBiff8Rk(dv.getUint32(rkOff, true));
+            if (Number.isFinite(val)) putCell(row, c, String(val), val);
+          }
+          lastFormulaCell = null;
+        } else if (recType === 0x00fd && recLen >= 10) {
+          const row = dv.getUint16(bStart, true);
+          const col = dv.getUint16(bStart + 2, true);
+          const sstIdx = dv.getUint32(bStart + 6, true);
+          const str = sst[sstIdx] ?? "";
+          putCell(row, col, str, null);
+          lastFormulaCell = null;
+        } else if (recType === 0x0204 && recLen >= 9) {
+          const row = dv.getUint16(bStart, true);
+          const col = dv.getUint16(bStart + 2, true);
+          const str = readBiff8InlineString(stream, bStart + 6, 2);
+          putCell(row, col, str, null);
+          lastFormulaCell = null;
+        } else if (recType === 0x0205 && recLen >= 8) {
+          const row = dv.getUint16(bStart, true);
+          const col = dv.getUint16(bStart + 2, true);
+          const val = stream[bStart + 6] ?? 0;
+          const isErr = (stream[bStart + 7] ?? 0) !== 0;
+          putCell(row, col, isErr ? "#ERR" : val ? "TRUE" : "FALSE", null);
+          lastFormulaCell = null;
+        } else if (recType === 0x0006 && recLen >= 20) {
+          const row = dv.getUint16(bStart, true);
+          const col = dv.getUint16(bStart + 2, true);
+          const marker = dv.getUint16(bStart + 12, true);
+          if (marker !== 0xffff) {
+            const val = dv.getFloat64(bStart + 6, true);
+            lastFormulaCell = Number.isFinite(val)
+              ? putCell(row, col, String(val), val, "=FORMULA")
+              : null;
+          } else {
+            const kind = stream[bStart + 6] ?? 0;
+            if (kind === 0) {
+              lastFormulaCell = putCell(row, col, "", null, "=FORMULA");
+            } else if (kind === 1) {
+              const bVal = (stream[bStart + 8] ?? 0) !== 0;
+              lastFormulaCell = putCell(row, col, bVal ? "TRUE" : "FALSE", null, "=FORMULA");
+            } else {
+              lastFormulaCell = null;
+            }
+          }
+        } else if (recType === 0x0207 && lastFormulaCell && recLen >= 3) {
+          const str = readBiff8InlineString(stream, bStart, 2);
+          lastFormulaCell.value = str;
+          lastFormulaCell = null;
+        }
+      }
+
+      sp = bEnd;
+    }
+
+    if (maxRow > 0 && maxCol > 0) {
+      sheets.push(buildParsedSheet(bs.name, bs.state, cellMap, maxRow, maxCol));
+    }
+  }
+
+  return sheets;
+}
+
 export async function analyzeXlsxBuffer(
   buffer: ArrayBuffer,
   filename: string,
 ): Promise<SpreadsheetReport> {
+  const probe = new Uint8Array(buffer);
+  if (
+    probe.length >= 512 &&
+    probe[0] === 0xd0 &&
+    probe[1] === 0xcf &&
+    probe[2] === 0x11 &&
+    probe[3] === 0xe0
+  ) {
+    const xlsSheets = parseXlsBuffer(probe);
+    return analyzeSheets(filename, "xls", xlsSheets);
+  }
   const entries = await unzipEntries(buffer);
   const workbookXml = entries.get("xl/workbook.xml") || "";
   const relsXml = entries.get("xl/_rels/workbook.xml.rels") || "";

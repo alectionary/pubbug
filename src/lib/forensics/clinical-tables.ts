@@ -12,7 +12,7 @@ export interface ParsedTextTable {
 const F_TEST_ROW = /^\s*F\s*\(\s*(?:n?df1?|numerator\s+df|\d+(?:\.\d+)?)\s*,\s*(?:d?df2?|denominator\s+df|\d+(?:\.\d+)?)\s*\)/i;
 const RATIO_HEAD_RE =
   /\b(or|aor|hr|ahr|rr|arr|irr|sir|smr|odds\s+ratio|hazard\s+ratio|risk\s+ratio|relative\s+risk|rate\s+ratio)\b/i;
-const CI_HEAD_RE = /\b(95%\s*ci|ci\s*95%|95%\s*confidence|confidence\s+interval|\bci\b)\b/i;
+const CI_HEAD_RE = /\b(95\s*%\s*ci|ci\s*95\s*%|95\s*%\s*confidence|confidence\s+interval|\bci\b)\b/i;
 const P_HEAD_RE = /(?:^|\W)(p|p[-\s]?val(?:ue)?|sig\.?)(?:$|\W)/i;
 const SENS_RE = /\b(sensitiv\w*|sens\.?|tpr)\b/i;
 const SPEC_RE = /\b(specific\w*|spec\.?|tnr)\b/i;
@@ -23,7 +23,12 @@ const LR_POS_RE = /(?:\blr\s*\+|\bpos(?:itive)?\s*lr\b|\bplr\b|\+\s*lr\b)/i;
 const SKIP_DIAG_COL_RE =
   /(?:\/|\b(?:sd|std|se|sem|diff|gain|delta|change|rank|time|param|ratio|ap|auprc)\b)/i;
 const POOLED_DIAG_TABLE_RE =
-  /\b(?:pooled|meta[\s-]?analys\w*|summary\s+(?:estimates|roc)|macro[\s-]?(?:avg|average)|micro[\s-]?(?:avg|average)|multi[\s-]?(?:class|label)|cross[\s-]?validat\w*|\d+[\s-]?fold)\b/i;
+  /\b(?:pooled|meta[\s-]?analys\w*|summary\s+(?:estimates|roc)|macro[\s-]?(?:avg|average)|micro[\s-]?(?:avg|average)|multi[\s-]?(?:class|label))\b/i;
+const CV_DIAG_TABLE_RE = /\b(?:cross[\s-]?validat\w*|\d+[\s-]?fold)\b/i;
+const BALANCED_ACC_HEAD_RE = /\bbalanced\s+acc(?:uracy|\.?)\b/i;
+const REG_B_HEAD_RE = /^(?:b|β|beta|unstandardized\s+b|std\.?\s*β|coef(?:f(?:icient)?)?)$/i;
+const REG_T_HEAD_RE =
+  /^(?:t|z|t[\s-]?val(?:ue)?|t[\s-]?stat(?:istic)?|z[\s-]?val(?:ue)?|z[\s-]?stat(?:istic)?|wald\s*z)$/i;
 const PROB_METRIC_HEAD_RE =
   /\b(?:auc(?:[\s-]*roc)?|auroc|roc[\s-]*auc|c[\s-]*stat(?:istic)?|sensitiv\w*|sens\.?|specific\w*|spec\.?|ppv|npv|accuracy|acc\.?|f\s*1(?:\s*score)?)\b/i;
 const MEAN_SPREAD_CELL_RE =
@@ -318,12 +323,11 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
 
   for (const tbl of tables) {
     const hasHeterogeneityCol = tbl.headers.some((h) => /\bi\s*[²2]\b/i.test(h));
-    if (
-      hasHeterogeneityCol ||
-      POOLED_DIAG_TABLE_RE.test(`${tbl.caption} ${tbl.headers.join(" ")}`)
-    ) {
+    const tableDesc = `${tbl.caption} ${tbl.headers.join(" ")}`;
+    if (hasHeterogeneityCol || POOLED_DIAG_TABLE_RE.test(tableDesc)) {
       continue;
     }
+    const isCvTable = CV_DIAG_TABLE_RE.test(tableDesc);
     const colMap: Record<string, number> = {};
     const counts: Record<string, number> = {};
     for (let idx = 0; idx < tbl.headers.length; idx++) {
@@ -340,6 +344,9 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
       if (counts[k] !== 1) delete colMap[k];
     }
     if (colMap.sens === undefined || colMap.spec === undefined) continue;
+    const accHeader = colMap.acc !== undefined ? (tbl.headers[colMap.acc] ?? "") : "";
+    const isBalancedAccCol = BALANCED_ACC_HEAD_RE.test(accHeader);
+    if (isCvTable && !isBalancedAccCol) continue;
     const hasBayes = colMap.ppv !== undefined && colMap.npv !== undefined;
     const hasAcc = colMap.acc !== undefined;
     const hasLr = colMap.lr_pos !== undefined;
@@ -371,6 +378,44 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
       const sens = rawProbs.sens.value / scale;
       const spec = rawProbs.spec.value / scale;
       if (sens <= 0.05 || spec <= 0.05) continue;
+
+      if (isBalancedAccCol && rawProbs.acc) {
+        const acc = rawProbs.acc.value / scale;
+        const expectedBal = (sens + spec) / 2;
+        const balGap = Math.abs(acc - expectedBal);
+        if (balGap > 0.015) {
+          const lo = Math.min(sens, spec);
+          const hi = Math.max(sens, spec);
+          const outsideRange = acc > hi + 0.015 || acc < lo - 0.015;
+          findings.push({
+            id: `clin-bal-acc-${tbl.id}-${rIdx}`,
+            detector: "clinical_bayes",
+            label: "Balanced accuracy inconsistent with (Sens + Spec) / 2",
+            severity: balGap >= 0.02 || outsideRange ? "CRITICAL" : "HIGH",
+            excerpt: `${rowLabel}: Sens=${(sens * scale).toFixed(2)}${unit}, Spec=${(spec * scale).toFixed(2)}${unit}, BalAcc=${(acc * scale).toFixed(2)}${unit}`,
+            reported: `Balanced accuracy = ${(acc * scale).toFixed(2)}${unit}`,
+            computed: `(Sens + Spec) / 2 = ${(expectedBal * scale).toFixed(2)}${unit} (Δ ${(balGap * 100).toFixed(2)} pp)`,
+            explanation: `Binary balanced accuracy equals (Sensitivity + Specificity) / 2 = ${(expectedBal * scale).toFixed(2)}${unit}, which differs from printed ${(acc * scale).toFixed(2)}${unit} by ${(balGap * 100).toFixed(2)} percentage points (exceeding rounding tolerance).`,
+            assumption:
+              "Applies to binary balanced accuracy defined as (Sensitivity + Specificity) / 2 on the same evaluation set.",
+            ...(outsideRange
+              ? {
+                  proof: {
+                    method: "accuracyRange" as const,
+                    inputs: [
+                      Number((sens * scale).toFixed(2)),
+                      Number((spec * scale).toFixed(2)),
+                      2,
+                    ],
+                    reported: (acc * scale).toFixed(2),
+                    operator: "=" as const,
+                  },
+                }
+              : {}),
+          });
+        }
+      }
+      if (isCvTable) continue;
 
       if (sens === 1 && rawProbs.npv) {
         const npv = rawProbs.npv.value / scale;
@@ -410,7 +455,7 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
         }
       }
 
-      if (rawProbs.acc && Math.abs(sens - spec) > 0.003) {
+      if (rawProbs.acc && !isBalancedAccCol && Math.abs(sens - spec) > 0.003) {
         const acc = rawProbs.acc.value / scale;
         const lo = Math.min(sens, spec);
         const hi = Math.max(sens, spec);
@@ -1934,6 +1979,199 @@ export function scanCrossTableDuplicatedColumns(
   return findings;
 }
 
+export function scanRegressionSignConflicts(tables: ParsedTextTable[]): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+
+  for (const tbl of tables) {
+    const candidates: Array<{ row: string[]; startDataRow: number }> = [
+      { row: tbl.headers, startDataRow: 0 },
+    ];
+    for (let r = 0; r < Math.min(3, tbl.rows.length); r++) {
+      const candidateRow = tbl.rows[r];
+      if (candidateRow) candidates.push({ row: candidateRow, startDataRow: r + 1 });
+    }
+
+    let subHeader: string[] | null = null;
+    let startDataRow = 0;
+    let pairs: Array<[number, number]> = [];
+    for (const cand of candidates) {
+      const found: Array<[number, number]> = [];
+      for (let i = 0; i + 1 < cand.row.length; i++) {
+        const h1 = (cand.row[i] ?? "").trim();
+        const h2 = (cand.row[i + 1] ?? "").trim();
+        if (REG_B_HEAD_RE.test(h1) && REG_T_HEAD_RE.test(h2)) {
+          found.push([i, i + 1]);
+          i++;
+        }
+      }
+      if (found.length > 0) {
+        subHeader = cand.row;
+        startDataRow = cand.startDataRow;
+        pairs = found;
+        break;
+      }
+    }
+    if (!subHeader || pairs.length === 0) continue;
+
+    const parentHeaderRow =
+      startDataRow >= 2
+        ? tbl.rows[startDataRow - 2]
+        : startDataRow === 1
+          ? tbl.headers
+          : null;
+
+    let currentGroup = "";
+    for (let rIdx = startDataRow; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row?.length) continue;
+      if (isSpanningRow(row)) {
+        const label = row.find((c) => c.trim())?.trim() ?? "";
+        if (label) currentGroup = label.slice(0, 45);
+        continue;
+      }
+      const shift =
+        row.length === subHeader.length
+          ? 0
+          : row.length === subHeader.length + 1
+            ? 1
+            : row.length === subHeader.length - 1
+              ? -1
+              : 0;
+      const baseLabel = (row[0] || `Row ${rIdx + 1}`).trim().slice(0, 45);
+      const rowLabel = currentGroup ? `${currentGroup} / ${baseLabel}` : baseLabel;
+
+      for (const [bCol, tCol] of pairs) {
+        const bIdx = bCol + shift;
+        const tIdx = tCol + shift;
+        if (bIdx < 0 || tIdx < 0 || bIdx >= row.length || tIdx >= row.length) continue;
+        const bVal = parseStrictNumber(row[bIdx] ?? "");
+        const tVal = parseStrictNumber(row[tIdx] ?? "");
+        if (bVal === null || tVal === null) continue;
+        if (Math.abs(bVal) < 0.05 || Math.abs(tVal) < 0.5) continue;
+        if (bVal * tVal >= 0) continue;
+
+        const outcomeCtx =
+          parentHeaderRow?.[bCol]?.trim() ||
+          parentHeaderRow?.[Math.max(0, bCol - 1)]?.trim() ||
+          `cols ${bCol + 1}-${tCol + 1}`;
+        const tHdr = (subHeader[tCol] ?? "t").trim();
+        const bHdr = (subHeader[bCol] ?? "B").trim();
+        findings.push({
+          id: `clin-reg-sign-${tbl.id}-${bCol}-${rIdx}`,
+          detector: "regression_table",
+          label: "Regression coefficient B and t/z statistic have opposite signs",
+          severity: "CRITICAL",
+          excerpt: `${rowLabel} (${outcomeCtx}): ${bHdr}=${row[bIdx]?.trim()}, ${tHdr}=${row[tIdx]?.trim()}`,
+          reported: `${bHdr} = ${bVal}, ${tHdr} = ${tVal}`,
+          computed: `t = B / SE must share the sign of B (SE > 0)`,
+          explanation: `Because standard error SE is strictly positive, the test statistic ${tHdr} = ${bHdr} / SE must have the exact same sign as ${bHdr}. Printed ${bHdr} = ${bVal} and ${tHdr} = ${tVal} have opposite signs, indicating a sign drop, transposition, or copy-paste error.`,
+          assumption:
+            "Applies to linear/generalized regression tables reporting a coefficient B (or β) paired with its own t or z test statistic.",
+        });
+      }
+    }
+  }
+
+  return findings;
+}
+
+export function scanMeanDiffCiPContradictions(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const SKIP_P_HEAD_RE =
+    /\b(?:overall|trend|global|interaction|heterogeneity|adjusted|fdr|bonferroni|holm|q-?value)\b/i;
+
+  for (const tbl of tables) {
+    const headerBlob = tbl.headers.join(" ");
+    const tableDesc = `${tbl.caption} ${headerBlob}`;
+    if (
+      VE_HINT_RE.test(tableDesc) ||
+      RATIO_HEAD_RE.test(tableDesc) ||
+      /90\s*%|99\s*%|97\.5\s*%|bonferroni|fdr|adjusted\s*p|q-?value|holm/i.test(tableDesc)
+    ) {
+      continue;
+    }
+
+    const pCols: number[] = [];
+    const ciCols: number[] = [];
+    for (let i = 0; i < tbl.headers.length; i++) {
+      const h = tbl.headers[i] ?? "";
+      if (P_HEAD_RE.test(h) && !CI_HEAD_RE.test(h) && !SKIP_P_HEAD_RE.test(h)) {
+        pCols.push(i);
+      } else if (
+        CI_HEAD_RE.test(h) &&
+        !RATIO_HEAD_RE.test(h) &&
+        !/90\s*%|99\s*%|97\.5\s*%/i.test(h)
+      ) {
+        ciCols.push(i);
+      }
+    }
+    if (!pCols.length || !ciCols.length) continue;
+
+    const pColSet = new Set(pCols);
+    const pairs: Array<[number, number]> = [];
+    for (const ciCol of ciCols) {
+      if (pColSet.has(ciCol + 1)) pairs.push([ciCol, ciCol + 1]);
+      else if (pColSet.has(ciCol - 1)) pairs.push([ciCol, ciCol - 1]);
+      else if (pCols.length === 1 && ciCols.length === 1 && pCols[0] !== undefined) {
+        pairs.push([ciCol, pCols[0]]);
+      }
+    }
+    if (!pairs.length) continue;
+
+    for (const [ciCol, pCol] of pairs) {
+      let lastRowLabel = "";
+      for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+        const row = tbl.rows[rIdx];
+        if (!row?.length || F_TEST_ROW.test(row[0] ?? "") || isSpanningRow(row)) continue;
+        if (ciCol >= row.length || pCol >= row.length) continue;
+        const rawLabel = (row[0] ?? "").trim();
+        if (rawLabel) lastRowLabel = rawLabel.slice(0, 50);
+        const subLabel = row[1] && !rawLabel ? row[1].trim().slice(0, 20) : "";
+        const rowLabel =
+          rawLabel || (lastRowLabel && subLabel ? `${lastRowLabel} (${subLabel})` : `Row ${rIdx + 1}`);
+        if (MEDIAN_IQR_ROW_RE.test(rowLabel)) continue;
+
+        const ciCell = (row[ciCol] ?? "").trim();
+        const ci = parseCiBounds(ciCell);
+        if (!ci) continue;
+        const [lo, hi] = ci;
+        if (!(lo < 0 && hi > 0 && hi > lo)) continue;
+
+        const est = parseStrictNumber(cellPrefix(ciCell, ["(", "["]));
+        if (est === null || est < lo || est > hi) continue;
+
+        const pv = parseTablePValue(row[pCol] ?? "");
+        if (!pv) continue;
+        if (!(pv.op === "=" || pv.op === "<" || pv.op === "<=") || pv.value > 0.045) {
+          continue;
+        }
+
+        const se = (hi - lo) / (2 * 1.959964);
+        if (se <= 1e-6) continue;
+        const pImp = pFromZ(Math.abs(est) / se);
+        if (pImp <= 0.15) continue;
+
+        findings.push({
+          id: `clin-md-cip-${tbl.id}-${ciCol}-${rIdx}`,
+          detector: "clinical_ci_p",
+          label: "Mean-difference 95% CI straddles 0 with significant p-value",
+          severity: "CRITICAL",
+          excerpt: `${rowLabel}: ${ciCell}, p ${pv.op} ${pv.value}`,
+          reported: `${ciCell} with p ${pv.op} ${pv.value}`,
+          computed: `95% CI straddles 0 (Wald-implied p ≈ ${pImp.toFixed(4)})`,
+          explanation: `The printed 95% confidence interval [${lo}, ${hi}] broadly straddles the null value 0 (Wald-implied p ≈ ${pImp.toFixed(4)}), contradicting printed p ${pv.op} ${pv.value}.`,
+          assumption:
+            "Applies when the 95% CI and p-value test the same unadjusted two-sided difference-in-means contrast (null = 0).",
+        });
+      }
+    }
+  }
+
+  return findings;
+}
+
 export function scanClinicalAndMatrixTables(text: string): {
   tablesParsed: number;
   findings: AdvancedFinding[];
@@ -1948,6 +2186,8 @@ export function scanClinicalAndMatrixTables(text: string): {
     ...scanPrePostTriangleInequality(tables),
     ...scanMlClassificationTables(tables),
     ...scanCiPContradictions(tables),
+    ...scanMeanDiffCiPContradictions(tables),
+    ...scanRegressionSignConflicts(tables),
     ...scanTablePointOutsideCi(tables),
     ...scanRct2x2Tables(tables),
     ...scanAnovaEtaSquaredTables(tables, text),
