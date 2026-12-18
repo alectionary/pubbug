@@ -54,11 +54,11 @@ function editorial(c: UnifiedCase, rows: Row[]) {
 export function discussion(c: UnifiedCase, participation: Participation, history = decisions) {
   const rows: Row[] = [...participation.reviews, ...participation.comments.filter(r =>
     r.comment.outcome && !r.comment.replyTo && !r.comment.authorDeclared && r.comment.kind !== "author-response")]
-    .filter(r => r.status === "published").sort((a,b) => a.number-b.number)
+    .filter(r => r.status === "published").toSorted((a,b) => a.number-b.number)
   const summary = editorial(c, rows)
   const target = impactTarget(c)
   const reports = rows.map(r => {
-    const data = r.comment ?? r
+    const data = r.comment ? r.comment : r
     const action = r.comment ? r.comment.outcome : r.action
     const positions: Positions | undefined = data.positions ?? (summary && r.number === 17 ?
       { observation:"Verify", impact:"Challenge", target } : undefined)

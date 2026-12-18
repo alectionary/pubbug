@@ -1,3 +1,4 @@
+import type { Positions } from "./positions";
 import { validate, type Draft, type DraftMeta } from "./proof";
 
 export const commentKinds = {
@@ -24,7 +25,7 @@ export const contributionLabels = {
 
 export type CommentData = {
   contribution?: keyof typeof contributionLabels | undefined;
-  positions?: import("./positions").Positions | undefined;
+  positions?: Positions | undefined;
   caseId?: string | undefined;
   claimRevisionHash?: string | undefined;
   doi: string;
@@ -86,7 +87,7 @@ export function contributors(rows: Credit[]) {
 }
 
 export type ReviewData = {
-  positions?: import("./positions").Positions | undefined;
+  positions?: Positions | undefined;
   caseId?: string | undefined;
   claimRevisionHash?: string | undefined;
   finding: string;

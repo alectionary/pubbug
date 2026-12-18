@@ -64,6 +64,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params }: Props) {
   const r = await lookup((await params).number);
   const e = r.entry;
+  const positions = e.comment ? e.comment.positions : e.draft ? undefined : e.positions;
   const ids = new Set([e.number]);
   const replies = (await getCommunity()).comments.toSorted((a,b)=>a.number-b.number).filter(item=>{
     if (!item.comment.replyTo || !ids.has(item.comment.replyTo)) return false;
@@ -110,7 +111,7 @@ export default async function Page({ params }: Props) {
         <a href={source(r.doi)}>{r.doi} ↗</a>
       </p>
       <article>
-        {(!e.draft && (e.comment ?? e).positions) && <p>{describe((e.comment ?? e).positions!)}<br/>{(e.comment ?? e).positions?.target}</p>}
+        {positions && <p>{describe(positions)}<br/>{positions.target}</p>}
         {e.comment ? (
           <>
             <b>{e.comment.location}</b>
