@@ -1650,7 +1650,6 @@ function analyzeSheets(
       }
     }
 
-    // Within-column half-split shared multiplier template (e.g. bottom 20 rows = k_i * top 20 rows across >= 3 distinct columns)
     const halfSplitByLen = new Map<
       number,
       Array<{
@@ -1693,7 +1692,6 @@ function analyzeSheets(
 
     for (const [half, grp] of halfSplitByLen.entries()) {
       if (grp.length < 3) continue;
-      // Guardrail: top halves must be distinct series (median pairwise |r| < 0.85), preventing double-fires on constant-shifted columns
       const topAbsRs: number[] = [];
       for (let i = 0; i < grp.length; i++) {
         const gi = grp[i];

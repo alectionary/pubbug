@@ -1429,7 +1429,6 @@ export function scanTablePointOutsideCi(
     const headerBlob = tbl.headers.join(" ");
     const hasCiContext = TABLE_CI_CONTEXT_RE.test(tbl.caption + " " + headerBlob);
 
-    // Branch A: separate estimate (beta/ratio) + 95% CI columns on the same row
     const estCols = tbl.headers
       .map((h, i) => ((BETA_HEAD_RE.test(h) || RATIO_HEAD_RE.test(h)) && !CI_HEAD_RE.test(h) ? i : -1))
       .filter((i) => i >= 0);
@@ -1459,7 +1458,6 @@ export function scanTablePointOutsideCi(
         if (est === null || !ci) continue;
         const [lo, hi] = ci;
         if (hi <= lo) continue;
-        // Positive ratio columns with standard bounds are already checked by scanCiPContradictions
         if (
           !BETA_HEAD_RE.test(tbl.headers[estCol] ?? "") &&
           est > 0 &&
@@ -1506,7 +1504,6 @@ export function scanTablePointOutsideCi(
       }
     }
 
-    // Branch B: inline est (lo-hi) cells in CI-labelled or interval-reporting tables
     const hasIntervalCells =
       hasCiContext ||
       tbl.rows.some((r) => r.some((c) => INLINE_CI_CELL_RE.test(c)));
