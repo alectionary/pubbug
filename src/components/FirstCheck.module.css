@@ -1,0 +1,70 @@
+.example {
+  max-width: 755px;
+  margin: 0 auto 34px;
+  overflow-wrap: anywhere;
+}
+.kicker {
+  color: var(--green-dark);
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+.example h1, .example h2 {
+  font: 500 clamp(40px, 5.3vw, 66px)/1.04 var(--serif);
+  letter-spacing: -.038em;
+  text-wrap: balance;
+  margin: 0 0 16px;
+}
+.example h1 span {white-space: nowrap}
+.example h2 {font-size:clamp(28px, 4vw, 36px);letter-spacing:-.02em}
+.example p {font-size:clamp(16px,1.6vw,19px);line-height:1.55;max-width:62ch;color:var(--dim);margin:0 0 18px}
+.options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0 16px}
+.options button {
+  min-height:52px;
+  padding:10px 4px;
+  font-size:16px;
+  color:var(--ink);
+  background:var(--surface);
+  border:1px solid var(--control);
+  border-radius:10px;
+  transition:transform 130ms cubic-bezier(.23,1,.32,1), background-color 140ms ease, border-color 140ms ease;
+}
+@media (hover:hover) and (pointer:fine) {
+  .options button:hover {border-color:var(--green);background:var(--wash);color:var(--green-dark)}
+}
+.options button[aria-pressed=true] {border-color:var(--green);color:var(--green-dark);background:var(--wash)}
+.options button:active:not(:disabled) {transform:scale(.97)}
+.options button:focus-visible {outline:3px solid var(--green);outline-offset:3px;transition:none}
+.result {background:var(--well);padding:clamp(14px,3vw,26px);border-radius:12px}
+.result strong {font-size:18px}
+.result p {margin:0;font-size:16px}
+.comparison {display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,6vw,58px);margin:22px 0;font-variant-numeric:tabular-nums}
+.comparison b {float:right}
+.dots {display:grid;grid-template-columns:repeat(13,1fr);gap:clamp(3px,.65vw,8px);margin-bottom:10px}
+.dots i {aspect-ratio:1;border-radius:50%;background:var(--green)}
+.dots i[data-empty=true] {background:var(--surface);border:1px solid var(--dim)}
+.contribute {margin:28px 0 14px}
+.contribute :global(.cta),.share button {min-height:44px}
+.contribute .note,.contribute details p {font-size:15px;margin:16px 0 6px}
+.contribute summary {font-weight:600;cursor:pointer;color:var(--green-dark);padding:12px 0}
+.contribute details label {display:block;margin:14px 0}
+.contribute :is(select,textarea,input:not([type=checkbox])) {max-width:100%;width:100%;font-size:16px;display:block;margin-top:6px}
+.contribute textarea {min-height:96px}
+.contribute fieldset {min-width:0}
+.share {display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:24px;padding-top:18px;font-size:14px}
+.credit {display:inline-block;font-size:14px;color:var(--dim);line-height:1.5;padding:6px 0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--control)}
+@media(max-width:540px){
+  .example {margin-bottom:22px}
+  .options {gap:6px;margin:16px 0 10px}
+  .options button {font-size:14px;min-height:48px}
+  .comparison {font-size:13px}
+  .credit {font-size:13px}
+}
+@media(max-width:360px) {
+  .example h1 {font-size:35px}
+  .comparison b {display:block;float:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  .options button {transition:none}
+  .options button:active:not(:disabled) {transform:none}
+}

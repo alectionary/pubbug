@@ -3,7 +3,7 @@ import { count as track } from "@/lib/participation";
 import { useState } from "react";
 import { Share2 } from "lucide-react";
 
-export function Invite({ question, url }: { question: string; url: string }) {
+export function Invite({ question, url, label = "Invite a reviewer" }: { question: string; url: string; label?: string }) {
   const [status, set] = useState("");
   const tagged = new URL(url);
   tagged.searchParams.set("via", "invite");
@@ -28,7 +28,7 @@ export function Invite({ question, url }: { question: string; url: string }) {
     <span className="watch-wrap">
       <button type="button" className="run" onClick={share}>
         <Share2 size={15} />
-        Invite a reviewer
+        {label}
       </button>
       {status && (
         <small className="inline-note" role="status">

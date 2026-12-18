@@ -1,12 +1,14 @@
 # PubBug
 
+[How many patients is 99.7% of 52?](https://pubbug.org/try?via=github) Try the calculation, then check whether the methods explain it. Add a source passage and your working, or [run the five-minute exercise with a journal club](https://pubbug.org/journal-club?via=github#five-minutes).
+
 Audit a paper with Codex, Claude Code, or Google Antigravity. Load a paper by identifier, PDF or pasted text. Connect PubBug Companion and choose **Run audit**. Review the quoted evidence and recalculated numbers before sharing anything.
 
-[Audit a paper](https://pubbug.org/) · [Pick an open question](https://pubbug.org/checks) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md) · [Discussions](https://github.com/dnncha/pubbug/discussions)
+[Audit a paper](https://pubbug.org/validate) · [Pick an open question](https://pubbug.org/checks) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md) · [Discussions](https://github.com/dnncha/pubbug/discussions)
 
 ## Check a result in your browser
 
-Choose **Paste text** on [PubBug](https://pubbug.org/), paste `3 of 8 (75.0%)` and choose **Check text**. The count gives 37.5%. Change the reported value to 37.5% and run it again. The local checker recognises counts, whole-person percentages, products and confidence bounds. An unrecognised format gives no conclusion.
+Choose **Paste text** on [PubBug](https://pubbug.org/validate), paste `3 of 8 (75.0%)` and choose **Check text**. The count gives 37.5%. Change the reported value to 37.5% and run it again. The local checker recognises counts, whole-person percentages, products and confidence bounds. An unrecognised format gives no conclusion.
 
 **Continue in Studio** transfers the excerpt within this tab. Choose **Open in Studio** to save a local session. Pin a lead to Findings, inspect the quote and assumptions, then mark it **Retain** or **Explained**. **Copy retained evidence** includes the selected excerpts, calculations, assumptions and source details. The full dossier also includes private notes and agent reports.
 

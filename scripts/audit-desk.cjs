@@ -9,6 +9,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
       page.setDefaultTimeout(12000);
       const fit = async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),page.url());
       await page.goto(base,{waitUntil:"networkidle"});
+      await page.getByText("More tools",{exact:true}).click();
       await page.getByRole("button",{name:"Audit the audit",exact:true}).click();
       const requests=[];
       page.on("request",r=>requests.push(r.url()+(r.postData() || "")));

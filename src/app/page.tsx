@@ -1,3 +1,5 @@
+import { patientQuestion } from "@/lib/domain/first-check";
+import { impactTarget } from "@/lib/domain/disputes";
 import { subscription } from "@/lib/domain/investigations";
 import { traceFor } from "@/lib/trace-index";
 import { caseReading } from "@/lib/domain/case-reading";
@@ -35,10 +37,11 @@ export default async function Page({ searchParams }: {
     year: c.year, status: !snapshot && c.status === "open" ? "Review unavailable" : STATUS_LABELS[c.status],
     caseId: c.caseId, hash: c.claimRevisionHash, community: c.origin==="community",
     id: c.pbId || c.caseId, response: c.response, revision: c.revisionNote,
+    eligible: ["open","reproduced","disputed"].includes(c.status) && !c.corrected, impact:impactTarget(c),
     open: c.status === "open" && !c.corrected, proof: c.proof, slug: c.slug,
     reviews: c.reproductions, challenges: c.challenges, comments: c.commentCount,
     target: traceFor(c) ? "#replay" : c.proof ? "#calculation" : "#repeat",
     source: c.source, location: c.location, question: c.question,
   })).toSorted((a,b) => rank(a.id) - rank(b.id) || b.year - a.year);
-  return <PaperDirectory following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
+  return <PaperDirectory example={patientQuestion(cases)} following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }

@@ -23,6 +23,12 @@ const staticCards: Record<string, CardSpec> = {
     journal: "Blacklight replay · PubBug",
     year: 2026,
   },
+  "patient-question": {
+    id: "Try a paper check",
+    title: "How many patients is 99.7% of 52?",
+    journal: "Endoscopy International Open",
+    year: 2026,
+  },
   challenge: {
     id: "Source data review",
     title: "What explains the offset between these spectra?",

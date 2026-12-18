@@ -192,3 +192,34 @@
 .more {margin-top:12px;font-size:14px;line-height:1.6}
 .more > summary {cursor:pointer;color:var(--accent);padding:6px 0}
 .stream .filters {flex-wrap:wrap;display:flex}
+.pageTitle {max-width:755px;margin:0 auto 22px;font:500 clamp(32px,4vw,48px)/1.08 var(--serif)}
+.directory .finder form {box-shadow:none;padding-block:4px;border-radius:9px}
+.directory .finder form input {font-size:16px}
+.searchAction,.tools button {background:none;border:none;color:var(--accent);min-height:44px}
+.tools,.tools details div,.archive,.feedHead {display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;font-size:14px}
+.tools {align-items:baseline;text-align:left;margin-top:3px}
+.tools button {padding:0;font:inherit}
+.tools summary {padding-block:11px;cursor:pointer;color:var(--accent)}
+.tools details div {padding-bottom:10px}
+.feedHead {border-bottom:1px solid var(--line);padding-bottom:10px;gap:6px 16px}
+.feedHead h2 {margin:0 auto 0 0;font:500 30px/1.1 var(--serif);letter-spacing:-.03em}
+.feedHead select {border:0;background:transparent;color:var(--dim);width:auto;max-width:150px;padding:8px 0;margin:0;min-height:42px;font-size:14px}
+.feedHead option {background:var(--surface)}
+.story {padding:24px 0 15px}
+.story h3 {margin:12px 0 8px}
+.story .byline {gap:4px 16px;color:var(--dim)}
+.story .more {margin:0}
+.story .more summary {padding-block:10px}
+.story .citation {margin:8px 0;font-size:15px}
+.archive {margin:20px auto;justify-content:center}
+.archive a {padding-block:10px}
+@media (hover:hover) and (pointer:fine){
+  .story h3 a:hover,.tools button:hover,.tools summary:hover,.searchAction:hover {color:var(--accent);text-decoration:underline;text-underline-offset:3px;background:transparent}
+}
+@media(max-width:540px){
+  .directory .finder {margin-bottom:20px}
+  .feedHead {gap:6px 10px}
+  .feedHead select {max-width:120px}
+  .feedHead h2 {font-size:26px}
+  .searchAction {padding-inline:7px}
+}
