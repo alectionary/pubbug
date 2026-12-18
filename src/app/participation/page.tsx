@@ -193,9 +193,6 @@ export default async function Page() {
       {live && <section id="journey" className="card">
         <h2>New reviewers this week</h2>
         {coverage ? <p><strong>{coverage.first}</strong> cases received a verification or challenge as a named reader’s first public contribution to that case revision in the last seven days. <strong>{coverage.reviewed}</strong> of those cases have a human-reviewed contribution from that group. We exclude anonymous entries, declared author replies and the original reporting account. Account names alone can’t establish independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
-        <h2>The patient question · 30 days</h2>
-        <p>{total("try_view")} views · {total("try_answer")} answers · {total("try_source")} source opens · {total("try_draft")} review drafts · {total("try_publish")} published reviews</p>
-        <p>Each step counts once per tab, referral source and UTC day. A reader can skip steps. We don’t collect the answer. Opening the study doesn’t establish that someone checked it.</p>
         <h2>Reader activity over 30 days</h2>
         <p>Each step requires the previous one in the same tab, referral category and UTC day. Reading and reviewing are separate paths. Reaching the end means it appeared on screen. Leaving after reading can be a successful visit. Each row stands alone. Readers can type directly in a visible form without clicking a review link. A tab can span several papers. These estimates include visits still in progress and can miss events.</p>
         <div className="worksheet" style={{overflowX:"auto"}}><table>

@@ -191,7 +191,7 @@
 .more {margin-top:12px;font-size:14px;line-height:1.6}
 .more > summary {cursor:pointer;color:var(--accent);padding:6px 0}
 .stream .filters {flex-wrap:wrap;display:flex}
-.pageTitle {max-width:755px;margin:0 auto 22px;font:500 clamp(32px,4vw,48px)/1.08 var(--serif)}
+.finder .pageTitle {max-width:755px;margin:0 auto 22px;font:500 clamp(32px,4vw,48px)/1.08 var(--serif)}
 .directory .finder {margin:0 auto 20px;max-width:960px}
 .directory .finder form {box-shadow:0 2px 5px #142b6008,0 6px 20px #142b6005;padding-block:6px;border-radius:14px}
 .directory .finder form input {font-size:16px}

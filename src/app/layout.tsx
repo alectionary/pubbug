@@ -161,7 +161,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <a href="/ideas">Ideas &amp; roadmap</a>
               <a href="/contribute">Report a calculation</a>
               <a href="/review">Moderation queue</a>
-              <a href="/try">Try the patient question</a>
               <a href="/journal-club">Journal club guide</a>
               <a href="/weekly">Weekly review</a>
               <a href="/moderation">Review policy</a>

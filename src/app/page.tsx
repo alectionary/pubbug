@@ -1,4 +1,3 @@
-import { patientQuestion } from "@/lib/domain/first-check";
 import { impactTarget } from "@/lib/domain/disputes";
 import { subscription } from "@/lib/domain/investigations";
 import { traceFor } from "@/lib/trace-index";
@@ -44,5 +43,5 @@ export default async function Page({ searchParams }: {
     target: traceFor(c) ? "#replay" : c.proof ? "#calculation" : "#repeat",
     source: c.source, location: c.location, question: c.question,
   })).toSorted((a,b) => rank(a.film ? a.caseId : a.id) - rank(b.film ? b.caseId : b.id) || b.year - a.year);
-  return <PaperDirectory example={patientQuestion(cases)} following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
+  return <PaperDirectory following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }

@@ -1,6 +1,4 @@
 "use client";
-import { FirstCheck } from "./FirstCheck";
-import type { PatientQuestion } from "@/lib/domain/first-check";
 import { AuditDesk } from "./AuditDesk";
 import { publicSource } from "@/lib/domain/audit-desk";
 import { Following, Investigation } from "./Investigation";
@@ -12,7 +10,7 @@ import { paperIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
 import { paperLink } from "@/lib/community";
 import styles from "./PaperRecord.module.css";
 
-export function PaperDirectory({ example, following, findings, rows, initial, live }: { example:PatientQuestion|null; following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
+export function PaperDirectory({ following, findings, rows, initial, live }: { following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
   const [audit,show] = useState(false);
   const [query, setQuery] = useState(initial);
   const [filter, setFilter] = useState("All papers");
@@ -56,7 +54,7 @@ export function PaperDirectory({ example, following, findings, rows, initial, li
       {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} items={findings} close={back}/></div>}
       <div hidden={audit}>
       <section className={styles.finder}>
-        {(!example || following || browse || query.trim()) && <h1 className={styles.pageTitle}>{following && !browse && !query.trim() ? "Following" : "Find a paper"}</h1>}
+        <h1 className={styles.pageTitle}>{following && !browse && !query.trim() ? "Following" : "Find a paper"}</h1>
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
@@ -75,7 +73,6 @@ export function PaperDirectory({ example, following, findings, rows, initial, li
           <details>
             <summary>More tools</summary>
             <div>
-              <a href="/start">Try a guided check</a>
               <a href="/validate?mode=pdf">Check a PDF</a>
               <a href="/notebook">Check a private draft</a>
               <a href="/screen">Check references</a>
@@ -85,7 +82,6 @@ export function PaperDirectory({ example, following, findings, rows, initial, li
         </div>}
       </section>
       {isReport && <p className={styles.empty}>Choose Review to check the claim. You decide whether to open any public link.</p>}
-      {example && !following && <div hidden={browse || !!query.trim()}><FirstCheck item={example}/></div>}
       {!isReport && (!query.trim() && !browse ? following ? <Following items={findings} live={live}/> : <><Findings items={findings} live={live}/><Investigation items={findings} live={live}/></> : <>
       <button className="run" onClick={reset}>← Back to findings</button>
       <section id="papers" tabIndex={-1} aria-label="Paper records">

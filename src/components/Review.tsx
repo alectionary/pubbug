@@ -13,7 +13,6 @@ const RESUBMIT_REVIEW_KEY = "pubbug_resubmit_review";
 
 export function Review({
   autoOpen = false,
-  firstCheck = false,
   target = "",
   scope,
   id,
@@ -23,7 +22,6 @@ export function Review({
   question,
 }: {
   autoOpen?: boolean;
-  firstCheck?: boolean;
   target?: string;
   scope?: { caseId: string; claimRevisionHash: string | undefined };
   id: string;
@@ -51,7 +49,6 @@ export function Review({
   }, [autoOpen]);
   function trackInput(calculation: string, sourceText: string) {
     if (!(calculation.trim() || sourceText.trim())) return;
-    if (firstCheck) count("try_draft");
     if (!autoOpen) return;
     progress("writing");
     if (calculation.trim().length >= 8 && sourceText.trim().length >= 8) progress("ready");
@@ -134,7 +131,7 @@ export function Review({
   return (
     <>
       <details open={open} onToggle={(e) => { setOpen(e.currentTarget.open); if (e.currentTarget.open) count("review"); }}>
-        <summary>{firstCheck ? "Add evidence from the study" : "Write a verification or challenge"}</summary>
+        <summary>Write a verification or challenge</summary>
         <label>
           What did you find?
           <select
@@ -183,7 +180,6 @@ export function Review({
             body={draft}
             submitted={() => { if (scope) router.refresh();
               if (autoOpen) progress("published_review");
-              if (firstCheck) count("try_publish");
               try {
                 sessionStorage.removeItem(storageKey);
               } catch {}
@@ -206,13 +202,12 @@ export function Review({
           {r.agent && <small>Agent · {r.agent}</small>}
         </article>
       ))}
-      {!firstCheck && <div className="actions">
+      <div className="actions">
         <Copy label="Copy independent check task" value={task} />
         {id.startsWith("PB-") && (
           <a href={"/contribute?example=" + id}>Change inputs</a>
         )}
-      </div>}
-
+      </div>
     </>
   );
 }

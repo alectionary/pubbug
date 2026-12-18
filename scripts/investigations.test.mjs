@@ -23,17 +23,6 @@ test("subscriptions detect changed evidence and review activity",()=>{
     assert.notEqual(subscription(c).version,subscription({...c,...change}).version);
 });
 
-test("the introductory question stays pinned to its published numbers and revision",()=>{
-  const { patientQuestion } = require("../src/lib/domain/first-check.ts");
-  const { unifiedCases } = require("../src/lib/ledger.ts");
-  const cases = unifiedCases(null);
-  const study = cases.find(item=>item.pbId==="PB-003");
-  assert.equal(patientQuestion(cases)?.path,"/cases/PB-003");
-  assert.ok(patientQuestion([{...study,status:"reproduced"}]));
-  for (const change of [{origin:"community"},{status:"withdrawn"},{corrected:true},{claimRevisionHash:"updated"},{proof:{...study.proof,inputs:[53]}}])
-    assert.equal(patientQuestion([{...study,...change}]),null);
-});
-
 test("films match the published revision and disappear when the evidence changes",()=>{
   const { filmFor } = require("../src/lib/domain/films.ts");
   const { unifiedCases } = require("../src/lib/ledger.ts");

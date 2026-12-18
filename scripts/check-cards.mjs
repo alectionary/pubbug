@@ -6,7 +6,6 @@ const entries = JSON.parse(
 const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
 const ids = [
   ...entries.map(({ id }) => id),
-  "patient-question",
   "challenge",
   "supplements",
   "lab",
