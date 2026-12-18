@@ -38174,9 +38174,9 @@
       "auditKind": "data-reanalysis",
       "headline": "A risk estimate for men from 112,822 women",
       "summary": "A review puts a number on the risk of a blood clot in the lungs for men with obesity. Follow the reference for that number and you reach the Nurses' Health Study. All 112,822 participants in the cited study were women.",
-      "claimRevisionHash": "8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1",
-      "revised": false,
-      "revisionNote": null,
+      "claimRevisionHash": "d597271a45a74ae2e65790fccccfc951c27cc4c7829581389f3c4374f3aefc04",
+      "revised": true,
+      "revisionNote": "We clarified what 3.51 compares. It is a ratio. Table 2 gives no baseline rate for men of normal weight.",
       "grandfathered": false,
       "evidenceBlocks": [
         {
@@ -38304,15 +38304,15 @@
             "sha256": "28b4222e682f2bd4183611c06b4a8560923bad33de1c7876d6f348621f9fe6ee"
           }
         ],
-        "reproducerUrl": "https://pubbug.org/proof/BSN-P-3F1D3400/8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1/reproduce.py",
-        "evidenceUrl": "https://pubbug.org/proof/BSN-P-3F1D3400/8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-3F1D3400/d597271a45a74ae2e65790fccccfc951c27cc4c7829581389f3c4374f3aefc04/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-3F1D3400/d597271a45a74ae2e65790fccccfc951c27cc4c7829581389f3c4374f3aefc04/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
         "stamped": true,
         "revisionNotarized": true,
         "ogApproved": true,
-        "waybackArchived": false,
+        "waybackArchived": true,
         "pubbugSynced": false,
         "reviewReceipted": false,
         "editorialPassed": true,
@@ -38323,7 +38323,7 @@
       },
       "editorial": {
         "grade": "magazine",
-        "editorialHash": "b0ec9a4d3cbe6744cc60f26807c90afdea169692fcff06e6a0ed6bc083574de3",
+        "editorialHash": "62b7191f22832007e74b41b178ba951c644697e9af8fb384a1c4b40229993509",
         "blockers": 0,
         "warnings": 0,
         "beatsPassed": 8,
@@ -38353,10 +38353,12 @@
       ],
       "publication": {
         "discoveredAt": null,
-        "archive": "https://pubbug.org/proof/BSN-P-3F1D3400/8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1/proof.zip",
-        "sha256": "8e13911ac979e09ba7c5eceb531ca5ff66a69b69b04fa124401cda8f8d97646f"
+        "archive": "https://pubbug.org/proof/BSN-P-3F1D3400/d597271a45a74ae2e65790fccccfc951c27cc4c7829581389f3c4374f3aefc04/proof.zip",
+        "sha256": "1f1085424a48fdc87ee61169b58e5d9a6b86ac97cd286f73fb150dcd806b8859"
       },
-      "history": []
+      "history": [
+        "8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1"
+      ]
     }
   ]
 }

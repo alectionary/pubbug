@@ -1,0 +1,85 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "guh-2009-blood-clots",
+  "caseId": "BSN-P-3F1D3400",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "082bf1894fcf9852f66d8f78abc0ebf86e966826d297316dbba975cbf809e771",
+  "claimRevisionHash": "d597271a45a74ae2e65790fccccfc951c27cc4c7829581389f3c4374f3aefc04",
+  "recordedAtUtc": "2026-12-17T22:53:09.064Z",
+  "canonicalUrl": "https://bunsen.science/audits/guh-2009-blood-clots/",
+  "verdict": "The cited study enrolled no men",
+  "revision": "We clarified what 3.51 compares. It is a ratio. Table 2 gives no baseline rate for men of normal weight.",
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1186/1471-2458-9-88",
+    "pmcid": "PMC2667420",
+    "pmid": "19320986",
+    "shortCitation": "Guh et al. (2009)"
+  },
+  "tldr": {
+    "summary": "A review puts a number on the risk of a blood clot in the lungs for men with obesity. Follow the reference for that number and you reach the Nurses' Health Study. All 112,822 participants in the cited study were women.",
+    "metrics": [
+      {
+        "value": "1",
+        "label": "Study cited for this condition"
+      },
+      {
+        "value": "112,822",
+        "label": "Women in that study"
+      },
+      {
+        "value": "0",
+        "label": "Men in that study"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Follow the number 3.51",
+      "location": "Table 2, Pulmonary Embolism, and reference 111",
+      "published": "For men with obesity compared with men of normal weight, the lung clot rate ratio is 3.51.",
+      "required": "The one study cited for this condition followed women only.",
+      "delta": "A risk estimate for men from 112,822 women",
+      "printLabel": "The comparison in the men's column",
+      "checkLabel": "Who took part in the study",
+      "explanation": "Move one column to the right. The estimate for women is also 3.51. Even the range around it matches, from 2.61 to 4.73. Under \"Overweight,\" both columns give 1.91.\n\nMatching numbers alone wouldn't settle anything. Two groups can have similar risks. The important sentence is in the results section, where the authors say only one study qualified for this condition.\n\nThat leads to reference 111. In 1976 the women in that analysis were 30 to 55 years old. Researchers followed them for 16 years. There were no men to follow.\n\nThe authors may have used the women's result as their best available estimate for men. We found no note saying so in the row or its footnotes. A reader who needs an estimate based on men can't tell that from the table.",
+      "takeaway": "A separate source with men in it would change our reading. If the number was borrowed, a note beside it would let readers decide whether that assumption suits their purpose."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "check-1",
+      "title": "Follow the number 3.51",
+      "description": "We followed the row for pulmonary embolism, a blood clot in the lungs, from Table 2 to the results section and then to reference 111.",
+      "columns": [
+        "The comparison in the men's column",
+        "Who took part in the study"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "For men with obesity compared with men of normal weight, the lung clot rate ratio is 3.51.",
+            "The one study cited for this condition followed women only."
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Ranges printed in Table 2",
+      "expression": "Overweight, both columns: 1.91 (1.39 to 2.64)\nObesity, both columns: 3.51 (2.61 to 4.73)"
+    }
+  ],
+  "sourceHashes": {
+    "card.jpg": "1a6bc1265d7cd55af7942e7d6aec870f2a32ee8d84ecbaa0e16a28b23c4b7867",
+    "reproduce.py": "c0b89c2d48304d24ad4543268ba6c616ca47f427653455220fe68cae4782baf7",
+    "comparison.jpg": "93767f92433a88555fcc7cb895b49d941cbb49b514a51cfc12e62504837fa667",
+    "comparison.mp4": "53e378ddc4c6fdd57fe82acd4dd56f86b029172d4934ba5828e15325cfbfe61c",
+    "PMC2667420.xml": "d2e2532b948f0b5b741804327f3096f28f11357013342198180ae9c24bfae95f",
+    "goldhaber.json": "28b4222e682f2bd4183611c06b4a8560923bad33de1c7876d6f348621f9fe6ee"
+  },
+  "pythonScript": "from pathlib import Path\nimport xml.etree.ElementTree as ET\nimport json\nfrom urllib.request import urlopen\n\ndef read(name, url):\n    local = Path(\"evidence\")/name\n    return local.read_bytes() if local.exists() else urlopen(url,timeout=60).read()\n\nreview = ET.fromstring(read(\"PMC2667420.xml\",\"https://pmc-oa-opendata.s3.amazonaws.com/PMC2667420.1/PMC2667420.1.xml\"))\ndef cells(row):\n    return [\"\".join(cell.itertext()).strip() for cell in row]\ntable = review.find('.//table-wrap[@id=\"T2\"]')\nassert cells(table.findall(\".//thead/tr\")[-1])[2:] == [\"Male\",\"Female\"]*2\nrow, = [cells(r) for r in table.findall(\".//tbody/tr\") if cells(r)[0]==\"Pulmonary Embolism\"]\nprint(row)\nassert row == ['Pulmonary Embolism', 'BMI', '1.91 (1.39–2.64)', '1.91 (1.39–2.64)', '3.51 (2.61–4.73)', '3.51 (2.61–4.73)']\nparagraph, = [p for p in review.findall(\".//body//p\") if \"for pulmonary embolism [111]\" in \"\".join(p.itertext())]\nprint(\"\".join(paragraph.itertext()))\nref, = paragraph.findall(\".//xref\")\npmid = review.find('.//ref[@id=\"'+ref.get(\"rid\")+'\"]//pub-id[@pub-id-type=\"pmid\"]').text\nassert pmid == \"9039882\"\ndata = read(\"goldhaber.json\",\"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:\"+pmid+\"%20AND%20SRC:MED&format=json&resultType=core\")\nstudy = json.loads(data)[\"resultList\"][\"result\"][0]\nassert study[\"id\"] == pmid and \"112822 women\" in study[\"abstractText\"]\nprint(study[\"title\"], \"112,822 women\")\n",
+  "pythonVerificationStdout": "['Pulmonary Embolism', 'BMI', '1.91 (1.39–2.64)', '1.91 (1.39–2.64)', '3.51 (2.61–4.73)', '3.51 (2.61–4.73)']\nOnly 1 study was identified to meet the inclusion criteria for pulmonary embolism [111]. The study found IRR [95% CI] across categories of BMI of Pulmonary embolism based on overweight to be 1.91 [1.39–2.64] and for obesity 3.51 [2.61–4.73].\nA prospective study of risk factors for pulmonary embolism in women. 112,822 women"
+}

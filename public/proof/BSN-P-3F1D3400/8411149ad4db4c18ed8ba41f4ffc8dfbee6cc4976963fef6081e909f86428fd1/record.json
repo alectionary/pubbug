@@ -1,0 +1,220 @@
+{
+  "caseId": "BSN-P-3F1D3400",
+  "type": "paper",
+  "slug": "guh-2009-blood-clots",
+  "publicSlug": "guh-2009-blood-clots",
+  "canonicalUrl": "https://bunsen.science/audits/guh-2009-blood-clots/",
+  "aliases": [
+    "/audits/guh-2009-blood-clots/"
+  ],
+  "doi": "10.1186/1471-2458-9-88",
+  "pmcid": "PMC2667420",
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1186/1471-2458-9-88",
+      "pmcid": "PMC2667420",
+      "pmid": "19320986",
+      "shortCitation": "Guh et al. (2009)",
+      "title": "The incidence of co-morbidities related to obesity and overweight: A systematic review and meta-analysis",
+      "journal": "BMC Public Health",
+      "year": 2009,
+      "citations": 4792,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC2667420/",
+        "https://pubmed.ncbi.nlm.nih.gov/19320986/"
+      ]
+    }
+  ],
+  "publishedAt": "2026-12-17",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "data-reanalysis",
+  "headline": "A risk estimate for men from 112,822 women",
+  "summary": "A review puts a number on the risk of a blood clot in the lungs for men with obesity. Follow the reference for that number and you reach the Nurses' Health Study. All 112,822 participants in the cited study were women.",
+  "claimRevisionHash": "8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1",
+  "revised": false,
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Ranges printed in Table 2"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "public-health-policy",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 4792,
+      "citationsPerYear": 266.2
+    },
+    "priorityTier": "P1",
+    "impactTier": "major",
+    "impactRank": 1.883,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "A risk estimate for men from 112,822 women",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in public-health-policy (4792 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/guh-2009-blood-clots/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "source.xml",
+          "artifactSha256": "a044d09a40cc327a0e033f0f1665b0c1071d185762f08c47acc49c2297e75768",
+          "artifactType": "jats-xml",
+          "location": "Table 2, Pulmonary Embolism, and reference 111",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 2",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "clinical_methods_conflict",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 200,
+      "empiricalFpr": 0.005,
+      "fprUpper95Ci": 0.0275,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "The study provides evidence about women. The same rate ratio might apply to men. The cited study could not test that assumption.",
+      "whatStillStands": "The study provides evidence about women. The same rate ratio might apply to men. The cited study could not test that assumption.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "A risk estimate for men from 112,822 women",
+    "location": "Table 2, Pulmonary Embolism, and reference 111",
+    "whatStillStands": "The study provides evidence about women. The same rate ratio might apply to men. The cited study could not test that assumption.",
+    "sourceArtifacts": [
+      {
+        "name": "source.xml",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=2667420&retmode=xml",
+        "sha256": "a044d09a40cc327a0e033f0f1665b0c1071d185762f08c47acc49c2297e75768"
+      },
+      {
+        "name": "card.jpg",
+        "url": null,
+        "sha256": "1a6bc1265d7cd55af7942e7d6aec870f2a32ee8d84ecbaa0e16a28b23c4b7867"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "c0b89c2d48304d24ad4543268ba6c616ca47f427653455220fe68cae4782baf7"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "93767f92433a88555fcc7cb895b49d941cbb49b514a51cfc12e62504837fa667"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "53e378ddc4c6fdd57fe82acd4dd56f86b029172d4934ba5828e15325cfbfe61c"
+      },
+      {
+        "name": "PMC2667420.xml",
+        "url": null,
+        "sha256": "d2e2532b948f0b5b741804327f3096f28f11357013342198180ae9c24bfae95f"
+      },
+      {
+        "name": "goldhaber.json",
+        "url": null,
+        "sha256": "28b4222e682f2bd4183611c06b4a8560923bad33de1c7876d6f348621f9fe6ee"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-3F1D3400/8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-3F1D3400/8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": true,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "b0ec9a4d3cbe6744cc60f26807c90afdea169692fcff06e6a0ed6bc083574de3",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-3F1D3400/8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1/proof.zip",
+    "sha256": "8e13911ac979e09ba7c5eceb531ca5ff66a69b69b04fa124401cda8f8d97646f"
+  },
+  "history": []
+}
