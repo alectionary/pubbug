@@ -792,18 +792,20 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
     };
   });
 
-  return [...communityCases, ...STATIC_CASES].map(c => {
+  const enriched: UnifiedCase[] = [];
+  for (const c of [...communityCases, ...STATIC_CASES]) {
     const { assessments, comments } = caseParticipation(c, data);
     const challenges = assessments.filter(a => a.outcome === "Challenge").length;
     const reproductions = assessments.length - challenges;
-    return {
+    enriched.push({
       ...c,
       challenges,
       reproductions,
       commentCount: comments.length,
       status: computeLiveStatus(c.baseStatus, reproductions, challenges),
-    };
-  });
+    });
+  }
+  return enriched;
 }
 
 export function findUnifiedCase(

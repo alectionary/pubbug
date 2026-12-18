@@ -1,8 +1,7 @@
 import { Queue } from "@/components/Queue";
 import { SyncStatus } from "@/components/SurfaceChrome";
 import { community } from "@/lib/store";
-import { currentReviewQueue } from "@/lib/ledger";
-import { findUnifiedCase } from "@/lib/ledger";
+import { currentReviewQueue, findUnifiedCase } from "@/lib/ledger";
 import { JsonLd } from "@/components/JsonLd";
 import {
   breadcrumbJsonLd,
