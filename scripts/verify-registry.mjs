@@ -80,6 +80,10 @@ assert.throws(
   () => checkLayout("<section><b>Paper</b><span>2026</span></section>"),
   /Multiple card children/,
 );
+for (const field of ["reading.lead","record.title"]) {
+  const card = "const reading=caseReading(c); <section style={{display:'flex'}}><b>{record.title}</b><span>{reading.lead}</span></section>";
+  assert.throws(() => checkLayout(card.replace(field, field+".slice(0,40)")), /Render the complete/);
+}
 const realFetch = globalThis.fetch;
 try {
   globalThis.fetch = async (url) =>

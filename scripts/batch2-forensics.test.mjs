@@ -13,13 +13,11 @@ test("shifted_column suppresses single-row ULOQ leverage false positives while k
   for (let i = 0; i < aVals.length; i++) {
     rows.push(`Pt-${i + 1},${aVals[i]},${bVals[i]}`);
   }
-  // Unlabeled extreme upper-limit row (4x ratio, 4 orders of magnitude larger)
   rows.push(",7812.500008,31249.999998");
   const report = analyzeCsvText(rows.join("\n"), "olink_uloq_leverage.csv");
   const shifted = report.anomalies.filter((a) => a.kind === "shifted_column");
   assert.equal(shifted.length, 0);
 
-  // Genuine affine-scaled noisy pair must still be detected
   const realRows = ["Idx,SeriesA,SeriesB"];
   const base = [12.4, 18.9, 14.1, 25.6, 19.3, 31.2, 22.8, 16.5, 29.4, 21.7, 15.2, 27.8, 20.1, 33.5, 17.9, 24.3];
   for (let i = 0; i < base.length; i++) {
@@ -89,7 +87,6 @@ test("simplex_mixture flags convex 3-donor linear mixing and ignores independent
   assert.equal(mixHits.length, 1);
   assert.equal(mixHits[0].severity, "CRITICAL");
 
-  // Independent negative control with diverse orthogonal-ish vectors
   const indRows = [header];
   for (let i = 0; i < 13; i++) {
     const vals = basis1.map((_, j) => {
@@ -103,7 +100,6 @@ test("simplex_mixture flags convex 3-donor linear mixing and ignores independent
 });
 
 test("constant_group_sd and exact_sum_modulus detect standardized synthetic blocks without false positives", () => {
-  // Standardized 4-replicate control blocks with exact popSD = 0.0600
   const sdCsv = [
     "Protein,C1,C2,C3,C4,K1,K2",
     "P1,1.0939,1.0073,0.9635,0.9352,0.8812,0.9124",
@@ -114,7 +110,6 @@ test("constant_group_sd and exact_sum_modulus detect standardized synthetic bloc
   const sdRep = analyzeCsvText(sdCsv, "const_sd.csv");
   assert.equal(sdRep.anomalies.filter((a) => a.kind === "constant_group_sd").length, 1);
 
-  // 8-replicate KO sums landing on exact 0.1 multiples
   const sumCsv = [
     "Protein,C1,C2,C3,C4,C5,C6,C7,K1,K2,K3,K4,K5,K6,K7,K8",
     "S1,0.9641,0.9954,1.0446,1.0000,0.9227,1.0423,0.9588,1.0361,1.0064,1.1037,0.9867,0.9203,0.9810,0.9399,1.0258",
@@ -127,7 +122,10 @@ test("constant_group_sd and exact_sum_modulus detect standardized synthetic bloc
   const sumRep = analyzeCsvText(sumCsv, "exact_sum.csv");
   assert.equal(sumRep.anomalies.filter((a) => a.kind === "exact_sum_modulus").length, 1);
 
-  // Clean negative control: varying SDs and non-constrained sums
+  const sumHit = sumRep.anomalies.find((a) => a.kind === "exact_sum_modulus");
+  assert.doesNotMatch(sumHit.detail, /chance|p ≈|exact multiples/);
+  assert.equal(sumHit.severity, "MEDIUM");
+  assert.equal(sdRep.anomalies.find((a) => a.kind === "constant_group_sd").severity, "MEDIUM");
   const cleanCsv = [
     "Protein,C1,C2,C3,C4,C5,C6,C7,K1,K2,K3,K4,K5,K6,K7,K8",
     "N1,0.8761,0.9941,1.1299,0.9123,1.0412,0.8921,1.0715,0.7395,0.4418,0.4660,0.5214,0.6132,0.4891,0.5517,0.4932",

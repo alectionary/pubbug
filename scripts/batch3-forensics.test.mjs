@@ -26,8 +26,6 @@ test("isPhysicalAxisHeader suppresses spectroscopy/electrochemistry axes while r
   assert.equal(isPhysicalAxisHeader("Duration of anesthesia (min)"), false);
   assert.equal(isPhysicalAxisHeader("Mouse body weight (g)"), false);
 
-  // Non-uniform Raman shift axis duplicated across 2 scans should produce 0 cloned_column FPs,
-  // while identical intensity curves in the same CSV still trigger CRITICAL cloned_column.
   const pts = [
     [100.3, 152],
     [101.9, 189],
@@ -53,7 +51,6 @@ test("isBenignSdSemPair suppresses SD/SEM and 1/sqrt(n) typo pairs without hidin
   assert.equal(isBenignSdSemPair("STD", "SMEM", 1 / Math.sqrt(5), 0, 1, 10), true);
   assert.equal(isBenignSdSemPair("STD", "SMEM", 0.5, 0, 2, 10), true);
 
-  // Must NOT suppress experimental arm scaling or synthetic constant-CV (Mean -> STD = 0.03)
   assert.equal(isBenignSdSemPair("Control", "Treated", 0.5, 0, 1, 10), false);
   assert.equal(isBenignSdSemPair("Mean", "STD", 0.03, 0, 1, 10), false);
   assert.equal(isBenignSdSemPair("IPM", "LNP", 0.99, 0, 1, 10), false);
@@ -128,7 +125,7 @@ test("keyboard_digit_run flags sequential adjacent-digit strings and leaves rand
   const hits = rep.anomalies.filter((a) => a.kind === "keyboard_digit_run");
   assert.equal(hits.length, 1);
   assert.match(hits[0].title, /IL-6/);
-  assert.equal(hits[0].severity, "CRITICAL");
+  assert.equal(hits[0].severity, "MEDIUM");
 });
 
 test("rounding-aware constant_ratio catches rounded 0.99x arm scaling and fixed_triplet_ratios catches repeating multipliers", () => {
@@ -171,7 +168,6 @@ test("rounding-aware constant_ratio catches rounded 0.99x arm scaling and fixed_
   const tripHits = repTrip.anomalies.filter((a) => a.kind === "fixed_triplet_ratios");
   assert.equal(tripHits.length, 1);
 
-  // Monotonic 2D spectral peak flanks (col2 > col1 and col3 > col2) must NOT trigger fixed_triplet_ratios
   const csvFlank = [
     "Scan,38.93,39.01,39.09",
     ...base.map(
@@ -193,6 +189,12 @@ test("clinical-tables catches 100% Sens with <100% NPV and Bhatia-Davis bounded-
     "APRI >=F2 Validation\t50.0%\t76.2%\t89.1%\t28.1%\t0.60",
   ].join("\n");
   const diagRes = scanClinicalAndMatrixTables(diagTable);
+  const rounded = scanClinicalAndMatrixTables(diagTable.replace("100.0%", "99.96%"));
+  assert.equal(rounded.findings.some((f) => /zero-FN/.test(f.label)), false);
+  const endpoint = diagRes.findings.find((f) => /zero-FN/.test(f.label));
+  assert.equal(endpoint?.severity, "MEDIUM");
+  assert.equal(endpoint?.proof, undefined);
+  assert.match(endpoint.explanation, /rounding/i);
   assert.ok(
     diagRes.findings.some((f) => /zero-FN identity/i.test(f.label)),
     "Expected zero-FN NPV violation for Sens=100%, NPV=51.2%",
@@ -202,7 +204,6 @@ test("clinical-tables catches 100% Sens with <100% NPV and Bhatia-Davis bounded-
     "Expected ROC convex-hull violation for APRI 0.60 < 0.631",
   );
 
-  // Xu 2022 Table 1 MMSE under SEM breaks [0, 30] Bhatia-Davis ceiling in both arms
   const xuSemTable = [
     "Table 1. Baseline characteristics (mean ± SEM)",
     "Variable\tGroup M (n = 38)\tGroup S (n = 36)",
@@ -214,9 +215,32 @@ test("clinical-tables catches 100% Sens with <100% NPV and Bhatia-Davis bounded-
     2,
   );
 
-  // Wei 2022 Age [65, 80]: 7.1 <= 7.455 and 6.3 <= 6.543 are mathematically legal
   const maxAge1 = bhatiaDavisMaxSd(73.5, 65, 80, 168);
   const maxAge2 = bhatiaDavisMaxSd(76.2, 65, 80, 170);
   assert.ok(maxAge1 !== null && 7.1 <= maxAge1);
   assert.ok(maxAge2 !== null && 6.3 <= maxAge2);
+
+  const boundaryTable = [
+    "Table 2. Post-operative outcomes (mean ± SD)",
+    "Variable\tArm A (n = 30)\tArm B (n = 30)",
+    "SpO2 (%)\t100.0 ± 0.5\t99.9 ± 0.8",
+    "MMSE score\t30.0 ± 0.5\t0.0 ± 0.5",
+  ].join("\n");
+  const boundaryRes = scanClinicalAndMatrixTables(boundaryTable);
+  assert.equal(boundaryRes.tablesParsed, 1);
+  assert.equal(
+    boundaryRes.findings.filter((f) => /Bhatia–Davis/i.test(f.label)).length,
+    0,
+  );
+
+  const boundaryImpossibleTable = [
+    "Table 2b. Impossible boundary SD (mean ± SD)",
+    "Variable\tArm A (n = 30)\tArm B (n = 30)",
+    "MMSE score\t30.0 ± 3.0\t29.5 ± 0.8",
+  ].join("\n");
+  const boundaryImpRes = scanClinicalAndMatrixTables(boundaryImpossibleTable);
+  assert.equal(boundaryImpRes.tablesParsed, 1);
+  const boundaryHits = boundaryImpRes.findings.filter((f) => /Bhatia–Davis/i.test(f.label));
+  assert.equal(boundaryHits.length, 1);
+  assert.match(boundaryHits[0].computed, /1\.245/);
 });

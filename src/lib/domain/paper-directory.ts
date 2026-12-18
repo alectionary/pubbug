@@ -3,7 +3,13 @@ import { normalizeIdentifier } from "../proof";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 
 export function paperIdentifier(raw: string) {
-  const value = raw.trim().replace(/^https?:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/(PMC\d+)\/?$/i, "$1");
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    return "";
+  }
+  const value = decoded.trim().replace(/^https?:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/(PMC\d+)\/?$/i, "$1");
   if (/^PMC\d{4,10}$/i.test(value)) return value.toUpperCase();
   const id = normalizeIdentifier(/^\d{5,9}$/.test(value) ? "PMID:" + value :
     /^\d{4}\.\d{4,5}(?:v\d+)?$/i.test(value) ? "arXiv:" + value : value);

@@ -12,12 +12,14 @@ import "./case-brief.css";
 import { Guided } from "@/components/Guided";
 import { ImageCompare } from "@/components/ImageCompare";
 import { InlineWorkbench } from "@/components/InlineWorkbench";
-import { Invite } from "@/components/Invite";
+import { Follow, ShareFinding } from "@/components/Investigation";
+import { subscription } from "@/lib/domain/investigations";
 import { JsonLd } from "@/components/JsonLd";
 import { NumericCheck } from "@/components/NumericCheck";
 import { PaperThread } from "@/components/PaperThread";
 import { ReaderVote } from "@/components/ReaderVote";
 import { Replay } from "@/components/Replay";
+import { FindingView, Feedback } from "@/components/Findings";
 import { Review } from "@/components/Review";
 import { ShareNote } from "@/components/ShareNote";
 import { PrivateNotes } from "@/components/studio/CommunityCheck";
@@ -288,6 +290,7 @@ export default async function Page({ params }: Props) {
         ]}
       />
 
+      <FindingView/>
       <div className="case-header">
         <div className="case-top-bar">
           <div className="meta case-crumbs">
@@ -300,8 +303,7 @@ export default async function Page({ params }: Props) {
             <span className={statusPillClass(c.status)}>
               {data || c.corrected || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable"}
             </span>
-            <span className="pill">{EPISTEMIC_LABELS[c.epistemicClass]}</span>
-            <span className="case-id-tag">{c.pbId || c.caseId}</span>
+
             {c.handle && (
               <>
                 <span aria-hidden="true">·</span>
@@ -309,21 +311,7 @@ export default async function Page({ params }: Props) {
               </>
             )}
           </div>
-          <div className="case-primary-actions">
-            {comments && <a className="run" href="#discussion">Comments ({comments.length})</a>}
-            <a
-              className="run"
-              href={c.source}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {c.corrected ? "Read correction" : "Read paper"}{" "}
-              <ExternalLink size={13} aria-hidden="true" />
-            </a>
-            <a className="cta" href={trace ? "#replay" : "#repeat"}>
-              Check this result
-            </a>
-          </div>
+
         </div>
 
         <article className="case-story" aria-labelledby="case-title">
@@ -335,13 +323,33 @@ export default async function Page({ params }: Props) {
               {paragraphs.map(text => <p key={text}>{text}</p>)}
             </div>
           )}
+          <span aria-hidden="true" style={{display:"block",height:1}}/>
         </article>
-
+          <div className="case-primary-actions">
+            {comments && <a className="run" href="#discussion">Comments ({comments.length})</a>}
+            <a
+              className="run"
+              href={c.source}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {c.corrected ? "Read correction" : "Read paper"}{" "}
+              <ExternalLink size={13} aria-hidden="true" />
+            </a>
+            <a className="cta" href={trace ? "#replay" : c.proof ? "#calculation" : "#repeat"}>
+              See the evidence
+            </a>
+            <a href="#verify">Share your review</a>
+          </div>
+        <Follow item={subscription(c)} items={allCases.filter(x=>x.group===c.group || x.journal===c.journal || x.doi===c.doi).map(subscription)}/>
+        <ShareFinding item={{path:c.canonicalPath,title:reading.title,slug:c.slug}}/>
+        <Feedback/>
         <div className="case-citation">
           <a className="case-paper-link" href={paperLink(c.doi)}>
             {c.paperTitle}
           </a>
           <div className="case-citation-meta">
+            <span>{c.pbId || c.caseId} · {EPISTEMIC_LABELS[c.epistemicClass]}</span>
             <a href={"/cases?journal=" + encodeURIComponent(c.journal) + "#findings"}>
               {c.journal}
             </a>
@@ -480,8 +488,9 @@ export default async function Page({ params }: Props) {
               )}
 
               {c.proof && (
-                <div className="case-math-section">
+                <div id="calculation" className="case-math-section">
                   <Replay proof={c.proof} defaultOpen />
+                  <a className="cta" href="#verify">Share your result</a>
                   <InlineWorkbench proof={c.proof} />
                 </div>
               )}
@@ -901,8 +910,9 @@ export default async function Page({ params }: Props) {
             </details>
           </section>
           <section id="verify" className="card case-verify-card">
-            <span className="case-section-label">Independent check</span>
+            <p><a href={guidedSource} target="_blank" rel="noreferrer">Open the source ↗</a> · {c.location}</p>
             <h2 id="review">Share your review</h2>
+            <p>Draft here. You’ll need a PubBug account to publish. You can hide your name from readers.</p>
             <p className="question case-question">{c.question}</p>
             {reviewers.length > 0 && (
               <div className="actions">Reviewed by {reviewers.map((handle) => (
@@ -917,6 +927,7 @@ export default async function Page({ params }: Props) {
 
             {isProofCase && c.pbId ? (
               <Review
+                autoOpen
               {...(c.origin === "community" ? {} : { scope })}
                 {...(responses ? { published: responses } : {})}
                 question={c.question}
@@ -973,7 +984,6 @@ export default async function Page({ params }: Props) {
           <div className="card case-rail-card">
             <span className="case-section-label">Share &amp; records</span>
             <div className="case-tool-buttons">
-              <Invite question={c.question} url={c.canonicalUrl + "#repeat"} />
               <Copy label="Copy journal club exercise" value={[
                 c.paperTitle, c.question, "Source: " + guidedSource, "Find: " + c.location,
                 "Work independently for ten minutes. Record the source values, your result and one explanation that might change it. Compare notes before reading the original method.",

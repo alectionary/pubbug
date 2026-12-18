@@ -1,0 +1,36 @@
+.start {margin:18px auto}
+.actions,.links,.controls,.tabs {display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap}
+.actions {justify-content:center;gap:10px}
+.actions button,.tabs button,.follow button,.updates button {white-space:normal;height:auto;min-height:42px}
+.picker {text-align:left;background:var(--surface);padding:clamp(14px,3vw,26px);border:1px solid var(--control);border-radius:16px;margin:18px auto;box-shadow:0 6px 24px #172e460a}
+.tabs {gap:6px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.tabs button,.follow button {font:inherit;font-weight:550;font-size:14px;cursor:pointer;background:transparent;border:0;border-radius:8px;color:var(--dim);padding:8px 12px}
+.tabs button:hover,.follow button:hover {background:var(--well)}
+.tabs button[aria-pressed=true],.follow button[aria-pressed=true] {background:var(--wash);color:var(--green-dark)}
+.controls {justify-content:space-between;margin:16px 0}
+.controls select {background:var(--surface);color:var(--ink);border:1px solid var(--control);border-radius:8px;font-size:16px;padding:8px}
+.picker h2,.updates h3 {font:500 clamp(26px,3vw,34px)/1.15 var(--serif);letter-spacing:-.02em;margin:10px 0}
+.picker h2 a,.updates h3 a {color:var(--ink)}
+.picker small,.updates small {color:var(--dim)}
+.start .picker p,.updates p,.follow p {font-size:15px;line-height:1.55;max-width:none;margin:10px 0 16px}
+.links {margin:14px 0;font-size:14px}
+.follow {font-size:14px;margin:8px 0}
+.follow summary,.updates summary {color:var(--green-dark);cursor:pointer;padding:7px 0;font-weight:550}
+.follow button {display:block;text-align:left;overflow-wrap:anywhere;max-width:100%}
+.updates {max-width:755px;margin:auto}
+.updates article {padding:24px 0;border-top:1px solid var(--line)}
+.updates details {margin-bottom:20px}
+.updates button {max-width:100%;margin:4px 0;text-align:left}
+@media(max-width:540px){
+  .actions {justify-content:flex-start}
+  .actions button {width:100%;justify-content:center}
+  .tabs button {text-align:left;flex:1 1 100%}
+  .controls {gap:8px}
+  .controls select {max-width:100%}
+}
+
+.draft {margin:14px 0;border-block:1px solid var(--line);padding:10px 0}
+.draft summary {cursor:pointer;color:var(--green-dark);font-weight:600;padding:10px 0}
+.draft label {display:block;margin:12px 0}
+.draft textarea,.draft select,.draft input:not([type=checkbox]) {display:block;max-width:100%;width:100%;font-size:16px;margin-top:5px}
+.draft textarea {min-height:94px}

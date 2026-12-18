@@ -12,6 +12,17 @@ test("paper search accepts public identifiers and excludes private text", () => 
   assert.equal(paperIdentifier("unpublished observations 12345678"), "");
 });
 
+test("paper links round trip when a router preserves encoded separators", () => {
+  const { paperLink } = require("../src/lib/community.ts");
+  for (const id of [...paperDirectory(unifiedCases(null), null).map(row => row.id), "10.1234/one/two:three", "PMID:12345678"]) {
+    const encoded = paperLink(id).slice("/paper/".length);
+    assert.ok(paperIdentifier(encoded), id);
+    assert.equal(paperIdentifier(encoded), paperIdentifier(id), id);
+  }
+  assert.equal(paperIdentifier("10.1234%252Fdouble"), "");
+  assert.equal(paperIdentifier("10.1234%2Fbad%"), "");
+});
+
 test("every paper lists its cases once, including companion works", () => {
   const cases = unifiedCases(null);
   const papers = paperDirectory(cases, null);

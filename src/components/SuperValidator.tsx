@@ -157,7 +157,6 @@ function PriorCases({ rows }: {
             {row.response && <p><b>Author response</b> · {row.response}</p>}
             <div className="actions">
               <a href={row.canonicalPath}>Read the evidence</a>
-              <a href={row.canonicalPath + "#verify"}>Verify or challenge</a>
             </div>
           </article>
         ))}

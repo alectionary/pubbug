@@ -358,44 +358,38 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
       const spec = rawProbs.spec.value / scale;
       if (sens <= 0.05 || spec <= 0.05) continue;
 
-      if (sens >= 0.9995 && rawProbs.npv) {
+      if (sens === 1 && rawProbs.npv) {
         const npv = rawProbs.npv.value / scale;
         if (npv < 0.985) {
           const gapPp = (1 - npv) * 100;
           findings.push({
             id: `clin-zero-fn-${tbl.id}-${rIdx}`,
             detector: "clinical_bayes",
-            label: "100% sensitivity with <100% NPV (zero-FN identity violation)",
-            severity: "CRITICAL",
+            label: "100% sensitivity with <100% NPV (zero-FN identity check)",
+            severity: "MEDIUM",
             excerpt: `${rowLabel}: Sens=${(sens * scale).toFixed(1)}${unit}, Spec=${(spec * scale).toFixed(1)}${unit}, NPV=${(npv * scale).toFixed(1)}${unit}`,
             reported: `NPV = ${(npv * scale).toFixed(1)}${unit}`,
-            computed: `100.0${unit} (Sens = 100% implies FN = 0)`,
-            explanation: `Sensitivity = 100.0% implies zero false negatives (FN = 0), which forces NPV = TN / (TN + 0) = 100.0% whenever TN > 0 (Spec > 0), contradicting printed NPV = ${(npv * scale).toFixed(1)}${unit} (−${gapPp.toFixed(1)} pp).`,
+            computed: `100% (Sens = 100% implies FN = 0)`,
+            explanation: `If exact, sensitivity of 100% implies zero false negatives (FN = 0), which forces NPV = TN / (TN + 0) = 100.0% whenever TN > 0 (Spec > 0), contradicting printed NPV = ${(npv * scale).toFixed(1)}${unit} (−${gapPp.toFixed(1)} pp). Check the counts first. Rounding can display 100% despite errors.`,
             assumption:
               "Applies when Sensitivity, Specificity, and NPV come from the same 2×2 confusion matrix.",
-            proof: {
-              method: "npv",
-              inputs: [100, Number((spec * 100).toFixed(2)), 50],
-              reported: (npv * 100).toFixed(1),
-              operator: "=",
-            },
           });
         }
       }
 
-      if (spec >= 0.9995 && rawProbs.ppv) {
+      if (spec === 1 && rawProbs.ppv) {
         const ppv = rawProbs.ppv.value / scale;
         if (ppv < 0.985) {
           const gapPp = (1 - ppv) * 100;
           findings.push({
             id: `clin-zero-fp-${tbl.id}-${rIdx}`,
             detector: "clinical_bayes",
-            label: "100% specificity with <100% PPV (zero-FP identity violation)",
-            severity: "CRITICAL",
+            label: "100% specificity with <100% PPV (zero-FP identity check)",
+            severity: "MEDIUM",
             excerpt: `${rowLabel}: Sens=${(sens * scale).toFixed(1)}${unit}, Spec=${(spec * scale).toFixed(1)}${unit}, PPV=${(ppv * scale).toFixed(1)}${unit}`,
             reported: `PPV = ${(ppv * scale).toFixed(1)}${unit}`,
-            computed: `100.0${unit} (Spec = 100% implies FP = 0)`,
-            explanation: `Specificity = 100.0% implies zero false positives (FP = 0), which forces PPV = TP / (TP + 0) = 100.0% whenever TP > 0 (Sens > 0), contradicting printed PPV = ${(ppv * scale).toFixed(1)}${unit} (−${gapPp.toFixed(1)} pp).`,
+            computed: `100% (Spec = 100% implies FP = 0)`,
+            explanation: `If exact, specificity of 100% implies zero false positives (FP = 0), which forces PPV = TP / (TP + 0) = 100.0% whenever TP > 0 (Sens > 0), contradicting printed PPV = ${(ppv * scale).toFixed(1)}${unit} (−${gapPp.toFixed(1)} pp). Check the counts first. Rounding can display 100% despite errors.`,
             assumption:
               "Applies when Sensitivity, Specificity, and PPV come from the same 2×2 confusion matrix.",
           });
@@ -1099,6 +1093,118 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
   return findings;
 }
 
+const halfUnit = (value: string) => 0.5 * 10 ** -(value.split(".")[1]?.length ?? 0);
+
+const MEAN_PM_RE =
+  /^\s*([+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-|\+-)\s*(\d+(?:\.\d+)?)/;
+
+const BOUNDED_CLINICAL_SCALES: Array<{
+  name: string;
+  re: RegExp;
+  min: number;
+  max: number;
+}> = [
+  { name: "MMSE", re: /\b(?:mmse|mini[-\s]?mental\s+state)\b/i, min: 0, max: 30 },
+  { name: "MoCA", re: /\b(?:moca|montreal\s+cognitive)\b/i, min: 0, max: 30 },
+  { name: "GCS", re: /\b(?:gcs|glasgow\s+coma)\b/i, min: 3, max: 15 },
+  { name: "APGAR", re: /\bapgar\b/i, min: 0, max: 10 },
+  { name: "SpO2", re: /\b(?:spo2|oxygen\s+saturation)\b/i, min: 0, max: 100 },
+  { name: "VAS (0-10)", re: /\bvas\b.*(?:\(\s*0\s*[-–]\s*10\s*\)|0\s*to\s*10)/i, min: 0, max: 10 },
+];
+
+export function bhatiaDavisMaxSd(
+  mean: number,
+  min: number,
+  max: number,
+  n: number,
+): number | null {
+  if (
+    !Number.isFinite(mean) ||
+    !Number.isFinite(min) ||
+    !Number.isFinite(max) ||
+    !Number.isFinite(n) ||
+    n < 2 ||
+    mean < min ||
+    mean > max ||
+    max <= min
+  ) {
+    return null;
+  }
+  return Math.sqrt(((max - mean) * (mean - min) * n) / (n - 1));
+}
+
+export function scanBoundedScaleVariance(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const arms: Array<[number, number]> = [];
+    for (let idx = 0; idx < tbl.headers.length; idx++) {
+      const h = tbl.headers[idx] ?? "";
+      const matches = [...h.matchAll(N_GROUP_RE)];
+      if (matches.length !== 1 || !matches[0]?.[1]) continue;
+      const nVal = parseArmSize(matches[0][1]);
+      if (nVal !== null && nVal >= 5) arms.push([idx, nVal]);
+    }
+    if (!arms.length) continue;
+
+    const headerText = `${tbl.caption} ${tbl.headers.join(" ")}`;
+    const isSemTable =
+      /\b(?:sem|s\.?e\.?m\.?|standard\s+error(?:\s+of\s+the\s+mean)?)\b/i.test(
+        headerText,
+      ) && !/\b(?:sd|s\.?d\.?|standard\s+deviation)\b/i.test(headerText);
+
+    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || isSpanningRow(row)) continue;
+      const label = row[0] ?? "";
+      const scaleSpec = BOUNDED_CLINICAL_SCALES.find((s) => s.re.test(label));
+      if (!scaleSpec) continue;
+
+      for (const [colIdx, nVal] of arms) {
+        const raw = row[colIdx] ?? "";
+        const m = raw.match(MEAN_PM_RE);
+        if (!m?.[1] || !m[2]) continue;
+        const mean = Number(m[1]);
+        const disp = Number(m[2]);
+        if (!Number.isFinite(mean) || !Number.isFinite(disp) || disp <= 0) {
+          continue;
+        }
+        const impliedSd = isSemTable ? disp * Math.sqrt(nVal) : disp;
+        // Displayed-mean rounding-interval guard (adapted from wanshuiyin/Anti-Autoresearch
+        // af7f6d2437, tools/check_stat_consistency.py, MIT) avoids near-boundary FPs.
+        const hMean = halfUnit(m[1]);
+        const muLo = Math.max(scaleSpec.min, mean - hMean);
+        const muHi = Math.min(scaleSpec.max, mean + hMean);
+        if (muLo > muHi) continue;
+        const middle = (scaleSpec.min + scaleSpec.max) / 2;
+        const closestMean = Math.min(Math.max(middle, muLo), muHi);
+        const conservativeMax = bhatiaDavisMaxSd(closestMean, scaleSpec.min, scaleSpec.max, nVal);
+        const minSd = Math.max(0, disp - halfUnit(m[2])) * (isSemTable ? Math.sqrt(nVal) : 1);
+        if (conservativeMax === null || minSd <= conservativeMax) continue;
+        if (minSd > conservativeMax * 1.01 + 0.05) {
+          const armLabel = tbl.headers[colIdx] ?? `Col ${colIdx + 1}`;
+          findings.push({
+            id: `clin-bd-${tbl.id}-${rIdx}-${colIdx}`,
+            detector: "clinical_bayes",
+            label: `Bounded-scale dispersion exceeds Bhatia–Davis ceiling (${scaleSpec.name})`,
+            severity: "CRITICAL",
+            excerpt: `${label.slice(0, 48)} (${armLabel}): ${m[1]} ± ${m[2]}${isSemTable ? " (SEM)" : " (SD)"}`,
+            reported: isSemTable
+              ? `SEM = ${m[2]} → SD = ${impliedSd.toFixed(3)}`
+              : `SD = ${impliedSd.toFixed(3)}`,
+            computed: `SD ≤ ${conservativeMax.toFixed(3)} on [${scaleSpec.min}, ${scaleSpec.max}] (n = ${nVal})`,
+            explanation: `By the exact sample Bhatia–Davis inequality on [${scaleSpec.min}, ${scaleSpec.max}], a sample of size n = ${nVal} with displayed mean ${m[1]} (worst-case μ = ${Number(closestMean.toFixed(4))} within rounding) cannot have sample SD above ${conservativeMax.toFixed(3)}, whereas the reported dispersion implies SD ≥ ${minSd.toFixed(3)} (point estimate ${impliedSd.toFixed(3)}).`,
+            assumption:
+              "Applies when the reported variable lies strictly within its standard instrument domain and uses the printed arm sample size.",
+          });
+        }
+      }
+    }
+  }
+  return findings;
+}
+
 const DISPERSION_TABLE_RE =
   /\b(?:standard\s+deviation|std\.?\s*dev|variance|dispersion|\bsd\s+test\b)\b/i;
 const PREC_COL_RE = /\b(?:precision|ppv)\b/i;
@@ -1213,107 +1319,6 @@ export function scanMlClassificationTables(
   return findings;
 }
 
-const MEAN_PM_RE =
-  /^\s*([+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-|\+-)\s*(\d+(?:\.\d+)?)/;
-
-const BOUNDED_CLINICAL_SCALES: Array<{
-  name: string;
-  re: RegExp;
-  min: number;
-  max: number;
-}> = [
-  { name: "MMSE", re: /\b(?:mmse|mini[-\s]?mental\s+state)\b/i, min: 0, max: 30 },
-  { name: "MoCA", re: /\b(?:moca|montreal\s+cognitive)\b/i, min: 0, max: 30 },
-  { name: "GCS", re: /\b(?:gcs|glasgow\s+coma)\b/i, min: 3, max: 15 },
-  { name: "APGAR", re: /\bapgar\b/i, min: 0, max: 10 },
-  { name: "SpO2", re: /\b(?:spo2|oxygen\s+saturation)\b/i, min: 0, max: 100 },
-  { name: "VAS (0-10)", re: /\bvas\b.*(?:\(\s*0\s*[-–]\s*10\s*\)|0\s*to\s*10)/i, min: 0, max: 10 },
-];
-
-export function bhatiaDavisMaxSd(
-  mean: number,
-  min: number,
-  max: number,
-  n: number,
-): number | null {
-  if (
-    !Number.isFinite(mean) ||
-    !Number.isFinite(min) ||
-    !Number.isFinite(max) ||
-    !Number.isFinite(n) ||
-    n < 2 ||
-    mean < min ||
-    mean > max ||
-    max <= min
-  ) {
-    return null;
-  }
-  return Math.sqrt(((max - mean) * (mean - min) * n) / (n - 1));
-}
-
-export function scanBoundedScaleVariance(
-  tables: ParsedTextTable[],
-): AdvancedFinding[] {
-  const findings: AdvancedFinding[] = [];
-  for (const tbl of tables) {
-    const arms: Array<[number, number]> = [];
-    for (let idx = 0; idx < tbl.headers.length; idx++) {
-      const h = tbl.headers[idx] ?? "";
-      const matches = [...h.matchAll(N_GROUP_RE)];
-      if (matches.length !== 1 || !matches[0]?.[1]) continue;
-      const nVal = parseArmSize(matches[0][1]);
-      if (nVal !== null && nVal >= 5) arms.push([idx, nVal]);
-    }
-    if (!arms.length) continue;
-
-    const headerText = `${tbl.caption} ${tbl.headers.join(" ")}`;
-    const isSemTable =
-      /\b(?:sem|s\.?e\.?m\.?|standard\s+error(?:\s+of\s+the\s+mean)?)\b/i.test(
-        headerText,
-      ) && !/\b(?:sd|s\.?d\.?|standard\s+deviation)\b/i.test(headerText);
-
-    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
-      const row = tbl.rows[rIdx];
-      if (!row || isSpanningRow(row)) continue;
-      const label = row[0] ?? "";
-      const scaleSpec = BOUNDED_CLINICAL_SCALES.find((s) => s.re.test(label));
-      if (!scaleSpec) continue;
-
-      for (const [colIdx, nVal] of arms) {
-        const raw = row[colIdx] ?? "";
-        const m = raw.match(MEAN_PM_RE);
-        if (!m?.[1] || !m[2]) continue;
-        const mean = Number(m[1]);
-        const disp = Number(m[2]);
-        if (!Number.isFinite(mean) || !Number.isFinite(disp) || disp <= 0) {
-          continue;
-        }
-        const impliedSd = isSemTable ? disp * Math.sqrt(nVal) : disp;
-        const maxSd = bhatiaDavisMaxSd(mean, scaleSpec.min, scaleSpec.max, nVal);
-        if (maxSd === null) continue;
-        if (impliedSd > maxSd * 1.01 + 0.05) {
-          const armLabel = tbl.headers[colIdx] ?? `Col ${colIdx + 1}`;
-          findings.push({
-            id: `clin-bd-${tbl.id}-${rIdx}-${colIdx}`,
-            detector: "clinical_bayes",
-            label: `Bounded-scale dispersion exceeds Bhatia–Davis ceiling (${scaleSpec.name})`,
-            severity: "CRITICAL",
-            excerpt: `${label.slice(0, 48)} (${armLabel}): ${mean} ± ${disp}${isSemTable ? " (SEM)" : " (SD)"}`,
-            reported: isSemTable
-              ? `SEM = ${disp} → SD = ${impliedSd.toFixed(3)}`
-              : `SD = ${impliedSd.toFixed(3)}`,
-            computed: `SD ≤ ${maxSd.toFixed(3)} on [${scaleSpec.min}, ${scaleSpec.max}] (n = ${nVal})`,
-            explanation: `By the exact sample Bhatia–Davis inequality on [${scaleSpec.min}, ${scaleSpec.max}], a sample of size n = ${nVal} with mean ${mean} cannot have sample SD above √((${scaleSpec.max} − ${mean})(${mean} − ${scaleSpec.min}) × ${nVal}/${nVal - 1}) = ${maxSd.toFixed(3)}, whereas the reported dispersion implies SD = ${impliedSd.toFixed(3)}.`,
-            assumption:
-              "Applies when the reported variable lies strictly within its standard instrument domain and uses the printed arm sample size.",
-          });
-        }
-      }
-    }
-  }
-  return findings;
-}
-
 export function scanClinicalAndMatrixTables(text: string): {
   tablesParsed: number;
   findings: AdvancedFinding[];
@@ -1323,8 +1328,8 @@ export function scanClinicalAndMatrixTables(text: string): {
 
   const findings: AdvancedFinding[] = [
     ...scanBayesDiagnosticTables(tables),
-    ...scanMlClassificationTables(tables),
     ...scanBoundedScaleVariance(tables),
+    ...scanMlClassificationTables(tables),
     ...scanCiPContradictions(tables),
     ...scanRct2x2Tables(tables),
     ...scanBetaRatioTables(tables),

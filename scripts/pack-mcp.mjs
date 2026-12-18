@@ -36,9 +36,7 @@ try {
         target: ts.ScriptTarget.ES2022,
       },
     }).outputText
-      .replace(/require\("\.\/partial-series"\)/g, 'require("./partial-series.cjs")')
-      .replace(/require\("\.\/panel-challenge"\)/g, 'require("./panel-challenge.cjs")')
-      .replace(/require\("\.\/windowed-noise"\)/g, 'require("./windowed-noise.cjs")');
+      .replace(/require\("\.\/([\w-]+)"\)/g, 'require("./$1.cjs")');
     await writeFile(join(lib, `${mod}.cjs`), out);
   }
 

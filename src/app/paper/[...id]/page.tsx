@@ -1,3 +1,4 @@
+import { PaperView } from "@/components/Findings";
 import { CitationTrail } from "@/components/CitationTrail";
 import { caseReading } from "@/lib/domain/case-reading";
 import styles from "@/components/PaperRecord.module.css";
@@ -36,7 +37,6 @@ import {
   pubpeerSearchUrl,
 } from "@/lib/forensics/paper-fetch";
 import { byline, source as doiSource, paperLink } from "@/lib/community";
-import { Replay } from "@/components/Replay";
 import { Copy } from "@/components/Submit";
 import { WatchButton } from "@/components/WatchButton";
 import { PaperThread } from "@/components/PaperThread";
@@ -182,10 +182,8 @@ function PaperCase({ c, live }: { c: UnifiedCase; live: boolean }) {
       <h3><a href={c.canonicalPath}>{subject}</a></h3>
       {detail && detail !== subject && <p>{detail}</p>}
       {c.response && <p><b>Author response</b> {c.response}</p>}
-      {c.proof && <Replay proof={c.proof} />}
       <div className={styles.caseFoot}>
-        <a href={c.canonicalPath}>Read the evidence</a>
-        <a href={c.canonicalPath + "#verify"}>Verify or challenge</a>
+        <a href={c.canonicalPath}>Read the full finding</a>
         {c.origin === "community" && <ReaderVote number={Number(c.slug.slice(2))} score={c.score} />}
       </div>
       <details>
@@ -405,6 +403,7 @@ export default async function Page({ params }: Props) {
       </div>
       {!meta && <p role="status">Publisher details could not be retrieved. Check the original source for updates.</p>}
       {!data && <p role="status">Live reviews and discussion are unavailable. Only saved cases are shown.</p>}
+      <PaperView/>
       <div className={styles.tabs} aria-label="On this paper">
         <a href="#cases">Cases ({casesForPaper.length})</a>
         <a href="#updates">Journal updates</a>
@@ -417,18 +416,20 @@ export default async function Page({ params }: Props) {
           <div className={styles.railLinks}>
             <a className="cta" href={"/validate?q=" + query}>Check this paper</a>
             <WatchButton doi={canonicalDoi} title={title} />
-            <a href={"/contribute?doi=" + query}>Report a calculation</a>
+
           </div>
           <details>
             <summary>More ways to check</summary>
             <div className={styles.railLinks}>
+              <a href={"/contribute?doi=" + query}>Report a calculation</a>
               <a href={"/studio?q=" + query}>Audit with an agent</a>
               <a href={"/lab?q=" + query}>Inspect figures and data</a>
               <a href={"/screen?source=" + query}>Check references</a>
               <a href={"/audit?q=" + query}>Quick statistical scan</a>
+              <Copy label="Copy paper link" value={canonicalUrl} />
             </div>
           </details>
-          <Copy label="Copy paper link" value={canonicalUrl} />
+
         </aside>
         <div className={styles.content}>
       {meta?.isRetracted && (

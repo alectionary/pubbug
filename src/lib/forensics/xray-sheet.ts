@@ -38,11 +38,11 @@ export interface SpreadsheetAnomaly {
     | "terminal_digit"
     | "constant_ratio"
     | "constant_row_shares"
+    | "keyboard_digit_run"
+    | "fixed_triplet_ratios"
     | "simplex_mixture"
     | "constant_group_sd"
-    | "exact_sum_modulus"
-    | "keyboard_digit_run"
-    | "fixed_triplet_ratios";
+    | "exact_sum_modulus";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   sheet: string;
   location: string;
@@ -91,19 +91,6 @@ export interface SpreadsheetReport {
     anomalyCount: number;
     partialReuseCount: number;
   };
-}
-
-const METADATA_FOOTER_ROW_RE =
-  /\b(?:lloq|uloq|plate\s+lod|lowest\s+quantifiable|upper\s+limit|lower\s+limit|missing\s+data\s+freq|assay\s+warning|normalization|limit\s+of\s+detection|limit\s+of\s+quantification)\b/i;
-
-function isMetadataFooterRow(sheet: ParsedSheet, r: number): boolean {
-  const row = sheet.rows[r];
-  if (!row) return false;
-  for (let c = 0; c < Math.min(3, row.length); c++) {
-    const val = row[c]?.value?.trim();
-    if (val && METADATA_FOOTER_ROW_RE.test(val)) return true;
-  }
-  return false;
 }
 
 const PHYSICAL_AXIS_HEADER_RE =
@@ -184,6 +171,19 @@ export function isBenignSdSemPair(
     ) {
       return true;
     }
+  }
+  return false;
+}
+
+const METADATA_FOOTER_ROW_RE =
+  /\b(?:lloq|uloq|plate\s+lod|lowest\s+quantifiable|upper\s+limit|lower\s+limit|missing\s+data\s+freq|assay\s+warning|normalization|limit\s+of\s+detection|limit\s+of\s+quantification)\b/i;
+
+function isMetadataFooterRow(sheet: ParsedSheet, r: number): boolean {
+  const row = sheet.rows[r];
+  if (!row) return false;
+  for (let c = 0; c < Math.min(3, row.length); c++) {
+    const val = row[c]?.value?.trim();
+    if (val && METADATA_FOOTER_ROW_RE.test(val)) return true;
   }
   return false;
 }
@@ -547,8 +547,6 @@ function parseWorksheet(
     rows.push(rowCells);
   }
 
-  // Propagate merged group-header spans (rows 0–5, <= 6 cols) and sparse horizontal
-  // group headers above numeric data so replicate columns retain their group label.
   const headerGrid: string[][] = Array.from(
     { length: Math.min(6, maxRow) },
     (_, r) =>
@@ -1056,8 +1054,6 @@ function analyzeSheets(
           xs.length >= 10 &&
           !isNormalizedSiblingPair(a, b)
         ) {
-          // Leave-one-out leverage guard: prevent a single extreme footer/outlier row
-          // (such as an unlabeled ULOQ row) from locking r and r2 near 1.0.
           let maxLevIdx = 0;
           let maxLev = -1;
           for (let k = 0; k < xs.length; k++) {
@@ -1423,8 +1419,173 @@ function analyzeSheets(
       }
     }
 
-    // Row-level constant population SD (e.g. standardized 4-replicate control blocks)
-    // and exact 0.1-multiple replicate sums across multi-replicate literal rows.
+    for (const col of literalCols) {
+      if (isPhysicalAxisHeader(col.header)) continue;
+      let hiPrecCount = 0;
+      let totalPairs = 0;
+      let adj1Pairs = 0;
+      let longRunCells = 0;
+      const runSampleVals: string[] = [];
+      const hiPrecRefs: string[] = [];
+      for (const r of col.rows) {
+        const ref = `${col.letter}${r + 1}`;
+        const cell = cellLookup.get(ref);
+        if (!cell || cell.formula) continue;
+        let digits = cell.value.replace(/[^0-9]/g, "").replace(/^0+/, "");
+        if (digits.length >= 15) digits = digits.slice(0, digits.length - 2);
+        if (digits.length < 8) continue;
+        hiPrecCount++;
+        hiPrecRefs.push(ref);
+        let run = 1;
+        let maxRun = 1;
+        for (let k = 0; k < digits.length - 1; k++) {
+          totalPairs++;
+          if (Math.abs(digits.charCodeAt(k + 1) - digits.charCodeAt(k)) === 1) {
+            adj1Pairs++;
+            run++;
+            if (run > maxRun) maxRun = run;
+          } else {
+            run = 1;
+          }
+        }
+        if (maxRun >= 5) {
+          longRunCells++;
+          if (runSampleVals.length < 3) runSampleVals.push(cell.value);
+        }
+      }
+      if (hiPrecCount < 8 || totalPairs < 80 || longRunCells < 2) continue;
+      const adjRate = adj1Pairs / totalPairs;
+      const zScore =
+        (adj1Pairs - 0.18 * totalPairs) / Math.sqrt(totalPairs * 0.18 * 0.82);
+      if (adjRate >= 0.27 && zScore >= 4.0) {
+        const flaggedCells = hiPrecRefs.slice(0, 40);
+        for (const ref of flaggedCells) {
+          cellLookup.get(ref)?.flags.push("keyboard_digit_run");
+        }
+        anomalies.push({
+          id: `kbd-run-${sheet.name}-${col.letter}`,
+          kind: "keyboard_digit_run",
+          severity: "MEDIUM",
+          sheet: sheet.name,
+          location: `${sheet.name}!${col.letter}:${col.letter}`,
+          title: `Excess sequential adjacent digits in ${col.header} (${(adjRate * 100).toFixed(1)}%)`,
+          detail: `Column ${col.letter} ("${col.header}") has ${adj1Pairs}/${totalPairs} adjacent digit pairs differing by 1 (${(adjRate * 100).toFixed(1)}%) across ${hiPrecCount} high-precision literal cells, with ${longRunCells} cells containing ≥5-digit sequential runs (e.g. ${runSampleVals.join(", ")}).`,
+          cells: flaggedCells,
+          meta: { literalOnly: true },
+        });
+      }
+    }
+
+    for (let start = 0; start + 2 < literalCols.length; start++) {
+      const c1 = literalCols[start];
+      const c2 = literalCols[start + 1];
+      const c3 = literalCols[start + 2];
+      if (!c1 || !c2 || !c3) continue;
+      if (c2.col !== c1.col + 1 || c3.col !== c2.col + 1) continue;
+      if (
+        isPhysicalAxisHeader(c1.header) ||
+        isPhysicalAxisHeader(c2.header) ||
+        isPhysicalAxisHeader(c3.header)
+      ) {
+        continue;
+      }
+      const m1 = new Map<number, number>();
+      const m2 = new Map<number, number>();
+      const m3 = new Map<number, number>();
+      for (let k = 0; k < c1.rows.length; k++) {
+        const rv = c1.rows[k];
+        const vv = c1.vals[k];
+        if (rv !== undefined && vv !== undefined) m1.set(rv, vv);
+      }
+      for (let k = 0; k < c2.rows.length; k++) {
+        const rv = c2.rows[k];
+        const vv = c2.vals[k];
+        if (rv !== undefined && vv !== undefined) m2.set(rv, vv);
+      }
+      for (let k = 0; k < c3.rows.length; k++) {
+        const rv = c3.rows[k];
+        const vv = c3.vals[k];
+        if (rv !== undefined && vv !== undefined) m3.set(rv, vv);
+      }
+      const templateCounts = new Map<string, number[]>();
+      const validRows: number[] = [];
+      const r1Vals: number[] = [];
+      for (const r of c1.rows) {
+        const v1 = m1.get(r);
+        const v2 = m2.get(r);
+        const v3 = m3.get(r);
+        if (
+          v1 === undefined ||
+          v2 === undefined ||
+          v3 === undefined ||
+          Math.abs(v1) < 1e-6
+        ) {
+          continue;
+        }
+        const q2 = v2 / v1;
+        const q3 = v3 / v1;
+        if (!Number.isFinite(q2) || !Number.isFinite(q3)) continue;
+        validRows.push(r);
+        r1Vals.push(v1);
+        if (
+          Math.abs(q2 - 1) < 0.025 ||
+          Math.abs(q3 - 1) < 0.025 ||
+          Math.abs(q2 - q3) < 0.05 ||
+          (q2 - 1) * (q3 - 1) >= 0 ||
+          Math.abs((q2 + q3) / 2 - 1) > 0.025
+        ) {
+          continue;
+        }
+        const k2 = (Math.round(q2 * 100) / 100).toFixed(2);
+        const k3 = (Math.round(q3 * 100) / 100).toFixed(2);
+        const key = `${k2}/${k3}`;
+        const list = templateCounts.get(key) ?? [];
+        list.push(r);
+        templateCounts.set(key, list);
+      }
+      if (validRows.length < 10) continue;
+      const r1Span = Math.max(...r1Vals) - Math.min(...r1Vals);
+      const r1Mean =
+        r1Vals.reduce((s, v) => s + Math.abs(v), 0) / r1Vals.length;
+      if (r1Mean < 1e-9 || r1Span / r1Mean < 0.1) continue;
+      const ranked = [...templateCounts.entries()].toSorted(
+        (u, v) => v[1].length - u[1].length,
+      );
+      const top3 = ranked.slice(0, 3).filter(([, rows]) => rows.length >= 3);
+      const top3Matched = top3.reduce((s, [, rows]) => s + rows.length, 0);
+      const top1Count = top3[0]?.[1].length ?? 0;
+      const coverage = top3Matched / validRows.length;
+      if (
+        (top3Matched >= 8 && top1Count >= 4 && coverage >= 0.55) ||
+        (top1Count >= 8 && top3Matched >= 14 && coverage >= 0.35)
+      ) {
+        const matchedRows = top3.flatMap(([, rows]) => rows).slice(0, 20);
+        const flaggedCells = matchedRows.flatMap((r) => [
+          `${c1.letter}${r + 1}`,
+          `${c2.letter}${r + 1}`,
+          `${c3.letter}${r + 1}`,
+        ]);
+        for (const ref of flaggedCells) {
+          cellLookup.get(ref)?.flags.push("fixed_triplet_ratios");
+        }
+        const tplSummary = top3
+          .map(([key, rows]) => `(${key.replace("/", ", ")}) ×${rows.length}`)
+          .join(", ");
+        anomalies.push({
+          id: `triplet-ratio-${sheet.name}-${c1.letter}-${c3.letter}`,
+          kind: "fixed_triplet_ratios",
+          severity: "MEDIUM",
+          sheet: sheet.name,
+          location: `${sheet.name}!${c1.letter}:${c3.letter}`,
+          title: `Repeating fixed-ratio replicate triplets (${top3Matched}/${validRows.length} rows match top ${top3.length} templates)`,
+          detail: `Literal triplet block ${c1.letter}:${c3.letter} ("${c1.header}") repeats fixed (rep2/rep1, rep3/rep1) ratio templates across ${top3Matched}/${validRows.length} rows (${(coverage * 100).toFixed(1)}%, 0 formulas): ${tplSummary}. Check whether replicates were generated via fixed multipliers around replicate 1.`,
+          cells: flaggedCells,
+          meta: { literalOnly: true },
+        });
+        start += 2;
+      }
+    }
+
     const rowSdEntries: Array<{
       r: number;
       sd: number;
@@ -1514,11 +1675,11 @@ function analyzeSheets(
           anomalies.push({
             id: `const-sd-${sheet.name}-${sdKey}`,
             kind: "constant_group_sd",
-            severity: "CRITICAL",
+            severity: "MEDIUM",
             sheet: sheet.name,
             location: `${sheet.name}!rows ${grp.map((x) => x.r + 1).join(",")}`,
-            title: `Identical 4-replicate population SD (${sdKey}) across ${grp.length}/${rowSdEntries.length} rows`,
-            detail: `${grp.length} of ${rowSdEntries.length} multi-replicate literal rows share the exact 4-replicate population SD = ${sdKey} (spread ${spread.toExponential(2)}; means ${grp.map((x) => x.mean.toFixed(4)).join(", ")}). Check whether standardized synthetic dispersion replaced independent replicate measurements.`,
+            title: `Similar population SD for the first four values (${sdKey}) across ${grp.length}/${rowSdEntries.length} rows`,
+            detail: `${grp.length} of ${rowSdEntries.length} rows have a population SD for their first four numeric literals near ${sdKey} (spread ${spread.toExponential(2)}; means ${grp.map((x) => x.mean.toFixed(4)).join(", ")}). Check whether these columns represent replicates and whether normalization explains the pattern.`,
             cells: refs,
             meta: { literalOnly: true },
           });
@@ -1536,21 +1697,19 @@ function analyzeSheets(
       for (const ref of refs) {
         cellLookup.get(ref)?.flags.push("exact_sum_modulus");
       }
-      const chanceP = Math.pow(0.004, rowSumModEntries.length);
       anomalies.push({
         id: `sum-mod-${sheet.name}`,
         kind: "exact_sum_modulus",
-        severity: "CRITICAL",
+        severity: "MEDIUM",
         sheet: sheet.name,
         location: `${sheet.name}!rows ${rowSumModEntries.map((x) => x.r + 1).join(",")}`,
-        title: `Exact 0.1-multiple replicate sums across ${rowSumModEntries.length}/${eligibleSumModRows} rows`,
-        detail: `${rowSumModEntries.length} of ${eligibleSumModRows} high-precision 8-replicate rows sum to exact multiples of 0.1 within ±0.0002 (${rowSumModEntries.map((x) => x.sum.toFixed(4)).join(", ")}; chance p ≈ ${chanceP.toExponential(2)}). Check whether replicate values were constrained to fixed group means.`,
+        title: `Sums near multiples of 0.1 across ${rowSumModEntries.length}/${eligibleSumModRows} rows`,
+        detail: `${rowSumModEntries.length} of ${eligibleSumModRows} eligible rows have a sum within 0.0002 of a multiple of 0.1 for their last eight numeric literals (${rowSumModEntries.map((x) => x.sum.toFixed(4)).join(", ")}). Check the column definitions, rounding and normalization before interpreting this pattern.`,
         cells: refs,
         meta: { literalOnly: true },
       });
     }
 
-    // Low-rank / convex 3-basis simplex mixture detector across sample-by-feature matrices.
     if (sheet.rowCount >= 10 && sheet.colCount >= 12 && sheet.rowCount <= 400) {
       const prefixGroups = new Map<
         string,
@@ -1577,7 +1736,6 @@ function analyzeSheets(
 
       for (const [prefix, entries] of prefixGroups.entries()) {
         if (entries.length < 8 || entries.length > 60) continue;
-        // Identify literal numeric columns varying across the sample group
         const featureCols: number[] = [];
         for (let c = 1; c < sheet.colCount; c++) {
           const vals: number[] = [];
@@ -1609,7 +1767,6 @@ function analyzeSheets(
           row.map((v, j) => v / (colScales[j] ?? 1)),
         );
 
-        // Candidate 3-row bases: trailing 3, leading 3, and farthest-point 3 vertices
         const nRows = entries.length;
         const candidateBases: Array<[number, number, number]> = [
           [nRows - 3, nRows - 2, nRows - 1],
@@ -1749,179 +1906,6 @@ function analyzeSheets(
       }
     }
 
-    // Detect sequential keyboard-run adjacent digits in high-precision literal columns
-    // (binomial test against the 18.0% uniform |d_{i+1} - d_i| = 1 null).
-    for (const col of literalCols) {
-      if (isPhysicalAxisHeader(col.header)) continue;
-      let hiPrecCount = 0;
-      let totalPairs = 0;
-      let adj1Pairs = 0;
-      let longRunCells = 0;
-      const runSampleVals: string[] = [];
-      const hiPrecRefs: string[] = [];
-      for (const r of col.rows) {
-        const ref = `${col.letter}${r + 1}`;
-        const cell = cellLookup.get(ref);
-        if (!cell || cell.formula) continue;
-        let digits = cell.value.replace(/[^0-9]/g, "").replace(/^0+/, "");
-        if (digits.length >= 15) digits = digits.slice(0, digits.length - 2);
-        if (digits.length < 8) continue;
-        hiPrecCount++;
-        hiPrecRefs.push(ref);
-        let run = 1;
-        let maxRun = 1;
-        for (let k = 0; k < digits.length - 1; k++) {
-          totalPairs++;
-          if (Math.abs(digits.charCodeAt(k + 1) - digits.charCodeAt(k)) === 1) {
-            adj1Pairs++;
-            run++;
-            if (run > maxRun) maxRun = run;
-          } else {
-            run = 1;
-          }
-        }
-        if (maxRun >= 5) {
-          longRunCells++;
-          if (runSampleVals.length < 3) runSampleVals.push(cell.value);
-        }
-      }
-      if (hiPrecCount < 8 || totalPairs < 80 || longRunCells < 2) continue;
-      const adjRate = adj1Pairs / totalPairs;
-      const zScore =
-        (adj1Pairs - 0.18 * totalPairs) / Math.sqrt(totalPairs * 0.18 * 0.82);
-      if (adjRate >= 0.27 && zScore >= 4.0) {
-        const flaggedCells = hiPrecRefs.slice(0, 40);
-        for (const ref of flaggedCells) {
-          cellLookup.get(ref)?.flags.push("keyboard_digit_run");
-        }
-        anomalies.push({
-          id: `kbd-run-${sheet.name}-${col.letter}`,
-          kind: "keyboard_digit_run",
-          severity: zScore >= 5.5 ? "CRITICAL" : "HIGH",
-          sheet: sheet.name,
-          location: `${sheet.name}!${col.letter}:${col.letter}`,
-          title: `Excess sequential adjacent digits in ${col.header} (${(adjRate * 100).toFixed(1)}% vs 18.0% null, z = +${zScore.toFixed(2)})`,
-          detail: `Column ${col.letter} ("${col.header}") has ${adj1Pairs}/${totalPairs} adjacent digit pairs differing by 1 (${(adjRate * 100).toFixed(1)}%, z = +${zScore.toFixed(2)} vs 18.0% uniform null) across ${hiPrecCount} high-precision literal cells, with ${longRunCells} cells containing ≥5-digit sequential runs (e.g. ${runSampleVals.join(", ")}).`,
-          cells: flaggedCells,
-          meta: { literalOnly: true },
-        });
-      }
-    }
-
-    // Detect repeating fixed-ratio replicate triplets across contiguous 3-column literal blocks
-    // (e.g. symmetric multiplier templates applied around replicate 1 across many conditions).
-    for (let start = 0; start + 2 < literalCols.length; start++) {
-      const c1 = literalCols[start];
-      const c2 = literalCols[start + 1];
-      const c3 = literalCols[start + 2];
-      if (!c1 || !c2 || !c3) continue;
-      if (c2.col !== c1.col + 1 || c3.col !== c2.col + 1) continue;
-      if (
-        isPhysicalAxisHeader(c1.header) ||
-        isPhysicalAxisHeader(c2.header) ||
-        isPhysicalAxisHeader(c3.header)
-      ) {
-        continue;
-      }
-      const m1 = new Map<number, number>();
-      const m2 = new Map<number, number>();
-      const m3 = new Map<number, number>();
-      for (let k = 0; k < c1.rows.length; k++) {
-        const rv = c1.rows[k];
-        const vv = c1.vals[k];
-        if (rv !== undefined && vv !== undefined) m1.set(rv, vv);
-      }
-      for (let k = 0; k < c2.rows.length; k++) {
-        const rv = c2.rows[k];
-        const vv = c2.vals[k];
-        if (rv !== undefined && vv !== undefined) m2.set(rv, vv);
-      }
-      for (let k = 0; k < c3.rows.length; k++) {
-        const rv = c3.rows[k];
-        const vv = c3.vals[k];
-        if (rv !== undefined && vv !== undefined) m3.set(rv, vv);
-      }
-      const templateCounts = new Map<string, number[]>();
-      const validRows: number[] = [];
-      const r1Vals: number[] = [];
-      for (const r of c1.rows) {
-        const v1 = m1.get(r);
-        const v2 = m2.get(r);
-        const v3 = m3.get(r);
-        if (
-          v1 === undefined ||
-          v2 === undefined ||
-          v3 === undefined ||
-          Math.abs(v1) < 1e-6
-        ) {
-          continue;
-        }
-        const q2 = v2 / v1;
-        const q3 = v3 / v1;
-        if (!Number.isFinite(q2) || !Number.isFinite(q3)) continue;
-        validRows.push(r);
-        r1Vals.push(v1);
-        if (
-          Math.abs(q2 - 1) < 0.025 ||
-          Math.abs(q3 - 1) < 0.025 ||
-          Math.abs(q2 - q3) < 0.05 ||
-          (q2 - 1) * (q3 - 1) >= 0 ||
-          Math.abs((q2 + q3) / 2 - 1) > 0.025
-        ) {
-          continue;
-        }
-        const k2 = (Math.round(q2 * 100) / 100).toFixed(2);
-        const k3 = (Math.round(q3 * 100) / 100).toFixed(2);
-        const key = `${k2}/${k3}`;
-        const list = templateCounts.get(key) ?? [];
-        list.push(r);
-        templateCounts.set(key, list);
-      }
-      if (validRows.length < 10) continue;
-      const r1Span = Math.max(...r1Vals) - Math.min(...r1Vals);
-      const r1Mean =
-        r1Vals.reduce((s, v) => s + Math.abs(v), 0) / r1Vals.length;
-      if (r1Mean < 1e-9 || r1Span / r1Mean < 0.1) continue;
-      const ranked = [...templateCounts.entries()].toSorted(
-        (u, v) => v[1].length - u[1].length,
-      );
-      const top3 = ranked.slice(0, 3).filter(([, rows]) => rows.length >= 3);
-      const top3Matched = top3.reduce((s, [, rows]) => s + rows.length, 0);
-      const top1Count = top3[0]?.[1].length ?? 0;
-      const coverage = top3Matched / validRows.length;
-      if (
-        (top3Matched >= 8 && top1Count >= 4 && coverage >= 0.55) ||
-        (top1Count >= 8 && top3Matched >= 14 && coverage >= 0.35)
-      ) {
-        const matchedRows = top3.flatMap(([, rows]) => rows).slice(0, 20);
-        const flaggedCells = matchedRows.flatMap((r) => [
-          `${c1.letter}${r + 1}`,
-          `${c2.letter}${r + 1}`,
-          `${c3.letter}${r + 1}`,
-        ]);
-        for (const ref of flaggedCells) {
-          cellLookup.get(ref)?.flags.push("fixed_triplet_ratios");
-        }
-        const tplSummary = top3
-          .map(([key, rows]) => `(${key.replace("/", ", ")}) ×${rows.length}`)
-          .join(", ");
-        anomalies.push({
-          id: `triplet-ratio-${sheet.name}-${c1.letter}-${c3.letter}`,
-          kind: "fixed_triplet_ratios",
-          severity: coverage >= 0.7 && top3Matched >= 12 ? "CRITICAL" : "HIGH",
-          sheet: sheet.name,
-          location: `${sheet.name}!${c1.letter}:${c3.letter}`,
-          title: `Repeating fixed-ratio replicate triplets (${top3Matched}/${validRows.length} rows match top ${top3.length} templates)`,
-          detail: `Literal triplet block ${c1.letter}:${c3.letter} ("${c1.header}") repeats fixed (rep2/rep1, rep3/rep1) ratio templates across ${top3Matched}/${validRows.length} rows (${(coverage * 100).toFixed(1)}%, 0 formulas): ${tplSummary}. Check whether replicates were generated via fixed multipliers around replicate 1.`,
-          cells: flaggedCells,
-          meta: { literalOnly: true },
-        });
-        start += 2;
-      }
-    }
-
-    // Emit exact cloned-column anomalies with within-group replicate vs. cross-condition
-    // severity calibration and deduplicated group n / mean-shift direction-of-effect metrics.
     const dupColSetByGroup = new Map<string, Set<number>>();
     for (const cl of sheetExactClones) {
       const hA = cl.a.header.trim();

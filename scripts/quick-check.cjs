@@ -11,6 +11,7 @@ const { chromium } = require("playwright");
       const requests = [];
       page.on("request", r => requests.push(decodeURIComponent(r.url()) + (r.postData() || "")));
       await page.goto("http://127.0.0.1:3974/", {waitUntil:"networkidle"});
+      await page.locator("nav .nav-more summary").click();
       await page.getByRole("link", { name: "Paste a result", exact: true }).click();
       await page.waitForURL("**/validate?mode=text", {waitUntil:"networkidle"});
       const input = page.getByLabel("Paste a result or table");

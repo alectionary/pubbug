@@ -57,9 +57,6 @@ export default function Tools() {
 
       <div className="page-head">
         <div>
-          <div className="eyebrow-row">
-            <PrivacyBadge boundary="local-browser" />
-          </div>
           <h1>What do you want to check?</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
             Check each tool’s label to see where it processes your data, or{" "}

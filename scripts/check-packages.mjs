@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -61,9 +62,8 @@ try {
           target: ts.ScriptTarget.ES2022,
         },
       })
-      .outputText.replace(/require\("\.\/partial-series"\)/g, 'require("./partial-series.cjs")')
-      .replace(/require\("\.\/panel-challenge"\)/g, 'require("./panel-challenge.cjs")')
-      .replace(/require\("\.\/windowed-noise"\)/g, 'require("./windowed-noise.cjs")');
+      .outputText.replace(/require\("\.\/([\w-]+)"\)/g, 'require("./$1.cjs")');
+    await import(pathToFileURL(join(mcpDir, "package", "lib", `${mod}.cjs`)).href);
     const actual = await readFile(join(mcpDir, "package", "lib", `${mod}.cjs`), "utf8");
     assert.equal(
       actual,
