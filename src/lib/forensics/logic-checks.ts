@@ -239,6 +239,22 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
     if (decimalOrLarge.length < 3) continue;
     const uniqueNums = new Set(nums);
     if (uniqueNums.size < 3) continue;
+    const withoutParenPcts = raw.replace(/\(\s*\d+(?:\.\d+)?\s*%?\s*\)/g, " ");
+    const bareNums =
+      withoutParenPcts.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g) ?? [];
+    const smallInts = bareNums.filter(
+      (n) => !n.includes(".") && Number(n) >= 0 && Number(n) <= 3,
+    );
+    const nonSmallBare = bareNums.filter(
+      (n) => n.includes(".") || Number(n) < 0 || Number(n) > 3,
+    );
+    if (
+      smallInts.length >= 2 &&
+      nonSmallBare.length <= 1 &&
+      nonSmallBare.every((n) => Number(n) >= 0 && Number(n) <= 1.0001)
+    ) {
+      continue;
+    }
 
     const fingerprint = nums.join("|");
     const prev = seenRows.get(fingerprint);
