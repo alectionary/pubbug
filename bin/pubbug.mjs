@@ -127,7 +127,7 @@ if ((cmd === "verify" || cmd === "preflight") && input) {
 
     const st = await stat(targetPath);
     const files = [];
-    const allowed = new Set([".tex", ".md", ".txt", ".xml", ".nxml", ".xlsx", ".csv", ".tsv", ".py", ".ipynb", ".bib", ".ris"]);
+    const allowed = new Set([".tex", ".md", ".txt", ".xml", ".nxml", ".xlsx", ".xls", ".csv", ".tsv", ".py", ".ipynb", ".bib", ".ris"]);
     if (st.isDirectory()) {
       const queue = [targetPath];
       while (queue.length > 0 && files.length < 200) {
@@ -160,11 +160,13 @@ if ((cmd === "verify" || cmd === "preflight") && input) {
         sha256: createHash("sha256").update(rawBuf).digest("hex"),
         bytes: rawBuf.byteLength,
       });
-      if (ext === ".xlsx") {
+      if (ext === ".xlsx" || ext === ".xls") {
         const ab = rawBuf.buffer.slice(rawBuf.byteOffset, rawBuf.byteOffset + rawBuf.byteLength);
         const parsed = await xray.analyzeXlsxBuffer(ab, filePath);
-        const supParsed = await sup.parseXlsxBuffer(ab);
-        const prng = sup.analyzeColumns(supParsed.columns, { fileName: filePath, sheetCount: supParsed.sheetCount });
+        const supParsed = await sup.parseXlsxBuffer(ab).catch(() => null);
+        const prng = supParsed
+          ? sup.analyzeColumns(supParsed.columns, { fileName: filePath, sheetCount: supParsed.sheetCount })
+          : { prngHits: [], pairHits: [] };
         for (const a of parsed.anomalies) {
           findings.push({ file: filePath, kind: "spreadsheet", severity: a.severity, location: `${a.sheet} ${a.location}`, detail: a.detail });
         }
@@ -246,15 +248,17 @@ if (cmd === "xray" && input) {
     const { require } = await import("../scripts/load-engine.mjs");
     const xray = require("../src/lib/forensics/xray-sheet.ts");
     const sup = require("../src/lib/forensics/supplement.ts");
-    if (extname(filePath).toLowerCase() === ".xlsx") {
+    if (extname(filePath).toLowerCase() === ".xlsx" || extname(filePath).toLowerCase() === ".xls") {
       const buf = await readFile(filePath);
       const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
       const parsed = await xray.analyzeXlsxBuffer(ab, filePath);
-      const supParsed = await sup.parseXlsxBuffer(ab);
-      const prng = sup.analyzeColumns(supParsed.columns, {
-        fileName: filePath,
-        sheetCount: supParsed.sheetCount,
-      });
+      const supParsed = await sup.parseXlsxBuffer(ab).catch(() => null);
+      const prng = supParsed
+        ? sup.analyzeColumns(supParsed.columns, {
+            fileName: filePath,
+            sheetCount: supParsed.sheetCount,
+          })
+        : { prngHits: [], pairHits: [] };
       console.log(
         JSON.stringify(
           { summary: parsed.summary, anomalies: parsed.anomalies, prngHits: prng.prngHits, pairHits: prng.pairHits },

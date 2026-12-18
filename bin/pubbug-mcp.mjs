@@ -217,6 +217,7 @@ const SUPPORTED_EXTS = new Set([
   ".md",
   ".txt",
   ".xlsx",
+  ".xls",
   ".csv",
   ".tsv",
   ".png",
@@ -336,15 +337,17 @@ async function runLocalTool(name, args) {
       loadForensicModule("spectra"),
     ]);
     const ext = extname(filePath).toLowerCase();
-    if (ext === ".xlsx") {
+    if (ext === ".xlsx" || ext === ".xls") {
       const buf = await readFile(filePath);
       const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
       const parsed = await xray.analyzeXlsxBuffer(ab, filePath);
-      const supParsed = await sup.parseXlsxBuffer(ab);
-      const prng = sup.analyzeColumns(supParsed.columns, {
-        fileName: filePath,
-        sheetCount: supParsed.sheetCount,
-      });
+      const supParsed = await sup.parseXlsxBuffer(ab).catch(() => null);
+      const prng = supParsed
+        ? sup.analyzeColumns(supParsed.columns, {
+            fileName: filePath,
+            sheetCount: supParsed.sheetCount,
+          })
+        : { prngHits: [], pairHits: [] };
       const spectraSweeps = parsed.sheets
         .slice(0, 12)
         .map((sheet) => {
@@ -401,7 +404,7 @@ async function runLocalTool(name, args) {
       loadForensicModule("spectra"),
     ]);
     const ext = extname(filePath).toLowerCase();
-    if (ext === ".xlsx") {
+    if (ext === ".xlsx" || ext === ".xls") {
       const buf = await readFile(filePath);
       const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
       const parsed = await xray.analyzeXlsxBuffer(ab, filePath);
@@ -571,12 +574,14 @@ async function runLocalTool(name, args) {
 
     for (const f of files) {
       try {
-        if (f.ext === "xlsx") {
+        if (f.ext === "xlsx" || f.ext === "xls") {
           const buf = await readFile(f.path);
           const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
           const parsed = await xray.analyzeXlsxBuffer(ab, f.path);
-          const supParsed = await sup.parseXlsxBuffer(ab);
-          const prng = sup.analyzeColumns(supParsed.columns, { fileName: f.path, sheetCount: supParsed.sheetCount });
+          const supParsed = await sup.parseXlsxBuffer(ab).catch(() => null);
+          const prng = supParsed
+            ? sup.analyzeColumns(supParsed.columns, { fileName: f.path, sheetCount: supParsed.sheetCount })
+            : { prngHits: [], pairHits: [] };
           flaggedCount += parsed.anomalies.length + prng.prngHits.length;
           spreadsheetReports.push({
             file: f.path,

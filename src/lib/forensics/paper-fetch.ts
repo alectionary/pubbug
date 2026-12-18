@@ -38,6 +38,54 @@ export interface ResolvedPaper {
 }
 
 const MAX_SCAN_CHARS = 180000;
+const MAX_TAIL_TABLE_CHARS = 180000;
+
+export function truncatePreservingTables(
+  text: string,
+  maxChars = MAX_SCAN_CHARS,
+): { text: string; truncated: boolean; originalLength?: number | undefined } {
+  if (text.length <= maxChars) {
+    return { text, truncated: false };
+  }
+  const head = text.slice(0, maxChars);
+  const tailLines = text.slice(maxChars).replace(/\r\n?/g, "\n").split("\n");
+  const blocks: string[] = [];
+  let totalTail = 0;
+  let i = 0;
+  while (i < tailLines.length && totalTail < MAX_TAIL_TABLE_CHARS) {
+    const line = tailLines[i] ?? "";
+    if (!line.includes("\t")) {
+      i++;
+      continue;
+    }
+    const start = i;
+    const blockLines: string[] = [];
+    for (let k = Math.max(0, start - 2); k < start; k++) {
+      const cap = tailLines[k]?.trim();
+      if (cap && !cap.includes("\t")) blockLines.push(cap);
+    }
+    while (i < tailLines.length && (tailLines[i] ?? "").includes("\t")) {
+      blockLines.push(tailLines[i] ?? "");
+      i++;
+    }
+    if (blockLines.filter((l) => l.includes("\t")).length >= 2) {
+      const blockStr = blockLines.join("\n");
+      if (totalTail + blockStr.length + 2 > MAX_TAIL_TABLE_CHARS) {
+        const remaining = MAX_TAIL_TABLE_CHARS - totalTail;
+        if (remaining > 200) blocks.push(blockStr.slice(0, remaining));
+        break;
+      }
+      blocks.push(blockStr);
+      totalTail += blockStr.length + 2;
+    }
+  }
+  const combined = blocks.length > 0 ? `${head}\n\n${blocks.join("\n\n")}` : head;
+  return {
+    text: combined,
+    truncated: true,
+    originalLength: text.length,
+  };
+}
 
 function extractCrossrefUpdates(
   crMsg: Record<string, unknown> | undefined,
@@ -548,11 +596,10 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
   if (htmlDoc && htmlDoc.length > 2000 && !htmlDoc.includes("No HTML for")) {
     const cleaned = stripTags(htmlDoc);
     if (cleaned.length > abstract.length) {
-      if (cleaned.length > MAX_SCAN_CHARS) {
-        fullTextTruncated = true;
-        fullTextOriginalLength = cleaned.length;
-      }
-      fullTextExcerpt = cleaned.slice(0, MAX_SCAN_CHARS);
+      const sliced = truncatePreservingTables(cleaned, MAX_SCAN_CHARS);
+      fullTextTruncated = sliced.truncated;
+      fullTextOriginalLength = sliced.originalLength;
+      fullTextExcerpt = sliced.text;
       fullTextSource = "arXiv HTML full text";
     }
   } else {
@@ -684,11 +731,10 @@ async function resolveDoiOrPmid(
   if (pmcid) {
     const pmc = await fetchPmcFullText(pmcid, deadline);
     if (pmc.text) {
-      if (pmc.text.length > MAX_SCAN_CHARS) {
-        fullTextTruncated = true;
-        fullTextOriginalLength = pmc.text.length;
-      }
-      fullTextExcerpt = pmc.text.slice(0, MAX_SCAN_CHARS);
+      const sliced = truncatePreservingTables(pmc.text, MAX_SCAN_CHARS);
+      fullTextTruncated = sliced.truncated;
+      fullTextOriginalLength = sliced.originalLength;
+      fullTextExcerpt = sliced.text;
       fullTextSource = pmc.source;
     } else {
       fullTextFallbackReason =
