@@ -1,5 +1,5 @@
 export function publicSource(value: string) {
-  const post = value.trim().match(/^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/\w+\/status\/(\d{6,22})\/?(?:\?[^\s]*)?$/i);
+  const post = value.trim().match(/^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/\w+\/status\/(\d{1,22})\/?(?:\?[^\s]*)?$/i);
   if (post) return { kind:"post", url:"https://cdn.syndication.twimg.com/tweet-result?id="+post[1]+"&lang=en&token=1" };
   const repo = value.trim().match(/^https:\/\/github\.com\/([\w-]+)\/([\w.-]+)\/?$/i);
   if (repo && !/^\.+$/.test(repo[2])) return { kind:"repository", url:"https://api.github.com/repos/"+repo[1]+"/"+repo[2]+"/readme" };

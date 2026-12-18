@@ -14,7 +14,7 @@ export default async function Desk(){
     const responses=comments.filter(e=>e.comment.authorDeclared || e.comment.kind==="author-response");
     const latest=Math.max(0,...comments.map(e=>e.created),...assessments.map(a=>a.entry.created));
     return {c,responses,latest};
-  }).sort((a,b)=>Number(!!b.c.challenges)-Number(!!a.c.challenges) || b.latest-a.latest || (b.c.publishedAt || "").localeCompare(a.c.publishedAt || ""));
+  }).toSorted((a,b)=>Number(!!b.c.challenges)-Number(!!a.c.challenges) || b.latest-a.latest || (b.c.publishedAt || "").localeCompare(a.c.publishedAt || ""));
   return <div className="narrow-wide">
     <h1>Happening now</h1>
     <p className="page-lead">Pick a question you can answer. A correction to an audit helps as much as a correction to a paper.</p>

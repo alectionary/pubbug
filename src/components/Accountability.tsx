@@ -1,3 +1,4 @@
+import { discussion } from "@/lib/domain/disputes";
 import { caseParticipation } from "@/lib/review-scope";
 import { caseReading } from "@/lib/domain/case-reading";
 import { resolutionCounts, unifiedCases, STATUS_LABELS } from "@/lib/ledger";
@@ -14,11 +15,14 @@ export async function Accountability(){
       ...assessments.map(({entry,outcome})=>({entry,c,role:outcome==="Challenge"?"Challenged a result":"Repeated a check"})),
       ...comments.filter(e=>!assessments.some(a=>a.entry.number===e.number) && ["against","supports","explanation"].includes(e.comment.contribution || "")).map(entry=>({entry,c,role:entry.comment.contribution==="against"?"Offered counterevidence":entry.comment.contribution==="supports"?"Supported an explanation":"Proposed an explanation"}))
     ];
-  }).sort((a,b)=>b.entry.created-a.entry.created);
+  }).toSorted((a,b)=>b.entry.created-a.entry.created);
+  const decisions=cases.flatMap(c=>discussion(c,caseParticipation(c,data)).questions.map(q=>({c,q,decision:q.log.at(-1)})));
+  const settled=decisions.filter(d=>!d.q.open);
+  const changed=settled.filter(d=>d.decision?.disposition==="amended" || d.decision?.disposition==="withdrawn");
   const challenged=new Set(entries.filter(e=>e.role==="Challenged a result").map(e=>e.c.caseId));
   return <section id="accountability" className="card">
     <h2>How often does PubBug change its findings?</h2>
-    <p>{revised.length} of {cases.length} {data?"published":"saved"} cases carry a revision flag. That includes changes in wording. We can’t reliably count material changes or attribute decisions to individual challenges yet.</p>
+    <p>{revised.length} of {cases.length} {data?"published":"saved"} cases carry a revision flag. That includes changes in wording. We count decisions on specific challenges separately below.</p>
     <p>{totals.withdrawn} withdrawn · {totals.overturned} overturned · {totals.outstanding} without a final decision · {totals.corrected} corrected · {totals.retracted} retracted</p>
     <p>These are case outcomes. A journal correction or retraction can concern another part of the paper. These counts cannot measure PubBug’s accuracy.</p>
     <details><summary>Inspect revisions, withdrawals and reversals</summary>
@@ -27,6 +31,8 @@ export async function Accountability(){
     <h3>Credit for checking the work</h3>
     {data ? <>
       <p>{challenged.size} of {cases.length} cases have a challenge on the current version. A challenge is a request to examine evidence. Reader votes never decide the outcome.</p>
+      <p>Of {decisions.length} disputed questions with a specified target, {decisions.length-settled.length} remain open. Editors amended or withdrew the claim in {changed.length} of {settled.length} closed decisions. Older challenges without a target are excluded.</p>
+      {settled.map(({c,q,decision})=><p key={c.caseId+q.subject}><a href={c.canonicalPath+"#discussion"}>{q.wording}</a> · {decision?.disposition} · {decision?.reason}</p>)}
       {entries.slice(0,20).map(({entry,c,role})=><p key={c.caseId+":"+entry.number}>{entry.anonymous || !entry.handle?"Anonymous":<a href={"/people/"+entry.handle}>@{entry.handle}</a>} · <a href={"/records/"+entry.number}>{role}</a> · <a href={c.canonicalPath}>{caseReading(c).title}</a></p>)}
       {!entries.length && <p>No current reviews recorded.</p>}
     </>:<p>Community reports are temporarily unavailable.</p>}
