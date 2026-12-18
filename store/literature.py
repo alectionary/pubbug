@@ -86,7 +86,7 @@ def classify(sentences,case):
         if "PUBBUGTARGET" not in sentence or NEGATIVE.search(sentence):
             continue
         attribution=re.sub(r"[\[(]?\s*PUBBUGTARGET\s*[\])]?", " ",sentence)
-        if re.search(r"\.\s*PUBBUGTARGET\s+[A-Z]",sentence):
+        if re.search(r"[.!?]\s*[\[(]?\s*PUBBUGTARGET\s*[\])]?\s+[A-Z]",sentence):
             continue
         direct=re.search(r"\b(?:we|our|in this (?:paper|study|work|analysis|review|model|trial))\b",sentence,re.I)
         extracted=re.search(r"\b(?:extracted|obtained|adopted|downloaded|taken|retrieved|derived|adapted|sourced|drawn) from\b",sentence,re.I)
