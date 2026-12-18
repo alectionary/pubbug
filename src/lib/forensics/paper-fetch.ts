@@ -250,16 +250,8 @@ function decodeCodePoint(code: number): string {
   return code <= 0x10ffff ? String.fromCodePoint(code) : " ";
 }
 
-function jatsToText(xml: string, pmcid: string): string {
-  const article = xml.match(/<article(?:\s[^>]*)?>([\s\S]*?)<\/article>/i)?.[1];
-  if (!article || /<html\b/i.test(xml)) return "";
-  const id = article.match(
-    /<article-id\b[^>]*pub-id-type=["']pmc(?:id)?["'][^>]*>\s*(?:PMC)?(\d+)\s*<\/article-id>/i,
-  )?.[1];
-  if (!id || "PMC" + id !== pmcid) return "";
-  const body = article.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1];
-  if (!body) return "";
-  return body
+function jatsFragmentToText(xml: string): string {
+  return xml
     .replace(/<ref-list[\s\S]*?<\/ref-list>/gi, " ")
     .replace(/<(?:script|style)[\s\S]*?<\/(?:script|style)>/gi, " ")
     .replace(/<\/t[dh]>/gi, "\t")
@@ -277,6 +269,62 @@ function jatsToText(xml: string, pmcid: string): string {
     .trim();
 }
 
+function jatsToText(xml: string, pmcid: string): string {
+  const article = xml.match(/<article(?:\s[^>]*)?>([\s\S]*?)<\/article>/i)?.[1];
+  if (!article || /<html\b/i.test(xml)) return "";
+  const id = article.match(
+    /<article-id\b[^>]*pub-id-type=["']pmc(?:id)?["'][^>]*>\s*(?:PMC)?(\d+)\s*<\/article-id>/i,
+  )?.[1];
+  if (!id || "PMC" + id !== pmcid) return "";
+  const body = article.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1];
+  if (!body) return "";
+  return jatsFragmentToText(body);
+}
+
+type BiocPassage = {
+  text?: string;
+  infons?: {
+    section_type?: string;
+    type?: string;
+    xml?: string;
+  };
+};
+
+export function extractBiocDocumentText(
+  doc: { id?: string | number; passages?: BiocPassage[] } | undefined,
+  pmcid: string,
+): { text: string; hasTablePassages: boolean; hasTabDelimitedTables: boolean } {
+  if (
+    !doc ||
+    (doc.id !== pmcid && String(doc.id) !== pmcid.slice(3)) ||
+    !Array.isArray(doc.passages)
+  ) {
+    return { text: "", hasTablePassages: false, hasTabDelimitedTables: false };
+  }
+  let hasTablePassages = false;
+  const chunks: string[] = [];
+  for (const p of doc.passages) {
+    const sec = p.infons?.section_type ?? "";
+    if (sec === "REF" || sec === "REFERENCES") continue;
+    const isTable =
+      sec === "TABLE" ||
+      (p.infons?.type ?? "").toLowerCase() === "table";
+    if (isTable) hasTablePassages = true;
+    const rawXml = p.infons?.xml;
+    if (isTable && typeof rawXml === "string" && /<tr\b/i.test(rawXml)) {
+      const converted = jatsFragmentToText(rawXml);
+      if (converted) {
+        chunks.push(converted);
+        continue;
+      }
+    }
+    if (p.text) chunks.push(p.text);
+  }
+  const text = chunks.join("\n");
+  const hasTabDelimitedTables = /\t[^\n]*\t/.test(text);
+  return { text, hasTablePassages, hasTabDelimitedTables };
+}
+
 async function fetchPmcFullText(
   pmcid: string,
   deadline: number,
@@ -289,28 +337,32 @@ async function fetchPmcFullText(
     deadline,
   );
   const notes: string[] = [];
+  let biocFallbackText = "";
   if (bioc.body) {
     try {
       const doc = JSON.parse(bioc.body)?.[0]?.documents?.[0];
-      const text =
-        (doc?.id === pmcid || String(doc?.id) === pmcid.slice(3)) &&
-        Array.isArray(doc.passages)
-          ? doc.passages
-              .filter(
-                (p: { infons?: { section_type?: string } }) =>
-                  !["REF", "REFERENCES"].includes(p.infons?.section_type ?? ""),
-              )
-              .map((p: { text?: string }) => p.text || "")
-              .join("\n")
-          : "";
-      if (text.length > 2000)
-        return { text, source: "PMC BioC full text (" + pmcid + ")", notes };
-      notes.push(
-        "BioC: " +
-          (text
-            ? "only " + text.length + " chars"
-            : "no document for " + pmcid),
-      );
+      const extracted = extractBiocDocumentText(doc, pmcid);
+      const needsJatsForTables =
+        !extracted.hasTabDelimitedTables &&
+        (extracted.hasTablePassages || /\bTable\s+\d+\b/i.test(extracted.text));
+      if (extracted.text.length > 2000 && !needsJatsForTables) {
+        return {
+          text: extracted.text,
+          source: "PMC BioC full text (" + pmcid + ")",
+          notes,
+        };
+      }
+      if (extracted.text.length > 2000) {
+        biocFallbackText = extracted.text;
+        notes.push("BioC: prose loaded without tab-delimited tables; checking JATS XML for structured tables");
+      } else {
+        notes.push(
+          "BioC: " +
+            (extracted.text
+              ? "only " + extracted.text.length + " chars"
+              : "no document for " + pmcid),
+        );
+      }
     } catch {
       notes.push("BioC: not JSON (paper probably outside the PMC OA subset)");
     }
@@ -341,6 +393,13 @@ async function fetchPmcFullText(
     if (text)
       return { text, source: label + " full text (" + pmcid + ")", notes };
     notes.push(label + ": no matching article body");
+  }
+  if (biocFallbackText) {
+    return {
+      text: biocFallbackText,
+      source: "PMC BioC full text (" + pmcid + ")",
+      notes,
+    };
   }
   return { text: "", source: "", notes };
 }

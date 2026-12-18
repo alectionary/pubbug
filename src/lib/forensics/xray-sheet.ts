@@ -94,7 +94,7 @@ export interface SpreadsheetReport {
 }
 
 const PHYSICAL_AXIS_HEADER_RE =
-  /(?:\b(?:raman\s*shift|wavenumber|wave\s*number|wavelength|binding\s*energy|photon\s*energy|kinetic\s*energy|excitation\s*energy|2\s*theta|diffraction\s*angle|scattering\s*angle|retention\s*time|elution\s*time|potential|voltage|m\/z|mass[\s/-]*to[\s/-]*charge)\b|\btime\s*\(\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)|\bvs\.?\s*(?:rhe|she|sce|nhe|ag\/agcl|hg\/hgo|hg\/hg2so4|li\/li\+?)|\bcm\s*[-−–]?\s*1\b|cm⁻¹|Å\s*[-−–]?\s*1|Å⁻¹|\bR\s*\+\s*[αa]\s*\(?\s*Å|[κk]\s*\(\s*Å|h[νv]\s*\(\s*eV\s*\)|2θ)/i;
+  /(?:\b(?:raman\s*shift|wavenumber|wave\s*number|wavelength|binding\s*energy|photon\s*energy|kinetic\s*energy|excitation\s*energy|2\s*theta|diffraction\s*angle|scattering\s*angle|retention\s*time|elution\s*time|potential|voltage|m\/z|mass[\s/-]*to[\s/-]*charge)\b|\benergy\s*\(\s*(?:eV|keV|meV)\s*\)|\btime\s*\(\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)|\bvs\.?\s*(?:rhe|she|sce|nhe|ag\/agcl|hg\/hgo|hg\/hg2so4|li\/li\+?)|\bcm\s*[-−–]?\s*1\b|cm⁻¹|Å\s*[-−–]?\s*1|Å⁻¹|\bR\s*\+\s*[αa]\s*\(?\s*Å|[κk]\s*\(\s*Å|h[νv]\s*\(\s*eV\s*\)|2θ)/i;
 
 const SD_HEADER_RE =
   /\b(?:sd|std|stdev|s\.?d\.?|std\.?\s*dev(?:iation)?)\b/i;
@@ -188,23 +188,52 @@ function isMetadataFooterRow(sheet: ParsedSheet, r: number): boolean {
   return false;
 }
 
+function localBlockHeader(
+  sheet: ParsedSheet,
+  col: number,
+  firstDataRow: number | undefined,
+): string | null {
+  if (firstDataRow === undefined || firstDataRow <= 0) return null;
+  for (let delta = 1; delta <= 2; delta++) {
+    const r = firstDataRow - delta;
+    if (r < 0) break;
+    const cell = sheet.rows[r]?.[col];
+    if (cell && cell.num === null) {
+      const txt = cell.value.trim();
+      if (txt) return txt;
+    }
+  }
+  return null;
+}
+
 function isNormalizedSiblingPair(
   a: { col: number; header: string },
   b: { col: number; header: string },
+  sheet?: ParsedSheet,
+  firstDataRow?: number,
 ): boolean {
   if (Math.abs(b.col - a.col) !== 1) return false;
   const normRe = /\bnormali[zs]ed\b/i;
-  const aNorm = normRe.test(a.header);
-  const bNorm = normRe.test(b.header);
-  if (aNorm === bNorm) return false;
-  const prefA = a.header.includes("·")
-    ? a.header.split("·")[0]?.trim().toLowerCase()
-    : "";
-  const prefB = b.header.includes("·")
-    ? b.header.split("·")[0]?.trim().toLowerCase()
-    : "";
-  if (prefA && prefB) return prefA === prefB;
-  return true;
+  const checkPair = (hdrA: string, hdrB: string): boolean => {
+    const aNorm = normRe.test(hdrA);
+    const bNorm = normRe.test(hdrB);
+    if (aNorm === bNorm) return false;
+    const prefA = hdrA.includes("·")
+      ? hdrA.split("·")[0]?.trim().toLowerCase()
+      : "";
+    const prefB = hdrB.includes("·")
+      ? hdrB.split("·")[0]?.trim().toLowerCase()
+      : "";
+    if (prefA && prefB) return prefA === prefB;
+    return true;
+  };
+  if (checkPair(a.header, b.header)) return true;
+  if (sheet && firstDataRow !== undefined) {
+    const locA = localBlockHeader(sheet, a.col, firstDataRow);
+    const locB = localBlockHeader(sheet, b.col, firstDataRow);
+    if (locA && locB && checkPair(locA, locB)) return true;
+  }
+  return false;
 }
 
 function solve3x3(A: number[][], rhs: number[]): number[] | null {
@@ -490,7 +519,10 @@ function parseWorksheet(
     if (row > 2000 || col > 80) continue;
     const ref = colLetters + rowDigits;
     const type = attrs.match(/\bt="([^"]+)"/)?.[1] || "";
-    const formulaText = inner.match(/<f(?:\s[^>]*)?>([\s\S]*?)<\/f>/)?.[1];
+    const formulaMatch = inner.match(/<f\b([^>]*?)(?:\/>|>([\s\S]*?)<\/f>)/);
+    const formulaRaw = formulaMatch?.[2];
+    const formulaAttrs = formulaMatch?.[1] ?? "";
+    const sharedSi = formulaAttrs.match(/\bsi="([^"]+)"/)?.[1];
     const valText = inner.match(/<v>([\s\S]*?)<\/v>/)?.[1];
     const isText = inner.match(/<is>([\s\S]*?)<\/is>/)?.[1];
 
@@ -505,7 +537,15 @@ function parseWorksheet(
     } else if (valText !== undefined) {
       value = decodeXmlEntities(valText);
     }
-    const formula = formulaText !== undefined ? decodeXmlEntities(formulaText).trim() : undefined;
+    const formula =
+      formulaRaw !== undefined
+        ? decodeXmlEntities(formulaRaw).trim() ||
+          (sharedSi !== undefined ? `=SHARED(${sharedSi})` : "=FORMULA")
+        : formulaMatch
+          ? sharedSi !== undefined
+            ? `=SHARED(${sharedSi})`
+            : "=FORMULA"
+          : undefined;
     const num =
       value !== "" && type !== "s" && type !== "inlineStr" && Number.isFinite(Number(value))
         ? Number(value)
@@ -999,7 +1039,13 @@ function analyzeSheets(
           .flatMap((r) => [`${a.letter}${r + 1}`, `${b.letter}${r + 1}`]);
 
         if (exactMatches === xs.length) {
-          if (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) {
+          const aAxis = isPhysicalAxisHeader(a.header);
+          const bAxis = isPhysicalAxisHeader(b.header);
+          if (
+            (aAxis && bAxis) ||
+            (aAxis && b.header === b.letter) ||
+            (bAxis && a.header === a.letter)
+          ) {
             continue;
           }
           for (const ref of flaggedCells) {
@@ -1010,13 +1056,26 @@ function analyzeSheets(
           continue;
         }
 
+        let formulaCellsA = 0;
+        let formulaCellsB = 0;
+        for (const r of sharedRows) {
+          if (cellLookup.get(`${a.letter}${r + 1}`)?.formula) formulaCellsA++;
+          if (cellLookup.get(`${b.letter}${r + 1}`)?.formula) formulaCellsB++;
+        }
+        const pairHasFormulas =
+          formulaCellsA >= sharedRows.length * 0.5 ||
+          formulaCellsB >= sharedRows.length * 0.5;
+
         const meanDiff = diffs.reduce((s, d) => s + d, 0) / diffs.length;
         const maxShiftErr = Math.max(
           ...diffs.map((d) => Math.abs(d - meanDiff)),
         );
         const span = Math.max(...xs) - Math.min(...xs);
         if (span > 1e-6 && maxShiftErr < Math.max(1e-5, span * 1e-5)) {
-          if (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) {
+          if (
+            pairHasFormulas ||
+            (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header))
+          ) {
             continue;
           }
           fullColumnCloneKeys.add(`${sheet.name}:${a.letter}:${b.letter}`);
@@ -1052,7 +1111,7 @@ function analyzeSheets(
         if (
           Math.abs(r) > 0.99995 &&
           xs.length >= 10 &&
-          !isNormalizedSiblingPair(a, b)
+          !isNormalizedSiblingPair(a, b, sheet, sharedRows[0])
         ) {
           let maxLevIdx = 0;
           let maxLev = -1;
@@ -1170,6 +1229,9 @@ function analyzeSheets(
             Math.abs(r2) > 0.995 &&
             relMaxResidual < 1e-3;
           if (noisyMatch || oversampledExactMatch) {
+            if (pairHasFormulas) {
+              continue;
+            }
             if (
               isPhysicalAxisHeader(a.header) &&
               isPhysicalAxisHeader(b.header)
@@ -1318,6 +1380,7 @@ function analyzeSheets(
         }
         const sharedRows = longestContiguousRun(allShared);
         if (sharedRows.length < 5) continue;
+        if (isNormalizedSiblingPair(a, b, sheet, sharedRows[0])) continue;
         const ratios: number[] = [];
         const xs: number[] = [];
         const ys: number[] = [];
