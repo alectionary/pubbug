@@ -296,6 +296,8 @@ function isMonotonicSequence(vals: number[]): boolean {
 const SPECTRAL_AXIS_RE =
   /\b(?:wavenumber|cm-1|cm\^-1|raman|shift|2\s*theta|2θ|binding|energy|ev|wavelength|nm|ppm|m\/z|mz|frequency|hz)\b/i;
 const GENERIC_AXIS_RE = /\b(?:time|voltage|potential|temp|temperature|x)\b/i;
+const FITTING_CURVE_HEADER_RE =
+  /\b(?:fitting\s+curve|fit\s+curve|fitted|model\s+fit|simulation|simulated|theoretical|calculated|envelope)\b/i;
 
 export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
   const rawLines = text
@@ -348,7 +350,22 @@ export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
     return parts.join(" · ");
   };
 
+  const isUnderFittingBanner = (c: number): boolean => {
+    const firstNum = colFirstNumRow[c] ?? 0;
+    const superLimit = Math.min(Math.max(0, firstNum - 1), 6);
+    for (let r = 0; r < superLimit; r++) {
+      for (let left = c; left >= 0; left--) {
+        const val = (grid[r]?.[left] ?? "").trim();
+        if (!val || Number.isFinite(Number(val))) continue;
+        if (FITTING_CURVE_HEADER_RE.test(val)) return true;
+        break;
+      }
+    }
+    return false;
+  };
+
   const extractBlockCurves = (xCol: number, yCols: number[], disambiguateCols: boolean): SpectrumCurve[] => {
+    if (FITTING_CURVE_HEADER_RE.test(buildHeader(xCol)) || isUnderFittingBanner(xCol)) return [];
     const baseLabels = yCols.map((c) => buildHeader(c));
     const labelFreq = new Map<string, number>();
     for (const lbl of baseLabels) {
@@ -358,6 +375,7 @@ export function parseCsvCurves(text: string, source: string): SpectrumCurve[] {
     for (let idx = 0; idx < yCols.length; idx++) {
       const c = yCols[idx];
       if (c === undefined) continue;
+      if (FITTING_CURVE_HEADER_RE.test(baseLabels[idx] ?? "") || isUnderFittingBanner(c)) continue;
       const points: CurvePoint[] = [];
       const startRow = Math.max(0, colFirstNumRow[xCol] ?? 0, colFirstNumRow[c] ?? 0);
       for (let r = startRow; r < grid.length; r++) {
