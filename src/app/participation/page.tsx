@@ -1,3 +1,4 @@
+import { reviewStanding } from "@/lib/domain/result-check";
 import { traceFor } from "@/lib/trace-index";
 import { newReviewCoverage } from "@/lib/domain/investigations";
 import { community, store } from "@/lib/store";
@@ -40,8 +41,9 @@ export default async function Page() {
     : null;
 
   const snapshot = await community().catch(()=>null);
-  const coverage = snapshot && newReviewCoverage(unifiedCases(snapshot),snapshot,Date.now());
-  const cases = unifiedCases(null);
+  const cases = unifiedCases(snapshot);
+  const coverage = snapshot && newReviewCoverage(cases,snapshot,Date.now());
+  const independentlyChecked = snapshot && cases.filter(c=>reviewStanding(c,snapshot)?.independent).length;
   const uniquePapers = new Set(cases.map((c) => c.doi.toLowerCase())).size;
   const uniqueJournals = new Set(cases.map((c) => c.journal).filter(Boolean)).size;
   const executableProofs = cases.filter((c) => Boolean(c.proof || traceFor(c))).length;
@@ -58,7 +60,7 @@ export default async function Page() {
     visit: "Visited",
     club: "Club guide",
     start: "Started a check",
-    finish: "Calculation completed",
+    finish: "Check completed",
     draft: "Began evidence",
     signup: "Reached sign-up",
     share: "Shared an invitation",
@@ -187,7 +189,7 @@ export default async function Page() {
         </section>
 
         <section className="card" style={{ marginBottom: 0 }}>
-          <h2 style={{ marginTop: 0 }}>By lifecycle status</h2>
+          <h2 style={{ marginTop: 0 }}>By current status</h2>
           <table className="kv-table">
             <tbody>
               {(Object.keys(STATUS_LABELS) as CaseStatus[])
@@ -206,6 +208,9 @@ export default async function Page() {
       </div>
 
       {live && <section id="journey" className="card">
+        <h2>Checks and challenges</h2>
+        {snapshot && <p>Across current revisions, {independentlyChecked} findings have a match independently reproduced by humans. {cases.filter(c=>c.challenges).length} have a challenge. <a href="/outcomes">Read revisions and journal updates</a>.</p>}
+        <p>In the last 30 days, browsers recorded {total("finish")} completed checks, {total("replay")} source comparisons and {total("return_day")} later-day visits. These counts can overlap and do not identify individual readers.</p>
         <h2>New reviewers this week</h2>
         {coverage ? <p><strong>{coverage.first}</strong> cases received a verification or challenge as a named reader’s first public contribution to that case revision in the last seven days. <strong>{coverage.reviewed}</strong> of those cases have a human-reviewed contribution from that group. We exclude anonymous entries, declared author replies and the original reporting account. Account names alone can’t establish independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
         <h2>Reader activity over 30 days</h2>

@@ -183,7 +183,7 @@ export const TRIAGE_PRESETS: readonly {
   {
     id: "needs-check",
     label: "Needs first check",
-    description: "Open findings with zero independent reproductions or challenges.",
+    description: "Open findings with no reported matches or challenges.",
   },
 ];
 

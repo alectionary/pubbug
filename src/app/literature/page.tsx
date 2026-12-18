@@ -1,6 +1,7 @@
 import { buildMetadata } from "@/lib/seo";
 import { caseReading } from "@/lib/domain/case-reading";
-import { literatureIndex } from "@/lib/domain/literature";
+import { paperLink } from "@/lib/community";
+import { literatureIndex, nextInvestigations } from "@/lib/domain/literature";
 import { unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import "./literature.css";
@@ -16,6 +17,7 @@ export default async function Page() {
   const data = await community().catch(() => null);
   const cases = unifiedCases(data);
   const rows = await literatureIndex(cases);
+  const picks = nextInvestigations(rows ?? [], cases);
   const leads = rows?.filter(row => row.scan.candidates>0) ?? [];
   const sources = [...new Map(rows?.map(({scan}) => [scan.doi,scan])).values()];
   const checked = sources.reduce((n,s) => n+s.checked,0);
@@ -28,6 +30,18 @@ export default async function Page() {
     {!rows?.length ? <p role="status">Scan results are temporarily unavailable.</p> : <>
       <p className="scan-totals"><strong>{rows.length} of {cases.length} cases indexed</strong> · {indexed.toLocaleString("en")} citation links · {checked.toLocaleString("en")} full-text checks</p>
       <p>These are leads for readers. A later paper may use the same dataset and draw a conclusion that stands even if the earlier result changes. A missing match leaves that question open.</p>
+      {!!picks.length && <section>
+        <h2>Which result would you check next?</h2>
+        <p>These {picks.length} later papers have PubMed Central IDs outside the current list of findings. The scan puts passages that mention a specific result first. A match alone tells us nothing about whether the later paper is right.</p>
+        <details><summary>Browse suggested papers</summary>
+          {picks.map(({row,c})=><article key={row.pmc}>
+            <h3><a href={paperLink(row.pmc)}>{row.title}</a></h3>
+            <p>Does this passage rely on the result in <a href={c.canonicalPath+"#citing-papers"}>{caseReading(c).title}</a>?</p>
+            <blockquote>{row.excerpt}</blockquote>
+            <a href={"https://pmc.ncbi.nlm.nih.gov/articles/"+row.pmc+"/"}>Read the passage in context</a> · <a href={paperLink(row.pmc)}>Check the later paper</a>
+          </article>)}
+        </details>
+      </section>}
       <h2>{leads.length} cases with possible uses</h2>
       <p>Each excerpt marks the reference to the original paper with [source]. Open the case to check the passage and add evidence.</p>
       {leads.map(({scan,c}) => {

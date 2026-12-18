@@ -74,8 +74,8 @@ export function PaperDirectory({ weekly, following, findings, rows, initial, liv
       {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} items={findings} close={back}/></div>}
       <div hidden={audit}>
       <section className={styles.finder}>
-        <h1 className={styles.pageTitle}>{following && !browse && !query.trim() ? "Following" : browse || query.trim() ? "Find a paper" : "Does the result hold up?"}</h1>
-        {!following && !browse && !query.trim() && <p className={styles.intro}>Explore surprising findings in published research. Repeat a check and see what changes.</p>}
+        <h1 className={styles.pageTitle}>{following && !browse && !query.trim() ? "Following" : browse ? "Find a paper" : "Does the result hold up?"}</h1>
+        {!following && !browse && <p className={styles.intro}>Explore surprising findings in published research. Repeat a check and see what changes.</p>}
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (isReport) {review(query);return;}

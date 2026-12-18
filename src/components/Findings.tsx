@@ -2,7 +2,7 @@
 import { Evidence, SizeComparison, useDiscovery } from "./Discovery";
 import { Follow, ShareFinding } from "./Investigation";
 import type { Proof } from "@/lib/proof";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { count, progress, recordEvent } from "@/lib/participation";
 import { paperLink } from "@/lib/community";
 import styles from "./PaperRecord.module.css";
@@ -81,8 +81,8 @@ export function Findings({items, live, weekly}: {weekly:{slug:string;question:st
     {controls}
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
     {!visible.length && <p>No findings in this view right now.</p>}
-    {visible.slice(0,limit).map((item,index) => <div key={item.path}>
-    <article key={item.path} className={styles.story}>
+    {visible.slice(0,limit).map((item,index) => <Fragment key={item.path}>
+    <article className={styles.story}>
       <div className={styles.byline}>{[item.journal,item.year || null].filter(Boolean).join(" · ")}<span>{item.status}</span>
         {item.film && <a className={styles.watch} href={item.path+"#film"} aria-label={"Watch the comparison. "+item.title}>
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 1L11 6L2 11Z"/></svg>Watch the comparison
@@ -108,7 +108,7 @@ export function Findings({items, live, weekly}: {weekly:{slug:string;question:st
       {weekly && <div><strong>This week’s investigation</strong><a href={"/weekly/"+weekly.slug}>{weekly.question}</a></div>}
       <div><strong>When PubBug changes its mind</strong><a href="/cases/PB-021#revision">Why three percentages can look impossible when studies are pooled</a><a href="/outcomes">See revisions and journal updates →</a><a href="/literature">Check where later papers used a result →</a></div>
     </aside>}
-    </div>)}
+    </Fragment>)}
     {visible.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
     <div className={styles.archive}><a href="/cases">Browse cases</a><a href="/outcomes">What changed</a><a href="/investigations">Investigations</a><a href="/investigations/blacklight#results">Blacklight results</a></div>
   </section>;
