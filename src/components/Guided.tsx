@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { ImpactChoice } from "./ImpactChoice";
 import { describe, overall, type Stance } from "@/lib/positions";
 import { count as track, progress } from "@/lib/participation";
@@ -35,6 +36,7 @@ export function Guided({
   sample?: string | undefined;
   initialReasoning?: string | undefined;
 }) {
+  const router = useRouter();
   const [impact, choose] = useState<Stance>();
   const [outcome, set] = useState<CommentData["outcome"]>();
   const [excerpt, quote] = useState(""),
@@ -208,7 +210,7 @@ export function Guided({
       )}
       </>}
       {outcome && comment.excerpt.length >= 4 && comment.body.length >= 40 &&
-        <Account body={{ comment }} submitted={() => { if (window.location.pathname.startsWith("/cases/")) progress("published_review"); submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
+        <Account body={{ comment }} submitted={() => { if (scope) router.refresh(); if (window.location.pathname.startsWith("/cases/")) progress("published_review"); submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
     </article>
   );
 }

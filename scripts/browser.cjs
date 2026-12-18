@@ -209,7 +209,7 @@ async function main() {
         await page.locator("#verify").getByLabel("Publish anonymously").check();
         await page.locator("#verify").getByRole("button",{name:"Submit comment"}).click();
         await page.locator("#verify").getByText(/Published #/).waitFor();
-        await page.goto(base + wang + "#discussion", {waitUntil:"networkidle"});
+        await page.goto(base + wang + "?check=" + width + "#discussion", {waitUntil:"networkidle"});
         await discussion.getByText(/Impact disputed/).first().waitFor();
         await fit();
         const packet = await (await page.request.get(base+"/api/v1"+wang+"/packet")).json();

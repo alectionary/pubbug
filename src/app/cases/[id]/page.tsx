@@ -194,7 +194,7 @@ export default async function Page({ params }: Props) {
   const comments = participation?.comments;
   const responses = participation?.reviews;
 
-  const reviewers = [...new Set(responses?.filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
+  const reviewers = [...new Set(participation?.assessments.map(({entry})=>entry).filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
   const trace = traceFor(c);
   const replayMatch =
     (replays as Record<string, string>)[c.slug] === c.doi ||
@@ -390,7 +390,7 @@ export default async function Page({ params }: Props) {
         {c.publication && (
           <section id="case-record" className="card publication-record" aria-label="Finding record">
             <div>Reported by <a href="/@bunsen">Bunsen</a> · <time>{c.publishedAt}</time> · {c.caseId}</div>
-            <div>{data ? <><a href="#discussion">{c.reproductions} reproduction {c.reproductions === 1 ? "report" : "reports"} · {c.challenges} {c.challenges === 1 ? "challenge" : "challenges"}</a></> : "Community review unavailable"}</div>
+            <div>{debate ? <a href="#discussion">{debate.reports.length} {debate.reports.length === 1 ? "report" : "reports"}{debate.label && " · " + debate.label}</a> : "Community review unavailable"}</div>
             <div>Journal action — {c.status === "corrected" ? "Correction" : c.status === "retracted" ? "Retraction" : "None recorded"}</div>
             {!!c.correspondence?.eventCount && <div>Correspondence with {c.correspondence.office || "the journal"} · {c.correspondence.status.replaceAll("-", " ")} · {c.correspondence.lastEventDate}</div>}
             {c.publicUpdates?.map((link, index) => <a key={link} href={link}>Public update {index + 1}</a>)}
@@ -448,16 +448,7 @@ export default async function Page({ params }: Props) {
                       {EVIDENCE_LABELS[b.kind]}
                     </span>
                   ))}
-                  {c.reproductions > 0 && (
-                    <span className="pill pill-verified">
-                      {c.reproductions} reproduced
-                    </span>
-                  )}
-                  {c.challenges > 0 && (
-                    <span className="pill pill-challenge">
-                      {c.challenges} challenged
-                    </span>
-                  )}
+                  {debate?.label && <a href="#discussion">{debate.label}</a>}
                 </div>
               </div>
 
@@ -937,9 +928,9 @@ export default async function Page({ params }: Props) {
               ))}</div>
             )}
             <small className="case-tally">
-              {!data ? "Community review unavailable." : c.reproductions + c.challenges === 0
-                ? "No independent checks yet. Describe what you could reproduce or explain. Your response will be public."
-                : `${c.reproductions} ${c.reproductions === 1 ? "reproduction" : "reproductions"} · ${c.challenges} ${c.challenges === 1 ? "challenge" : "challenges"} · Submissions publish immediately.`}
+              {!debate ? "Community review unavailable." : debate.reports.length === 0
+                ? "No checks yet. Describe what you could reproduce or explain. Your response will be public."
+                : <><a href="#discussion">{debate.reports.length} {debate.reports.length === 1 ? "report" : "reports"}{debate.label && " · " + debate.label}</a> · Submissions publish immediately.</>}
             </small>
 
             {isProofCase && c.pbId ? (

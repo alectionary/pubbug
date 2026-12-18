@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { ImpactChoice } from "./ImpactChoice";
 import { describe, overall, type Stance } from "@/lib/positions";
 import { count, progress } from "@/lib/participation";
@@ -29,6 +30,7 @@ export function Review({
   question?: string | undefined;
   published?: ReturnType<typeof publicData>["reviews"] | undefined;
 }) {
+  const router = useRouter();
   const [impact, choose] = useState<Stance>();
   const storageKey = "pubbug_review_" + id + (scope?.claimRevisionHash ? ":" + scope.claimRevisionHash : "");
   const [action, select] = useState<"Verify" | "Challenge">("Verify");
@@ -175,7 +177,7 @@ export function Review({
         evidence.trim().length >= 8 ? (
           <Account
             body={draft}
-            submitted={() => {
+            submitted={() => { if (scope) router.refresh();
               if (autoOpen) progress("published_review");
               try {
                 sessionStorage.removeItem(storageKey);
