@@ -1,5 +1,8 @@
+import { patientQuestion } from "@/lib/domain/first-check";
+import { impactTarget } from "@/lib/domain/disputes";
 import { subscription } from "@/lib/domain/investigations";
 import { traceFor } from "@/lib/trace-index";
+import { filmFor } from "@/lib/domain/films";
 import { caseReading } from "@/lib/domain/case-reading";
 import { community } from "@/lib/store";
 import { redirect } from "next/navigation";
@@ -28,17 +31,18 @@ export default async function Page({ searchParams }: {
   if (filters.size && !(filters.size === 1 && filters.has("q"))) redirect("/cases?" + filters);
   const snapshot = await community().catch(() => null);
   const cases = unifiedCases(snapshot);
-  const picks = ["PB-001", "PB-004", "PB-003", "PB-007"];
+  const picks = ["BSN-P-18D730A1", "PB-001", "BSN-P-3F1D3400", "BSN-P-8DE30EA2", "PB-004", "PB-003", "PB-007"];
   const rank = (id: string) => picks.includes(id) ? picks.indexOf(id) : picks.length;
   const findings = cases.map(c => ({
-    ...caseReading(c), ...subscription(c), paper: c.paperTitle,
+    ...caseReading(c), film: filmFor(c)?.slug, ...subscription(c), paper: c.paperTitle,
     year: c.year, status: !snapshot && c.status === "open" ? "Review unavailable" : STATUS_LABELS[c.status],
     caseId: c.caseId, hash: c.claimRevisionHash, community: c.origin==="community",
     id: c.pbId || c.caseId, response: c.response, revision: c.revisionNote,
+    eligible: ["open","reproduced","disputed"].includes(c.status) && !c.corrected, impact:impactTarget(c),
     open: c.status === "open" && !c.corrected, proof: c.proof, slug: c.slug,
     reviews: c.reproductions, challenges: c.challenges, comments: c.commentCount,
     target: traceFor(c) ? "#replay" : c.proof ? "#calculation" : "#repeat",
     source: c.source, location: c.location, question: c.question,
-  })).toSorted((a,b) => rank(a.id) - rank(b.id) || b.year - a.year);
-  return <PaperDirectory following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
+  })).toSorted((a,b) => rank(a.film ? a.caseId : a.id) - rank(b.film ? b.caseId : b.id) || b.year - a.year);
+  return <PaperDirectory example={patientQuestion(cases)} following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }

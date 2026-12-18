@@ -1,0 +1,102 @@
+{
+  "paper": {
+    "role": "primary",
+    "doi": "10.3390/healthcare10061137",
+    "pmcid": "PMC9222326",
+    "pmid": "35742188",
+    "shortCitation": "Absar et al. (2022)",
+    "title": "The Efficacy of Machine-Learning-Supported Smart System for Heart Disease Prediction",
+    "journal": "Healthcare",
+    "year": 2022,
+    "citations": 95,
+    "issn": "2227-9032",
+    "funders": [],
+    "openAccessUrls": [
+      "https://www.mdpi.com/2227-9032/10/6/1137",
+      "https://github.com/emonkumardas/heart.github.io/blob/f1b730b8d9bd47052867abe1975481088f79a5e9/heart.py"
+    ]
+  },
+  "canonicalUrl": "https://pubbug.org/cases/absar-2022-heart-predictions",
+  "reviewedAt": "2026-12-18",
+  "review": {
+    "slug": "absar-2022-heart-predictions",
+    "headline": "A heart disease model gave opposite answers for 36 of 54 paired records",
+    "summary": "Two encodings of the same Cleveland record produced different predictions in 36 of 54 held-out pairs. The app’s file assigns opposite disease labels to all 269 records shared across its two sections.",
+    "question": "Does the linked decision tree give the same answer for both versions of a Cleveland record?",
+    "location": "Page 14 links to heart.py. Compare CSV lines 329 and 1092 with processed.cleveland.data line 38. Count the CSV header as line 1.",
+    "impact": "The same 389 predictions match 357 stored answers and 61 original diagnoses. Scores count rows, including repeated records.",
+    "stands": "These measurements apply to the reconstructed tree. The paper’s separate performance tables, the historical deployment and performance on new patients remain untested.",
+    "assumption": "These measurements apply to the reconstructed tree. The paper’s separate performance tables, the historical deployment and performance on new patients remain untested."
+  },
+  "article": {
+    "title": "A heart disease model gave opposite answers for 36 of 54 paired records",
+    "lead": "A 2022 study linked to an app that tells people whether they have heart disease. We rebuilt its model and found 54 records that appeared in two different forms in the test set. For 36 of them, the model said yes to one version and no to the other.",
+    "paragraphs": [
+      "Take line 38 of the original Cleveland heart disease file. The app’s data file includes that record on lines 329 and 1092, counting the header. The age, blood pressure and cholesterol agree. Four categories, including chest pain, use different number codes. The two rows also give opposite answers to the question the model is supposed to learn.",
+      "The app combines two sets of rows. In the first 1,025, a 1 in the answer column means the Cleveland record shows no disease. In the last 270, a 1 means disease is present. The app’s code displays “You Have Heart Disease” for a prediction of 1. When we ran the model, it returned 0 for line 329 and 1 for line 1092.",
+      "The CardioRisk AI project had already flagged reversed labels in a Kaggle version of the Cleveland data. The problem here is what happens when the same model learns from two sets of rows that use opposite meanings for 1. Flipping every answer would still leave one set backwards.",
+      "We scored the same predictions twice. They agreed with the app’s answer column on 357 of 389 test rows (91.8%). They agreed with the original Cleveland diagnoses on 61 of 389 (15.7%). Those are our measurements of the linked model. The paper reports separate experiments, and these scores do not replace the results in its tables.",
+      "Neither score tells us how well the app would work for a new patient. The 389 test rows trace back to 240 distinct Cleveland records. Only four of those records were missing from the training set. A fresh test would need one consistent coding scheme and people whose records the model had never seen.",
+      "We used the 29 April 2022 version of the code linked in the paper. We tested the model directly, bypassing the website’s input form. Establishing what the website actually showed anyone would require the version deployed at the time and a record of its inputs and outputs."
+    ]
+  },
+  "sourceArtifacts": [
+    {
+      "name": "Healthcare paper, page 14",
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9222326.1/PMC9222326.1.pdf",
+      "sha256": "3d5a3480149aaf716a818b002aaa009c53c24a9000d0ae79a609fe50efb5508f"
+    },
+    {
+      "name": "App code, lines 15–18 and 57–69",
+      "url": "https://raw.githubusercontent.com/emonkumardas/heart.github.io/f1b730b8d9bd47052867abe1975481088f79a5e9/heart.py",
+      "sha256": "0f81c071662dead384602b8e1ad5e16a981dda9b3fd50c424889101b9c59b116"
+    },
+    {
+      "name": "App data, lines 2–1296",
+      "url": "https://raw.githubusercontent.com/emonkumardas/heart.github.io/f1b730b8d9bd47052867abe1975481088f79a5e9/Cleveland%2C%20Hungary%2C%20Switzerland%2C%20and%20Long%20Beach.csv",
+      "sha256": "31e2bdaabc7daa90fcd85dbcb9ae10bb1e7fbe6b0fad29c2df12f22f141e0766"
+    },
+    {
+      "name": "UCI Cleveland data, processed.cleveland.data",
+      "url": "https://archive.ics.uci.edu/static/public/45/heart+disease.zip",
+      "sha256": "b17cd273da9ce1caa4710fce80227ea454d4dbf9fcbc8e6a9121672751563adc"
+    },
+    {
+      "name": "UCI Statlog Heart data, heart.dat",
+      "url": "https://archive.ics.uci.edu/static/public/145/statlog+heart.zip",
+      "sha256": "04e44018af4f4b32008029fbfb1079e112d3b372bb032dd1ae361c74d7528b2c"
+    },
+    {
+      "name": "Prior work on label reversal by CardioRisk AI",
+      "url": "https://raw.githubusercontent.com/HayMedics/cardiorisk-ai/add0e0661b0b8e881590a9ae0c75eb7126e70cc2/README.md",
+      "sha256": "48df14b373a42fe49b52b0b37e9400a26899ddd5a587ab5138df4a8c9c8b60e2"
+    }
+  ],
+  "results": {
+    "counts": {
+      "stored_correct": 357,
+      "source_correct": 61,
+      "present_predicted_0": 153,
+      "absent_predicted_1": 175,
+      "absent_predicted_0": 38,
+      "present_predicted_1": 23
+    },
+    "test": {
+      "shared": 54,
+      "different_predictions": 36
+    },
+    "full": {
+      "shared": 269,
+      "different_predictions": 243
+    }
+  },
+  "files": {
+    "app_check.py": "d3f1b7fb288f44e50d7635c5c07e85bb3a1cec80351a198082f829e55eff4a69",
+    "app_pairs.py": "088367c4c8c513d3339094f297376154e0f2233cac56fee231f36396c8cf78fd",
+    "app_replay.py": "0b562aad4c888026ad04db350857bddd966fae791870a477e2ccbf71d219dad9",
+    "instructions.txt": "2214f159a6fefe05245813c2434dc5a102c0a27c089de4e9ceb6f8e068245f73",
+    "lineage.py": "d5c6f383966167f48f5b9c23048bdbfbc1fa648a75714f8d23a4ddd8dca08a92",
+    "reproduce.py": "644e978d9a3da099f3c086874ff36140cb044ec542342026f1a0d43700ef143e"
+  },
+  "previouslyUnknown": null
+}

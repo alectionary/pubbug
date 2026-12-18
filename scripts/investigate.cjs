@@ -10,7 +10,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       const fit = async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),page.url());
       const button = name=>page.getByRole("button",{name,exact:true});
       await page.goto(base,{waitUntil:"networkidle"});
-      await button("Give me something to investigate").click();
+      await button("Investigate another result").click();
       const picker = page.getByRole("region",{name:"Pick an investigation"});
       await picker.getByRole("button",{name:"Check math"}).click();
       await picker.locator(".math-check").waitFor();

@@ -1,3 +1,4 @@
+import styles from "@/app/investigations/reading.module.css";
 import { caseReading } from "@/lib/domain/case-reading";
 import { STATUS_LABELS, unifiedCases, caseDecision } from "@/lib/ledger";
 import { community } from "@/lib/store";
@@ -15,26 +16,26 @@ export default async function Desk(){
     const latest=Math.max(0,...comments.map(e=>e.created),...assessments.map(a=>a.entry.created));
     return {c,responses,latest};
   }).toSorted((a,b)=>Number(!!b.c.challenges)-Number(!!a.c.challenges) || b.latest-a.latest || (b.c.publishedAt || "").localeCompare(a.c.publishedAt || ""));
-  return <div className="narrow-wide">
-    <h1>Happening now</h1>
-    <p className="page-lead">Pick a question you can answer. A correction to an audit helps as much as a correction to a paper.</p>
-    <div className="actions"><a href="/">Check a claim</a><a href="/outcomes">What changed</a><a href="/missions">Blind reviews</a><a href="/?following=1">Following</a></div>
+  return <div className={styles.page}>
+    <h1>Open investigations</h1>
+    <p className="page-lead">Choose a question. Check the paper first, then compare your answer with other readers’ findings.</p>
+    <div className="actions"><a href="/">Find a paper</a><a href="/outcomes">What changed</a><a href="/missions">Blind reviews</a><a href="/?following=1">Following</a></div>
     <article className="card">
       <small>18 December 2026 · Blacklight</small>
-      <h2><a href="/investigations/blacklight">Can we repeat three random number matches?</a></h2>
-      <p>Two complete matches and one partial match. Can the original files explain the exceptions?</p>
+      <h2><a href="/investigations/blacklight">Can a random number generator reproduce published data?</a></h2>
+      <p>Two of Blacklight’s formulas matched every value we checked. In the third study, 11 readings differed.</p>
     </article>
-    <h2>Help settle an open question</h2>
-    <p>Start with challenged findings, then the latest reader activity. Check the source before reading other answers.</p>
+    <h2>Questions for readers</h2>
+    <p>Disputed findings come first.</p>
     {!data && <p role="status">Reader activity is unavailable. Showing saved cases.</p>}
     {items.slice(0,12).map(({c,responses})=><article className="card" key={c.caseId}>
       <small>{c.group} · {c.journal} · {STATUS_LABELS[c.status]}</small>
       <h3><a href={c.canonicalPath}>{caseReading(c).title}</a></h3>
       <p>{c.question}</p>
-      <p><a href={c.source}>{c.location}</a></p>
+      <p><a href={c.source}>Open the source</a> · {c.location}</p>
       {c.response && <p>{c.response}</p>}
       {responses.map(r=><p key={r.number}><a href={"/records/"+r.number}>Author reply (self-declared)</a></p>)}
-      <div className="actions"><a href={c.canonicalPath+"#repeat"}>Repeat the check</a><a href={c.canonicalPath+"#investigation"}>Compare explanations</a><a href={c.canonicalPath+"#verify"}>Challenge or verify</a><WatchButton title={c.paperTitle} doi={c.doi}/></div>
+      <details><summary>Check this finding</summary><div className="actions"><a href={c.canonicalPath+"#repeat"}>Repeat the check</a><a href={c.canonicalPath+"#investigation"}>Compare explanations</a><a href={c.canonicalPath+"#verify"}>Challenge or verify</a><WatchButton title={c.paperTitle} doi={c.doi}/></div></details>
     </article>)}
     <a href="/cases">Browse every case</a>
   </div>;

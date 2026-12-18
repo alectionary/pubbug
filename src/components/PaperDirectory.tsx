@@ -1,4 +1,6 @@
 "use client";
+import { FirstCheck } from "./FirstCheck";
+import type { PatientQuestion } from "@/lib/domain/first-check";
 import { AuditDesk } from "./AuditDesk";
 import { publicSource } from "@/lib/domain/audit-desk";
 import { Following, Investigation } from "./Investigation";
@@ -10,7 +12,7 @@ import { paperIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
 import { paperLink } from "@/lib/community";
 import styles from "./PaperRecord.module.css";
 
-export function PaperDirectory({ following, findings, rows, initial, live }: { following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
+export function PaperDirectory({ example, following, findings, rows, initial, live }: { example:PatientQuestion|null; following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
   const [audit,show] = useState(false);
   const [query, setQuery] = useState(initial);
   const [filter, setFilter] = useState("All papers");
@@ -34,45 +36,57 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
     setFilter("All papers");
     setLimit(12);
   }
-  if (audit) return <AuditDesk initial={query} items={findings} close={()=>{reset();show(false);}}/>;
-  const isReport = publicSource(query) || (!id && (/^https?:\/\//i.test(query) || /[.!?]\s+[A-Z]/.test(query) || query.length>180) && !results.length);
+  const [draft,setDraft] = useState<string | null>(null);
+  const [unsaved,protect] = useState(false);
+  function review(value:string) {
+    if (unsaved && draft!==value && !window.confirm("Replace your review? You’ll lose your notes. Cancel to resume and download them.")) return;
+    setDraft(value);
+    show(true);
+    requestAnimationFrame(()=>document.getElementById("audit-input")?.focus());
+  }
+  function back(dirty:boolean){
+    protect(dirty);
+    reset();
+    show(false);
+    requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('input[type="search"]')?.focus());
+  }
+  const isReport = publicSource(query) || (!id && (/^https?:\/\//i.test(query) || /[.!?]\s+[A-Z]/.test(query) || /\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(query) || query.length>180) && !results.length);
   return (
     <div className={styles.directory}>
+      {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} items={findings} close={back}/></div>}
+      <div hidden={audit}>
       <section className={styles.finder}>
-        <h1>Does the science hold up?</h1>
-        <p>Check a paper, investigate a claim or verify an AI audit.</p>
-        <Investigation items={findings} live={live}/>
+        {(!example || following || browse || query.trim()) && <h1 className={styles.pageTitle}>{following && !browse && !query.trim() ? "Following" : "Find a paper"}</h1>}
         <form role="search" onSubmit={event => {
           event.preventDefault();
-          if (isReport) {show(true);return;}
+          if (isReport) {review(query);return;}
           if (query.trim()) count(results.length ? "paper_search" : "no_match");
           if (open && direct) window.location.assign(paperLink(direct));
           else { setBrowse(true); requestAnimationFrame(() => document.getElementById("papers")?.focus()); }
         }}>
           <Search size={21} aria-hidden="true"/>
-          <input onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !paperIdentifier(value)) {e.preventDefault();setQuery(value);show(true);}}} type="search" aria-label="Find a paper" placeholder="Title, DOI, PMID, X post or audit" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
+          <input onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !paperIdentifier(value)) {e.preventDefault();review(value);}}} type="search" required aria-label="Find a paper" placeholder="Title, DOI, PMID or claim" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={reset}><X size={17}/></button>}
-          <button className="cta" type="submit">{isReport ? "Review" : open ? "Open paper" : "Search"}</button>
+          <button className={styles.searchAction} type="submit">{isReport ? "Review" : open ? "Open paper" : "Search"}</button>
         </form>
-        <div className={styles.shortcuts}>
-          <button type="button" className="run" onClick={()=>show(true)}>Audit the audit</button>
-          <a href="/notebook">Check my draft privately</a>
-          <a href="/screen">Before you cite</a>
-          <a href="/agents">Connect my AI</a>
-          <button type="button" onClick={() => {reset(); setBrowse(true);}}>All papers</button>
-          <a href="/validate?mode=pdf">I have a PDF</a>
-        </div>
+        {!browse && !query.trim() && <div className={styles.tools}>
+          <button type="button" onClick={()=>{reset();setBrowse(true);}}>All papers</button>
+          <button type="button" onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
+          <details>
+            <summary>More tools</summary>
+            <div>
+              <a href="/start">Try a guided check</a>
+              <a href="/validate?mode=pdf">Check a PDF</a>
+              <a href="/notebook">Check a private draft</a>
+              <a href="/screen">Check references</a>
+              <a href="/agents">Connect my AI</a>
+            </div>
+          </details>
+        </div>}
       </section>
-      {!following && !browse && !query.trim() && <section className={styles.stream}>
-        <div className={styles.bar}><h2>Happening now</h2><a href="/investigations">All investigations →</a></div>
-        <article className={styles.story}>
-          <div className={styles.byline}>18 December 2026 · Independent replay</div>
-          <h3><a href="/investigations/blacklight">Can we repeat Blacklight’s random number matches?</a></h3>
-          <p>We tried three papers. Two matched throughout. In the third, one difference stood out among thousands of readings.</p>
-          <a href="/investigations/blacklight#results">See the exceptions</a> · <a href="/outcomes#accountability">How often does PubBug change its findings?</a>
-        </article>
-      </section>}
-      {!query.trim() && !browse ? following ? <Following items={findings} live={live}/> : <Findings items={findings} live={live}/> : <>
+      {isReport && <p className={styles.empty}>Choose Review to check the claim. You decide whether to open any public link.</p>}
+      {example && !following && <div hidden={browse || !!query.trim()}><FirstCheck item={example}/></div>}
+      {!isReport && (!query.trim() && !browse ? following ? <Following items={findings} live={live}/> : <><Findings items={findings} live={live}/><Investigation items={findings} live={live}/></> : <>
       <button className="run" onClick={reset}>← Back to findings</button>
       <section id="papers" tabIndex={-1} aria-label="Paper records">
         <div className={styles.bar}>
@@ -101,7 +115,8 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
           <p className={styles.empty}>No papers match. Try a DOI or PubMed ID, or <button type="button" onClick={reset}>clear the filters</button>.</p>)}
         {results.length > limit && <button className="run" onClick={() => setLimit(limit + 12)}>Show more papers</button>}
       </section>
-      </> }
+      </> )}
+      </div>
     </div>
   );
 }

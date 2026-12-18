@@ -4,6 +4,8 @@ import { impactTarget } from "@/lib/domain/disputes";
 import { CaseResolution } from "@/components/CaseResolution";
 import { caseResolution } from "@/lib/domain/case-resolution";
 import { articleBody } from "@/lib/domain/article-body";
+import { filmFor } from "@/lib/domain/films";
+import { ProofFilm } from "@/components/ProofFilm";
 import { caseReading } from "@/lib/domain/case-reading";
 import { caseParticipation } from "@/lib/review-scope";
 import { IMPACT_OUTCOME_LABELS } from "@/lib/impact";
@@ -134,6 +136,7 @@ export default async function Page({ params }: Props) {
 
   const brief = buildFindingBrief(c);
   const reading = caseReading(c);
+  const film = filmFor(c);
   const paragraphs = articleBody(reading.articleId, c.claimRevisionHash);
   const note = surveyNotes.find((item) => item.slug === c.slug);
   const priorityMeta = brief.study.priorityTier
@@ -325,16 +328,17 @@ export default async function Page({ params }: Props) {
 
         <article className="case-story" aria-labelledby="case-title">
           <h1 id="case-title">{reading.title}</h1>
-          <a href="#investigation">Review progress and case history ↓</a>
-          {comments && <> · <a href="#compose-comment">Respond as an author or reader</a></>}
           {["overturned","withdrawn"].includes(c.baseStatus) && <p role="status"><strong>{STATUS_LABELS[c.baseStatus]}</strong> · This earlier finding should no longer be relied on. {c.revisionNote}</p>}
           {reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
 
+          {film && <ProofFilm film={film}/>}
           {paragraphs.length > 0 && (
             <div className="case-body">
               {paragraphs.map(text => <p key={text}>{text}</p>)}
             </div>
           )}
+          <a href="#investigation">Review progress and case history ↓</a>
+          {comments && <> · <a href="#compose-comment">Respond as an author or reader</a></>}
           <span aria-hidden="true" style={{display:"block",height:1}}/>
         </article>
           {debate?.label && <aside className="dispute-note">

@@ -1,6 +1,30 @@
-.desk {max-width: 760px;margin: 1.5rem auto 4rem; overflow-wrap:anywhere}
-.desk label {display:grid;gap:.45rem;margin:1.2rem 0;font-weight:600;grid-template-columns:minmax(0,1fr)}
-.desk :is(textarea,select,input) {font:400 1rem/1.5 system-ui; width:100%; min-width:0; padding:.75rem; border:1px solid #879891; border-radius:8px; color:inherit;background:transparent}
-.desk blockquote {margin:1rem 0;padding-left:1rem;border-left:3px solid var(--green-dark);font:1.35rem/1.45 var(--serif)}
+.desk {max-width:680px;margin:0 auto 4rem;overflow-wrap:anywhere;line-height:1.55}
+.desk h1 {font:500 clamp(36px,4vw,48px)/1.08 var(--serif);letter-spacing:-.03em;margin:12px 0 20px}
+.desk label {display:grid;gap:8px;margin:14px 0;font:550 15px/1.45 var(--sans);grid-template-columns:minmax(0,1fr)}
+.desk :is(textarea,select,input) {font:400 16px/1.5 var(--sans);width:100%;min-width:0;padding:12px;border:1px solid var(--control);border-radius:10px;color:inherit;background-color:var(--surface)}
+.desk textarea {resize:vertical;min-height:84px}
+.desk blockquote {margin:14px 0;padding:0 0 0 14px;border:0;border-left:3px solid var(--green-dark);font:500 22px/1.3 var(--serif);background:none}
+.desk p {color:var(--dim);font-size:15px;line-height:1.55}
+.desk details {margin:10px 0}
+.desk summary,.back,.steps button {cursor:pointer;font:550 14px/1.35 var(--sans);color:var(--green-dark);padding:12px 0;min-height:44px;background:none;border:0}
+.desk > details {border-block-start:1px solid var(--line)}
 .prompt {white-space:pre-wrap;overflow-wrap:anywhere}
-.desk details {margin-top:1rem}
+.steps,.save {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.steps select {width:auto;padding:8px 29px 8px 10px;margin:0;min-height:44px}
+.steps button:disabled {color:var(--dim);opacity:.65;cursor:default}
+.math {margin:16px 0 22px;background:color-mix(in srgb,var(--wash) 85%,var(--green) 5%);padding:20px 22px 6px;border-radius:14px}
+.math strong {font-size:17px}
+.comparison {display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px;font-size:14px;color:var(--dim)}
+.comparison b {display:block;font:550 24px/1.3 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums;margin-top:4px}
+.comparison > div + div {border-left:1px solid var(--control);padding-left:16px}
+.comparison > div + div b {color:var(--green-dark)}
+.math details {margin:4px 0}
+.caption {font:500 27px/1.2 var(--serif);margin:24px 0 6px}
+.save {margin:16px 0;justify-content:flex-start;font-size:14px}
+@media (hover:hover) and (pointer:fine){.desk summary:hover,.back:hover,.steps button:enabled:hover {text-decoration:underline;text-underline-offset:4px}}
+@media(max-width:400px){.math {padding:16px 14px 4px}.comparison b {font-size:21px}.steps {gap:4px}.steps button {font-size:13px}}
+
+.desk .steps select {background-position:right 8px center}
+.desk :is(textarea,input) {margin:0}
+.desk .caption {margin-top:20px}
+@media (prefers-reduced-motion:reduce) {.desk :is(button,input,textarea,select) {transition:none;transform:none}}

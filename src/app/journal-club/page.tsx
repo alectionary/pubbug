@@ -32,9 +32,16 @@ export default function Page() {
         <span className="breadcrumb-id">Journal club guide</span>
       </nav>
 
+      <h1>Journal club exercises</h1>
+      <section id="five-minutes" className="card">
+        <h2>Five minutes with 52 patients</h2>
+        <p>Start with the <a href="/try?via=club">patient question</a>. Let everyone choose in private. In pairs, have one reader calculate the two closest percentages and the other find how the study counted responses. Compare notes before reading the finding.</p>
+        <p>Can a different group or weighting explain the number? If you find evidence, cite the passage and your calculation. Agree on a byline before one person publishes.</p>
+        <a className="run" href="/journal-club-52.pdf" download>Download the one-page exercise</a>
+      </section>
       <div className="page-head">
         <div>
-          <h1>One figure, two reviewers</h1>
+          <h2>One figure, two reviewers</h2>
           <p className="page-lead" style={{ marginBottom: 0 }}>
             Figure 1G shows a constant difference of 255,000 counts across 501 paired rows, while energy axes differ by 0.05 eV. Inspect the workbook in pairs and check what the paper says.
           </p>

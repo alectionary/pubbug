@@ -70,7 +70,7 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
   const related = items.filter(x=>subjects(x).some(n=>list[n]));
   const changed = (x: Finding) => live && subjects(x).some(n=>list[n] && !list[n].includes(x.version));
   return <section className={s.updates}>
-    <h2>Following</h2>
+
     <p>{names.length ? "New cases, responses and review activity since you last caught up on this browser." : "Choose Follow updates on a finding to keep up with a case, paper, topic or journal here."}</p>
     {!live && <p>Live review activity is unavailable.</p>}
     {names.length>0 && <details><summary>Manage subscriptions ({names.length})</summary>
@@ -100,7 +100,8 @@ export function Investigation({items,live}:{items:Finding[];live:boolean}) {
   const [interest,filter] = useState("");
   const [checked,complete] = useState("");
   const [index,pick] = useState(0);
-  const pool = items.filter(x=>x.open && (mode!=="quick" || x.proof));
+  const pool = items.filter(x=>x.eligible && (mode!=="quick" || x.proof))
+    .toSorted((a,b)=>Number(b.open)-Number(a.open));
   const options = pool.filter(x=>!interest || x.group===interest);
   const item = options[index % options.length];
   function start(next:string) {
@@ -112,8 +113,8 @@ export function Investigation({items,live}:{items:Finding[];live:boolean}) {
   }
   return <div className={s.start}>
     <div className={s.actions}>
-      <button className="cta" aria-expanded={!!mode} onClick={()=>mode ? choose("") : start("quick")}>{mode ? "Close investigation" : "Give me something to investigate"}<ArrowRight size={16}/></button>
-      <button className="run" onClick={()=>document.querySelector<HTMLInputElement>('input[type="search"]')?.focus()}>Check a paper</button>
+      <button className="cta" aria-expanded={!!mode} onClick={()=>mode ? choose("") : start("quick")}>{mode ? "Close investigation" : "Investigate another result"}<ArrowRight size={16}/></button>
+
     </div>
     {mode && <section className={s.picker} aria-label="Pick an investigation">
       <div className={s.tabs}>{([["quick","5 min · Check a number"],["source","30 min · Read the source"],["agent","Use my AI agent"]] as const).map(([value,label])=><button key={value} aria-pressed={mode===value} onClick={()=>start(value)}>{label}</button>)}</div>
@@ -125,15 +126,15 @@ export function Investigation({items,live}:{items:Finding[];live:boolean}) {
         {options.length>1 && <button className="run" onClick={()=>pick((index+1)%options.length)}><Shuffle size={14}/>Another question</button>}
       </div>
       {!live && <p>Showing saved cases. Review status may have changed.</p>}
-      {!item ? <p>No matching open questions. Try another option.</p> : <div key={item.path} aria-live="polite">
-        <small>{item.journal} · {item.location}</small>
+      {!item ? <p>No matching questions. Try another option.</p> : <div key={item.path} aria-live="polite">
+        <small>{item.journal} · {item.location} · {item.status}</small>
         <h2><a href={item.path}>{item.title}</a></h2>
         {mode==="quick" && item.proof ? <>
           <p>{item.lead}</p>
           <Replay proof={item.proof} onRun={()=>{count("start"); count("finish"); complete(item.path);}}/>
           {checked===item.path && <div className={s.draft}>
             <p>Can you get the same answer from the <a href={item.source} target="_blank" rel="noreferrer">original source</a>? Check units, rounding and assumptions. Write your own calculation here before signing in. You can publish anonymously with an account.</p>
-            <Review id={item.id} source={item.source} location={item.location} question={item.question} published={[]} {...(item.community ? {} : {scope:{caseId:item.caseId,claimRevisionHash:item.hash}})}/>
+            <Review target={item.impact} id={item.id} source={item.source} location={item.location} question={item.question} published={[]} {...(item.community ? {} : {scope:{caseId:item.caseId,claimRevisionHash:item.hash}})}/>
           </div>}
         </> : mode==="agent" ? <>
           <p>Ask your agent to repeat the check and test another explanation. Inspect its sources before sharing a result.</p>
