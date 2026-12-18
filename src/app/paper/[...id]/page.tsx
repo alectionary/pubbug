@@ -192,7 +192,7 @@ function PaperCase({ c, live }: { c: UnifiedCase; live: boolean }) {
         <p>{c.pbId || c.caseId} · {c.category || EVIDENCE_LABELS[c.evidenceBlocks[0]?.kind || "methods_text"]}</p>
         {c.handle && <p>Reported by <a href={"/people/" + c.handle}>@{c.handle}</a></p>}
         {c.credit && <p><a href={c.credit}>Original analysis</a></p>}
-        {live && <p>{c.reproductions} reproductions · {c.challenges} challenges</p>}
+        {live && <p>{c.reproductions} reported {c.reproductions === 1 ? "match" : "matches"} · {c.challenges} challenges</p>}
         {c.revisionNote && <p>{c.revisionNote}</p>}
         {c.history?.map(rev => <p key={rev}><a href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>Earlier version {rev.slice(0,10)}</a></p>)}
       </details>
@@ -480,7 +480,7 @@ export default async function Page({ params }: Props) {
           </aside>)}
           <section id="cases">
             <h2 className={styles.sectionTitle}>Cases on this paper</h2>
-            {casesForPaper.length === 0 && <p>{data ? "No one has posted a case here yet. The paper’s results may still need checking." : "No saved cases are available."} <a href={"/validate?q=" + query}>Start a check</a></p>}
+            {casesForPaper.length === 0 && <p>{data ? "We haven’t published a finding on this paper yet. Its results may still need checking." : "No saved cases are available."} <a href={"/validate?q=" + query}>Check a result</a> · <a href={"/studio?q=" + query}>Investigate with AI</a></p>}
             {casesForPaper.map(c => <PaperCase key={c.caseId} c={c} live={Boolean(data)} />)}
           </section>
           <section id="updates">

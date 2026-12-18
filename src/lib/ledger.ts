@@ -311,7 +311,7 @@ export const EPISTEMIC_LABELS: Record<EpistemicClass, string> = {
 
 export const STATUS_LABELS: Record<CaseStatus, string> = {
   open: "Open · Awaiting review",
-  reproduced: "Reproduced",
+  reproduced: "Match reported",
   disputed: "Disputed",
   overturned: "Overturned",
   withdrawn: "Withdrawn",

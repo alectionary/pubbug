@@ -140,9 +140,9 @@ export function Review({
               select(e.target.value === "Verify" ? "Verify" : "Challenge")
             }
           >
-            <option value="Verify">I reproduced the finding</option>
+            <option value="Verify">I got the same result</option>
             <option value="Challenge">
-              I found a problem with this finding
+              I found a different result or explanation
             </option>
           </select>
         </label>

@@ -38,3 +38,23 @@ test("films match the published revision and disappear when the evidence changes
       assert.ok(fs.statSync("public/films/"+film.slug+"/comparison."+ext).size>0);
   }
 });
+
+test("a reported match is separate from moderation and independent human checks",()=>{
+  const { reviewStanding } = require("../src/lib/domain/result-check.ts");
+  const check = { ...review, action:"Verify" };
+  const confirmed = { ...check, reviewLabel:"Independently reproduced by humans" };
+  assert.equal(reviewStanding(c,null),null);
+  const result = reviewStanding(c,{reviews:[check,{...check,reviewLabel:"AI reviewed",agentMeta:{}},
+    {...check,reviewLabel:"Human reviewed"},{...confirmed,claimRevisionHash:"v0"},
+    {...confirmed,status:"pending"},{...confirmed,action:"Challenge"}],comments:[]});
+  assert.deepEqual(result,{human:2,automated:1,independent:0,agentReports:1});
+  assert.equal(reviewStanding(c,{reviews:[confirmed],comments:[]}).independent,1);
+});
+
+test("copied findings preserve scope, source, revision and withdrawal",()=>{
+  const { resultNote } = require("../src/lib/domain/result-check.ts");
+  const item = {...c,source:"https://example.org",canonicalUrl:"https://pubbug.org/cases/test",journalEvents:[{kind:"Claim updated",revision:"v1",date:"2026-10-12"}]};
+  const copy = status=>resultNote({...item,baseStatus:status},"Observation","Limit",status,"2026-12-18");
+  for (const token of ["Observation","Limit",item.source,item.canonicalUrl,"v1","2026-10-12"]) assert.ok(copy("open").includes(token));
+  assert.doesNotMatch(copy("withdrawn"),/Observation/);
+});

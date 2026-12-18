@@ -10,7 +10,7 @@ import { paperIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
 import { paperLink } from "@/lib/community";
 import styles from "./PaperRecord.module.css";
 
-export function PaperDirectory({ following, findings, rows, initial, live }: { following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
+export function PaperDirectory({ weekly, following, findings, rows, initial, live }: { weekly:{slug:string;question:string}|null; following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
   const [audit,show] = useState(false);
   const [query, setQuery] = useState(initial);
   const [filter, setFilter] = useState("All papers");
@@ -73,7 +73,8 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
       {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} items={findings} close={back}/></div>}
       <div hidden={audit}>
       <section className={styles.finder}>
-        <h1 className={styles.pageTitle}>{following && !browse && !query.trim() ? "Following" : "Find a paper"}</h1>
+        <h1 className={styles.pageTitle}>{following && !browse && !query.trim() ? "Following" : browse || query.trim() ? "Find a paper" : "Does the result hold up?"}</h1>
+        {!following && !browse && !query.trim() && <p className={styles.intro}>Explore surprising findings in published research. Repeat a check and see what changes.</p>}
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
@@ -84,7 +85,7 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
           <Search size={21} aria-hidden="true"/>
           <input ref={input} aria-keyshortcuts="/" onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !paperIdentifier(value)) {e.preventDefault();review(value);}}} type="search" required aria-label="Find a paper" placeholder="Title, DOI, PMID or claim" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={reset}><X size={17}/></button>}
-          <button className={styles.searchAction} type="submit">{isReport ? "Review" : open ? "Open paper" : "Search"}</button>
+          <button className={styles.searchAction} type="submit">{isReport ? "Review" : open ? "Open paper" : "Find a paper"}</button>
         </form>
         {!browse && !query.trim() && <div className={styles.tools}>
           <button type="button" onClick={()=>{reset();setBrowse(true);}}>All papers</button>
@@ -101,7 +102,7 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
         </div>}
       </section>
       {isReport && <p className={styles.empty}>Choose Review to check the claim. You decide whether to open any public link.</p>}
-      {!isReport && (!query.trim() && !browse ? following ? <Following items={findings} live={live}/> : <><Findings items={findings} live={live}/><Investigation items={findings} live={live}/></> : <>
+      {!isReport && (!query.trim() && !browse ? following ? <Following items={findings} live={live}/> : <><Findings weekly={weekly} items={findings} live={live}/><Investigation items={findings} live={live}/></> : <>
       <button className="run" onClick={reset}>← Back to findings</button>
       <section id="papers" tabIndex={-1} aria-label="Paper records">
         <div className={styles.bar}>

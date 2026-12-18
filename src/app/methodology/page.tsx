@@ -1,3 +1,5 @@
+import { community } from "@/lib/store";
+import { reviewStanding } from "@/lib/domain/result-check";
 import { JsonLd } from "@/components/JsonLd";
 import {
   PRIORITY_META,
@@ -82,8 +84,9 @@ function calibrationStatusClass(status: string): string {
   return "pill pill-challenge";
 }
 
-export default function MethodologyPage() {
-  const cases = unifiedCases(null);
+export default async function MethodologyPage() {
+  const data = await community().catch(() => null);
+  const cases = unifiedCases(data);
   const totalCases = cases.length;
   const headlineCount = cases.filter((c) => isHeadlineFinding(c)).length;
   const p0Count = cases.filter((c) => c.triage?.priorityTier === "P0").length;
@@ -91,7 +94,7 @@ export default function MethodologyPage() {
     (c) => c.proofStandard?.completeness.complete,
   ).length;
   const calibratedCount = DETECTOR_CALIBRATIONS.length;
-  const reproducedCount = cases.filter((c) => c.status === "reproduced").length;
+  const reproducedCount = data ? cases.filter(c => reviewStanding(c, data)?.independent).length : "Unavailable";
 
   return (
     <div className="narrow-wide">
@@ -138,7 +141,7 @@ export default function MethodologyPage() {
           </div>
           <div className="card method-stat">
             <strong>{reproducedCount}</strong>
-            <span>Independently reproduced</span>
+            <span>Findings with a match independently reproduced by humans</span>
           </div>
         </div>
       </section>

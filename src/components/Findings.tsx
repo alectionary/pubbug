@@ -28,7 +28,7 @@ export function FindingView() {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest("a");
       if (link?.hash === "#verify") progress("review_open");
-      else if (link?.closest(".case-primary-actions") && link.hash !== "#discussion") progress("evidence_open");
+      else if (link?.closest(".case-primary-actions, .result-check") && link.hash !== "#discussion") progress("evidence_open");
     }
     document.addEventListener("click", trackLink);
     return () => document.removeEventListener("click", trackLink);
@@ -69,7 +69,7 @@ export function Feedback() {
   );
 }
 
-export function Findings({items, live}: {items: Finding[]; live: boolean}) {
+export function Findings({items, live, weekly}: {weekly:{slug:string;question:string}|null; items: Finding[]; live: boolean}) {
   const {view,controls,visible,limit,setLimit} = useDiscovery(items);
   useEffect(() => { count("feed"); }, []);
   const [expanded,expand] = useState<string[]>([]);
@@ -81,7 +81,8 @@ export function Findings({items, live}: {items: Finding[]; live: boolean}) {
     {controls}
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
     {!visible.length && <p>No findings in this view right now.</p>}
-    {visible.slice(0,limit).map(item => <article key={item.path} className={styles.story}>
+    {visible.slice(0,limit).map((item,index) => <div key={item.path}>
+    <article key={item.path} className={styles.story}>
       <div className={styles.byline}>{[item.journal,item.year || null].filter(Boolean).join(" · ")}<span>{item.status}</span>
         {item.film && <a className={styles.watch} href={item.path+"#film"} aria-label={"Watch the comparison. "+item.title}>
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 1L11 6L2 11Z"/></svg>Watch the comparison
@@ -97,12 +98,17 @@ export function Findings({items, live}: {items: Finding[]; live: boolean}) {
       <details className={styles.more} onToggle={event=>{const open=event.currentTarget.open; expand(old=>open ? [...old,item.path] : old.filter(path=>path!==item.path));}}>
         <summary>Source and reviews{live && item.reviews+item.challenges>0 ? " ("+(item.reviews+item.challenges)+")" : ""}</summary>
         <a className={styles.citation} href={paperLink(item.doi)}>{item.paper}</a>
-        {live && !!(item.reviews || item.challenges) && <p><a href={item.path+"#review"}>{item.reviews} {item.reviews===1 ? "reproduction" : "reproductions"} · {item.challenges} {item.challenges===1 ? "challenge" : "challenges"}</a></p>}
-        <a href={item.path+item.target}>Check the evidence</a> · <a href={item.path+"#verify"}>Verify or challenge</a> · <a href={"/studio?check="+encodeURIComponent(item.slug)+"#load"}>Investigate with AI</a>
+        {live && !!(item.reviews || item.challenges) && <p><a href={item.path+"#review"}>{item.reviews} {item.reviews===1 ? "reported match" : "reported matches"} · {item.challenges} {item.challenges===1 ? "challenge" : "challenges"}</a></p>}
+        <a href={item.path+item.target}>Check the evidence</a> · <a href={item.path+"#verify"}>Share your result</a> · <a href={"/studio?check="+encodeURIComponent(item.slug)+"#load"}>Investigate with AI</a>
         {expanded.includes(item.path) && <><Follow item={item} items={items}/><ShareFinding item={item}/></>}
       </details>
       </div>
-    </article>)}
+    </article>
+    {index === 0 && view === "Featured" && <aside className={styles.investigate}>
+      {weekly && <div><strong>This week’s investigation</strong><a href={"/weekly/"+weekly.slug}>{weekly.question}</a></div>}
+      <div><strong>When PubBug changes its mind</strong><a href="/cases/PB-021#revision">Why three percentages can look impossible when studies are pooled</a><a href="/outcomes">See all revisions and journal updates →</a></div>
+    </aside>}
+    </div>)}
     {visible.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
     <div className={styles.archive}><a href="/cases">Browse cases</a><a href="/outcomes">What changed</a><a href="/investigations">Investigations</a><a href="/investigations/blacklight#results">Blacklight results</a></div>
   </section>;
