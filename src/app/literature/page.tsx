@@ -1,3 +1,4 @@
+import { buildMetadata } from "@/lib/seo";
 import { caseReading } from "@/lib/domain/case-reading";
 import { literatureIndex } from "@/lib/domain/literature";
 import { unifiedCases } from "@/lib/ledger";
@@ -5,7 +6,11 @@ import { community } from "@/lib/store";
 import "./literature.css";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title:"Which later papers used the research? · PubBug" };
+export const metadata = buildMetadata({
+  title:"Which later papers used the research?",
+  description:"Follow citation links and inspect passages where later studies may have used a result under review.",
+  path:"/literature",
+});
 
 export default async function Page() {
   const data = await community().catch(() => null);
