@@ -48,7 +48,9 @@ export interface SpreadsheetAnomaly {
     | "constant_multiplier_formula"
     | "adjacent_key_walk"
     | "shared_decimal_tails"
-    | "joule_power_mismatch";
+    | "joule_power_mismatch"
+    | "exact_divisor_pattern"
+    | "recursive_row_drag";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   sheet: string;
   location: string;
@@ -100,7 +102,7 @@ export interface SpreadsheetReport {
 }
 
 const PHYSICAL_AXIS_HEADER_RE =
-  /(?:\b(?:raman\s*shift|wavenumber|wave\s*number|wavelength|binding\s*energy|photon\s*energy|kinetic\s*energy|excitation\s*energy|2\s*theta|diffraction\s*angle|scattering\s*angle|retention\s*time|elution\s*time|potential|voltage|m\/z|mass[\s/-]*to[\s/-]*charge)\b|\benergy\s*\(\s*(?:eV|keV|meV)\s*\)|(?:^|[\s_·-])time\s*\(\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)|\b1000\s*\/\s*t\b|\btemp(?:erature)?\.?\s*\(\s*(?:°?\s*c|k|°?\s*f)\s*\)|\bvs\.?\s*(?:rhe|she|sce|nhe|ag\/agcl|hg\/hgo|hg\/hg2so4|li\/li\+?)|\bcm\s*[-−–]?\s*1\b|cm⁻¹|Å\s*[-−–]?\s*1|Å⁻¹|\bR\s*\+\s*[αa]\s*\(?\s*Å|[κk]\s*\(\s*Å|h[νv]\s*\(\s*eV\s*\)|2θ)/i;
+  /(?:\b(?:raman\s*shift|wavenumber|wave\s*number|wavelength|binding\s*energy|photon\s*energy|kinetic\s*energy|excitation\s*energy|2\s*theta|diffraction\s*angle|scattering\s*angle|retention\s*time|elution\s*time|potential|voltage|m\/z|mass[\s/-]*to[\s/-]*charge|relative\s+pressure|p\s*\/\s*p\s*[0o₀]|dgooh|dgoh|dgo|dgh)\b|\benergy\s*\(\s*(?:eV|keV|meV)\s*\)|(?:^|[\s_·-])time\s*\(\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)|\b1000\s*\/\s*t\b|\btemp(?:erature)?\.?\s*\(\s*(?:°?\s*c|k|°?\s*f)\s*\)|\bp\s*\(\s*(?:m?w\s*\/\s*cm\s*[²2]|w\s*cm\s*[-−]?\s*2)\s*\)|\bchannel\s+length\s*\(\s*(?:u|µ|μ|n|m)?m\s*\)|\bvs\.?\s*(?:rhe|she|sce|nhe|ag\/agcl|hg\/hgo|hg\/hg2so4|li\/li\+?)|\bcm\s*[-−–]?\s*1\b|cm⁻¹|Å\s*[-−–]?\s*1|Å⁻¹|\bR\s*\+\s*[αa]\s*\(?\s*Å|[κk]\s*\(\s*Å|h[νv]\s*\(\s*eV\s*\)|2θ)/i;
 
 const GENOMIC_START_HEADER_RE =
   /^(?:start|chromstart|txstart|peak_?start|pos_?start)$/i;
@@ -2902,6 +2904,126 @@ function analyzeSheets(
           cells: flagged,
           meta: { literalOnly: true },
         });
+      }
+    }
+
+    const multiDecRefs: string[] = [];
+    let multiDecDiv3 = 0;
+    let sheetHasFormula = false;
+    for (let r = 0; r < Math.min(sheet.rowCount, 120); r++) {
+      for (let c = 0; c < Math.min(sheet.colCount, 40); c++) {
+        const cell = sheet.rows[r]?.[c];
+        if (!cell) continue;
+        if (cell.formula) sheetHasFormula = true;
+        if (
+          cell.num !== null &&
+          Math.abs(cell.num) > 1e-4 &&
+          Math.abs(cell.num) < 1e4
+        ) {
+          const clean = Number(cell.num.toPrecision(10));
+          const s = String(clean);
+          const decMatch = s.match(/^-?\d+\.(\d+)$/);
+          if (decMatch?.[1] && decMatch[1].length >= 5) {
+            let dsum = 0;
+            for (const ch of s) {
+              const code = ch.charCodeAt(0) - 48;
+              if (code >= 0 && code <= 9) dsum += code;
+            }
+            if (dsum % 3 === 0) multiDecDiv3++;
+            multiDecRefs.push(cell.ref);
+          }
+        }
+      }
+    }
+    if (
+      !sheetHasFormula &&
+      multiDecRefs.length >= 18 &&
+      multiDecRefs.length <= 200 &&
+      multiDecDiv3 === multiDecRefs.length
+    ) {
+      const flagged = multiDecRefs.slice(0, 40);
+      for (const ref of flagged) {
+        lookup?.get(ref)?.flags.push("exact_divisor_pattern");
+      }
+      anomalies.push({
+        id: `div3-${sheet.name}`,
+        kind: "exact_divisor_pattern",
+        severity: "CRITICAL",
+        sheet: sheet.name,
+        location: `${sheet.name}!${flagged[0] ?? "A1"}:${flagged[flagged.length - 1] ?? "A1"}`,
+        title: `All ${multiDecDiv3}/${multiDecRefs.length} multi-decimal literals are exact multiples of 3`,
+        detail: `Across ${multiDecRefs.length} literal numbers with >=5 decimal places in ${sheet.name}, every single value has a digit sum divisible by 3 (null probability (1/3)^${multiDecRefs.length} = ${(3 ** -multiDecRefs.length).toExponential(2)}), consistent with uniform scalar rescaling by a multiple of 3.`,
+        cells: flagged,
+        meta: { literalOnly: true },
+      });
+    }
+
+    for (let r = 0; r + 2 < Math.min(sheet.rowCount, 30); r++) {
+      const r12: number[] = [];
+      const r23: number[] = [];
+      const dragRefs: string[] = [];
+      let rowHasFormula = false;
+      for (let c = 0; c < Math.min(sheet.colCount, 40); c++) {
+        const c0 = sheet.rows[r]?.[c];
+        const c1 = sheet.rows[r + 1]?.[c];
+        const c2 = sheet.rows[r + 2]?.[c];
+        if (c0?.formula || c1?.formula || c2?.formula) {
+          rowHasFormula = true;
+          break;
+        }
+        const v0 = c0?.num;
+        const v1 = c1?.num;
+        const v2 = c2?.num;
+        if (
+          v0 !== null &&
+          v0 !== undefined &&
+          v1 !== null &&
+          v1 !== undefined &&
+          v2 !== null &&
+          v2 !== undefined &&
+          v0 > 1 &&
+          v1 > 10 &&
+          v2 > 100
+        ) {
+          const k1 = v1 / v0;
+          const k2 = v2 / v1;
+          if (
+            k1 > 5 &&
+            Math.abs(k1 - Math.round(k1)) > 1e-3 &&
+            Math.abs(k1 - k2) / k1 < 0.002
+          ) {
+            r12.push(k1);
+            r23.push(k2);
+            if (c1?.ref) dragRefs.push(c1.ref);
+            if (c2?.ref) dragRefs.push(c2.ref);
+          }
+        }
+      }
+      if (!rowHasFormula && r12.length >= 6) {
+        const sortedK = r12.toSorted((a, b) => a - b);
+        const medK = sortedK[Math.floor(sortedK.length / 2)] ?? 0;
+        const allTight =
+          medK > 5 &&
+          r12.every((x) => Math.abs(x - medK) / medK < 0.002) &&
+          r23.every((x) => Math.abs(x - medK) / medK < 0.002);
+        if (allTight) {
+          const flagged = dragRefs.slice(0, 40);
+          for (const ref of flagged) {
+            lookup?.get(ref)?.flags.push("recursive_row_drag");
+          }
+          anomalies.push({
+            id: `rowdrag-${sheet.name}-${r + 1}`,
+            kind: "recursive_row_drag",
+            severity: "CRITICAL",
+            sheet: sheet.name,
+            location: `${sheet.name}!rows ${r + 1}-${r + 3}`,
+            title: `Recursive row-wise constant multiplier drag (×${medK.toFixed(4)} across ${r12.length} columns)`,
+            detail: `Across ${r12.length} literal columns in ${sheet.name} (rows ${r + 1}→${r + 2}→${r + 3}), every column scales by the same non-integer factor ×${medK.toFixed(4)} twice in a row (cumulative ×${(medK * medK).toFixed(1)}), consistent with an accidental spreadsheet drag of a conversion factor.`,
+            cells: flagged,
+            meta: { literalOnly: true },
+          });
+          break;
+        }
       }
     }
   }

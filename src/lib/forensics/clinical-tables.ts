@@ -1506,6 +1506,14 @@ function roundingHalfStep(raw: string): number {
   return 0.5 * 10 ** -places;
 }
 
+const PRE_POST_BASE_HEAD_RE =
+  /\b(?:base(?:line)?|pre|before|week\s*0|day\s*0|month\s*0)\b/i;
+const PRE_POST_END_HEAD_RE =
+  /\b(?:post|after|end(?:point)?|final|\d+[\s-]*(?:weeks?|wks?|months?|mos?|days?)|weeks?\s*\d+|months?\s*\d+|days?\s*\d+|follow)\b/i;
+const STACKED_SUBROW_CI_RE =
+  /^\(\s*([−+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([−+-]?\d+(?:\.\d+)?)\s*\)$/;
+const WBC_SKIP_COL_RE = /\b(?:visit|normal|range|ref(?:erence)?|unit|p[\s-]?val)/i;
+
 export function scanPrePostTriangleInequality(
   tables: ParsedTextTable[],
 ): AdvancedFinding[] {
@@ -1557,6 +1565,56 @@ export function scanPrePostTriangleInequality(
           assumption:
             "Applies when baseline, follow-up, and change rows summarize the same paired participants on the same scale.",
         });
+      }
+    }
+
+    const headerCandidates: string[][] = [
+      tbl.headers,
+      ...(tbl.rows.length > 1 && tbl.rows[0] ? [tbl.rows[0]] : []),
+    ];
+    for (let hi = 0; hi < headerCandidates.length; hi++) {
+      const hdr = headerCandidates[hi] ?? [];
+      const startRow = hi === 0 ? 0 : 1;
+      for (let c = 1; c + 2 < hdr.length; c++) {
+        const h0 = hdr[c] ?? "";
+        const h1 = hdr[c + 1] ?? "";
+        const h2 = hdr[c + 2] ?? "";
+        if (
+          !PRE_POST_BASE_HEAD_RE.test(h0) ||
+          !PRE_POST_END_HEAD_RE.test(h1) ||
+          !PRE_POST_DIFF_RE.test(h2)
+        ) {
+          continue;
+        }
+        for (let r = startRow; r < tbl.rows.length; r++) {
+          const row = tbl.rows[r];
+          if (!row) continue;
+          const m0 = (row[c] ?? "").trim().replace(/[−–—]/g, "-").match(MEAN_SD_CELL_RE);
+          const m1 = (row[c + 1] ?? "").trim().replace(/[−–—]/g, "-").match(MEAN_SD_CELL_RE);
+          const m2 = (row[c + 2] ?? "").trim().replace(/[−–—]/g, "-").match(MEAN_SD_CELL_RE);
+          if (!m0?.[2] || !m1?.[2] || !m2?.[2]) continue;
+          const s0 = Number(m0[2]);
+          const s1 = Number(m1[2]);
+          const s2 = Number(m2[2]);
+          if (!(s0 > 0 && s1 > 0 && s2 > 0)) continue;
+          const minSdC = Math.abs(s1 - s0);
+          if (minSdC <= s2 + Math.max(0.05, 0.15 * s2)) continue;
+          const impliedR = (s0 * s0 + s1 * s1 - s2 * s2) / (2 * s0 * s1);
+          const rowLabel = (row[0] ?? `Row ${r + 1}`).trim().slice(0, 60);
+          const armTag = (tbl.headers[c] || h0).trim().slice(0, 40);
+          findings.push({
+            id: `clin-tri-col-${tbl.id}-${r}-${c}`,
+            detector: "clinical_ci_p",
+            label: "Pre/post/change SD violates Cauchy–Schwarz triangle inequality",
+            severity: "CRITICAL",
+            excerpt: `${rowLabel} (${armTag}): SD0=${m0[2]}, SD1=${m1[2]}, SDΔ=${m2[2]}`,
+            reported: `SDΔ = ${m2[2]} (with SD0 = ${m0[2]}, SD1 = ${m1[2]})`,
+            computed: `SDΔ ≥ |SD1 − SD0| = ${minSdC.toFixed(2)}; implied r = ${impliedR >= 0 ? "+" : ""}${impliedR.toFixed(3)}`,
+            explanation: `By the triangle inequality for paired differences, SD(X1 − X0) must be at least |SD1 − SD0| = ${minSdC.toFixed(2)} versus printed ${m2[2]} (scale-invariant implied correlation r = ${impliedR >= 0 ? "+" : ""}${impliedR.toFixed(3)}).`,
+            assumption:
+              "Applies when Baseline, Follow-up, and Change columns summarize the same paired participants on the same scale.",
+          });
+        }
       }
     }
   }
@@ -1676,7 +1734,13 @@ export function scanTablePointOutsideCi(
 
     const hasIntervalCells =
       hasCiContext ||
-      tbl.rows.some((r) => r.some((c) => INLINE_CI_CELL_RE.test(c)));
+      tbl.rows.some((r) =>
+        r.some(
+          (c) =>
+            INLINE_CI_CELL_RE.test(c) ||
+            STACKED_SUBROW_CI_RE.test(c.trim().replace(/[−–—]/g, "-")),
+        ),
+      );
     if (!hasIntervalCells) continue;
     for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
@@ -1765,6 +1829,53 @@ export function scanTablePointOutsideCi(
             },
           });
         }
+      }
+    }
+
+    for (let rIdx = 0; rIdx + 1 < tbl.rows.length; rIdx++) {
+      const r1 = tbl.rows[rIdx];
+      const r2 = tbl.rows[rIdx + 1];
+      if (!r1 || !r2) continue;
+      if ((r2[0] ?? "").trim() !== "" || r1.length !== r2.length) continue;
+      if (MEDIAN_IQR_ROW_RE.test(r1[0] ?? "")) continue;
+      for (let cIdx = 1; cIdx < r1.length; cIdx++) {
+        const s1 = (r1[cIdx] ?? "").trim().replace(/[−–—]/g, "-");
+        const s2 = (r2[cIdx] ?? "").trim().replace(/[−–—]/g, "-");
+        if (!/^[+-]?\d+(?:\.\d+)?$/.test(s1)) continue;
+        const mci = s2.match(STACKED_SUBROW_CI_RE);
+        if (!mci?.[1] || !mci[2]) continue;
+        const est = Number(s1);
+        const lo = Number(mci[1]);
+        const hi = Number(mci[2]);
+        if (!Number.isFinite(est) || !Number.isFinite(lo) || !Number.isFinite(hi)) {
+          continue;
+        }
+        if (hi <= lo) continue;
+        const tol = Math.max(0.002, 0.005 * (hi - lo));
+        if (est >= lo - tol && est <= hi + tol) continue;
+        const key = `stk:${tbl.id}:${rIdx}:${cIdx}:${est}:${lo}:${hi}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const rowLabel = (r1[0] ?? `Row ${rIdx + 1}`).trim().slice(0, 60);
+        const colHead = (tbl.headers[cIdx] ?? `Col ${cIdx + 1}`).trim().slice(0, 40);
+        findings.push({
+          id: `clin-stk-ci-${tbl.id}-${rIdx}-${cIdx}`,
+          detector: "clinical_ci_p",
+          label: "Table point estimate sits outside its stacked sub-row 95% CI",
+          severity: "CRITICAL",
+          excerpt: `${rowLabel} (${colHead}): ${s1} ${s2}`,
+          reported: `${s1} ${s2}`,
+          computed: `Must sit in [${lo}, ${hi}]`,
+          explanation: `Printed point estimate (${est}) in ${tbl.id} (${rowLabel}, ${colHead}) lies strictly outside its stacked sub-row interval [${lo}, ${hi}].`,
+          assumption:
+            "Confirm the stacked parenthesized interval beneath the estimate is its 95% confidence interval rather than a range or IQR.",
+          proof: {
+            method: "ciBound",
+            inputs: [lo, hi],
+            reported: String(est),
+            operator: "=",
+          },
+        });
       }
     }
   }
@@ -2375,15 +2486,17 @@ export function scanWbcDifferentialSums(
     for (let r = 0; r < tbl.rows.length; r++) {
       const lbl = (tbl.rows[r]?.[0] ?? "").toLowerCase();
       if (!lbl.includes("%")) continue;
-      if (/\bneutrophil/.test(lbl)) neut = r;
+      if (/\bneutro\w*phil/.test(lbl)) neut = r;
       else if (/\blymphocyt/.test(lbl)) lymph = r;
-      else if (/\beosinophil/.test(lbl)) eos = r;
+      else if (/\beosin\w*phil/.test(lbl)) eos = r;
       else if (/\bmonocyt/.test(lbl)) mono = r;
       else if (/\bbasophil/.test(lbl)) baso = r;
     }
     if (neut < 0 || lymph < 0 || eos < 0 || mono < 0) continue;
     const maxCols = tbl.rows[neut]?.length ?? 0;
     for (let c = 1; c < maxCols; c++) {
+      const colHead = (tbl.headers[c] ?? `Column ${c + 1}`).trim();
+      if (WBC_SKIP_COL_RE.test(colHead)) continue;
       const nVal = parseLeadingTableNum(tbl.rows[neut]?.[c] ?? "");
       const lVal = parseLeadingTableNum(tbl.rows[lymph]?.[c] ?? "");
       const eVal = parseLeadingTableNum(tbl.rows[eos]?.[c] ?? "");
@@ -2396,7 +2509,6 @@ export function scanWbcDifferentialSums(
         baso >= 0 ? (parseLeadingTableNum(tbl.rows[baso]?.[c] ?? "") ?? 0) : 0;
       const total = nVal + lVal + eVal + mVal + bVal;
       if (total < 94 || total > 106) {
-        const colHead = (tbl.headers[c] ?? `Column ${c + 1}`).trim();
         findings.push({
           id: `wbc-sum-${findings.length + 1}`,
           detector: "clinical_rct_2x2",
