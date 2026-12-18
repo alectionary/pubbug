@@ -19,7 +19,7 @@ const SPEC_RE = /\b(specific\w*|spec\.?|tnr)\b/i;
 const PPV_RE = /\b(ppv|positive\s+predictive)\b/i;
 const NPV_RE = /\b(npv|negative\s+predictive)\b/i;
 const ACC_RE = /\b(accuracy|acc\.?)\b/i;
-const LR_POS_RE = /(?:\blr\s*\+|\bpos(?:itive)?\s*lr\b|\bplr\b|\+\s*lr\b)/i;
+const LR_POS_RE = /(?:\blh?r\s*\+|\bpos(?:itive)?\s*lh?r\b|\bplr\b|\+\s*lh?r\b)/i;
 const SKIP_DIAG_COL_RE =
   /(?:\/|\b(?:sd|std|se|sem|diff|gain|delta|change|rank|time|param|ratio|ap|auprc)\b)/i;
 const POOLED_DIAG_TABLE_RE =
@@ -322,29 +322,48 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
   ];
 
   for (const tbl of tables) {
-    const hasHeterogeneityCol = tbl.headers.some((h) => /\bi\s*[²2]\b/i.test(h));
-    const tableDesc = `${tbl.caption} ${tbl.headers.join(" ")}`;
+    const headerCandidates: Array<{ headers: string[]; startRow: number }> = [
+      { headers: tbl.headers, startRow: 0 },
+    ];
+    if (tbl.rows[0]) {
+      headerCandidates.push({ headers: tbl.rows[0], startRow: 1 });
+    }
+    let activeHeaders = tbl.headers;
+    let startRow = 0;
+    let colMap: Record<string, number> = {};
+    for (const cand of headerCandidates) {
+      const candidateMap: Record<string, number> = {};
+      const counts: Record<string, number> = {};
+      for (let idx = 0; idx < cand.headers.length; idx++) {
+        const h = cand.headers[idx] ?? "";
+        if (SKIP_DIAG_COL_RE.test(h)) continue;
+        const matched = pats.filter(([, re]) => re.test(h)).map(([k]) => k);
+        if (matched.length === 1 && matched[0]) {
+          const k = matched[0];
+          counts[k] = (counts[k] ?? 0) + 1;
+          if (candidateMap[k] === undefined) candidateMap[k] = idx;
+        }
+      }
+      for (const k of Object.keys(candidateMap)) {
+        if (counts[k] !== 1) delete candidateMap[k];
+      }
+      if (candidateMap.sens !== undefined && candidateMap.spec !== undefined) {
+        activeHeaders = cand.headers;
+        startRow = cand.startRow;
+        colMap = candidateMap;
+        break;
+      }
+    }
+    const hasHeterogeneityCol =
+      tbl.headers.some((h) => /\bi\s*[²2]\b/i.test(h)) ||
+      activeHeaders.some((h) => /\bi\s*[²2]\b/i.test(h));
+    const tableDesc = `${tbl.caption} ${tbl.headers.join(" ")} ${activeHeaders.join(" ")}`;
     if (hasHeterogeneityCol || POOLED_DIAG_TABLE_RE.test(tableDesc)) {
       continue;
     }
     const isCvTable = CV_DIAG_TABLE_RE.test(tableDesc);
-    const colMap: Record<string, number> = {};
-    const counts: Record<string, number> = {};
-    for (let idx = 0; idx < tbl.headers.length; idx++) {
-      const h = tbl.headers[idx] ?? "";
-      if (SKIP_DIAG_COL_RE.test(h)) continue;
-      const matched = pats.filter(([, re]) => re.test(h)).map(([k]) => k);
-      if (matched.length === 1 && matched[0]) {
-        const k = matched[0];
-        counts[k] = (counts[k] ?? 0) + 1;
-        if (colMap[k] === undefined) colMap[k] = idx;
-      }
-    }
-    for (const k of Object.keys(colMap)) {
-      if (counts[k] !== 1) delete colMap[k];
-    }
     if (colMap.sens === undefined || colMap.spec === undefined) continue;
-    const accHeader = colMap.acc !== undefined ? (tbl.headers[colMap.acc] ?? "") : "";
+    const accHeader = colMap.acc !== undefined ? (activeHeaders[colMap.acc] ?? "") : "";
     const isBalancedAccCol = BALANCED_ACC_HEAD_RE.test(accHeader);
     if (isCvTable && !isBalancedAccCol) continue;
     const hasBayes = colMap.ppv !== undefined && colMap.npv !== undefined;
@@ -353,7 +372,7 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
     const hasAuc = colMap.auc !== undefined;
     if (!hasBayes && !hasAcc && !hasLr && !hasAuc) continue;
 
-    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+    for (let rIdx = startRow; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row || isSpanningRow(row)) continue;
       const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
@@ -455,7 +474,7 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
         }
       }
 
-      if (rawProbs.acc && !isBalancedAccCol && Math.abs(sens - spec) > 0.003) {
+      if (rawProbs.acc && !isBalancedAccCol) {
         const acc = rawProbs.acc.value / scale;
         const lo = Math.min(sens, spec);
         const hi = Math.max(sens, spec);
@@ -551,8 +570,20 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
         const lrParsed = parseFirstProbability(row[colMap.lr_pos] ?? "");
         if (lrParsed && lrParsed.value > 0.1) {
           const reqLr = sens / (1 - spec);
+          const sensRaw = cellPrefix(row[colMap.sens] ?? "", ["±", "(", "["]).replace(/%$/, "");
+          const specRaw = cellPrefix(row[colMap.spec] ?? "", ["±", "(", "["]).replace(/%$/, "");
+          const hS = roundingHalfStep(sensRaw) / scale;
+          const hP = roundingHalfStep(specRaw) / scale;
+          const lrLo = Math.max(1e-6, sens - hS) / Math.max(1e-6, 1 - Math.max(0, spec - hP));
+          const lrHi = Math.min(1, sens + hS) / Math.max(1e-6, 1 - Math.min(0.9999, spec + hP));
+          const outsideRound =
+            lrParsed.value < lrLo * 0.96 || lrParsed.value > lrHi * 1.04;
+          const isPooledStudyRow = /\bn\s*=\s*\d+/i.test(rowLabel);
           const ratio = Math.max(lrParsed.value / reqLr, reqLr / lrParsed.value);
-          if (ratio > 1.8 && Math.abs(lrParsed.value - reqLr) > 0.8) {
+          const triggersLr = isPooledStudyRow
+            ? ratio > 1.8 && Math.abs(lrParsed.value - reqLr) > 0.8
+            : outsideRound && ratio > 1.12 && Math.abs(lrParsed.value - reqLr) > 0.3;
+          if (triggersLr) {
             findings.push({
               id: `clin-lrp-${tbl.id}-${rIdx}`,
               detector: "clinical_bayes",
@@ -1464,9 +1495,10 @@ const MEAN_SD_CELL_RE =
 const INLINE_CI_CELL_RE =
   /([−+-]?\d+\.\d+)\s*[([]\s*(?:95%\s*CI\s*[:=]?\s*)?([−+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([−+-]?\d+(?:\.\d+)?)\s*[)\]]/i;
 const TABLE_CI_CONTEXT_RE =
-  /(?:95%\s*ci|\bci\b|confidence\s+interval|\b(?:or|aor|hr|ahr|rr|irr|odds\s+ratio|hazard\s+ratio|sensitivity|specificity|ppv|npv|auc|cui)\b)/i;
+  /(?:95\s*%\s*ci|\bci\b|confidence\s+interval|\b(?:or|aor|hr|ahr|rr|irr|odds\s+ratio|hazard\s+ratio|sensitivity|specificity|ppv|npv|auc|cui)\b)/i;
 const MEDIAN_IQR_ROW_RE =
   /\b(?:median|iqr|interquartile|range|min[\s-]*max|percentile|quartile|25%|75%)\b/i;
+const THOUSANDS_PAREN_RE = /[([]\s*[−+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?\s*[)\]]/;
 
 function roundingHalfStep(raw: string): number {
   const dot = raw.indexOf(".");
@@ -1571,6 +1603,30 @@ export function scanTablePointOutsideCi(
         const ci = parseCiBounds(ciTxt);
         if (est === null || !ci) continue;
         const [lo, hi] = ci;
+        if (lo > hi + 0.005 && hasCiContext && !MEDIAN_IQR_ROW_RE.test(tbl.headers[ciCol] ?? "")) {
+          const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
+          const key = `rev-sep:${tbl.id}:${rIdx}:${est}:${lo}:${hi}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            const tolRev = Math.max(0.002, 0.005 * (lo - hi));
+            const outsideSwapped = est < hi - tolRev || est > lo + tolRev;
+            findings.push({
+              id: `clin-rev-sep-ci-${tbl.id}-${rIdx}`,
+              detector: "clinical_ci_p",
+              label: "Reversed 95% CI bounds (lower limit exceeds upper limit)",
+              severity: outsideSwapped ? "CRITICAL" : "HIGH",
+              excerpt: `${rowLabel}: ${est} (95% CI ${lo} to ${hi})`,
+              reported: `${est} (95% CI ${lo} to ${hi})`,
+              computed: `Lower bound (${lo}) must be ≤ upper bound (${hi})`,
+              explanation: outsideSwapped
+                ? `The printed 95% confidence interval has lower bound ${lo} > upper bound ${hi}, and point estimate ${est} also sits outside [${hi}, ${lo}], ruling out a benign high-to-low display convention.`
+                : `The printed 95% confidence interval has lower bound ${lo} > upper bound ${hi}; verify whether the bounds are transposed or intentionally printed high-to-low.`,
+              assumption:
+                "Confirm the CI column reports standard low-to-high confidence limits for the paired point estimate.",
+            });
+          }
+          continue;
+        }
         if (hi <= lo) continue;
         if (
           !BETA_HEAD_RE.test(tbl.headers[estCol] ?? "") &&
@@ -1631,13 +1687,38 @@ export function scanTablePointOutsideCi(
         const colHdr = tbl.headers[cIdx] ?? "";
         if (MEDIAN_IQR_ROW_RE.test(colHdr) || /90%|99%|97\.5%/.test(colHdr)) continue;
         const cell = (row[cIdx] ?? "").trim();
+        if (THOUSANDS_PAREN_RE.test(cell)) continue;
         const m = cell.match(INLINE_CI_CELL_RE);
         if (!m?.[1] || !m[2] || !m[3]) continue;
         if (!m[2].includes(".") && !m[3].includes(".")) continue;
         const est = Number(m[1].replace("−", "-"));
         const lo = Number(m[2].replace("−", "-"));
         const hi = Number(m[3].replace("−", "-"));
-        if (!Number.isFinite(est) || !Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) continue;
+        if (!Number.isFinite(est) || !Number.isFinite(lo) || !Number.isFinite(hi)) continue;
+        if (lo > hi + 0.005) {
+          if (!hasCiContext || !m[2].includes(".") || !m[3].includes(".")) continue;
+          const key = `rev-inl:${tbl.id}:${rIdx}:${cIdx}:${est}:${lo}:${hi}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const tolRev = Math.max(0.002, 0.005 * (lo - hi));
+          const outsideSwapped = est < hi - tolRev || est > lo + tolRev;
+          findings.push({
+            id: `clin-rev-ci-${tbl.id}-${rIdx}-${cIdx}`,
+            detector: "clinical_ci_p",
+            label: "Reversed 95% CI bounds (lower limit exceeds upper limit)",
+            severity: outsideSwapped ? "CRITICAL" : "HIGH",
+            excerpt: `${rowLabel}: ${m[0]}`,
+            reported: m[0],
+            computed: `Lower bound (${lo}) must be ≤ upper bound (${hi})`,
+            explanation: outsideSwapped
+              ? `The printed 95% confidence interval has lower bound ${lo} > upper bound ${hi}, and point estimate ${est} also sits outside [${hi}, ${lo}], ruling out a benign high-to-low display convention.`
+              : `The printed 95% confidence interval has lower bound ${lo} > upper bound ${hi}; verify whether the bounds are transposed or intentionally printed high-to-low.`,
+            assumption:
+              "Confirm the bracketed interval reports standard low-to-high confidence limits for the paired point estimate.",
+          });
+          continue;
+        }
+        if (hi <= lo) continue;
         const tol = Math.max(0.002, 0.005 * (hi - lo));
         if (est >= lo - tol && est <= hi + tol) continue;
         const key = `inl:${tbl.id}:${rIdx}:${cIdx}:${est}:${lo}:${hi}`;

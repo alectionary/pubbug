@@ -112,8 +112,11 @@ const DESCRIPTIVE_STATS_LABEL_RE =
   /^(?:mean|standard\s+error|median|mode|standard\s+deviation|sample\s+variance|variance|pooled\s+variance|observations|hypothesized\s+mean\s+difference|df|t\s+stat|p\(t<=t\)\s+(?:one|two)-tail|t\s+critical\s+(?:one|two)-tail|f\s+critical\s+one-tail|kurtosis|skewness|range|minimum|maximum|sum|count|confidence\s+level\s*\(\s*\d+(?:\.\d+)?%\s*\))$/i;
 const DESCRIPTIVE_STATS_SIGNATURE_RE =
   /^(?:standard\s+error|standard\s+deviation|sample\s+variance|pooled\s+variance|hypothesized\s+mean\s+difference|t\s+stat|p\(t<=t\)\s+(?:one|two)-tail|t\s+critical\s+(?:one|two)-tail|f\s+critical\s+one-tail|kurtosis|skewness|confidence\s+level\s*\(\s*\d+(?:\.\d+)?%\s*\))$/i;
-const BARE_TIME_AXIS_RE =
-  /^(?:time|timepoint|time\s*point|weeks?|days?|hours?|hrs?|mins?|minutes?|secs?|seconds?)$/i;
+const BARE_MONOTONIC_AXIS_RE =
+  /^(?:time|timepoint|time\s*point|weeks?|days?|hours?|hrs?|mins?|minutes?|secs?|seconds?|energy|temperature|temp\.?|wavenumber|wavelength|potential|voltage|frequency|s\.?\s*no\.?|sample\s*no\.?|index|no\.?)$/i;
+const SIGNED_PREFIX_RE = /(?:^|[\s(·])[-−–]\s*[A-Za-z]/;
+const MPPT_CURRENT_RE = /\b(?:j(?:sc|mpp)?|current\s*density)\b/i;
+const MPPT_EFF_RE = /\b(?:pce|spo|efficiency|power(?:\s*density)?)\b/i;
 
 function hasToolpakLabelsInCol(sheet: ParsedSheet, labelCol: number): boolean {
   if (labelCol < 0) return false;
@@ -203,15 +206,49 @@ function isMonotonicTimeAxis(col: {
       ? (col.header.split("·").pop() ?? col.header)
       : col.header
   ).trim();
-  if (!BARE_TIME_AXIS_RE.test(leaf)) return false;
+  if (!BARE_MONOTONIC_AXIS_RE.test(leaf)) return false;
   if (col.vals.length < 4) return false;
-  for (let k = 0; k < col.vals.length; k++) {
-    if ((col.vals[k] ?? -1) < 0) return false;
-    if (k > 0 && (col.rows[k] ?? -2) === (col.rows[k - 1] ?? -1) + 1) {
-      if ((col.vals[k] ?? 0) <= (col.vals[k - 1] ?? 0)) return false;
+  let inc = 0;
+  let dec = 0;
+  let adj = 0;
+  for (let k = 1; k < col.vals.length; k++) {
+    if ((col.rows[k] ?? -2) === (col.rows[k - 1] ?? -1) + 1) {
+      adj++;
+      const d = (col.vals[k] ?? 0) - (col.vals[k - 1] ?? 0);
+      if (d > 1e-12) inc++;
+      else if (d < -1e-12) dec++;
+      else return false;
     }
   }
-  return true;
+  return adj >= 3 && (inc === adj || dec === adj);
+}
+
+function isBenignElectrochemMirrorOrPowerPair(
+  headerA: string,
+  headerB: string,
+  slope: number,
+  intercept = 0,
+  spanB = 1,
+): boolean {
+  if (Math.abs(intercept) > Math.max(1e-4, Math.abs(spanB) * 1e-4)) {
+    return false;
+  }
+  if (
+    Math.abs(slope + 1) < 1e-4 &&
+    (SIGNED_PREFIX_RE.test(headerA) ||
+      SIGNED_PREFIX_RE.test(headerB) ||
+      /\b(?:inverted|negat(?:ed|ive))\b/i.test(headerA) ||
+      /\b(?:inverted|negat(?:ed|ive))\b/i.test(headerB))
+  ) {
+    return true;
+  }
+  if (
+    (MPPT_CURRENT_RE.test(headerA) && MPPT_EFF_RE.test(headerB)) ||
+    (MPPT_EFF_RE.test(headerA) && MPPT_CURRENT_RE.test(headerB))
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export function isPhysicalAxisHeader(header: string): boolean {
@@ -626,14 +663,18 @@ function isUnlabelledMonotonicAxis(
   col: { col: number; letter: string; header: string; rows: number[]; vals: number[] },
   sheet: ParsedSheet,
 ): boolean {
-  const topCell = sheet.rows[0]?.[col.col];
-  if (!topCell || topCell.num === null) return false;
-  if (col.header !== col.letter && col.header !== topCell.value.trim()) return false;
+  const firstRow = col.rows[0];
+  if (firstRow === undefined || firstRow > 2) return false;
+  const firstCell = sheet.rows[firstRow]?.[col.col];
+  if (!firstCell || firstCell.num === null) return false;
+  if (col.header !== col.letter && col.header !== firstCell.value.trim()) return false;
   if (col.vals.length < 6) return false;
   let pos = 0;
   let neg = 0;
   let minAbs = Infinity;
   let maxAbs = 0;
+  let prevAbs = 0;
+  let smoothSteps = true;
   for (let k = 1; k < col.vals.length; k++) {
     const d = (col.vals[k] ?? 0) - (col.vals[k - 1] ?? 0);
     if (d > 1e-12) pos++;
@@ -642,11 +683,16 @@ function isUnlabelledMonotonicAxis(
     const ad = Math.abs(d);
     if (ad < minAbs) minAbs = ad;
     if (ad > maxAbs) maxAbs = ad;
+    if (prevAbs > 0 && Math.max(ad / prevAbs, prevAbs / ad) > 1.15) {
+      smoothSteps = false;
+    }
+    prevAbs = ad;
   }
   const nDiffs = col.vals.length - 1;
   if (pos !== nDiffs && neg !== nDiffs) return false;
-  if (minAbs <= 1e-12 || maxAbs / minAbs > 1.25) return false;
-  return true;
+  if (minAbs <= 1e-12) return false;
+  if (maxAbs / minAbs <= 1.25) return true;
+  return col.vals.length >= 50 && smoothSteps && maxAbs / minAbs <= 2.5;
 }
 
 const SIMPLE_FRACTION_DENOMS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 50, 100];
@@ -1018,7 +1064,7 @@ function analyzeSheets(
     const BACKCALC_RE =
       /(?:(?:\$?[A-Z]{1,3}\$?\d+)\s*\*\s*([3-9])|([3-9])\s*\*\s*(?:\$?[A-Z]{1,3}\$?\d+))\s*-\s*\(?\s*\$?[A-Z]{1,3}\$?\d+\s*[+-]\s*\$?[A-Z]{1,3}\$?\d+/i;
     const CONST_MULT_RE =
-      /^(?:\$?([A-Z]{1,3})\$?(\d+)\*(\d+\.\d{2,})|(\d+\.\d{2,})\*\$?([A-Z]{1,3})\$?(\d+))$/i;
+      /^(?:\$?([A-Z]{1,3})\$?(\d+)\*(\d+\.\d+)|(\d+\.\d+)\*\$?([A-Z]{1,3})\$?(\d+))$/i;
 
     for (const row of sheet.rows) {
       for (const cell of row) {
@@ -1548,6 +1594,13 @@ function analyzeSheets(
                 intercept,
                 Math.abs(b.col - a.col),
                 ySpan,
+              ) ||
+              isBenignElectrochemMirrorOrPowerPair(
+                a.header,
+                b.header,
+                slope,
+                intercept,
+                ySpan,
               )
             ) {
               continue;
@@ -1721,6 +1774,13 @@ function analyzeSheets(
             meanR,
             0,
             Math.abs(b.col - a.col),
+            ySpan,
+          ) ||
+          isBenignElectrochemMirrorOrPowerPair(
+            a.header,
+            b.header,
+            meanR,
+            0,
             ySpan,
           )
         ) {
@@ -2661,14 +2721,21 @@ function analyzeSheets(
     if (
       !m.crossSheet &&
       !m.rowShifted &&
-      isBenignSdSemPair(
+      (isBenignSdSemPair(
         m.a.header,
         m.b.header,
         m.slope,
         m.offset,
         Math.abs(colToIndex(m.b.colLetter) - colToIndex(m.a.colLetter)),
         1,
-      )
+      ) ||
+        isBenignElectrochemMirrorOrPowerPair(
+          m.a.header,
+          m.b.header,
+          m.slope,
+          m.offset,
+          1,
+        ))
     ) {
       return false;
     }
