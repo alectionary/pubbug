@@ -37,6 +37,13 @@ class Discovery(unittest.TestCase):
                      "The score is described here "+ref]:
             self.assertIsNone(lit.classify(context(text),case),text)
 
+    def test_exclusion_is_not_use(self):
+        for phrase in ["removing", "omitting", "excluding", "dropping", "leaving out"]:
+            with self.subTest(phrase=phrase):
+                sentence="After "+phrase+" Smith et al. "+ref+" through sensitivity analysis, we used a fixed model to combine results."
+                self.assertIsNone(lit.classify(context(sentence),case))
+        self.assertIsNone(lit.classify(context("We used pooled estimates with Smith "+ref+" left out."),case))
+
     def test_exact_doi_fallback_and_large_sets(self):
         links=[{"cited":"doi:10.1000/a","citing":"omid:br/123 doi:10.1123/other","creation":"2025"},
                {"cited":"doi:10.1000/a.2","citing":"omid:br/456"}]

@@ -18,7 +18,7 @@ DAY = 86400
 LABEL = re.compile(r"\b(fig(?:ure)?|table|panel|eq(?:uation)?)\.?\s*(s?\d+[a-z]?)\b", re.I)
 REUSE = re.compile(r"\b(?:used|using|applied|adopted|incorporated|extracted|obtained|derived|downloaded|pooled|reanalysed|reanalyzed|calculated|estimated|adapted|taken from|sourced from|drawn from|computed|reproduced|retrieved|combined|reused)\b",re.I)
 OBJECT = re.compile(r"\b(data(?:sets?)?|estimates?|parameters?|rates?|values?|results?|scores?|coefficients?|weights?|thresholds?|samples?|measurements?|outcomes?|risks?|equations?|prevalence|probabilities|sensitivity|specificity|effect sizes?|ratios?|means?|counts?|incidence|classifiers?|algorithms?|prediction models?|cutoffs?|odds|probability|criteria|baseline hazards?|hazard ratios?)\b",re.I)
-NEGATIVE = re.compile(r"\b(no|not|never|unlike|without|failed|excluded|rather than|instead of|didn.t|cannot|couldn.t)\b",re.I)
+NEGATIVE = re.compile(r"\b(no|not|never|unlike|without|failed|exclud(?:e[ds]?|ing)|remov(?:e[ds]?|ing|al)|omit(?:s|ted|ting)?|omission|dropp(?:ed|ing)|left out|leav(?:e|ing) out|discard(?:ed|ing)?|rather than|instead of|didn.t|cannot|couldn.t)\b",re.I)
 IGNORE = set("their these those other section figure table result results report reported source supplementary supplemental patients sample study studies based where which methods method paper analysis values between groups group using calculated compared primary trial outcome effect relative risk confidence interval".split())
 
 def request(url, binary=False):
