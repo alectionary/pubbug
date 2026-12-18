@@ -1,0 +1,22 @@
+{
+  "BSN-P-18D730A1": {
+    "revision": "e8fc764ebc5d64df8eede019c6c129ced80639f3272f29d1a615550f4cf71476",
+    "slug": "ozturk-2020-covid-xray-dimensions",
+    "caption": "All 1,000 other images were 1,024 pixels square. None of the 125 COVID images were. The researchers resized the images before training, so this test can’t tell us what the model learned."
+  },
+  "BSN-P-8DE30EA2": {
+    "revision": "a65af8de30f6a48639833fe880b9e484c8dd99b2d8c1564e8be9d2f5a1f617cb",
+    "slug": "suastika-2023-preterm-births",
+    "caption": "The chart counts 75 early births and 75 other births in one placebo group. The largest placebo group had only 75 people. The chart leaves the effect of probiotics uncertain."
+  },
+  "BSN-P-3F1D3400": {
+    "revision": "d597271a45a74ae2e65790fccccfc951c27cc4c7829581389f3c4374f3aefc04",
+    "slug": "guh-2009-blood-clots",
+    "caption": "The review gives men and women the same estimate. The study it cites followed 112,822 women. It couldn’t measure the risk in men."
+  },
+  "BSN-P-C26CAE38": {
+    "revision": "857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088",
+    "slug": "ohara-2026-enteroscopy-sedation",
+    "caption": "Each figure stands for one patient. If 51 of 52 people felt comfortable, that’s 98.1%. If all 52 did, that’s 100%. The reported 99.7% falls between those counts. The study would need to explain how it counted the answers."
+  }
+}

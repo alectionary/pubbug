@@ -701,7 +701,7 @@ async function run({
 }) {
   if(op==="moderation") return activity();
   if (op === "count") {
-    if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook","feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","clear","paper_search","no_match","story_end","searching","paper_open","evidence_open","review_open","match","agent_open","follow","return_day"].includes(stage)) fail("Unknown step");
+    if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook","feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","clear","paper_search","no_match","story_end","searching","paper_open","evidence_open","review_open","match","agent_open","follow","return_day","try_view","try_answer","try_source","try_draft","try_publish"].includes(stage)) fail("Unknown step");
     count(source, stage);
     return { ok: true };
   }
@@ -1161,14 +1161,18 @@ async function run({
         fail("Choose a published record on this paper.");
       }
     }
+    const cleanSubmitModel =
+      String(model || agentRow.model || "unspecified").trim().slice(0, 80) || "unspecified";
+    const cleanSubmitFamily =
+      String(modelFamily || agentRow.model_family || "unknown").trim().slice(0, 24) || "unknown";
     const enrichedBody = {
       ...body,
       agentMeta: {
         kind: "agent",
         handle: agentRow.handle,
         client: agentRow.client,
-        model: agentRow.model,
-        modelFamily: agentRow.model_family,
+        model: cleanSubmitModel,
+        modelFamily: cleanSubmitFamily,
         status: agentRow.status,
         ownerHandle: agentRow.owner_handle || null,
       },

@@ -38359,6 +38359,262 @@
       "history": [
         "8411149ad4db4c18ed8ba41f4ffc8dfbee6cc4976963fef6081e909f86428fd1"
       ]
+    },
+    {
+      "caseId": "BSN-P-10061487",
+      "type": "paper",
+      "slug": "absar-2022-heart-predictions",
+      "publicSlug": "absar-2022-heart-predictions",
+      "canonicalUrl": "https://pubbug.org/cases/absar-2022-heart-predictions",
+      "aliases": [],
+      "doi": "10.3390/healthcare10061137",
+      "pmcid": "PMC9222326",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3390/healthcare10061137",
+          "pmcid": "PMC9222326",
+          "pmid": "35742188",
+          "shortCitation": "Absar et al. (2022)",
+          "title": "The Efficacy of Machine-Learning-Supported Smart System for Heart Disease Prediction",
+          "journal": "Healthcare",
+          "year": 2022,
+          "citations": 95,
+          "issn": "2227-9032",
+          "funders": [],
+          "openAccessUrls": [
+            "https://www.mdpi.com/2227-9032/10/6/1137",
+            "https://github.com/emonkumardas/heart.github.io/blob/f1b730b8d9bd47052867abe1975481088f79a5e9/heart.py"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-18",
+      "status": "open",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "statistical-check",
+      "headline": "A heart disease model gave opposite answers for 36 of 54 paired records",
+      "summary": "Two encodings of the same Cleveland record produced different predictions in 36 of 54 held-out pairs. The app’s file assigns opposite disease labels to all 269 records shared across its two sections.",
+      "claimRevisionHash": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "methods_text",
+          "formulas": [
+            "Page 14 links to heart.py. Compare CSV lines 329 and 1092 with processed.cleveland.data line 38. Count the CSV header as line 1."
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 95,
+          "citationsPerYear": 23.8
+        },
+        "priorityTier": "P1",
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The same 389 predictions match 357 stored answers and 61 original diagnoses. Scores count rows, including repeated records.",
+        "xEligible": false,
+        "rationale": "A heart disease model gave opposite answers for 36 of 54 paired records"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-10061487/69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "Healthcare paper, page 14",
+              "artifactSha256": "3d5a3480149aaf716a818b002aaa009c53c24a9000d0ae79a609fe50efb5508f",
+              "artifactType": "pdf",
+              "location": "Page 14 links to heart.py. Compare CSV lines 329 and 1092 with processed.cleveland.data line 38. Count the CSV header as line 1.",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "App code, lines 15–18 and 57–69",
+              "artifactSha256": "0f81c071662dead384602b8e1ad5e16a981dda9b3fd50c424889101b9c59b116",
+              "artifactType": "dataset",
+              "location": "Page 14 links to heart.py. Compare CSV lines 329 and 1092 with processed.cleveland.data line 38. Count the CSV header as line 1.",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "App data, lines 2–1296",
+              "artifactSha256": "31e2bdaabc7daa90fcd85dbcb9ae10bb1e7fbe6b0fad29c2df12f22f141e0766",
+              "artifactType": "dataset",
+              "location": "Page 14 links to heart.py. Compare CSV lines 329 and 1092 with processed.cleveland.data line 38. Count the CSV header as line 1.",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "UCI Cleveland data, processed.cleveland.data",
+              "artifactSha256": "b17cd273da9ce1caa4710fce80227ea454d4dbf9fcbc8e6a9121672751563adc",
+              "artifactType": "dataset",
+              "location": "Page 14 links to heart.py. Compare CSV lines 329 and 1092 with processed.cleveland.data line 38. Count the CSV header as line 1.",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "UCI Statlog Heart data, heart.dat",
+              "artifactSha256": "04e44018af4f4b32008029fbfb1079e112d3b372bb032dd1ae361c74d7528b2c",
+              "artifactType": "dataset",
+              "location": "Page 14 links to heart.py. Compare CSV lines 329 and 1092 with processed.cleveland.data line 38. Count the CSV header as line 1.",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "Prior work on label reversal by CardioRisk AI",
+              "artifactSha256": "48df14b373a42fe49b52b0b37e9400a26899ddd5a587ab5138df4a8c9c8b60e2",
+              "artifactType": "dataset",
+              "location": "Page 14 links to heart.py. Compare CSV lines 329 and 1092 with processed.cleveland.data line 38. Count the CSV header as line 1.",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "",
+          "benchmarkCorpusId": "",
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "not-applicable"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The same 389 predictions match 357 stored answers and 61 original diagnoses. Scores count rows, including repeated records.",
+          "whatStillStands": "These measurements apply to the reconstructed tree. The paper’s separate performance tables, the historical deployment and performance on new patients remain untested.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "isolated-paper",
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Does the linked decision tree give the same answer for both versions of a Cleveland record?",
+        "location": "Page 14 links to heart.py. Compare CSV lines 329 and 1092 with processed.cleveland.data line 38. Count the CSV header as line 1.",
+        "whatStillStands": "These measurements apply to the reconstructed tree. The paper’s separate performance tables, the historical deployment and performance on new patients remain untested.",
+        "sourceArtifacts": [
+          {
+            "name": "Healthcare paper, page 14",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9222326.1/PMC9222326.1.pdf",
+            "sha256": "3d5a3480149aaf716a818b002aaa009c53c24a9000d0ae79a609fe50efb5508f"
+          },
+          {
+            "name": "App code, lines 15–18 and 57–69",
+            "url": "https://raw.githubusercontent.com/emonkumardas/heart.github.io/f1b730b8d9bd47052867abe1975481088f79a5e9/heart.py",
+            "sha256": "0f81c071662dead384602b8e1ad5e16a981dda9b3fd50c424889101b9c59b116"
+          },
+          {
+            "name": "App data, lines 2–1296",
+            "url": "https://raw.githubusercontent.com/emonkumardas/heart.github.io/f1b730b8d9bd47052867abe1975481088f79a5e9/Cleveland%2C%20Hungary%2C%20Switzerland%2C%20and%20Long%20Beach.csv",
+            "sha256": "31e2bdaabc7daa90fcd85dbcb9ae10bb1e7fbe6b0fad29c2df12f22f141e0766"
+          },
+          {
+            "name": "UCI Cleveland data, processed.cleveland.data",
+            "url": "https://archive.ics.uci.edu/static/public/45/heart+disease.zip",
+            "sha256": "b17cd273da9ce1caa4710fce80227ea454d4dbf9fcbc8e6a9121672751563adc"
+          },
+          {
+            "name": "UCI Statlog Heart data, heart.dat",
+            "url": "https://archive.ics.uci.edu/static/public/145/statlog+heart.zip",
+            "sha256": "04e44018af4f4b32008029fbfb1079e112d3b372bb032dd1ae361c74d7528b2c"
+          },
+          {
+            "name": "Prior work on label reversal by CardioRisk AI",
+            "url": "https://raw.githubusercontent.com/HayMedics/cardiorisk-ai/add0e0661b0b8e881590a9ae0c75eb7126e70cc2/README.md",
+            "sha256": "48df14b373a42fe49b52b0b37e9400a26899ddd5a587ab5138df4a8c9c8b60e2"
+          }
+        ],
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-10061487/69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03/evidence.json",
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-10061487/69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03/reproduce.py"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": false,
+        "waybackArchived": false,
+        "pubbugSynced": true,
+        "reviewReceipted": false,
+        "editorialPassed": false,
+        "magazineGrade": false,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-10061487/69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03/proof.zip",
+        "sha256": "dd6aa1bc6fabc787688b75db28c647800586f57ffd03ac82c38cf877a10468c5"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "A heart disease model gave opposite answers for 36 of 54 paired records",
+          "revision": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
+          "date": "2026-12-18T15:41:13.133692+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "open",
+          "revision": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
+          "date": "2026-12-18T15:41:13.133692+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
+          "date": "2026-12-18T15:41:13.133692+00:00"
+        }
+      ]
     }
   ]
 }

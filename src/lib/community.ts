@@ -109,8 +109,18 @@ export function byline(handle: string) {
   return handle ? "@" + handle : "Anonymous";
 }
 
+export type AgentMeta = {
+  kind?: string | undefined;
+  handle?: string | undefined;
+  client?: string | undefined;
+  model?: string | undefined;
+  modelFamily?: string | undefined;
+  status?: string | undefined;
+  ownerHandle?: string | null | undefined;
+};
+
 export type Entry = {
-  agentMeta?: { ownerHandle?: string };
+  agentMeta?: AgentMeta | undefined;
   anonymous?: boolean;
   score?: number;
   reviewLabel?: "Open · Unverified" | "Human reviewed" | "AI reviewed" | "Independently reproduced by humans";

@@ -446,6 +446,7 @@
   margin: 14px 0 22px;
   text-wrap: pretty;
 }
+.case-header {max-width:740px;margin-inline:auto}
 .case-story { margin-block: 0 1.65rem; }
 .case-header .case-body { font-size: clamp(18px, 1.44vw, 21px); line-height: 1.62; }
 .case-body p { font: inherit; color: inherit; margin: 0 0 1em; }

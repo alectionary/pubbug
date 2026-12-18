@@ -18,9 +18,10 @@
   "BSN-P-C26CAE38": {
     "revision": "857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088",
     "paragraphs": [
-      "The authors combined two scores. A score of 0 meant no discomfort and 1 meant minimal discomfort. If all 52 patients gave one of those answers, the rate would be 100%. If just one patient reported more discomfort, the rate would fall to 51 out of 52, or 98.1%.",
-      "Working backwards shows why rounding can’t explain the gap. A rate of 99.7% leaves 0.3% of the group outside those two categories. In a group of 52, that works out to about a sixth of a person.",
-      "Did some patients give several ratings? If so, the percentage might describe ratings. A weighted calculation or a different group size could also change the result. Counts for each score would tell readers how many patients felt comfortable. This check alone can’t tell us which procedure worked better."
+      "Find the general anesthesia column in Table 1. It lists 52 patients. In the results, the authors count a pain score of 0 or 1 as little or no discomfort.",
+      "Imagine all 52 people chose 0 or 1. That gives you 100%. Now change just one answer to 2. You have 51 people out of 52, or 98.1%. There’s no room for 99.7% between those two counts, even after rounding.",
+      "That leaves a question about what the researchers counted. If some patients gave several ratings, the percentage could describe ratings rather than people. Giving some responses more weight could also change the result.",
+      "The count for each pain score and the number of people who answered would let readers check the percentage. This calculation alone can’t tell us which method kept patients more comfortable."
     ]
   },
   "BSN-P-A2AF22C3": {
@@ -1428,6 +1429,17 @@
       "In the results section, the authors say just one study met their criteria for this condition. Reference 111 leads to a report from the Nurses' Health Study. The description of the participants names women aged 30 to 55 when follow-up began.",
       "It can be useful to borrow an estimate when direct evidence is missing. A reader needs to know when that has happened. We found no explanation beside these figures that tells us whether the authors did so.",
       "The comparison for women may apply to men too. To test that, we would need a study that followed men in the different weight groups. A citation to such a study or a note explaining the assumption would settle what the men's column represents."
+    ]
+  },
+  "BSN-P-10061487": {
+    "revision": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
+    "paragraphs": [
+      "Take line 38 of the original Cleveland heart disease file. The app’s data file includes that record on lines 329 and 1092, counting the header. The age, blood pressure and cholesterol agree. Four categories, including chest pain, use different number codes. The two rows also give opposite answers to the question the model is supposed to learn.",
+      "The app combines two sets of rows. In the first 1,025, a 1 in the answer column means the Cleveland record shows no disease. In the last 270, a 1 means disease is present. The app’s code displays “You Have Heart Disease” for a prediction of 1. When we ran the model, it returned 0 for line 329 and 1 for line 1092.",
+      "The CardioRisk AI project had already flagged reversed labels in a Kaggle version of the Cleveland data. The problem here is what happens when the same model learns from two sets of rows that use opposite meanings for 1. Flipping every answer would still leave one set backwards.",
+      "We scored the same predictions twice. They agreed with the app’s answer column on 357 of 389 test rows (91.8%). They agreed with the original Cleveland diagnoses on 61 of 389 (15.7%). Those are our measurements of the linked model. The paper reports separate experiments, and these scores do not replace the results in its tables.",
+      "Neither score tells us how well the app would work for a new patient. The 389 test rows trace back to 240 distinct Cleveland records. Only four of those records were missing from the training set. A fresh test would need one consistent coding scheme and people whose records the model had never seen.",
+      "We used the 29 April 2022 version of the code linked in the paper. We tested the model directly, bypassing the website’s input form. Establishing what the website actually showed anyone would require the version deployed at the time and a record of its inputs and outputs."
     ]
   }
 }

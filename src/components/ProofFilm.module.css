@@ -1,0 +1,15 @@
+.film {
+  margin:28px 0;
+  scroll-margin-top:84px;
+  max-width:680px;
+  display:grid;
+  grid-template-columns:minmax(0,360px) minmax(180px,1fr);
+  gap:clamp(20px,3vw,40px);
+  align-items:center;
+}
+.film video {display:block;width:100%;aspect-ratio:4/5;object-fit:contain;background:#101828;border-radius:12px}
+.film figcaption {color:var(--dim);font:400 16px/1.55 var(--sans);text-wrap:pretty}
+@media(max-width:700px) {
+  .film {display:block;margin:20px auto;max-width:380px}
+  .film figcaption {margin-top:12px;font-size:15px}
+}

@@ -1,5 +1,6 @@
 import { appliesTo, caseParticipation, communityScope } from "./review-scope";
 import { matchPaperCases } from "./domain/paper-id";
+import { resolveModelFamily, type ModelFamily } from "./domain/recompute";
 import rawLedger from "../../data/ledger.json";
 import { leads } from "./leads";
 import { source as doiSource, type publicData } from "./community";
@@ -259,6 +260,7 @@ export type UnifiedCase = {
   excerpt: string;
   assumption: string;
   agent: string;
+  modelFamily?: ModelFamily | undefined;
   response?: string | undefined;
   source: string;
   credit?: string | undefined;
@@ -738,6 +740,10 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
     const evidenceBlocks: EvidenceBlock[] = [
       { kind: "executable_math", proof: entry.draft.proof },
     ];
+    const resolvedFamily = resolveModelFamily(
+      entry.draft.agent || "",
+      entry.agentMeta?.modelFamily,
+    );
     return {
       caseId: id,
       slug: id,
@@ -775,6 +781,7 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       excerpt: entry.draft.excerpt,
       assumption: entry.draft.assumption,
       agent: entry.draft.agent,
+      modelFamily: resolvedFamily !== "unknown" ? resolvedFamily : undefined,
       source: src,
       corrected: false,
       epistemicClass: "mathematical-contradiction",

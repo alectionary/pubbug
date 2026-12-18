@@ -22,3 +22,30 @@ test("subscriptions detect changed evidence and review activity",()=>{
   for (const change of [{response:"reply"},{claimRevisionHash:"v2"},{challenges:1},{commentCount:1},{status:"withdrawn"}])
     assert.notEqual(subscription(c).version,subscription({...c,...change}).version);
 });
+
+test("the introductory question stays pinned to its published numbers and revision",()=>{
+  const { patientQuestion } = require("../src/lib/domain/first-check.ts");
+  const { unifiedCases } = require("../src/lib/ledger.ts");
+  const cases = unifiedCases(null);
+  const study = cases.find(item=>item.pbId==="PB-003");
+  assert.equal(patientQuestion(cases)?.path,"/cases/PB-003");
+  assert.ok(patientQuestion([{...study,status:"reproduced"}]));
+  for (const change of [{origin:"community"},{status:"withdrawn"},{corrected:true},{claimRevisionHash:"updated"},{proof:{...study.proof,inputs:[53]}}])
+    assert.equal(patientQuestion([{...study,...change}]),null);
+});
+
+test("films match the published revision and disappear when the evidence changes",()=>{
+  const { filmFor } = require("../src/lib/domain/films.ts");
+  const { unifiedCases } = require("../src/lib/ledger.ts");
+  const cases = unifiedCases(null);
+  const films = require("../data/films.json");
+  const fs = require("node:fs");
+  for (const [id,film] of Object.entries(films)) {
+    const study = cases.find(item=>item.caseId===id);
+    assert.deepEqual(filmFor(study),film);
+    for (const change of [{origin:"community"},{status:"withdrawn"},{status:"disputed"},{corrected:true},{claimRevisionHash:"updated"}])
+      assert.equal(filmFor({...study,...change}),undefined);
+    for (const ext of ["mp4","jpg","vtt"])
+      assert.ok(fs.statSync("public/films/"+film.slug+"/comparison."+ext).size>0);
+  }
+});

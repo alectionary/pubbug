@@ -106,6 +106,8 @@ export async function POST(req: NextRequest) {
     parsedBody.data && typeof parsedBody.data === "object"
       ? (parsedBody.data as Record<string, unknown>)
       : {};
+  const explicitModel =
+    typeof rawPayload.model === "string" && rawPayload.model.trim().length > 0;
   const hydratedPayload = passport
     ? {
         ...rawPayload,
@@ -124,7 +126,15 @@ export async function POST(req: NextRequest) {
   }
   try {
     const ip = hashClientIp(req);
-    const claimed = await claimMissionServer(parsed.data, ip);
+    const claimed = await claimMissionServer(
+      {
+        ...parsed.data,
+        ...(passport && !explicitModel
+          ? { recorded_model_family: passport.model_family }
+          : {}),
+      },
+      ip,
+    );
     if (!claimed) {
       return NextResponse.json(
         { error: "No matching open mission available to claim." },
