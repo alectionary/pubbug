@@ -250,19 +250,89 @@ function decodeCodePoint(code: number): string {
   return code <= 0x10ffff ? String.fromCodePoint(code) : " ";
 }
 
-function jatsFragmentToText(xml: string): string {
-  return xml
-    .replace(/<ref-list[\s\S]*?<\/ref-list>/gi, " ")
-    .replace(/<(?:script|style)[\s\S]*?<\/(?:script|style)>/gi, " ")
-    .replace(/<\/t[dh]>/gi, "\t")
-    .replace(/<\/(?:tr|p|title|label|caption|sec|abstract)>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
+function cellSpanAttr(attrs: string, name: "colspan" | "rowspan", max: number): number {
+  const m = attrs.match(new RegExp(`\\b${name}\\s*=\\s*["'](\\d+)["']`, "i"));
+  const n = m ? Number(m[1]) : 1;
+  return Number.isFinite(n) && n >= 1 ? Math.min(max, Math.floor(n)) : 1;
+}
+
+function decodeHtmlEntities(s: string): string {
+  return s
     .replace(/&nbsp;/g, " ")
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => decodeCodePoint(parseInt(h, 16)))
     .replace(/&#(\d+);/g, (_, d) => decodeCodePoint(Number(d)))
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
+    .replace(/&amp;/g, "&");
+}
+
+function jatsTableToTabLines(tableXml: string): string {
+  const activeRowspans: number[] = [];
+  const outRows: string[] = [];
+  const trRe = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+  const cellRe = /<(t[dh])\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/gi;
+
+  for (const trMatch of tableXml.matchAll(trRe)) {
+    const trInner = trMatch[1] ?? "";
+    const rowCells: string[] = [];
+    let col = 0;
+
+    const advanceSpans = () => {
+      while ((activeRowspans[col] ?? 0) > 0) {
+        rowCells[col] = "";
+        activeRowspans[col] = (activeRowspans[col] ?? 1) - 1;
+        col++;
+      }
+    };
+
+    for (const cm of trInner.matchAll(cellRe)) {
+      advanceSpans();
+      const attrs = cm[2] ?? "";
+      const inner = cm[3];
+      const colspan = cellSpanAttr(attrs, "colspan", 25);
+      const rowspan = cellSpanAttr(attrs, "rowspan", 50);
+      const text =
+        inner === undefined
+          ? ""
+          : inner
+              .replace(/<[^>]+>/g, " ")
+              .replace(/[\s\u00a0]+/g, " ")
+              .trim();
+      for (let k = 0; k < colspan; k++) {
+        rowCells[col] = k === 0 ? text : "";
+        if (rowspan > 1) {
+          activeRowspans[col] = rowspan - 1;
+        }
+        col++;
+      }
+    }
+
+    while (col < activeRowspans.length) {
+      if ((activeRowspans[col] ?? 0) > 0) {
+        rowCells[col] = "";
+        activeRowspans[col] = (activeRowspans[col] ?? 1) - 1;
+      }
+      col++;
+    }
+
+    if (rowCells.some((c) => c.length > 0)) {
+      outRows.push(`${rowCells.join("\t")}\t`);
+    }
+  }
+
+  return `\n${outRows.join("\n")}\n`;
+}
+
+function jatsFragmentToText(xml: string): string {
+  const cleaned = xml
+    .replace(/<ref-list[\s\S]*?<\/ref-list>/gi, " ")
+    .replace(/<(?:script|style)[\s\S]*?<\/(?:script|style)>/gi, " ")
+    .replace(/<table(?=\s|>)[^>]*>[\s\S]*?<\/table>/gi, (m) => jatsTableToTabLines(m))
+    .replace(/<t[dh](?=\s|\/|>)([^>]*)\/>/gi, (_, attrs: string) => "\t".repeat(cellSpanAttr(attrs, "colspan", 25)))
+    .replace(/<\/t[dh]>/gi, "\t")
+    .replace(/<\/(?:tr|p|title|label|caption|sec|abstract)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ");
+  return decodeHtmlEntities(cleaned)
     .replace(/[ \u00a0]+/g, " ")
     .replace(/ ?\t ?/g, "\t")
     .replace(/\n\s*\n+/g, "\n")

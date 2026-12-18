@@ -14,7 +14,8 @@ export interface AdvancedFinding {
     | "clinical_beta_ratio"
     | "meta_extreme_smd"
     | "corr_matrix"
-    | "regression_table";
+    | "regression_table"
+    | "cross_table_dup";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;

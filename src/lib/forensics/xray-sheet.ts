@@ -43,7 +43,11 @@ export interface SpreadsheetAnomaly {
     | "half_split_template"
     | "simplex_mixture"
     | "constant_group_sd"
-    | "exact_sum_modulus";
+    | "exact_sum_modulus"
+    | "backcalc_formula"
+    | "constant_multiplier_formula"
+    | "adjacent_key_walk"
+    | "shared_decimal_tails";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   sheet: string;
   location: string;
@@ -496,6 +500,61 @@ function parseComments(xml: string | undefined): Map<string, string> {
   return map;
 }
 
+function shiftFormulaRefs(expr: string, dRow: number, dCol: number): string {
+  if (dRow === 0 && dCol === 0) return expr;
+  return expr.replace(
+    /(?<![A-Za-z0-9_])(\$?)([A-Z]{1,3})(\$?)(\d+)(?!\s*\()/g,
+    (full, absCol: string, colLetters: string, absRow: string, rowDigits: string) => {
+      const colIdx = colToIndex(colLetters);
+      const rowNum = parseInt(rowDigits, 10);
+      if (colIdx > 255 || rowNum < 1 || rowNum > 1048576) return full;
+      const nextCol = absCol ? colIdx : colIdx + dCol;
+      const nextRow = absRow ? rowNum : rowNum + dRow;
+      if (nextCol < 0 || nextRow < 1) return full;
+      return `${absCol}${indexToCol(nextCol)}${absRow}${nextRow}`;
+    },
+  );
+}
+
+function isUnlabelledMonotonicAxis(
+  col: { col: number; letter: string; header: string; rows: number[]; vals: number[] },
+  sheet: ParsedSheet,
+): boolean {
+  const topCell = sheet.rows[0]?.[col.col];
+  if (!topCell || topCell.num === null) return false;
+  if (col.header !== col.letter && col.header !== topCell.value.trim()) return false;
+  if (col.vals.length < 6) return false;
+  let pos = 0;
+  let neg = 0;
+  let minAbs = Infinity;
+  let maxAbs = 0;
+  for (let k = 1; k < col.vals.length; k++) {
+    const d = (col.vals[k] ?? 0) - (col.vals[k - 1] ?? 0);
+    if (d > 1e-12) pos++;
+    else if (d < -1e-12) neg++;
+    else return false;
+    const ad = Math.abs(d);
+    if (ad < minAbs) minAbs = ad;
+    if (ad > maxAbs) maxAbs = ad;
+  }
+  const nDiffs = col.vals.length - 1;
+  if (pos !== nDiffs && neg !== nDiffs) return false;
+  if (minAbs <= 1e-12 || maxAbs / minAbs > 1.25) return false;
+  return true;
+}
+
+const SIMPLE_FRACTION_DENOMS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 50, 100];
+
+function hasGenuineFourDecimals(val: number, rawStr: string): boolean {
+  const s = rawStr.trim();
+  if (!/^-?\d+\.(\d{4,})$/.test(s)) return false;
+  if (Math.abs(val * 1000 - Math.round(val * 1000)) <= 2e-3) return false;
+  for (const d of SIMPLE_FRACTION_DENOMS) {
+    if (Math.abs(val * d - Math.round(val * d)) < 1e-4) return false;
+  }
+  return true;
+}
+
 function parseWorksheet(
   name: string,
   state: ParsedSheet["state"],
@@ -504,6 +563,8 @@ function parseWorksheet(
   comments: Map<string, string>,
 ): ParsedSheet {
   const cellMap = new Map<string, SheetCell>();
+  const sharedFormulas = new Map<string, { expr: string; baseRow: number; baseCol: number }>();
+  const pendingShared: Array<{ cell: SheetCell; si: string }> = [];
   let maxRow = 0;
   let maxCol = 0;
 
@@ -538,15 +599,27 @@ function parseWorksheet(
     } else if (valText !== undefined) {
       value = decodeXmlEntities(valText);
     }
-    const formula =
-      formulaRaw !== undefined
-        ? decodeXmlEntities(formulaRaw).trim() ||
-          (sharedSi !== undefined ? `=SHARED(${sharedSi})` : "=FORMULA")
-        : formulaMatch
-          ? sharedSi !== undefined
-            ? `=SHARED(${sharedSi})`
-            : "=FORMULA"
-          : undefined;
+    const decodedFormula = formulaRaw !== undefined ? decodeXmlEntities(formulaRaw).trim() : "";
+    let formula: string | undefined;
+    let unresolvedSi: string | undefined;
+    if (decodedFormula) {
+      formula = decodedFormula;
+      if (sharedSi !== undefined) {
+        sharedFormulas.set(sharedSi, { expr: decodedFormula, baseRow: row, baseCol: col });
+      }
+    } else if (formulaMatch) {
+      if (sharedSi !== undefined) {
+        const root = sharedFormulas.get(sharedSi);
+        if (root) {
+          formula = shiftFormulaRefs(root.expr, row - root.baseRow, col - root.baseCol);
+        } else {
+          formula = `=SHARED(${sharedSi})`;
+          unresolvedSi = sharedSi;
+        }
+      } else {
+        formula = "=FORMULA";
+      }
+    }
     const num =
       value !== "" && type !== "s" && type !== "inlineStr" && Number.isFinite(Number(value))
         ? Number(value)
@@ -566,7 +639,19 @@ function parseWorksheet(
     };
     if (formula !== undefined) cell.formula = formula;
     if (comment !== undefined) cell.comment = comment;
+    if (unresolvedSi !== undefined) pendingShared.push({ cell, si: unresolvedSi });
     cellMap.set(`${row}:${col}`, cell);
+  }
+
+  for (const item of pendingShared) {
+    const root = sharedFormulas.get(item.si);
+    if (root) {
+      item.cell.formula = shiftFormulaRefs(
+        root.expr,
+        item.cell.row - root.baseRow,
+        item.cell.col - root.baseCol,
+      );
+    }
   }
 
   const rows: SheetCell[][] = [];
@@ -789,6 +874,7 @@ function analyzeSheets(
   const sheetCellLookups = new Map<string, Map<string, SheetCell>>();
   const literalRuns: NumericRunInput[] = [];
   const fullColumnCloneKeys = new Set<string>();
+  const unlabelledAxisColKeys = new Set<string>();
 
   for (const sheet of sheets) {
     if (sheet.state !== "visible") {
@@ -807,11 +893,49 @@ function analyzeSheets(
 
     const cellLookup = new Map<string, SheetCell>();
     sheetCellLookups.set(sheet.name, cellLookup);
+    const backcalcHits: Array<{ ref: string; formula: string }> = [];
+    const constMultHits: Array<{ ref: string; formula: string; factor: string }> = [];
+    const BACKCALC_RE =
+      /(?:(?:\$?[A-Z]{1,3}\$?\d+)\s*\*\s*([3-9])|([3-9])\s*\*\s*(?:\$?[A-Z]{1,3}\$?\d+))\s*-\s*\(?\s*\$?[A-Z]{1,3}\$?\d+\s*[+-]\s*\$?[A-Z]{1,3}\$?\d+/i;
+    const CONST_MULT_RE =
+      /^(?:\$?([A-Z]{1,3})\$?(\d+)\*(\d+\.\d{2,})|(\d+\.\d{2,})\*\$?([A-Z]{1,3})\$?(\d+))$/i;
+
     for (const row of sheet.rows) {
       for (const cell of row) {
         cellLookup.set(cell.ref, cell);
         if (cell.formula) formulaCount++;
         if (cell.num !== null) numericCellCount++;
+
+        if (cell.formula) {
+          const normF = cell.formula.replace(/^=+/, "").trim();
+          if (BACKCALC_RE.test(normF)) {
+            cell.flags.push("backcalc_formula");
+            backcalcHits.push({ ref: cell.ref, formula: normF });
+          } else {
+            const compactF = normF.replace(/\s+/g, "");
+            const cm = CONST_MULT_RE.exec(compactF);
+            if (cm) {
+              const refCol = (cm[1] ?? cm[5] ?? "").toUpperCase();
+              const refRow = parseInt(cm[2] ?? cm[6] ?? "0", 10);
+              const factorStr = cm[3] ?? cm[4] ?? "";
+              const k = Number(factorStr);
+              const selfCol = indexToCol(cell.col);
+              const isQuarterMult = Math.abs(k - Math.round(k * 4) / 4) < 1e-6;
+              if (
+                refRow === cell.row + 1 &&
+                refCol !== selfCol &&
+                Number.isFinite(k) &&
+                k >= 0.25 &&
+                k <= 1.99 &&
+                Math.abs(k - 1) >= 0.005 &&
+                !isQuarterMult
+              ) {
+                cell.flags.push("constant_multiplier_formula");
+                constMultHits.push({ ref: cell.ref, formula: compactF, factor: factorStr });
+              }
+            }
+          }
+        }
 
         if (
           cell.formula &&
@@ -892,12 +1016,48 @@ function analyzeSheets(
       }
     }
 
+    if (backcalcHits.length >= 1) {
+      const sample = backcalcHits
+        .slice(0, 4)
+        .map((h) => `${h.ref}: =${h.formula}`)
+        .join("; ");
+      anomalies.push({
+        id: `backcalc-${sheet.name}`,
+        kind: "backcalc_formula",
+        severity: "CRITICAL",
+        sheet: sheet.name,
+        location: `${sheet.name}!${backcalcHits[0]?.ref ?? "A1"} (${backcalcHits.length} cell${backcalcHits.length === 1 ? "" : "s"})`,
+        title: `Live replicate back-calculation formula (${backcalcHits.length} cell${backcalcHits.length === 1 ? "" : "s"})`,
+        detail: `Worksheet "${sheet.name}" contains ${backcalcHits.length} live formula cell${backcalcHits.length === 1 ? "" : "s"} computing a value as N × target − (other cells) (e.g. ${sample}), consistent with back-calculating a replicate to hit a chosen mean.`,
+        cells: backcalcHits.slice(0, 40).map((h) => h.ref),
+      });
+    }
+
+    if (constMultHits.length >= 3) {
+      const distinctFactors = [...new Set(constMultHits.map((h) => h.factor))].slice(0, 6);
+      const sample = constMultHits
+        .slice(0, 4)
+        .map((h) => `${h.ref}: =${h.formula}`)
+        .join("; ");
+      anomalies.push({
+        id: `const-mult-formula-${sheet.name}`,
+        kind: "constant_multiplier_formula",
+        severity: "CRITICAL",
+        sheet: sheet.name,
+        location: `${sheet.name}!${constMultHits[0]?.ref ?? "A1"} (${constMultHits.length} cells)`,
+        title: `Live constant-multiplier scaling formulas (${constMultHits.length} cells; ×${distinctFactors.join(", ×")})`,
+        detail: `Worksheet "${sheet.name}" contains ${constMultHits.length} live formulas scaling a same-row cell by a non-unit constant multiplier (e.g. ${sample}). Verify whether one experimental group or donor series was synthesized by multiplying another group's values.`,
+        cells: constMultHits.slice(0, 40).map((h) => h.ref),
+      });
+    }
+
     const numericCols: Array<{
       col: number;
       letter: string;
       header: string;
       rows: number[];
       vals: number[];
+      unlabelledAxis: boolean;
     }> = [];
 
     for (let c = 0; c < sheet.colCount; c++) {
@@ -987,12 +1147,20 @@ function analyzeSheets(
           }
         }
         if (uniq >= 5 && !exactUniformGrid && !roundedLinearAxis) {
-          numericCols.push({
+          const candidateCol = {
             col: c,
             letter: indexToCol(c),
             header: sheet.headers[c] || indexToCol(c),
             rows: rIdx,
             vals,
+          };
+          const unlabelledAxis = isUnlabelledMonotonicAxis(candidateCol, sheet);
+          if (unlabelledAxis) {
+            unlabelledAxisColKeys.add(`${sheet.name}:${candidateCol.letter}`);
+          }
+          numericCols.push({
+            ...candidateCol,
+            unlabelledAxis,
           });
         }
       }
@@ -1045,7 +1213,8 @@ function analyzeSheets(
           if (
             (aAxis && bAxis) ||
             (aAxis && b.header === b.letter) ||
-            (bAxis && a.header === a.letter)
+            (bAxis && a.header === a.letter) ||
+            (a.unlabelledAxis && b.unlabelledAxis && Math.abs(b.col - a.col) >= 2)
           ) {
             continue;
           }
@@ -1075,7 +1244,8 @@ function analyzeSheets(
         if (span > 1e-6 && maxShiftErr < Math.max(1e-5, span * 1e-5)) {
           if (
             pairHasFormulas ||
-            (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header))
+            (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) ||
+            (a.unlabelledAxis && b.unlabelledAxis && Math.abs(b.col - a.col) >= 2)
           ) {
             continue;
           }
@@ -1480,6 +1650,148 @@ function analyzeSheets(
             meta: { literalOnly: true },
           });
         }
+      }
+    }
+
+    let walkCells = 0;
+    let walkTotalPairs = 0;
+    let walkAdjPairs = 0;
+    const walkRefs: string[] = [];
+    const walkSamples: string[] = [];
+    const sheetAxisCols = new Set(
+      numericCols
+        .filter((nc) => isPhysicalAxisHeader(nc.header) || nc.unlabelledAxis)
+        .map((nc) => nc.col),
+    );
+    for (let r = 0; r < sheet.rowCount; r++) {
+      if (isMetadataFooterRow(sheet, r)) continue;
+      const row = sheet.rows[r];
+      if (!row) continue;
+      for (let c = 0; c < row.length; c++) {
+        if (sheetAxisCols.has(c) || isPhysicalAxisHeader(sheet.headers[c] ?? "")) continue;
+        const cell = row[c];
+        if (!cell || cell.num === null || cell.formula) continue;
+        const raw = cell.value.trim();
+        const fm = /^-?\d+\.(\d{4,10})$/.exec(raw);
+        const frac = fm?.[1];
+        if (!frac) continue;
+        if (frac.length >= 6 && /(\d)\1{3,}$/.test(frac)) continue;
+        walkCells++;
+        if (walkRefs.length < 40) walkRefs.push(cell.ref);
+        let cellAdj = 0;
+        for (let k = 0; k < frac.length - 1; k++) {
+          walkTotalPairs++;
+          if (Math.abs(frac.charCodeAt(k + 1) - frac.charCodeAt(k)) === 1) {
+            walkAdjPairs++;
+            cellAdj++;
+          }
+        }
+        if (cellAdj >= 2 && walkSamples.length < 5) {
+          walkSamples.push(`${cell.ref}=${raw}`);
+        }
+      }
+    }
+    if (walkCells >= 5 && walkTotalPairs >= 20) {
+      const walkRate = walkAdjPairs / walkTotalPairs;
+      const walkZ =
+        (walkAdjPairs - 0.18 * walkTotalPairs) /
+        Math.sqrt(walkTotalPairs * 0.18 * 0.82);
+      if (walkRate >= 0.38 && walkZ >= 4.2) {
+        for (const ref of walkRefs) {
+          cellLookup.get(ref)?.flags.push("adjacent_key_walk");
+        }
+        anomalies.push({
+          id: `adj-walk-${sheet.name}`,
+          kind: "adjacent_key_walk",
+          severity: walkZ >= 6.0 && walkRate >= 0.45 ? "CRITICAL" : "HIGH",
+          sheet: sheet.name,
+          location: `${sheet.name}!${walkRefs[0] ?? "A1"} (${walkCells} cells)`,
+          title: `Sheet-wide adjacent-key decimal walk (${(walkRate * 100).toFixed(1)}% vs 18.0% null, z = ${walkZ.toFixed(1)})`,
+          detail: `Across ${walkCells} literal 4–10 dp cells on "${sheet.name}", ${walkAdjPairs}/${walkTotalPairs} (${(walkRate * 100).toFixed(1)}%) consecutive fractional digit pairs differ by 1 vs 18.0% uniform expectation (z = ${walkZ.toFixed(2)}; e.g. ${walkSamples.join(", ")}).`,
+          cells: walkRefs,
+          meta: { literalOnly: true },
+        });
+      }
+    }
+
+    const tailCandidates = literalCols.filter(
+      (nc) =>
+        nc.vals.length >= 6 &&
+        nc.vals.length <= 400 &&
+        !isPhysicalAxisHeader(nc.header) &&
+        !nc.unlabelledAxis,
+    );
+    for (let i = 0; i < tailCandidates.length; i++) {
+      const a = tailCandidates[i];
+      if (!a) continue;
+      const mapA = new Map<number, { val: number; raw: string }>();
+      for (let k = 0; k < a.rows.length; k++) {
+        const rv = a.rows[k];
+        const vv = a.vals[k];
+        if (rv === undefined || vv === undefined) continue;
+        const cell = cellLookup.get(`${a.letter}${rv + 1}`);
+        if (cell && !cell.formula && hasGenuineFourDecimals(vv, cell.value)) {
+          mapA.set(rv, { val: vv, raw: cell.value });
+        }
+      }
+      if (mapA.size < 6) continue;
+      for (let j = i + 1; j < tailCandidates.length; j++) {
+        const b = tailCandidates[j];
+        if (!b) continue;
+        if (fullColumnCloneKeys.has(`${sheet.name}:${a.letter}:${b.letter}`)) continue;
+        const matchedRows: number[] = [];
+        const diffsByRow = new Map<number, number>();
+        const tailsByRow = new Map<number, number>();
+        for (let k = 0; k < b.rows.length; k++) {
+          const rv = b.rows[k];
+          const bv = b.vals[k];
+          if (rv === undefined || bv === undefined) continue;
+          const entryA = mapA.get(rv);
+          if (!entryA) continue;
+          const cellB = cellLookup.get(`${b.letter}${rv + 1}`);
+          if (!cellB || cellB.formula || !hasGenuineFourDecimals(bv, cellB.value)) continue;
+          const diff = bv - entryA.val;
+          if (Math.abs(diff) <= 1e-6) continue;
+          const scaledDiff = diff * 100;
+          if (Math.abs(scaledDiff - Math.round(scaledDiff)) < 2e-3) {
+            matchedRows.push(rv);
+            diffsByRow.set(rv, Math.round(scaledDiff));
+            tailsByRow.set(rv, Math.round((Math.abs(entryA.val) * 100000) % 1000));
+          }
+        }
+        const run = longestContiguousRun(matchedRows);
+        if (run.length < 6) continue;
+        const distinctShifts = new Set(run.map((r) => diffsByRow.get(r))).size;
+        const distinctTails = new Set(run.map((r) => tailsByRow.get(r))).size;
+        if (distinctShifts < 3 || distinctTails < 5) continue;
+        const allIntegerShifts = run.every((r) => ((diffsByRow.get(r) ?? 0) % 100) === 0);
+        const modLabel = allIntegerShifts ? "1.0 (integer)" : "0.01";
+        const firstRow = (run[0] ?? 0) + 1;
+        const lastRow = (run[run.length - 1] ?? 0) + 1;
+        const flaggedCells = run
+          .slice(0, 40)
+          .flatMap((r) => [`${a.letter}${r + 1}`, `${b.letter}${r + 1}`]);
+        for (const ref of flaggedCells) {
+          cellLookup.get(ref)?.flags.push("shared_decimal_tails");
+        }
+        const shiftSample = run
+          .slice(0, 4)
+          .map((r) => {
+            const s = (diffsByRow.get(r) ?? 0) / 100;
+            return `${s >= 0 ? "+" : ""}${allIntegerShifts ? s.toFixed(0) : s.toFixed(2)}`;
+          })
+          .join(", ");
+        anomalies.push({
+          id: `shared-tails-${sheet.name}-${a.letter}-${b.letter}`,
+          kind: "shared_decimal_tails",
+          severity: "CRITICAL",
+          sheet: sheet.name,
+          location: `${sheet.name}!${a.letter}${firstRow}:${a.letter}${lastRow} & ${b.letter}${firstRow}:${b.letter}${lastRow}`,
+          title: `Shared ≥4-dp decimal tails modulo ${modLabel} across ${run.length} contiguous rows`,
+          detail: `Literal columns ${a.letter} ("${a.header}") and ${b.letter} ("${b.header}") differ by exact multiples of ${modLabel} across ${run.length} contiguous rows (${distinctShifts} distinct shifts: ${shiftSample}; ${distinctTails} distinct 3-digit tails, 0 formulas), indicating shared fractional tails with hand-edited leading digits.`,
+          cells: flaggedCells,
+          meta: { literalOnly: true },
+        });
       }
     }
 
@@ -2205,9 +2517,11 @@ function analyzeSheets(
       return false;
     }
     if (
-      m.possibleAxis &&
-      isPhysicalAxisHeader(m.a.header) &&
-      isPhysicalAxisHeader(m.b.header)
+      (m.possibleAxis &&
+        isPhysicalAxisHeader(m.a.header) &&
+        isPhysicalAxisHeader(m.b.header)) ||
+      (unlabelledAxisColKeys.has(`${m.a.sheet}:${m.a.colLetter}`) &&
+        unlabelledAxisColKeys.has(`${m.b.sheet}:${m.b.colLetter}`))
     ) {
       return false;
     }
