@@ -11,6 +11,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       page.setDefaultTimeout(12000);
       const fit = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.goto(base, { waitUntil: "networkidle" });
+      await page.getByText("More tools",{exact:true}).click();
       await page.getByRole("main").getByRole("link",{name:"Try a guided check"}).click();
       await page.waitForURL(base + "/start", { waitUntil: "networkidle" });
       await fit();

@@ -63,6 +63,7 @@ export function PaperDirectory({ example, following, findings, rows, initial, li
             <summary>More tools</summary>
             <div>
               <button type="button" onClick={()=>show(true)}>Audit the audit</button>
+              <a href="/start">Try a guided check</a>
               <a href="/validate?mode=pdf">Check a PDF</a>
               <a href="/notebook">Check a private draft</a>
               <a href="/screen">Check references</a>

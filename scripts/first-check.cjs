@@ -31,6 +31,12 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       const example = page.getByRole("region",{name:"Try a paper check"});
       await example.getByText("Neither",{exact:true}).waitFor();
       await capture("home");
+      const tools = page.getByText("More tools",{exact:true});
+      await tools.click();
+      for (const href of ["/start","/validate?mode=pdf","/notebook","/screen","/agents"]) {
+        assert.ok(await page.locator('main details a[href="'+href+'"]').first().isVisible(),href);
+      }
+      await tools.click();
       for (const label of ["51 patients","52 patients","Neither"]) {
         await example.getByRole("button",{name:label,exact:true}).click();
         await example.getByText("98.1%",{exact:true}).waitFor();
