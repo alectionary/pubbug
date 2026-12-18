@@ -12,15 +12,17 @@
 .steps,.save {display:flex;align-items:center;justify-content:space-between;gap:10px}
 .steps select {width:auto;padding:8px 29px 8px 10px;margin:0;min-height:44px}
 .steps button:disabled {color:var(--dim);opacity:.65;cursor:default}
-.math {margin:16px 0 22px;background:var(--wash);padding:20px 22px 6px;border-radius:12px}
+.math {margin:16px 0 22px;background:color-mix(in srgb,var(--wash) 85%,var(--green) 5%);padding:20px 22px 6px;border-radius:14px}
 .math strong {font-size:17px}
 .comparison {display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px;font-size:14px;color:var(--dim)}
-.comparison b {display:block;font:550 20px/1.35 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums;margin-top:4px}
+.comparison b {display:block;font:550 24px/1.3 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums;margin-top:4px}
+.comparison > div + div {border-left:1px solid var(--control);padding-left:16px}
+.comparison > div + div b {color:var(--green-dark)}
 .math details {margin:4px 0}
 .caption {font:500 27px/1.2 var(--serif);margin:24px 0 6px}
 .save {margin:16px 0;justify-content:flex-start;font-size:14px}
 @media (hover:hover) and (pointer:fine){.desk summary:hover,.back:hover,.steps button:enabled:hover {text-decoration:underline;text-underline-offset:4px}}
-@media(max-width:400px){.math {padding:16px 14px 4px}.comparison b {font-size:17px}.steps {gap:4px}.steps button {font-size:13px}}
+@media(max-width:400px){.math {padding:16px 14px 4px}.comparison b {font-size:21px}.steps {gap:4px}.steps button {font-size:13px}}
 
 .desk .steps select {background-position:right 8px center}
 .desk :is(textarea,input) {margin:0}

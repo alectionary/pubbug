@@ -38,7 +38,7 @@
   --ink: #09090b;
   --dim: #52525b;
   --muted: #71717a;
-  --canvas: #fafafa;
+  --canvas: #fdfdfc;
   --surface: #ffffff;
   --line: #e4e4e7;
   --well: #f4f4f5;
@@ -186,13 +186,14 @@ nav {
   white-space: nowrap;
   flex-shrink: 0;
   color: var(--ink);
-  font-size: 16px;
-  letter-spacing: -0.025em;
-  font-weight: 650;
+  font: 600 24px/1 var(--serif);
+  letter-spacing: -.045em;
   gap: 7px;
   margin-right: auto;
   text-decoration: none;
 }
+
+.brand span {padding-top:4px}
 
 .brand svg {
   color: var(--ink);

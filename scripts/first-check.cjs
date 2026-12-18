@@ -30,6 +30,9 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.goto(base,{waitUntil:"networkidle"});
       const example = page.getByRole("region",{name:"Try a paper check"});
       await example.getByText("Neither",{exact:true}).waitFor();
+      const diagram = example.getByRole("img",{name:/52 patients/});
+      assert.equal(await diagram.locator("use").count(),52);
+      assert.ok(await diagram.evaluate(svg=>Array.from(svg.querySelectorAll("use")).every(person=>person.getBoundingClientRect().width>0)));
       await capture("home");
       const tools = page.getByText("More tools",{exact:true});
       await tools.click();
@@ -39,6 +42,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await tools.click();
       for (const label of ["51 patients","52 patients","Neither"]) {
         await example.getByRole("button",{name:label,exact:true}).click();
+        assert.equal(await diagram.locator('use[fill="none"]').count(),label==="51 patients" ? 1 : 0);
         await example.getByText("98.1%",{exact:true}).waitFor();
         await example.getByText("100.0%",{exact:true}).waitFor();
       }

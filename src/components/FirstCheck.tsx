@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useId, useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { PatientQuestion } from "@/lib/domain/first-check";
 import { count } from "@/lib/participation";
@@ -11,24 +11,39 @@ const prompt = "Can 99.7% of 52 patients be a whole number of people?";
 const choices = ["51 patients", "52 patients", "Neither"] as const;
 
 export function FirstCheck({item}:{item:PatientQuestion}) {
+  const person = useId();
   const [answer, setAnswer] = useState<string>();
+  const oneLess = answer === "51 patients";
   useEffect(()=>{count("try_view");},[]);
   return <section className={s.example} aria-label="Try a paper check">
-    <div className={s.kicker}>Check a published result</div>
-    <h1>How many patients is <span>99.7% of 52?</span></h1>
-    <p>A study reports that 99.7% of 52 patients felt little or no discomfort during an endoscopy. If each person counts once and equally, which count fits?</p>
-    <div className={s.options} role="group" aria-label="Choose a count">
-      {choices.map(label=><button type="button" key={label} aria-pressed={answer===label} onClick={()=>{
-        setAnswer(label);
-        count("try_answer");
-      }}>{label}</button>)}
+    <div className={s.feature}>
+      <div>
+        <div className={s.kicker}>Check a published result</div>
+        <h1>How many patients is <span>99.7% of 52?</span></h1>
+        <p>A study says 99.7% of 52 patients felt little or no discomfort during an endoscopy. If each patient counts once, which answer fits?</p>
+      </div>
+      <svg viewBox="0 0 338 184" className={s.people} role="img" aria-label={oneLess ? "51 of 52 patients filled in" : "52 patients in four rows of 13"}>
+        <defs>
+          <g id={person}>
+            <circle cy="-11" r="4.3"/>
+            <path d="M-9 4V-1Q-9-6 -4-6H4Q9-6 9-1V4a1.5 1.5 0 0 1-3 0V0H5.4V14a2.35 2.35 0 0 1-4.7 0V6H-.7V14a2.35 2.35 0 0 1-4.7 0V0H-6V4a1.5 1.5 0 0 1-3 0Z"/>
+          </g>
+        </defs>
+        {Array.from({length:52},(_,i)=><use key={i} href={`#${person}`} x={21+i%13*24} y={26+Math.floor(i/13)*43} fill={i===51 && oneLess ? "none" : "currentColor"} stroke={i===51 && oneLess ? "currentColor" : "none"}/>)}
+        <path d="M316 136C286 119 269 172 301 178C327 184 337 126 302 133C289 135 283 146 283 157" stroke="#d3482b" strokeWidth="2.6" strokeLinecap="round" fill="none"/>
+      </svg>
+      <div className={s.options} role="group" aria-label="Choose a count">
+        {choices.map(label=><button type="button" key={label} aria-pressed={answer===label} onClick={()=>{
+          setAnswer(label);
+          count("try_answer");
+        }}>{label}</button>)}
+      </div>
     </div>
     <div aria-live="polite" aria-atomic="true">
       {answer && <div className={s.result}>
-        <strong>{answer==="Neither" ? "Exactly. Neither count fits." : answer==="51 patients" ? "51 gives 98.1%, one patient short of 100%." : "52 gives exactly 100%."}</strong>
+        <strong>{answer==="Neither" ? "Exactly. Neither count fits." : answer==="51 patients" ? "51 patients would give a lower percentage." : "52 patients would mean everyone."}</strong>
         <div className={s.comparison}>
           {[51,52].map(n=><div key={n}>
-            <div className={s.dots} aria-hidden="true">{Array.from({length:52},(_,i)=><i key={i} data-empty={i>=n}/>)}</div>
             <div>{n} of 52 <b>{(100*n/52).toFixed(1)}%</b></div>
           </div>)}
         </div>

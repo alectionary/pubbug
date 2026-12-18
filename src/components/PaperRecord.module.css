@@ -168,12 +168,11 @@
   .shortcuts {justify-content:flex-start}
   .case h3 {font-size:23px}
 }
-.directory .finder {margin: 0 auto 32px}
 .directory .finder h1 {font-size:clamp(34px,4vw,48px)}
 .directory .finder p {margin:10px auto 16px}
 .shortcuts button {background:none;border:0;color:var(--accent);font:inherit;text-decoration:underline;text-underline-offset:3px;padding:0;cursor:pointer}
-.stream {max-width:755px;margin:auto}
-.story {border-bottom:1px solid var(--line);padding:26px 0}
+.stream {max-width:960px;margin:auto}
+.story {border-bottom:1px solid var(--line);padding:24px 0 15px}
 .story h3 {font:500 clamp(25px,3vw,34px)/1.13 var(--serif);letter-spacing:-.02em;margin:10px 0;text-wrap:pretty}
 .story h3 a {color:var(--ink)}
 .story p {font-size:16px;line-height:1.55;margin:10px 0}
@@ -193,20 +192,20 @@
 .more > summary {cursor:pointer;color:var(--accent);padding:6px 0}
 .stream .filters {flex-wrap:wrap;display:flex}
 .pageTitle {max-width:755px;margin:0 auto 22px;font:500 clamp(32px,4vw,48px)/1.08 var(--serif)}
-.directory .finder {margin:0 auto 30px;max-width:755px}
-.directory .finder form {box-shadow:none;padding-block:4px;border-radius:9px}
+.directory .finder {margin:0 auto 20px;max-width:960px}
+.directory .finder form {box-shadow:0 2px 5px #142b6008,0 6px 20px #142b6005;padding-block:6px;border-radius:14px}
 .directory .finder form input {font-size:16px}
 .searchAction,.tools button {background:none;border:none;color:var(--accent);min-height:44px}
 .tools,.tools details div,.archive,.feedHead {display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;font-size:14px}
-.tools {column-gap:clamp(10px,4vw,20px);align-items:baseline;text-align:left;margin-top:3px}
+.tools {justify-content:center;column-gap:clamp(10px,4vw,20px);align-items:baseline;text-align:left;margin-top:3px}
 .tools button {padding:0;font:inherit}
+.tools details {margin:0}
 .tools summary {padding-block:11px;cursor:pointer;color:var(--accent)}
 .tools details div {padding-bottom:10px}
-.feedHead {border-bottom:1px solid var(--line);padding-bottom:10px;gap:6px 16px}
+.feedHead {border-bottom:1px solid var(--ink);padding-bottom:10px;gap:6px 16px}
 .feedHead h2 {margin:0 auto 0 0;font:500 30px/1.1 var(--serif);letter-spacing:-.03em}
-.feedHead select {border:0;background:transparent;color:var(--dim);width:auto;max-width:150px;padding:8px 0;margin:0;min-height:42px;font-size:14px}
+.feedHead select {border:0;background-color:transparent;color:var(--dim);width:auto;max-width:150px;padding:8px 26px 8px 8px;margin:0;min-height:42px;font-size:14px}
 .feedHead option {background:var(--surface)}
-.story {padding:24px 0 15px}
 .story h3 {margin:12px 0 8px}
 .story .byline {gap:4px 16px;color:var(--dim)}
 .story .more {margin:0}
@@ -215,7 +214,7 @@
 .archive {margin:20px auto;justify-content:center}
 .archive a {padding-block:10px}
 @media (hover:hover) and (pointer:fine){
-  .story h3 a:hover,.tools button:hover,.tools summary:hover,.searchAction:hover {color:var(--accent);text-decoration:underline;text-underline-offset:3px;background:transparent}
+  .story h3 a:hover,.tools button:hover,.tools summary:hover,.tools a:hover {color:var(--accent);text-decoration:underline;text-underline-offset:3px;background:transparent}
 }
 @media(max-width:540px){
   .directory .finder {margin-bottom:20px}
@@ -223,4 +222,27 @@
   .feedHead select {max-width:120px}
   .feedHead h2 {font-size:26px}
   .searchAction {padding-inline:7px}
+}
+
+.finder .searchAction {background:var(--action);color:var(--action-ink);padding:0 22px;border-radius:9px;justify-content:center}
+.tools button,.tools summary {color:var(--dim);font-weight:500}
+.tools details[open] {flex-basis:100%}
+.tools details[open] summary {text-align:center}
+.tools details div {justify-content:center}
+.tools summary {list-style:none}
+.tools summary::-webkit-details-marker {display:none}
+.tools summary::after {content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg);margin-left:8px}
+.tools details[open] summary::after {transform:rotate(225deg)}
+.story .byline span {color:var(--accent);font-weight:550}
+@media(min-width:801px) {
+  .stream .story {display:grid;grid-template-columns:190px minmax(0,1fr);column-gap:32px;padding:30px 0 18px}
+  .story > * {grid-column:2}
+  .story .byline {grid-column:1;grid-row:1/4;display:block;padding-top:3px}
+  .story .byline span {display:block;margin-top:6px}
+  .story h3 {margin:0}
+}
+@media(max-width:540px){
+  .directory .finder {margin-bottom:10px}
+  .finder .searchAction {padding-inline:13px}
+  .tools {font-size:13px;column-gap:16px}
 }
