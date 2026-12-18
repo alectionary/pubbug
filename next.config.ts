@@ -33,6 +33,7 @@ const nonIndexedApiRoutes = [
 const nextConfig: NextConfig = {
   async redirects() {
     return [
+      { source: "/try", destination: "/cases/PB-003", permanent: true },
       {
         source: "/:path*",
         has: [{ type: "host", value: "www\\.pubbug\\.org" }],
