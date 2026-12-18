@@ -46,6 +46,20 @@ const BETA_HEAD_RE =
 const CORR_HINT_RE =
   /\b(correlat|intercorrelat|fornell|discriminant|matrix|pearson|spearman)\b/i;
 const AVE_RE = /\b(ave|average\s+variance\s+extracted)\b/i;
+const SEM_LOADING_HEAD_RE =
+  /\b(?:factor\s+load\w*|outer\s+load\w*|std\.?\s*(?:est|load\w*)|standardi[sz]ed\s+(?:factor\s+)?load\w*|loadings?)\b|^λ$/i;
+const SEM_LOADING_SKIP_RE =
+  /\b(?:cross|p[\s-]?val|t[\s-]?val|t[\s-]?stat|se|std\.?\s*err|vif|weight|error|resid|mean|sd)\b/i;
+const SEM_CR_HEAD_RE =
+  /\b(?:cr|c\.r\.|composite\s+reliab\w*|rho_?c|ρ_?c)\b/i;
+const SEM_CR_SKIP_RE =
+  /\b(?:cronbach|alpha|α|rho_?a|ρ_?a|critical|ratio|chi)\b/i;
+const SEM_AVE_HEAD_RE = /\b(?:ave|average\s+variance(?:\s+extracted)?)\b/i;
+const SEM_SQRT_AVE_RE = /(?:√|sqrt|square\s*root)/i;
+const SEM_ITEM_HEAD_RE =
+  /\b(?:items?|indicators?|code|scale\s+items?|variables?|measures?)\b/i;
+const SEM_UNIT_VAL_RE = /^\s*(0?\.\d{2,4}|1\.0{2,4})\s*[*†‡a-z]*\s*$/i;
+const SEM_ITEM_PREFIX_RE = /^([A-Za-z][A-Za-z_-]{0,11}?)\s*[-_.]?\s*\d{1,2}[a-z]?$/;
 
 function splitDelimitedRow(line: string, mode: "tab" | "pipe" | "spaces"): string[] {
   if (mode === "tab") {
@@ -2941,6 +2955,324 @@ export function scanSummaryOrderingTables(
   return findings;
 }
 
+interface SemUnitVal {
+  value: number;
+  raw: string;
+  halfStep: number;
+}
+
+interface SemConstructBlock {
+  construct: string;
+  loadings: SemUnitVal[];
+  cr: SemUnitVal | null;
+  ave: SemUnitVal | null;
+  invalidLoading: boolean;
+}
+
+function parseSemUnitValue(cell: string): SemUnitVal | null {
+  const m = cell.trim().match(SEM_UNIT_VAL_RE);
+  if (!m?.[1]) return null;
+  const raw = m[1];
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return null;
+  const dot = raw.indexOf(".");
+  const places = dot === -1 ? 0 : raw.length - dot - 1;
+  return { value, raw, halfStep: 0.5 * 10 ** -places };
+}
+
+function semAve(values: number[]): number {
+  let s = 0;
+  for (const v of values) s += v * v;
+  return s / values.length;
+}
+
+function semCr(values: number[]): number {
+  let sumL = 0;
+  let sumErr = 0;
+  for (const v of values) {
+    sumL += v;
+    sumErr += 1 - v * v;
+  }
+  const num = sumL * sumL;
+  return num / (num + sumErr);
+}
+
+function semPrefixOf(raw: string): string | null {
+  const m = raw.trim().match(SEM_ITEM_PREFIX_RE);
+  return m?.[1] ? m[1].toUpperCase() : null;
+}
+
+export function scanSemMeasurementTables(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const MATERIAL_GAP = 0.02;
+
+  for (const tbl of tables) {
+    const headerCandidates: Array<{ headers: string[]; startRow: number }> = [
+      { headers: tbl.headers, startRow: 0 },
+    ];
+    if (tbl.rows[0]) {
+      headerCandidates.push({ headers: tbl.rows[0], startRow: 1 });
+    }
+
+    let loadingCol = -1;
+    let crCol = -1;
+    let aveCol = -1;
+    let itemCol = -1;
+    let startRow = 0;
+
+    for (const cand of headerCandidates) {
+      const loadingCols: number[] = [];
+      const crCols: number[] = [];
+      const aveCols: number[] = [];
+      let foundItem = -1;
+
+      for (let c = 0; c < cand.headers.length; c++) {
+        const h = (cand.headers[c] ?? "").trim();
+        if (!h) continue;
+        if (SEM_AVE_HEAD_RE.test(h) && !SEM_SQRT_AVE_RE.test(h)) {
+          aveCols.push(c);
+          continue;
+        }
+        if (SEM_CR_HEAD_RE.test(h) && !SEM_CR_SKIP_RE.test(h)) {
+          crCols.push(c);
+          continue;
+        }
+        if (SEM_LOADING_HEAD_RE.test(h) && !SEM_LOADING_SKIP_RE.test(h)) {
+          loadingCols.push(c);
+          continue;
+        }
+        if (foundItem === -1 && SEM_ITEM_HEAD_RE.test(h)) {
+          foundItem = c;
+        }
+      }
+
+      if (loadingCols.length !== 1) continue;
+      if (aveCols.length > 1 || crCols.length > 1) continue;
+      const candAve = aveCols[0] ?? -1;
+      const candCr = crCols[0] ?? -1;
+      const crHeader = candCr >= 0 ? (cand.headers[candCr] ?? "") : "";
+      if (candAve === -1 && !(candCr >= 0 && /composite\s+reliab/i.test(crHeader))) {
+        continue;
+      }
+
+      loadingCol = loadingCols[0] ?? -1;
+      aveCol = candAve;
+      crCol = candCr;
+      itemCol = foundItem !== -1 ? foundItem : loadingCol >= 2 ? loadingCol - 1 : 0;
+      startRow = cand.startRow;
+      break;
+    }
+
+    if (loadingCol === -1) continue;
+
+    const dataRows = tbl.rows.slice(startRow);
+    const parsed = dataRows.map((row, idx) => {
+      const loadRaw = row[loadingCol] ?? "";
+      const loadUnit = parseSemUnitValue(loadRaw);
+      const loadNum = parseStrictNumber(loadRaw);
+      const invalidLoading =
+        loadNum !== null && (loadNum <= 0.2 || loadNum > 1.0);
+      const loading =
+        !invalidLoading && loadUnit && loadUnit.value >= 0.2 && loadUnit.value <= 1.0
+          ? loadUnit
+          : null;
+      const crRaw = crCol >= 0 ? (row[crCol] ?? "") : "";
+      const crUnit = parseSemUnitValue(crRaw);
+      const cr = crUnit && crUnit.value > 0.3 && crUnit.value <= 1.0 ? crUnit : null;
+      const aveRaw = aveCol >= 0 ? (row[aveCol] ?? "") : "";
+      const aveUnit = parseSemUnitValue(aveRaw);
+      const ave = aveUnit && aveUnit.value > 0.1 && aveUnit.value <= 1.0 ? aveUnit : null;
+      const labelCell = (row[0] ?? "").trim();
+      const itemCell = (row[itemCol] ?? "").trim();
+      return {
+        idx,
+        labelCell,
+        itemCell,
+        prefix: semPrefixOf(itemCell),
+        loading,
+        invalidLoading,
+        cr,
+        ave,
+      };
+    });
+
+    const summaryRows = parsed.filter((r) => r.cr !== null || r.ave !== null);
+    if (!summaryRows.length) continue;
+
+    const blocks: SemConstructBlock[] = [];
+    const prefixRuns: Array<{ prefix: string; rows: typeof parsed }> = [];
+    for (const r of parsed) {
+      if (!r.prefix) continue;
+      const last = prefixRuns[prefixRuns.length - 1];
+      if (last && last.prefix === r.prefix) {
+        last.rows.push(r);
+      } else {
+        prefixRuns.push({ prefix: r.prefix, rows: [r] });
+      }
+    }
+    const distinctPrefixes = new Set(prefixRuns.map((g) => g.prefix));
+    const prefixPartitionValid =
+      prefixRuns.length >= 2 &&
+      distinctPrefixes.size === prefixRuns.length &&
+      summaryRows.every((sr) => sr.prefix !== null) &&
+      prefixRuns.every((run) => {
+        const keys = new Set(
+          run.rows
+            .filter((r) => r.cr !== null || r.ave !== null)
+            .map((r) => `${r.cr?.raw ?? ""}|${r.ave?.raw ?? ""}`),
+        );
+        return keys.size <= 1;
+      });
+
+    if (prefixPartitionValid) {
+      for (const run of prefixRuns) {
+        const sr = run.rows.find((r) => r.cr !== null || r.ave !== null);
+        if (!sr) continue;
+        const nameRow =
+          run.rows.find(
+            (r) =>
+              r.labelCell &&
+              r.labelCell !== r.itemCell &&
+              parseStrictNumber(r.labelCell) === null,
+          ) ?? sr;
+        blocks.push({
+          construct: (nameRow.labelCell || run.prefix).slice(0, 60),
+          loadings: run.rows
+            .map((r) => r.loading)
+            .filter((x): x is SemUnitVal => x !== null),
+          cr: sr.cr,
+          ave: sr.ave,
+          invalidLoading: run.rows.some((r) => r.invalidLoading),
+        });
+      }
+    } else {
+      const firstSummaryIdx = parsed.findIndex(
+        (r) => r.cr !== null || r.ave !== null,
+      );
+      const hasLeadingLoading = parsed
+        .slice(0, firstSummaryIdx)
+        .some((r) => r.loading !== null);
+      if (hasLeadingLoading) continue;
+
+      let cur: SemConstructBlock | null = null;
+      let pendingName = "";
+      for (const r of parsed) {
+        if (r.cr !== null || r.ave !== null) {
+          const sameSummary =
+            cur !== null &&
+            cur.cr?.raw === r.cr?.raw &&
+            cur.ave?.raw === r.ave?.raw;
+          if (!sameSummary) {
+            if (cur && cur.loadings.length) blocks.push(cur);
+            const name =
+              r.labelCell && parseStrictNumber(r.labelCell) === null
+                ? r.labelCell
+                : pendingName || `Construct ${blocks.length + 1}`;
+            cur = {
+              construct: name.slice(0, 60),
+              loadings: [],
+              cr: r.cr,
+              ave: r.ave,
+              invalidLoading: false,
+            };
+          }
+        } else if (
+          r.loading === null &&
+          r.labelCell &&
+          parseStrictNumber(r.labelCell) === null
+        ) {
+          pendingName = r.labelCell;
+        }
+        if (cur) {
+          if (r.invalidLoading) cur.invalidLoading = true;
+          if (r.loading !== null) cur.loadings.push(r.loading);
+        }
+      }
+      if (cur && cur.loadings.length) blocks.push(cur);
+    }
+
+    for (let bIdx = 0; bIdx < blocks.length; bIdx++) {
+      const b = blocks[bIdx];
+      if (!b || b.invalidLoading || b.loadings.length < 3) continue;
+      const ls = b.loadings.map((x) => x.value);
+      const lo = b.loadings.map((x) => Math.max(0, x.value - x.halfStep));
+      const hi = b.loadings.map((x) => Math.min(1, x.value + x.halfStep));
+
+      const issues: string[] = [];
+      const reportedParts: string[] = [];
+      const computedParts: string[] = [];
+      let maxGap = 0;
+
+      if (b.ave !== null) {
+        const aveCalc = semAve(ls);
+        const aveLo = semAve(lo);
+        const aveHi = semAve(hi);
+        const lowBound = aveLo - b.ave.halfStep;
+        const highBound = aveHi + b.ave.halfStep;
+        const gap =
+          b.ave.value < lowBound
+            ? lowBound - b.ave.value
+            : b.ave.value > highBound
+              ? b.ave.value - highBound
+              : 0;
+        if (gap >= MATERIAL_GAP) {
+          maxGap = Math.max(maxGap, gap);
+          issues.push(
+            `AVE printed ${b.ave.raw} vs ${aveCalc.toFixed(4)} [${aveLo.toFixed(4)}, ${aveHi.toFixed(4)}]`,
+          );
+          reportedParts.push(`AVE = ${b.ave.raw}`);
+          computedParts.push(
+            `AVE = ${aveCalc.toFixed(4)} (rounding range [${aveLo.toFixed(4)}, ${aveHi.toFixed(4)}])`,
+          );
+        }
+      }
+
+      if (b.cr !== null) {
+        const crCalc = semCr(ls);
+        const crLo = semCr(lo);
+        const crHi = semCr(hi);
+        const lowBound = crLo - b.cr.halfStep;
+        const highBound = crHi + b.cr.halfStep;
+        const gap =
+          b.cr.value < lowBound
+            ? lowBound - b.cr.value
+            : b.cr.value > highBound
+              ? b.cr.value - highBound
+              : 0;
+        if (gap >= MATERIAL_GAP) {
+          maxGap = Math.max(maxGap, gap);
+          issues.push(
+            `CR printed ${b.cr.raw} vs ${crCalc.toFixed(4)} [${crLo.toFixed(4)}, ${crHi.toFixed(4)}]`,
+          );
+          reportedParts.push(`CR = ${b.cr.raw}`);
+          computedParts.push(
+            `CR = ${crCalc.toFixed(4)} (rounding range [${crLo.toFixed(4)}, ${crHi.toFixed(4)}])`,
+          );
+        }
+      }
+
+      if (issues.length) {
+        findings.push({
+          id: `sem-load-${tbl.id}-${bIdx}`,
+          detector: "corr_matrix",
+          label: `SEM construct CR/AVE contradicts printed factor loadings (${tbl.id})`,
+          severity: maxGap >= 0.05 ? "CRITICAL" : "HIGH",
+          excerpt: `${tbl.id} · ${b.construct} (k=${ls.length}): ${issues.join("; ")}`,
+          reported: reportedParts.join(", "),
+          computed: computedParts.join("; "),
+          explanation: `For standardized reflective loadings λ = [${b.loadings.map((x) => x.raw).join(", ")}] (k = ${ls.length}), AVE = mean(λ²) and CR = (Σλ)² / ((Σλ)² + Σ(1 − λ²)) are strictly increasing in each λ. Even across the full rounding interval of every printed loading and summary value, ${issues.join(" and ")}.`,
+          assumption:
+            "Applies to standardized reflective measurement-model loadings with uncorrelated error terms (1 − λ²) and no unreported deleted items.",
+        });
+      }
+    }
+  }
+
+  return findings;
+}
+
 export function scanClinicalAndMatrixTables(text: string): {
   tablesParsed: number;
   findings: AdvancedFinding[];
@@ -2971,6 +3303,7 @@ export function scanClinicalAndMatrixTables(text: string): {
           ...scanBetaRatioTables(tables),
           ...scanExtremeSmdTables(tables),
           ...scanCorrelationMatrices(tables),
+          ...scanSemMeasurementTables(tables),
         ]
       : []),
     ...scanProseRatioCiBounds(text),
