@@ -1,4 +1,7 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { ImpactChoice } from "./ImpactChoice";
+import { describe, overall, type Stance } from "@/lib/positions";
 import { count, progress } from "@/lib/participation";
 import { ReaderVote } from "@/components/ReaderVote";
 import { useEffect, useState } from "react";
@@ -10,6 +13,7 @@ const RESUBMIT_REVIEW_KEY = "pubbug_resubmit_review";
 
 export function Review({
   autoOpen = false,
+  target = "",
   scope,
   id,
   source,
@@ -18,6 +22,7 @@ export function Review({
   question,
 }: {
   autoOpen?: boolean;
+  target?: string;
   scope?: { caseId: string; claimRevisionHash: string | undefined };
   id: string;
   source: string;
@@ -25,6 +30,8 @@ export function Review({
   question?: string | undefined;
   published?: ReturnType<typeof publicData>["reviews"] | undefined;
 }) {
+  const router = useRouter();
+  const [impact, choose] = useState<Stance>();
   const storageKey = "pubbug_review_" + id + (scope?.claimRevisionHash ? ":" + scope.claimRevisionHash : "");
   const [action, select] = useState<"Verify" | "Challenge">("Verify");
   const [independentCalculation, set] = useState("");
@@ -57,6 +64,7 @@ export function Review({
           const parsed = JSON.parse(resubmit);
           if (parsed?.finding === id && parsed.claimRevisionHash === scope?.claimRevisionHash) {
             sessionStorage.removeItem(RESUBMIT_REVIEW_KEY);
+            choose(parsed.target === target ? parsed.impact : undefined);
             select(parsed.action === "Challenge" ? "Challenge" : "Verify");
             set(parsed.independentCalculation || "");
             note(parsed.evidence || "");
@@ -69,6 +77,7 @@ export function Review({
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed.independentCalculation || parsed.evidence) {
+            choose(parsed.target === target ? parsed.impact : undefined);
             select(parsed.action === "Challenge" ? "Challenge" : "Verify");
             set(parsed.independentCalculation || "");
             note(parsed.evidence || "");
@@ -78,17 +87,17 @@ export function Review({
       } catch {}
     }, 0);
     return () => clearTimeout(timer);
-  }, [id, storageKey, scope?.claimRevisionHash]);
+  }, [id, storageKey, scope?.claimRevisionHash, target]);
 
   useEffect(() => {
     if (!independentCalculation && !evidence && !agent) return;
     try {
       sessionStorage.setItem(
         storageKey,
-        JSON.stringify({ action, independentCalculation, evidence, agent }),
+        JSON.stringify({ impact, target, action, independentCalculation, evidence, agent }),
       );
     } catch {}
-  }, [action, independentCalculation, evidence, agent, storageKey]);
+  }, [impact, target, action, independentCalculation, evidence, agent, storageKey]);
 
   useEffect(() => {
     if (published) return;
@@ -98,10 +107,12 @@ export function Review({
       .catch(() => {});
   }, [id, published]);
 
+  const positions = scope ? { observation:action, impact, target } : undefined;
   const draft = {
     ...scope,
     finding: id,
-    action,
+    positions,
+    action:positions ? overall(positions) : action,
     independentCalculation,
     evidence,
     agent,
@@ -134,6 +145,8 @@ export function Review({
             </option>
           </select>
         </label>
+        {scope && <ImpactChoice target={target} value={impact} change={choose}/>}
+        {positions && <p role="status">{describe(positions)}</p>}
         <label>
           Independent calculation
           <textarea
@@ -164,7 +177,7 @@ export function Review({
         evidence.trim().length >= 8 ? (
           <Account
             body={draft}
-            submitted={() => {
+            submitted={() => { if (scope) router.refresh();
               if (autoOpen) progress("published_review");
               try {
                 sessionStorage.removeItem(storageKey);
@@ -180,7 +193,7 @@ export function Review({
       {(published || pending).map((r) => (
         <article key={r.number} id={"review-" + r.number}>
           <h3>
-            {r.action === "Verify" ? "Verification" : "Challenge"} by{" "}
+            {r.positions ? describe(r.positions) : r.action === "Verify" ? "Verification" : "Challenge"} by{" "}
             {r.handle ? <a href={"/people/" + r.handle}>@{r.handle}</a> : "Anonymous"}
           </h3>
           <p>{r.independentCalculation}</p>

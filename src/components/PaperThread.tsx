@@ -1,4 +1,5 @@
 "use client";
+import { describe } from "@/lib/positions";
 import { useEffect, useRef, useState } from "react";
 import { CornerDownRight } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -11,6 +12,7 @@ import "./discussion.css";
 
 type PublishedComment = ReturnType<typeof publicData>["comments"][number];
 type Thread = {
+  introduction?: React.ReactNode;
   scope?: { caseId: string; claimRevisionHash: string | undefined };
   doi: string;
   recordNumber?: number;
@@ -177,7 +179,7 @@ export function PaperThread(thread: Thread) {
         {comment.location !== "Paper" && comment.location !== thread.startAt && <small>{comment.location}</small>}
         {comment.excerpt && <blockquote>{comment.excerpt}</blockquote>}
         {comment.contribution && <b>{comment.contribution === "explanation" ? "Proposed explanation" : contributionLabels[comment.contribution]}</b>}
-        {comment.outcome && <b>{comment.outcome}</b>}
+        {comment.outcome && <b>{comment.positions ? describe(comment.positions) : comment.outcome}</b>}
         <p className="thread-text">{comment.body}</p>
         {comment.evidenceUrl && <a href={comment.evidenceUrl} target="_blank" rel="noopener noreferrer">Source ↗</a>}
         {comment.agent && <small>Tool used · {comment.agent}</small>}
@@ -194,6 +196,7 @@ export function PaperThread(thread: Thread) {
     </div>;
   }
   return <section id="discussion" className="paper-thread">
+    {thread.introduction}
     <div className="thread-heading">
       <h2>Comments ({comments.length})</h2>
       {roots.length > 1 && <select aria-label="Sort comments" value={order} onChange={e=>sort(e.target.value)}>

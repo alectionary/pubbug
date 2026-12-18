@@ -16,7 +16,7 @@ export function CaseResolution({ record }: {record: Investigation}) {
     </div>
     <dl>
       <div><dt>Case</dt><dd>{record.resolution}</dd></div>
-      <div><dt>Review</dt><dd>{record.consensus}</dd></div>
+      <div><dt>Review</dt><dd>{record.discussion?.label || record.consensus}</dd></div>
       <div><dt>Response</dt><dd>{record.engagement}</dd></div>
     </dl>
     {evidence.arithmetic && <p>Reported {evidence.reported} · Calculated {evidence.computed} · {evidence.arithmetic.replaceAll("_"," ")}</p>}
