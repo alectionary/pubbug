@@ -1,3 +1,5 @@
+import { overall } from "@/lib/positions";
+import { impactTarget } from "@/lib/domain/disputes";
 import { pinReview } from "@/lib/pin-review";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -17,6 +19,13 @@ import {
 } from "@/lib/proof";
 import { lookupPaperMetadata } from "@/lib/forensics/paper-fetch";
 
+const stance = z.enum(["Verify","Challenge","Unsure"]);
+const positions = z.object({ observation:stance, impact:stance.optional(), target:z.string().max(8000) }).strict().optional();
+function validPositions(p: z.infer<typeof positions>, id?: string, revision?: string, action?: string) {
+  if (!p) return true;
+  const found = STATIC_CASES.find(c => c.caseId === id);
+  return found && revision === found.claimRevisionHash && p.target === impactTarget(found) && (!p.impact || !!p.target) && overall(p) === action;
+}
 const name = "pubbug_session";
 const text = z.string().trim();
 const review = text.min(8).max(500);
@@ -97,6 +106,7 @@ const command = z.union([
       }),
       z.object({
         comment: z.object({
+        positions,
         caseId: z.string().max(120).optional(),
         claimRevisionHash: z.string().length(64).optional(),
           doi: text.min(6).max(180),
@@ -124,6 +134,7 @@ const command = z.union([
       }),
       z.object({
 
+        positions,
         caseId: z.string().max(120).optional(),
         claimRevisionHash: z.string().length(64).optional(),
         finding: text.regex(/^(PB-\d+|C-[1-9]\d{0,12}|BSN-[PS]-[A-Z0-9]{6,12})$/),
@@ -288,6 +299,7 @@ async function request(req: NextRequest) {
             return fail("Enter a valid evidence URL or leave it blank.");
           }
         }
+        if (!validPositions(cm.positions,cm.caseId,cm.claimRevisionHash,cm.outcome)) return fail("Check the current assessment and your selections before submitting.");
         const scope = pinReview(cm);
         if (!scope) return fail("The finding changed or is ambiguous. Reload the case before submitting.");
         Object.assign(cm, scope);
@@ -304,6 +316,7 @@ async function request(req: NextRequest) {
       )
         return fail("Unknown finding.");
       else {
+        if (!validPositions(input.body.positions,input.body.caseId,input.body.claimRevisionHash,input.body.action)) return fail("Check the current assessment and your selections before submitting.");
         const scope = pinReview(input.body);
         if (!scope) return fail("Reload the current finding before submitting.");
         forward = { ...input, body: { ...input.body, ...scope } };

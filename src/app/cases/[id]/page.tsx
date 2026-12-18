@@ -1,3 +1,5 @@
+import { Dispute } from "@/components/Dispute";
+import { impactTarget } from "@/lib/domain/disputes";
 import { CaseResolution } from "@/components/CaseResolution";
 import { caseResolution } from "@/lib/domain/case-resolution";
 import { articleBody } from "@/lib/domain/article-body";
@@ -204,7 +206,10 @@ export default async function Page({ params }: Props) {
   const replayCommand = "python3 replay.py --only " + replaySlug;
   const replayScript = "https://bunsen.science/audits/corrections/replay.py";
 
-  const packet = toInvestigationPacket(c);
+  const investigation = caseResolution(c, data, allCases);
+  const debate = investigation.discussion;
+  const target = impactTarget(c);
+  const packet = {...toInvestigationPacket(c), discussion:debate};
   const packetJson = JSON.stringify(packet, null, 2);
 
   const agentPrompt = [
@@ -304,7 +309,7 @@ export default async function Page({ params }: Props) {
             <a href="/cases">All cases</a>
             <span aria-hidden="true">/</span>
             <span className={statusPillClass(c.status)}>
-              {data || c.corrected || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable"}
+              {data || c.corrected || c.status !== "open" ? c.status === "disputed" && debate?.label ? debate.label : STATUS_LABELS[c.status] : "Review unavailable"}
             </span>
 
             {c.handle && (
@@ -329,8 +334,13 @@ export default async function Page({ params }: Props) {
           )}
           <span aria-hidden="true" style={{display:"block",height:1}}/>
         </article>
+          {debate?.label && <aside className="dispute-note">
+            <strong>{debate.label}</strong>
+            <p>{debate.summary?.agreement || debate.questions.find(q=>q.open)?.wording || "Read the original reports and review history."}</p>
+            <a href="#discussion">Read the discussion ↓</a>
+          </aside>}
           <div className="case-primary-actions">
-            {comments && <a className="run" href="#discussion">Comments ({comments.length})</a>}
+            {comments && <a className="run" href="#discussion">Discussion ({comments.length + (responses?.length ?? 0)})</a>}
             <a
               className="run"
               href={c.source}
@@ -380,13 +390,13 @@ export default async function Page({ params }: Props) {
         {c.publication && (
           <section id="case-record" className="card publication-record" aria-label="Finding record">
             <div>Reported by <a href="/@bunsen">Bunsen</a> · <time>{c.publishedAt}</time> · {c.caseId}</div>
-            <div>{data ? <><a href="#review">{c.reproductions} reproduction {c.reproductions === 1 ? "report" : "reports"} · {c.challenges} {c.challenges === 1 ? "challenge" : "challenges"}</a></> : "Community review unavailable"}</div>
+            <div>{data ? <><a href="#discussion">{c.reproductions} reproduction {c.reproductions === 1 ? "report" : "reports"} · {c.challenges} {c.challenges === 1 ? "challenge" : "challenges"}</a></> : "Community review unavailable"}</div>
             <div>Journal action — {c.status === "corrected" ? "Correction" : c.status === "retracted" ? "Retraction" : "None recorded"}</div>
             {!!c.correspondence?.eventCount && <div>Correspondence with {c.correspondence.office || "the journal"} · {c.correspondence.status.replaceAll("-", " ")} · {c.correspondence.lastEventDate}</div>}
             {c.publicUpdates?.map((link, index) => <a key={link} href={link}>Public update {index + 1}</a>)}
             <details>
               <summary>Publication history and downloads</summary>
-            <div>Bunsen’s impact assessment — {IMPACT_OUTCOME_LABELS[c.impact.impactOutcome]}</div>
+            <div>Bunsen’s impact assessment — {IMPACT_OUTCOME_LABELS[c.impact.impactOutcome]} {debate?.questions.some(q=>q.subject==="impact" && q.open) && <a href="#discussion">Impact disputed</a>}</div>
             <div><a href={c.publication.archive} download>Download proof and timestamp receipts</a> · <a href={"/api/v1/cases/" + c.caseId + "/packet"}>Case data</a></div>
             {c.history?.map(rev => <a key={rev} href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>Earlier revision {rev.slice(0,10)}</a>)}
             </details>
@@ -848,10 +858,11 @@ export default async function Page({ params }: Props) {
           {c.slug === first && <NumericCheck id="figure7a" />}
           {c.slug === feature && <NumericCheck id="figure1g" />}
 
-          <CaseResolution record={caseResolution(c, data, allCases)} />
+          <CaseResolution record={investigation} />
 
           {comments ? (
             <PaperThread
+              introduction={debate && <Dispute debate={debate}/>}
               {...(c.origin === "community" ? { recordNumber: Number(c.slug.slice(2)) } : { scope })}
               doi={c.doi}
               initialComments={comments}
@@ -933,6 +944,7 @@ export default async function Page({ params }: Props) {
 
             {isProofCase && c.pbId ? (
               <Review
+                target={target}
                 autoOpen
               {...(c.origin === "community" ? {} : { scope })}
                 {...(responses ? { published: responses } : {})}
@@ -944,6 +956,7 @@ export default async function Page({ params }: Props) {
             ) : (
               comments && (
                 <Guided
+                  target={target}
               {...(c.origin === "community" ? {} : { scope })}
                   doi={c.doi}
                   location={c.location}

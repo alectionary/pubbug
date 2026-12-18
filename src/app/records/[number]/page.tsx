@@ -1,3 +1,4 @@
+import { describe } from "@/lib/positions";
 import { PaperThread } from "@/components/PaperThread";
 import { ReaderVote } from "@/components/ReaderVote";
 import { Assessment } from "@/components/Assessment";
@@ -109,6 +110,7 @@ export default async function Page({ params }: Props) {
         <a href={source(r.doi)}>{r.doi} ↗</a>
       </p>
       <article>
+        {(!e.draft && (e.comment ?? e).positions) && <p>{describe((e.comment ?? e).positions!)}<br/>{(e.comment ?? e).positions?.target}</p>}
         {e.comment ? (
           <>
             <b>{e.comment.location}</b>

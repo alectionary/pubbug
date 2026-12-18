@@ -1,3 +1,4 @@
+import { discussion } from "./disputes";
 import { caseDecision, type CommunitySnapshot, type UnifiedCase } from "../ledger";
 import { caseParticipation } from "../review-scope";
 import { assessIndependence, buildRecomputeRecordForCase, caseAttestations } from "./recompute";
@@ -41,6 +42,7 @@ function evidenceLinks(c: UnifiedCase, cases: UnifiedCase[]) {
 
 export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, cases: UnifiedCase[]) {
   const { assessments, comments, reviews } = caseParticipation(c, data);
+  const debate = data ? discussion(c, { assessments, comments, reviews }) : null;
   const revision = c.claimRevisionHash ?? null;
   const replay = buildRecomputeRecordForCase(c, data);
   const attestations = caseAttestations(c, data);
@@ -103,14 +105,14 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
   const resolved = resolution !== "outstanding";
   const disputed = c.baseStatus === "disputed" || attestations.some(a => a.action === "challenge");
   const next = resolved ? "Check whether later papers still use the original result." :
-    disputed ? "Compare the challenge with the original source. Which explanation fits the evidence?" :
+    debate?.summary ? debate.summary.next : disputed ? "Compare the challenge with the original source. Which explanation fits the evidence?" :
     explanations.length ? "Check a proposed explanation against the paper and add evidence for or against it." :
     c.investigationPacket.question || c.question;
   return {
-    caseId:c.caseId, revision, communityAvailable:Boolean(data),
+    discussion:debate, caseId:c.caseId, revision, communityAvailable:Boolean(data),
     evidence: { arithmetic:replay?.result ?? null, reported:replay?.reported ?? null, computed:replay?.computed ?? null,
       reproductions:data ? c.reproductions : null, challenges:data ? c.challenges : null },
-    independence:data ? support : null,
+    independence:data ? debate?.summary?.linked ? {...support, summary:"The reporting agent is linked to the challenger’s account. Independent confirmation remains open."} : support : null,
     consensus:disputed ? "disputed" : !data ? "unavailable" : c.reproductions ? "uncontested reproduction" : "awaiting review",
     editorial:c.revised ? "revised" : "published",
     engagement:comments.some(e => e.comment.authorDeclared || e.comment.kind === "author-response") ? "self-declared author response" :

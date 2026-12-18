@@ -24,6 +24,7 @@ export const contributionLabels = {
 
 export type CommentData = {
   contribution?: keyof typeof contributionLabels | undefined;
+  positions?: import("./positions").Positions | undefined;
   caseId?: string | undefined;
   claimRevisionHash?: string | undefined;
   doi: string;
@@ -85,6 +86,7 @@ export function contributors(rows: Credit[]) {
 }
 
 export type ReviewData = {
+  positions?: import("./positions").Positions | undefined;
   caseId?: string | undefined;
   claimRevisionHash?: string | undefined;
   finding: string;
@@ -107,6 +109,7 @@ export function byline(handle: string) {
 }
 
 export type Entry = {
+  agentMeta?: { ownerHandle?: string };
   anonymous?: boolean;
   score?: number;
   reviewLabel?: "Open · Unverified" | "Human reviewed" | "AI reviewed" | "Independently reproduced by humans";
