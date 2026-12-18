@@ -47,7 +47,8 @@ export interface SpreadsheetAnomaly {
     | "backcalc_formula"
     | "constant_multiplier_formula"
     | "adjacent_key_walk"
-    | "shared_decimal_tails";
+    | "shared_decimal_tails"
+    | "joule_power_mismatch";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   sheet: string;
   location: string;
@@ -99,7 +100,39 @@ export interface SpreadsheetReport {
 }
 
 const PHYSICAL_AXIS_HEADER_RE =
-  /(?:\b(?:raman\s*shift|wavenumber|wave\s*number|wavelength|binding\s*energy|photon\s*energy|kinetic\s*energy|excitation\s*energy|2\s*theta|diffraction\s*angle|scattering\s*angle|retention\s*time|elution\s*time|potential|voltage|m\/z|mass[\s/-]*to[\s/-]*charge)\b|\benergy\s*\(\s*(?:eV|keV|meV)\s*\)|\btime\s*\(\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)|\bvs\.?\s*(?:rhe|she|sce|nhe|ag\/agcl|hg\/hgo|hg\/hg2so4|li\/li\+?)|\bcm\s*[-−–]?\s*1\b|cm⁻¹|Å\s*[-−–]?\s*1|Å⁻¹|\bR\s*\+\s*[αa]\s*\(?\s*Å|[κk]\s*\(\s*Å|h[νv]\s*\(\s*eV\s*\)|2θ)/i;
+  /(?:\b(?:raman\s*shift|wavenumber|wave\s*number|wavelength|binding\s*energy|photon\s*energy|kinetic\s*energy|excitation\s*energy|2\s*theta|diffraction\s*angle|scattering\s*angle|retention\s*time|elution\s*time|potential|voltage|m\/z|mass[\s/-]*to[\s/-]*charge)\b|\benergy\s*\(\s*(?:eV|keV|meV)\s*\)|(?:^|[\s_·-])time\s*\(\s*(?:h|hr|hrs|hour|hours|min|mins|sec|s|ms|us|ns|day|days)\s*\)|\b1000\s*\/\s*t\b|\btemp(?:erature)?\.?\s*\(\s*(?:°?\s*c|k|°?\s*f)\s*\)|\bvs\.?\s*(?:rhe|she|sce|nhe|ag\/agcl|hg\/hgo|hg\/hg2so4|li\/li\+?)|\bcm\s*[-−–]?\s*1\b|cm⁻¹|Å\s*[-−–]?\s*1|Å⁻¹|\bR\s*\+\s*[αa]\s*\(?\s*Å|[κk]\s*\(\s*Å|h[νv]\s*\(\s*eV\s*\)|2θ)/i;
+
+const GENOMIC_START_HEADER_RE =
+  /^(?:start|chromstart|txstart|peak_?start|pos_?start)$/i;
+const GENOMIC_END_HEADER_RE =
+  /^(?:end|stop|chromend|txend|peak_?end|pos_?end)$/i;
+const JOULE_I_HEADER_RE = /\bcurrent\s*density\b/i;
+const JOULE_V_HEADER_RE = /\b(?:cell\s+)?(?:voltage|potential)\b/i;
+const JOULE_P_HEADER_RE = /\bpower\s*density\b/i;
+const JOULE_POW10_SCALES = [1e-6, 1e-3, 1, 1e3, 1e6];
+
+function isGenomicCoordIntervalPair(
+  headerA: string,
+  headerB: string,
+  xs: number[],
+  ys: number[],
+): boolean {
+  const leafA = (headerA.split("·").pop() ?? "").trim();
+  const leafB = (headerB.split("·").pop() ?? "").trim();
+  const aIsStart =
+    GENOMIC_START_HEADER_RE.test(leafA) && GENOMIC_END_HEADER_RE.test(leafB);
+  const bIsStart =
+    GENOMIC_END_HEADER_RE.test(leafA) && GENOMIC_START_HEADER_RE.test(leafB);
+  if (!aIsStart && !bIsStart) return false;
+  return xs.every((x, idx) => {
+    const y = ys[idx] ?? 0;
+    if (x < 0 || y < 0) return false;
+    if (Math.abs(x - Math.round(x)) > 1e-6 || Math.abs(y - Math.round(y)) > 1e-6) {
+      return false;
+    }
+    return aIsStart ? y >= x : x >= y;
+  });
+}
 
 const SD_HEADER_RE =
   /\b(?:sd|std|stdev|s\.?d\.?|std\.?\s*dev(?:iation)?)\b/i;
@@ -1376,7 +1409,8 @@ function analyzeSheets(
             pairHasFormulas ||
             (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) ||
             (a.monotonicTimeAxis && b.monotonicTimeAxis) ||
-            (a.unlabelledAxis && b.unlabelledAxis && Math.abs(b.col - a.col) >= 2)
+            (a.unlabelledAxis && b.unlabelledAxis && Math.abs(b.col - a.col) >= 2) ||
+            isGenomicCoordIntervalPair(a.header, b.header, xs, ys)
           ) {
             continue;
           }
@@ -2719,6 +2753,90 @@ function analyzeSheets(
         excelFormula: m.excelFormula,
       },
     });
+  }
+
+  for (const sheet of sheets) {
+    const lookup = sheetCellLookups.get(sheet.name);
+    for (let c = 0; c + 2 < sheet.colCount; c++) {
+      const h1 = sheet.headers[c] ?? "";
+      const h2 = sheet.headers[c + 1] ?? "";
+      const h3 = sheet.headers[c + 2] ?? "";
+      if (
+        !JOULE_I_HEADER_RE.test(h1) ||
+        !JOULE_V_HEADER_RE.test(h2) ||
+        !JOULE_P_HEADER_RE.test(h3)
+      ) {
+        continue;
+      }
+      const rats: number[] = [];
+      const rowRefs: string[] = [];
+      let hasFormula = false;
+      for (let r = 0; r < sheet.rowCount; r++) {
+        const c1 = sheet.rows[r]?.[c];
+        const c2 = sheet.rows[r]?.[c + 1];
+        const c3 = sheet.rows[r]?.[c + 2];
+        if (c1?.formula || c2?.formula || c3?.formula) {
+          hasFormula = true;
+          break;
+        }
+        const iVal = c1?.num;
+        const vVal = c2?.num;
+        const pVal = c3?.num;
+        if (
+          iVal !== null &&
+          iVal !== undefined &&
+          vVal !== null &&
+          vVal !== undefined &&
+          pVal !== null &&
+          pVal !== undefined &&
+          iVal > 0.05 &&
+          vVal > 0.05 &&
+          pVal > 0
+        ) {
+          rats.push(pVal / (iVal * vVal));
+          if (c3?.ref) rowRefs.push(c3.ref);
+        }
+      }
+      if (hasFormula || rats.length < 10) continue;
+      const sorted = rats.toSorted((x, y) => x - y);
+      const med = sorted[Math.floor(sorted.length / 2)] ?? 1;
+      let scale = 1;
+      let bestDist = Infinity;
+      for (const p10 of JOULE_POW10_SCALES) {
+        const d = Math.abs(Math.log10(med / p10));
+        if (d < bestDist) {
+          bestDist = d;
+          scale = p10;
+        }
+      }
+      const normRats = rats.map((x) => x / scale);
+      const normMed = med / scale;
+      const bad = normRats.filter((x) => Math.abs(x - 1) > 0.025).length;
+      if (
+        bad / normRats.length >= 0.75 &&
+        Math.abs(normMed - 1) > 0.025 &&
+        normMed > 0.5 &&
+        normMed < 2.0
+      ) {
+        const colA = indexToCol(c);
+        const colC = indexToCol(c + 2);
+        const flagged = rowRefs.slice(0, 40);
+        for (const ref of flagged) {
+          lookup?.get(ref)?.flags.push("joule_power_mismatch");
+        }
+        anomalies.push({
+          id: `joule-${sheet.name}-${colA}-${colC}`,
+          kind: "joule_power_mismatch",
+          severity: "CRITICAL",
+          sheet: sheet.name,
+          location: `${sheet.name}!${colA}:${colC}`,
+          title: `Power-density triplet violates P = I·V (${bad}/${normRats.length} points, median ratio ${normMed.toFixed(4)})`,
+          detail: `Across ${normRats.length} literal rows with I > 0.05 and V > 0.05 in ${sheet.name}!${colA}:${colC} (${h1} × ${h2} vs ${h3}), ${bad}/${normRats.length} points deviate from P = I·V by >2.5% after power-of-10 unit normalization (scale ${scale}, median P/(I·V) = ${normMed.toFixed(5)}).`,
+          cells: flagged,
+          meta: { literalOnly: true },
+        });
+      }
+    }
   }
 
   return {

@@ -218,6 +218,14 @@ function scanSampleSizeDrift(text: string): LogicFinding[] {
   return findings;
 }
 
+function normalizeRowLabelForDup(raw: string): string {
+  const lead = raw.split(/[\t|]|  +/)[0] ?? "";
+  return lead
+    .replace(/\b(?:ml|kg|hour|hours|hr|hrs|min|mins|mg|dl|mm|cm|l|h)\b/gi, "")
+    .replace(/[^a-z]+/gi, "")
+    .toLowerCase();
+}
+
 function scanDuplicateNumericRows(text: string): LogicFinding[] {
   const findings: LogicFinding[] = [];
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
@@ -243,6 +251,9 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
     const fingerprint = nums.join("|");
     const prev = seenRows.get(fingerprint);
     if (prev && prev.raw !== raw && i - prev.lineNo >= 1) {
+      const prevLabel = normalizeRowLabelForDup(prev.raw);
+      const currLabel = normalizeRowLabelForDup(raw);
+      if (prevLabel.length >= 6 && prevLabel === currLabel) continue;
       if (flaggedFingerprints.has(fingerprint)) continue;
       flaggedFingerprints.add(fingerprint);
       findings.push({

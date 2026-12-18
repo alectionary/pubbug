@@ -2172,6 +2172,244 @@ export function scanMeanDiffCiPContradictions(
   return findings;
 }
 
+const ANOVA_SS_HEAD_RE =
+  /^(?:sum\s+of\s+squares|ss|type\s+[iv]+\s+sum\s+of\s+squares)$/i;
+const ANOVA_DF_HEAD_RE = /^(?:df|d\.f\.|degrees?\s+of\s+freedom)$/i;
+const ANOVA_MS_HEAD_RE = /^(?:mean\s+squares?|ms)$/i;
+const NEG_R2_CELL_RE = /\b[rR]\s*[²2]\s*=\s*[−-]\s*(\d*(?:\.\d+)?)/;
+const ADJUSTED_R2_RE =
+  /\b(?:adj(?:usted)?|pseudo|delta|change|Δ|nagelkerke|cox|mcfadden)\b/i;
+const MEAN_PM_SD_RE = /^(-?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)$/;
+
+function parseLeadingTableNum(raw: string): number | null {
+  const m = raw
+    .trim()
+    .replace(/[−–—]/g, "-")
+    .replace(/[*†‡§⁎]+$/g, "")
+    .match(/^([+-]?\d+(?:\.\d+)?)/);
+  if (!m?.[1]) return null;
+  const v = Number(m[1]);
+  return Number.isFinite(v) ? v : null;
+}
+
+export function scanAnovaMeanSquareTables(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const ssCol = tbl.headers.findIndex((h) => ANOVA_SS_HEAD_RE.test(h.trim()));
+    const dfCol = tbl.headers.findIndex((h) => ANOVA_DF_HEAD_RE.test(h.trim()));
+    const msCol = tbl.headers.findIndex((h) => ANOVA_MS_HEAD_RE.test(h.trim()));
+    if (ssCol < 0 || dfCol < 0 || msCol < 0) continue;
+
+    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || isSpanningRow(row)) continue;
+      const shift = row.length - tbl.headers.length;
+      if (Math.abs(shift) > 1) continue;
+      const ssIdx = ssCol + shift;
+      const dfIdx = dfCol + shift;
+      const msIdx = msCol + shift;
+      if (
+        ssIdx < 0 ||
+        dfIdx < 0 ||
+        msIdx < 0 ||
+        Math.max(ssIdx, dfIdx, msIdx) >= row.length
+      ) {
+        continue;
+      }
+      const ss = parseLeadingTableNum(row[ssIdx] ?? "");
+      const df = parseLeadingTableNum(row[dfIdx] ?? "");
+      const ms = parseLeadingTableNum(row[msIdx] ?? "");
+      if (ss === null || df === null || ms === null || ss <= 0 || df < 1 || ms <= 0) {
+        continue;
+      }
+      const expMs = ss / df;
+      const ratio = Math.max(ms / expMs, expMs / ms);
+      if (ratio > 1.15 && Math.abs(ms - expMs) > 0.2) {
+        const rowLabel = (row[0] ?? `Row ${rIdx + 1}`).trim();
+        findings.push({
+          id: `anova-ms-${findings.length + 1}`,
+          detector: "anova_eta",
+          label: `ANOVA Mean Square disagrees with SS / df (${tbl.id})`,
+          severity: ratio >= 2 ? "CRITICAL" : "HIGH",
+          excerpt: `${tbl.id} · ${rowLabel}: SS = ${ss}, df = ${df}, MS = ${ms}`,
+          reported: `MS = ${ms}`,
+          computed: `SS / df = ${ss} / ${df} = ${expMs.toFixed(3)} (${ratio.toFixed(2)}× difference)`,
+          explanation: `In ${tbl.id} (${rowLabel}), reported Mean Square (${ms}) disagrees with SS / df = ${expMs.toFixed(3)} by a factor of ${ratio.toFixed(2)}×.`,
+          assumption:
+            "Assumes standard ANOVA/ANCOVA identity MS = SS / df; verify against the publisher PDF whether SS or MS carries a decimal-point error.",
+        });
+      }
+    }
+  }
+  return findings;
+}
+
+export function scanNegativeRSquaredTables(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    if (ADJUSTED_R2_RE.test(`${tbl.caption} ${tbl.headers.join(" ")}`)) continue;
+    const hitCells: string[] = [];
+    for (const row of tbl.rows) {
+      if (ADJUSTED_R2_RE.test(row[0] ?? "")) continue;
+      for (let c = 1; c < row.length; c++) {
+        const cell = row[c] ?? "";
+        const m = cell.match(NEG_R2_CELL_RE);
+        if (m?.[1] && Number(m[1]) >= 0.01) {
+          hitCells.push(`${(row[0] ?? "").trim()}: ${cell.trim()}`);
+        }
+      }
+    }
+    if (hitCells.length > 0) {
+      findings.push({
+        id: `neg-r2-${findings.length + 1}`,
+        detector: "regression_table",
+        label: `Negative R² / r² value in table (${tbl.id})`,
+        severity: "HIGH",
+        excerpt: `${tbl.id}: ${hitCells.slice(0, 4).join("; ")}`,
+        reported: `${hitCells.length} negative r²/R² cell${hitCells.length === 1 ? "" : "s"}`,
+        computed: "Unadjusted r² / R² must be >= 0",
+        explanation: `${tbl.id} prints ${hitCells.length} negative value${hitCells.length === 1 ? "" : "s"} labelled r²/R² (${hitCells.slice(0, 3).join("; ")}), which is impossible for an unadjusted squared correlation or OLS coefficient of determination.`,
+        assumption:
+          "Excludes Adjusted, Pseudo, Nagelkerke, Cox-Snell, McFadden, and Delta R²; check whether signed correlation r was mislabelled as r².",
+      });
+    }
+  }
+  return findings;
+}
+
+export function scanWbcDifferentialSums(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    let neut = -1;
+    let lymph = -1;
+    let eos = -1;
+    let mono = -1;
+    let baso = -1;
+    for (let r = 0; r < tbl.rows.length; r++) {
+      const lbl = (tbl.rows[r]?.[0] ?? "").toLowerCase();
+      if (!lbl.includes("%")) continue;
+      if (/\bneutrophil/.test(lbl)) neut = r;
+      else if (/\blymphocyt/.test(lbl)) lymph = r;
+      else if (/\beosinophil/.test(lbl)) eos = r;
+      else if (/\bmonocyt/.test(lbl)) mono = r;
+      else if (/\bbasophil/.test(lbl)) baso = r;
+    }
+    if (neut < 0 || lymph < 0 || eos < 0 || mono < 0) continue;
+    const maxCols = tbl.rows[neut]?.length ?? 0;
+    for (let c = 1; c < maxCols; c++) {
+      const nVal = parseLeadingTableNum(tbl.rows[neut]?.[c] ?? "");
+      const lVal = parseLeadingTableNum(tbl.rows[lymph]?.[c] ?? "");
+      const eVal = parseLeadingTableNum(tbl.rows[eos]?.[c] ?? "");
+      const mVal = parseLeadingTableNum(tbl.rows[mono]?.[c] ?? "");
+      if (nVal === null || lVal === null || eVal === null || mVal === null) continue;
+      if (nVal < 15 || lVal < 5 || nVal > 100 || lVal > 100 || eVal < 0 || mVal < 0) {
+        continue;
+      }
+      const bVal =
+        baso >= 0 ? (parseLeadingTableNum(tbl.rows[baso]?.[c] ?? "") ?? 0) : 0;
+      const total = nVal + lVal + eVal + mVal + bVal;
+      if (total < 94 || total > 106) {
+        const colHead = (tbl.headers[c] ?? `Column ${c + 1}`).trim();
+        findings.push({
+          id: `wbc-sum-${findings.length + 1}`,
+          detector: "clinical_rct_2x2",
+          label: `5-part WBC differential does not sum to 100% (${tbl.id})`,
+          severity: "CRITICAL",
+          excerpt: `${tbl.id} · ${colHead}: Neut ${nVal}% + Lymph ${lVal}% + Eos ${eVal}% + Mono ${mVal}%${baso >= 0 ? ` + Baso ${bVal}%` : ""} = ${total.toFixed(2)}%`,
+          reported: `${total.toFixed(2)}%`,
+          computed: "100% (expected 94%–106% allowing rounding)",
+          explanation: `In ${tbl.id} (${colHead}), the mean 5-part leukocyte differential percentages sum to ${total.toFixed(2)}%, leaving ${(100 - total).toFixed(2)} percentage points unaccounted for.`,
+          assumption:
+            "Assumes standard mutually exclusive 5-part WBC differential percentages (neutrophils, lymphocytes, monocytes, eosinophils, basophils) summing to 100%.",
+        });
+      }
+    }
+  }
+  return findings;
+}
+
+export function scanPooledSdVarianceTables(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    const nCols: Array<{ i: number; n: number; h: string }> = [];
+    for (let i = 0; i < tbl.headers.length; i++) {
+      const h = tbl.headers[i] ?? "";
+      const m = h.match(/\bn\s*=\s*(\d+)/i);
+      if (m?.[1]) nCols.push({ i, n: Number(m[1]), h });
+    }
+    if (nCols.length !== 3) continue;
+    const sorted = nCols.toSorted((a, b) => b.n - a.n);
+    const tot = sorted[0];
+    const a1 = sorted[1];
+    const a2 = sorted[2];
+    if (
+      !tot ||
+      !a1 ||
+      !a2 ||
+      tot.n !== a1.n + a2.n ||
+      a1.n < 5 ||
+      a2.n < 5 ||
+      !POOLED_HEADER_RE.test(tot.h)
+    ) {
+      continue;
+    }
+    for (const row of tbl.rows) {
+      const mt = (row[tot.i] ?? "").trim().match(MEAN_PM_SD_RE);
+      const m1 = (row[a1.i] ?? "").trim().match(MEAN_PM_SD_RE);
+      const m2 = (row[a2.i] ?? "").trim().match(MEAN_PM_SD_RE);
+      if (!mt || !m1 || !m2) continue;
+      const muT = Number(mt[1]);
+      const sdT = Number(mt[2]);
+      const mu1 = Number(m1[1]);
+      const sd1 = Number(m1[2]);
+      const mu2 = Number(m2[1]);
+      const sd2 = Number(m2[2]);
+      if (
+        !Number.isFinite(muT) ||
+        !Number.isFinite(sdT) ||
+        !Number.isFinite(mu1) ||
+        !Number.isFinite(sd1) ||
+        !Number.isFinite(mu2) ||
+        !Number.isFinite(sd2) ||
+        sdT <= 0
+      ) {
+        continue;
+      }
+      const expMu = (a1.n * mu1 + a2.n * mu2) / tot.n;
+      if (Math.abs(muT - expMu) > Math.max(0.5, 0.03 * Math.abs(expMu))) continue;
+      const ssW = (a1.n - 1) * sd1 * sd1 + (a2.n - 1) * sd2 * sd2;
+      const ssB = a1.n * (mu1 - expMu) ** 2 + a2.n * (mu2 - expMu) ** 2;
+      const expSd = Math.sqrt((ssW + ssB) / (tot.n - 1));
+      if (expSd <= 0) continue;
+      const ratio = Math.max(sdT / expSd, expSd / sdT);
+      if (ratio > 1.35 && Math.abs(sdT - expSd) > 2) {
+        const rowLabel = (row[0] ?? "Row").trim();
+        findings.push({
+          id: `pooled-sd-${findings.length + 1}`,
+          detector: "clinical_rct_2x2",
+          label: `Pooled SD contradicts subgroup variance decomposition (${tbl.id})`,
+          severity: ratio >= 1.8 ? "CRITICAL" : "HIGH",
+          excerpt: `${tbl.id} · ${rowLabel}: ${tot.h} = ${muT} ± ${sdT} vs ${a1.h} (${mu1} ± ${sd1}) + ${a2.h} (${mu2} ± ${sd2})`,
+          reported: `Pooled SD = ${sdT}`,
+          computed: `Exact pooled SD = ${expSd.toFixed(2)} (${ratio.toFixed(2)}× discrepancy)`,
+          explanation: `In ${tbl.id} (${rowLabel}), the subgroup means pool consistently (${expMu.toFixed(2)} vs ${muT}), but combining ${a1.n} and ${a2.n} subjects yields pooled SD = ${expSd.toFixed(2)} via exact SS_within + SS_between decomposition versus reported ${sdT}.`,
+          assumption:
+            "Assumes All/Total column is the exact union of the two disjoint subgroups with sample SDs (denominator n − 1) and no row-specific missingness.",
+        });
+      }
+    }
+  }
+  return findings;
+}
+
 export function scanClinicalAndMatrixTables(text: string): {
   tablesParsed: number;
   findings: AdvancedFinding[];
@@ -2191,6 +2429,10 @@ export function scanClinicalAndMatrixTables(text: string): {
     ...scanTablePointOutsideCi(tables),
     ...scanRct2x2Tables(tables),
     ...scanAnovaEtaSquaredTables(tables, text),
+    ...scanAnovaMeanSquareTables(tables),
+    ...scanNegativeRSquaredTables(tables),
+    ...scanWbcDifferentialSums(tables),
+    ...scanPooledSdVarianceTables(tables),
     ...scanCrossTableDuplicatedColumns(tables),
     ...scanBetaRatioTables(tables),
     ...scanExtremeSmdTables(tables),
