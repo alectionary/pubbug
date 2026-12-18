@@ -11,7 +11,9 @@ import {
   LockKeyhole,
 
 } from "lucide-react";
-import { paperMatcher, STATUS_LABELS, unifiedCases, type CommunitySnapshot, type UnifiedCase } from "@/lib/ledger";
+import { paperMatcher, type PaperIdentifierCarrier } from "@/lib/domain/paper-id";
+import { STATUS_LABELS } from "@/lib/ledger-labels";
+import type { UnifiedCase } from "@/lib/ledger";
 import { normalizeIdentifier } from "@/lib/proof";
 import { WatchButton } from "./WatchButton";
 import { StartReport } from "./StartReport";
@@ -139,6 +141,13 @@ function buildLocalTextAudit(
   };
 }
 
+export type PriorCaseSummary = Pick<
+  UnifiedCase,
+  "canonicalPath" | "question" | "location" | "status" | "response" | "title" | "slug" | "doi" | "pmid" | "pmcid"
+> & {
+  works: PaperIdentifierCarrier[];
+};
+
 function PriorCases({ rows }: {
   rows: Pick<UnifiedCase, "canonicalPath" | "question" | "location" | "status" | "response" | "title">[];
 }) {
@@ -165,14 +174,16 @@ function PriorCases({ rows }: {
   );
 }
 
+const EMPTY_CASES: PriorCaseSummary[] = [];
+
 export function SuperValidator({
-  snapshot,
+  cases = EMPTY_CASES,
   initialTarget = "paper",
   initialQuery = "",
   initialMode = "Paper ID",
   showOverviewBand = true,
 }: {
-  snapshot?: CommunitySnapshot | null;
+  cases?: PriorCaseSummary[];
   initialTarget?: TargetMode | undefined;
   initialQuery?: string | undefined;
   initialMode?: PaperInputTab;
@@ -539,7 +550,6 @@ export function SuperValidator({
   const activeAudit = paperReport || draftResult?.textReport || null;
   const activeCode = paperCodeReport || draftResult?.codeReport || null;
   const flags = draftResult?.totalFlags ?? ((activeAudit?.totalFlags || 0) + (activeCode?.findings.length || 0));
-  const cases = useMemo(() => unifiedCases(snapshot), [snapshot]);
   const remainingNumbers = quickResults
     ? quickResults.slice(5).filter((row) => row.mismatch)
     : activeAudit?.numberChecks ?? [];

@@ -1,6 +1,4 @@
 "use client";
-import { caseReading } from "@/lib/domain/case-reading";
-
 import { useState, useEffect, useMemo } from "react";
 import { ReaderVote } from "./ReaderVote";
 import {
@@ -10,19 +8,19 @@ import {
   IMPACT_TIER_LABELS,
   impactPillClass,
   matchesImpactFilter,
+  type CaseImpactSummary,
   type ImpactFilter,
 } from "@/lib/impact";
 import {
   EVIDENCE_LABELS,
   EPISTEMIC_LABELS,
-  type EpistemicClass,
   STATUS_LABELS,
-  unifiedCases,
-  paperMatcher,
   type CaseStatus,
-  type CommunitySnapshot,
-  type UnifiedCase,
-} from "@/lib/ledger";
+  type EpistemicClass,
+  type EvidenceBlockKind,
+} from "@/lib/ledger-labels";
+import { paperMatcher, type PaperIdentifierCarrier } from "@/lib/domain/paper-id";
+import type { PriorityTier, StructuralSeverity } from "@/lib/ledger";
 import {
   TRIAGE_PRESETS,
   matchesTriagePreset,
@@ -32,8 +30,63 @@ import { Search, X } from "lucide-react";
 import {
   commentKinds,
   paperLink,
+  type CommentKind,
 } from "@/lib/community";
 import { normalizeIdentifier } from "@/lib/proof";
+
+export type ExplorerCase = {
+  caseId: string;
+  slug: string;
+  pbId?: string | undefined;
+  origin: "curated" | "bunsen" | "community";
+  title: string;
+  readingTitle: string;
+  canonicalPath: string;
+  doi: string;
+  pmid?: string | undefined;
+  pmcid?: string | undefined;
+  works: Array<PaperIdentifierCarrier & { citations?: number | null | undefined }>;
+  paperTitle: string;
+  journal: string;
+  year: number;
+  location: string;
+  excerpt: string;
+  question: string;
+  summary: string;
+  category?: string | undefined;
+  handle?: string | undefined;
+  credit?: string | undefined;
+  score?: number | undefined;
+  status: CaseStatus;
+  epistemicClass: EpistemicClass;
+  reproductions: number;
+  challenges: number;
+  commentCount: number;
+  impact: CaseImpactSummary;
+  evidenceBlocks: Array<{ kind: EvidenceBlockKind }>;
+  triage?: {
+    structuralSeverity: StructuralSeverity;
+    priorityTier: PriorityTier;
+    downstreamImpact: { totalCitations: number | null };
+  } | undefined;
+  proofMethod: string | null;
+};
+
+export type ExplorerComment = {
+  number: number;
+  handle: string;
+  created: number;
+  score?: number | undefined;
+  comment: {
+    doi: string;
+    kind: CommentKind;
+    location: string;
+    excerpt: string;
+    body: string;
+    authorDeclared?: boolean | undefined;
+    meta?: { paperTitle?: string | undefined; journal?: string | undefined } | undefined;
+  };
+};
 
 function isDirectIdentifier(raw: string) {
   return /^(?:10\.\d{4,9}\/\S+|PMID:\d{5,9})$/i.test(normalizeIdentifier(raw));
@@ -76,7 +129,7 @@ function legacyMethodGroup(method: string): "stats" | "diagnostic" | "counts" | 
   return "ci";
 }
 
-function matchesGroup(c: UnifiedCase, group: GroupKey): boolean {
+function matchesGroup(c: ExplorerCase, group: GroupKey): boolean {
   if (group === "all") return true;
   if (group === "comments") return false;
   if (
@@ -87,10 +140,10 @@ function matchesGroup(c: UnifiedCase, group: GroupKey): boolean {
   ) {
     return c.evidenceBlocks.some((b) => b.kind === group);
   }
-  return Boolean(c.proof && legacyMethodGroup(c.proof.method) === group);
+  return Boolean(c.proofMethod && legacyMethodGroup(c.proofMethod) === group);
 }
 
-function orderScore(c: UnifiedCase): number {
+function orderScore(c: ExplorerCase): number {
   if (c.origin === "community") return 100000 + (parseInt(c.slug.replace(/\D/g, ""), 10) || 0);
   if (c.pbId) return 50000 + (parseInt(c.pbId.replace(/\D/g, ""), 10) || 0);
   return c.year * 10;
@@ -126,7 +179,13 @@ function statusDotClass(status: CaseStatus) {
   return "tracker-dot dot-open";
 }
 
-export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
+export function Explorer({
+  cases: allCases,
+  comments,
+}: {
+  cases: ExplorerCase[];
+  comments: ExplorerComment[];
+}) {
   const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
   const [kind, setKind] = useState<"all" | EpistemicClass>("all");
@@ -138,7 +197,6 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
   const [journalFilter, setJournalFilter] = useState("");
   const [sortBy, setSortBy] = useState<SortMode>("impact");
   const [showAll, setShowAll] = useState(false);
-  const comments = useMemo(() => snapshot?.comments ?? [], [snapshot]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -226,8 +284,6 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
     if (location.href !== url.href) history.replaceState(history.state, "", url);
   }, [ready, kind, group, preset, impactFilter, journalFilter, sortBy, statusFilter, query]);
 
-  const allCases = useMemo(() => unifiedCases(snapshot), [snapshot]);
-
   const journals = useMemo(() => {
     const setJ = new Set<string>();
     for (const c of allCases) if (c.journal) setJ.add(c.journal);
@@ -250,7 +306,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
     const match = directId ? paperMatcher(directId) : null;
     const list = allCases.filter((c) => {
       if (!matchesGroup(c, group)) return false;
-      if (!matchesTriagePreset(c, preset)) return false;
+      if (!matchesTriagePreset(c as unknown as Parameters<typeof matchesTriagePreset>[0], preset)) return false;
       if (!matchesImpactFilter(c.impact, impactFilter)) return false;
       if (journalFilter && c.journal !== journalFilter) return false;
       if (statusFilter !== "all" && c.status !== statusFilter) return false;
@@ -261,7 +317,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
         c.slug,
         c.pbId || "",
         c.title,
-        caseReading(c).title,
+        c.readingTitle,
         c.journal,
         c.doi,
         c.pmid ? "PMID:" + c.pmid : "",
@@ -569,7 +625,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                   />
                   <div className="tracker-main">
                     <h3>
-                      <a href={c.canonicalPath}>{caseReading(c).title}</a>
+                      <a href={c.canonicalPath}>{c.readingTitle}</a>
                     </h3>
                     {c.doi && <a className="case-source-link" href={paperLink(c.doi)}>{c.paperTitle || c.doi}</a>}
                     <div className="tracker-meta">

@@ -6,6 +6,7 @@ export function GET() {
     headers: {
       "Content-Disposition": 'attachment; filename="pubbug.json"',
       "Access-Control-Allow-Origin": "*",
+      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",
     },
   });
 }

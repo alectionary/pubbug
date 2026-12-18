@@ -27,6 +27,7 @@ function validPositions(p: z.infer<typeof positions>, id?: string, revision?: st
   return found && revision === found.claimRevisionHash && p.target === impactTarget(found) && (!p.impact || !!p.target) && overall(p) === action;
 }
 const name = "pubbug_session";
+const hintName = "pubbug_has_session";
 const text = z.string().trim();
 const review = text.min(8).max(500);
 const agent = text.max(60).default("");
@@ -344,14 +345,42 @@ async function request(req: NextRequest) {
   const responseBody = (await res.json()) as { token?: string; handle?: string | null; [key: string]: unknown };
   const { token: fresh, ...result } = responseBody;
   const reply = NextResponse.json(result, { status: res.status, headers });
-  if (fresh || (req.method === "POST" && result.handle === null))
+  const secure = req.nextUrl.protocol === "https:";
+  if (fresh || (req.method === "POST" && result.handle === null)) {
+    const maxAge = fresh ? 2592000 : 0;
     reply.cookies.set(name, fresh || "", {
-      secure: req.nextUrl.protocol === "https:",
+      secure,
       httpOnly: true,
       sameSite: "lax",
       path: "/",
-      maxAge: fresh ? 2592000 : 0,
+      maxAge,
     });
+    reply.cookies.set(hintName, fresh ? "1" : "", {
+      secure,
+      httpOnly: false,
+      sameSite: "lax",
+      path: "/",
+      maxAge,
+    });
+  } else if (req.method === "GET" && token) {
+    if (result.handle && req.cookies.get(hintName)?.value !== "1") {
+      reply.cookies.set(hintName, "1", {
+        secure,
+        httpOnly: false,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 2592000,
+      });
+    } else if (result.handle === null && req.cookies.get(hintName)) {
+      reply.cookies.set(hintName, "", {
+        secure,
+        httpOnly: false,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 0,
+      });
+    }
+  }
   return reply;
 }
 export async function GET(req: NextRequest) {

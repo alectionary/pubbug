@@ -1,7 +1,8 @@
 "use client";
 import { count as track } from "@/lib/participation";
+import { fetchAccountSnapshot, fetchCommunity, hasSessionHint, type AccountMe } from "@/lib/client-cache";
 import { useEffect, useState } from "react";
-import type { CommunityFeed, Entry, WatchItem } from "@/lib/community";
+import type { WatchItem } from "@/lib/community";
 
 export function Inbox() {
   const [count, set] = useState(0);
@@ -24,19 +25,27 @@ export function Inbox() {
         sessionStorage.setItem("pubbug_invite", "1");
     } catch {}
     async function load() {
-      const res = await fetch("/api/account", { cache: "no-store" });
-      if (!res.ok) return;
-      const me: { handle: string | null; entries: Entry[]; watchlist?: WatchItem[] } = await res.json();
-      if (!me.handle) {
-        const saved = JSON.parse(localStorage.getItem("pubbug_local_watchlist") || "[]");
-        if (!Array.isArray(saved) || !saved.length) return;
-        me.watchlist = saved;
-        me.entries = [];
+      let localWatchlist: WatchItem[] = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem("pubbug_local_watchlist") || "[]");
+        if (Array.isArray(parsed)) localWatchlist = parsed;
+      } catch {}
+      let me: AccountMe = { handle: null, entries: [], watchlist: localWatchlist };
+      if (hasSessionHint()) {
+        const res = await fetchAccountSnapshot();
+        if (!res.ok) return;
+        const account = res.data as AccountMe;
+        if (account.handle) {
+          me = account;
+        } else if (!localWatchlist.length) {
+          return;
+        }
+      } else if (!localWatchlist.length) {
+        return;
       }
       const mine = new Set(me.entries.map((e) => e.number));
-      const feed = await fetch("/api/community");
-      if (!feed.ok) return;
-      const data: CommunityFeed = await feed.json();
+      const data = await fetchCommunity();
+      if (!data) return;
       const key = me.handle ? "pubbug_seen_" + me.handle : "pubbug_seen:browser";
       const seen = Number(localStorage.getItem(key) || 0);
       const events = [

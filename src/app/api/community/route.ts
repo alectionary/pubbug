@@ -8,10 +8,13 @@ export async function GET() {
     return Response.json(
       { ...data, updates: records(data).map(({entry,doi,label,url,date}) => ({number:entry.number, handle:entry.handle,doi,label,url,date})), reviewQueue: currentReviewQueue(data) },
       {
-        headers: { "Cache-Control": "no-store" },
+        headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120" },
       },
     );
   } catch {
-    return Response.json({ error: "Community unavailable" }, { status: 503 });
+    return Response.json(
+      { error: "Community unavailable" },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }

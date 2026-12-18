@@ -9,29 +9,25 @@ import {
   type CaseImpactSummary,
   type ImpactTier,
 } from "./impact";
+import {
+  EPISTEMIC_LABELS,
+  EVIDENCE_LABELS,
+  STATUS_LABELS,
+  type CaseStatus,
+  type EpistemicClass,
+  type EvidenceBlockKind,
+} from "./ledger-labels";
 import { methods, type Proof } from "./proof";
 import { items, reviewQueue } from "./registry";
 
-export type CaseStatus =
-  | "open"
-  | "reproduced"
-  | "disputed"
-  | "overturned"
-  | "withdrawn"
-  | "corrected"
-  | "retracted";
-
-export type EpistemicClass =
-  | "mathematical-contradiction"
-  | "artifact-anomaly"
-  | "software-defect"
-  | "documented-record";
-
-export type EvidenceBlockKind =
-  | "executable_math"
-  | "data_workbook"
-  | "figure_image"
-  | "methods_text";
+export {
+  EPISTEMIC_LABELS,
+  EVIDENCE_LABELS,
+  STATUS_LABELS,
+  type CaseStatus,
+  type EpistemicClass,
+  type EvidenceBlockKind,
+};
 
 export type SourceArtifact = {
   name: string | null;
@@ -301,30 +297,6 @@ const VALID_EPISTEMIC = new Set<EpistemicClass>([
   "software-defect",
   "documented-record",
 ]);
-
-export const EPISTEMIC_LABELS: Record<EpistemicClass, string> = {
-  "mathematical-contradiction": "Mathematical contradiction",
-  "artifact-anomaly": "Artifact anomaly",
-  "software-defect": "Software defect",
-  "documented-record": "Documented record",
-};
-
-export const STATUS_LABELS: Record<CaseStatus, string> = {
-  open: "Open · Awaiting review",
-  reproduced: "Match reported",
-  disputed: "Disputed",
-  overturned: "Overturned",
-  withdrawn: "Withdrawn",
-  corrected: "Corrected",
-  retracted: "Retracted",
-};
-
-export const EVIDENCE_LABELS: Record<EvidenceBlockKind, string> = {
-  executable_math: "Executable math",
-  data_workbook: "Source workbook",
-  figure_image: "Figure / image",
-  methods_text: "Methods / text",
-};
 
 export const LEDGER_SCHEMA = rawLedger.schema;
 export const LEDGER_SCHEMA_REVISION =

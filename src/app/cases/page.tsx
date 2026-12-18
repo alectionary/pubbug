@@ -1,7 +1,8 @@
 import { Plus } from "lucide-react";
-import { Explorer } from "@/components/Explorer";
+import { Explorer, type ExplorerCase, type ExplorerComment } from "@/components/Explorer";
 import { JsonLd } from "@/components/JsonLd";
 import { SyncStatus } from "@/components/SurfaceChrome";
+import { caseReading } from "@/lib/domain/case-reading";
 import { resolutionCounts, unifiedCases } from "@/lib/ledger";
 import {
   breadcrumbJsonLd,
@@ -30,6 +31,70 @@ export default async function Page() {
   const data = await community().catch(() => null);
   const cases = unifiedCases(data);
   const counts = resolutionCounts(cases);
+  const explorerCases: ExplorerCase[] = cases.map((c) => ({
+    caseId: c.caseId,
+    slug: c.slug,
+    pbId: c.pbId,
+    origin: c.origin,
+    title: c.title,
+    readingTitle: caseReading(c).title,
+    canonicalPath: c.canonicalPath,
+    doi: c.doi,
+    pmid: c.pmid,
+    pmcid: c.pmcid,
+    works: c.works.map((w) => ({
+      doi: w.doi,
+      pmid: w.pmid,
+      pmcid: w.pmcid,
+      citations: w.citations,
+    })),
+    paperTitle: c.paperTitle,
+    journal: c.journal,
+    year: c.year,
+    location: c.location,
+    excerpt: c.excerpt,
+    question: c.question,
+    summary: c.summary,
+    category: c.category,
+    handle: c.handle,
+    credit: c.credit,
+    score: c.score,
+    status: c.status,
+    epistemicClass: c.epistemicClass,
+    reproductions: c.reproductions,
+    challenges: c.challenges,
+    commentCount: c.commentCount,
+    impact: c.impact,
+    evidenceBlocks: c.evidenceBlocks.map((b) => ({ kind: b.kind })),
+    triage: c.triage
+      ? {
+          structuralSeverity: c.triage.structuralSeverity,
+          priorityTier: c.triage.priorityTier,
+          downstreamImpact: { totalCitations: c.triage.downstreamImpact.totalCitations },
+        }
+      : undefined,
+    proofMethod: c.proof?.method ?? null,
+  }));
+  const explorerComments: ExplorerComment[] = (data?.comments ?? []).map((entry) => ({
+    number: entry.number,
+    handle: entry.handle,
+    created: entry.created,
+    score: entry.score,
+    comment: {
+      doi: entry.comment.doi,
+      kind: entry.comment.kind,
+      location: entry.comment.location,
+      excerpt: entry.comment.excerpt,
+      body: entry.comment.body,
+      authorDeclared: entry.comment.authorDeclared,
+      meta: entry.comment.meta
+        ? {
+            paperTitle: entry.comment.meta.paperTitle,
+            journal: entry.comment.meta.journal,
+          }
+        : undefined,
+    },
+  }));
   return (
     <div className="narrow-wide">
       <JsonLd
@@ -87,7 +152,7 @@ export default async function Page() {
         {Object.entries(counts).filter(([status, total]) => status !== "outstanding" && total > 0).map(([status,total]) =>
           <a key={status} href={"/cases?status="+status}>{total} {status}</a>)}
       </p>
-      <Explorer snapshot={data} />
+      <Explorer cases={explorerCases} comments={explorerComments} />
     </div>
   );
 }
