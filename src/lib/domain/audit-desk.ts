@@ -21,12 +21,12 @@ export function identifiers(text:string) {
 }
 
 export const questions = [
-  "What did you reproduce? Cite the file, version, page or cells and include the calculation.",
-  "Is this an error, a choice of method or an unresolved question? Give the strongest alternative explanation.",
-  "What changes if you correct it? Which conclusions survive?",
-  "What evidence explains how it happened? Leave intent open without direct evidence.",
-  "Which searches failed? Record exclusions, rounding, how many comparisons you tried and the result of a control.",
-  "Who checked independently? Disclose shared code, source files, AI tools, prior exposure and replies."
+  "What did you reproduce?",
+  "What else could explain the result?",
+  "Which conclusions would change?",
+  "What evidence could establish the cause?",
+  "Which checks failed? Include exclusions, rounding and comparisons.",
+  "Who repeated the check? Note any shared data, code or AI tools."
 ];
 
 export function revisionBreakdown<T extends {revised:boolean; revisionNote?:string | undefined}>(cases:T[]) {

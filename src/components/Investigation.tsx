@@ -112,8 +112,7 @@ export function Investigation({items,live}:{items:Finding[];live:boolean}) {
   }
   return <div className={s.start}>
     <div className={s.actions}>
-      <button className="cta" aria-expanded={!!mode} onClick={()=>mode ? choose("") : start("quick")}>{mode ? "Close investigation" : "Give me something to investigate"}<ArrowRight size={16}/></button>
-      <button className="run" onClick={()=>document.querySelector<HTMLInputElement>('input[type="search"]')?.focus()}>Check a paper</button>
+      <button className={s.trigger} aria-expanded={!!mode} onClick={()=>mode ? choose("") : start("quick")}>{mode ? "Close investigation" : "Pick a question"}<ArrowRight size={16}/></button>
     </div>
     {mode && <section className={s.picker} aria-label="Pick an investigation">
       <div className={s.tabs}>{([["quick","5 min · Check a number"],["source","30 min · Read the source"],["agent","Use my AI agent"]] as const).map(([value,label])=><button key={value} aria-pressed={mode===value} onClick={()=>start(value)}>{label}</button>)}</div>

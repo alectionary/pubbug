@@ -1,0 +1,16 @@
+.page {max-width:730px;margin:0 auto;overflow-wrap:anywhere;line-height:1.55}
+.page h1,.page h2,.page h3 {font-family:var(--serif);font-weight:500;line-height:1.1;letter-spacing:-.025em;text-wrap:pretty}
+.page h1 {font-size:clamp(35px,5vw,53px);margin:18px 0}
+.page h2 {font-size:clamp(28px,3vw,34px);margin:14px 0}
+.page h3 {font-size:clamp(23px,2.4vw,28px);margin:12px 0}
+.page :is(h2,h3) a {color:var(--ink)}
+.page p {font-size:clamp(16px,1.55vw,18px);line-height:1.65;margin:14px 0;color:var(--ink)}
+.page > article,.page > section {border:0;border-top:1px solid var(--control);padding:26px 0;margin:20px 0;background:none;box-shadow:none;border-radius:0;scroll-margin-top:82px}
+.page small,.page details p {color:var(--dim);font-size:15px}
+.page summary {padding:10px 0;min-height:44px;font-weight:550;cursor:pointer;color:var(--green-dark)}
+.index {margin:24px 0}
+.index a {display:flex;align-items:baseline;gap:6px 16px;justify-content:space-between;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line);font-size:16px;font-weight:550}
+.index span {font-weight:400;color:var(--dim);font-variant-numeric:tabular-nums}
+.page :global(.actions) {gap:10px 18px;font-size:15px;align-items:center}
+.page :global(.actions) > a {display:inline-flex;align-items:center;min-height:42px}
+@media (hover:hover) and (pointer:fine){.page :is(h2,h3) a:hover,.page summary:hover {color:var(--green-dark);text-decoration:underline;text-underline-offset:4px}}

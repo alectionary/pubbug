@@ -192,3 +192,60 @@
 .more {margin-top:12px;font-size:14px;line-height:1.6}
 .more > summary {cursor:pointer;color:var(--accent);padding:6px 0}
 .stream .filters {flex-wrap:wrap;display:flex}
+
+.directory .finder {max-width:680px;margin:clamp(0px,1vw,12px) auto clamp(28px,4vw,50px)}
+.directory .finder h1 {font-size:clamp(33px,4.7vw,56px);line-height:1.04}
+.directory .finder > p {color:var(--dim);margin:12px auto 22px;line-height:1.45}
+.directory .finder form {box-shadow:0 2px 4px #10162a06,0 6px 22px #10162a08;border-color:var(--control)}
+.paths,.paths button,.paths a,.kicker {display:flex;align-items:center;justify-content:center;gap:7px}
+.paths {margin-top:10px;gap:clamp(12px,3vw,28px);flex-wrap:wrap;row-gap:0}
+.paths button,.paths a {min-height:44px;background:none;border:0;padding:0;cursor:pointer;color:var(--dim);font:500 14px var(--sans)}
+.feature {display:grid;grid-template-columns: minmax(0,1fr) 240px;gap:clamp(28px,5vw,68px);align-items:start;border-top:1px solid var(--control);padding:32px 0 34px}
+.feature,.directory .stream {max-width:956px;margin-inline:auto}
+.feature h2 {font:500 clamp(31px,3.55vw,45px)/1.07 var(--serif);letter-spacing:-.03em;margin:12px 0;text-wrap:pretty}
+.directory :is(.feature h2,.story h3) a,.paths a,.kicker {text-decoration:none;color:var(--ink)}
+.directory .kicker {color:var(--green-dark)}
+.feature p,.directory .story p {max-width:66ch;font-size:17px;line-height:1.6;margin:10px 0}
+.kicker {width:fit-content;font-weight:600;font-size:14px}
+.feature aside {margin:0;border-left:1px solid var(--line);padding-left:28px}
+.feature aside h2 {font:600 16px var(--sans);letter-spacing:-.015em;margin:0 0 8px}
+.feature aside > a {padding:0;margin:0;background:none;border:0;border-radius:0;font-weight:500;display:flex;align-items:center;min-height:43px;color:var(--dim);font-size:15px}
+.feature:has([aria-expanded=true]) {display:flex;flex-direction:column-reverse}
+.feature:has([aria-expanded=true]) aside {border:0;padding:0;width:100%}
+.feature:has([aria-expanded=true]) aside > a,.feature:has([aria-expanded=true]) > div {display:none}
+.stream .bar {justify-content:flex-start;align-items:center;border-bottom:1px solid var(--control);padding-bottom:14px;gap:8px 20px}
+.stream .bar h2 {margin-right:auto;font-size:32px}
+.filterSelect {width:auto;margin:0;background-color:var(--surface);color:var(--ink);font:500 14px var(--sans);border:1px solid var(--control);border-radius:8px;padding:8px 34px 8px 12px;min-height:40px}
+.directory .story {padding:28px 0;border-top:0}
+.directory .story h3 {max-width:40ch}
+.directory .story .byline {justify-content:flex-start}
+.story .byline span {color:var(--green-dark);font-weight:550}
+.directory .story .more {margin:0}
+.directory .story .more summary {width:fit-content;padding:10px 0}
+.directory .story .citation {margin:6px 0 14px}
+@media (hover:hover) and (pointer:fine) {
+  .paths :is(button,a):hover,.feature aside>a:hover,.story h3 a:hover,.feature h2 a:hover {color:var(--green-dark);text-decoration:underline;text-underline-offset:4px}
+}
+@media (max-width:730px) {
+  .feature {display:flex;flex-direction:column;gap:10px;padding:24px 0}
+  .feature aside {padding:14px 0 0;border:0;border-top:1px solid var(--line);width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+  .feature aside h2 {grid-column:1/-1;margin-bottom:3px}
+  .feature:has([aria-expanded=true]) aside {display:block}
+  .feature aside > a {font-size:14px}
+  .directory .finder {text-align:left;margin-bottom:18px}
+  .directory .finder > p {margin:10px 0 16px}
+  .paths {justify-content:space-between;gap:4px}
+  .paths a,.paths button {font-size:13px;gap:4px}
+  .stream .bar {gap:6px 14px}
+  .stream .bar h2 {font-size:28px}
+  .filterSelect {width:100%;font-size:16px;min-height:44px}
+  .feature p,.directory .story p {font-size:16px}
+}
+@media(max-width:370px) {
+  .paths svg {display:none}
+  .feature aside {display:block}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .directory :is(button,.paths a):not(:focus-visible) {transition:transform 140ms var(--ease)}
+  .directory :is(button,.paths a):active:not(:focus-visible,:disabled) {transform:scale(.97)}
+}

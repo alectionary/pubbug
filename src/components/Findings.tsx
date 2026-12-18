@@ -75,9 +75,11 @@ export function Findings({items, live}: {items: Finding[]; live: boolean}) {
   const [view,setView] = useState("Featured");
   const visible = items.filter(x=>view==="Featured" || (view==="Open questions" ? x.open : view==="Responses & revisions" ? x.response || x.revision : x.challenges || x.reviews));
   return <section className={styles.stream} aria-label="Findings">
-    <div className={styles.bar}><h2>Findings</h2><a href="/?following=1">Following</a><a href="/outcomes">What changed</a><a href="/cases">Browse cases</a></div>
+    <div className={styles.bar}><h2>Findings</h2><a href="/?following=1">Following</a><a href="/outcomes">What changed</a>
+      <select aria-label="Filter findings" className={styles.filterSelect} value={view} onChange={event=>{setView(event.target.value);setLimit(10);}}>
+        {["Featured","Open questions","Responses & revisions","Reader reviews"].map(name=><option key={name}>{name}</option>)}
+      </select></div>
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
-    <div className={styles.filters}>{["Featured","Open questions","Responses & revisions","Reader reviews"].map(name=><button key={name} aria-pressed={view===name} onClick={()=>{setView(name);setLimit(10);}}>{name}</button>)}</div>
     {!visible.length && <p>No findings in this view right now.</p>}
     {visible.slice(0,limit).map(item => <article key={item.path} className={styles.story}>
       <div className={styles.byline}>{[item.journal,item.year || null].filter(Boolean).join(" · ")}<span>{item.status}</span></div>
@@ -85,15 +87,14 @@ export function Findings({items, live}: {items: Finding[]; live: boolean}) {
       {item.lead && item.lead !== item.title && <p>{item.lead}</p>}
       {item.response && <p><b>Author response</b> {item.response}</p>}
       {item.revision && view==="Responses & revisions" && <p><b>What changed</b> {item.revision}</p>}
-      {live && !!(item.reviews || item.challenges) && <p><a href={item.path+"#review"}>{item.reviews} reproductions · {item.challenges} challenges</a></p>}
-      <a className={styles.read} href={item.path} aria-label={"Read the finding · " + item.title}>Read the finding →</a>
-      <a className={styles.citation} href={paperLink(item.doi)}>{item.paper}</a>
-      <details className={styles.more} onToggle={event=>{const open=event.currentTarget.open; expand(old=>open ? [...old,item.path] : old.filter(path=>path!==item.path));}}><summary>Investigate, follow or share</summary>
+      {live && !!(item.reviews || item.challenges) && <p><a href={item.path+"#investigation"}>{item.reviews} {item.reviews===1?"reproduction":"reproductions"} · {item.challenges} {item.challenges===1?"challenge":"challenges"}</a></p>}
+      <details className={styles.more} onToggle={event=>{const open=event.currentTarget.open; expand(old=>open ? [...old,item.path] : old.filter(path=>path!==item.path));}}><summary>Check, follow or share</summary>
+        <a className={styles.citation} href={paperLink(item.doi)}>{item.paper}</a>
         <a href={item.path+item.target}>Check the evidence</a> · <a href={item.path+"#verify"}>Verify or challenge</a> · <a href={"/studio?check="+encodeURIComponent(item.slug)+"#load"}>Investigate with AI</a>
         {expanded.includes(item.path) && <><Follow item={item} items={items}/><ShareFinding item={item}/></>}
       </details>
     </article>)}
     {visible.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
-    <div className={styles.shortcuts}><a href="/start">Try a guided check</a><a href="/checks">Find a question to investigate</a></div>
+    <div className={styles.shortcuts}><a href="/cases">Browse cases</a><a href="/start">Try a guided check</a><a href="/checks">Find a question to investigate</a></div>
   </section>;
 }

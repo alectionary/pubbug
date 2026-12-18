@@ -1,3 +1,4 @@
+import styles from "@/app/investigations/reading.module.css";
 import { Accountability } from "@/components/Accountability";
 import { STATIC_CASES, STATUS_LABELS } from "@/lib/ledger";
 import { buildMetadata, collectionListJsonLd } from "@/lib/seo";
@@ -11,17 +12,17 @@ const date=(c:typeof STATIC_CASES[number])=>c.correspondence?.lastEventDate || c
 export default function Outcomes(){
   const updates=STATIC_CASES.filter(c=>["corrected","withdrawn","overturned","retracted"].includes(c.status) || c.response || ["author-responded","resolved","clarified","editor-engaged"].includes(c.correspondence?.status || "")).toSorted((a,b)=>date(b).localeCompare(date(a)));
   const replays=STATIC_CASES.filter(c=>traceFor(c));
-  return <div className="narrow-wide">
+  return <div className={styles.page}>
     <JsonLd data={collectionListJsonLd({name:"Research outcomes",description,path:"/outcomes",items:updates.map(c=>({name:c.title,path:c.canonicalPath,description:c.location}))})}/>
     <h1>What changed after publication?</h1>
-    <p className="page-lead">These records distinguish a reply from a formal correction. A notice may concern a different part of a paper. Check its scope before drawing a conclusion.</p>
-    <p><a href="#updates">{updates.length} records with updates</a> · <a href="#workbooks">{replays.length} source comparisons</a> · <a href="/participation">Participation</a></p>
+    <p className="page-lead">Authors can reply, journals can correct a paper and PubBug can revise a finding. Each decision has its own record.</p>
+    <p><a href="#updates">{updates.length} records with updates</a> · <a href="#workbooks">{replays.length} files to compare</a> · <a href="/participation">Participation</a></p>
     <Accountability/>
     <h2 id="updates">Responses and decisions</h2>
     {updates.map(c=><article className="card" key={c.caseId}>
       <small>{c.journal} · {c.year} · {c.doi}</small>
       <h3><a href={c.canonicalPath}>{c.title}</a></h3>
-      <p>Case status: {STATUS_LABELS[c.status]}{c.correspondence?.eventCount ? " · "+c.correspondence.status.replaceAll("-"," ")+" · Last contact "+c.correspondence.lastEventDate:""}</p>
+      <p>{STATUS_LABELS[c.status]}{c.correspondence?.eventCount ? " · "+c.correspondence.status.replaceAll("-"," ")+" · Last contact "+c.correspondence.lastEventDate:""}</p>
       {c.response && <p>{c.response}</p>}
       {c.revisionNote && <details><summary>How the investigation changed</summary><p>{c.revisionNote}</p></details>}
       {c.publicUpdates?.map((link,i)=><p key={link}><a href={link}>Public update {i+1} ↗</a></p>)}
