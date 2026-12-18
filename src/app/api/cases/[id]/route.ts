@@ -1,5 +1,5 @@
 import { findUnifiedCase, toInvestigationPacket } from "@/lib/ledger";
-import { normalizeIdentifier } from "@/lib/proof";
+import { caseParticipation } from "@/lib/review-scope";
 import { community } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -14,18 +14,7 @@ export async function GET(
   if (!found) {
     return Response.json({ error: "Unknown case" }, { status: 404 });
   }
-  const normDoi = normalizeIdentifier(found.doi).toLowerCase();
-  const reviews =
-    data?.reviews.filter(
-      (r) =>
-        r.finding === found.pbId ||
-        r.finding === found.caseId ||
-        r.finding === found.slug,
-    ) || [];
-  const comments =
-    data?.comments.filter(
-      (c) => normalizeIdentifier(c.comment.doi).toLowerCase() === normDoi,
-    ) || [];
+  const { reviews, comments } = caseParticipation(found, data);
 
   return Response.json(
     {

@@ -40,3 +40,12 @@ A response about the clarity of an **explanation** or access to the source. It c
 
 **Review**
 A contributor’s account of their own **check**, tied to the relevant **case** and evidence. Publication alone establishes neither agreement nor independence.
+
+**Claim revision**:
+The wording and evidence for a **case** at a particular point in its history. A **review** of an earlier revision stays in the record.
+
+**Case discussion**:
+Comments on the current **claim revision** and the replies in their threads. A reply can explain a result without counting as a separate assessment.
+
+**Assessment**:
+A **reproduction** or **challenge** submitted as a **review** or a top-level comment on a specific **claim revision**. A question or an undecided check leaves the case status unchanged.

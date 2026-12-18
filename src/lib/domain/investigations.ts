@@ -1,5 +1,5 @@
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
-import { appliesTo } from "../review-scope";
+import { appliesTo, assessmentOutcome } from "../review-scope";
 
 export function subscription(c:UnifiedCase) {
   return {
@@ -22,8 +22,7 @@ export function newReviewCoverage(cases:UnifiedCase[], data:CommunitySnapshot, n
       if (seen.has(entry.handle) || !appliesTo(c,entry)) continue;
       seen.add(entry.handle);
       const time = entry.publishedAt ?? entry.created;
-      const action = entry.comment ? entry.comment.outcome : entry.action;
-      if (time < cutoff || time > now || (action!=="Verify" && action!=="Challenge") || entry.comment?.authorDeclared) continue;
+      if (time < cutoff || time > now || !assessmentOutcome(entry)) continue;
       found = true;
       if (entry.reviewLabel==="Human reviewed" || entry.reviewLabel==="Independently reproduced by humans") approved = true;
     }

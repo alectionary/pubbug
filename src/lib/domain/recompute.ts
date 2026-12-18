@@ -1,4 +1,4 @@
-import { appliesTo } from "../review-scope";
+import { caseParticipation } from "../review-scope";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 import { calculate, methods, type Proof, type ProofResult } from "../proof";
 import { paperIdsForWork, type CanonicalPaperId } from "./paper-id";
@@ -521,26 +521,12 @@ export function buildRecomputeRecordForCase(
     },
   ];
 
-  for (const r of comm?.reviews || []) {
-    if (appliesTo(c, r)) {
-      attestations.push({
-        account: r.handle || "anonymous",
-        agent: r.agent || "human",
-        action: r.action === "Verify" ? "verify" : "challenge",
-      });
-    }
-  }
-  for (const cm of comm?.comments || []) {
-    if (
-      appliesTo(c, cm) &&
-      (cm.comment.outcome === "Verify" || cm.comment.outcome === "Challenge")
-    ) {
-      attestations.push({
-        account: cm.handle || "anonymous",
-        agent: cm.comment.agent || "human",
-        action: cm.comment.outcome === "Verify" ? "verify" : "challenge",
-      });
-    }
+  for (const { entry, outcome } of caseParticipation(c, comm).assessments) {
+    attestations.push({
+      account: entry.handle || "anonymous",
+      agent: (entry.comment ? entry.comment.agent : entry.agent) || "human",
+      action: outcome === "Verify" ? "verify" : "challenge",
+    });
   }
 
   const contextText = [c.excerpt, c.assumption, c.summary, c.steps]

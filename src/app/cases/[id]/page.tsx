@@ -1,6 +1,6 @@
 import { articleBody } from "@/lib/domain/article-body";
 import { caseReading } from "@/lib/domain/case-reading";
-import { appliesTo, caseDiscussion } from "@/lib/review-scope";
+import { caseParticipation } from "@/lib/review-scope";
 import { IMPACT_OUTCOME_LABELS } from "@/lib/impact";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -186,8 +186,9 @@ export default async function Page({ params }: Props) {
     .slice(0, 4);
 
   const scope = { caseId: c.caseId, claimRevisionHash: c.claimRevisionHash };
-  const comments = data ? caseDiscussion(c, data.comments) : undefined;
-  const responses = data?.reviews.filter(r => appliesTo(c, r));
+  const participation = data ? caseParticipation(c, data) : undefined;
+  const comments = participation?.comments;
+  const responses = participation?.reviews;
 
   const reviewers = [...new Set(responses?.filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
   const trace = traceFor(c);

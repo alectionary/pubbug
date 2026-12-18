@@ -1,7 +1,7 @@
 import { studioLink } from "@/lib/assignment";
 import { community } from "@/lib/store";
-import { board } from "@/lib/checks";
-import { feature, workbook, records } from "@/lib/challenge";
+import { unansweredChecks } from "@/lib/checks";
+import { feature, workbook } from "@/lib/challenge";
 import { findUnifiedCase, toInvestigationPacket } from "@/lib/ledger";
 
 export const dynamic = "force-dynamic";
@@ -15,19 +15,7 @@ export async function GET(req: Request) {
   if (!data)
     return Response.json({ error: "Community unavailable" }, { status: 503 });
   const topic = url.searchParams.get("topic")?.trim().toLowerCase() || "";
-  const answered = new Set(
-    records(data)
-      .filter((r) => r.outcome === "Verify" || r.outcome === "Challenge")
-      .map((r) => r.key),
-  );
-  const available = board(data).filter(
-    (c) =>
-      !answered.has("slug" in c ? c.slug : c.id) &&
-      [c.group, c.title, c.question, c.location, c.doi, c.journal]
-        .join(" ")
-        .toLowerCase()
-        .includes(topic),
-  );
+  const available = unansweredChecks(data, topic);
   const task = available[Math.floor(Math.random() * available.length)];
   if (!task && launch) return fallback();
   if (!task)

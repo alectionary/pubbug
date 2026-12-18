@@ -1,6 +1,6 @@
 import { toClearinghouseRecord } from "@/lib/domain/clearinghouse";
 import { findUnifiedCase, toInvestigationPacket } from "@/lib/ledger";
-import { appliesTo } from "@/lib/review-scope";
+import { caseParticipation } from "@/lib/review-scope";
 import { community } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +18,7 @@ export async function GET(
       { status: 404, headers: { "Access-Control-Allow-Origin": "*" } },
     );
   }
-  const reviews = data?.reviews.filter(r => appliesTo(found, r)) || [];
-  const comments = data?.comments.filter(r => appliesTo(found, r) || (found.origin === "community" && "C-" + r.comment.replyTo === found.caseId)) || [];
+  const { reviews, comments } = caseParticipation(found, data);
 
   return Response.json(
     {

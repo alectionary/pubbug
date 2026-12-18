@@ -1,3 +1,4 @@
+import { appliesTo, communityScope } from "@/lib/review-scope";
 import { ReaderVote } from "./ReaderVote";
 import type { publicData } from "@/lib/community";
 import { methods } from "@/lib/proof";
@@ -21,9 +22,11 @@ export function Queue({
           <a href="/contribute">Start a report</a>
         </p>
       ) : (
-        queue.map(({ draft, number, handle, score }) => {
-          const id = "C-" + number;
-          const findingReviews = reviews?.filter((r) => r.finding === id) || [];
+        queue.map(entry => {
+          const { draft, number, handle, score } = entry;
+          const scope = communityScope(entry);
+          const id = scope.caseId;
+          const findingReviews = reviews?.filter((r) => appliesTo(scope, r)) || [];
           const challenges = findingReviews.filter(
             (r) => r.action === "Challenge",
           ).length;

@@ -92,15 +92,9 @@ export function Review({
 
   useEffect(() => {
     if (published) return;
-    fetch("/api/community")
+    fetch("/api/cases/" + encodeURIComponent(id))
       .then((r) => r.json())
-      .then((data) =>
-        update(
-          (data.reviews || []).filter(
-            (r: { finding: string }) => r.finding === id,
-          ),
-        ),
-      )
+      .then((data) => update(data.reviews || []))
       .catch(() => {});
   }, [id, published]);
 
