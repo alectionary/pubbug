@@ -888,5 +888,10 @@
     "revision": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
     "title": "A heart disease model gave opposite answers for 36 of 54 paired records",
     "lead": "A 2022 study linked to an app that tells people whether they have heart disease. We rebuilt its model and found 54 records that appeared in two different forms in the test set. For 36 of them, the model said yes to one version and no to the other."
+  },
+  "BSN-P-463F8684": {
+    "revision": "916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935",
+    "title": "Why more data can't teach one cutoff to pick the winning tickets",
+    "lead": "Lay out 200 numbered tickets in ten rows of 20. The middle two tickets in every row win. You can pick all 20 winners without a mistake. A learning method described in a 2017 paper can miss that simple pattern even with unlimited training data."
   }
 }

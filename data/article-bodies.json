@@ -1441,5 +1441,18 @@
       "Neither score tells us how well the app would work for a new patient. The 389 test rows trace back to 240 distinct Cleveland records. Only four of those records were missing from the training set. A fresh test would need one consistent coding scheme and people whose records the model had never seen.",
       "We used the 29 April 2022 version of the code linked in the paper. We tested the model directly, bypassing the website’s input form. Establishing what the website actually showed anyone would require the version deployed at the time and a record of its inputs and outputs."
     ]
+  },
+  "BSN-P-463F8684": {
+    "revision": "916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935",
+    "paragraphs": [
+      "Sabri Boughorbel and colleagues wanted to help computers spot rare cases. A system that calls every ticket a loser gets 90% right here and misses every winner. The authors chose a score that rewards getting both groups right. It is called the Matthews correlation coefficient, or MCC. A perfect match scores 1. A score of zero means the predictions and the answers have no correlation.",
+      "The authors show how to pick a cutoff when you know the true chance of winning for every ticket. Here, any chance above one half will do. Theorem 2 goes further. It says the computer will approach the best possible result as it learns from more examples, provided it uses a particular kind of scoring rule during training.",
+      "To test that second promise, draw a ticket at random, record its number and whether it wins, then put it back. Repeat as often as you like. Give the computer the ticket number as its only input. Fit the kind of model the paper suggests, logistic regression, with a single slope and an intercept. Use log loss, which penalizes confident mistakes especially heavily.",
+      "That formula can rank higher numbers first or lower numbers first. It can also give every ticket the same score. What it can never do is rank 10 and 11 above 12, then climb again to pick out 30 and 31. Once the model puts the tickets in order, a cutoff can take only a single stretch from one end.",
+      "Try cutting just after ticket 9 and taking everything above it. You get all 20 winners. You also take 171 losing tickets. That is one of the two best cuts. We checked all 199 gaps in both directions. The highest MCC rounds to 0.0724. That number is a score, not a percentage of correct guesses.",
+      "We gave the method an advantage. We let it choose the best cut with all the answers in view. A model that ties every ticket cannot even make that split. The paper treats its score as undefined when it predicts only one class.",
+      "The gap in the proof is a missing condition. The authors specify a rule for scoring probability estimates that rewards honest answers. Mathematicians call it a proper loss. Log loss qualifies. The earlier theorem they cite also requires the estimates to get closer to the true probabilities on average. A scoring rule alone cannot give a straight line the bends it needs.",
+      "Give the model the position of each ticket within its row and a way to recognize the middle pair, and it can score 1. The original result about cutting at the true probabilities survives. The ticket example is our own test of the guarantee. It says nothing about how well the authors' models performed on their 64 datasets."
+    ]
   }
 }

@@ -38615,6 +38615,266 @@
           "date": "2026-12-18T15:41:13.133692+00:00"
         }
       ]
+    },
+    {
+      "caseId": "BSN-P-463F8684",
+      "type": "paper",
+      "slug": "boughorbel-2017-one-cut",
+      "publicSlug": "boughorbel-2017-one-cut",
+      "canonicalUrl": "https://bunsen.science/audits/boughorbel-2017-one-cut/",
+      "aliases": [
+        "/audits/boughorbel-2017-one-cut/"
+      ],
+      "doi": "10.1371/journal.pone.0177678",
+      "pmcid": "PMC5456046",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1371/journal.pone.0177678",
+          "pmcid": "PMC5456046",
+          "pmid": "28574989",
+          "shortCitation": "Boughorbel et al. (2017)",
+          "title": "Optimal classifier for imbalanced data using Matthews Correlation Coefficient metric",
+          "journal": "PLOS ONE",
+          "year": 2017,
+          "citations": 1446,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC5456046/",
+            "https://pubmed.ncbi.nlm.nih.gov/28574989/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-18",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "The winning tickets one cutoff can't pick",
+      "summary": "A computer gets as many practice draws as it likes. Can it learn which of 200 numbered tickets win? In our test, a model the paper suggests can only take tickets from one end of the line. The winning pairs are scattered all along it.",
+      "claimRevisionHash": "916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Check the best cut"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "other",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 1446,
+          "citationsPerYear": 144.6
+        },
+        "priorityTier": "P1",
+        "impactTier": "major",
+        "impactRank": 1.306,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The winning tickets one cutoff can't pick",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in other (1446 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/boughorbel-2017-one-cut/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "a4a4e5686905d68b265374616b9e3628a3aa33dc2af0acb5576f3ce4a03d5a66",
+              "artifactType": "jats-xml",
+              "location": "Section 2.3, Algorithm 1 and Theorem 2, page 6",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "a4a4e5686905d68b265374616b9e3628a3aa33dc2af0acb5576f3ce4a03d5a66",
+              "artifactType": "jats-xml",
+              "location": "Supporting file S1, page 5, and Narasimhan et al., Theorem 1, page 4",
+              "sheet": null,
+              "cellRange": "S1",
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "clinical_methods_conflict",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-clinical-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 200,
+          "empiricalFpr": 0.005,
+          "fprUpper95Ci": 0.0275,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "If the true winning chances are known, taking every ticket with a chance above one half works perfectly here. This example tests a general guarantee. It leaves the reported benchmark results untested.",
+          "whatStillStands": "If the true winning chances are known, taking every ticket with a chance above one half works perfectly here. This example tests a general guarantee. It leaves the reported benchmark results untested.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "The winning tickets one cutoff can't pick",
+        "location": "Section 2.3, Algorithm 1 and Theorem 2, page 6; Supporting file S1, page 5, and Narasimhan et al., Theorem 1, page 4",
+        "whatStillStands": "If the true winning chances are known, taking every ticket with a chance above one half works perfectly here. This example tests a general guarantee. It leaves the reported benchmark results untested.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=5456046&retmode=xml",
+            "sha256": "a4a4e5686905d68b265374616b9e3628a3aa33dc2af0acb5576f3ce4a03d5a66"
+          },
+          {
+            "name": "card.jpg",
+            "url": null,
+            "sha256": "27e7187a1cd8ae57d588ab6c41078e4b7647bd95d5b543960ef3f6a483d9adf6"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "60c82ed6eb7a3e9345396e2074c1aa2f6d47cde90c64e6f8c18344391db10f22"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "d0910a752d77f0e2edfab18c589f9a0e0817f504af2878680f3b6143aad214d8"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "0202ac56b7f0a4a7e48f8730c9bd39f70458985105a766f8ae5c28f426f43615"
+          },
+          {
+            "name": "main.pdf",
+            "url": null,
+            "sha256": "9bbbe3718bbfd07b42a79565745a144948adb35771290b1f9d845f076b6b2cb1"
+          },
+          {
+            "name": "proof.pdf",
+            "url": null,
+            "sha256": "2120b1aff560ab7feeeca5e193dc17e3063eea094267b43a245965331629e751"
+          },
+          {
+            "name": "prior.pdf",
+            "url": null,
+            "sha256": "c0244d5b267eca1e2b21e68aadf68ba9e306ad9d0f0350861131b73f673578e4"
+          },
+          {
+            "name": "PMC5456046.xml",
+            "url": null,
+            "sha256": "2fb0f0bca754678498a79144ffe7f41d3f6eae2c600b63174f6d8ec9a53d53b3"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-463F8684/916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-463F8684/916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": true,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "606eb55df5b991174f08375ea061e0c642a8fea9aad07fb05c224f5a4bcbb96e",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-463F8684/916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935/proof.zip",
+        "sha256": "f221108c4d5cb79a742f89ea1ad8a86648538740d9dc67d451020e83ac850822"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "The winning tickets one cutoff can't pick",
+          "revision": "916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935",
+          "date": "2026-12-18T20:01:31.210904+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935",
+          "date": "2026-12-18T20:01:31.210904+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935",
+          "date": "2026-12-18T20:01:31.210904+00:00"
+        }
+      ]
     }
   ]
 }
