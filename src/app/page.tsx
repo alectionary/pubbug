@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: {
   const picks = ["BSN-P-18D730A1", "PB-001", "BSN-P-3F1D3400", "BSN-P-8DE30EA2", "PB-004", "PB-003", "PB-007"];
   const rank = (id: string) => picks.includes(id) ? picks.indexOf(id) : picks.length;
   const findings = cases.map(c => ({
-    ...caseReading(c), film: filmFor(c)?.slug, ...subscription(c), paper: c.paperTitle,
+    ...caseReading(c), film: filmFor(c)?.slug, caption: filmFor(c)?.caption, assumption: c.proof ? c.assumption : "", ...subscription(c), paper: c.paperTitle,
     year: c.year, status: !snapshot && c.status === "open" ? "Review unavailable" : STATUS_LABELS[c.status],
     caseId: c.caseId, hash: c.claimRevisionHash, community: c.origin==="community",
     id: c.pbId || c.caseId, response: c.response, revision: c.revisionNote,

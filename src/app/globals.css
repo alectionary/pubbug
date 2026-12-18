@@ -9653,3 +9653,6 @@ nav a.studio-link[aria-current="page"] {
   nav .nav-more summary {padding-inline:3px}
   nav .cta {font-size:12px;padding-inline:8px;margin-left:0}
 }
+.case-story .story-next {display:grid;gap:6px;margin:24px 0;padding:16px 0;border-block:1px solid var(--line)}
+.case-story .story-next span {font:500 14px/1.4 var(--sans);color:var(--dim)}
+.case-story .story-next a {font:500 23px/1.2 var(--serif);text-wrap:pretty}

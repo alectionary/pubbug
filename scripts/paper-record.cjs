@@ -36,6 +36,26 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       const feature = stories.first();
       assert.equal(await feature.locator("button,.math-check").count(),0);
       if (local) assert.match(await feature.getByRole("link",{name:/Watch the comparison/}).getAttribute("href"),/ozturk-2020-covid-xray-dimensions#film$/);
+      if (local) {
+        await feature.getByText("Play here",{exact:true}).click();
+        await feature.locator("video[controls] track[kind=captions]").waitFor({state:"attached"});
+        await fit();
+        await feature.getByText("Play here",{exact:true}).click();
+        await feature.locator("video").waitFor({state:"detached"});
+        const filter = page.getByLabel("Filter findings",{exact:true});
+        await filter.selectOption("Run calculations");
+        await feature.getByText("Run the calculation",{exact:true}).click();
+        await feature.locator(".math-check code").waitFor();
+        await fit();
+        await filter.selectOption("Featured");
+        await page.locator("body").click({position:{x:1,y:1}});
+        await page.keyboard.press("/");
+        assert.ok(await search.evaluate(el=>document.activeElement===el));
+        await search.fill("black plastic");
+        await page.locator('#papers a[href="/cases/PB-001"]').waitFor();
+        await fit();
+        await search.fill("");
+      }
       const corrected = stories.filter({hasText:/black plastic/});
       assert.match(await corrected.innerText(), /black plastic/);
       assert.equal(await corrected.locator("button,.math-check").count(),0);

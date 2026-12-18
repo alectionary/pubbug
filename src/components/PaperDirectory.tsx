@@ -4,7 +4,7 @@ import { publicSource } from "@/lib/domain/audit-desk";
 import { Following, Investigation } from "./Investigation";
 import { Findings, type Finding } from "./Findings";
 import { count } from "@/lib/participation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search, X, ChevronRight } from "lucide-react";
 import { paperIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
 import { paperLink } from "@/lib/community";
@@ -16,14 +16,33 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
   const [filter, setFilter] = useState("All papers");
   const [limit, setLimit] = useState(12);
   const [browse, setBrowse] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function focusSearch(event:KeyboardEvent) {
+      if (audit || event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey) return;
+      if (event.target instanceof Element && event.target.closest("input,textarea,select,[contenteditable]")) return;
+      if (event.key === "/" && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault();
+        input.current?.focus();
+        input.current?.select();
+      }
+    }
+    document.addEventListener("keydown",focusSearch);
+    return () => document.removeEventListener("keydown",focusSearch);
+  },[audit]);
   const id = paperIdentifier(query);
   const terms = query.toLowerCase().trim().split(/\s+/);
+  const byCase = new Map(findings.map(item=>[item.caseId,item]));
+  const matches = (row:PaperRow) => row.caseIds.flatMap(key=>{
+    const item = byCase.get(key);
+    return item ? [item] : [];
+  });
   const results = rows.filter(row => {
     if (id) return row.identifiers.includes(id.toLowerCase());
     if (filter === "Several cases" && row.questions.length < 2) return false;
     if (filter === "Awaiting review" && !row.open) return false;
     if (filter === "Disputed" && !row.disputed) return false;
-    const text = [row.title,row.journal,row.year,...row.identifiers,...row.caseIds,...row.questions,...row.titles].join(" ").toLowerCase();
+    const text = [row.title,row.journal,row.year,...row.identifiers,...row.caseIds,...row.questions,...row.titles,...matches(row).map(item=>item.lead)].join(" ").toLowerCase();
     return terms.every(t => text.includes(t));
   });
   const direct = results[0]?.id || id;
@@ -63,7 +82,7 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
           else { setBrowse(true); requestAnimationFrame(() => document.getElementById("papers")?.focus()); }
         }}>
           <Search size={21} aria-hidden="true"/>
-          <input onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !paperIdentifier(value)) {e.preventDefault();review(value);}}} type="search" required aria-label="Find a paper" placeholder="Title, DOI, PMID or claim" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
+          <input ref={input} aria-keyshortcuts="/" onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !paperIdentifier(value)) {e.preventDefault();review(value);}}} type="search" required aria-label="Find a paper" placeholder="Title, DOI, PMID or claim" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={reset}><X size={17}/></button>}
           <button className={styles.searchAction} type="submit">{isReport ? "Review" : open ? "Open paper" : "Search"}</button>
         </form>
@@ -95,17 +114,22 @@ export function PaperDirectory({ following, findings, rows, initial, live }: { f
         </div>
         {!live && <p role="status">Community reviews are unavailable. Showing saved records only.</p>}
         {results.slice(0,limit).map(row => (
-          <a key={row.id} href={paperLink(row.id)} className={styles.row}>
+          <div key={row.id} className={styles.paperResult}>
+          <a href={paperLink(row.id)} className={styles.row}>
             <span className={styles.journal}>{row.journal || "Paper record"}{row.year > 0 && <small>{row.year}</small>}</span>
             <span>
               <strong>{row.title}</strong>
-              <span className={styles.question}>{row.titles[0] || "Paper discussion"}</span>
+              {!row.titles.length && <span className={styles.question}>Paper discussion</span>}
             </span>
             <span className={styles.count}>{row.questions.length} {row.questions.length === 1 ? "case" : "cases"}
               {row.comments > 0 && <small>{row.comments} {row.comments === 1 ? "comment" : "comments"}</small>}
             </span>
             <ChevronRight size={18} aria-hidden="true"/>
           </a>
+          {[...new Set(matches(row))].map(item=><a className={styles.resultLink} key={item.path} href={item.path}>
+            <span>{item.status}</span>{item.title}
+          </a>)}
+          </div>
         ))}
         {!results.length && (id ? <p className={styles.empty}><a href={paperLink(id)}>Look up {id}</a> to start a check.</p> :
           <p className={styles.empty}>No papers match. Try a DOI or PubMed ID, or <button type="button" onClick={reset}>clear the filters</button>.</p>)}

@@ -1,4 +1,5 @@
 "use client";
+import { Evidence, useDiscovery } from "./Discovery";
 import { Follow, ShareFinding } from "./Investigation";
 import type { Proof } from "@/lib/proof";
 import { useEffect, useState } from "react";
@@ -7,7 +8,7 @@ import { paperLink } from "@/lib/community";
 import styles from "./PaperRecord.module.css";
 
 export type Finding = {
-  film?: string | undefined; title: string; lead: string; path: string; paper: string; doi: string;
+  caption?: string | undefined; assumption?: string; film?: string | undefined; title: string; lead: string; path: string; paper: string; doi: string;
   journal: string; year: number;
   eligible:boolean; impact:string; caseId:string; hash?:string | undefined; community:boolean; group:string; open:boolean; proof?:Proof | undefined; slug:string; target:string;
   location:string; question:string; source:string; version:string;
@@ -69,19 +70,15 @@ export function Feedback() {
 }
 
 export function Findings({items, live}: {items: Finding[]; live: boolean}) {
-  const [limit, setLimit] = useState(3);
+  const {view,controls,visible,limit,setLimit} = useDiscovery(items);
   useEffect(() => { count("feed"); }, []);
   const [expanded,expand] = useState<string[]>([]);
-  const [view,setView] = useState("Featured");
-  const visible = items.filter(x=>view==="Featured" || (view==="Open questions" ? x.open : view==="Responses & revisions" ? x.response || x.revision : x.challenges || x.reviews));
   return <section className={styles.stream} aria-label="Findings">
     <div className={styles.feedHead}>
       <h2>Findings</h2>
       <a href="/?following=1">Following</a>
-      <select aria-label="Filter findings" value={view} onChange={event=>{setView(event.target.value);setLimit(3);}}>
-        {["Featured","Open questions","Responses & revisions","Reader reviews"].map(name=><option key={name}>{name}</option>)}
-      </select>
     </div>
+    {controls}
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
     {!visible.length && <p>No findings in this view right now.</p>}
     {visible.slice(0,limit).map(item => <article key={item.path} className={styles.story}>
@@ -94,6 +91,8 @@ export function Findings({items, live}: {items: Finding[]; live: boolean}) {
       {item.lead && item.lead !== item.title && <p>{item.lead}</p>}
       {item.response && <p><b>Author response</b> {item.response}</p>}
       {item.revision && view==="Responses & revisions" && <p><b>What changed</b> {item.revision}</p>}
+      <div className={styles.evidenceRow}>
+      <Evidence item={item}/>
       <details className={styles.more} onToggle={event=>{const open=event.currentTarget.open; expand(old=>open ? [...old,item.path] : old.filter(path=>path!==item.path));}}>
         <summary>Source and reviews{live && item.reviews+item.challenges>0 ? " ("+(item.reviews+item.challenges)+")" : ""}</summary>
         <a className={styles.citation} href={paperLink(item.doi)}>{item.paper}</a>
@@ -101,6 +100,7 @@ export function Findings({items, live}: {items: Finding[]; live: boolean}) {
         <a href={item.path+item.target}>Check the evidence</a> · <a href={item.path+"#verify"}>Verify or challenge</a> · <a href={"/studio?check="+encodeURIComponent(item.slug)+"#load"}>Investigate with AI</a>
         {expanded.includes(item.path) && <><Follow item={item} items={items}/><ShareFinding item={item}/></>}
       </details>
+      </div>
     </article>)}
     {visible.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
     <div className={styles.archive}><a href="/cases">Browse cases</a><a href="/outcomes">What changed</a><a href="/investigations">Investigations</a><a href="/investigations/blacklight#results">Blacklight results</a></div>

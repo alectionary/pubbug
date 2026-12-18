@@ -26,6 +26,7 @@ import { NumericCheck } from "@/components/NumericCheck";
 import { PaperThread } from "@/components/PaperThread";
 import { ReaderVote } from "@/components/ReaderVote";
 import { Replay } from "@/components/Replay";
+import { MarkOpened } from "@/components/Discovery";
 import { FindingView, Feedback } from "@/components/Findings";
 import { Review } from "@/components/Review";
 import { ShareNote } from "@/components/ShareNote";
@@ -303,6 +304,7 @@ export default async function Page({ params }: Props) {
       />
 
       <FindingView/>
+      <MarkOpened path={c.canonicalPath} hash={c.claimRevisionHash || reading.title}/>
       <div className="case-header">
         <div className="case-top-bar">
           <div className="meta case-crumbs">
@@ -337,6 +339,10 @@ export default async function Page({ params }: Props) {
               {paragraphs.map(text => <p key={text}>{text}</p>)}
             </div>
           )}
+          {related[0] && <aside className="story-next">
+            <span>Read next</span>
+            <a href={related[0].canonicalPath}>{caseReading(related[0]).title}</a>
+          </aside>}
           <a href="#investigation">Review progress and case history ↓</a>
           {comments && <> · <a href="#compose-comment">Respond as an author or reader</a></>}
           <span aria-hidden="true" style={{display:"block",height:1}}/>

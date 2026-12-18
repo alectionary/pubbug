@@ -1,0 +1,90 @@
+"use client";
+import { useEffect, useState } from "react";
+import { Shuffle } from "lucide-react";
+import type { Finding } from "./Findings";
+import { Replay } from "./Replay";
+import { count } from "@/lib/participation";
+import s from "./Discovery.module.css";
+
+const key = "pubbug:opened:";
+export function MarkOpened({path, hash}: {path:string; hash:string}) {
+  useEffect(() => {
+    try { sessionStorage.setItem(key + path, hash); } catch { return; }
+  }, [path,hash]);
+  return null;
+}
+
+function unopened(items:Finding[]) {
+  try {
+    return items.filter(item => sessionStorage.getItem(key + item.path) !== (item.hash || item.title));
+  } catch { return items; }
+}
+
+const filters = {
+  Featured: (item:Finding) => Boolean(item.path),
+  "Watch comparisons": (item:Finding) => Boolean(item.film),
+  "Run calculations": (item:Finding) => Boolean(item.proof && item.eligible),
+  "Open questions": (item:Finding) => item.open,
+  "Responses & revisions": (item:Finding) => Boolean(item.response || item.revision),
+  "Reader reviews": (item:Finding) => Boolean(item.challenges || item.reviews),
+};
+
+export function useDiscovery(items:Finding[]) {
+  const [view,setView] = useState<keyof typeof filters>("Featured");
+  const [topic,setTopic] = useState("");
+  const [limit,setLimit] = useState(3);
+  const [caughtUp,setCaughtUp] = useState(false);
+  const filtered = items.filter(filters[view]);
+  const visible = filtered.filter(item => !topic || item.group === topic);
+  function reset() {
+    setLimit(3);
+    setCaughtUp(false);
+  }
+  const controls = <div className={s.controls}>
+    <select aria-label="Filter findings" value={view} onChange={event=>{
+      setView(event.target.value as keyof typeof filters);
+      setTopic("");
+      reset();
+    }}>
+      {Object.entries(filters).map(([name,test])=><option key={name} value={name}>{name} ({items.filter(test).length})</option>)}
+    </select>
+    <select aria-label="Topic" value={topic} onChange={event=>{setTopic(event.target.value);reset();}}>
+      <option value="">All topics</option>
+      {[...new Set(filtered.map(item=>item.group))].sort().map(group=>
+        <option key={group} value={group}>{group} ({filtered.filter(item=>item.group===group).length})</option>)}
+    </select>
+    <button type="button" disabled={!visible.length} title="Pick a finding you haven’t opened in this tab" onClick={()=>{
+      const pool = unopened(visible);
+      const pick = pool[Math.floor(Math.random()*pool.length)];
+      if (pick) window.location.assign(pick.path);
+      else setCaughtUp(true);
+    }}><Shuffle size={16} aria-hidden="true"/>Surprise me</button>
+    <span role="status">{caughtUp ? "You’ve opened all of these in this tab." : visible.length + (visible.length===1 ? " finding" : " findings")}</span>
+  </div>;
+  return {view,controls,visible,limit,setLimit};
+}
+
+export function Evidence({item}:{item:Finding}) {
+  const [open,setOpen] = useState(false);
+  const movie = item.film && "/films/"+item.film+"/comparison";
+  if (!movie && !(item.proof && item.eligible)) return <a className={s.jump} href={item.path+item.target}>See the evidence</a>;
+  return <details className={s.preview} onToggle={event=>setOpen(event.currentTarget.open)}>
+    <summary>{movie ? "Play here" : "Run the calculation"}</summary>
+    {open && (movie ? <figure>
+      <video controls autoPlay muted playsInline preload="metadata" poster={movie+".jpg"} src={movie+".mp4"} aria-label={item.title}>
+        <track kind="captions" src={movie+".vtt"} srcLang="en" label="English"/>
+      </video>
+      <figcaption>{item.caption}</figcaption>
+    </figure> : item.proof && <Calculation item={item} proof={item.proof}/>)}
+    <a href={item.path+item.target}>See the full evidence</a>
+  </details>;
+}
+
+function Calculation({item,proof}:{item:Finding;proof:NonNullable<Finding["proof"]>}) {
+  useEffect(()=>{count("replay");},[]);
+  return <>
+    <p>{item.location}</p>
+    <p>{item.assumption}</p>
+    <Replay proof={proof} defaultOpen/>
+  </>;
+}
