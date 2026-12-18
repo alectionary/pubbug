@@ -1,0 +1,10 @@
+.literature-index { max-width: 760px; margin: 32px auto; line-height: 1.6; overflow-wrap: anywhere; }
+.literature-index h1 { font-size: clamp(2rem,4vw,3rem); line-height: 1.1; margin: 20px 0; }
+.literature-index h2 { margin: 36px 0 12px; }
+.literature-index h3 { font-size: 1.25rem; margin-block: 6px; line-height: 1.35; }
+.literature-index p { margin-block: 14px; }
+.literature-index article, .scan-totals { border-top: 1px solid var(--line); padding-block: 24px; }
+.literature-index .scan-totals { border-bottom: 1px solid var(--line); padding-block: 14px; }
+.literature-index blockquote { margin: 14px 0; padding: 6px 16px; border-left: 3px solid var(--blue); }
+.literature-index .scan-meta { color: var(--dim); font-size: .9rem; }
+.literature-index a { text-decoration: underline; text-underline-offset: .16em; }

@@ -1,6 +1,11 @@
+import { literatureFor } from "@/lib/domain/literature";
+import { Dispute } from "@/components/Dispute";
+import { impactTarget } from "@/lib/domain/disputes";
+import { CaseResolution } from "@/components/CaseResolution";
+import { caseResolution } from "@/lib/domain/case-resolution";
 import { articleBody } from "@/lib/domain/article-body";
 import { caseReading } from "@/lib/domain/case-reading";
-import { appliesTo, caseDiscussion } from "@/lib/review-scope";
+import { caseParticipation } from "@/lib/review-scope";
 import { IMPACT_OUTCOME_LABELS } from "@/lib/impact";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -186,10 +191,11 @@ export default async function Page({ params }: Props) {
     .slice(0, 4);
 
   const scope = { caseId: c.caseId, claimRevisionHash: c.claimRevisionHash };
-  const comments = data ? caseDiscussion(c, data.comments) : undefined;
-  const responses = data?.reviews.filter(r => appliesTo(c, r));
+  const participation = data ? caseParticipation(c, data) : undefined;
+  const comments = participation?.comments;
+  const responses = participation?.reviews;
 
-  const reviewers = [...new Set(responses?.filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
+  const reviewers = [...new Set(participation?.assessments.map(({entry})=>entry).filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
   const trace = traceFor(c);
   const replayMatch =
     (replays as Record<string, string>)[c.slug] === c.doi ||
@@ -201,7 +207,10 @@ export default async function Page({ params }: Props) {
   const replayCommand = "python3 replay.py --only " + replaySlug;
   const replayScript = "https://bunsen.science/audits/corrections/replay.py";
 
-  const packet = toInvestigationPacket(c);
+  const investigation = caseResolution(c, data, allCases, await literatureFor(c));
+  const debate = investigation.discussion;
+  const target = impactTarget(c);
+  const packet = {...toInvestigationPacket(c), discussion:debate};
   const packetJson = JSON.stringify(packet, null, 2);
 
   const agentPrompt = [
@@ -301,7 +310,7 @@ export default async function Page({ params }: Props) {
             <a href="/cases">All cases</a>
             <span aria-hidden="true">/</span>
             <span className={statusPillClass(c.status)}>
-              {data || c.corrected || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable"}
+              {data || c.corrected || c.status !== "open" ? c.status === "disputed" && debate?.label ? debate.label : STATUS_LABELS[c.status] : "Review unavailable"}
             </span>
 
             {c.handle && (
@@ -316,6 +325,7 @@ export default async function Page({ params }: Props) {
 
         <article className="case-story" aria-labelledby="case-title">
           <h1 id="case-title">{reading.title}</h1>
+          <a href="#investigation">Review progress and case history ↓</a>
           {reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
 
           {paragraphs.length > 0 && (
@@ -325,8 +335,13 @@ export default async function Page({ params }: Props) {
           )}
           <span aria-hidden="true" style={{display:"block",height:1}}/>
         </article>
+          {debate?.label && <aside className="dispute-note">
+            <strong>{debate.label}</strong>
+            <p>{debate.summary?.agreement || debate.questions.find(q=>q.open)?.wording || "Read the original reports and review history."}</p>
+            <a href="#discussion">Read the discussion ↓</a>
+          </aside>}
           <div className="case-primary-actions">
-            {comments && <a className="run" href="#discussion">Comments ({comments.length})</a>}
+            {comments && <a className="run" href="#discussion">Discussion ({comments.length + (responses?.length ?? 0)})</a>}
             <a
               className="run"
               href={c.source}
@@ -374,15 +389,15 @@ export default async function Page({ params }: Props) {
 
         {trace && <TraceReplay trace={trace} />}
         {c.publication && (
-          <section className="card publication-record" aria-label="Finding record">
+          <section id="case-record" className="card publication-record" aria-label="Finding record">
             <div>Reported by <a href="/@bunsen">Bunsen</a> · <time>{c.publishedAt}</time> · {c.caseId}</div>
-            <div>{data ? <><a href="#review">{c.reproductions} reproduction {c.reproductions === 1 ? "report" : "reports"} · {c.challenges} {c.challenges === 1 ? "challenge" : "challenges"}</a></> : "Community review unavailable"}</div>
+            <div>{debate ? <a href="#discussion">{debate.reports.length} {debate.reports.length === 1 ? "report" : "reports"}{debate.label && " · " + debate.label}</a> : "Community review unavailable"}</div>
             <div>Journal action — {c.status === "corrected" ? "Correction" : c.status === "retracted" ? "Retraction" : "None recorded"}</div>
             {!!c.correspondence?.eventCount && <div>Correspondence with {c.correspondence.office || "the journal"} · {c.correspondence.status.replaceAll("-", " ")} · {c.correspondence.lastEventDate}</div>}
             {c.publicUpdates?.map((link, index) => <a key={link} href={link}>Public update {index + 1}</a>)}
             <details>
               <summary>Publication history and downloads</summary>
-            <div>Bunsen’s impact assessment — {IMPACT_OUTCOME_LABELS[c.impact.impactOutcome]}</div>
+            <div>Bunsen’s impact assessment — {IMPACT_OUTCOME_LABELS[c.impact.impactOutcome]} {debate?.questions.some(q=>q.subject==="impact" && q.open) && <a href="#discussion">Impact disputed</a>}</div>
             <div><a href={c.publication.archive} download>Download proof and timestamp receipts</a> · <a href={"/api/v1/cases/" + c.caseId + "/packet"}>Case data</a></div>
             {c.history?.map(rev => <a key={rev} href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>Earlier revision {rev.slice(0,10)}</a>)}
             </details>
@@ -434,16 +449,7 @@ export default async function Page({ params }: Props) {
                       {EVIDENCE_LABELS[b.kind]}
                     </span>
                   ))}
-                  {c.reproductions > 0 && (
-                    <span className="pill pill-verified">
-                      {c.reproductions} reproduced
-                    </span>
-                  )}
-                  {c.challenges > 0 && (
-                    <span className="pill pill-challenge">
-                      {c.challenges} challenged
-                    </span>
-                  )}
+                  {debate?.label && <a href="#discussion">{debate.label}</a>}
                 </div>
               </div>
 
@@ -844,8 +850,11 @@ export default async function Page({ params }: Props) {
           {c.slug === first && <NumericCheck id="figure7a" />}
           {c.slug === feature && <NumericCheck id="figure1g" />}
 
+          <CaseResolution record={investigation} />
+
           {comments ? (
             <PaperThread
+              introduction={debate && <Dispute debate={debate}/>}
               {...(c.origin === "community" ? { recordNumber: Number(c.slug.slice(2)) } : { scope })}
               doi={c.doi}
               initialComments={comments}
@@ -920,13 +929,14 @@ export default async function Page({ params }: Props) {
               ))}</div>
             )}
             <small className="case-tally">
-              {!data ? "Community review unavailable." : c.reproductions + c.challenges === 0
-                ? "No independent checks yet. Describe what you could reproduce or explain. Your response will be public."
-                : `${c.reproductions} ${c.reproductions === 1 ? "reproduction" : "reproductions"} · ${c.challenges} ${c.challenges === 1 ? "challenge" : "challenges"} · Submissions publish immediately.`}
+              {!debate ? "Community review unavailable." : debate.reports.length === 0
+                ? "No checks yet. Describe what you could reproduce or explain. Your response will be public."
+                : <><a href="#discussion">{debate.reports.length} {debate.reports.length === 1 ? "report" : "reports"}{debate.label && " · " + debate.label}</a> · Submissions publish immediately.</>}
             </small>
 
             {isProofCase && c.pbId ? (
               <Review
+                target={target}
                 autoOpen
               {...(c.origin === "community" ? {} : { scope })}
                 {...(responses ? { published: responses } : {})}
@@ -938,6 +948,7 @@ export default async function Page({ params }: Props) {
             ) : (
               comments && (
                 <Guided
+                  target={target}
               {...(c.origin === "community" ? {} : { scope })}
                   doi={c.doi}
                   location={c.location}

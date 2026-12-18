@@ -62,7 +62,10 @@ function editAndResubmit(e: Entry) {
         RESUBMIT_REVIEW_KEY,
         JSON.stringify({
           finding: e.finding,
-          action: e.action,
+          action: e.positions?.observation ?? e.action,
+          impact: e.positions?.impact,
+          target: e.positions?.target,
+          claimRevisionHash: e.claimRevisionHash,
           independentCalculation: e.independentCalculation,
           evidence: e.evidence,
           agent: e.agent,

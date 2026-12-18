@@ -105,8 +105,7 @@ import {
   unifiedCases,
 } from "@/lib/ledger";
 import { community } from "@/lib/store";
-import { board } from "@/lib/checks";
-import { records } from "@/lib/challenge";
+import { board, unansweredChecks } from "@/lib/checks";
 import { task } from "@/lib/task";
 import {
   CreateIdeaCommentSchema,
@@ -287,21 +286,7 @@ async function runTool(
   if (name === "next_paper") {
     const comm = await community().catch(() => null);
     const topic = String(args.topic || "").trim().toLowerCase();
-    const answered = comm
-      ? new Set(
-          records(comm)
-            .filter((r) => r.outcome === "Verify" || r.outcome === "Challenge")
-            .map((r) => r.key),
-        )
-      : new Set<string>();
-    const available = board(comm).filter(
-      (c) =>
-        !answered.has("slug" in c ? c.slug : c.id) &&
-        [c.group, c.title, c.question, c.location, c.doi, c.journal]
-          .join(" ")
-          .toLowerCase()
-          .includes(topic),
-    );
+    const available = unansweredChecks(comm, topic);
     if (!available.length) {
       return ok({
         task: null,

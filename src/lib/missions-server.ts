@@ -29,7 +29,7 @@ import {
 } from "./forensics/anti-fp";
 import { encodeDraftHandoff, encodeStudioImport } from "./handoff";
 import { hasStoreConfig } from "./ideas-server";
-import { unifiedCases } from "./ledger";
+import { findUnifiedCase, unifiedCases } from "./ledger";
 import { DraftSchema, normalizeIdentifier, type Draft } from "./proof";
 import { community, store } from "./store";
 
@@ -117,7 +117,10 @@ export async function listMissionsServer(options: {
 
   const merged = new Map<string, VerificationMission>();
   for (const s of seeded) merged.set(s.mission_id, s);
-  for (const s of stored) merged.set(s.mission_id, s);
+  for (const s of stored) {
+    if (s.case_slug && !merged.has(s.mission_id)) continue;
+    merged.set(s.mission_id, s);
+  }
 
   const normDoi = options.doi ? normalizeIdentifier(options.doi).toLowerCase() : "";
   const topic = (options.topic || "").trim().toLowerCase();
@@ -236,7 +239,8 @@ export async function claimMissionServer(
   if (input.mission_id) {
     target = await getMissionServer(input.mission_id);
   } else if (input.case_slug) {
-    target = await getMissionServer(missionIdForCase(input.case_slug));
+    const c = findUnifiedCase(input.case_slug, await community().catch(() => null));
+    if (c) target = await getMissionServer(missionIdForCase(c));
   } else if (input.doi) {
     const normDoi = normalizeIdentifier(input.doi);
     const existing = await listMissionsServer({ doi: normDoi, limit: 10 });
@@ -302,6 +306,11 @@ export async function claimMissionServer(
 
   if (!target) {
     return null;
+  }
+
+  if (target.case_slug) {
+    const current = findUnifiedCase(target.case_slug, await community().catch(() => null));
+    if (!current || missionIdForCase(current) !== target.mission_id) return null;
   }
 
   const ttlMs = input.ttl_minutes ? input.ttl_minutes * 60_000 : undefined;

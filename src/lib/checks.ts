@@ -1,5 +1,5 @@
-import { appliesTo } from "./review-scope";
-import checks from "../../data/checks.json";
+import { caseDiscussion } from "./review-scope";
+import { leads } from "./leads";
 import rawLedger from "../../data/ledger.json";
 import {
   compareImpact,
@@ -7,23 +7,12 @@ import {
   type CaseImpactSummary,
 } from "./impact";
 import { normalizeIdentifier } from "./proof";
-import { reviewQueue } from "./registry";
+import { records } from "./challenge";
+import { STATIC_CASES, currentReviewQueue } from "./ledger";
 import type { community } from "./store";
 import type { TriageAssessment, ImpactTestOutcome } from "./ledger";
 
-function buildLead(c: (typeof checks)[number]) {
-  return {
-    ...c,
-    url: "https://pubbug.org/checks/" + c.slug,
-    source: "https://doi.org/" + c.doi,
-    credit: "https://bunsen.science/audits/" + c.slug + "/",
-  };
-}
-
-export const leads: ReturnType<typeof buildLead>[] = [];
-for (const c of checks) {
-  leads.push(buildLead(c));
-}
+export { leads };
 
 type RawLedgerItem = {
   caseId: string;
@@ -83,9 +72,23 @@ function impactForCheck(input: {
 }
 
 type Lead = (typeof leads)[number];
-type QueueItem = ReturnType<typeof reviewQueue>[number];
+type QueueItem = ReturnType<typeof currentReviewQueue>[number];
 
-export function board(data: Awaited<ReturnType<typeof community>> | null) {
+type BoardData = Awaited<ReturnType<typeof community>> | null;
+
+const casesByAlias = new Map(STATIC_CASES.flatMap(c => c.aliases.map(alias => [alias, c] as const)));
+
+export function unansweredChecks(data: BoardData, topic: string) {
+  const answered = new Set(data ? records(data).map(event => event.key) : []);
+  return board(data).filter(row => {
+    const id = "slug" in row ? row.slug : row.id;
+    const key = casesByAlias.get(id)?.slug ?? id;
+    return !answered.has(key) && [row.group, row.title, row.question, row.location, row.doi, row.journal]
+      .join(" ").toLowerCase().includes(topic);
+  });
+}
+
+export function board(data: BoardData) {
   const communityById = new Map(
     (data?.queue || []).map((q) => ["C-" + q.number, q]),
   );
@@ -95,13 +98,11 @@ export function board(data: Awaited<ReturnType<typeof community>> | null) {
     impact: CaseImpactSummary;
   })[] = [];
   for (const c of leads) {
-    const record = ledgerBySlug.get(c.slug);
+    const record = casesByAlias.get(c.slug);
     papers.push({
       ...c,
       replies: data
-        ? data.comments.filter(
-            (x) => record && appliesTo({ ...record, doi: c.doi }, x),
-          ).length
+        ? record ? caseDiscussion(record, data.comments).length : 0
         : null,
       unit: "case comment",
       impact: impactForCheck({
@@ -120,7 +121,7 @@ export function board(data: Awaited<ReturnType<typeof community>> | null) {
     unit: string;
     impact: CaseImpactSummary;
   })[] = [];
-  for (const c of reviewQueue(data?.reviews || [], data?.queue || [])) {
+  for (const c of currentReviewQueue(data)) {
     const group = c.id.startsWith("C-") ? "Community" : "Proofs";
     const comm = communityById.get(c.id);
     const creditSlug =

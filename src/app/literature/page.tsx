@@ -1,0 +1,46 @@
+import { buildMetadata } from "@/lib/seo";
+import { caseReading } from "@/lib/domain/case-reading";
+import { literatureIndex } from "@/lib/domain/literature";
+import { unifiedCases } from "@/lib/ledger";
+import { community } from "@/lib/store";
+import "./literature.css";
+
+export const dynamic = "force-dynamic";
+export const metadata = buildMetadata({
+  title:"Which later papers used the research?",
+  description:"Follow citation links and inspect passages where later studies may have used a result under review.",
+  path:"/literature",
+});
+
+export default async function Page() {
+  const data = await community().catch(() => null);
+  const cases = unifiedCases(data);
+  const rows = await literatureIndex(cases);
+  const leads = rows?.filter(row => row.scan.candidates>0) ?? [];
+  const sources = [...new Map(rows?.map(({scan}) => [scan.doi,scan])).values()];
+  const checked = sources.reduce((n,s) => n+s.checked,0);
+  const indexed = sources.reduce((n,s) => n+s.indexed,0);
+  return <div className="literature-index">
+    <a href="/cases">← Investigation cases</a>
+    <h1>Which later papers used the research?</h1>
+    <p>PubBug follows citations through OpenAlex and OpenCitations, then checks available PubMed Central articles for passages that describe using the earlier work.</p>
+    {!data && <p role="status">Community submissions are temporarily unavailable.</p>}
+    {!rows?.length ? <p role="status">Scan results are temporarily unavailable.</p> : <>
+      <p className="scan-totals"><strong>{rows.length} of {cases.length} cases indexed</strong> · {indexed.toLocaleString("en")} citation links · {checked.toLocaleString("en")} full-text checks</p>
+      <p>These are leads for readers. A later paper may use the same dataset and draw a conclusion that stands even if the earlier result changes. A missing match leaves that question open.</p>
+      <h2>{leads.length} cases with possible uses</h2>
+      <p>Each excerpt marks the reference to the original paper with [source]. Open the case to check the passage and add evidence.</p>
+      {leads.map(({scan,c}) => {
+        const first=scan.examples[0];
+        if (!first || first.kind==="citation") return null;
+        return <article key={c.caseId}>
+          <div className="scan-meta">{first.kind==="result_candidate" ? "Possible result match" : "Possible study use"} · {scan.candidates} {scan.candidates===1?"passage":"passages"} to check</div>
+          <h3><a href={c.canonicalPath+"#citing-papers"}>{caseReading(c).title}</a></h3>
+          <p>Later paper · <a href={"https://pmc.ncbi.nlm.nih.gov/articles/"+first.pmc+"/"}>{first.title}</a></p>
+          <blockquote>{first.excerpt}</blockquote>
+          <a href={c.canonicalPath+"#citing-papers"}>Check the evidence →</a>
+        </article>;
+      })}
+    </>}
+  </div>;
+}

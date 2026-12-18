@@ -53,3 +53,66 @@ test("replies follow their parent without counting as reviews or crossing case b
   assert.deepEqual(caseDiscussion(c,comments).map(row => row.number),[3,4,5]);
   assert.deepEqual(caseDiscussion(sibling,comments),[]);
 });
+
+const store = require("../src/lib/store.ts");
+const c = STATIC_CASES.find(row => row.pbId === "PB-007");
+const pin = {caseId:c.caseId, claimRevisionHash:c.claimRevisionHash};
+const note = (number, fields) => ({number, comment:{doi:c.doi, ...fields}});
+const snapshot = {
+  queue:[],
+  comments:[
+    note(6,{replyTo:5}), note(5,{replyTo:1}), note(1,pin),
+    note(2,{}), note(3,{...pin,claimRevisionHash:"old"}),
+    note(4,{...pin,caseId:"sibling"}), note(7,{...pin,replyTo:1,outcome:"Challenge"})
+  ],
+  reviews:[
+    {...pin,number:8,finding:c.pbId,action:"Verify"},
+    {...pin,number:9,finding:c.pbId,action:"Challenge",claimRevisionHash:"old"}
+  ]
+};
+
+for (const path of ["cases/[id]", "v1/cases/[id]/packet"]) {
+  test(path + " shows the current case thread and reviews only", async t => {
+    t.mock.method(store,"community",async () => snapshot);
+    const route = require("../src/app/api/" + path + "/route.ts");
+    const result = await route.GET(null,{params:Promise.resolve({id:c.pbId})});
+    const body = await result.json();
+    assert.deepEqual(body.comments.map(row => row.number),[1,5,6,7]);
+    assert.deepEqual(body.reviews.map(row => row.number),[8]);
+  });
+}
+
+test("even a pinned reply stays discussion and cannot challenge a case", () => {
+  const found = unifiedCases(snapshot).find(row => row.caseId === c.caseId);
+  assert.equal(found.challenges,0);
+  assert.equal(found.reproductions,1);
+  assert.equal(found.commentCount,4);
+  assert.deepEqual(buildRecomputeRecordForCase(c,snapshot).mismatch_standing,
+    buildRecomputeRecordForCase(c,{...snapshot,comments:[]}).mismatch_standing);
+});
+
+test("the queue and next check agree across aliases and revisions", () => {
+  const { currentReviewQueue } = require("../src/lib/ledger.ts");
+  const { unansweredChecks } = require("../src/lib/checks.ts");
+  const count = data => currentReviewQueue(data).find(row => row.id === c.pbId).publishedReviews;
+  const available = data => unansweredChecks(data,"").some(row => c.aliases.includes(row.slug ?? row.id));
+  const stale = {...snapshot,reviews:[snapshot.reviews[1]]};
+  assert.equal(count(stale),0);
+  assert.equal(available(stale),true);
+  const updated = {...snapshot,reviews:[{...snapshot.reviews[0],finding:c.caseId}]};
+  assert.equal(count(updated),1);
+  assert.equal(available(updated),false);
+  assert.equal(available({...updated,reviews:[{...updated.reviews[0],reviewLabel:"AI reviewed"}]}),true);
+});
+
+test("community reports keep nested discussion separate from their assessments", () => {
+  const queue = [{number:10,created:1,draft:{doi:c.doi,location:c.location,proof:c.proof}}];
+  const data = {queue,comments:[note(12,{replyTo:11}),note(11,{replyTo:10})],reviews:[
+    {finding:"C-10",caseId:"C-11",action:"Challenge"},
+    {finding:"C-10",caseId:"C-10",action:"Verify"}
+  ]};
+  const found = unifiedCases(data).find(row => row.caseId === "C-10");
+  assert.equal(found.commentCount,2);
+  assert.equal(found.status,"reproduced");
+  assert.deepEqual(records(data).filter(row => row.key).map(row => row.outcome),["Verify"]);
+});

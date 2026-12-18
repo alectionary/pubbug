@@ -1,4 +1,4 @@
-import { appliesTo } from "../review-scope";
+import { caseParticipation } from "../review-scope";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 import { calculate, methods, type Proof, type ProofResult } from "../proof";
 import { paperIdsForWork, type CanonicalPaperId } from "./paper-id";
@@ -185,109 +185,75 @@ export type RecomputeRecord = {
 
 export function classifyModelFamily(agentLabel: string): ModelFamily {
   const s = agentLabel.trim().toLowerCase();
-  if (!s || s === "manual" || s === "none" || s === "human" || s === "person") {
+  if (s === "manual" || s === "human" || s === "person") {
     return "human";
   }
-  if (/(claude|anthropic|sonnet|opus|haiku)/.test(s)) return "claude";
-  if (/(codex|gpt|openai|o1|o3|o4|chatgpt)/.test(s)) return "openai";
-  if (/(gemini|antigravity|google|palm)/.test(s)) return "gemini";
-  if (/deepseek/.test(s)) return "deepseek";
-  if (/(llama|meta)/.test(s)) return "llama";
-  if (/(mistral|mixtral|codestral)/.test(s)) return "mistral";
-  return "unknown";
+  const families = new Set<ModelFamily>();
+  if (/\b(claude|anthropic|sonnet|opus|haiku)(?=\b|\d)/.test(s)) families.add("claude");
+  if (/\b(codex|gpt|openai|o1|o3|o4|chatgpt)(?=\b|\d)/.test(s)) families.add("openai");
+  if (/\b(gemini|palm)(?=\b|\d)/.test(s)) families.add("gemini");
+  if (/\bdeepseek(?=\b|\d)/.test(s)) families.add("deepseek");
+  if (/\bllama(?=\b|\d)/.test(s)) families.add("llama");
+  if (/\b(mistral|mixtral|codestral)(?=\b|\d)/.test(s)) families.add("mistral");
+  return families.size === 1 ? [...families][0] ?? "unknown" : "unknown";
 }
 
-export function assessIndependence(
-  attestations: ReaderAttestation[],
-): IndependenceStanding {
-  const challenges = attestations.filter((a) => a.action === "challenge");
-  const supporters = attestations.filter(
-    (a) => a.action === "report" || a.action === "verify",
-  );
-  const families = [
-    ...new Set(supporters.map((a) => classifyModelFamily(a.agent))),
-  ];
-  const accounts = new Set(
-    supporters.map((a) => a.account.trim().toLowerCase()).filter(Boolean),
-  );
-  const reporters = supporters.filter((a) => a.action === "report");
-  const reporterAccounts = new Set(
-    reporters.map((r) => r.account.trim().toLowerCase()).filter(Boolean),
-  );
-  const reporterFamilies = new Set(
-    reporters.map((r) => classifyModelFamily(r.agent)),
-  );
-  const verifiers = supporters.filter((a) => a.action === "verify");
+export function namedAccount(value: string) {
+  const account = value.trim().toLowerCase().replace(/^@/, "");
+  return /^(anonymous|unknown|anon|none|guest|n\/a)$/.test(account) ? "" : account;
+}
 
-  const matchedBy = verifiers
-    .filter((v) => {
-      const acct = v.account.trim().toLowerCase();
-      return !acct || !reporterAccounts.has(acct);
-    })
-    .map((v) => ({
-      account: v.account || "anonymous",
-      agent: v.agent || "human",
-      model_family: classifyModelFamily(v.agent),
-    }));
+export function independentReaders(a: string, left: ModelFamily, b: string, right: ModelFamily) {
+  const first = namedAccount(a);
+  const second = namedAccount(b);
+  return Boolean(first && second && first !== second && left !== "unknown" && right !== "unknown" &&
+    (left === "human" || right === "human" || left !== right));
+}
 
-  if (challenges.length > 0) {
-    return {
-      status: "disputed",
-      summary: `${challenges.length} independent challenge${challenges.length === 1 ? "" : "s"} recorded against this finding.`,
-      distinct_accounts: accounts.size,
-      distinct_model_families: families,
-      matched_by: matchedBy,
-    };
+export function assessIndependence(attestations: ReaderAttestation[]): IndependenceStanding {
+  const supporters = attestations.filter(a => a.action !== "challenge");
+  const reporters = supporters.filter(a => a.action === "report");
+  const accounts = new Set(supporters.map(a => namedAccount(a.account)).filter(Boolean));
+  const families = new Set(supporters.map(a => classifyModelFamily(a.agent)));
+  const matches = new Map<string, IndependenceStanding["matched_by"][number]>();
+  let human = false;
+  let cross = false;
+  for (const v of supporters) {
+    const account = namedAccount(v.account);
+    if (v.action !== "verify" || !account || !reporters.length ||
+      reporters.some(r => !namedAccount(r.account) || namedAccount(r.account) === account)) continue;
+    const family = classifyModelFamily(v.agent);
+    const independent = reporters.every(r => independentReaders(r.account, classifyModelFamily(r.agent), account, family));
+    if (independent && family === "human") human = true;
+    if (independent && family !== "human") cross = true;
+    if (!matches.has(account) || independent) matches.set(account, { account, agent:v.agent, model_family:family });
   }
+  const standing = (status: IndependenceStatus, summary: string): IndependenceStanding => ({
+    status, summary, distinct_accounts: accounts.size,
+    distinct_model_families: [...families], matched_by: [...matches.values()],
+  });
+  const challenges = attestations.filter(a => a.action === "challenge").length;
+  if (challenges) return standing("disputed", `${challenges} challenge${challenges === 1 ? "" : "s"} recorded against this finding.`);
+  if (human) return standing("human_verified", "A different account reports checking this manually.");
+  if (cross) return standing("cross_model_matched", "Distinct accounts report matching results with different methods or model families.");
+  if (matches.size) return standing("same_model_repeat", "Another account reports a match. The checks use the same model family or have incomplete attribution.");
+  return standing("single_reader", "Independent reproduction has not been established.");
+}
 
-  const hasHumanVerifier = matchedBy.some((m) => m.model_family === "human");
-  const hasCrossModelVerifier = matchedBy.some(
-    (m) =>
-      m.model_family !== "unknown" &&
-      (reporterFamilies.size === 0 || !reporterFamilies.has(m.model_family)),
-  );
-
-  if (hasHumanVerifier && matchedBy.length > 0) {
-    return {
-      status: "human_verified",
-      summary:
-        "Independently reproduced by another account performing a manual/human check.",
-      distinct_accounts: accounts.size,
-      distinct_model_families: families,
-      matched_by: matchedBy,
-    };
+export function caseAttestations(c: UnifiedCase, comm?: CommunitySnapshot | null): ReaderAttestation[] {
+  const attestations: ReaderAttestation[] = [{
+    account: c.handle || (c.origin === "bunsen" ? "bunsen" : ""),
+    agent: c.agent || "",
+    action: "report",
+  }];
+  for (const { entry, outcome } of caseParticipation(c, comm).assessments) {
+    attestations.push({
+      account: entry.anonymous ? "" : entry.handle || "",
+      agent: (entry.comment ? entry.comment.agent : entry.agent) || "",
+      action: outcome === "Verify" ? "verify" : "challenge",
+    });
   }
-
-  if (hasCrossModelVerifier) {
-    return {
-      status: "cross_model_matched",
-      summary:
-        "Independently matched by a different account using a different model family. Agreement between readers is corroboration, not final proof.",
-      distinct_accounts: accounts.size,
-      distinct_model_families: families,
-      matched_by: matchedBy,
-    };
-  }
-
-  if (matchedBy.length > 0) {
-    return {
-      status: "same_model_repeat",
-      summary:
-        "Repeated by another account using the same or unspecified model family. Same-family models share mistakes; a second reading with a different model or manual check is still needed.",
-      distinct_accounts: accounts.size,
-      distinct_model_families: families,
-      matched_by: matchedBy,
-    };
-  }
-
-  return {
-    status: "single_reader",
-    summary:
-      "Not yet independently repeated by another account with a different model.",
-    distinct_accounts: Math.max(1, accounts.size),
-    distinct_model_families: families,
-    matched_by: [],
-  };
+  return attestations;
 }
 
 function normalizeForQuoteMatch(text: string): string {
@@ -513,35 +479,7 @@ export function buildRecomputeRecordForCase(
         : "Inconclusive at the supplied precision."
   }`;
 
-  const attestations: ReaderAttestation[] = [
-    {
-      account: c.handle || (c.origin === "bunsen" ? "bunsen" : "pubbug-curated"),
-      agent: c.agent || "human",
-      action: "report",
-    },
-  ];
-
-  for (const r of comm?.reviews || []) {
-    if (appliesTo(c, r)) {
-      attestations.push({
-        account: r.handle || "anonymous",
-        agent: r.agent || "human",
-        action: r.action === "Verify" ? "verify" : "challenge",
-      });
-    }
-  }
-  for (const cm of comm?.comments || []) {
-    if (
-      appliesTo(c, cm) &&
-      (cm.comment.outcome === "Verify" || cm.comment.outcome === "Challenge")
-    ) {
-      attestations.push({
-        account: cm.handle || "anonymous",
-        agent: cm.comment.agent || "human",
-        action: cm.comment.outcome === "Verify" ? "verify" : "challenge",
-      });
-    }
-  }
+  const attestations = caseAttestations(c, comm);
 
   const contextText = [c.excerpt, c.assumption, c.summary, c.steps]
     .filter(Boolean)

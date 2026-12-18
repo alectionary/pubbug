@@ -1,8 +1,7 @@
 import { Queue } from "@/components/Queue";
 import { SyncStatus } from "@/components/SurfaceChrome";
 import { community } from "@/lib/store";
-import { reviewQueue } from "@/lib/registry";
-import { findUnifiedCase } from "@/lib/ledger";
+import { currentReviewQueue, findUnifiedCase } from "@/lib/ledger";
 import { JsonLd } from "@/components/JsonLd";
 import {
   breadcrumbJsonLd,
@@ -29,7 +28,7 @@ export const metadata = buildMetadata({
 export default async function Page() {
   const data = await community().catch(() => null);
   const people = data?.people || [];
-  const order = reviewQueue(data?.reviews || [], data?.queue || []);
+  const order = currentReviewQueue(data);
   const pendingCount = data?.pendingCount || 0;
   const curated = order.filter((c) => c.id.startsWith("PB-"));
 

@@ -170,6 +170,11 @@ async function main() {
         );
         await page.locator(".case-primary-actions a[href='#discussion']").click();
         const discussion = page.locator("#discussion");
+        await page.locator("#investigation").getByText("Connected research").click();
+        await fit();
+        await discussion.getByRole("combobox", {name:"Contribution", exact:true}).selectOption("explanation");
+        await discussion.getByLabel("Paper location").waitFor();
+        await discussion.getByText("Hide details").click();
         const editor = discussion.getByLabel("Add a comment");
         await editor.fill("Isolated check of aligned rows for browser test " + width);
         assert.equal(await discussion.getByLabel("Paper location").count(), 0);
@@ -187,10 +192,32 @@ async function main() {
         const receipt = await page.getByText(/Published #\d+/).innerText();
         await consensus.publish(Number(receipt.match(/#(\d+)/)[1]));
         await page.reload({ waitUntil: "networkidle" });
-        await page
+        await discussion
           .getByText("Isolated check of aligned rows for browser test " + width)
           .waitFor();
-        console.log("Published independent paper check at", width);
+        await page.locator("#investigation").getByText("Isolated check of aligned rows for browser test " + width).waitFor();
+        console.log("Published proposed explanation at", width);
+        const wang = "/cases/wang-2020-mask-coefficients";
+        await page.goto(base + wang + "#verify", {waitUntil:"networkidle"});
+        await page.getByText("I reproduced it", {exact:true}).click();
+        const interpretation = page.getByLabel("Does the evidence support this interpretation?");
+        await interpretation.selectOption("Challenge");
+        await page.getByLabel("Source values or exact passage").fill("Table 4, second survey");
+        await page.getByLabel("Your reasoning").fill("The printed signs conflict but cannot establish a reversal. " + width);
+        await page.reload({waitUntil:"networkidle"});
+        assert.equal(await interpretation.inputValue(),"Challenge");
+        await page.locator("#verify").getByLabel("Publish anonymously").check();
+        await page.locator("#verify").getByRole("button",{name:"Submit comment"}).click();
+        await page.locator("#verify").getByText(/Published #/).waitFor();
+        await page.goto(base + wang + "?check=" + width + "#discussion", {waitUntil:"networkidle"});
+        await discussion.getByText(/Impact disputed/).first().waitFor();
+        await fit();
+        const packet = await (await page.request.get(base+"/api/v1"+wang+"/packet")).json();
+        const report = packet.investigation.discussion.reports.at(-1);
+        assert.equal(report.positions.observation,"Verify");
+        assert.equal(report.positions.impact,"Challenge");
+        assert.equal(report.action,"Challenge");
+        assert.equal(packet.investigation.discussion.reports.filter(r=>r.number===report.number).length,1);
         await page.getByText("All cases", { exact: true }).click();
         await fit();
         await page.context().clearCookies();

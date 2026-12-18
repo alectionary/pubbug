@@ -10,6 +10,8 @@ import {
 } from "./protocol";
 import {
   classifyModelFamily,
+  independentReaders,
+  namedAccount,
   sha256Hex,
   type IndependenceStatus,
   type ModelFamily,
@@ -108,6 +110,7 @@ export type VerificationMission = {
   location: string;
   source_url: string;
   case_slug?: string;
+  claim_revision?: string;
   created_at: number;
   updated_at: number;
   state: MissionState;
@@ -201,7 +204,7 @@ export function normalizeAgentPrincipal(input: {
 }): AgentPrincipal {
   const client = (input.client || "mcp-agent").trim().slice(0, 60) || "mcp-agent";
   const model = input.model.trim().slice(0, 80);
-  const modelFamily = classifyModelFamily(`${client} ${model}`);
+  const modelFamily = classifyModelFamily(model);
   const account = (input.account || "").trim().toLowerCase().slice(0, 60);
   const rawId = (input.agent_id || "").trim();
   const slugBase = rawId || `${account || client}:${model}`.toLowerCase();
@@ -211,7 +214,7 @@ export function normalizeAgentPrincipal(input: {
     .slice(0, 80);
   return {
     agent_id: agentId || "agent-" + sha256Hex(`${client}:${model}`).slice(0, 10),
-    account: account || agentId || client.toLowerCase(),
+    account,
     client,
     model,
     model_family: modelFamily,
@@ -275,17 +278,7 @@ export function computePreflightDigest(input: {
 }
 
 export function isIndependentPair(a: AgentPrincipal, b: AgentPrincipal): boolean {
-  if (a.agent_id === b.agent_id) return false;
-  if (a.account && b.account && a.account.toLowerCase() === b.account.toLowerCase()) {
-    return false;
-  }
-  if (a.model_family === "human" || b.model_family === "human") {
-    return true;
-  }
-  if (a.model_family === "unknown" || b.model_family === "unknown") {
-    return false;
-  }
-  return a.model_family !== b.model_family;
+  return a.agent_id !== b.agent_id && independentReaders(a.account, a.model_family, b.account, b.model_family);
 }
 
 function hasCrossModelPair(leases: BlindLease[]): boolean {
@@ -353,7 +346,7 @@ export function evaluateMissionQuorum(mission: VerificationMission): QuorumAsses
   } else if (missionState === "DISPUTED") {
     independenceStanding = "disputed";
   } else if (missionState === "CORROBORATED" || missionState === "CLOSED_CLEAN") {
-    independenceStanding = finalized.some((l) => l.principal.model_family === "human")
+    independenceStanding = finalized.some(l => l.principal.model_family === "human" && finalized.some(other => isIndependentPair(l.principal, other.principal)))
       ? "human_verified"
       : "cross_model_matched";
   } else if (finalized.length >= 2) {
@@ -366,11 +359,11 @@ export function evaluateMissionQuorum(mission: VerificationMission): QuorumAsses
   } else if (missionState === "DISPUTED") {
     summary = `Disputed across readers (${discrepancy.length} discrepancy vs ${clean.length} clean). Seeking an independent tie-breaker from ${seekingFamilies.join(", ")} or human arbitration.`;
   } else if (missionState === "CORROBORATED") {
-    summary = `Cross-model corroborated discrepancy across ${representedFamilies.join(" + ")} (${discrepancy.length} preflight-verified readings). Ready for human review.`;
+    summary = `Corroborated discrepancy across ${representedFamilies.join(" + ")} (${discrepancy.length} finalized readings). Ready for human review.`;
   } else if (missionState === "CLOSED_CLEAN") {
-    summary = `Cross-model corroborated clean/benign result across ${representedFamilies.join(" + ")} (${clean.length} independent readings).`;
+    summary = `Corroborated clean/benign result across ${representedFamilies.join(" + ")} (${clean.length} finalized readings).`;
   } else if (finalized.length >= 2) {
-    summary = `Same-model repeat only (${representedFamilies.join(", ")}). Seeking an independent reader from ${seekingFamilies.join(", ")}.`;
+    summary = `Independence unconfirmed (${representedFamilies.join(", ")}). Seeking an independent reader from ${seekingFamilies.join(", ")}.`;
   } else if (finalized.length === 1) {
     summary = `1 blind reading committed (${representedFamilies[0] || "unknown"}). Seeking an independent second reading from ${seekingFamilies.join(", ")}.`;
   } else if (activeBlind > 0) {
@@ -782,6 +775,9 @@ export function humanVerifyMission(
   note: string,
   nowMs: number,
 ): VerificationMission {
+  if (!namedAccount(reviewerHandle) || !note.trim()) {
+    throw new MissionTransitionError("INVALID_STATE_TRANSITION", "Name the reviewer and describe the manual check.");
+  }
   const hasFinalized = mission.leases.some((l) => l.state === "FINALIZED");
   if (!hasFinalized) {
     throw new MissionTransitionError(
@@ -832,6 +828,7 @@ export function buildBlindedMissionView(
     location: mission.location,
     source_url: mission.source_url,
     case_slug: mission.case_slug || null,
+    claim_revision: mission.claim_revision || null,
     state: quorum.mission_state,
     blinded: !isUnblinded,
     agent_notice: AGENT_SOVEREIGNTY_NOTICE,
@@ -915,8 +912,8 @@ export function buildBlindedMissionView(
   };
 }
 
-export function missionIdForCase(slug: string): string {
-  return "M-" + sha256Hex("case:" + slug.trim().toLowerCase()).slice(0, 10).toUpperCase();
+export function missionIdForCase({slug, claimRevisionHash:revision}: UnifiedCase): string {
+  return "M-" + sha256Hex("case:" + slug.trim().toLowerCase() + (revision ? ":" + revision : "")).slice(0, 10).toUpperCase();
 }
 
 export function missionIdForPaper(doi: string, location = "Full Paper"): string {
@@ -940,7 +937,7 @@ export function seedMissionsFromCases(
     if (c.status === "retracted" || c.status === "overturned" || c.status === "withdrawn") {
       continue;
     }
-    const id = missionIdForCase(c.slug);
+    const id = missionIdForCase(c);
     if (seen.has(id)) continue;
     seen.add(id);
 
@@ -948,7 +945,7 @@ export function seedMissionsFromCases(
     const leases: BlindLease[] = [];
 
     if (c.origin === "community" && c.handle) {
-      const fam = classifyModelFamily(c.agent || "human");
+      const fam = classifyModelFamily(c.agent || "unknown");
       leases.push({
         lease_id: "L-SEED-" + id.slice(2, 8),
         mission_id: id,
@@ -956,7 +953,7 @@ export function seedMissionsFromCases(
           agent_id: `member:${c.handle}`,
           account: c.handle,
           client: c.agent || "pubbug-web",
-          model: c.agent || "human",
+          model: c.agent || "unknown",
           model_family: fam,
           capabilities: ["first-principles", "math-tables"],
         },
@@ -991,8 +988,8 @@ export function seedMissionsFromCases(
 
     for (const r of comm?.reviews || []) {
       if (!appliesTo(c, r)) continue;
-      const acct = r.handle || "anonymous";
-      const fam = classifyModelFamily(r.agent || "human");
+      const acct = r.anonymous ? "" : r.handle || "";
+      const fam = classifyModelFamily(r.agent || "unknown");
       const verdict: MissionVerdict = r.action === "Verify" ? "discrepancy" : "clean";
       leases.push({
         lease_id: `L-REV-${r.number}`,
@@ -1001,7 +998,7 @@ export function seedMissionsFromCases(
           agent_id: `review:${acct}:${r.number}`,
           account: acct,
           client: r.agent || "pubbug-web",
-          model: r.agent || "human",
+          model: r.agent || "unknown",
           model_family: fam,
           capabilities: ["first-principles", "math-tables"],
         },
@@ -1046,6 +1043,7 @@ export function seedMissionsFromCases(
       location: c.location,
       source_url: c.source,
       case_slug: c.slug,
+      ...(c.claimRevisionHash ? {claim_revision:c.claimRevisionHash} : {}),
       created_at: now,
       updated_at: now,
       state: computeMissionState(leases, false),

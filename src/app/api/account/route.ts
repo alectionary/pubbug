@@ -1,3 +1,5 @@
+import { overall } from "@/lib/positions";
+import { impactTarget } from "@/lib/domain/disputes";
 import { pinReview } from "@/lib/pin-review";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -17,6 +19,13 @@ import {
 } from "@/lib/proof";
 import { lookupPaperMetadata } from "@/lib/forensics/paper-fetch";
 
+const stance = z.enum(["Verify","Challenge","Unsure"]);
+const positions = z.object({ observation:stance, impact:stance.optional(), target:z.string().max(8000) }).strict().optional();
+function validPositions(p: z.infer<typeof positions>, id?: string, revision?: string, action?: string) {
+  if (!p) return true;
+  const found = STATIC_CASES.find(c => c.caseId === id);
+  return found && revision === found.claimRevisionHash && p.target === impactTarget(found) && (!p.impact || !!p.target) && overall(p) === action;
+}
 const name = "pubbug_session";
 const text = z.string().trim();
 const review = text.min(8).max(500);
@@ -97,6 +106,7 @@ const command = z.union([
       }),
       z.object({
         comment: z.object({
+        positions,
         caseId: z.string().max(120).optional(),
         claimRevisionHash: z.string().length(64).optional(),
           doi: text.min(6).max(180),
@@ -116,6 +126,7 @@ const command = z.union([
           excerpt: text.max(500).default(""),
           body: text.min(1).max(2000),
           evidenceUrl: text.max(300).optional(),
+          contribution: z.enum(["explanation","supports","against","cites","depends"]).optional(),
           replyTo: z.number().int().positive().optional(),
           authorDeclared: z.boolean().optional(),
           agent,
@@ -123,6 +134,7 @@ const command = z.union([
       }),
       z.object({
 
+        positions,
         caseId: z.string().max(120).optional(),
         claimRevisionHash: z.string().length(64).optional(),
         finding: text.regex(/^(PB-\d+|C-[1-9]\d{0,12}|BSN-[PS]-[A-Z0-9]{6,12})$/),
@@ -256,10 +268,27 @@ async function request(req: NextRequest) {
           return fail(
             "For an independent check include source values and at least 40 characters of reasoning.",
           );
+        if (cm.contribution) {
+          if (cm.outcome || cm.authorDeclared || cm.kind === "author-response" || (!cm.caseId && !cm.replyTo))
+            return fail("Choose a case and submit this separately from a review or author response.");
+          if ((cm.contribution === "supports" || cm.contribution === "against") && !cm.replyTo)
+            return fail("Reply directly to the explanation.");
+          if (cm.contribution !== "explanation" && !cm.evidenceUrl && !cm.excerpt)
+            return fail("Include a source link or a quotation.");
+          if ((cm.contribution === "cites" || cm.contribution === "depends") && !cm.evidenceUrl)
+            return fail("Link to the later work.");
+        }
         if (cm.replyTo) {
           const parent = records(await community()).find(r=>r.entry.number===cm.replyTo);
           if (!parent || parent.doi.toLowerCase() !== cm.doi.toLowerCase())
             return fail("Choose a published record on this paper.");
+          if (cm.contribution) {
+            const target = parent.entry.comment;
+            const evidence = cm.contribution === "supports" || cm.contribution === "against";
+            if (evidence ? target?.contribution !== "explanation" || target.caseId !== cm.caseId ||
+              target.claimRevisionHash !== cm.claimRevisionHash : !parent.entry.draft || cm.caseId)
+              return fail("Choose the original explanation or case on this revision.");
+          }
         }
         if (cm.evidenceUrl) {
           try {
@@ -270,6 +299,7 @@ async function request(req: NextRequest) {
             return fail("Enter a valid evidence URL or leave it blank.");
           }
         }
+        if (!validPositions(cm.positions,cm.caseId,cm.claimRevisionHash,cm.outcome)) return fail("Check the current assessment and your selections before submitting.");
         const scope = pinReview(cm);
         if (!scope) return fail("The finding changed or is ambiguous. Reload the case before submitting.");
         Object.assign(cm, scope);
@@ -286,6 +316,7 @@ async function request(req: NextRequest) {
       )
         return fail("Unknown finding.");
       else {
+        if (!validPositions(input.body.positions,input.body.caseId,input.body.claimRevisionHash,input.body.action)) return fail("Check the current assessment and your selections before submitting.");
         const scope = pinReview(input.body);
         if (!scope) return fail("Reload the current finding before submitting.");
         forward = { ...input, body: { ...input.body, ...scope } };

@@ -1,5 +1,5 @@
 import { STATIC_CASES } from "./ledger";
-import { appliesTo } from "./review-scope";
+import { appliesTo, assessmentOutcome, communityScope } from "./review-scope";
 import { findCase } from "./registry";
 import { link, paperLink, type Entry, type publicData } from "./community";
 
@@ -11,10 +11,11 @@ export const starter =
 type Data = ReturnType<typeof publicData>;
 export function records(data: Data) {
   const all: Entry[] = [...data.queue, ...data.comments, ...data.reviews];
+  const targets = [...STATIC_CASES, ...data.queue.map(communityScope)];
   return all
     .toSorted((a, b) => (b.publishedAt ?? b.created) - (a.publishedAt ?? a.created))
     .map((e) => {
-      const lead = e.comment || e.finding ? STATIC_CASES.find(c => appliesTo(c, e)) : undefined;
+      const lead = e.comment || e.finding ? targets.find(c => appliesTo(c, e)) : undefined;
       const parent = e.finding
         ? data.queue.find((c) => "C-" + c.number === e.finding)?.draft
         : undefined;
@@ -30,10 +31,10 @@ export function records(data: Data) {
           e.number
         : e.draft
           ? link("C-" + e.number)
-          : (lead?.canonicalPath || link(e.finding)) + "#review-" + e.number;
+          : (lead ? lead.canonicalPath : link(e.finding)) + "#review-" + e.number;
       const outcome = e.comment?.outcome || (e.finding ? e.action : undefined);
       const key =
-        parent ? e.finding : lead && outcome && !e.comment?.replyTo ? lead.slug : undefined;
+        lead && !e.draft && assessmentOutcome(e) ? lead.slug : undefined;
       return {
         entry: e,
         doi,

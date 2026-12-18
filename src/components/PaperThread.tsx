@@ -1,4 +1,5 @@
 "use client";
+import { describe } from "@/lib/positions";
 import { useEffect, useRef, useState } from "react";
 import { CornerDownRight } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -6,11 +7,12 @@ import { ReaderVote } from "./ReaderVote";
 import { Account } from "./Account";
 import { Copy } from "./Submit";
 import { Assessment } from "./Assessment";
-import { byline, commentKinds, type CommentKind, type publicData } from "@/lib/community";
+import { byline, contributionLabels, commentKinds, type CommentKind, type publicData } from "@/lib/community";
 import "./discussion.css";
 
 type PublishedComment = ReturnType<typeof publicData>["comments"][number];
 type Thread = {
+  introduction?: React.ReactNode;
   scope?: { caseId: string; claimRevisionHash: string | undefined };
   doi: string;
   recordNumber?: number;
@@ -31,12 +33,12 @@ function Composer({ thread, parent, cancel, posted }: {
   const key = "pubbug_comment_" + doi.toLowerCase() +
     (scope ? "_" + scope.caseId + "_" + (scope.claimRevisionHash || "original") : recordNumber ? "_" + recordNumber : "") +
     (parent ? "_reply_" + parent.number : "");
-  const empty = { body: "", location: start, excerpt: "", evidenceUrl: "", agent: "", kind: thread.category || "general" as CommentKind };
+  const empty = { contribution: "" as keyof typeof contributionLabels | "", body: "", location: start, excerpt: "", evidenceUrl: "", agent: "", kind: thread.category || "general" as CommentKind };
   const [draft, setDraft] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [details, expand] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
-  const { body, location, excerpt, evidenceUrl, agent, kind } = draft;
+  const { contribution, body, location, excerpt, evidenceUrl, agent, kind } = draft;
 
   useEffect(() => {
     if (parent || window.location.hash === "#compose-comment") input.current?.focus();
@@ -48,13 +50,15 @@ function Composer({ thread, parent, cancel, posted }: {
         if (!raw) continue;
         const saved = JSON.parse(raw);
         if (storage !== key && saved?.doi?.toLowerCase() !== doi.toLowerCase()) continue;
+        if (storage !== key && (saved.caseId !== scope?.caseId || saved.claimRevisionHash !== scope?.claimRevisionHash)) continue;
         const restored = {
+          contribution: Object.hasOwn(contributionLabels,saved.contribution) ? saved.contribution : "",
           body: saved.body || "", location: saved.location || start, excerpt: saved.excerpt || "",
           evidenceUrl: saved.evidenceUrl || "", agent: saved.agent || "",
           kind: saved.authorDeclared ? "author-response" : Object.hasOwn(commentKinds, saved.kind) ? saved.kind : "general"
         };
         setDraft(restored);
-        expand(Boolean(restored.excerpt || restored.evidenceUrl || restored.agent || restored.location !== start || restored.kind === "author-response"));
+        expand(Boolean(restored.contribution || restored.excerpt || restored.evidenceUrl || restored.agent || restored.location !== start || restored.kind === "author-response"));
         if (storage !== key) {
           sessionStorage.setItem(key, JSON.stringify(restored));
           sessionStorage.removeItem(storage);
@@ -64,19 +68,20 @@ function Composer({ thread, parent, cancel, posted }: {
     } catch {}
     }, 0);
     return () => clearTimeout(timer);
-  }, [key, doi, parent, start]);
+  }, [key, doi, parent, start, scope?.caseId, scope?.claimRevisionHash]);
 
   function edit(patch: Partial<typeof empty>) {
     const next = { ...draft, ...patch };
     setDraft(next);
     try {
-      if (!next.body && !next.excerpt && !next.agent && !next.evidenceUrl && next.location === start) sessionStorage.removeItem(key);
+      if (!next.contribution && !next.body && !next.excerpt && !next.agent && !next.evidenceUrl && next.location === start) sessionStorage.removeItem(key);
       else sessionStorage.setItem(key, JSON.stringify(next));
     } catch {}
   }
 
   const comment = {
     ...scope,
+    ...(contribution ? {contribution} : {}),
     doi, kind, body: body.trim(), location: location.trim() || start || "Paper",
     excerpt: excerpt.trim(), agent: agent.trim(),
     ...(target ? {replyTo: target} : {}),
@@ -86,6 +91,19 @@ function Composer({ thread, parent, cancel, posted }: {
   const label = parent ? "Post reply" : "Comment";
   return (
     <div className="thread-editor" id={parent ? "reply-" + parent.number : "compose-comment"}>
+      {(scope || recordNumber) && (!parent || parent.comment.contribution === "explanation") && kind !== "author-response" && (
+        <label>Contribution
+          <select aria-label="Contribution" value={contribution} onChange={event => {
+            const choice = event.target.value as typeof contribution;
+            edit({contribution:choice});
+            if (choice) expand(true);
+          }}>
+            <option value="">Comment</option>
+            {Object.entries(contributionLabels).filter(([id]) => Boolean(parent) === (id === "supports" || id === "against"))
+              .map(([id,caption]) => <option key={id} value={id}>{caption}</option>)}
+          </select>
+        </label>
+      )}
       <textarea ref={input} rows={body || parent ? 3 : 1} disabled={busy} maxLength={2000}
         aria-label={parent ? "Reply to " + byline(parent.handle) : "Add a comment"}
         placeholder={parent ? "Write a reply…" : "Add a comment…"}
@@ -99,7 +117,7 @@ function Composer({ thread, parent, cancel, posted }: {
         <label>Paper location<input maxLength={120} placeholder="Table, figure or page" value={location} onChange={e => edit({ location: e.target.value })}/></label>
         <label>Source link<input type="url" maxLength={300} placeholder="https://" value={evidenceUrl} onChange={e => edit({ evidenceUrl: e.target.value })}/></label>
         <label>Quote or figure note<textarea rows={2} maxLength={500} value={excerpt} onChange={e => edit({ excerpt: e.target.value })}/></label>
-        <label>Comment type<select value={kind} onChange={e => edit({ kind: e.target.value as CommentKind })}>
+        <label>Comment type<select value={kind} onChange={e => edit({ kind: e.target.value as CommentKind, ...(e.target.value === "author-response" ? {contribution:"" as const} : {}) })}>
           {Object.entries(commentKinds).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
         </select></label>
         <label>Tool used, if any<input maxLength={60} value={agent} onChange={e => edit({agent:e.target.value})}/></label>
@@ -160,7 +178,8 @@ export function PaperThread(thread: Thread) {
         </div>
         {comment.location !== "Paper" && comment.location !== thread.startAt && <small>{comment.location}</small>}
         {comment.excerpt && <blockquote>{comment.excerpt}</blockquote>}
-        {comment.outcome && <b>{comment.outcome}</b>}
+        {comment.contribution && <b>{comment.contribution === "explanation" ? "Proposed explanation" : contributionLabels[comment.contribution]}</b>}
+        {comment.outcome && <b>{comment.positions ? describe(comment.positions) : comment.outcome}</b>}
         <p className="thread-text">{comment.body}</p>
         {comment.evidenceUrl && <a href={comment.evidenceUrl} target="_blank" rel="noopener noreferrer">Source ↗</a>}
         {comment.agent && <small>Tool used · {comment.agent}</small>}
@@ -177,6 +196,7 @@ export function PaperThread(thread: Thread) {
     </div>;
   }
   return <section id="discussion" className="paper-thread">
+    {thread.introduction}
     <div className="thread-heading">
       <h2>Comments ({comments.length})</h2>
       {roots.length > 1 && <select aria-label="Sort comments" value={order} onChange={e=>sort(e.target.value)}>

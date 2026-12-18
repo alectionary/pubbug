@@ -11,7 +11,7 @@ test("article checks run before deposits and require the current claim", t => {
   const id = "BSN-P-ABC12345";
   const revision = "a".repeat(64);
   const paper = { caseId: id, slug: "example", publicSlug: "example", type: "paper", claimRevisionHash: revision,
-    tiers: { stamped: true }, doi: "10.0000/example", investigationPacket: {}, summary: "Source summary" };
+    publishedAt: "2026-01-01", status: "open", tiers: { stamped: true }, doi: "10.0000/example", investigationPacket: {}, summary: "Source summary" };
   for (const dir of ["scripts", "data", "public/audits/example"]) mkdirSync(join(root, dir), { recursive: true });
   for (const script of ["publish-records.py", "check-articles.mjs"])
     copyFileSync(new URL(script, import.meta.url), join(root, "scripts", script));
@@ -35,4 +35,19 @@ test("article checks run before deposits and require the current claim", t => {
   const result = publish();
   assert.equal(result.status, 0, result.stderr);
   assert.ok(existsSync(join(root, "public/proof", id, revision, "proof.zip")));
+  const current = () => JSON.parse(readFileSync(join(root, "data/ledger.json"), "utf8")).cases[0];
+  const first = current();
+  assert.equal(publish().status,0);
+  assert.deepEqual(current().journalEvents, first.journalEvents);
+  const change = hash => {
+    save("public/audits/ledger.json", { schema:1, cases:[{...paper,claimRevisionHash:hash,status:"corrected"}] });
+    save("data/article-openings.json", { [id]: { revision:hash, title:"Two totals disagree", lead:"The counts differ by one." } });
+    save("data/article-bodies.json", { [id]: { revision:hash, paragraphs } });
+    return publish();
+  };
+  assert.equal(change("b".repeat(64)).status,0);
+  assert.deepEqual(current().history,[revision]);
+  assert.equal(current().journalEvents.at(-1).detail,"corrected");
+  assert.notEqual(change(revision).status,0);
+  assert.deepEqual(JSON.parse(readFileSync(join(root,"public/proof",id,revision,"record.json"),"utf8")),first);
 });

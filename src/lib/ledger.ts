@@ -1,7 +1,7 @@
-import { appliesTo } from "./review-scope";
+import { appliesTo, caseParticipation, communityScope } from "./review-scope";
 import { matchPaperCases } from "./domain/paper-id";
 import rawLedger from "../../data/ledger.json";
-import { leads } from "./checks";
+import { leads } from "./leads";
 import { source as doiSource, type publicData } from "./community";
 import {
   deriveCaseImpact,
@@ -9,7 +9,7 @@ import {
   type ImpactTier,
 } from "./impact";
 import { methods, type Proof } from "./proof";
-import { items } from "./registry";
+import { items, reviewQueue } from "./registry";
 
 export type CaseStatus =
   | "open"
@@ -197,7 +197,9 @@ export type InvestigationPacket = {
 
 type Correspondence = { status: string; office: string | null; eventCount: number; lastEventDate: string | null };
 type Publication = { discoveredAt: string | null; archive: string; sha256: string };
+type JournalEvent = { kind:string; detail:string; revision:string; date:string };
 type LedgerEntryRaw = {
+  journalEvents?: JournalEvent[];
   dialogue?: Correspondence;
   postCorrections?: string[];
   publication?: Publication;
@@ -238,6 +240,7 @@ export type UnifiedCase = {
   publicUpdates?: string[] | undefined;
   publication?: Publication | undefined;
   history?: string[] | undefined;
+  journalEvents?: JournalEvent[] | undefined;
   publishedAt?: string | undefined;
   origin: "bunsen" | "curated" | "community";
   group: "Data" | "Statistics" | "Figures" | "Methods" | "Community";
@@ -483,6 +486,7 @@ function buildStaticCases(): UnifiedCase[] {
       publicUpdates: entry.postCorrections,
       publication: entry.publication,
       history: entry.history,
+      journalEvents: entry.journalEvents,
       publishedAt: entry.publishedAt,
       group: groupFromBlocks(rawBlocks, check?.group),
       doi,
@@ -671,51 +675,53 @@ export const STATIC_CASES: UnifiedCase[] = buildStaticCases();
 
 export type CommunitySnapshot = ReturnType<typeof publicData>;
 
+export function currentReviewQueue(data?: CommunitySnapshot | null) {
+  const queue = data?.queue ?? [];
+  const targets = [
+    ...STATIC_CASES.filter(c => c.pbId),
+    ...queue.map(communityScope),
+  ];
+  const reviews = (data?.reviews ?? []).flatMap(entry => {
+    const target = targets.find(c => appliesTo(c, entry));
+    return target?.pbId ? [{ finding: target.pbId }] : [];
+  });
+  return reviewQueue(reviews, queue);
+}
+
+export function caseDecision(status: CaseStatus) {
+  switch (status) {
+    case "corrected":
+    case "retracted":
+    case "overturned":
+    case "withdrawn":
+      return status;
+    default:
+      return "outstanding";
+  }
+}
+
+export function resolutionCounts(cases: UnifiedCase[]) {
+  const counts = { outstanding:0, corrected:0, retracted:0, withdrawn:0, overturned:0 };
+  for (const c of cases) counts[caseDecision(c.baseStatus)]++;
+  return counts;
+}
+
 function computeLiveStatus(
   baseStatus: CaseStatus,
   reproductions: number,
   challenges: number,
 ): CaseStatus {
-  if (
-    baseStatus === "corrected" ||
-    baseStatus === "retracted" ||
-    baseStatus === "overturned" ||
-    baseStatus === "withdrawn"
-  ) {
-    return baseStatus;
-  }
+  if (caseDecision(baseStatus) !== "outstanding") return baseStatus;
   if (baseStatus === "disputed" || challenges > 0) return "disputed";
   if (reproductions > 0) return "reproduced";
   return "open";
 }
 
 export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
-  const reviews = data?.reviews || [];
-  const comments = data?.comments || [];
   const queue = data?.queue || [];
-
-  const enriched: UnifiedCase[] = [];
-  for (const c of STATIC_CASES) {
-    const current = reviews.filter(r => appliesTo(c, r));
-    const notes = comments.filter(r => appliesTo(c, r));
-    const count = (action: "Challenge" | "Verify") =>
-      current.filter(r => r.action === action).length + notes.filter(r => r.comment.outcome === action).length;
-    const reproductions = count("Verify");
-    const challenges = count("Challenge");
-    enriched.push({
-      ...c,
-      reproductions,
-      challenges,
-      commentCount: notes.length,
-      status: computeLiveStatus(c.baseStatus, reproductions, challenges),
-    });
-  }
-
   const communityCases: UnifiedCase[] = queue.map((entry) => {
     const id = "C-" + entry.number;
     const cat = methods[entry.draft.proof.method][0];
-    const current = reviews.filter(r => r.finding === id);
-    const revStats = { verify: current.filter(r => r.action === "Verify").length, challenge: current.filter(r => r.action === "Challenge").length };
     const question =
       "Does the source at " +
       entry.draft.location +
@@ -773,7 +779,7 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       corrected: false,
       epistemicClass: "mathematical-contradiction",
       baseStatus: "open",
-      status: computeLiveStatus("open", revStats.verify, revStats.challenge),
+      status: "open",
       revised: false,
       evidenceBlocks,
       impact: deriveCaseImpact({
@@ -786,7 +792,7 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       }),
       proof: entry.draft.proof,
       category: cat,
-      handle: entry.handle,
+      handle: entry.anonymous ? "" : entry.handle,
       score: entry.score,
       investigationPacket: {
         question,
@@ -795,13 +801,26 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
         reproducerUrl: null,
         evidenceUrl: src,
       },
-      reproductions: revStats.verify,
-      challenges: revStats.challenge,
-      commentCount: comments.filter(r => r.comment.replyTo === entry.number).length,
+      reproductions: 0,
+      challenges: 0,
+      commentCount: 0,
     };
   });
 
-  return [...communityCases, ...enriched];
+  const enriched: UnifiedCase[] = [];
+  for (const c of [...communityCases, ...STATIC_CASES]) {
+    const { assessments, comments } = caseParticipation(c, data);
+    const challenges = assessments.filter(a => a.outcome === "Challenge").length;
+    const reproductions = assessments.length - challenges;
+    enriched.push({
+      ...c,
+      challenges,
+      reproductions,
+      commentCount: comments.length,
+      status: computeLiveStatus(c.baseStatus, reproductions, challenges),
+    });
+  }
+  return enriched;
 }
 
 export function findUnifiedCase(
@@ -836,6 +855,7 @@ export function toInvestigationPacket(c: UnifiedCase) {
     slug: c.slug,
     canonicalUrl: c.canonicalUrl,
     status: c.status,
+    resolution: caseDecision(c.baseStatus),
     epistemicClass: c.epistemicClass,
     claimRevisionHash: c.claimRevisionHash || null,
     works: c.works,

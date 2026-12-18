@@ -1,4 +1,7 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { ImpactChoice } from "./ImpactChoice";
+import { describe, overall, type Stance } from "@/lib/positions";
 import { count as track, progress } from "@/lib/participation";
 import { useEffect, useState } from "react";
 import { Account } from "./Account";
@@ -15,6 +18,7 @@ export function checkDraftKey(doi: string, location: string) {
   }
 
 export function Guided({
+  target = "",
   scope,
   doi,
   location,
@@ -23,6 +27,7 @@ export function Guided({
   sample,
   initialReasoning = "",
 }: {
+  target?: string;
   scope?: { caseId: string; claimRevisionHash: string | undefined };
   doi: string;
   location: string;
@@ -31,20 +36,24 @@ export function Guided({
   sample?: string | undefined;
   initialReasoning?: string | undefined;
 }) {
+  const router = useRouter();
+  const [impact, choose] = useState<Stance>();
   const [outcome, set] = useState<CommentData["outcome"]>();
   const [excerpt, quote] = useState(""),
     [body, write] = useState(initialReasoning),
     [agent, tool] = useState("");
-  const key = checkDraftKey(doi, location);
+  const key = checkDraftKey(doi, location) + (scope ? ":" + scope.caseId + ":" + (scope.claimRevisionHash || "original") : "");
   const [storage, status] = useState<"loading" | "ready" | "unavailable">("loading");
   const [sent, submitted] = useState(false);
   const [discarded, setDiscarded] = useState<{
+    impact?: Stance | undefined;
     outcome: CommentData["outcome"];
     excerpt: string;
     body: string;
     agent: string;
   } | null>(null);
   function persist(next: {
+    impact?: Stance | undefined;
     outcome: CommentData["outcome"];
     excerpt: string;
     body: string;
@@ -54,7 +63,7 @@ export function Guided({
     if (storage !== "ready") return;
     try {
       if (!next.outcome || next.sent) sessionStorage.removeItem(key);
-      else sessionStorage.setItem(key, JSON.stringify({ outcome: next.outcome, excerpt: next.excerpt, body: next.body, agent: next.agent }));
+      else sessionStorage.setItem(key, JSON.stringify({ impact, target, ...next }));
     } catch {
       status("unavailable");
     }
@@ -65,6 +74,7 @@ export function Guided({
         const draft = JSON.parse(sessionStorage.getItem(key) || "null");
         if (draft && ["Verify", "Challenge", "Unsure"].includes(draft.outcome) &&
             [draft.excerpt, draft.body, draft.agent].every(x => typeof x === "string")) {
+          choose(draft.target === target ? draft.impact : undefined);
           set(draft.outcome);
           quote(draft.excerpt);
           write(draft.body);
@@ -76,13 +86,15 @@ export function Guided({
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [key]);
+  }, [key, target]);
+  const positions = scope && outcome ? { observation:outcome, impact, target } : undefined;
   const comment = {
     ...scope,
     doi,
     location,
     kind,
-    outcome,
+    positions,
+    outcome: positions ? overall(positions) : outcome,
     excerpt: excerpt.trim(),
     body: body.trim(),
     agent: agent.trim(),
@@ -99,6 +111,7 @@ export function Guided({
         </a>{" "}
         yourself. Give another reader enough detail to repeat your check.
       </p>
+      {scope && <strong>What did you observe at the source?</strong>}
       <div className="actions">
         {(["Verify", "Challenge", "Unsure"] as const).map((o, i) => (
           <button
@@ -107,7 +120,7 @@ export function Guided({
             aria-pressed={outcome === o}
             onClick={() => { track("start"); track("draft"); setDiscarded(null); set(o); persist({ outcome: o, excerpt, body, agent }); }}
           >
-            {["I reproduced it", "I challenge this finding", "Still unclear"][i]}
+            {["I reproduced it", scope ? "I found a different result" : "I challenge this finding", "Still unclear"][i]}
           </button>
         ))}
       </div>
@@ -121,6 +134,7 @@ export function Guided({
               onClick={() => {
                 const prev = discarded;
                 setDiscarded(null);
+                choose(prev.impact);
                 set(prev.outcome);
                 quote(prev.excerpt);
                 write(prev.body);
@@ -142,6 +156,8 @@ export function Guided({
       )}
       {outcome && (
         <>
+          {scope && <ImpactChoice target={target} value={impact} change={value=>{choose(value);persist({outcome,impact:value,excerpt,body,agent})}}/>}
+          {positions && <p role="status">{describe(positions)}</p>}
           {sample && !excerpt && <button className="run" onClick={() => { quote(sample); persist({ outcome, excerpt: sample, body, agent }); }}>Use the rows I inspected</button>}
           <label>
             Source values or exact passage
@@ -162,7 +178,7 @@ export function Guided({
             />
           </label>
           <label>
-            Agent used, if any
+            Agent used, if any · Enter “manual” for a check by hand.
             <input
               maxLength={60}
               value={agent}
@@ -180,8 +196,9 @@ export function Guided({
             <small>{storage === "ready" ? "Draft saved in this tab" : storage === "unavailable" ? "Storage unavailable. Copy your draft before leaving." : ""}</small>
             <button type="button" className="run" onClick={() => {
               if (excerpt || body || agent) {
-                setDiscarded({ outcome, excerpt, body, agent });
+                setDiscarded({ impact, outcome, excerpt, body, agent });
               }
+              choose(undefined);
               set(undefined);
               quote("");
               write("");
@@ -193,7 +210,7 @@ export function Guided({
       )}
       </>}
       {outcome && comment.excerpt.length >= 4 && comment.body.length >= 40 &&
-        <Account body={{ comment }} submitted={() => { if (window.location.pathname.startsWith("/cases/")) progress("published_review"); submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
+        <Account body={{ comment }} submitted={() => { if (scope) router.refresh(); if (window.location.pathname.startsWith("/cases/")) progress("published_review"); submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
     </article>
   );
 }

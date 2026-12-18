@@ -5,6 +5,7 @@ import {
 } from "@/lib/impact";
 import {
   LEDGER_SCHEMA,
+  resolutionCounts,
   toInvestigationPacket,
   unifiedCases,
   VISIBILITY_POLICY,
@@ -88,6 +89,7 @@ export async function GET(req: Request) {
       visibilityPolicy: VISIBILITY_POLICY,
       communityAvailable: Boolean(data),
       count: list.length,
+      resolutions: resolutionCounts(list),
       cases: list.map(toInvestigationPacket),
     },
     { headers: { "Cache-Control": "no-store" } },

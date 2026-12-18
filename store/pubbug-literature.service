@@ -1,0 +1,18 @@
+[Unit]
+Description=PubBug citing paper discovery
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=pubbug-literature
+WorkingDirectory=/srv/pubbug-literature
+ExecStart=/usr/bin/python3 /opt/pubbug/store/literature.py
+Nice=15
+CPUQuota=40%
+MemoryMax=512M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/pubbug-literature
+PrivateTmp=yes
+TimeoutStartSec=20min

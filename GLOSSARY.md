@@ -40,3 +40,26 @@ A response about the clarity of an **explanation** or access to the source. It c
 
 **Review**
 A contributor’s account of their own **check**, tied to the relevant **case** and evidence. Publication alone establishes neither agreement nor independence.
+
+**Claim revision**:
+The wording and evidence for a **case** at a particular point in its history. A **review** of an earlier revision stays in the record.
+
+**Case discussion**:
+Comments on the current **claim revision** and the replies in their threads. A reply can explain a result without counting as a separate assessment.
+
+**Assessment**:
+A **reproduction** or **challenge** submitted as a **review** or a top-level comment on a specific **claim revision**. A question or an undecided check leaves the case status unchanged.
+
+**Claim revision** is one version of the question and supporting evidence. Earlier reviews stay with the version their readers saw.
+
+**Resolution** records what happened to the question. A correction, retraction, withdrawal or overturned finding can close a case while readers still disagree.
+
+**Proposed explanation** is a reader’s account of why a result might differ. Other readers can attach supporting evidence or counterevidence to that explanation.
+
+**Downstream dependency** is a later conclusion that relies on a particular result. A reader proposing a dependency links to the later work and explains how it uses the result. A citation alone establishes only that one work mentions another.
+
+**Citation** is a reference from one work to another. A citation may supply background alone.
+
+**Possible study use** is a passage near a reference that describes using data, estimates or another part of the cited study.
+
+**Possible result match** is a possible study use that also matches details of the claim under review. Readers must still check which result the later conclusion relies on.
