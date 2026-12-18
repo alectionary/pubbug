@@ -1,3 +1,5 @@
+import { scheduled, currentWeek } from "@/lib/weekly";
+import { leads } from "@/lib/checks";
 import { impactTarget } from "@/lib/domain/disputes";
 import { subscription } from "@/lib/domain/investigations";
 import { traceFor } from "@/lib/trace-index";
@@ -13,7 +15,7 @@ import { STATUS_LABELS, unifiedCases } from "@/lib/ledger";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "PubBug · Does the science hold up?",
+  title: "PubBug · Does the result hold up?",
   absoluteTitle: true,
   description:
     "Find a paper, repeat a calculation and see what other readers found. Share your result or explain why you got a different answer.",
@@ -45,5 +47,6 @@ export default async function Page({ searchParams }: {
     target: traceFor(c) ? "#replay" : c.proof ? "#calculation" : "#repeat",
     source: c.source, location: c.location, question: c.question,
   })).toSorted((a,b) => rank(a.film ? a.caseId : a.id) - rank(b.film ? b.caseId : b.id) || b.year - a.year);
-  return <PaperDirectory coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length}/>} following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
+  const weekly = leads.find(item => item.slug === scheduled(currentWeek()));
+  return <PaperDirectory coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length}/>} weekly={weekly ? {slug:weekly.slug, question:weekly.question} : null} following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }

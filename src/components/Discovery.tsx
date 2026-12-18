@@ -96,7 +96,7 @@ export function Evidence({item,math}:{item:Finding;math:boolean}) {
 }
 
 function Calculation({item,proof}:{item:Finding;proof:NonNullable<Finding["proof"]>}) {
-  useEffect(()=>{count("replay");},[]);
+  useEffect(()=>{count("start"); count("finish");},[]);
   return <>
     <p>{item.location}</p>
     <p>{item.assumption}</p>

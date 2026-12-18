@@ -261,3 +261,9 @@
   .resultLink {display:block;padding-inline:0}
   .resultLink span {display:block;width:auto}
 }
+
+.finder .intro {margin:-10px auto 18px;font-size:clamp(15px,1.5vw,17px);line-height:1.45;text-wrap:balance}
+.investigate {display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:22px 0;border-bottom:1px solid var(--dim);font-size:15px;line-height:1.45}
+.investigate div {display:grid;align-content:start;gap:6px}
+.investigate a {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px){.investigate {grid-template-columns:1fr;gap:16px}}

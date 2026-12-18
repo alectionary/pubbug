@@ -81,7 +81,7 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
       <h3><a href={x.path}>{x.title}</a></h3>
       {x.response && <p>{x.response}</p>}
       {x.revision && <p>{x.revision}</p>}
-      {live && <p>{x.reviews} reproductions · {x.challenges} challenges · {x.comments} comments</p>}
+      {live && <p>{x.reviews} reported {x.reviews === 1 ? "match" : "matches"} · {x.challenges} challenges · {x.comments} comments</p>}
       {changed(x) && <button className="run" onClick={()=>subjects(x).filter(n=>list[n]).forEach(n=>save(n,[...(list[n] || []).filter(v=>!v.startsWith(x.path+"|")),x.version]))}>Mark as read</button>}
     </article>)}
     <a href="/">Browse findings</a>

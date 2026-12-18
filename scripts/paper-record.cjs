@@ -26,6 +26,23 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await fit();
       assert.equal(await page.locator('a[href^="/try"],[aria-label="Try a paper check"],[aria-label="Choose a count"]').count(),0);
       assert.ok(await search.isVisible());
+      await page.getByRole("heading",{name:"Does the result hold up?"}).waitFor();
+      await page.getByText("This week’s investigation",{exact:true}).waitFor();
+      if (local) {
+        let calls = 0;
+        await page.route("https://api.crossref.org/**",route=>{
+          calls++;
+          return route.fulfill({headers:{"access-control-allow-origin":"*"},json:{message:{items:[{DOI:"10.1234/fixture",title:["Example result"]}]}}});
+        });
+        await search.fill("A title outside the local directory");
+        const lookup = page.getByRole("button",{name:"Search Crossref by title"});
+        await lookup.waitFor();
+        assert.equal(calls,0);
+        await lookup.click();
+        await page.getByRole("link",{name:"Example result"}).waitFor();
+        assert.equal(calls,1);
+        await search.fill("");
+      }
       const tools = page.getByText("More tools",{exact:true});
       await tools.click();
       for (const href of ["/validate?mode=pdf","/notebook","/screen","/agents"]) {
@@ -65,6 +82,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.equal(await corrected.locator("button,.math-check").count(),0);
       await corrected.locator("h3 a").click();
       await page.waitForURL(/PB-001$/,{waitUntil:"networkidle"});
+      await page.getByRole("button",{name:"Copy finding with evidence"}).waitFor();
       if (local) {
         const stage = page.getByRole("figure",{name:"Calculation walkthrough"});
         await stage.scrollIntoViewIfNeeded();
@@ -122,10 +140,11 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.goto(base + "/?q=10.0000%2Fpubbug-unlisted", {waitUntil:"networkidle"});
       await page.getByRole("button",{name:"Open paper"}).click();
       const empty = page.locator("#cases");
-      await empty.getByText(/No one has posted a case|No saved cases/).waitFor();
+      await empty.getByText(/We haven’t published a finding|No saved cases/).waitFor();
       assert.equal(await empty.locator("article").count(), 0);
-      assert.equal(await empty.getByRole("link", { name: "Start a check" }).getAttribute("href"), "/validate?q=10.0000%2Fpubbug-unlisted");
+      assert.equal(await empty.getByRole("link", { name: "Check a result" }).getAttribute("href"), "/validate?q=10.0000%2Fpubbug-unlisted");
       await fit();
+      assert.equal(await empty.getByRole("link",{name:"Investigate with AI"}).getAttribute("href"),"/studio?q=10.0000%2Fpubbug-unlisted");
       console.log(width, "paper search, two cases, evidence return, check, single case and unlisted paper passed");
       await page.goto(base+"/try?via=invite",{waitUntil:"networkidle"});
       assert.equal(new URL(page.url()).pathname,"/cases/PB-003");

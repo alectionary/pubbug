@@ -183,7 +183,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     items: [
       { href: "/", label: "Findings", hint: "Read a finding or find a paper", mobileOnly: true },
       { href: "/cases", label: "Browse all findings", hint: "Filter by topic, journal or status" },
-      { href: "/me", label: "My papers", hint: "Follow updates and replies", mobileOnly: true },
+      { href: "/me", label: "My papers", hint: "Follow updates and replies" },
       { href: "/methodology", label: "How checks work", hint: "What the evidence can establish" },
       { href: "/participation", label: "Reader activity", hint: "Feedback and contributions" },
     ],

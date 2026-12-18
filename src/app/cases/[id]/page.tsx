@@ -1,3 +1,4 @@
+import { reviewStanding, resultNote } from "@/lib/domain/result-check";
 import { literatureFor } from "@/lib/domain/literature";
 import { Dispute } from "@/components/Dispute";
 import { impactTarget } from "@/lib/domain/disputes";
@@ -200,6 +201,7 @@ export default async function Page({ params }: Props) {
 
   const scope = { caseId: c.caseId, claimRevisionHash: c.claimRevisionHash };
   const participation = data ? caseParticipation(c, data) : undefined;
+  const standing = reviewStanding(c, data);
   const comments = participation?.comments;
   const responses = participation?.reviews;
 
@@ -348,6 +350,25 @@ export default async function Page({ params }: Props) {
               {paragraphs.map(text => <p key={text}>{text}</p>)}
             </div>
           )}
+          <section className="result-check" aria-label="Check this result">
+            {c.revisionNote && <details id="revision" open={c.caseId === "PB-021"}>
+              <summary>What PubBug revised</summary>
+              <p>{c.revisionNote}</p>
+              <a href="#investigation">Compare the publication history</a>
+            </details>}
+            <div className="actions">
+              <a className="cta" href={trace ? "#replay" : c.proof ? "#calculation" : "#repeat"}>
+                {trace ? "Compare the source data" : c.proof ? "Run the calculation" : "Check the source step by step"}
+              </a>
+              <Copy label="Copy finding with evidence" value={resultNote(c, reading.lead || reading.title, paragraphs.at(-1) || investigation.unaffected || "", data || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable", new Date().toISOString().slice(0,10))}/>
+            </div>
+            {standing && <details>
+              <summary>{standing.independent ? "Independent human reproduction recorded" : "Independent reproduction unconfirmed"}</summary>
+              <p>{c.reproductions} reported {c.reproductions === 1 ? "match" : "matches"} · {c.challenges} {c.challenges === 1 ? "challenge" : "challenges"}. {standing.agentReports} reports identify an AI agent.</p>
+              <p>AI reviewed {standing.automated} reports. Human reviewers assessed {standing.human}. Of those, {standing.independent} matching reports also have independent human reproductions.</p>
+              <a href="#discussion">Read the reports</a>
+            </details>}
+          </section>
           {related[0] && <aside className="story-next">
             <span>Read next</span>
             <a href={related[0].canonicalPath}>{caseReading(related[0]).title}</a>
@@ -371,9 +392,6 @@ export default async function Page({ params }: Props) {
             >
               {c.corrected ? "Read correction" : "Read paper"}{" "}
               <ExternalLink size={13} aria-hidden="true" />
-            </a>
-            <a className="cta" href={trace ? "#replay" : c.proof ? "#calculation" : "#repeat"}>
-              See the evidence
             </a>
             <a href="#verify">Share your review</a>
           </div>
@@ -941,8 +959,8 @@ export default async function Page({ params }: Props) {
           </section>
           <section id="verify" className="card case-verify-card">
             <p><a href={guidedSource} target="_blank" rel="noreferrer">Open the source ↗</a> · {c.location}</p>
-            <h2 id="review">Share your review</h2>
-            <p>Draft here. You’ll need a PubBug account to publish. You can hide your name from readers.</p>
+            <h2 id="review">Did you get the same answer?</h2>
+            <p>Show your calculation or explain what you think happened. You can draft here and sign in to publish anonymously or under your name.</p>
             <p className="question case-question">{c.question}</p>
             {reviewers.length > 0 && (
               <div className="actions">Reviewed by {reviewers.map((handle) => (

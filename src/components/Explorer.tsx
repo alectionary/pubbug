@@ -98,7 +98,7 @@ function orderScore(c: UnifiedCase): number {
 
 const SHORT_STATUS: Record<CaseStatus, string> = {
   open: "Awaiting review",
-  reproduced: "Reproduced",
+  reproduced: "Match reported",
   disputed: "Disputed",
   overturned: "Overturned",
   withdrawn: "Withdrawn",
@@ -520,7 +520,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                   <option value="citations">Most cited</option>
                   <option value="velocity">Citations / year</option>
                   <option value="open">Needs check first</option>
-                  <option value="verified">Most reproduced</option>
+                  <option value="verified">Most reported matches</option>
                   <option value="newest">Featured first</option>
                   <option value="year">Publication year</option>
                 </select>

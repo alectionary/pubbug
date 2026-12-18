@@ -229,7 +229,7 @@ export function buildForCitationSentence(options: {
   ).length;
 
   if (totalCases === 0) {
-    parts.push("No claim from this paper has been checked on PubBug.");
+    parts.push("PubBug lists no findings for this paper. Its results may still need checking.");
   } else {
     const details: string[] = [];
     if (mismatches > 0) {
@@ -238,12 +238,12 @@ export function buildForCitationSentence(options: {
       );
     }
     if (reproduced > 0) {
-      details.push(`${reproduced} independently reproduced`);
+      details.push(`${reproduced} with reported matches`);
     }
     if (disputed > 0) {
       details.push(`${disputed} disputed`);
     }
-    const suffix = details.length > 0 ? ` (${details.join("; ")})` : " (open, awaiting independent reproduction)";
+    const suffix = details.length > 0 ? ` (${details.join("; ")})` : "";
     parts.push(
       `PubBug lists ${totalCases} open/recorded check${totalCases === 1 ? "" : "s"} for this paper${suffix}; inspect the primary source before citing.`,
     );
