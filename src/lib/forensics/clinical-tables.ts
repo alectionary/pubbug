@@ -30,7 +30,8 @@ const COUNT_PCT_CELL_RE =
   /^(\d+(?:,\d{3})*)\s*\(\s*(\d+(?:\.\d+)?)\s*%?\s*\)$/;
 const VE_HINT_RE =
   /\b(vaccine\s+effectiveness|ve\s*\(%|efficacy\s*\(%|percent\s+reduction)\b/i;
-const BETA_HEAD_RE = /\b(beta|β|coeff\w*|log[\s-]?(?:or|hr|rr))\b/i;
+const BETA_HEAD_RE =
+  /(?:\b(?:beta|coeff\w*|log[\s-]?(?:or|hr|rr))\b|(?:^|[\s(])β(?:$|[\s),:]))/i;
 const CORR_HINT_RE =
   /\b(correlat|intercorrelat|fornell|discriminant|matrix|pearson|spearman)\b/i;
 const AVE_RE = /\b(ave|average\s+variance\s+extracted)\b/i;
@@ -600,6 +601,30 @@ export function scanCiPContradictions(tables: ParsedTextTable[]): AdvancedFindin
             },
           });
           continue;
+        }
+
+        const hasZeroArm = row.some((c, ciIdx) => {
+          if (ciIdx === 0 || ciIdx === estCol || ciIdx === ciCol || ciIdx === pCol) return false;
+          return /^0(?:\s*\(\s*0(?:\.0+)?%?\s*\))?$/.test(c.trim());
+        });
+        const hasPosArm = row.some((c, ciIdx) => {
+          if (ciIdx === 0 || ciIdx === estCol || ciIdx === ciCol || ciIdx === pCol) return false;
+          const cm = c.trim().match(/^(\d+)(?:\s*\(\s*\d+(?:\.\d+)?%?\s*\))?$/);
+          return Boolean(cm?.[1] && Number(cm[1]) >= 1);
+        });
+        if (hasZeroArm && hasPosArm && (lo > 1.02 || hi < 0.98) && hi / lo < 3.5) {
+          findings.push({
+            id: `clin-zero-arm-hr-${tbl.id}-${estCol}-${rIdx}`,
+            detector: "clinical_ci_p",
+            label: "Zero-event arm paired with narrow finite HR/OR excluding 1.0",
+            severity: "CRITICAL",
+            excerpt: `${rowLabel}: ${est} (${lo}–${hi}) with 0 events in one arm`,
+            reported: `${est} (95% CI ${lo}–${hi})`,
+            computed: "Unadjusted HR/OR is 0 or ∞ when one arm has 0 events",
+            explanation: `One comparison arm reports 0 events, yet the row prints a narrow finite ratio (${est}, 95% CI ${lo}–${hi}) strictly excluding 1.0 (incompatible with Cox/logistic MLE or wide Haldane–Anscombe +0.5 continuity CIs; check for SPSS wrong-axis conditional ratios).`,
+            assumption:
+              "Applies when the zero-count cell is one of the two arms compared by the printed ratio.",
+          });
         }
 
         if (allowPCheck && pCol !== null && pCol < row.length) {
@@ -1319,6 +1344,241 @@ export function scanMlClassificationTables(
   return findings;
 }
 
+const PRE_POST_DIFF_RE = /\b(?:mean\s+diff\w*|diff(?:erence)?|change|delta|Δ)\b/i;
+const MEAN_SD_CELL_RE =
+  /([−+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)/;
+const INLINE_CI_CELL_RE =
+  /([−+-]?\d+\.\d+)\s*[([]\s*(?:95%\s*CI\s*[:=]?\s*)?([−+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([−+-]?\d+(?:\.\d+)?)\s*[)\]]/i;
+const TABLE_CI_CONTEXT_RE =
+  /(?:95%\s*ci|\bci\b|confidence\s+interval|\b(?:or|aor|hr|ahr|rr|irr|odds\s+ratio|hazard\s+ratio|sensitivity|specificity|ppv|npv|auc|cui)\b)/i;
+const MEDIAN_IQR_ROW_RE =
+  /\b(?:median|iqr|interquartile|range|min[\s-]*max|percentile|quartile|25%|75%)\b/i;
+
+function roundingHalfStep(raw: string): number {
+  const dot = raw.indexOf(".");
+  const places = dot === -1 ? 0 : raw.length - dot - 1;
+  return 0.5 * 10 ** -places;
+}
+
+export function scanPrePostTriangleInequality(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  for (const tbl of tables) {
+    for (let r = 0; r + 2 < tbl.rows.length; r++) {
+      const r0 = tbl.rows[r];
+      const r1 = tbl.rows[r + 1];
+      const r2 = tbl.rows[r + 2];
+      if (!r0 || !r1 || !r2) continue;
+      if (r0.length !== r1.length || r1.length !== r2.length || r0.length < 2) continue;
+      const lbl2 = (r2[0] ?? "").trim();
+      if (!PRE_POST_DIFF_RE.test(lbl2)) continue;
+      for (let c = 1; c < r0.length; c++) {
+        const m0 = (r0[c] ?? "").match(MEAN_SD_CELL_RE);
+        const m1 = (r1[c] ?? "").match(MEAN_SD_CELL_RE);
+        const m2 = (r2[c] ?? "").match(MEAN_SD_CELL_RE);
+        if (!m0?.[2] || !m1?.[2] || !m2?.[2]) continue;
+        const s0 = Number(m0[2]);
+        const s1 = Number(m1[2]);
+        const s2 = Number(m2[2]);
+        if (!(s0 > 0 && s1 > 0 && s2 > 0)) continue;
+        const impliedR = (s0 * s0 + s1 * s1 - s2 * s2) / (2 * s0 * s1);
+        if (Math.abs(impliedR) <= 1.02) continue;
+        const h0 = roundingHalfStep(m0[2]);
+        const h1 = roundingHalfStep(m1[2]);
+        const h2 = roundingHalfStep(m2[2]);
+        const corners: [number, number, number][] = [
+          [Math.max(1e-9, s0 - h0), s1 + h1, s2 + h2],
+          [s0 + h0, Math.max(1e-9, s1 - h1), s2 + h2],
+          [Math.max(1e-9, s0 - h0), Math.max(1e-9, s1 - h1), Math.max(1e-9, s2 - h2)],
+          [s0 + h0, s1 + h1, Math.max(1e-9, s2 - h2)],
+        ];
+        const minAbsR = Math.min(
+          ...corners.map(([a, b, d]) => Math.abs((a * a + b * b - d * d) / (2 * a * b))),
+        );
+        if (minAbsR <= 1.01) continue;
+        const arm = (tbl.headers[c] || `Col ${c + 1}`).slice(0, 40);
+        const rowTag = `${(r0[0] ?? "").trim()} / ${lbl2}`.slice(0, 60);
+        findings.push({
+          id: `clin-tri-${tbl.id}-${r}-${c}`,
+          detector: "clinical_ci_p",
+          label: "Pre/post/change SD violates Cauchy–Schwarz triangle inequality",
+          severity: "CRITICAL",
+          excerpt: `${rowTag} (${arm}): SD0=${m0[2]}, SD1=${m1[2]}, SDΔ=${m2[2]}`,
+          reported: `SDΔ = ${m2[2]} (with SD0 = ${m0[2]}, SD1 = ${m1[2]})`,
+          computed: `SDΔ ∈ [${Math.abs(s0 - s1).toFixed(2)}, ${(s0 + s1).toFixed(2)}]; implied r = ${impliedR >= 0 ? "+" : ""}${impliedR.toFixed(3)}`,
+          explanation: `By the triangle inequality for paired differences, SD(X1 − X0) must lie in [|SD0 − SD1|, SD0 + SD1] = [${Math.abs(s0 - s1).toFixed(2)}, ${(s0 + s1).toFixed(2)}]. The reported spreads imply a scale-invariant correlation r = ${impliedR >= 0 ? "+" : ""}${impliedR.toFixed(3)} (impossible regardless of SD vs SEM).`,
+          assumption:
+            "Applies when baseline, follow-up, and change rows summarize the same paired participants on the same scale.",
+        });
+      }
+    }
+  }
+  return findings;
+}
+
+export function scanTablePointOutsideCi(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  for (const tbl of tables) {
+    if (VE_HINT_RE.test(tbl.caption) || tbl.headers.some((h) => VE_HINT_RE.test(h))) {
+      continue;
+    }
+    const headerBlob = tbl.headers.join(" ");
+    const hasCiContext = TABLE_CI_CONTEXT_RE.test(tbl.caption + " " + headerBlob);
+
+    // Branch A: separate estimate (beta/ratio) + 95% CI columns on the same row
+    const estCols = tbl.headers
+      .map((h, i) => ((BETA_HEAD_RE.test(h) || RATIO_HEAD_RE.test(h)) && !CI_HEAD_RE.test(h) ? i : -1))
+      .filter((i) => i >= 0);
+    const ciCols = tbl.headers
+      .map((h, i) => (CI_HEAD_RE.test(h) && !/90%|99%|97\.5%/.test(h) ? i : -1))
+      .filter((i) => i >= 0);
+    const estCol = estCols.length === 1 ? estCols[0] : undefined;
+    const ciCol = ciCols.length === 1 ? ciCols[0] : undefined;
+    if (estCol !== undefined && ciCol !== undefined) {
+      const seCol = tbl.headers.findIndex((h) => /^(?:se|std\.?\s*err(?:or)?)$/i.test(h.trim()));
+      const pCol = tbl.headers.findIndex((h) => P_HEAD_RE.test(h) && !CI_HEAD_RE.test(h));
+      for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+        const row = tbl.rows[rIdx];
+        if (
+          !row ||
+          F_TEST_ROW.test(row[0] ?? "") ||
+          isSpanningRow(row) ||
+          estCol >= row.length ||
+          ciCol >= row.length
+        ) {
+          continue;
+        }
+        const est = parseStrictNumber(row[estCol] ?? "");
+        const ciTxt = (row[ciCol] ?? "").trim();
+        if (/^[+-]?(?:\d|\.\d).*?[([]/.test(ciTxt)) continue;
+        const ci = parseCiBounds(ciTxt);
+        if (est === null || !ci) continue;
+        const [lo, hi] = ci;
+        if (hi <= lo) continue;
+        // Positive ratio columns with standard bounds are already checked by scanCiPContradictions
+        if (
+          !BETA_HEAD_RE.test(tbl.headers[estCol] ?? "") &&
+          est > 0 &&
+          lo > 0 &&
+          est <= 50 &&
+          hi <= 200
+        ) {
+          continue;
+        }
+        const tol = Math.max(0.015, 0.01 * (hi - lo));
+        if (est < lo - tol || est > hi + tol) {
+          const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
+          const key = `sep:${tbl.id}:${rIdx}:${est}:${lo}:${hi}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          let waldNote = "";
+          if (seCol >= 0 && seCol < row.length) {
+            const se = parseStrictNumber(row[seCol] ?? "");
+            if (se !== null && se > 0) {
+              const pWald = pFromZ(Math.abs(est) / se);
+              const pRep = pCol >= 0 && pCol < row.length ? row[pCol] : "";
+              waldNote = ` Wald z = ${(est / se).toFixed(2)} implies p = ${pWald.toFixed(4)}${pRep ? ` (printed p = ${pRep})` : ""}.`;
+            }
+          }
+          findings.push({
+            id: `clin-sep-ci-${tbl.id}-${rIdx}`,
+            detector: "regression_table",
+            label: "Regression estimate sits outside its own 95% CI",
+            severity: "CRITICAL",
+            excerpt: `${rowLabel}: ${est} (95% CI ${lo} to ${hi})`,
+            reported: `${est} (95% CI ${lo} to ${hi})`,
+            computed: `Must sit in [${lo}, ${hi}]`,
+            explanation: `Reported point estimate (${est}) lies strictly outside its printed 95% confidence interval [${lo}, ${hi}].${waldNote}`,
+            assumption:
+              "Confirm the estimate and 95% CI columns belong to the same model term.",
+            proof: {
+              method: "ciBound",
+              inputs: [lo, hi],
+              reported: String(est),
+              operator: "=",
+            },
+          });
+        }
+      }
+    }
+
+    // Branch B: inline est (lo-hi) cells in CI-labelled or interval-reporting tables
+    const hasIntervalCells =
+      hasCiContext ||
+      tbl.rows.some((r) => r.some((c) => INLINE_CI_CELL_RE.test(c)));
+    if (!hasIntervalCells) continue;
+    for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || F_TEST_ROW.test(row[0] ?? "") || isSpanningRow(row)) continue;
+      const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
+      if (MEDIAN_IQR_ROW_RE.test(rowLabel)) continue;
+      for (let cIdx = 1; cIdx < row.length; cIdx++) {
+        const colHdr = tbl.headers[cIdx] ?? "";
+        if (MEDIAN_IQR_ROW_RE.test(colHdr) || /90%|99%|97\.5%/.test(colHdr)) continue;
+        const cell = (row[cIdx] ?? "").trim();
+        const m = cell.match(INLINE_CI_CELL_RE);
+        if (!m?.[1] || !m[2] || !m[3]) continue;
+        if (!m[2].includes(".") && !m[3].includes(".")) continue;
+        const est = Number(m[1].replace("−", "-"));
+        const lo = Number(m[2].replace("−", "-"));
+        const hi = Number(m[3].replace("−", "-"));
+        if (!Number.isFinite(est) || !Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) continue;
+        const tol = Math.max(0.002, 0.005 * (hi - lo));
+        if (est >= lo - tol && est <= hi + tol) continue;
+        const key = `inl:${tbl.id}:${rIdx}:${cIdx}:${est}:${lo}:${hi}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        const isHundredXScale =
+          est > 1 &&
+          est <= 100 &&
+          lo >= 0 &&
+          hi <= 1.05 &&
+          est / 100 >= lo - 0.02 &&
+          est / 100 <= hi + 0.02;
+        if (isHundredXScale) {
+          findings.push({
+            id: `clin-scale-ci-${tbl.id}-${rIdx}-${cIdx}`,
+            detector: "clinical_ci_p",
+            label: "Percent estimate paired with proportion 95% CI (100× scale mix-up)",
+            severity: "MEDIUM",
+            excerpt: `${rowLabel}: ${m[0]}`,
+            reported: m[0],
+            computed: `${(est / 100).toFixed(3)} sits inside [${lo}, ${hi}]`,
+            explanation: `The printed estimate (${est}) appears to be on a 0–100% percentage scale while its bracketed interval [${lo}, ${hi}] is on a 0–1 proportion scale (${(est / 100).toFixed(3)} ∈ [${lo}, ${hi}]).`,
+            assumption:
+              "Consistent with a unit-formatting mix-up rather than an out-of-bounds calculation.",
+          });
+        } else {
+          findings.push({
+            id: `clin-inl-ci-${tbl.id}-${rIdx}-${cIdx}`,
+            detector: "clinical_ci_p",
+            label: "Table point estimate sits outside its own 95% CI",
+            severity: "CRITICAL",
+            excerpt: `${rowLabel}: ${m[0]}`,
+            reported: m[0],
+            computed: `Must sit in [${lo}, ${hi}]`,
+            explanation: `Printed point estimate (${est}) lies strictly outside its bracketed interval [${lo}, ${hi}] in a CI-reporting table.`,
+            assumption:
+              "Confirm the bracketed interval is a confidence interval for the paired point estimate and not an IQR or separate column.",
+            proof: {
+              method: "ciBound",
+              inputs: [lo, hi],
+              reported: String(est),
+              operator: "=",
+            },
+          });
+        }
+      }
+    }
+  }
+  return findings;
+}
+
 export function scanClinicalAndMatrixTables(text: string): {
   tablesParsed: number;
   findings: AdvancedFinding[];
@@ -1326,16 +1586,25 @@ export function scanClinicalAndMatrixTables(text: string): {
   const tables = parseTablesFromText(text);
   if (!tables.length) return { tablesParsed: 0, findings: [] };
 
-  const findings: AdvancedFinding[] = [
+  const rawFindings: AdvancedFinding[] = [
     ...scanBayesDiagnosticTables(tables),
     ...scanBoundedScaleVariance(tables),
+    ...scanPrePostTriangleInequality(tables),
     ...scanMlClassificationTables(tables),
     ...scanCiPContradictions(tables),
+    ...scanTablePointOutsideCi(tables),
     ...scanRct2x2Tables(tables),
     ...scanBetaRatioTables(tables),
     ...scanExtremeSmdTables(tables),
     ...scanCorrelationMatrices(tables),
   ];
+  const dedup = new Set<string>();
+  const findings = rawFindings.filter((f) => {
+    const k = `${f.excerpt}|${f.computed}`;
+    if (dedup.has(k)) return false;
+    dedup.add(k);
+    return true;
+  });
 
   return {
     tablesParsed: tables.length,
