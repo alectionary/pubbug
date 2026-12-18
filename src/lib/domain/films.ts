@@ -7,5 +7,5 @@ const films: Record<string, Film> = catalog;
 export function filmFor(c: UnifiedCase) {
   if (c.origin === "community" || c.corrected || !["open","reproduced"].includes(c.status)) return;
   const film = films[c.caseId];
-  if (film && film.revision === c.claimRevisionHash && film.slug === c.publicSlug) return film;
+  return film && film.revision === c.claimRevisionHash && film.slug === c.publicSlug ? film : undefined;
 }
