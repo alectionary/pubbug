@@ -67,7 +67,7 @@ def passages(xml, target):
                 x.remove(nested)
             x.text=" PUBBUGTARGET " if direct else " PUBBUGOTHER "
         text=" ".join("".join(p.itertext()).split())
-        for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text):
+        for sentence in re.split(r"(?<=[.!?])\s+(?!PUBBUGTARGET|PUBBUGOTHER)(?=[A-Z])", text):
             if "PUBBUGTARGET" not in sentence or "PUBBUGOTHER" in sentence:
                 continue
             if re.search(r"\[?\d+\s*[-–,]\s*PUBBUGTARGET|PUBBUGTARGET\s*[-–,]\s*\d+",sentence):
