@@ -55,7 +55,7 @@ export function Review({
         const resubmit = sessionStorage.getItem(RESUBMIT_REVIEW_KEY);
         if (resubmit) {
           const parsed = JSON.parse(resubmit);
-          if (parsed?.finding === id) {
+          if (parsed?.finding === id && parsed.claimRevisionHash === scope?.claimRevisionHash) {
             sessionStorage.removeItem(RESUBMIT_REVIEW_KEY);
             select(parsed.action === "Challenge" ? "Challenge" : "Verify");
             set(parsed.independentCalculation || "");
@@ -78,7 +78,7 @@ export function Review({
       } catch {}
     }, 0);
     return () => clearTimeout(timer);
-  }, [id, storageKey]);
+  }, [id, storageKey, scope?.claimRevisionHash]);
 
   useEffect(() => {
     if (!independentCalculation && !evidence && !agent) return;

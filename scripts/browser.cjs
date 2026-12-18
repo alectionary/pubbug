@@ -172,7 +172,7 @@ async function main() {
         const discussion = page.locator("#discussion");
         await page.locator("#investigation").getByText("Connected research").click();
         await fit();
-        await discussion.getByLabel("Contribution", {exact:true}).selectOption("explanation");
+        await discussion.getByRole("combobox", {name:"Contribution", exact:true}).selectOption("explanation");
         await discussion.getByLabel("Paper location").waitFor();
         await discussion.getByText("Hide details").click();
         const editor = discussion.getByLabel("Add a comment");

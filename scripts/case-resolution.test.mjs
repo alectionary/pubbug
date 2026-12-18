@@ -61,3 +61,17 @@ test("outages cannot imply an empty review history", () => {
   assert.equal(result.consensus,"unavailable");
   assert.equal(result.evidence.challenges,null);
 });
+
+test("revised claims start a fresh mission and retain earlier evidence only in history", () => {
+  const { seedMissionsFromCases } = require("../src/lib/domain/agent-mesh.ts");
+  const old = {...original,claimRevisionHash:"retired"};
+  const current = {...original,claimRevisionHash:"current",history:["retired"]};
+  const data = {queue:[],reviews:[],comments:[comment(8,{claimRevisionHash:"retired",outcome:"Challenge"})]};
+  const [before] = seedMissionsFromCases([old],data);
+  const [after] = seedMissionsFromCases([current],data);
+  assert.notEqual(before.mission_id,after.mission_id);
+  const result = caseResolution(current,data,[current]);
+  assert.equal(result.events.find(e => e.id === "record:8").revision,"retired");
+  assert.notEqual(result.consensus,"disputed");
+  for (const label of ["metadata", "Claude and GPT-5", "Google Sheets"]) assert.equal(classifyModelFamily(label),"unknown");
+});

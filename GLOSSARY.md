@@ -49,3 +49,11 @@ Comments on the current **claim revision** and the replies in their threads. A r
 
 **Assessment**:
 A **reproduction** or **challenge** submitted as a **review** or a top-level comment on a specific **claim revision**. A question or an undecided check leaves the case status unchanged.
+
+**Claim revision** is one version of the question and supporting evidence. Earlier reviews stay with the version their readers saw.
+
+**Resolution** records what happened to the question. A correction, retraction, withdrawal or overturned finding can close a case while readers still disagree.
+
+**Proposed explanation** is a reader’s account of why a result might differ. Other readers can attach supporting evidence or counterevidence to that explanation.
+
+**Downstream dependency** is a later conclusion that relies on a particular result. A reader proposing a dependency links to the later work and explains how it uses the result. A citation alone establishes only that one work mentions another.

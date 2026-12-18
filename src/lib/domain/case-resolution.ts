@@ -44,20 +44,26 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
   const revision = c.claimRevisionHash ?? null;
   const replay = buildRecomputeRecordForCase(c, data);
   const attestations = caseAttestations(c, data);
-  const standing = assessIndependence(attestations);
+
   const support = assessIndependence(attestations.filter(a => a.action !== "challenge"));
   const events: CaseEvent[] = [];
   const archive = (hash: string) => "/proof/" + c.caseId + "/" + hash + "/record.json";
   for (const hash of new Set(c.history)) {
     if (hash !== revision) events.push({ id:"claim:"+hash, kind:"Earlier claim", date:null, revision:hash, actor:"Bunsen", url:archive(hash) });
+    if (!data || hash === revision) continue;
+    const past = caseParticipation({...c,claimRevisionHash:hash},data);
+    for (const {entry,outcome} of past.assessments) {
+      events.push({ id:"record:"+entry.number, kind:outcome === "Verify" ? "Earlier revision · reproduction" : "Earlier revision · challenge",
+        date:entry.created ? new Date(entry.publishedAt ?? entry.created).toISOString() : null, revision:hash,
+        actor:entry.anonymous ? null : entry.handle || null, url:"/records/"+entry.number });
+    }
   }
   const submission = data?.queue.find(row => c.caseId === "C-" + row.number);
   events.push({
-    id:"claim:" + (revision ?? c.caseId), kind:"Case published",
+    id:"published:" + c.caseId, kind:"Case published",
     date:c.publishedAt ?? (submission ? new Date(submission.publishedAt ?? submission.created).toISOString() : null),
-    revision, actor:c.origin === "bunsen" ? "Bunsen" : c.handle || null,
-    url:c.publication?.archive || c.canonicalPath,
-
+    revision:c.history?.[0] ?? revision, actor:c.origin === "bunsen" ? "Bunsen" : c.handle || null,
+    url:c.history?.[0] ? archive(c.history[0]) : c.publication?.archive || c.canonicalPath,
   });
   if (c.revisionNote && !c.journalEvents?.some(event => event.revision === revision && event.kind === "Claim updated"))
     events.push({ id:"revision:"+revision, kind:"Revision note", date:null, revision, actor:"Bunsen", url:c.publication?.archive || c.canonicalPath, detail:c.revisionNote });
@@ -95,7 +101,7 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
       [{ id:number, relationship:comment.contribution, url:comment.evidenceUrl, reason:comment.body, standing:"proposed" }] : []);
   const resolution = caseDecision(c.baseStatus);
   const resolved = resolution !== "outstanding";
-  const disputed = c.baseStatus === "disputed" || standing.status === "disputed";
+  const disputed = c.baseStatus === "disputed" || attestations.some(a => a.action === "challenge");
   const next = resolved ? "Check whether later papers still use the original result." :
     disputed ? "Compare the challenge with the original source. Which explanation fits the evidence?" :
     explanations.length ? "Check a proposed explanation against the paper and add evidence for or against it." :

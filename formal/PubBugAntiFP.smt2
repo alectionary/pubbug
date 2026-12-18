@@ -157,12 +157,16 @@
 
 (declare-const challenges Int)
 (declare-const matchedOtherAccounts Int)
-(declare-const hasHumanVerifier Bool)
-(declare-const hasCrossModelVerifier Bool)
+(declare-const bothAccountsNamed Bool)
+(declare-const bothMethodsKnown Bool)
+(declare-const manualVerifier Bool)
+(declare-const differentFamilies Bool)
+(define-fun eligiblePair () Bool (and bothAccountsNamed bothMethodsKnown (> matchedOtherAccounts 0)))
+(define-fun hasHumanVerifier () Bool (and eligiblePair manualVerifier))
+(define-fun hasCrossModelVerifier () Bool (and eligiblePair differentFamilies))
 (assert (>= challenges 0))
 (assert (>= matchedOtherAccounts 0))
-(assert (=> hasHumanVerifier (> matchedOtherAccounts 0)))
-(assert (=> hasCrossModelVerifier (> matchedOtherAccounts 0)))
+
 
 (define-fun indStatus () Int
   (ite (> challenges 0) 0
@@ -185,5 +189,17 @@
 (echo "check_13_self_only_verification_stays_single_reader")
 (push)
 (assert (and (= challenges 0) (= matchedOtherAccounts 0) (not (= indStatus 4))))
+(check-sat)
+(pop)
+
+(echo "check_14_missing_provenance_never_promoted")
+(push)
+(assert (and (or (not bothAccountsNamed) (not bothMethodsKnown)) (or (= indStatus 1) (= indStatus 2))))
+(check-sat)
+(pop)
+
+(echo "check_15_attributed_manual_match_promoted")
+(push)
+(assert (and (= challenges 0) bothAccountsNamed bothMethodsKnown (> matchedOtherAccounts 0) manualVerifier (not (= indStatus 1))))
 (check-sat)
 (pop)

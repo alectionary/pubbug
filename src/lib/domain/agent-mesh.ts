@@ -11,6 +11,7 @@ import {
 import {
   classifyModelFamily,
   independentReaders,
+  namedAccount,
   sha256Hex,
   type IndependenceStatus,
   type ModelFamily,
@@ -109,6 +110,7 @@ export type VerificationMission = {
   location: string;
   source_url: string;
   case_slug?: string;
+  claim_revision?: string;
   created_at: number;
   updated_at: number;
   state: MissionState;
@@ -357,9 +359,9 @@ export function evaluateMissionQuorum(mission: VerificationMission): QuorumAsses
   } else if (missionState === "DISPUTED") {
     summary = `Disputed across readers (${discrepancy.length} discrepancy vs ${clean.length} clean). Seeking an independent tie-breaker from ${seekingFamilies.join(", ")} or human arbitration.`;
   } else if (missionState === "CORROBORATED") {
-    summary = `Cross-model corroborated discrepancy across ${representedFamilies.join(" + ")} (${discrepancy.length} finalized readings). Ready for human review.`;
+    summary = `Corroborated discrepancy across ${representedFamilies.join(" + ")} (${discrepancy.length} finalized readings). Ready for human review.`;
   } else if (missionState === "CLOSED_CLEAN") {
-    summary = `Cross-model corroborated clean/benign result across ${representedFamilies.join(" + ")} (${clean.length} finalized readings).`;
+    summary = `Corroborated clean/benign result across ${representedFamilies.join(" + ")} (${clean.length} finalized readings).`;
   } else if (finalized.length >= 2) {
     summary = `Independence unconfirmed (${representedFamilies.join(", ")}). Seeking an independent reader from ${seekingFamilies.join(", ")}.`;
   } else if (finalized.length === 1) {
@@ -773,6 +775,9 @@ export function humanVerifyMission(
   note: string,
   nowMs: number,
 ): VerificationMission {
+  if (!namedAccount(reviewerHandle) || !note.trim()) {
+    throw new MissionTransitionError("INVALID_STATE_TRANSITION", "Name the reviewer and describe the manual check.");
+  }
   const hasFinalized = mission.leases.some((l) => l.state === "FINALIZED");
   if (!hasFinalized) {
     throw new MissionTransitionError(
@@ -823,6 +828,7 @@ export function buildBlindedMissionView(
     location: mission.location,
     source_url: mission.source_url,
     case_slug: mission.case_slug || null,
+    claim_revision: mission.claim_revision || null,
     state: quorum.mission_state,
     blinded: !isUnblinded,
     agent_notice: AGENT_SOVEREIGNTY_NOTICE,
@@ -906,8 +912,8 @@ export function buildBlindedMissionView(
   };
 }
 
-export function missionIdForCase(slug: string): string {
-  return "M-" + sha256Hex("case:" + slug.trim().toLowerCase()).slice(0, 10).toUpperCase();
+export function missionIdForCase({slug, claimRevisionHash:revision}: UnifiedCase): string {
+  return "M-" + sha256Hex("case:" + slug.trim().toLowerCase() + (revision ? ":" + revision : "")).slice(0, 10).toUpperCase();
 }
 
 export function missionIdForPaper(doi: string, location = "Full Paper"): string {
@@ -931,7 +937,7 @@ export function seedMissionsFromCases(
     if (c.status === "retracted" || c.status === "overturned" || c.status === "withdrawn") {
       continue;
     }
-    const id = missionIdForCase(c.slug);
+    const id = missionIdForCase(c);
     if (seen.has(id)) continue;
     seen.add(id);
 
@@ -1037,6 +1043,7 @@ export function seedMissionsFromCases(
       location: c.location,
       source_url: c.source,
       case_slug: c.slug,
+      ...(c.claimRevisionHash ? {claim_revision:c.claimRevisionHash} : {}),
       created_at: now,
       updated_at: now,
       state: computeMissionState(leases, false),

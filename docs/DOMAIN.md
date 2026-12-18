@@ -36,3 +36,11 @@ This document defines PubBug's bounded contexts, ubiquitous language, value obje
 4. **Same-model repeats are not independent confirmation.** Cross-model corroboration requires a distinct account and distinct model family (or manual human check).
 5. **Machines settle arithmetic, not semantics.** Every recompute states `not_judged_by_a_machine`: readers must verify that the quoted words mean what the labels claim.
 6. **Pre-Publication Gate is strictly isolated.** Private `ManuscriptPreflight` runs (`local-browser`, `local-cli`, `journal-ci`) never write to public `InvestigationCase` storage or community queues (`formal/PubBugClearinghouse.tla`: `InvPreflightIsolation`).
+
+## Case decisions and history
+
+The case ID persists across claim revisions. The current revision scopes reviews, discussion, working drafts and blind missions. Archived reviews remain readable in case history. The publication importer appends journal events when a claim, source status, correspondence or public update changes. It rejects retired revisions and conflicting historical snapshots. Older records can lack dates.
+
+The case detail and packet endpoints expose an investigation with separate evidence, independence, consensus, editorial, engagement and resolution fields. Independence describes the supporters even when a challenge makes consensus disputed. Anonymous checks count as observations. An independent match requires named accounts and known methods on both sides. A manual check is self-reported.
+
+The graph distinguishes shared works, source mentions, investigation links, proposed citations and proposed dependencies. Readers attach supporting or opposing evidence directly to a proposed explanation. These contributions do not change the case decision.

@@ -185,7 +185,7 @@ async function runZ3(z3Bin, mutateFn) {
     }
     const failed = checks.filter((c) => !c.passed);
     return {
-      ok: checks.length === 13 && failed.length === 0,
+      ok: checks.length === 15 && failed.length === 0,
       durationMs: Date.now() - started,
       totalChecks: checks.length,
       failed,
@@ -410,7 +410,7 @@ async function main() {
           : r.engine === "TLC" && r.violatedInvariant
             ? `caught ${r.violatedInvariant}`
             : r.engine === "Z3" && r.totalChecks !== undefined
-              ? `${r.totalChecks}/13 symbolic obligations proved`
+              ? `${r.totalChecks}/15 symbolic obligations proved`
               : r.caughtChecks
                 ? `caught ${r.caughtChecks.join(", ")}`
                 : "";

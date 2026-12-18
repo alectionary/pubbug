@@ -48,6 +48,7 @@ function Composer({ thread, parent, cancel, posted }: {
         if (!raw) continue;
         const saved = JSON.parse(raw);
         if (storage !== key && saved?.doi?.toLowerCase() !== doi.toLowerCase()) continue;
+        if (storage !== key && (saved.caseId !== scope?.caseId || saved.claimRevisionHash !== scope?.claimRevisionHash)) continue;
         const restored = {
           contribution: Object.hasOwn(contributionLabels,saved.contribution) ? saved.contribution : "",
           body: saved.body || "", location: saved.location || start, excerpt: saved.excerpt || "",
@@ -65,7 +66,7 @@ function Composer({ thread, parent, cancel, posted }: {
     } catch {}
     }, 0);
     return () => clearTimeout(timer);
-  }, [key, doi, parent, start]);
+  }, [key, doi, parent, start, scope?.caseId, scope?.claimRevisionHash]);
 
   function edit(patch: Partial<typeof empty>) {
     const next = { ...draft, ...patch };
@@ -90,7 +91,7 @@ function Composer({ thread, parent, cancel, posted }: {
     <div className="thread-editor" id={parent ? "reply-" + parent.number : "compose-comment"}>
       {(scope || recordNumber) && (!parent || parent.comment.contribution === "explanation") && kind !== "author-response" && (
         <label>Contribution
-          <select value={contribution} onChange={event => {
+          <select aria-label="Contribution" value={contribution} onChange={event => {
             const choice = event.target.value as typeof contribution;
             edit({contribution:choice});
             if (choice) expand(true);

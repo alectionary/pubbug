@@ -10,7 +10,7 @@ export function CaseResolution({ record }: {record: Investigation}) {
     <h2 id="investigation-title">{closed ? "After the decision" : "What would settle this?"}</h2>
     <p>{record.next}</p>
     <div className="actions">
-      {!closed && <a href="#review">Share a check</a>}
+      {!closed && <a href="#verify">Share a check</a>}
       {communityAvailable && <a href="#compose-comment">{closed ? "Link later research" : "Propose an explanation"}</a>}
     </div>
     <dl>
@@ -32,7 +32,7 @@ export function CaseResolution({ record }: {record: Investigation}) {
     <details>
       <summary>Case history ({events.length})</summary>
       <ol>{events.map(e => <li key={e.id}>
-        {e.date && <time dateTime={e.date}>{e.date.slice(0,10)}</time>}
+        {e.date ? <time dateTime={e.date}>{e.date.slice(0,10)}</time> : <time>Undated</time>}
         <a href={e.url}>{e.kind}</a>{e.actor && " · "+e.actor}
         {e.detail && <p>{e.detail}</p>}
       </li>)}</ol>

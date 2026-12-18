@@ -188,13 +188,14 @@ export function classifyModelFamily(agentLabel: string): ModelFamily {
   if (s === "manual" || s === "human" || s === "person") {
     return "human";
   }
-  if (/(claude|anthropic|sonnet|opus|haiku)/.test(s)) return "claude";
-  if (/(codex|gpt|openai|o1|o3|o4|chatgpt)/.test(s)) return "openai";
-  if (/(gemini|antigravity|google|palm)/.test(s)) return "gemini";
-  if (/deepseek/.test(s)) return "deepseek";
-  if (/(llama|meta)/.test(s)) return "llama";
-  if (/(mistral|mixtral|codestral)/.test(s)) return "mistral";
-  return "unknown";
+  const families = new Set<ModelFamily>();
+  if (/\b(claude|anthropic|sonnet|opus|haiku)(?=\b|\d)/.test(s)) families.add("claude");
+  if (/\b(codex|gpt|openai|o1|o3|o4|chatgpt)(?=\b|\d)/.test(s)) families.add("openai");
+  if (/\b(gemini|palm)(?=\b|\d)/.test(s)) families.add("gemini");
+  if (/\bdeepseek(?=\b|\d)/.test(s)) families.add("deepseek");
+  if (/\bllama(?=\b|\d)/.test(s)) families.add("llama");
+  if (/\b(mistral|mixtral|codestral)(?=\b|\d)/.test(s)) families.add("mistral");
+  return families.size === 1 ? [...families][0] ?? "unknown" : "unknown";
 }
 
 export function namedAccount(value: string) {
