@@ -23,6 +23,7 @@ function unopened(items:Finding[]) {
 const filters = {
   Featured: (item:Finding) => Boolean(item.path),
   "Watch comparisons": (item:Finding) => Boolean(item.film),
+  "Walkthroughs": (item:Finding) => Boolean(item.walkthrough),
   "Run calculations": (item:Finding) => Boolean(item.proof && item.eligible),
   "Open questions": (item:Finding) => item.open,
   "Responses & revisions": (item:Finding) => Boolean(item.response || item.revision),
@@ -84,8 +85,8 @@ export function Evidence({item,math}:{item:Finding;math:boolean}) {
   if (!movie && !(item.proof && item.eligible)) return <a className={s.jump} href={item.path+item.target}>See the evidence</a>;
   return <details className={s.preview} onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary>{movie ? "Play here" : "Run the calculation"}</summary>
-    {open && (movie ? <figure>
-      <video controls autoPlay muted playsInline preload="metadata" poster={movie+".jpg"} src={movie+".mp4"} aria-label={item.title}>
+    {open && (movie ? <figure data-wide={item.aspect==="1280 / 720"}>
+      <video style={{aspectRatio:item.aspect}} controls autoPlay muted playsInline preload="metadata" poster={movie+".jpg"} src={movie+".mp4"} aria-label={item.title}>
         <track kind="captions" src={movie+".vtt"} srcLang="en" label="English"/>
       </video>
       <figcaption>{item.caption}</figcaption>

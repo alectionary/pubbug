@@ -10,11 +10,11 @@ import {
 export const metadata = buildMetadata({
   title: "Forensic Lab · Blots, spectra, source data, and ML code",
   description:
-    "Browser-local forensic evidence inspector: compare Western blots and micrographs, align spectra, X-ray Source Data .xlsx workbooks, and audit ML code for leakage.",
+    "Inspect raw evidence: compare Western blots and micrographs, align spectra, check Source Data .xlsx workbooks in your browser, and scan ML code for data leakage.",
   path: "/lab",
   ogTitle: "PubBug Forensic Lab · Blots, Spectra, Source Data & ML Code",
   ogDescription:
-    "Drop a figure, PDF, spreadsheet, spectrum, or GitHub repo to inspect raw evidence locally across 4 forensic lenses.",
+    "Drop a figure, PDF, spreadsheet, or spectrum to inspect it in your browser, or check a GitHub repo for ML leakage.",
   ogImage: {
     url: "/api/og/lab",
     width: 1200,
@@ -37,10 +37,10 @@ export default async function LabPage({
           webApplicationJsonLd({
             name: "PubBug Forensic Lab",
             description:
-              "Scientific integrity workbench with image/blot microscope, spectra noise alignment, Source Data spreadsheet X-ray, statistical checks, and ML code leakage audit.",
+              "Inspect Western blots, spectra noise alignment, Source Data .xlsx files, statistics, and ML code for data leakage.",
             path: "/lab",
             featureList: [
-              "Image and blot forensic microscope",
+              "Image and blot microscope",
               "Spectra second-difference noise alignment",
               "Source Data .xlsx formula and curve X-ray",
               "Statistical consistency and RCT checks",

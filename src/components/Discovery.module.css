@@ -73,3 +73,5 @@
   .coverage summary span:last-child {grid-column:1/-1}
   .coverage b {display:block}
 }
+.preview figure[data-wide=true] {display:block}
+.preview figure[data-wide=true] figcaption {margin-top:12px}

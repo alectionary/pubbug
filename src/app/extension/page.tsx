@@ -10,9 +10,9 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Chrome extension for PubMed, Google Scholar, and journals",
+  title: "Chrome extension for PubMed and Google Scholar",
   description:
-    "See reported paper bugs inline while browsing Google Scholar, PubMed, Europe PMC, arXiv, and 35+ journal sites. Matching runs locally.",
+    "See PubBug findings inline on Google Scholar, PubMed, Europe PMC, arXiv and 35+ journal sites. Matching stays in your browser.",
   path: "/extension",
   ogImage: {
     url: "/api/og/page-extension",
@@ -55,9 +55,9 @@ export default function Page() {
             <PrivacyBadge boundary="local-browser" />
             <span className="pill">Chrome v{manifest.version}</span>
           </div>
-          <h1>See paper bugs right on PubMed and Google Scholar</h1>
+          <h1>See paper bugs on PubMed and Google Scholar</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Flagged papers show a quiet inline alert on Google Scholar, PubMed, arXiv, and 35+ journal sites. Matching runs locally against the bundled index.
+            Shows a quiet alert on flagged papers across Google Scholar, PubMed, arXiv and 35+ journal sites. Checks run locally against a saved index.
           </p>
         </div>
         <div className="actions">
@@ -108,38 +108,36 @@ export default function Page() {
         </div>
       </div>
       <p>
-        Pin PubBug from Chrome's Extensions menu to check a paper even when
-        there is no alert. To update the extension, replace the files in
-        the same folder and click Reload in Chrome's extension manager.
+        Pin PubBug in Chrome’s Extensions menu to check any paper even without an
+        alert. To update, overwrite the files in that folder and click Reload on{" "}
+        <code>chrome://extensions</code>.
       </p>
       <h2>Which papers are covered?</h2>
       <p>
-        PubBug runs inline on Google Scholar, PubMed, Europe PMC, Semantic
-        Scholar, PMC, arXiv, bioRxiv, medRxiv, and major publisher domains
-        including Nature, Science, Cell, The Lancet, NEJM, JAMA, BMJ, Circulation,
-        JACC, PLOS, Springer, Elsevier/ScienceDirect, Oxford, Wiley, Cambridge,
-        Taylor &amp; Francis, SAGE, IEEE, ACS, MDPI and eLife. Missing metadata
-        or gaps in the index can mean no alert. A match flags a specific claim
-        or discussion, not the entire paper.
+        Works on Google Scholar, PubMed, Europe PMC, Semantic Scholar, PMC,
+        arXiv, bioRxiv, medRxiv and major publishers including Nature, Science,
+        Cell, The Lancet, NEJM, JAMA, BMJ, Circulation, JACC, PLOS, Springer,
+        Elsevier/ScienceDirect, Oxford, Wiley, Cambridge, Taylor &amp; Francis,
+        SAGE, IEEE, ACS, MDPI and eLife. Missing metadata or index gaps can hide
+        a match. An alert flags one claim or discussion, not the whole paper.
       </p>
       <a href={repo + "/blob/main/extension/manifest.json"}>
         See all supported sites
       </a>
       <h2 id="privacy">Privacy and permissions</h2>
       <p>
-        Matching happens in your browser. PubBug reads article identifiers on
-        supported sites and adds links to matching findings. It keeps no
-        browsing history and sends no paper identifiers during automatic checks.
+        Matching stays in your browser. PubBug reads article IDs on supported
+        sites and adds links to matching findings. It keeps no browsing history
+        and sends no paper IDs during automatic checks.
       </p>
       <p>
-        Chrome storage holds the public findings index and its last update time.
-        An alarm refreshes the full index every 12 hours. The extension also
-        checks on installation, browser startup and manual refresh. These
-        requests expose your IP address to PubBug and its hosting provider.
+        Chrome stores the public index and its update time. It refreshes every
+        12 hours, plus on install, browser startup and manual refresh. Those
+        downloads reveal your IP address to PubBug and its host.
       </p>
       <p>
-        Opening a finding sends its link to PubBug. Choosing "Check this paper"
-        sends the detected identifier to the <a href="/audit">paper checker</a>.
+        Clicking a finding opens its page on PubBug. Clicking “Check this paper”
+        sends that paper’s ID to the <a href="/audit">paper checker</a>.
       </p>
       <a href={repo + "/tree/main/extension"}>Read the extension source</a>
     </div>

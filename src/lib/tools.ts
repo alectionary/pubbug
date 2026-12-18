@@ -26,9 +26,9 @@ export const calculators: readonly CalculatorTool[] = [
     summary:
       "Can a whole number of people produce the percentage in a paper? Enter the group size and the percentage exactly as printed.",
     seoDescription:
-      "Free percentage and sample size checker for scientific papers. Verify whether a printed percentage can come from an integer count out of N observations.",
+      "Free percentage checker for papers. Test whether a printed percentage can come from a whole-number count out of N.",
     formula:
-      "Tests whether any integer count k (0 ≤ k ≤ N) rounds to the printed percentage 100·k/N at the reported decimal precision.",
+      "Tests if any whole count k (0 ≤ k ≤ N) gives 100·k/N rounded to the printed decimal places.",
     method: "frequency",
     inputs: [52],
     reported: "99.7",
@@ -37,7 +37,7 @@ export const calculators: readonly CalculatorTool[] = [
     example:
       "With 52 people, 51 responses give 98.1% and 52 give 100.0%. There is no whole count between them. A reported 99.7% needs a different explanation.",
     limits:
-      "Check exclusions, missing responses and survey weights. A weighted estimate or an average across groups may fall between the two whole-count percentages.",
+      "Check exclusions, missing answers, and weights. A weighted number or group average can fall between two whole-count percentages.",
   },
   {
     slug: "grim-test",
@@ -47,9 +47,9 @@ export const calculators: readonly CalculatorTool[] = [
     summary:
       "Check whether a rounded mean can come from a given number of integer observations. GRIM stands for granularity-related inconsistency of means.",
     seoDescription:
-      "Free online GRIM test calculator (granularity-related inconsistency of means). Check whether a reported mean is mathematically possible for sample size N.",
+      "Free GRIM test calculator. Check whether a reported mean can come from N whole-number scores.",
     formula:
-      "Checks whether any integer sum S produces S/N that rounds to the reported mean at the printed decimal places (Brown & Heathers GRIM test).",
+      "Tests if any whole-number sum S gives S/N rounded to the printed mean (Brown & Heathers GRIM test).",
     method: "grim",
     inputs: [12],
     reported: "3.43",
@@ -58,7 +58,7 @@ export const calculators: readonly CalculatorTool[] = [
     example:
       "For 12 integer scores, a total of 41 gives a mean of 3.42 to two decimals. A total of 42 gives 3.50. No integer total produces 3.43 at that precision.",
     limits:
-      "Use one integer observation per participant. Multi-item averages, weighted data and missing observations can change the possible means. A match only establishes arithmetic compatibility.",
+      "Use one whole-number score per person. Multi-item averages, weights, and missing values change the possible means. A match only means the math is possible.",
   },
   {
     slug: "p-value-checker",
@@ -68,9 +68,9 @@ export const calculators: readonly CalculatorTool[] = [
     summary:
       "Recalculate a reported p-value from the test statistic and degrees of freedom. Compare a printed value or a threshold such as p < 0.001.",
     seoDescription:
-      "Free online p-value checker for t, F, chi-square, r, and z test statistics. Recalculate printed p-values and detect reporting inconsistencies in papers.",
+      "Free p-value checker for t, F, chi-square, r, and z tests. Recalculate printed p-values and catch mismatches in papers.",
     formula:
-      "Computes exact survival probabilities for Student's t, Snedecor's F, chi-square, Pearson's r (via t transform), and standard normal z across the rounding interval of the reported statistic.",
+      "Computes exact tail probabilities for t, F, chi-square, Pearson's r, and z across the statistic's rounding range.",
     method: "F",
     inputs: [11.36, 1, 58],
     reported: "0.001",
@@ -79,7 +79,7 @@ export const calculators: readonly CalculatorTool[] = [
     example:
       "An F statistic of 11.36 with 1 and 58 degrees of freedom gives p ≈ 0.00134. That clears 0.05, but the printed claim of p < 0.001 needs another look.",
     limits:
-      "The t, r and z tests use two tails. F and chi-square use the upper tail. Check rounding of the test statistic, adjusted p-values, one-sided tests and any correction to the degrees of freedom.",
+      "t, r, and z use two tails; F and chi-square use the upper tail. Check rounding, adjusted p-values, one-sided tests, and corrected degrees of freedom.",
   },
   {
     slug: "f1-score-checker",
@@ -87,11 +87,11 @@ export const calculators: readonly CalculatorTool[] = [
     title: "F1 score upper bound calculator",
     seoTitle: "F1 Score Upper Bound Calculator · Precision & Recall Check",
     summary:
-      "Can the reported mean F1 score fit the reported mean precision and recall? Use fractions from 0 to 1 and enter the number of decimal places printed for both inputs.",
+      "Can the reported mean F1 score match the reported mean precision and recall? Enter values from 0 to 1 and the decimal places printed for both.",
     seoDescription:
-      "Check whether a reported F1 score is mathematically consistent with reported precision and recall using the harmonic mean upper bound.",
+      "Check whether a reported F1 score fits reported precision and recall using the harmonic mean bound.",
     formula:
-      "By concavity of the harmonic mean, mean F1 ≤ 2·P·R/(P + R) across rounding intervals of printed precision P and recall R.",
+      "Mean F1 cannot exceed 2·P·R/(P + R) (harmonic mean concavity), allowing for rounding in P and R.",
     method: "f1Bound",
     inputs: [0.41, 0.87, 2],
     reported: "0.65",
@@ -100,7 +100,7 @@ export const calculators: readonly CalculatorTool[] = [
     example:
       "Precision of 0.41 and recall of 0.87 give an upper bound of about 0.563 for mean F1 after allowing for rounding. A reported 0.65 exceeds it.",
     limits:
-      "F1 is the harmonic mean of precision and recall. Its concavity gives this upper bound only for matching classes, runs and weights. Scores below the bound may still be wrong.",
+      "This bound holds only for the same classes, runs, and weights. A score below the bound can still be wrong.",
   },
   {
     slug: "accuracy-checker",
@@ -108,11 +108,11 @@ export const calculators: readonly CalculatorTool[] = [
     title: "Binary accuracy range calculator",
     seoTitle: "Accuracy, Sensitivity & Specificity Bound Calculator",
     summary:
-      "For a single binary confusion matrix, overall accuracy must lie between sensitivity and specificity. Use the same scale (either 0 to 1 or 0 to 100) for all three metrics.",
+      "For one binary test table, accuracy must fall between sensitivity and specificity. Use one scale (0 to 1 or 0 to 100) for all three.",
     seoDescription:
-      "Verify whether a paper's reported classification accuracy lies mathematically between its printed sensitivity and specificity on the same cohort.",
+      "Check whether a paper's reported accuracy falls between its sensitivity and specificity on the same sample.",
     formula:
-      "Because accuracy is a convex combination of sensitivity and specificity weighted by prevalence, min(Sens, Spec) ≤ Accuracy ≤ max(Sens, Spec) after accounting for decimal rounding.",
+      "Accuracy is a prevalence-weighted average of sensitivity and specificity, so it must lie between them after rounding.",
     method: "accuracyRange",
     inputs: [97.89, 98, 2],
     reported: "99.70",
@@ -121,7 +121,7 @@ export const calculators: readonly CalculatorTool[] = [
     example:
       "With sensitivity 97.89% and specificity 98.00%, accuracy on the same dataset and threshold must fall between 97.885% and 98.005%. A reported 99.70% exceeds the bound.",
     limits:
-      "Accuracy lies between sensitivity and specificity only on one dataset at a single decision threshold. Separate resamples, multi-class macro averages or different thresholds can break the bound.",
+      "This holds only on one dataset at one threshold. Separate resamples, multi-class averages, or different thresholds can break it.",
   },
   {
     slug: "ci-checker",
@@ -133,7 +133,7 @@ export const calculators: readonly CalculatorTool[] = [
     seoDescription:
       "Check whether a published odds ratio, hazard ratio, relative risk, or mean falls inside its reported 95% confidence interval.",
     formula:
-      "Verifies that the printed point estimate lies within [lower bound, upper bound] and flags impossible inversions or out-of-range estimates.",
+      "Checks that the estimate sits inside [lower, upper] and flags flipped bounds or values outside the interval.",
     method: "ciBound",
     inputs: [0.88, 1.53],
     reported: "2.24",
@@ -142,7 +142,7 @@ export const calculators: readonly CalculatorTool[] = [
     example:
       "An odds ratio of 2.24 cannot fall inside a 95% confidence interval of 0.88 to 1.53. Either the point estimate or the interval came from a different row or calculation.",
     limits:
-      "Passing this check only verifies containment. Always check symmetry on the appropriate scale (log scale for ratios) and the implied p-value.",
+      "Passing only means the number sits inside the bounds. Check symmetry (log scale for ratios) and the implied p-value too.",
   },
   {
     slug: "table-2x2-checker",
@@ -150,11 +150,11 @@ export const calculators: readonly CalculatorTool[] = [
     title: "2×2 Fisher exact test and odds ratio checker",
     seoTitle: "2×2 Fisher Exact Test & Odds Ratio Checker for Papers",
     summary:
-      "Recompute a two-sided Fisher exact p-value or unadjusted odds ratio directly from printed event counts in two groups.",
+      "Recalculate a two-sided Fisher exact p-value or unadjusted odds ratio from event counts in two groups.",
     seoDescription:
-      "Free 2×2 Fisher exact test and unadjusted odds ratio calculator. Verify printed p-values and odds ratios directly from published clinical trial counts.",
+      "Free 2×2 Fisher exact test and odds ratio calculator. Check printed p-values and odds ratios from raw trial counts.",
     formula:
-      "Sums hypergeometric probabilities at least as extreme as the observed 2×2 table for two-sided Fisher's exact p, and computes OR = (a·d)/(b·c) from raw group event counts.",
+      "Sums hypergeometric probabilities as extreme or more for two-sided Fisher's exact p, and computes OR = (a·d)/(b·c) from raw counts.",
     method: "fisher2x2",
     inputs: [86, 128, 45, 62],
     reported: "0.001",
@@ -163,7 +163,7 @@ export const calculators: readonly CalculatorTool[] = [
     example:
       "Comparing 86/128 improved versus 45/62 improved gives a two-sided Fisher exact p-value of 0.506, far above a printed P = 0.001.",
     limits:
-      "Checks unadjusted 2×2 counts. Adjusted regression models, stratified tests or time-to-event models can legitimately differ from raw count tables.",
+      "Checks unadjusted 2×2 counts only. Adjusted regressions, stratified tests, or survival models can differ from raw tables.",
   },
   {
     slug: "predictive-value-checker",
@@ -171,9 +171,9 @@ export const calculators: readonly CalculatorTool[] = [
     title: "Bayes PPV and NPV checker",
     seoTitle: "Bayes PPV & NPV Calculator · Sensitivity, Specificity & Prevalence",
     summary:
-      "Check whether a diagnostic paper's positive or negative predictive value matches its printed sensitivity, specificity, and cohort prevalence. Use either 0 to 1 or 0 to 100 throughout.",
+      "Check whether PPV or NPV matches sensitivity, specificity, and prevalence. Use one scale (0 to 1 or 0 to 100) for all inputs.",
     seoDescription:
-      "Verify published PPV and NPV against sensitivity, specificity, and cohort prevalence using Bayes' theorem. Browser-local diagnostic consistency checker.",
+      "Check published PPV and NPV against sensitivity, specificity, and prevalence with Bayes' rule. Runs in your browser.",
     formula:
       "Applies Bayes' rule: PPV = (Sens·Prev) / [Sens·Prev + (1 − Spec)·(1 − Prev)] and NPV = (Spec·(1 − Prev)) / [Spec·(1 − Prev) + (1 − Sens)·Prev].",
     method: "npv",
@@ -182,9 +182,9 @@ export const calculators: readonly CalculatorTool[] = [
     operator: "=",
     caseId: "PB-018",
     example:
-      "With 100.0% sensitivity and 97.7% specificity, there are zero false negatives, so NPV is identically 100.0%, contradicting a printed 51.2%.",
+      "With 100.0% sensitivity and 97.7% specificity, there are no false negatives, so NPV must be 100.0%, not 51.2%.",
     limits:
-      "Bayes' rule applies when sensitivity, specificity, prevalence, and predictive values come from the same cohort at the same threshold. Check rounding of inputs.",
+      "Bayes' rule holds only when all values come from the same sample and threshold. Check rounding of inputs.",
   },
 ];
 export const testDefaults: Partial<Record<ProofMethod, Proof>> = {

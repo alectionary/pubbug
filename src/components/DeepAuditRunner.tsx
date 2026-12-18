@@ -132,13 +132,13 @@ export function DeepAuditRunner({
       if (!res.ok || !data.checkoutUrl) {
         setCheckoutNotice(
           data.error ||
-            "Hosted checkout is not enabled on this deployment yet. Connect your own agent or API key right beside this panel for free.",
+            "Paid checkout isn't turned on here yet. Use your own agent or API key next to this panel for free.",
         );
         return;
       }
       window.location.assign(data.checkoutUrl);
     } catch {
-      setCheckoutNotice("Could not reach checkout endpoint. Try connecting your own agent for free.");
+      setCheckoutNotice("Couldn't reach checkout. Try your own agent or API key for free.");
     } finally {
       setCheckoutBusy(null);
     }
@@ -220,7 +220,7 @@ export function DeepAuditRunner({
   async function runByokDeepAudit() {
     const meta = BYOK_PROVIDERS.find((p) => p.id === byokProvider) ?? BYOK_PROVIDERS[0];
     if (meta?.requiresKey && !byokKey.trim()) {
-      setByokError(`Paste your ${meta.label} key first (stays strictly in your browser).`);
+      setByokError(`Paste your ${meta.label} key first. It stays in this browser.`);
       return;
     }
     const cfg: ByokConfig = {
@@ -235,7 +235,7 @@ export function DeepAuditRunner({
 
     setByokBusy(true);
     setByokError("");
-    setByokStage("Pass 1/2: Running full forensic, statistical & logical audit…");
+    setByokStage("Pass 1/2: Looking for statistical and logical discrepancies…");
     try {
       const pass1Prompt = `${SUPER_VALIDATOR_SYSTEM_PROMPT}\n\n${buildSuperValidatorPass1Prompt(input)}`;
       const pass1Text = await runByokStream(cfg, pass1Prompt, {
@@ -424,7 +424,7 @@ export function DeepAuditRunner({
           {hostedError && <p role="alert">{hostedError}</p>}
           {credits && !credits.capabilities.hostedRunEnabled && (
             <small className="sv-muted">
-              Hosted billing and server models are ready to activate. Use the free "Connect your own agent" panel on the right with zero markup.
+              Hosted credits aren&apos;t active here yet. Use your own agent or API key on the right with no PubBug fee.
             </small>
           )}
         </section>
@@ -432,10 +432,10 @@ export function DeepAuditRunner({
         <section className="card sv-exec-card" aria-label="Connect your own agent">
           <div className="sv-exec-top">
             <h4>Connect your own agent or key</h4>
-            <span className="sv-balance-badge">0 PubBug markup</span>
+            <span className="sv-balance-badge">No PubBug fee</span>
           </div>
           <p className="sv-muted">
-            Run the same 2-pass audit from your browser with your own API key (never sent to PubBug), MCP agent, or local CLI.
+            Run both review passes from your browser with your own API key (never sent to PubBug), an MCP agent, or a local CLI.
           </p>
 
           <div className="sv-byok-box">
@@ -502,11 +502,11 @@ export function DeepAuditRunner({
           <div className="sv-agent-shortcuts">
             <button type="button" className="run" onClick={copyExternalPrompt}>
               {copiedPrompt ? <Check size={14} /> : <Copy size={14} />}
-              {copiedPrompt ? "Copied full prompt" : "Copy grounded prompt for ChatGPT / Claude"}
+              {copiedPrompt ? "Copied prompt" : "Copy prompt for ChatGPT or Claude"}
             </button>
             <button type="button" className="run" onClick={copyMcpCommand}>
               {copiedMcp ? <Check size={14} /> : <Terminal size={14} />}
-              {copiedMcp ? "Copied MCP command" : "Copy Claude / Codex MCP command"}
+              {copiedMcp ? "Copied MCP command" : "Copy MCP command"}
             </button>
             <div className="sv-agent-links">
               <a href={studioHref}>Open in Audit Studio</a>
@@ -527,7 +527,7 @@ export function DeepAuditRunner({
               {deepResult.droppedCount} benign dropped
             </small>
           </div>
-          <h4>Executive verdict</h4>
+          <h4>Summary</h4>
           <p>{deepResult.executiveSummary}</p>
 
           {deepResult.findings.filter((f) => f.verdict !== "DROPPED_BENIGN").length > 0 ? (
@@ -559,12 +559,12 @@ export function DeepAuditRunner({
                     {f.exactQuote && <blockquote>{f.exactQuote}</blockquote>}
                     {f.recomputation && (
                       <p>
-                        <strong>Recomputation / Logic:</strong> {f.recomputation}
+                        <strong>Math check:</strong> {f.recomputation}
                       </p>
                     )}
                     {f.benignAlternativeTested && (
                       <p>
-                        <strong>Benign alternative tested:</strong> {f.benignAlternativeTested}
+                        <strong>Other explanation tested:</strong> {f.benignAlternativeTested}
                       </p>
                     )}
                     {f.whyItMatters && (
@@ -586,7 +586,7 @@ export function DeepAuditRunner({
           </small>
 
           <details className="sv-token-box">
-            <summary>Inspect raw Pass 1 &amp; Pass 2 transcripts</summary>
+            <summary>Show raw Pass 1 &amp; Pass 2 output</summary>
             <pre className="sv-pre">{deepResult.rawPass1}</pre>
             <pre className="sv-pre">{deepResult.rawPass2}</pre>
           </details>

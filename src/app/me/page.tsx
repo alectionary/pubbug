@@ -5,7 +5,7 @@ import { buildMetadata } from "@/lib/seo";
 export const metadata = buildMetadata({
   title: "My papers and contributions",
   description:
-    "Track private submission receipts, moderation outcomes, watched papers, and replies to your published PubBug work.",
+    "Follow your reports, watched papers, moderation results and replies on PubBug.",
   path: "/me",
   robots: { index: false, follow: false },
 });
@@ -24,9 +24,9 @@ export default function Page() {
       </div>
       <h1>My papers and contributions</h1>
       <p className="page-lead">
-        Watch a paper to see new responses here. Sign in to follow your reports and see who has checked your work.
+        Watch a paper to see new replies here. Sign in to track your reports and check who reviewed them.
       </p>
-      <p><a href="/?following=1">See case, topic and journal updates saved on this browser →</a></p>
+      <p><a href="/?following=1">See case, topic and journal updates saved in this browser →</a></p>
       <Account />
       <div className="tracker-footer-tools" style={{ marginTop: 18 }}>
         <span className="tracker-footer-label">Work without signing in</span>

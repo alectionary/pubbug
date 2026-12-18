@@ -8,7 +8,7 @@ import { paperLink } from "@/lib/community";
 import styles from "./PaperRecord.module.css";
 
 export type Finding = {
-  caption?: string | undefined; assumption?: string; film?: string | undefined; title: string; lead: string; path: string; paper: string; doi: string;
+  aspect?:string | undefined; walkthrough?:boolean; caption?: string | undefined; assumption?: string; film?: string | undefined; title: string; lead: string; path: string; paper: string; doi: string;
   journal: string; year: number;
   eligible:boolean; impact:string; caseId:string; hash?:string | undefined; community:boolean; group:string; open:boolean; proof?:Proof | undefined; slug:string; target:string;
   location:string; question:string; source:string; version:string;
@@ -83,6 +83,7 @@ export function Findings({items, live}: {items: Finding[]; live: boolean}) {
     {!visible.length && <p>No findings in this view right now.</p>}
     {visible.slice(0,limit).map(item => <article key={item.path} className={styles.story}>
       <div className={styles.byline}>{[item.journal,item.year || null].filter(Boolean).join(" · ")}<span>{item.status}</span>
+        {item.walkthrough && <a className={styles.watch} href={item.path+"#walkthrough"}>View walkthrough</a>}
         {item.film && <a className={styles.watch} href={item.path+"#film"} aria-label={"Watch the comparison. "+item.title}>
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 1L11 6L2 11Z"/></svg>Watch the comparison
         </a>}

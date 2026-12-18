@@ -59,7 +59,7 @@ const SAMPLE =
   "Results\n3 of 8 (75.0%) participants responded. In the control group, 2 of 8 (25.0%) responded.\nThe test gave t(28) = 1.20, p = .004.";
 
 const LIMITS_NOTE =
-  "Deterministic checks cover recognised text and statistical patterns. AI review checks cross-section claims, methods, and tables, and replays proposed calculations through PubBug's math engine. Verify each flag against your raw data and figures.";
+  "Local checks cover readable text and known statistical patterns. The AI review checks claims, methods, and tables across sections and replays proposed math through PubBug's calculator. Check every flag against your raw data and figures.";
 
 type DeterministicResult = ReturnType<typeof inspect>;
 
@@ -87,12 +87,12 @@ function verdictBadge(verdict: PrivateAiAuditResult["verdict"]): {
   className: string;
 } {
   if (verdict === "issues_found") {
-    return { label: "Issues found before submission", className: "pill pill-warn" };
+    return { label: "Issues to check before submitting", className: "pill pill-warn" };
   }
   if (verdict === "clean") {
-    return { label: "No discrepancies flagged", className: "pill pill-verified" };
+    return { label: "No mismatches flagged", className: "pill pill-verified" };
   }
-  return { label: "Needs author review", className: "pill pill-muted" };
+  return { label: "Needs your review", className: "pill pill-muted" };
 }
 
 export function ManuscriptChecker({
@@ -185,10 +185,10 @@ export function ManuscriptChecker({
       setWalletLoading(true);
       if (checkoutState === "success") {
         setWalletNotice(
-          "Payment received. Credits are applied to your PubBug wallet as soon as Stripe confirms.",
+          "Payment received. Credits appear in your wallet as soon as Stripe confirms.",
         );
       } else {
-        setWalletNotice("Checkout was cancelled. No charge was made.");
+        setWalletNotice("Checkout cancelled. You were not charged.");
       }
       try {
         const res = await fetch("/api/credits", { cache: "no-store" });
@@ -429,7 +429,7 @@ export function ManuscriptChecker({
     if (activeMeta.requiresKey && !config.apiKey) {
       setShowKeyEditor(true);
       setAiError(
-        `Add your ${activeMeta.label} key below to run a direct browser AI review.`,
+        `Add your ${activeMeta.label} key below to run the review straight from your browser.`,
       );
       return;
     }
@@ -501,8 +501,8 @@ export function ManuscriptChecker({
     setAiError("");
     setAiProgress(
       managedTier === "cross_model"
-        ? "Running dual-blind cross-model audit on PubBug zero-retention relay…"
-        : "Running private AI audit on PubBug zero-retention relay…",
+        ? "Running two-model review through PubBug's zero-retention relay…"
+        : "Running private review through PubBug's zero-retention relay…",
     );
 
     try {
@@ -721,12 +721,9 @@ export function ManuscriptChecker({
           {CUSTODY_DESCRIPTIONS[activeCustody].badge}
         </span>
       </div>
-      <h1>Check your manuscript privately with AI</h1>
+      <h1>Check your manuscript privately</h1>
       <p className="page-lead">
-        Catch arithmetic slips, impossible p-values, table-text contradictions, and
-        methodological gaps before reviewers do. Run AI with your own API key or
-        local CLI so your draft never touches PubBug servers, or use zero-retention
-        PubBug Credits with no setup.
+        Check the numbers, compare tables with the text and find gaps in your methods. Choose who processes your draft before you start.
       </p>
 
       <article className="card">
@@ -759,8 +756,7 @@ export function ManuscriptChecker({
                 : "Drop or choose a manuscript PDF · up to 30 MB"}
             </span>
             <span className="dropzone-sub">
-              Parsed locally in your browser · nothing sent anywhere until you run an
-              AI review below
+              Read inside this browser · nothing is sent until you run an AI review below
             </span>
             <input
               type="file"
@@ -894,12 +890,9 @@ export function ManuscriptChecker({
           <p role="alert">Paste up to 500,000 characters at a time.</p>
         )}
         <small>
-          Instant local pre-scan checks counts, percentages, confidence intervals,
-          p-values, means, model metrics, and wording offline, then
-          passes context to the AI review below. Checking Excel or CSV source data or
-          figures too?{" "}
+          The offline scan checks counts, percentages, confidence intervals, p-values, means, model metrics, and wording, then shares its notes with the AI review below. Have spreadsheets or figures too?{" "}
           <a href="/lab?lens=sheet">
-            Scan spreadsheets locally in Forensic Lab
+            Open them in Forensic Lab
           </a>
         </small>
       </article>
@@ -907,11 +900,9 @@ export function ManuscriptChecker({
       <section className="card private-ai-card" aria-label="AI manuscript review">
         <div className="private-ai-head">
           <div>
-            <h2>AI forensic manuscript review</h2>
+            <h2>AI manuscript review</h2>
             <p className="private-ai-sub">
-              Every mathematical discrepancy an AI proposes is replayed through
-              PubBug&apos;s deterministic engine so hallucinated arithmetic gets
-              filtered out before you see it.
+              PubBug replays every math claim the AI suggests through its calculator, so invented arithmetic is filtered out before you see it.
             </p>
           </div>
         </div>
@@ -996,9 +987,7 @@ export function ManuscriptChecker({
             <p className="custody-banner">
               <ShieldCheck size={15} />{" "}
               <span>
-                <b>Zero PubBug server hop:</b> Requests go straight from this browser
-                tab to your provider (or local Ollama). Your draft and key never
-                touch PubBug servers.
+                <b>Skips PubBug servers:</b> Requests go straight from this tab to your AI provider (or local Ollama). PubBug receives neither your draft nor your key.
               </span>
             </p>
 
@@ -1157,27 +1146,21 @@ export function ManuscriptChecker({
             <p className="custody-banner">
               <ShieldCheck size={15} />{" "}
               <span>
-                <b>Zero-retention managed relay:</b> Your draft is processed in
-                memory and discarded immediately. PubBug records only your credit
-                debit receipt, never your manuscript, filename, or findings.
-                Failed runs auto-refund immediately. Shares the same balance as
-                Paper check.
+                <b>Zero-retention relay:</b> Your draft runs in memory and is discarded right after. PubBug records only the credit charge, never your text, filename, or results. Failed runs refund automatically. Credits work on Paper check too.
               </span>
             </p>
 
             {!capabilities.managedAiConfigured && (
               <div className="notice" role="status">
-                <b>Managed AI relay is standing by on this deployment.</b> Server
-                provider keys have not been attached yet. Once configured, prepaid
-                credits unlock instant 1-click single-model and dual-blind reviews
-                here.{" "}
+                <b>Managed AI isn&apos;t turned on here yet.</b> Server provider keys haven&apos;t been added yet. Until then,{" "}
                 <button
                   type="button"
                   className="journal-link"
                   onClick={() => switchLane("byok")}
                 >
-                  Run with your own API key or Ollama right now
+                  use your own API key or Ollama
                 </button>
+                .
               </div>
             )}
 
@@ -1407,10 +1390,7 @@ export function ManuscriptChecker({
             <p className="custody-banner">
               <ShieldCheck size={15} />{" "}
               <span>
-                <b>Local machine execution:</b> PubBug Companion bridges your
-                browser on <code>127.0.0.1:3976</code> to your installed Claude
-                Code, Codex, Gemini CLI, OpenCode, or Antigravity subscription.
-                Your draft stays on your laptop.
+                <b>Runs on your computer:</b> PubBug Companion connects this tab on <code>127.0.0.1:3976</code> to your installed Claude Code, Codex, Gemini CLI, OpenCode, or Antigravity account. Your AI tool may send the draft to its provider.
               </span>
             </p>
             <div className="actions">
@@ -1431,16 +1411,14 @@ export function ManuscriptChecker({
             </div>
             {companionState === "online" && (
               <p className="byok-ok-note" role="status">
-                Local Companion detected
+                Local Companion is running
                 {companionVersion ? ` (v${companionVersion})` : ""}. Open
-                Pre-submission Studio to stream multi-turn CLI reviews and compare
-                models side by side.
+                Pre-submission Studio to stream CLI reviews and compare models side by side.
               </p>
             )}
             {companionState === "offline" && (
               <p className="notice" role="status">
-                Local Companion is not running on port 3976 yet. Start it with one
-                command below, or switch to{" "}
+                Local Companion isn&apos;t running on port 3976 yet. Start it with the command below, or switch to{" "}
                 <button
                   type="button"
                   className="journal-link"
@@ -1448,7 +1426,7 @@ export function ManuscriptChecker({
                 >
                   Your own API key
                 </button>{" "}
-                for zero-install browser AI.
+                with no install.
               </p>
             )}
             <pre>npx -y https://pubbug.org/companion.tgz --open</pre>
@@ -1485,11 +1463,11 @@ export function ManuscriptChecker({
                 {(aiAudit.durationMs / 1000).toFixed(1)}s
               </small>
             </div>
-            <h2>AI forensic summary</h2>
+            <h2>AI summary</h2>
             <p style={{ whiteSpace: "pre-line" }}>{aiAudit.summary}</p>
             {aiAudit.crossModel && (
               <div className="notice">
-                <strong>Cross-model blind synthesis:</strong>{" "}
+                <strong>Where the two models agreed:</strong>{" "}
                 {aiAudit.crossModel.agreementSummary}
               </div>
             )}
@@ -1499,7 +1477,7 @@ export function ManuscriptChecker({
           {aiAudit.verifiedMathFindings.length > 0 && (
             <section>
               <h3>
-                Deterministically verified math issues (
+                Reproduced math issues (
                 {aiAudit.verifiedMathFindings.length})
               </h3>
               {aiAudit.verifiedMathFindings.map((item) => (
@@ -1551,7 +1529,7 @@ export function ManuscriptChecker({
                   <p>{item.issue}</p>
                   {item.benignCheck && (
                     <small style={{ display: "block", marginBottom: 6 }}>
-                      <b>Benign explanation tested:</b> {item.benignCheck}
+                      <b>Other explanation tested:</b> {item.benignCheck}
                     </small>
                   )}
                   {item.suggestedFix && (
@@ -1567,7 +1545,7 @@ export function ManuscriptChecker({
           {aiAudit.preScanTriage.length > 0 && (
             <details open>
               <summary>
-                AI triage of deterministic pre-scan flags (
+                AI notes on the offline scan flags (
                 {aiAudit.preScanTriage.length})
               </summary>
               {aiAudit.preScanTriage.map((item) => (
@@ -1597,12 +1575,11 @@ export function ManuscriptChecker({
           {aiAudit.rejectedMathClaims.length > 0 && (
             <details>
               <summary>
-                Filtered AI math claims that did not reproduce (
+                AI math claims that didn&apos;t reproduce (
                 {aiAudit.rejectedMathClaims.length})
               </summary>
               <p>
-                PubBug replayed these AI-proposed calculations deterministically
-                and excluded them from verified math issues:
+                PubBug replayed these AI-suggested calculations and left them out of the verified list:
               </p>
               {aiAudit.rejectedMathClaims.map((item) => (
                 <article
@@ -1651,9 +1628,7 @@ export function ManuscriptChecker({
       <details>
         <summary>Review notes and manual checks</summary>
         <p>
-          Compare sample sizes across the abstract, tables and participant flow.
-          Check figure labels against the source files and confirm that exclusions
-          and primary outcomes match the protocol.
+          Compare sample sizes across the abstract, tables, and participant flow. Check figure labels against your source files, and make sure exclusions and primary outcomes match the protocol.
         </p>
         {NOTE_FIELDS.map((f, i) => (
           <label key={f}>
@@ -1683,8 +1658,7 @@ export function ManuscriptChecker({
           Download review
         </button>
         <small>
-          Includes deterministic checks, AI audit results, and your notes. Keep
-          the file private.
+          Includes offline checks, AI results, and your notes. Keep this file private.
         </small>
       </div>
     </div>

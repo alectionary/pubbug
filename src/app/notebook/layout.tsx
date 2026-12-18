@@ -6,9 +6,9 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Check your manuscript privately with AI before submission",
+  title: "Check your manuscript privately before submission",
   description:
-    "Run a private AI pre-submission audit backed by deterministic math verification. Bring your own API key, local CLI, or Ollama so your draft never touches PubBug servers, or use zero-retention PubBug Credits.",
+    "Check a draft manuscript with math verification and optional AI review. Use your own API key, local CLI, or Ollama so the draft never touches PubBug servers, or use zero-retention PubBug Credits.",
   path: "/notebook",
   ogImage: {
     url: "/api/og/page-notebook",
@@ -25,9 +25,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <JsonLd
         data={[
           webApplicationJsonLd({
-            name: "PubBug Private AI Manuscript Checker",
+            name: "PubBug Private Manuscript Checker",
             description:
-              "Private AI pre-submission manuscript verification with deterministic math replay via your own API key, local CLI, or zero-retention PubBug Credits.",
+              "Private pre-submission draft checks with math replay via your own API key, local CLI, or zero-retention PubBug Credits.",
             path: "/notebook",
           }),
           breadcrumbJsonLd([

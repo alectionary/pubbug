@@ -19,14 +19,14 @@ export function TraceReplay({ trace }: {trace: Trace}) {
   return <section className="card" id="replay" style={{overflowWrap:"anywhere"}}>
     <h2 style={{marginTop:0}}>{trace.pdf ? "Compare the plotted coordinates" : "Compare the original readings"}</h2>
     <p>{trace.sheet} · {trace.pdf ? "Vertices" : "Rows"} {trace.start}–{trace.start+(trace.values[x]?.length ?? 0)-1} · {trace.pairs.length} column {trace.pairs.length===1?"pair":"pairs"}</p>
-    {trace.pdf && <p>A and B are PDF vertical coordinates in points, not instrument readings. The offset is fitted to these paths and the tolerance describes their observed separation.</p>}
+    {trace.pdf && <p>A and B are vertical positions on the PDF page (in points), not instrument readings. The offset is fitted to these lines; the tolerance reflects their observed gap.</p>}
     <p>Compare {y} with {formula}. {Number(trace.limit) ? "Allowed absolute difference: "+trace.limit+"." : "Values must match exactly."}</p>
     {!active ? <button className="run" onClick={()=>{show(true); count("replay");}}>Run comparison</button> : <>
       <div className="actions">
         {trace.pairs.length>1 && <label>Columns <select value={pair} onChange={e=>{select(e.target.value);seek(0);}}>{trace.pairs.map(p=><option key={p}>{p}</option>)}</select></label>}
         <button className="cta" aria-pressed={shift===1} onClick={()=>{if(!shift) count("control"); move(shift?0:1);seek(0);}}>{shift?"Restore alignment":"Shift "+x+" by one "+(trace.pdf?"vertex":"row")}</button>
       </div>
-      <p aria-live="polite"><strong>{rows.filter(r=>r.matches).length} of {rows.length} pairs match{Number(trace.limit)?" within tolerance":""}.</strong> Largest difference {peak.toPrecision(4)}. {shift?"Control comparison excludes the final row.":"Shift one column to test whether alignment matters."}</p>
+      <p aria-live="polite"><strong>{rows.filter(r=>r.matches).length} of {rows.length} pairs match{Number(trace.limit)?" within tolerance":""}.</strong> Largest difference {peak.toPrecision(4)}. {shift?"The shifted control drops the last row.":"Shift one column to test if alignment matters."}</p>
       <TraceOverlay key={pair+shift} trace={trace} pair={pair} shift={shift}/>
       <p>Absolute difference by {trace.pdf?"vertex":"row"} · 0 to {peak.toPrecision(4)}</p>
       <svg style={{width:"100%"}} viewBox="0 0 600 78" role="img" aria-label="Absolute differences by row, scaled to the largest difference">
@@ -36,11 +36,11 @@ export function TraceReplay({ trace }: {trace: Trace}) {
       </svg>
       <label>Inspect a {trace.pdf?"vertex":"row"}<input style={{width:"100%"}} type="range" min="0" max={rows.length-1} value={index} onChange={e=>seek(Number(e.target.value))}/></label>
       {point && <p><code>{x}{point.row+shift} = {point.source}</code> · <code>{y}{point.row} = {point.raw}</code> · Difference {point.difference}</p>}
-      <p>A match describes the selected numbers. It cannot establish why they match or whether a conclusion changes.</p>
+      <p>A match covers only these numbers. It does not explain why they match or whether a conclusion changes.</p>
       <a href="#review">Report an independent check or challenge ↓</a>
     </>}
     <details><summary>Source and verification</summary>
-      <p>{trace.pdf ? <>Vertices from the <a href={trace.url}>archived paper PDF</a>, in drawing order at matching horizontal positions.</> : <>Selected stored cells from the <a href={trace.url}>publisher workbook</a>. Formulas were not recalculated.</>} Download and check the original independently before reporting a reproduction.</p>
+      <p>{trace.pdf ? <>Vertices from the <a href={trace.url}>archived paper PDF</a>, in drawing order at matching horizontal positions.</> : <>Selected stored cells from the <a href={trace.url}>publisher workbook</a>. Formulas were not recalculated.</>} Download and check the original file before reporting a reproduction.</p>
       <p>SHA-256 <code>{trace.sha256}</code></p>
       <label>Check your copy locally <input type="file" onChange={async e=>{
         const file=e.target.files?.[0];
@@ -50,8 +50,8 @@ export function TraceReplay({ trace }: {trace: Trace}) {
         try{
           const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",await file.arrayBuffer()));
           if(input.files?.[0]!==file)return;
-          verify(Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("")===trace.sha256 ? "Identical file. This verifies the version only." : "Different file. Check for an updated version before comparing.");
-        }catch{verify("File could not be checked.");}
+          verify(Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("")===trace.sha256 ? "File matches. This checks the version only." : "File differs. Check for a newer version before comparing.");
+        }catch{verify("Couldn’t check this file.");}
       }}/></label>
       <p role="status">{verification}</p>
     </details>

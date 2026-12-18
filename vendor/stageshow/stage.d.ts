@@ -8,6 +8,6 @@ export type Act<S> = {
 export function Stage<S extends object>(props:{
   width:number; height:number; compact:{below:number;width:number;height:number};
   initial:S; poster:S; play:"once"; script:(a:Act<S>)=>Promise<void>;
-  cursor:{at:string;ripple:boolean}; fidelity:"realistic"; greys:"cool";
+  cursor?:{at:string;ripple:boolean}; fidelity:"realistic"; greys:"cool";
   children:(s:S,rect:unknown,layout:"wide"|"compact")=>ReactNode;
 }):ReactNode;

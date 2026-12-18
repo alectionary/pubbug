@@ -360,7 +360,7 @@ export function SuperValidator({
     setPaperReport(null);
     setPaperCodeReport(null);
     setDraftResult(null);
-    setStatusLine("Resolving author in OpenAlex, cross-checking retractions, PubBug cases, co-authors, and abstract math…");
+    setStatusLine("Looking up the author in OpenAlex and checking retractions, PubBug cases, co-authors, and abstracts…");
     try {
       const res = await fetch("/api/validate/collaborator", {
         method: "POST",
@@ -800,7 +800,7 @@ export function SuperValidator({
                 <div className="sv-privacy-banner">
                   <LockKeyhole size={15} />
                   <span>
-                    <strong>100% private in-browser check.</strong> Your unpublished PDF, Excel or CSV source data, JATS XML, Python or Jupyter code, and BibTeX stay inside this tab. Zero bytes are uploaded.
+                    <strong>100% in your browser.</strong> Your PDF, Excel or CSV data, JATS XML, Python or Jupyter code, and BibTeX never leave this tab. Nothing is uploaded.
                   </span>
                 </div>
                 <div
@@ -847,7 +847,7 @@ export function SuperValidator({
                   </label>
                 </div>
                 <label>
-                  Or paste unpublished results / tables to check locally
+                  Or paste draft results or tables to check in this browser
                   <textarea
                     rows={3}
                     value={draftText}
@@ -958,7 +958,7 @@ export function SuperValidator({
                   <p className="notice">No readable text was available. Add a PDF or paste the results to check the paper.</p>
                 )}
                 {activeAudit.paper.fullTextFallbackReason && <p className="notice">{activeAudit.paper.fullTextFallbackReason}</p>}
-                {activeAudit.paper.fullTextTruncated && <p className="notice">Only the beginning of the article was scanned. Paste later sections to check them separately.</p>}
+                {activeAudit.paper.fullTextTruncated && <p className="notice">Only the start of the paper was scanned. Paste later sections to check them separately.</p>}
                 {activeAudit.coverage.detectorErrors.length > 0 && (
                   <p className="notice">Incomplete scan. These checks failed: {activeAudit.coverage.detectorErrors.join(", ")}.</p>
                 )}
@@ -1164,8 +1164,8 @@ export function SuperValidator({
                 {activeCode && (
                   <div className="sv-group">
                     <h3>
-                      ML &amp; analysis code audit ({activeCode.findings.length}{" "}
-                      leakage / eval flags across {activeCode.filesScanned} file(s))
+                      ML &amp; analysis code checks ({activeCode.findings.length}{" "}
+                      leakage or eval flags in {activeCode.filesScanned} file{activeCode.filesScanned === 1 ? "" : "s"})
                     </h3>
                     <div className="sv-list">
                       {activeCode.findings.length > 0 ? (
@@ -1261,9 +1261,9 @@ export function SuperValidator({
                             : "pill pill-verified"
                         }
                       >
-                        {collabReport.summary.retractedCount} retraction(s) ·{" "}
-                        {collabReport.summary.pubbugCaseCount} PubBug case(s) ·{" "}
-                        {collabReport.summary.totalAutomatedLeads} abstract lead(s)
+                        {collabReport.summary.retractedCount} retraction{collabReport.summary.retractedCount === 1 ? "" : "s"} ·{" "}
+                        {collabReport.summary.pubbugCaseCount} PubBug case{collabReport.summary.pubbugCaseCount === 1 ? "" : "s"} ·{" "}
+                        {collabReport.summary.totalAutomatedLeads} abstract lead{collabReport.summary.totalAutomatedLeads === 1 ? "" : "s"}
                       </span>
                       {collabReport.resolved.orcid && (
                         <span className="pill">ORCID {collabReport.resolved.orcid}</span>
@@ -1343,7 +1343,7 @@ export function SuperValidator({
                 )}
 
                 <div className="sv-group">
-                  <h3>Screened publication record ({collabReport.works.length})</h3>
+                  <h3>Screened papers ({collabReport.works.length})</h3>
                   <div className="sv-list">
                     {collabReport.works.slice(0, 20).map((w) => (
                       <article key={w.openAlexId} className="sv-finding-card">
@@ -1362,7 +1362,7 @@ export function SuperValidator({
                           ))}
                           {w.automatedLeads.length > 0 && (
                             <span className="pill">
-                              {w.automatedLeads.length} abstract lead(s)
+                              {w.automatedLeads.length} abstract lead{w.automatedLeads.length === 1 ? "" : "s"}
                             </span>
                           )}
                           {w.year && <span>{w.year}</span>}
@@ -1402,7 +1402,7 @@ export function SuperValidator({
 
             {deepInput && <details className={styles.more}>
               <summary>Get a second opinion with AI</summary>
-              <p>Choose how to share the source for review. Hosted checks cost one credit. Your own provider may charge separately.</p>
+              <p>Choose how to share the source for review. Hosted checks cost 1 credit. Your own provider may bill you separately.</p>
               <DeepAuditRunner input={deepInput} studioHref={studio} />
             </details>}
           </section>

@@ -16,9 +16,9 @@ import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "Participation and open ledger metrics",
+  title: "Participation and ledger metrics",
   description:
-    "Public participation and verification ledger metrics for PubBug: indexed cases, journals covered, epistemic classes, and review activity.",
+    "PubBug ledger totals: indexed cases, journals covered, evidence types and 30-day review activity.",
   path: "/participation",
 });
 
@@ -87,7 +87,7 @@ export default async function Page() {
     match: "Picked an investigation",
     agent_open: "Chose an AI agent",
     follow: "Followed updates",
-    return_day: "Visited on a later UTC day in this browser",
+    return_day: "Returned on a later UTC day (same browser)",
     registered: "Accounts created",
     submitted: "Submissions received",
   };
@@ -129,9 +129,9 @@ export default async function Page() {
               }
             />
           </div>
-          <h1>Participation &amp; open ledger metrics</h1>
+          <h1>Participation &amp; ledger metrics</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Public coverage of PubBug's verification ledger alongside privacy-preserving 30-day community review counters.
+            Case counts across PubBug alongside private, anonymous 30-day review activity.
           </p>
         </div>
         <div className="actions">
@@ -148,7 +148,7 @@ export default async function Page() {
         <div className="metric-card">
           <span className="metric-card-label">Indexed cases</span>
           <strong className="metric-card-value">{cases.length}</strong>
-          <span className="metric-card-sub">Canonical DOI ledger</span>
+          <span className="metric-card-sub">Linked by DOI</span>
         </div>
         <div className="metric-card">
           <span className="metric-card-label">Unique papers</span>
@@ -171,7 +171,7 @@ export default async function Page() {
 
       <div className="comparison-grid">
         <section className="card" style={{ marginBottom: 0 }}>
-          <h2 style={{ marginTop: 0 }}>By epistemic class</h2>
+          <h2 style={{ marginTop: 0 }}>By evidence type</h2>
           <table className="kv-table">
             <tbody>
               {(Object.keys(EPISTEMIC_LABELS) as EpistemicClass[]).map((k) => (
@@ -187,7 +187,7 @@ export default async function Page() {
         </section>
 
         <section className="card" style={{ marginBottom: 0 }}>
-          <h2 style={{ marginTop: 0 }}>By lifecycle status</h2>
+          <h2 style={{ marginTop: 0 }}>By status</h2>
           <table className="kv-table">
             <tbody>
               {(Object.keys(STATUS_LABELS) as CaseStatus[])
@@ -207,9 +207,9 @@ export default async function Page() {
 
       {live && <section id="journey" className="card">
         <h2>New reviewers this week</h2>
-        {coverage ? <p><strong>{coverage.first}</strong> cases received a verification or challenge as a named reader’s first public contribution to that case revision in the last seven days. <strong>{coverage.reviewed}</strong> of those cases have a human-reviewed contribution from that group. We exclude anonymous entries, declared author replies and the original reporting account. Account names alone can’t establish independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
+        {coverage ? <p><strong>{coverage.first}</strong> cases got a verification or challenge as a named reader’s first public note on that revision in the past seven days. <strong>{coverage.reviewed}</strong> of those have a human-reviewed note from that group. We skip anonymous posts, declared author replies and the original reporter. Account names alone cannot prove independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
         <h2>Reader activity over 30 days</h2>
-        <p>Each step requires the previous one in the same tab, referral category and UTC day. Reading and reviewing are separate paths. Reaching the end means it appeared on screen. Leaving after reading can be a successful visit. Each row stands alone. Readers can type directly in a visible form without clicking a review link. A tab can span several papers. These estimates include visits still in progress and can miss events.</p>
+        <p>Each step requires the one before it in the same tab, referral source and UTC day. Reading and reviewing are tracked separately. Reaching the end only means it appeared on screen, and leaving after reading can still be a good visit. Each row stands alone: readers can type into a visible form without clicking a link, and one tab can span several papers. These counts include open visits and may miss some events.</p>
         <div className="worksheet" style={{overflowX:"auto"}}><table>
           <thead><tr><th>Step</th><th>Started</th><th>Continued</th><th>Didn’t take this step</th></tr></thead>
           <tbody>{paths.map(([from,to,label]) => {
@@ -230,8 +230,8 @@ export default async function Page() {
             <strong>{live.published}</strong> published contributions by{" "}
             <strong>{live.people}</strong> people ({live.repeat} with multiple publications).
           </p>
-          <p><strong>{live.weeklyReviewers ?? "—"}</strong> named accounts published a verification or challenge in the last seven days. These are submissions, not independent confirmations. {live.enrolled ?? "—"} accounts have accepted the reviewer terms.</p>
-          <p>Browser events count each step once per source, tab session and UTC day. They can come from different workflows. Direct includes unknown referrers.</p>
+          <p><strong>{live.weeklyReviewers ?? "—"}</strong> named accounts posted a verification or challenge in the past seven days. These are posts, not independent confirmations. {live.enrolled ?? "—"} accounts accepted the reviewer terms.</p>
+          <p>Each browser event counts once per source, tab and UTC day. Events can come from different tasks. “Direct” includes unknown referrers.</p>
           <div className="worksheet" style={{ overflowX: "auto" }} role="region" aria-label="Participation by source">
             <table>
               <caption>Activity by referral source</caption>
@@ -262,13 +262,13 @@ export default async function Page() {
         <section className="card">
           <h2 style={{ marginTop: 0 }}>30-day live community counters</h2>
           <p style={{ marginBottom: 0 }}>
-            Live registration and moderation telemetry is currently offline. Bundled ledger totals above remain up to date.
+            Live 30-day counts are offline right now. The case totals above are current.
           </p>
         </section>
       )}
 
       <p style={{ fontSize: 13.5 }}>
-        Activity counters record only the UTC day, referral category, and workflow step. They never record a manuscript, DOI, draft, account identifier, or URL. Browser reporting respects Do Not Track.
+        Activity counters store only the UTC day, referral source and step. They never store a manuscript, DOI, draft, account ID or URL. Browser reporting honors Do Not Track.
       </p>
     </div>
   );

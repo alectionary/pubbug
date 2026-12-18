@@ -64,17 +64,17 @@ export function PreflightGate() {
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
         <a href="/tools">Tools</a>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">Pre-Publication Gate</span>
+        <span className="breadcrumb-id">Pre-submission check</span>
       </nav>
 
       <div className="eyebrow-row">
         <PrivacyBadge boundary="isolated-preflight" />
-        <span className="pill">No public ledger writes</span>
+        <span className="pill">Nothing written to the public record</span>
       </div>
 
-      <h1>Pre-publication gate</h1>
+      <h1>Pre-submission check</h1>
       <p className="page-lead">
-        Run deterministic JATS XML, Excel, CSV, and PRNG checks privately in your browser before peer review or acceptance. Emits a signed local receipt with zero server uploads.
+        Check JATS XML, Excel, CSV, and PRNG sequences in your browser before you submit. Nothing is uploaded, and you can download a JSON receipt with SHA-256 file hashes.
       </p>
 
       <div className="segmented-tabs" role="tablist" aria-label="Preflight mode" style={{ marginBottom: 18 }}>
@@ -100,17 +100,17 @@ export function PreflightGate() {
         <div className="card">
           <div className="page-head" style={{ marginBottom: 12 }}>
             <div>
-              <h2 style={{ margin: "0 0 4px" }}>JATS XML / NXML manuscript screener</h2>
+              <h2 style={{ margin: "0 0 4px" }}>Check a JATS XML / NXML manuscript</h2>
               <p style={{ margin: 0, fontSize: 14 }}>
-                Extracts <code>&lt;table-wrap&gt;</code> blocks and body statistics locally and runs GRIM, Statcheck, and arithmetic consistency checks.
+                Pulls <code>&lt;table-wrap&gt;</code> blocks and statistics from the file, then runs GRIM, Statcheck, and arithmetic checks.
               </p>
             </div>
           </div>
 
           <label className="dropzone-box">
             <Upload size={20} aria-hidden="true" />
-            <span className="dropzone-title">Drop a .xml or .nxml manuscript, or click to select</span>
-            <span className="dropzone-sub">Runs 100% in this tab · produces pubbug.preflight.v1 JSON receipt</span>
+            <span className="dropzone-title">Drop a .xml or .nxml file, or click to pick one</span>
+            <span className="dropzone-sub">Stays in this tab · saves a pubbug.preflight.v1 JSON receipt</span>
             <input
               type="file"
               accept=".xml,.nxml,application/xml,text/xml"
@@ -169,7 +169,7 @@ export function PreflightGate() {
       )}
 
       <div className="tracker-footer-tools">
-        <span className="tracker-footer-label">Also private &amp; local</span>
+        <span className="tracker-footer-label">More browser-only checks</span>
         <a href="/notebook">Manuscript PDF check</a>
         <a href="/studio?mode=presubmit">Pre-submission Studio</a>
         <a href="/screen">Reference &amp; BibTeX screener</a>

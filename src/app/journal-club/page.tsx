@@ -4,9 +4,9 @@ import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "30-minute scientific journal club guide · Figure 1G",
+  title: "30-minute journal club guide · Figure 1G",
   description:
-    "Run a 30-minute lab journal club on published Source Data: compare two XPS spectra in pairs, check the original workbook, and publish a reproducible observation.",
+    "Run a 30-minute journal club on Figure 1G: inspect the workbook in pairs and publish one reproducible note.",
   path: "/journal-club",
   ogImage: {
     url: "/api/og/page-journal-club",
@@ -36,7 +36,7 @@ export default function Page() {
         <div>
           <h1>One figure, two reviewers</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Figure 1G shows a constant difference of 255,000 counts across 501 paired rows, while energy axes differ by 0.05 eV. Inspect the workbook in pairs and check what the paper says.
+            Figure 1G shows a constant 255,000-count gap across 501 paired rows, while the energy axes differ by 0.05 eV. Check the workbook in pairs and compare what the paper says.
           </p>
         </div>
         <div className="actions">
@@ -72,10 +72,10 @@ export default function Page() {
           <span className="pill">0 to 10 minutes</span>
           <h2 style={{ fontSize: 17, marginTop: 10 }}>1. Work separately</h2>
           <p style={{ fontSize: 14 }}>
-            Reviewer A inspects the <a href="/start">calculation and traces</a> to see whether the two samples share energy coordinates or depend on row alignment.
+            Reviewer A checks the <a href="/start">calculation and traces</a>: do both curves share energy values, or only row positions?
           </p>
           <p style={{ fontSize: 14, marginBottom: 0 }}>
-            Reviewer B reads the figure legend, methods, and corrections for how traces were calibrated and displayed, saving exact wording.
+            Reviewer B reads the caption, methods and corrections for how the curves were calibrated and plotted, copying the exact text.
           </p>
         </div>
 
@@ -83,7 +83,7 @@ export default function Page() {
           <span className="pill">10 to 20 minutes</span>
           <h2 style={{ fontSize: 17, marginTop: 10 }}>2. Compare notes</h2>
           <p style={{ fontSize: 14, marginBottom: 0 }}>
-            Open the <a href="/start">source comparison</a> together. Compare the row-by-row result against the workbook. Discuss how aligning by energy changes the difference and which benign explanations could fit.
+            Open the <a href="/start">source comparison</a> together. Check the row-by-row gap against the workbook, then see what happens when you align by energy and list benign explanations.
           </p>
         </div>
 
@@ -91,7 +91,7 @@ export default function Page() {
           <span className="pill pill-verified">20 to 30 minutes</span>
           <h2 style={{ fontSize: 17, marginTop: 10 }}>3. Write one note</h2>
           <p style={{ fontSize: 14, marginBottom: 0 }}>
-            Include sheet and cell coordinates, your method, what you observed, and one limitation. Disclose any AI assistance and agree who submits on behalf of the pair.
+            Give the sheet and cell coordinates, your method, what you saw and one limitation. Disclose any AI help and pick one person to post for the pair.
           </p>
         </div>
       </section>
@@ -100,13 +100,13 @@ export default function Page() {
         <summary>Running a group on shared lab Wi-Fi?</summary>
         <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
           <p style={{ marginBottom: 0 }}>
-            Everyone can inspect the workbook privately without signing in. For groups larger than six who want to publish, ask members to create accounts beforehand (shared networks allow six new accounts per 15 minutes). Moderators must vote from a separate network from the submitter.
+            Anyone can inspect the workbook privately without an account. Shared networks allow six new accounts per 15 minutes, so larger groups should sign up ahead of time. Moderators must vote from a different network than the submitter.
           </p>
         </div>
       </details>
 
       <p style={{ marginTop: 14, fontSize: 13.5 }}>
-        Moderators must be independent. Colleagues on the same network may be excluded from voting on your submission.{" "}
+        Colleagues on the same network may be barred from voting on your post.{" "}
         <a href="/review">Review a different paper</a>
       </p>
     </div>

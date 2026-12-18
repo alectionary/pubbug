@@ -6,9 +6,9 @@ import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "How PubBug moderation and independent review work",
+  title: "How PubBug moderation works",
   description:
-    "How PubBug moderates post-publication peer review submissions: human consensus voting, conflict-of-interest checks, and transparent AI-reviewed numerical checks.",
+    "How PubBug reviews submissions: human votes, conflict checks and AI-reviewed workbook checks.",
   path: "/moderation",
 });
 
@@ -49,7 +49,7 @@ export default async function Page() {
           </div>
           <h1>Who checked the evidence?</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Reports appear immediately as “Open · Unverified”. The label changes as people review the evidence. A review applies to one reported result, never to the whole paper.
+            New reports go live as “Open · Unverified” and update as people review them. Every label covers one result, never the whole paper.
           </p>
         </div>
         <div className="actions">
@@ -63,10 +63,10 @@ export default async function Page() {
         <section className="card" style={{ marginBottom: 0 }}>
           <h2 style={{ marginTop: 0 }}>AI reviewed</h2>
           <p style={{ fontSize: 14 }}>
-            Only the two workbook checks below qualify. PubBug checks for publisher updates, verifies the file against the original and repeats the calculation. Three AI reviewers check the numbers, consider other explanations and assess the wording.
+            Only the two workbook checks below can earn this label. PubBug checks for publisher updates, verifies the file hash and repeats the math. Three AI reviewers then check the numbers, look for other explanations and review the wording.
           </p>
           <p style={{ fontSize: 14 }}>
-            All three must agree, using at least two different models. If the file or reported result changes, a reviewer disagrees or someone has already voted, people decide the review status. An AI label does not explain why the numbers match.
+            All three must agree across at least two different models. If the file or result changes, a model disagrees or a person has already voted, humans decide. An AI label never explains why numbers match.
           </p>
           <div className="actions" style={{ marginTop: 12 }}>
             <a className="run compact-btn" href="/cases/williams-2019-cephalopod-pigment-ph-duplication#numerical">
@@ -81,10 +81,10 @@ export default async function Page() {
         <section className="card" style={{ marginBottom: 0 }}>
           <h2 style={{ marginTop: 0 }}>Human reviewed</h2>
           <p style={{ fontSize: 14 }}>
-            A report earns this label when votes in support outnumber objections by at least two. If objections lead by two, PubBug removes the report from public view. Only people vote.
+            A report earns this label when support votes outnumber objections by at least two. If objections lead by two, PubBug hides the report from public view. Only people vote.
           </p>
           <p style={{ fontSize: 14 }}>
-            Reviewers check the original source without seeing earlier votes or AI advice. They declare conflicts of interest and record a private note. One objection removes the AI label while people assess the report.
+            Reviewers read the original source blind to prior votes and AI notes, declare conflicts and leave a private note. One objection removes an AI label while humans review the report.
           </p>
         </section>
       </div>
@@ -92,7 +92,7 @@ export default async function Page() {
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Independently reproduced by humans</h2>
         <p style={{ marginBottom: 0 }}>
-          At least two reviewers say they repeated the calculation using the original source. PubBug relies on their statements. If you get a different answer, open the case and share your inputs, method and result.
+          At least two reviewers report repeating the calculation from the original source. PubBug relies on their word. If you get a different answer, open the case and post your inputs, method and result.
         </p>
       </section>
     </div>

@@ -42,10 +42,10 @@ export default async function Page({
               "Check a paper and see the evidence behind each result.",
             path: "/validate",
             featureList: [
-              "Paper validation by DOI, PMID, arXiv ID, PDF, or text",
-              "Collaborator portfolio due diligence via OpenAlex, retractions, and PubBug ledger",
-              "Private zero-upload draft validation for PDF, Excel/CSV, JATS XML, Python/Jupyter, and BibTeX",
-              "Optional review with Codex, Claude Code or a hosted model",
+              "Check a paper by DOI, PMID, arXiv ID, PDF, or pasted text",
+              "Look up a researcher's published papers via OpenAlex, retractions, and PubBug",
+              "Check a private draft locally (PDF, Excel/CSV, JATS XML, Python/Jupyter, and BibTeX)",
+              "Optional review with Codex, Claude Code, or a hosted model",
             ],
           }),
           breadcrumbJsonLd([

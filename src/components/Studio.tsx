@@ -146,7 +146,7 @@ function formatCompanionError(ev: {
   if (ev.code === "cli_incompatible") {
     return ev.message
       ? `Update your local CLI to run this audit: ${ev.message}`
-      : "Update your local CLI to a supported version and try again.";
+      : "Update your local CLI and try again.";
   }
   return ev.message || "Agent run failed.";
 }
@@ -576,7 +576,7 @@ export function Studio({
         ...request,
         log: [
           `${PROVIDER_NAMES[request.provider]}${request.model ? " (" + request.model + ")" : ""} · ${request.mode}`,
-          "Reattached to local companion run",
+          "Reconnected to companion run",
         ],
       };
       clearRunStream(request.id);
@@ -598,7 +598,7 @@ export function Studio({
           if (response.status === 403) saveCompanionSession(null);
           throw Error(
             response.status === 404
-              ? "Run is no longer available on the local companion."
+              ? "This run is no longer on the companion."
               : `Local companion returned HTTP ${response.status}.`,
           );
         }
@@ -632,7 +632,7 @@ export function Studio({
           }
         }
         if (!settled && !cancelled) {
-          finishRunError(request.id, "Companion stream ended before returning a report.");
+          finishRunError(request.id, "Companion disconnected before sending a report.");
         }
       } catch (err) {
         if (!cancelled) {
@@ -702,7 +702,7 @@ export function Studio({
       }
       if (auditLink.strippedCount > 0) {
         warn(
-          `Stripped ${auditLink.strippedCount} hidden Unicode character(s) (${auditLink.strippedKinds.join(", ")}) from the audit link. Review the text before running.`,
+          `Removed ${auditLink.strippedCount} hidden Unicode character(s) (${auditLink.strippedKinds.join(", ")}) from the link. Check the text before running.`,
         );
       }
       if (action === "#setup") {
@@ -785,7 +785,7 @@ export function Studio({
           bridgeApi.persistSession(nextSession);
           bridgeApi.show(nextSession);
         } else {
-          warn("Could not read the handoff link. Ask your agent to generate it again.");
+          warn("Could not read the link. Ask your agent to make it again.");
         }
       }
       if (!bridgeApi.assignment && ["#figure1g", "#demo", "#pdf", "#passage", "#load"].includes(action)) {
@@ -800,7 +800,7 @@ export function Studio({
             bridgeApi.loadPasted(passage);
           } catch {
             setShowPaste(true);
-            warn("Paste the text again below. This tab could not retrieve it.");
+            warn("Paste the text again below. This tab could not load it.");
           }
         }
         if (action === "#pdf") {
@@ -812,7 +812,7 @@ export function Studio({
             if (!paper.text || typeof paper.text !== "string" || typeof paper.title !== "string" || typeof paper.doi !== "string" || typeof paper.coverage !== "string") throw Error();
             bridgeApi.createSessionFromPaper({ text: paper.text, title: paper.title, doi: paper.doi, coverage: paper.coverage, existing: [] });
           } catch {
-            warn("Choose the PDF again below. This tab could not retrieve the extracted text.");
+            warn("Pick the PDF again below. This tab could not load the text.");
           }
         }
       }
@@ -844,11 +844,11 @@ export function Studio({
           history.replaceState(history.state, "", location.pathname);
           const target = stored.find(s => encodeURIComponent(s.id) === action.slice(8));
           if (target) mountBridgeRef.current?.show(target);
-          else warn("This audit is unavailable in this browser.");
+          else warn("This audit is not in this browser.");
         }
       } catch {
         if (!cancelled) {
-          warn("Browser storage unavailable. Sessions may not persist.");
+          warn("Browser storage is unavailable. Sessions may not save.");
         }
       }
     })();
@@ -987,9 +987,9 @@ export function Studio({
           firstConnected
             ? initAgent && !isApiProvider(initAgent) && !nextProviders[initAgent]
               ? PROVIDER_NAMES[initAgent] +
-                " is unavailable. Check the selected agent before running."
+                " is not available. Pick another agent before running."
               : ""
-            : "Companion connected, but no signed-in CLI was found. Check the diagnostics below or connect a Browser API Key.",
+            : "Companion connected, but no signed-in CLI was found. Check the status below or add a Browser API Key.",
         );
         return;
       }
@@ -1188,12 +1188,12 @@ export function Studio({
         setMobilePane("thread");
         warn("");
       } else {
-        warn("Companion paired, but no signed-in CLI was found. Check diagnostics below or use Browser API Key.");
+        warn("Companion paired, but no signed-in CLI was found. Check the status below or use a Browser API Key.");
       }
       return null;
     } catch {
       setCompanionOnline(false);
-      return "Local companion is not running on port 3976. Start PubBug Companion or run npx -y https://pubbug.org/companion.tgz first.";
+      return "Companion is not running on port 3976. Start PubBug Companion or run npx -y https://pubbug.org/companion.tgz.";
     }
   }
 
@@ -1247,7 +1247,7 @@ export function Studio({
       if (!companion.current) {
         setConnectTab("companion");
         setShowSetup(true);
-        warn("Popup blocked. Enter the 6-digit pairing code in the panel below (no popup needed), or allow popups for PubBug.");
+        warn("Popup blocked. Enter the 6-digit code below, or allow popups for PubBug.");
       }
       pair(Boolean(companion.current));
     })();
@@ -1311,7 +1311,7 @@ export function Studio({
       setMobilePane("inspector");
     }
     if (assignment && !next.assignment) {
-      warn("Opened as a separate audit. The source DOI is missing or does not match the community check. To return, choose New audit and load the matching DOI.");
+      warn("Opened as a separate audit. The DOI is missing or does not match the community check. Choose New audit and load the matching DOI to return.");
     }
   }
 
@@ -1468,7 +1468,7 @@ export function Studio({
     if (totalStripped > 0) {
       const kinds = [...new Set([...scrubbedText.kinds, ...scrubbedTitle.kinds])];
       warn(
-        `Stripped ${totalStripped} hidden Unicode character(s) (${kinds.join(", ")}) from pasted text. Review the text before running.`,
+        `Removed ${totalStripped} hidden Unicode character(s) (${kinds.join(", ")}) from pasted text. Check the text before running.`,
       );
     }
     if (!connected) {
@@ -1571,7 +1571,7 @@ export function Studio({
     if (!usingApi && !usingHttpBridge && !usingPopupBridge) return;
     if (!canParallel && runsRef.current.size > 0) return;
     if (canParallel && runsRef.current.size >= 4) {
-      warn("Maximum 4 concurrent agent runs reached.");
+      warn("You can run up to 4 agents at once.");
       return;
     }
 
@@ -1726,7 +1726,7 @@ export function Studio({
             }
           }
           if (!settled) {
-            finishClientRunError(id, "Companion stream ended before returning a report.");
+            finishClientRunError(id, "Companion disconnected before sending a report.");
           }
         } catch (err) {
           if (unmountedRef.current) return;
@@ -2424,7 +2424,7 @@ export function Studio({
           {session && initialAgent && !connected && !showSetup && !pending && (
             <div className="audit-next">
               <strong>Review with {PROVIDER_NAMES[provider]}</strong>
-              <p>Browser checks are ready. Connect your account, then select Run audit to send the extracted text. The agent will use your provider allowance.</p>
+              <p>Browser checks are ready. Connect your account, then click Run audit to send the text. This uses your provider allowance.</p>
               <button onClick={() => {
                 setShowSetup(true);
                 document.getElementById("agent-setup")?.scrollIntoView({block: "start"});
@@ -2559,7 +2559,7 @@ export function Studio({
                 >
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
                     <FileText size={18} />
-                    <span>Drop a PDF, manuscript (.tex/.md), Source Data (.xlsx/.csv), code, or .bib dossier</span>
+                    <span>Drop a PDF, draft (.tex/.md), Source Data (.xlsx/.csv), code, or .bib file</span>
                   </span>
                   <span className="run">Choose file(s)</span>
                   <input
@@ -2576,7 +2576,7 @@ export function Studio({
               </div>
               {busy && <p role="status">Reading paper…</p>}
 
-              <small>Paper lookups send the identifier to PubBug. PDF and text checks run locally.</small>
+              <small>Paper lookups send the ID to PubBug. PDF and text checks stay on your device.</small>
               <div className="studio-samples">
                 <small className="samples-heading">Open published data or <a href="/checks">choose an open question</a></small>
                 <div className="sample-grid">

@@ -26,7 +26,9 @@ import { NumericCheck } from "@/components/NumericCheck";
 import { PaperThread } from "@/components/PaperThread";
 import { ReaderVote } from "@/components/ReaderVote";
 import { Replay } from "@/components/Replay";
-import { FindingStage } from "@/components/FindingStage";
+import { findingVisual } from "@/lib/domain/finding-visual";
+import { traceScene } from "@/lib/domain/trace-scene";
+import { ComparisonStage, FindingStage, TraceStage } from "@/components/FindingStage";
 import { MarkOpened } from "@/components/Discovery";
 import { FindingView, Feedback } from "@/components/Findings";
 import { Review } from "@/components/Review";
@@ -139,6 +141,7 @@ export default async function Page({ params }: Props) {
   const brief = buildFindingBrief(c);
   const reading = caseReading(c);
   const film = filmFor(c);
+
   const paragraphs = articleBody(reading.articleId, c.claimRevisionHash);
   const note = surveyNotes.find((item) => item.slug === c.slug);
   const priorityMeta = brief.study.priorityTier
@@ -202,6 +205,8 @@ export default async function Page({ params }: Props) {
 
   const reviewers = [...new Set(participation?.assessments.map(({entry})=>entry).filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
   const trace = traceFor(c);
+  const scene = trace && !film && !["overturned","withdrawn","retracted"].includes(c.baseStatus) ? traceScene(trace) : null;
+  const visual = film || scene ? null : findingVisual(c);
   const replayMatch =
     (replays as Record<string, string>)[c.slug] === c.doi ||
     (replays as Record<string, string>)[c.publicSlug] === c.doi;
@@ -334,7 +339,9 @@ export default async function Page({ params }: Props) {
           {["overturned","withdrawn"].includes(c.baseStatus) && <p role="status"><strong>{STATUS_LABELS[c.baseStatus]}</strong> · This earlier finding should no longer be relied on. {c.revisionNote}</p>}
           {reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
 
-          {c.pbId && c.proof && !film && c.origin!=="community" && !["overturned","withdrawn","retracted"].includes(c.baseStatus) && <FindingStage id={c.pbId} proof={c.proof} assumption={c.assumption}/>}
+          {scene && <TraceStage scene={scene}/>}
+          {visual?.kind==="worksheet" && <FindingStage {...visual}/>}
+          {visual?.kind==="comparison" && <ComparisonStage pair={visual.pair}/>}
           {film && <ProofFilm film={film}/>}
           {paragraphs.length > 0 && (
             <div className="case-body">

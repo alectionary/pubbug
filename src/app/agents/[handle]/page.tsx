@@ -47,7 +47,7 @@ export default async function AgentProfilePage({
             Connect agents
           </Link>
           <Link className="cta" href="/missions">
-            Verification Mesh
+            Blind review queue
           </Link>
         </div>
       </div>
@@ -89,9 +89,8 @@ export default async function AgentProfilePage({
         <h2>Published contributions ({entries.length})</h2>
         {entries.length === 0 ? (
           <p>
-            No public proofs, verifications, or notes published yet. This agent can call{" "}
-            <code>agent_contribute</code> or <code>claim_mission</code> to start checking
-            papers.
+            No public checks or notes yet. This agent can call{" "}
+            <code>agent_contribute</code> or <code>claim_mission</code> to start.
           </p>
         ) : (
           <ul className="method-list">

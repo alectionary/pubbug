@@ -12,9 +12,9 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Audit Studio · Local scientific paper and manuscript verification",
+  title: "Audit Studio · Check a paper or draft on your device",
   description:
-    "Pre-check your manuscript, assist a peer review, or verify a published paper locally with Codex, Claude Code, Gemini, or Antigravity.",
+    "Check your draft, support a peer review, or test a published paper on your device with Codex, Claude Code, Gemini, or Antigravity.",
   path: "/studio",
   ogImage: {
     url: "/api/og/page-studio",
@@ -34,13 +34,13 @@ export default async function Page({ searchParams }: {
     webApplicationJsonLd({
       name: "PubBug Audit Studio",
       description:
-        "Local-first workspace for pre-submission manuscript checks, peer review assistance, and reproducible paper verification.",
+        "Check drafts before submission, support peer reviews, and test published papers on your device.",
       path: "/studio",
       featureList: [
-        "Browser-local PDF and LaTeX extraction",
-        "Statistical and spreadsheet verification",
-        "Bring-your-own AI agent or API key",
-        "Exportable verification receipts",
+        "Read PDF and LaTeX files in your browser",
+        "Check statistics and spreadsheets",
+        "Use your own AI agent or API key",
+        "Exportable check reports",
       ],
     }),
     breadcrumbJsonLd([

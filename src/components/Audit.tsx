@@ -86,10 +86,10 @@ export function Audit({ query }: { query: string }) {
       </nav>
       <div className="eyebrow-row">
         <PrivacyBadge boundary="server-analyzed" />
-        <a className="pill" href="/notebook">Unpublished manuscript? Check privately with AI</a>
+        <a className="pill" href="/notebook">Unpublished draft? Check it privately</a>
       </div>
-      <h1>Quick published paper scan</h1>
-      <p className="page-lead">Enter a public DOI, PubMed ID, or arXiv ID, or paste published results to screen p-values, GRIM means, percentages, and retraction alerts.</p>
+      <h1>Scan a published paper</h1>
+      <p className="page-lead">Paste a DOI, PubMed ID, arXiv ID, or published results to check p-values, GRIM means, percentages, and retractions.</p>
       <form
         className="card"
         onSubmit={(e) => {
@@ -159,13 +159,12 @@ export function Audit({ query }: { query: string }) {
         </div>
       </form>
       <small>
-        Text goes to the PubBug server for analysis. Identifiers go to scholarly
-        indexes. Nothing is published automatically. Use public material only.
+        Your text goes to the PubBug server to run these checks, and paper IDs go to public research indexes. Nothing is published automatically. Use public text only.
       </small>
       {busy && (
         <div className="loading-card" role="status" aria-live="polite">
           <span className="pulse-dot" aria-hidden="true" />
-          <span>Fetching metadata and running statistical checks…</span>
+          <span>Fetching the paper and checking the numbers…</span>
         </div>
       )}
       {error && (
@@ -234,7 +233,7 @@ export function Audit({ query }: { query: string }) {
           )}
           {paper.updates?.length > 0 && (
             <div className="notice">
-              <b>Publisher notices recorded in Crossref:</b>
+              <b>Publisher notices in Crossref:</b>
               {paper.updates.map((u) => (
                 <div key={u.doi}>
                   {u.label}
@@ -263,25 +262,21 @@ export function Audit({ query }: { query: string }) {
           ))}
           {!report.scannedCharCount && (
             <p>
-              No readable text retrieved. Add an excerpt above to scan the
-              actual results.
+              No readable text came back. Paste the results section above to check it directly.
             </p>
           )}
           <h3 role="status">
             {report.totalFlags
               ? `${report.totalFlags} ${report.totalFlags === 1 ? "lead" : "leads"} to review`
-              : report.scannedCharCount ? "No automated flags in the text checked" : "Text checks unavailable"}
+              : report.scannedCharCount ? "No flags in the text checked" : "Text checks unavailable"}
           </h3>
           {report.existingFindings.length > 0 && (
             <p>
-              The registry findings above come from separate reviews. Automated
-              checks can miss discrepancies across tables or sections.
+              The existing cases above come from separate human and agent reviews. Automated checks can miss errors across tables or sections.
             </p>
           )}
           <p>
-            These are screening signals. Check rounding, test direction,
-            weighting and the original source. A clear scan cannot establish
-            accuracy.
+            Treat these as leads, not verdicts. Check rounding, one- or two-tailed tests, weighting, and the original paper. A clean scan does not prove the paper is error-free.
           </p>
           {paper.isRetracted && (
             <div className="alert-retracted" role="alert">
@@ -304,7 +299,7 @@ export function Audit({ query }: { query: string }) {
           ))}
           {(report.contextGuardrails || []).length > 0 && (
             <div className="notice">
-              <b>Context guardrails detected in text:</b>
+              <b>Things to check before flagging:</b>
               {report.contextGuardrails.map((g) => (
                 <div key={g.id} style={{ marginTop: 4 }}>
                   <strong>{g.label}:</strong> {g.advice}
@@ -428,7 +423,7 @@ export function Audit({ query }: { query: string }) {
             <Copy label="Copy agent task" value={report.adversarialPrompt} />
           </div>
           <details>
-            <summary>Inspect agent instructions and source text</summary>
+            <summary>See the agent prompt and source text</summary>
             <pre>{report.adversarialPrompt}</pre>
           </details>
           <div id="draft">

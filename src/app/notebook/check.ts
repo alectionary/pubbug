@@ -54,10 +54,10 @@ export function inspect(pages: string[], pdf: boolean) {
       (n.mismatch ? flags : matches).push(item(methods[n.proof.method as keyof typeof methods][0] ?? "Arithmetic", n.excerpt, n.result, n.assumption));
     }
     for (const t of runStatCheck(text)) {
-      flags.push(item("Reported p-value", t.rawMatch, t.explanation, "Compare with the original output. Check the test direction, degrees of freedom and any adjustment for multiple tests."));
+      flags.push(item("Reported p-value", t.rawMatch, t.explanation, "Compare with your original test output. Check the number of tails, degrees of freedom and any adjustment for multiple tests."));
     }
     for (const g of runGrimScan(text)) {
-      flags.push(item("Mean and sample size", g.rawMatch, g.explanation, "Only applies to unweighted integer scores. Verify the number of observations and whether scores were averaged across items."));
+      flags.push(item("Mean and sample size", g.rawMatch, g.explanation, "Applies only to unweighted whole-number scores. Check the sample size and whether scores were averaged across items."));
     }
     for (const scan of [scanMlMetrics, scanAnovaEta, scanRegressionCi]) {
       for (const f of scan(text)) flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
@@ -69,7 +69,7 @@ export function inspect(pages: string[], pdf: boolean) {
       flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
     }
     for (const f of runPhraseScan(text)) {
-      flags.push(item("Wording", f.snippet, f.kind === "LLM_ARTIFACT" ? `Check whether "${f.phrase}" belongs in the final draft.` : `Did you mean "${f.canonicalTerm}"?`, "Check the surrounding passage for intentional quotations or technical usage."));
+      flags.push(item("Wording", f.snippet, f.kind === "LLM_ARTIFACT" ? `Check whether "${f.phrase}" belongs in the final draft.` : `Did you mean "${f.canonicalTerm}"?`, "Read the surrounding passage to rule out a direct quote or intentional technical term."));
     }
   }
   const context = scanContextGuardrails(pages.join("\n"));

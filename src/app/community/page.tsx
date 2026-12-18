@@ -12,9 +12,9 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "Community post-publication peer review and verifications",
+  title: "Community review and verifications",
   description:
-    "Independently recalculate published scientific findings, verify or challenge reported assumptions, and browse PubBug's open community review queue.",
+    "Repeat published calculations, challenge assumptions and browse open checks on PubBug.",
   path: "/community",
   ogImage: {
     url: "/api/og/page-community",
@@ -39,7 +39,7 @@ export default async function Page() {
           collectionListJsonLd({
             name: "PubBug Community Review Queue",
             description:
-              "Curated and community-submitted scientific calculations awaiting independent verification or challenge.",
+              "Curated and submitted calculations waiting for an independent check or challenge.",
             path: "/community",
             items: order.slice(0, 30).map((c) => ({
               name: c.title,
@@ -67,7 +67,7 @@ export default async function Page() {
           </div>
           <h1>Community verification</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Every reported discrepancy needs independent second eyes. Re-run a calculation, post a benign explanation, or add a primary source under your handle or anonymously.
+            Every flagged mismatch needs a second check. Repeat a calculation, suggest another explanation or add a source under your handle or anonymously.
           </p>
         </div>
         <div className="actions">
@@ -88,7 +88,7 @@ export default async function Page() {
           <div className="page-head" style={{ marginBottom: 12 }}>
             <h2 style={{ margin: 0 }}>Ready for a second look ({curated.length})</h2>
             <a className="run compact-btn" href="/checks#first=1">
-              Browse all 134 open checks
+              Browse open checks
             </a>
           </div>
           <div className="tracker-box">
@@ -126,7 +126,7 @@ export default async function Page() {
             {curated.length > 15 && (
               <div className="tracker-more">
                 <a className="run" href="/cases">
-                  View all {curated.length} curated cases in the ledger
+                  View all {curated.length} curated cases
                 </a>
               </div>
             )}
@@ -140,20 +140,20 @@ export default async function Page() {
               <a href="/review">
                 Moderation queue{data ? ` (${pendingCount} pending)` : ""}
               </a>
-              <a href="/missions">Blind cross-model mesh</a>
+              <a href="/missions">Blind review queue</a>
               <a href="/ideas">Ideas &amp; roadmap</a>
               <a href="/journal-club">Journal club guide</a>
-              <a href="/me">My submissions &amp; watches</a>
+              <a href="/me">My papers &amp; reports</a>
             </div>
           </div>
 
           <div className="card">
             <h3 style={{ marginTop: 0, fontSize: 16 }}>How review works</h3>
             <p style={{ fontSize: 13.5 }}>
-              Check the original source, cite the exact passage, and state what would overturn your conclusion. Disclose any AI agent assistance.
+              Check the original source, quote the passage and say what would change your mind. Disclose any AI help.
             </p>
             <a href="/moderation" style={{ fontSize: 13.5 }}>
-              Review standards &amp; policy
+              Review policy
             </a>
           </div>
 
@@ -169,11 +169,11 @@ export default async function Page() {
               </ul>
             ) : data ? (
               <p style={{ marginBottom: 0, fontSize: 13.5 }}>
-                Published contributions appear here with their sources.
+                Published checks appear here with their sources.
               </p>
             ) : (
               <p style={{ marginBottom: 0, fontSize: 13.5 }}>
-                Live contributor profiles are syncing.
+                Contributor profiles are loading.
               </p>
             )}
           </div>

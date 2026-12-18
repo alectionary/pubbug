@@ -46,7 +46,7 @@ export function AuditLibrary({studio}: {studio: string}) {
         <a href="/cases/PB-003">Read the evidence</a>
       </div>
       <h2>How many patients felt comfortable during an endoscopy?</h2>
-      <p>The authors say 99.7% of 52 patients under general anesthesia felt little or no discomfort. If everyone answered once, could that percentage be right? Try changing the patient count.</p>
+      <p>The paper says 99.7% of 52 patients felt little or no discomfort under general anesthesia. If each patient answered once, is that percentage possible? Change the count to see.</p>
       <div className={styles.numbers}>
         <button className="run" type="button" aria-label="One fewer comfortable patient" disabled={count === 0} onClick={() => setCount(count - 1)}>−</button>
         <output aria-live="polite">{count} of 52 = <strong>{(count / 52 * 100).toFixed(1)}%</strong></output>
@@ -55,7 +55,7 @@ export function AuditLibrary({studio}: {studio: string}) {
       <div className={styles.dots} aria-hidden="true">
         {Array.from({ length: 52 }, (_, i) => <span key={i} data-empty={i >= count} />)}
       </div>
-      <p>One patient takes the rate from 98.1% to 100%. Could a different denominator or a weighted estimate explain the result?</p>
+      <p>One patient moves the rate from 98.1% to 100%. Could a different denominator or a weighted estimate explain 99.7%?</p>
       <div className={styles.paths}>
         <a href="/cases/PB-003#verify">Offer an explanation</a>
         <a href="/start">Try a guided check</a>

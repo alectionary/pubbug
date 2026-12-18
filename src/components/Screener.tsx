@@ -274,11 +274,11 @@ export function Screener({
       <div className="intro-compact">
         <div className="eyebrow-row">
           <PrivacyBadge boundary="identifier-lookup" />
-          <span className="pill">Up to 100 references per run</span>
+          <span className="pill">Up to 100 papers at a time</span>
         </div>
-        <h1>Screen a reference list or library</h1>
+        <h1>Screen a reference list</h1>
         <p className="page-lead">
-          Check up to 100 papers at once for PubBug cases, shared-source clusters, and OpenAlex retractions. Accepts Zotero, EndNote, and Mendeley exports.
+          Look up up to 100 papers for PubBug cases, related reports, and OpenAlex retractions. Paste IDs or drop a Zotero, EndNote, or Mendeley export.
         </p>
       </div>
 
@@ -383,7 +383,7 @@ export function Screener({
         ) : (
           <>
             <label>
-              Paper DOI or PMID whose cited references you want to screen
+              Paper DOI or PMID to check its references
               <input
                 value={sourceDoi}
                 disabled={busy}
@@ -404,7 +404,7 @@ export function Screener({
       {busy && (
         <div className="loading-card" role="status" aria-live="polite">
           <span className="pulse-dot" aria-hidden="true" />
-          <span>Checking PubBug index and OpenAlex retraction status…</span>
+          <span>Checking PubBug and OpenAlex for retractions…</span>
         </div>
       )}
 
@@ -420,9 +420,9 @@ export function Screener({
               </a>
             </p>
           )}
-          {data.sourcePaper && data.sourcePaper.total > data.count && <p className="notice">Resolved {data.count} distinct identifiers from {data.sourcePaper.total} indexed references. Only the first 100 references are searched.</p>}
-          <p role="status">OpenAlex returned retraction status for {data.results.filter(r => r.retractionChecked).length} of {data.count} papers. Missing records remain unverified.</p>
-          {data.results.some(r => !r.communityChecked) && <p className="notice">Community records were unavailable for this screen.</p>}
+          {data.sourcePaper && data.sourcePaper.total > data.count && <p className="notice">Found {data.count} IDs out of {data.sourcePaper.total} indexed references. Only the first 100 are checked.</p>}
+          <p role="status">OpenAlex returned retraction status for {data.results.filter(r => r.retractionChecked).length} of {data.count} papers. The rest are unchecked.</p>
+          {data.results.some(r => !r.communityChecked) && <p className="notice">Community records could not be loaded for this run.</p>}
           <div className="stats-strip">
             <div className="stat-box">
               <strong>{data.count}</strong>
@@ -546,9 +546,9 @@ export function Screener({
                 </ul>
               )}
               <div className="actions">
-                <a href={paperLink(r.doi)}>Open dossier &amp; discussion</a>
+                <a href={paperLink(r.doi)}>Open paper record</a>
                 <a href={"/audit?q=" + encodeURIComponent(r.doi)}>
-                  Run automated scan
+                  Scan this paper
                 </a>
               </div>
             </article>
@@ -557,12 +557,11 @@ export function Screener({
       )}
 
       <details className="disclosure-clean">
-        <summary>Public batch API for Zotero, publishers &amp; CI</summary>
+        <summary>Batch API for Zotero, publishers &amp; CI</summary>
         <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
           <p>
-            Query up to 100 DOIs, PMIDs or arXiv IDs in one CORS-enabled request
-            with no API key:
-        </p>
+            Check up to 100 DOIs, PMIDs, or arXiv IDs in one CORS request. No API key needed:
+          </p>
         <pre>{`curl -X POST https://pubbug.org/api/lookup \\
   -H 'Content-Type: application/json' \\
   -d '{"identifiers":["10.1055/a-2870-7457","10.1161/CIR.0000000000001193"],"checkRetractions":true}'`}</pre>

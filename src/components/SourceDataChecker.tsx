@@ -14,9 +14,9 @@ import { normalizeIdentifier } from "@/lib/proof";
 
 const KIND_LABELS = {
   exact_duplicate: "Exact duplicate",
-  constant_offset: "Approximate offset",
-  affine_scaling: "Affine scaling",
-  partial_splice: "Partial / cross-sheet splice",
+  constant_offset: "Constant offset",
+  affine_scaling: "Rescaled curve",
+  partial_splice: "Partial or cross-sheet splice",
   joule_violation: "Power density mismatch",
 } as const;
 
@@ -133,11 +133,11 @@ export function SourceDataChecker() {
         />
         <span className="dropzone-title">
           {busy
-            ? "Scanning workbook in your browser…"
-            : "Drop a Source Data workbook (.xlsx, .csv, .tsv) or click to pick one"}
+            ? "Scanning file in your browser…"
+            : "Drop a .xlsx, .csv, or .tsv file, or click to pick one"}
         </span>
         <span className="dropzone-sub">
-          100% local in your browser · files never leave your device
+          Stays in this browser · your file is never uploaded
         </span>
       </div>
 
@@ -166,7 +166,7 @@ export function SourceDataChecker() {
 
           {report.findings.length > 0 && (
             <label style={{ marginTop: "0.75rem" }}>
-              Paper DOI or PMID (to post a finding directly to its PubBug dossier)
+              Paper DOI or PMID (to open a comment draft on this paper)
               <input
                 type="text"
                 value={paperDoi}
@@ -196,7 +196,7 @@ export function SourceDataChecker() {
                 Excel check: <code>{f.excelFormula}</code>
               </p>
               <div className="actions">
-                <Copy label="Copy neutral inquiry" value={f.draft} />
+                <Copy label="Copy draft question" value={f.draft} />
                 <button
                   type="button"
                   className="cta"

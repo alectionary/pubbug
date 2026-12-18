@@ -112,7 +112,7 @@ export function ForensicLab({
   const scanIdentifierOrText = useCallback(async (rawInput: string, extraText = "") => {
     setBusy(true);
     setErrorMsg("");
-    setStatusMsg("Scanning paper metadata, full text, and statistical checks…");
+    setStatusMsg("Checking paper details, text, and statistics…");
     try {
       const res = await fetch("/api/audit", {
         method: "POST",
@@ -120,12 +120,12 @@ export function ForensicLab({
         body: JSON.stringify({ input: rawInput.trim(), extraText }),
       });
       const data = (await res.json()) as PaperAuditReport & { error?: string };
-      if (!res.ok) throw new Error(data.error || "Could not audit paper.");
+      if (!res.ok) throw new Error(data.error || "Could not check paper.");
       setAuditReport(data);
       const digest = await sha256Hex(data.paper.fullTextExcerpt || rawInput);
       setSourceMeta({ name: data.paper.doi || "paper-text", hash: digest });
       setStatusMsg(
-        `Scanned ${data.scannedCharCount.toLocaleString()} chars · ${data.totalFlags} automated lead(s).`,
+        `Scanned ${data.scannedCharCount.toLocaleString()} characters · ${data.totalFlags} automated lead(s).`,
       );
       return data;
     } catch (e) {
@@ -144,7 +144,7 @@ export function ForensicLab({
       setSourceMeta({ name: filename, hash: digest });
 
       if (kind === "pdf" || mime.includes("pdf")) {
-        setStatusMsg(`Unpacking ${filename}: extracting pages, vector curves, and text…`);
+        setStatusMsg(`Unpacking ${filename}: reading pages, curves, and text…`);
         const unpacked = await unpackPdfFile(buffer, filename);
         setPdfPages(unpacked.pages);
         if (unpacked.curves.length) {
@@ -168,7 +168,7 @@ export function ForensicLab({
       }
 
       if (kind === "xlsx") {
-        setStatusMsg(`Scanning ${filename} locally…`);
+        setStatusMsg(`Scanning ${filename} on your device…`);
         const report = await analyzeXlsxBuffer(buffer, filename);
         setSheetReport(report);
         setActiveTab("sheet");
@@ -184,7 +184,7 @@ export function ForensicLab({
           }
         }
         setStatusMsg(
-          `Scanned ${filename}: ${report.summary.sheetCount} sheet(s), ${report.summary.anomalyCount} anomaly(ies).`,
+          `Scanned ${filename}: ${report.summary.sheetCount} sheet(s), ${report.summary.anomalyCount} flag(s).`,
         );
         return;
       }
@@ -199,7 +199,7 @@ export function ForensicLab({
         }
         setActiveTab(report.anomalies.length > 0 ? "sheet" : "spectra");
         setStatusMsg(
-          `Scanned ${filename}: ${report.summary.anomalyCount} spreadsheet anomaly(ies), ${parsedCurves.length} numeric curve(s).`,
+          `Scanned ${filename}: ${report.summary.anomalyCount} spreadsheet flag(s), ${parsedCurves.length} curve(s).`,
         );
         return;
       }
@@ -277,7 +277,7 @@ export function ForensicLab({
         }
       }
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : "Could not process file.");
+      setErrorMsg(e instanceof Error ? e.message : "Could not read file.");
     } finally {
       setBusy(false);
     }
@@ -287,7 +287,7 @@ export function ForensicLab({
     async (rawUrl: string) => {
       setBusy(true);
       setErrorMsg("");
-      setStatusMsg("Pulling from Google Drive…");
+      setStatusMsg("Loading from Google Drive…");
       try {
         const res = await fetch(`/api/drive?url=${encodeURIComponent(rawUrl.trim())}`);
         const ct = res.headers.get("content-type") || "";
@@ -298,7 +298,7 @@ export function ForensicLab({
             hint?: string;
             error?: string;
           };
-          if (!res.ok) throw new Error(json.error || "Google Drive pull failed.");
+          if (!res.ok) throw new Error(json.error || "Could not load from Google Drive.");
           if (json.kind === "folder") {
             const items: QueuedFile[] = (json.items || []).map((item) => ({
               id: `gdrive-${item.id}`,
@@ -310,20 +310,20 @@ export function ForensicLab({
             if (items.length === 0) {
               setErrorMsg(
                 json.hint ||
-                  "No public files found in that folder. Use Open folder for a local synced directory.",
+                  "No public files in that folder. Use Folder to open a synced copy on your device.",
               );
               setStatusMsg("");
             } else {
               setFileQueue(items);
               setStatusMsg(
-                `Loaded ${items.length} file(s) from Google Drive. Select any file to inspect.`,
+                `Loaded ${items.length} file(s) from Google Drive. Pick a file to inspect.`,
               );
             }
             return;
           }
         }
 
-        if (!res.ok) throw new Error("Could not download file from Google Drive.");
+        if (!res.ok) throw new Error("Could not load file from Google Drive.");
         const rawFilename = res.headers.get("x-pubbug-filename") || "google-drive-file";
         let filename = rawFilename;
         if (res.headers.get("x-pubbug-filename-encoding") === "uri") {
@@ -336,7 +336,7 @@ export function ForensicLab({
         const buf = await res.arrayBuffer();
         await ingestFileBytes(buf, filename, ct);
       } catch (e) {
-        setErrorMsg(e instanceof Error ? e.message : "Google Drive pull failed.");
+        setErrorMsg(e instanceof Error ? e.message : "Could not load from Google Drive.");
         setStatusMsg("");
       } finally {
         setBusy(false);
@@ -380,7 +380,7 @@ export function ForensicLab({
     if (/^https?:\/\/github\.com\//i.test(q)) {
       setPendingRepoUrl(q);
       setActiveTab("math");
-      setStatusMsg("Scanning linked GitHub repository in Math & Code…");
+      setStatusMsg("Checking GitHub repo in Math & Code…");
       return;
     }
     setActiveTab("math");
@@ -509,7 +509,7 @@ export function ForensicLab({
         <div className="lab-header-copy">
           <h1>Forensic Lab</h1>
           <p className="lab-header-sub">
-            Visual microscope for spot-checking raw evidence — or let your AI agent run these same detectors automatically via MCP.
+            Inspect raw evidence by eye, or let your AI agent run the same checks over MCP.
           </p>
         </div>
         <button
@@ -527,9 +527,9 @@ export function ForensicLab({
         <section className="card lab-agent-panel" aria-label="AI agent forensic MCP tools">
           <div className="lab-agent-panel-head">
             <div>
-              <strong>Automate this analysis with your AI agent</strong>
+              <strong>Run these checks with your AI agent</strong>
               <p>
-                Every detector here is exposed as a deterministic MCP tool so Claude Code, Codex, Cursor, Gemini CLI, or Antigravity can scan whole papers and folders in seconds.
+                Each check here runs fixed rules through MCP. Claude Code, Codex, Cursor, Gemini CLI, or Antigravity can scan whole papers and folders.
               </p>
             </div>
             <a className="run" href="/agents">

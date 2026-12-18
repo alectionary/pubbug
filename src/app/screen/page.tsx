@@ -8,9 +8,9 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Bulk reference, BibTeX, and retraction screener",
+  title: "Reference, BibTeX, and retraction screener",
   description:
-    "Screen up to 100 DOIs, PMIDs, BibTeX or RIS exports from Zotero, or a paper's reference list for PubBug findings, comments, and retractions for free.",
+    "Check up to 100 DOIs, PMIDs, Zotero BibTeX or RIS exports, or a paper's reference list for PubBug findings, comments, and retractions.",
   path: "/screen",
   ogImage: {
     url: "/api/og/page-screen",
@@ -32,9 +32,9 @@ export default async function Page({
       <JsonLd
         data={[
           webApplicationJsonLd({
-            name: "PubBug Reference & Library Screener",
+            name: "PubBug Reference Screener",
             description:
-              "Screen up to 100 DOIs, PMIDs, or Zotero BibTeX/RIS files for retractions, open checks, and verified statistical findings.",
+              "Check up to 100 DOIs, PMIDs, or BibTeX/RIS exports for retractions, open questions, and published findings.",
             path: "/screen",
             featureList: [
               "Bulk DOI and PubMed ID screening",

@@ -39,3 +39,40 @@
   .show button {display:none}
   .show * {transition:none}
 }
+.output strong[data-length="medium"] {font-size:30px}
+.output strong[data-length="long"] {font-size:24px}
+.sheet[data-size="compact"] .output strong[data-length="medium"] {font-size:23px}
+.sheet[data-size="compact"] .output strong[data-length="long"] {font-size:17px}
+.show {scroll-margin-top:84px}
+.pair {
+  position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  color:var(--ink);background:var(--well);font:500 17px/1.35 var(--sans);
+  font-variant-numeric:tabular-nums;
+}
+.pair > div {position:relative;display:grid;align-content:center;gap:12px;padding:18px 24px;min-width:0;transition:background .45s}
+.pair > div + div {border-left:1px solid var(--control)}
+.pair span {color:var(--dim);text-wrap:balance}
+.pair strong {font:550 42px/1.1 var(--sans);letter-spacing:-.03em;overflow-wrap:anywhere;text-wrap:balance;transition:color .4s}
+.pair strong[data-length="medium"] {font-size:30px}
+.pair strong[data-length="long"] {font-size:23px}
+.pair > div::after {content:"";position:absolute;inset:auto 0 0;height:4px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .75s ease}
+.pair > div[data-focus=true]::after {transform:scaleX(1)}
+.pair > div:last-child::after {background:var(--green)}
+.pair > div:last-child[data-focus=true] {background:var(--wash);color:var(--green-dark)}
+.pair[data-size="compact"] {grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+.pair[data-size="compact"] > div {padding:14px 20px;gap:8px}
+.pair[data-size="compact"] > div + div {border-left:0;border-top:1px solid var(--control)}
+.trace {position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:18px 22px;background:var(--well);color:var(--ink);font:500 15px/1.3 var(--sans);font-variant-numeric:tabular-nums}
+.trace svg {width:100%;height:100%;stroke-linejoin:round}
+.legend,.legend span {display:flex;align-items:center;gap:10px}
+.legend {flex-wrap:wrap;column-gap:20px}
+.legend span::before {content:"";width:24px;border-top:3px solid #2563eb}
+.legend span + span::before {border-top:3px dashed #d97706}
+.scores {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.scores > div {color:var(--dim);transition:opacity .45s}
+.scores strong {display:block;color:var(--ink);font-size:23px}
+.trace[data-size="compact"] {padding:14px;font-size:13px}
+.trace[data-size="compact"] strong {font-size:17px}
+.trace polyline {transition:clip-path 1.6s ease;clip-path:inset(0)}
+.trace[data-step="0"] polyline,.trace[data-step="1"] polyline + polyline {clip-path:inset(0 100% 0 0)}
+.trace[data-step="0"] .scores > div,.trace[data-step="1"] .scores > div,.trace[data-step="2"] .scores > div + div {opacity:0}
