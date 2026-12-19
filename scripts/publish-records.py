@@ -47,7 +47,13 @@ for case in selected:
             for name, content in files.items():
                 archive.writestr(zipfile.ZipInfo(name), content, compress_type=zipfile.ZIP_DEFLATED)
     with zipfile.ZipFile(bundle) as archive:
-        if set(archive.namelist()) != set(files) or any(archive.read(k) != v for k,v in files.items()):
+        pinned = old and old["claimRevisionHash"] == rev and old.get("publication", {}).get("sha256")
+        if pinned and hashlib.sha256(bundle.read_bytes()).hexdigest() != pinned:
+            raise ValueError("Archived bundle checksum mismatch " + key)
+        changed = {k for k in files if k not in archive.namelist() or archive.read(k) != files[k]}
+        if pinned and case.get("editorialUpdate"):
+            changed.discard("reproduce.txt")
+        if sorted(archive.namelist()) != sorted(files) or changed:
             raise ValueError("Archive changed " + key)
     base = f"https://pubbug.org/proof/{key}/{rev}/"
     packet = case["investigationPacket"]

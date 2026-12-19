@@ -243,7 +243,7 @@
   "BSN-P-516D5B97": {
     "revision": "db59b8b39b64911248672b20d063dd56c242553aca45ca584718d8574f27c9d6",
     "paragraphs": [
-      "The unusual sequences occur inside decimal numbers. Read the digits of 0.987654 from left to right and each moves one key along the number row. Counting moves like that across the sheets gives a way to assess the pattern beyond a few striking examples.",
+      "Read 0.987654 after the decimal point. Nine differs from eight by one, eight differs from seven by one, and so on. If each digit were independent and equally likely, 18 of the 100 possible ordered pairs would differ by one. That is a comparison model. Actual instruments, rounding and calculations need not follow it.",
       "The sheet for Figure 9C is useful because it comes from the same publication and lacks the same concentration of neighboring digits. A fair comparison also has to account for how many decimal places the instrument or spreadsheet retained.",
       "The digits cannot tell us who entered a value or why. Matching the cells to the original assay output would show where the sequences first appear and whether any change reaches the reported muscle measurements."
     ]
@@ -540,14 +540,14 @@
     "revision": "c9cac492bfada840d42242d44e85a70b3165eec3e15dfbba32dd81b74be974da",
     "paragraphs": [
       "The fluorescence plots describe how individual worms varied within an experiment. A multiplier can move a group average, but it also preserves the ranking of every worm. Even the unusually high and low values stay in the same places.",
-      "Follow the rows in the Figure 2D–E sheet across experiments. In some columns a fixed percentage increase accounts for the second set of readings. In another, subtracting seven after multiplication accounts for the change in baseline as well.",
+      "Follow the rows in the Figure 2D and 2E sheet across experiments. In some columns a fixed percentage increase accounts for the second set of readings. In another, subtracting seven after multiplication accounts for the change in baseline as well.",
       "Those relationships matter to the count of independent animals. The microscopy files and worm identifiers could establish whether the columns describe new animals or different calculations on a shared set of images."
     ]
   },
   "BSN-P-86780896": {
     "revision": "18108c45910bfa98099721b477c6e400fe2a8b8b0401385b501fdd3ac88c5255",
     "paragraphs": [
-      "The control column in Figure 2E contains 60 size measurements. Only two fall outside the recurring pair of values. This leaves very little information about how lysosome size varied from one control animal to the next.",
+      "Read the control column in Figure 2E in its original order. Compare entry 1 with entry 13, entry 2 with entry 14, and so on. The first four decimal places repeat in blocks. The last digit can change, so counting only identical numbers would miss the pattern.",
       "The rescue experiment raises a more immediate issue. Repeating the Figure 7C comparison with and without the sequence in row 102 changes the statistical conclusion about rescue. Excluding a row because its digits look unusual would itself need justification.",
       "The way to decide is to trace that row to the underlying observation. The image measurements for the controls would answer the separate question of whether the two recurring sizes reflect the measurement process."
     ]
@@ -1005,7 +1005,7 @@
     "revision": "dd6342994a7bc3720c9f5dabfab5dfeeac291284b3710f3b8adca427127e4054",
     "paragraphs": [
       "A rescue experiment asks whether an intervention can reverse an earlier effect. The key evidence is what happened in the additional samples after the intervention. Figure 2I appears to offer that second set of observations.",
-      "Match the individual values to Figure 2E in their original order. Reducing each by 40% gives the rescue values, including the high and low observations. The same operation therefore sets the size of the change and preserves the pattern of variation within each group.",
+      "Keep the individual values in their original order and reduce each by 40%. The result closely follows the high and low observations in the other panel. An adjustment applied to a shared measurement would preserve that order.",
       "The sample list and the measurements before normalization would clarify the relationship. If one panel expresses a calculation based on the other, readers need to know that before treating the rescue as independent evidence."
     ]
   },
@@ -1069,7 +1069,7 @@
     "revision": "6467f7fd2c4f0001b66f56668b779e57a39ba44c119da1a4c147be9afc2e5242",
     "paragraphs": [
       "For each group, pair cell 1 with cell 21, cell 2 with cell 22 and so on. The question is whether the relationship found at each position carries over to the corresponding position in other groups.",
-      "Using the same 20 factors across the sheets for Figure 4 and its supplement predicts all but 12 of the 880 later entries examined. The ordering matters. Comparing only the average of each group would hide the way the pattern repeats by position.",
+      "The same factors give a close fit for 868 of 880 pairs across six sheets. Only 694 agree to numerical precision. Averaging the values would lose the information about position that makes this comparison possible.",
       "The microscope records could link each entry to a particular cell and field. That would establish how many distinct cells the researchers observed and whether any calculated values entered the group as additional observations."
     ]
   },
@@ -1108,8 +1108,8 @@
   "BSN-P-46FD69C1": {
     "revision": "ee11f7b140ea44d7eddfb3017f9a95dfc1e135a3a1dc9e5e96dfefd47e73ac10",
     "paragraphs": [
-      "A control profile contains measurements of several blood markers from one donor. The check asks whether a single set of weights can combine three profiles to recover another donor’s values across all the markers. For ten of the profiles, it can.",
-      "That matters because the uncertainty in a patient comparison depends on how many independent control observations it contains. Repeating the analysis with three controls leaves none of the 33 comparisons below the adjusted threshold. The smaller comparison also has less power to detect a difference.",
+      "For each of the ten control profiles, fit one set of weights to the other three profiles across 37 proteins. The same weights can then describe many different markers in that profile quite closely. The residual differences matter. A close fit does not demonstrate that samples were physically mixed.",
+      "The reported comparison depends on how many independent control observations it contains. Using just three controls in a sensitivity check changes the number of results below the adjusted threshold from eight of 33 to zero. A smaller comparison also has less power to detect a difference.",
       "This exercise shows how strongly the result depends on the control records. It cannot determine the correct sample size. Donor and assay records could settle that question for Figure 5. The cell measurements in Figures 1 to 4 are a separate analysis."
     ]
   },
@@ -1360,7 +1360,7 @@
     "revision": "6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d",
     "paragraphs": [
       "The labels CE and OCR identify the two chambers. Follow the electron spin resonance signal across the drawing and compare the height of the lines at each position. The agreement extends through the weak signal on either side of the main features.",
-      "Figure 5C raises a related question about the electrodes after the experiment. The diffraction traces for the anode and cathode have very similar background fluctuations, with a correlation of 0.996. That is a close resemblance. Only the first comparison gives an exact match.",
+      "Figure 5C raises a related question about the electrodes. The fluctuations in the two diffraction traces have a correlation of 0.996. Both comparisons measure the shape of lines in the drawing. Neither tells us how the instruments recorded the signals.",
       "The original instrument files could show how much of each signal came from a separate acquisition. The researchers also measured hydrogen peroxide by other methods, including titration. Those measurements stand separately from the two figures."
     ]
   },

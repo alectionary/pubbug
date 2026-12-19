@@ -336,6 +336,7 @@ export default async function Page({ params }: Props) {
           {["overturned","withdrawn"].includes(c.baseStatus) && <p role="status"><strong>{STATUS_LABELS[c.baseStatus]}</strong> · This earlier finding should no longer be relied on. {c.revisionNote}</p>}
           {reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
 
+          {c.editorialUpdate && <p><strong>Clarification · <time dateTime={c.editorialUpdate.date}>{c.editorialUpdate.date}</time></strong> {c.editorialUpdate.clarification} The original evidence download retains the earlier wording.</p>}
           <EvidenceRecord item={c} data={data}/>
           {scene && <TraceStage scene={scene}/>}
           {visual?.kind==="worksheet" && <FindingStage {...visual}/>}

@@ -32,7 +32,7 @@ const staticCards: Record<string, CardSpec> = {
   },
   supplements: {
     id: "100% browser-local",
-    title: "Screen source spreadsheets for PRNG seeds & cloned columns",
+    title: "Screen source spreadsheets for PRNG seeds & identical columns",
     journal: "PubBug · .xlsx / .csv / .tsv",
     year: 2026,
   },
@@ -44,7 +44,7 @@ const staticCards: Record<string, CardSpec> = {
   },
   "tool-source-data-checker": {
     id: "Source Data Forensics",
-    title: "Check .xlsx and .csv workbooks for cloned or shifted curves",
+    title: "Check .xlsx and .csv workbooks for identical or shifted curves",
     journal: "PubBug · Browser-local workbook screen",
     year: 2026,
   },

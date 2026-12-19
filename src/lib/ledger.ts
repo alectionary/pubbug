@@ -220,6 +220,7 @@ type LedgerEntryRaw = {
   summary?: string;
   claimRevisionHash: string;
   revised?: boolean;
+  editorialUpdate?: { date: string; clarification: string } | undefined;
   revisionNote?: string | null;
   evidenceBlocks?: EvidenceBlock[];
   triage?: TriageAssessment;
@@ -270,6 +271,7 @@ export type UnifiedCase = {
   status: CaseStatus;
   claimRevisionHash?: string | undefined;
   revised: boolean;
+  editorialUpdate?: { date: string; clarification: string } | undefined;
   revisionNote?: string | undefined;
   evidenceBlocks: EvidenceBlock[];
   triage?: TriageAssessment | undefined;
@@ -491,6 +493,7 @@ function buildStaticCases(): UnifiedCase[] {
       status: baseStatus,
       claimRevisionHash: entry.claimRevisionHash,
       revised: Boolean(entry.revised),
+      editorialUpdate: entry.editorialUpdate,
       revisionNote: entry.revisionNote || undefined,
       evidenceBlocks: rawBlocks,
       triage: entry.triage,

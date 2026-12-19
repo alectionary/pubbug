@@ -2,7 +2,7 @@
   "BSN-P-3FB31568": {
     "revision": "123a9356e46f7aff6b6f3eddf81cc6b858af79fb5d326ab300fa39378608cf35",
     "topic": "Cancer research",
-    "question": "Do the matching liver cancer plots prove fraud?",
+    "question": "What do the matching liver cancer plots establish?",
     "limit": "The dots match. That leaves Figure 4A unable to support the single-gene claim on its own. The match cannot establish intent.",
     "check": "Compare the isolated dots in Figures 3A and 4A. The original plotting data and the intended caption could distinguish a misplaced panel from a problem with the analysis."
   },

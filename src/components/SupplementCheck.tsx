@@ -235,7 +235,7 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
           </div>
           <h1>Check spreadsheets and PRNG seeds</h1>
           <p className="page-lead">
-            Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file (or paste columns) to look for NumPy and Python PRNG seeds, cloned or shifted curves, live <code>=RAND()</code> formulas, and hidden sheets. Everything stays in your browser.
+            Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file (or paste columns) to look for NumPy and Python PRNG seeds, identical or shifted curves, live <code>=RAND()</code> formulas, and hidden sheets. Everything stays in your browser.
           </p>
         </>
       )}
@@ -341,7 +341,7 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
               <div className="output">
                 <b>No issues flagged</b>
                 <p>
-                  No common NumPy or Python MT19937 seed match, cloned or shifted column pair, live <code>RAND()</code> formula, or hidden sheet turned up in {report.columnCount} numeric columns. This checks common seeds and exact transforms only; it does not prove the data is error-free.
+                  No common NumPy or Python MT19937 seed match, identical or shifted column pair, live <code>RAND()</code> formula, or hidden sheet turned up in {report.columnCount} numeric columns. This checks common seeds and exact transforms only; it does not prove the data is error-free.
                 </p>
               </div>
             )}

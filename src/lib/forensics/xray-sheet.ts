@@ -1227,7 +1227,7 @@ function analyzeSheets(
               severity: "HIGH",
               sheet: sheet.name,
               location: `${sheet.name}!${cell.ref}`,
-              title: "Notable author comment in workbook",
+              title: "Workbook comment to review",
               detail: `Comment at ${cell.ref}: "${cell.comment.slice(0, 180)}"`,
               cells: [cell.ref],
             });
@@ -1266,7 +1266,7 @@ function analyzeSheets(
         sheet: sheet.name,
         location: `${sheet.name}!${constMultHits[0]?.ref ?? "A1"} (${constMultHits.length} cells)`,
         title: `Live constant-multiplier scaling formulas (${constMultHits.length} cells; ×${distinctFactors.join(", ×")})`,
-        detail: `Worksheet "${sheet.name}" contains ${constMultHits.length} live formulas scaling a same-row cell by a non-unit constant multiplier (e.g. ${sample}). Verify whether one experimental group or donor series was synthesized by multiplying another group's values.`,
+        detail: `Worksheet "${sheet.name}" contains ${constMultHits.length} live formulas scaling a same-row cell by a non-unit constant multiplier (e.g. ${sample}). Check the units, normalization and sample labels before counting the columns as independent measurements.`,
         cells: constMultHits.slice(0, 40).map((h) => h.ref),
       });
     }
@@ -2814,7 +2814,7 @@ function analyzeSheets(
           severity: "CRITICAL",
           sheet: sheet.name,
           location: `${sheet.name}!${a.letter}:${a.letter} & ${b.letter}:${b.letter}`,
-          title: `Exact cloned columns (${a.header} ≡ ${b.header})`,
+          title: `Identical column values (${a.header} ≡ ${b.header})`,
           detail: `Columns ${a.letter} ("${a.header}") and ${b.letter} ("${b.header}") have ${n}/${n} identical numeric values (max diff = 0).`,
           cells: flaggedCells,
           meta: {
@@ -2892,9 +2892,9 @@ function analyzeSheets(
     }
 
     const scopeLabel = m.crossSheet
-      ? "Cross-sheet partial splice"
+      ? "Cross-sheet partial match"
       : m.rowShifted
-        ? "Row-shifted partial splice"
+        ? "Row-shifted partial match"
         : "Partial range reuse";
     const severity: SpreadsheetAnomaly["severity"] = m.possibleAxis
       ? "MEDIUM"

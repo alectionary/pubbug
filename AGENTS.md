@@ -30,3 +30,9 @@ Whenever a pull request adds or changes a forensic detector, proof rule, preflig
    - **Peer Inspiration vs. Our Implementation** — commit-pinned comparison against any MIT-licensed peer from `docs/peer-projects.md` (explicitly noting where our implementation is tighter, broader, or PubBug-original).
 2. **Per-study TP / FP scorecard** — compact one-row-per-study rollup of TPs newly caught or strengthened (`before → after`), automated detector/framing FPs eliminated (`before → after`), and clean negative-control sheets/tables verified with `0` new FPs.
 3. **Peer coverage & credit** — list only MIT peers from `docs/peer-projects.md` that were actually executed or inspected at their current commit SHA for this PR (never cite a peer from prior-batch memory). Update `docs/peer-projects.md` in the same PR (or a linked credit PR) whenever a change builds on or adapts an MIT peer repository.
+
+## Scope of a finding
+
+Read each title, opening, check, share preview, caption, image label and invitation on its own. State the observable comparison, the alternative that could account for it and the record that could distinguish them. A repeated row can reflect a common control. A formula can convert units. Neither identifies a person or their intent. Avoid leading questions, imagined actions, suggestions that silence is evidence and requests to confront people.
+
+For an official finding, verify the current primary record, link the exact passage and attribute only the named actor, conduct and paper. Keep quotations, responses, withdrawals and archived evidence distinct from the current explanation. Check the Bunsen reader edition against the same revision. An editorial clarification may leave an older prompt inside the pinned proof bundle. Preserve that bundle. Run node scripts/check-articles.mjs and inspect the rendered page, preview image, video frames and subtitles before release.

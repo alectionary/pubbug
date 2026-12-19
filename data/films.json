@@ -25,23 +25,11 @@
     "caption": "Follow the outlines of the glands, then the small clusters of purple nuclei between them.",
     "aspect": "1280 / 720"
   },
-  "BSN-P-0982D40B": {
-    "slug": "ali-2016-nmnat2-hsp90-tau-source-data",
-    "revision": "1759f848f60e073f6d90e74f80f03b0ea8284200dcfd5f6880677bf1d000b911",
-    "caption": "A whole row repeats in the same order. The sample labels could show whether two experiments shared a control.",
-    "aspect": "1280 / 720"
-  },
   "BSN-P-C423451C": {
     "slug": "armstead-2009-hippocampus-image-duplication",
     "revision": "376a4e7d16e0f1b5544c73e185d6dc658173f5800bf288c88a89102b414550f3",
     "caption": "Watch the cells on the left of A as the panels turn. They line up with cells on the right of I.",
     "aspect": "1280 / 720"
-  },
-  "BSN-P-516D5B97": {
-    "slug": "bahn-2023-cdk4-e2f3-muscle-source-data",
-    "revision": "db59b8b39b64911248672b20d063dd56c242553aca45ca584718d8574f27c9d6",
-    "caption": "Follow the digits after the decimal point. The pattern alone cannot tell us how the values were recorded.",
-    "aspect": "960 / 960"
   },
   "BSN-P-BCAA3F4E": {
     "slug": "imai-2008-lung-image-overlap",

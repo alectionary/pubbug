@@ -466,12 +466,12 @@ export function ForensicLab({
     if (activeTab === "spectra") {
       return target
         ? `Connect to PubBug MCP and run compare_spectra / compare_local_spectra (sweepAllPairs: true) on "${target}" to check second-difference noise correlation r2 against sibling controls, then run preflight_anti_fp on any outlier.`
-        : `Connect to PubBug MCP and run compare_local_spectra on my CSV/XLSX spectra files to sweep all curve pairs for cloned detector noise calibrated against sibling controls.`;
+        : `Connect to PubBug MCP and run compare_local_spectra on my CSV/XLSX spectra files to sweep all curve pairs for matching fluctuations calibrated against sibling controls.`;
     }
     if (activeTab === "sheet") {
       return target
-        ? `Connect to PubBug MCP and call xray_spreadsheet (url or local xray_local_file) on "${target}" to scan every sheet for hidden tabs, RAND/scaled formulas, cloned columns, cross-sheet splices, PRNG seeds, and cloned spectra.`
-        : `Connect to PubBug MCP and call xray_spreadsheet on the paper's Source Data .xlsx URL (or xray_local_file on disk) to automatically check all sheets for formulas, cloned columns, splices, and PRNG seeds.`;
+        ? `Connect to PubBug MCP and call xray_spreadsheet (url or local xray_local_file) on "${target}" to scan every sheet for hidden tabs, RAND/scaled formulas, identical columns, cross-sheet splices, PRNG seeds, and identical spectra.`
+        : `Connect to PubBug MCP and call xray_spreadsheet on the paper's Source Data .xlsx URL (or xray_local_file on disk) to automatically check all sheets for formulas, identical columns, splices, and PRNG seeds.`;
     }
     return target
       ? `Connect to PubBug MCP (https://pubbug.org/api/mcp) and audit "${target}" with audit_paper, scan_tables, and audit_code; check any linked Source Data .xlsx with xray_spreadsheet and verify findings via preflight_anti_fp.`

@@ -205,7 +205,7 @@ export function buildSuperValidatorPass1Prompt(input: SuperValidationInput): str
     "1. Arithmetic & Statistics: count/percentage granularity, GRIM integer means, StatCheck p-values, ANOVA partial eta-squared, OR/HR/RR vs 95% CI symmetry, 2x2 counts, non-PSD correlation matrices, 10x/unit slips.",
     "2. Logical & Structural Consistency: sample size N drift between Abstract/Methods/Tables/df, mutually exclusive percentages > 100%, contradictory conclusions vs tables, impossible bounds (p>1, |r|>1, SD<0, inverted CIs), reversed timelines.",
     "3. ML & Code Leakage: Accuracy outside [Sens, Spec], F1 > 2PR/(P+R), pre-split SMOTE/scaling/PCA/feature selection, test-set tuning, train-set evaluation.",
-    "4. Source Data & Spreadsheets: live random formulas, cloned/constant-shifted columns, partial-series reuse, duplicate table rows, hidden sheets.",
+    "4. Source Data & Spreadsheets: live random formulas, identical/constant-shifted columns, partial-series reuse, duplicate table rows, hidden sheets.",
     "5. Design, Controls & Overclaiming: missing control arms, post-hoc subgroup switching, causal claims from observational/correlational data, unadjusted multiple comparisons.",
     "6. Citation & Prior Notice Integrity: retracted citations, errata/corrections, duplicate/non-independent datasets.",
     "7. Anti-FP Pre-Check: note any weighting, missingness, one-sided tests, or adjusted models that could explain an apparent discrepancy.",

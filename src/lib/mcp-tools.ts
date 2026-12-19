@@ -153,7 +153,7 @@ export const MCP_TOOLS = [
   {
     name: "preflight_anti_fp",
     description:
-      "Mandatory anti-false-positive preflight gate. Call BEFORE finalizing or presenting any finding to a human. Checks existing PubBug records/challenges, retractions/errata, benign-explanation cues in text, independent replay of an arithmetic proof, spectra noise thresholds, neutral factual wording, and competing explanations tested. The optional proof field is ONLY for arithmetic-mismatch claims (a reported number that cannot follow from its inputs): it must carry claim \"arithmetic_mismatch\" and is accepted only with the Math / Tables or ML Code lens, because a replay that reproduces the reported number blocks the finding as a false positive. Do not put duplication, cloned-data or constant-offset evidence in proof; for spectra pass secondDiffR with the Spectra / Vector lens.",
+      "Mandatory anti-false-positive preflight gate. Call BEFORE finalizing or presenting any finding to a human. Checks existing PubBug records/challenges, retractions/errata, benign-explanation cues in text, independent replay of an arithmetic proof, spectra noise thresholds, neutral factual wording, and competing explanations tested. The optional proof field is ONLY for arithmetic-mismatch claims (a reported number that cannot follow from its inputs): it must carry claim \"arithmetic_mismatch\" and is accepted only with the Math / Tables or ML Code lens, because a replay that reproduces the reported number blocks the finding as a false positive. Do not put duplication, repeated-value or constant-offset evidence in proof; for spectra pass secondDiffR with the Spectra / Vector lens.",
     inputSchema: {
       type: "object",
       properties: {
@@ -182,7 +182,7 @@ export const MCP_TOOLS = [
         proof: {
           type: "object",
           description:
-            "Arithmetic-mismatch claims only (Math / Tables or ML Code lens). Not for duplication or cloned-data evidence.",
+            "Arithmetic-mismatch claims only (Math / Tables or ML Code lens). Not for duplication or repeated-value evidence.",
           properties: {
             method: { type: "string" },
             inputs: { type: "array", items: { type: "number" } },
@@ -282,7 +282,7 @@ export const MCP_TOOLS = [
   {
     name: "xray_spreadsheet",
     description:
-      "X-ray a Source Data .xlsx, .csv, or .tsv file from a public URL (e.g., publisher supplementary .xlsx), base64 .xlsx bytes, or raw CSV/TSV text. Detects hidden sheets, live RAND/RANDBETWEEN or scaled formulas, exact/shifted columns, cross-sheet literal splices, seeded PRNG sequences, and (optionally) sweeps numeric columns for cloned spectral noise.",
+      "X-ray a Source Data .xlsx, .csv, or .tsv file from a public URL (e.g., publisher supplementary .xlsx), base64 .xlsx bytes, or raw CSV/TSV text. Detects hidden sheets, live RAND/RANDBETWEEN or scaled formulas, exact/shifted columns, cross-sheet matching cell ranges, seeded PRNG sequences, and (optionally) sweeps numeric columns for matching spectral fluctuations.",
     inputSchema: {
       type: "object",
       properties: {

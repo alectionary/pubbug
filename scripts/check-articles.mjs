@@ -1,3 +1,4 @@
+import { checkLanguage } from "./evidence-language.mjs";
 import { readFileSync } from "node:fs";
 
 const read = name => JSON.parse(readFileSync(new URL("../data/" + name + ".json", import.meta.url), "utf8"));
@@ -5,6 +6,12 @@ const openings = read("article-openings");
 const bodies = read("article-bodies");
 const cases = process.argv.includes("--incoming") ? JSON.parse(readFileSync(0, "utf8")) : read("ledger").cases;
 const normalize = text => typeof text === "string" ? text.trim().replace(/\s+/g," ").toLowerCase() : "";
+for (const name of ["claim-context", "films", "checks", "finding-comparisons", "replays", "cases"]) {
+  for (const [id, record] of Object.entries(read(name))) {
+    const {paperTitle, excerpt, ...copy} = record;
+    checkLanguage(copy, name + "." + id);
+  }
+}
 const paragraphs = new Map();
 const errors = [];
 for (const c of cases) {
@@ -12,6 +19,13 @@ for (const c of cases) {
   const id = c.caseId;
   const opening = openings[id];
   const body = bodies[id];
+  const packet = c.investigationPacket;
+  checkLanguage({
+    opening, body, headline: c.headline, summary: c.summary, clarification: c.editorialUpdate,
+    question: packet?.question, location: packet?.location, scope: packet?.whatStillStands,
+    triage: c.triage?.impactNote, impact: c.proofStandard?.impactTest, evidence: c.evidenceBlocks,
+    correction: c.revisionNote,
+  }, id);
   const issue = reason => errors.push(id + " (" + c.slug + ") " + reason + ". Expected revision " + c.claimRevisionHash);
   if (!opening || !body || !c.claimRevisionHash || opening.revision !== c.claimRevisionHash || body.revision !== c.claimRevisionHash) {
     issue("needs an opening and full article for this revision");
