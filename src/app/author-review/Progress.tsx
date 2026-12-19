@@ -7,7 +7,8 @@ const work = [
   "Reading the paper and checking statistics",
   "Testing methods and reconstructing results",
   "Tracing claims and recalculating reported numbers",
-  "Rechecking the numbers and challenging concerns",
+  "Testing what could change the result",
+  "Looking for evidence that answers each concern",
   "Verifying the final assessment",
   "Anticipating follow-up questions",
 ];
@@ -29,11 +30,13 @@ export default function Progress({
   }, []);
   const reading = /^Reading (\d+) of/.exec(label);
   const step = label.startsWith("Anticipating")
-    ? 5
+    ? 6
     : label.startsWith("Checking objections")
-      ? 4
+      ? 5
       : reading
-        ? Math.floor((Number(reading[1]) - 1) / 2)
+        ? Number(reading[1]) === 8
+          ? 4
+          : Math.floor((Number(reading[1]) - 1) / 2)
         : -1;
   return (
     <div className={s.progress}>
@@ -61,8 +64,8 @@ export default function Progress({
             ))}
           </div>
           <small>
-            Step {step + 1} of 6 · Keep this tab open. You can retry interrupted
-            readings here.
+            Step {step + 1} of {work.length} · Keep this tab open. You can retry
+            interrupted readings here.
           </small>
         </>
       )}

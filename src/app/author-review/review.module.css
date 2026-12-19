@@ -600,6 +600,14 @@
 .quote {
   padding: 12px 20px 16px;
 }
+.root .support {
+  border-top: 1px solid var(--line);
+}
+.root .paper .support summary {
+  padding: 14px 18px;
+  color: var(--accent);
+  font-size: 14px;
+}
 .quote + .quote {
   border-top: 1px solid var(--line);
 }
@@ -828,6 +836,51 @@
 }
 .number {
   font-variant-numeric: tabular-nums;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.root .linkedCheck {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.root .linkedCheck h3 {
+  color: var(--ink);
+  line-height: 1.4;
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+.working {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.working > div {
+  padding: 8px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  gap: 4px 16px;
+  line-height: 1.5;
+}
+.working > div[data-result] {
+  border-top: 1px solid var(--line);
+}
+.working dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.working [data-result] dd {
+  font-weight: 650;
+}
+.working code {
+  color: var(--dim);
+  font-size: 13px;
+}
+.working > div > code {
+  grid-column: 1 / -1;
+}
+.working dt code {
+  color: var(--accent);
+  margin-right: 4px;
 }
 .changes blockquote {
   margin: 14px 0;
@@ -891,8 +944,50 @@
   max-width: 540px;
 }
 .root .scenarioInputs label {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 13px;
+}
+.changes summary {
+  scroll-margin-top: 86px;
+}
+.comparison table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  margin: 16px 0 8px;
+}
+.comparison caption {
+  font-size: 16px;
+  text-align: left;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.comparison th, .comparison td {
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-weight: 450;
+  padding: 8px 0 8px 6px;
+  vertical-align: top;
+}
+.comparison th:first-child {
+  text-align: left;
+  width: 42%;
+  padding-left: 0;
+}
+.comparison thead th {
+  color: var(--dim);
+  font-size: 13px;
+}
+.comparison td[data-changed="true"] {
+  font-weight: 650;
+  color: var(--accent);
 }
 .root .scenarioInputs input {
   width: 100%;

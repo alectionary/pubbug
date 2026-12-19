@@ -1,7 +1,15 @@
+import {
+  pairedMargins,
+  differencePrecision,
+  fisher,
+  wilsonLimits,
+} from "./author-inference";
 import { missingGroups } from "./author-allocation";
 import { pFromChi2, pFromZ } from "./forensics/stat-table";
 
 export const reanalysisInputs = {
+  differencePrecision: ["Estimate A", "SE of A", "Estimate B", "SE of B"],
+  pairedMargins: ["Positive at first", "Positive at second", "Complete pairs"],
   paired: [
     "Mean before",
     "SD before",
@@ -39,6 +47,8 @@ export const reanalysisInputs = {
 };
 
 export const reanalysisTask = `For design-specific checks use these additional methods. All inputs must be printed in the supplied text. Never invent correlations or paired tests.
+pairedMargins [positive count first,positive count second,number of complete pairs] limits on discordance and exact McNemar inference when only binary margins on the same people are reported. Do not mix independent groups or changing denominators.
+differencePrecision [estimate A,SE A,estimate B,SE B] contrast under unknown covariance, normal interval if independent and correlation needed to exclude zero. Use reported standard errors only, never SDs. Match units, sign, endpoint and scale. Do not subtract untransformed ratios.
 missingGroups [full sample size,full event count,events A,non-events A,events B,non-events B,...] enumerate all allocations when the grouping variable is missing for some people but binary outcomes are known. Prioritize this check for incomplete cross-tabs including when only the full non-event count is printed (reverse event coding throughout). Name the coding. Both totals and all cells must be printed. No adjustment. Limited to 10,000 allocations.
 overlap [count A,count B,total] sharp limits for the joint count and for either event in the same people when cross-classification is unknown. Use for composite outcomes or overlapping conditions.
 attrition [events A,observed A,assigned A,events B,observed B,assigned B] worst and best case risk difference for a binary endpoint with missing follow-up. Never treat a mean or a number of visits as a participant count.
@@ -58,17 +68,10 @@ const critical = 1.959963984540054;
 
 function wilson(x: number, n: number) {
   if (!n) return "undefined";
-  const p = x / n,
-    k = critical ** 2;
-  const center = (x + k / 2) / (n + k);
-  const half = (critical * Math.sqrt(n * p * (1 - p) + k / 4)) / (n + k);
+  const [low, high] = wilsonLimits(x, n);
+  const p = x / n;
   return (
-    show(100 * p) +
-    "% (" +
-    show(x === 0 ? 0 : 100 * (center - half)) +
-    "–" +
-    show(x === n ? 100 : 100 * (center + half)) +
-    "%)"
+    show(100 * p) + "% (" + show(100 * low) + "–" + show(100 * high) + "%)"
   );
 }
 
@@ -76,6 +79,9 @@ export function reanalyze(method: string, values: number[]) {
   const [a = 0, b = 0, c = 0, d = 0, e = 0] = values;
   const len = values.length;
   if (!values.every(Number.isFinite)) return;
+  if (method === "pairedMargins" && len === 3) return pairedMargins(a, b, c);
+  if (method === "differencePrecision" && len === 4)
+    return differencePrecision(a, b, c, d);
   if (method === "missingGroups") return missingGroups(values);
   if (
     method === "overlap" &&
@@ -216,6 +222,7 @@ export function reanalyze(method: string, values: number[]) {
         ")";
     }
     const df = sizes.length - 1;
+    const exact = len === 4 ? fisher(a, a + b, c, c + d) : "";
     return (
       "Independent counts · " +
       events +
@@ -228,10 +235,13 @@ export function reanalyze(method: string, values: number[]) {
       " · asymptotic p " +
       prob(pFromChi2(chi, df)) +
       odds +
+      exact +
       " · smallest expected count " +
       show(min) +
       (min < 5
-        ? ". Sparse cells. Check exact inference before interpretation."
+        ? exact
+          ? ". Sparse cells. The Pearson approximation can be unreliable. Fisher conditions on the margins."
+          : ". Sparse cells. Check exact inference before interpretation."
         : ". No continuity correction or adjustment.")
     );
   }

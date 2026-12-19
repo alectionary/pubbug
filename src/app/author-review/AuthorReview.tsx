@@ -30,6 +30,7 @@ import {
   type Source,
   type Brief,
 } from "@/lib/author-review";
+import { formattedReview, manuscriptTitle } from "@/lib/author-report";
 import { getByokMeta } from "@/lib/byok";
 import { inspect } from "../notebook/check";
 import {
@@ -48,10 +49,10 @@ import Progress from "./Progress";
 import Findings from "./Findings";
 import s from "./review.module.css";
 
-function download(name: string, text: string) {
+function download(name: string, text: string, mime = "text/plain") {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob([text], { type: "text/plain;charset=utf-8" }),
+    new Blob([text], { type: mime + ";charset=utf-8" }),
   );
   a.download = name;
   a.click();
@@ -396,14 +397,7 @@ export default function AuthorReview() {
     checked(undefined);
   }
   const primaryFile = v?.files[0];
-  const titleLine = primaryFile?.text.split("\n", 1)[0]?.trim() ?? "";
-  const title =
-    titleLine.length > 12 &&
-    titleLine.length <= 300 &&
-    !/[.!]$/.test(titleLine) &&
-    !titleLine.includes(" | ")
-      ? titleLine
-      : primaryFile?.name;
+  const title = primaryFile ? manuscriptTitle(primaryFile) : undefined;
   const noChecks = !checks?.matches.length && !checks?.flags.length;
   const onDevice = v?.engine === "On-device checks";
   const evaluation = v ? assessment(v) : undefined;
@@ -549,7 +543,7 @@ export default function AuthorReview() {
           : "Codex uses your connected account."}{" "}
         {v
           ? "One request per challenge."
-          : "Eleven requests cover the study summary, six readings, a challenge, reanalysis, an assessment and follow-up questions."}{" "}
+          : "Eleven requests cover the study summary, six readings, reanalysis, a challenge, an assessment and follow-up questions."}{" "}
         Provider limits and retention policies apply. Remove personal data and
         secrets first.
       </p>
@@ -636,17 +630,35 @@ export default function AuthorReview() {
                 )}
                 <small>{v.engine}</small>
               </div>
-              <button
-                className={s.textButton}
-                onClick={() =>
-                  download(
-                    "pubbug-review.json",
-                    JSON.stringify({ format: "pubbug.author.v1", history }),
-                  )
-                }
-              >
-                <Download size={15} /> Save private history
-              </button>
+              <div>
+                <button
+                  className={s.textButton}
+                  onClick={() =>
+                    download(
+                      "pubbug-review.html",
+                      formattedReview(
+                        v,
+                        history[index - 1]?.issues ?? [],
+                        index + 1,
+                      ),
+                      "text/html",
+                    )
+                  }
+                >
+                  <FileText size={15} /> Download review
+                </button>
+                <button
+                  className={s.textButton}
+                  onClick={() =>
+                    download(
+                      "pubbug-review.json",
+                      JSON.stringify({ format: "pubbug.author.v1", history }),
+                    )
+                  }
+                >
+                  <Download size={15} /> Save private history
+                </button>
+              </div>
             </div>
             <h1 className={s.reportTitle} data-long={(title?.length ?? 0) > 90}>
               {title}
@@ -861,16 +873,20 @@ export default function AuthorReview() {
                     download(
                       "review.txt",
                       report(v, history[index - 1]?.issues || []) +
-                        "\n\nLocal checks\n" +
-                        [...checks.flags, ...checks.matches]
-                          .map((f) =>
-                            [f.where, f.quote, f.reason, f.advice].join(" · "),
-                          )
-                          .join("\n"),
+                        (onDevice
+                          ? "\n\nLocal checks\n" +
+                            [...checks.flags, ...checks.matches]
+                              .map((f) =>
+                                [f.where, f.quote, f.reason, f.advice].join(
+                                  " · ",
+                                ),
+                              )
+                              .join("\n")
+                          : ""),
                     )
                   }
                 >
-                  Download report
+                  Plain text report
                 </button>
                 <button
                   className={s.soft}
@@ -902,9 +918,10 @@ export default function AuthorReview() {
               </div>
             </div>
             <small>
-              Keep downloads private. History includes extracted text, drafts
-              and replies in plain text. Revised text excludes formatting and
-              figures.
+              Open the downloaded review in a browser to print it or save a PDF.
+              It includes manuscript excerpts. Private history also contains the
+              extracted text, preliminary notes, drafts and replies. Revised
+              text excludes formatting and figures.
             </small>
             <div className={s.actions}>
               <button onClick={nextDraft}>

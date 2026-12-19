@@ -46,6 +46,32 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       await page.getByText("Review suggested edit", { exact: true }).click();
       await btn("Accept edit").click();
       await page.getByLabel("Assigned to").fill("Alex");
+      const formatted = page.waitForEvent("download");
+      await btn("Download review").click();
+      const review = await formatted;
+      assert.equal(review.suggestedFilename(), "pubbug-review.html");
+      const offline = await browser.newPage({
+        viewport: { width, height: 900 },
+      });
+      const outbound = [];
+      offline.on("request", (r) => {
+        if (/^https?:/.test(r.url())) outbound.push(r.url());
+      });
+      await offline.setContent(
+        require("node:fs").readFileSync(await review.path(), "utf8"),
+      );
+      assert.match(await offline.locator("body").innerText(), /Alex/);
+      assert.match(await offline.locator("body").innerText(), /Accepted edit/);
+      await offline.locator(".index a").first().click();
+      await offline.locator("#finding-1 .links a").first().click();
+      assert.equal(await offline.evaluate(() => location.hash), "#source-1");
+      assert.ok(
+        await offline.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      assert.deepEqual(outbound, []);
+      await offline.close();
       const download = page.waitForEvent("download");
       await btn("Save private history").click();
       const file = await (await download).path();
@@ -118,6 +144,20 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
                     sources: [{ file: 0, quote }],
                     assumption: "Counts are complete.",
                   },
+                  {
+                    label: "Proportion remaining",
+                    method: "derive",
+                    values: [3, 8],
+                    sources: [{ file: 0, quote }],
+                    assumption: "One record per participant.",
+                    work: {
+                      inputs: ["Included", "Group size"],
+                      steps: [
+                        { label: "Remaining", formula: "x2-x1" },
+                        { label: "Percent remaining", formula: "100*s1/x2" },
+                      ],
+                    },
+                  },
                 ],
               }
             : prompt.includes("Anticipate reviewer questions")
@@ -134,11 +174,13 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
               : prompt.includes("Adjudicate the independent reports")
                 ? {
                     letter: "Check the denominator.",
+                    retain: [1, 2],
                     limitations: "No raw data",
                     issues: [
                       {
                         priority: "Analysis",
                         title: "Count discrepancy",
+                        checks: [2],
                         impact: "The rate may change",
                         action: "Check table",
                         defense: "Possible weights",
@@ -180,11 +222,30 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       await fit();
       await page.getByText("Check the arithmetic").click();
       await page.getByText("Observed percentage", { exact: true }).click();
-      await page.getByText("Try different inputs").click();
+      await page
+        .getByText("Observed percentage", { exact: true })
+        .locator("..")
+        .getByText("Try different inputs")
+        .click();
       await page.getByLabel("Count", { exact: true }).fill("4");
       await page.getByText(/Scenario · 4 \/ 8 = 50%/).waitFor();
       await btn("Reset inputs").click();
       await page.getByText("Check the arithmetic").click();
+      const linked = page
+        .locator("details")
+        .filter({
+          has: page.getByText("How the numbers work", { exact: true }),
+        })
+        .last();
+      await linked.locator("summary").first().click();
+      await linked.getByText("62.5", { exact: true }).waitFor();
+      await linked.getByText("Try different inputs").click();
+      await linked.getByLabel("Included", { exact: true }).fill("4");
+      const row = linked.getByRole("row", { name: /Percent remaining/ });
+      await row.getByRole("cell", { name: "62.5", exact: true }).waitFor();
+      await row.getByRole("cell", { name: "50", exact: true }).waitFor();
+      await fit();
+      await linked.locator("summary").first().click();
       await page.getByText("Prepare for peer review").click();
       await page.getByText("How were cases defined?").click();
       await page.getByText("Bring the definition.").waitFor();

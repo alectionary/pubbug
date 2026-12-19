@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { freshEvidence } from "./author-citations";
 
 import { calculation, calculationTask, replay } from "./author-arithmetic";
 export const roles = {
@@ -13,11 +14,11 @@ export const roles = {
   Claims:
     "Trace each consequential abstract and discussion claim to the exact evidence and its population. Check scope, direction, causal language, novelty, cited sources and reporting obligations. Check whether the rationale and cited literature justify the study in this population. Consider effect heterogeneity, timing of diagnosis versus exposure, response patterns, and the limits of pooled outcomes. Check access and consent for supporting data. Use supplied journal instructions only. Distinguish unavailable evidence from a demonstrated error. Look for contradictory statements, unsupported extrapolation, stigmatizing language and whether the title promises more than was measured.",
   Calculations: calculationTask,
-  Challenge:
-    "Act as a skeptical author and a second editor. Try to DISPROVE the proposed criticisms. Find passages that already answer them, alternate populations, rounding, correlated or adjusted estimates and plausible benign interpretations. Challenge assumptions and group labels in the supplied calculations. Flag results to discard. Surface overlooked high-impact issues. For surviving weaknesses give a discriminating check and what result would change the interpretation. Stress test the strongest surviving conclusion. Try to construct the smallest counterexample or a tipping point that changes the authors’ decision, and the strongest case in which it stands. Label hypothetical inputs. For protocols walk a realistic ambiguous record through the actual planned rules, identify divergent decisions still allowed and give an implementable tie-breaker. For evidence syntheses check whether study populations and treatment comparisons could be exchanged, whether publications represent independent samples and whether outcome definitions allow pooling. Do not manufacture disagreement.",
   Reanalysis:
     calculationTask +
-    " You have seen the first checks. Identify the most consequential unresolved quantitative questions in the preliminary readings. Propose up to six NEW checks to resolve them, including independent reconstructions, informative bounds, and results that could exonerate the authors. Do not duplicate computed results. Quote inputs only from files. Empty list if none.",
+    " You have seen the independent reports. Work out up to six NEW, decisive checks. Look for an implicit quantity, a consistency identity, a bound or threshold that determines whether a substantive claim holds. Audit one key result from the raw summaries and from a second representation. Use derive for study-specific multi-step work when the built-in checks cannot answer the question. Name the contrast, scale, denominator and time window. Never invent or assume an input is observed. Do not duplicate existing work. Return an empty list if no grounded calculation applies.",
+  Challenge:
+    "You are the last scientist to see all readings and both rounds of arithmetic before the editor. First try to defeat the strongest criticisms with the best evidence in the manuscript. Check the original quotations behind each numbered calculation, whether denominators, signs, dependence, units, outcome, scale and assumptions agree, and whether rounding or adjustment could explain the discrepancy. Identify by number any calculations to discard and why. Next, independently try to make the central scientific conclusion fail. Actually work through a discriminating case. Derive a boundary, a feasible alternative compatible with the same observations, or a falsifying prediction. Where the data allow it compute the smallest change that would matter, using scientific units. Can the opposite interpretation also fit? Show what survives both, and what specific observation would separate them. Compare like with like, matching each estimate with its own uncertainty and population. For a protocol or a rule-based study walk a concrete ambiguous record or a sparse example through the actual procedure. Show the competing decisions and give a reproducible tie-breaker, including what happens if information or future evidence changes. Mark all hypothetical values. For syntheses check whether populations, measures and treatment comparisons are exchangeable, and whether multiple records share observations. Prioritize material omissions in the other reports. Do not manufacture disagreement.",
 };
 const string = z.string();
 const required = string.trim().min(1);
@@ -78,6 +79,7 @@ const concern = z.object({
     .optional()
     .catch(undefined),
   test: string.optional().catch(undefined),
+  checks: z.array(z.number().int().positive()).optional().catch(undefined),
 });
 export type Concern = z.infer<typeof concern>;
 const issue = concern.extend({
@@ -104,6 +106,7 @@ const review = z.object({
   letter: required,
   limitations: required,
   issues: z.array(z.unknown()),
+  retain: z.array(z.number().int().positive()).optional().catch(undefined),
 });
 const version = z.object({
   files: z.array(source).min(1),
@@ -217,6 +220,8 @@ export function restore(raw: string) {
       throw Error("A calculation does not match the saved sources.");
     if (v.questions?.some((q) => !locate(v.files, q.evidence)))
       throw Error("A reviewer question does not match the saved draft.");
+    if (v.issues.some((i) => i.checks?.some((id) => !v.calculations?.[id - 1])))
+      throw Error("A concern refers to a missing calculation.");
     edited(v);
   }
   return history;
@@ -236,13 +241,14 @@ function request(task: string, data: unknown) {
     );
   return text;
 }
-function json(raw: string) {
+function json(raw: string, files: Source[]) {
   try {
     return JSON.parse(
       raw
         .trim()
         .replace(/^```(?:json)?\s*/i, "")
         .replace(/\s*```$/, ""),
+      freshEvidence(files),
     ) as unknown;
   } catch {
     throw Error("The reviewer returned incomplete JSON. Retry this step.");
@@ -258,6 +264,7 @@ export async function reconstruct(files: Source[], ask: Ask) {
           files,
         ),
       ),
+      files,
     ),
   );
 }
@@ -272,7 +279,9 @@ export async function anticipate(packet: Packet, issues: Issue[], ask: Ask) {
     'Anticipate reviewer questions the main report missed. You are a fresh specialist on this study design. Read the underlying paper, then rule out anything already covered by the listed concerns. Do not restate them. Find consequential blind spots and questions a thoughtful human referee could still raise, with the specific evidence an author could prepare to answer each. Test what would still fail if the author made every proposed change. Ask for precise, answerable analyses, records or calibrations. Where feasible, specify a quantitative check or give a defensible bound. Check the rationale for this setting, recruitment, contamination, measurement sensitivity and ceiling effects, coding decisions, subgroup heterogeneity and pooled endpoints, timing and alternative analyses of recorded variables, model assumptions, ethics, consent, privacy and future data sharing as applicable. Prioritize a question only if the cited passage makes it pertinent. Do not assume missing material is absent from the study or request inappropriate analyses. Respect whether this is a protocol. No invented facts or citations. Aim for zero to six non-overlapping questions. Return only JSON {"questions":[{"question":"...","why":"short consequence","prepare":"record, analysis or defensible response","evidence":{"file":0,"quote":"unique verbatim contiguous passage"}}]}.';
   const covered = issues.map((i) => [i.title, i.action, i.test]);
   const raw = await ask(request(task, { ...packet, covered }));
-  const parsed = z.object({ questions: z.array(z.unknown()) }).parse(json(raw));
+  const parsed = z
+    .object({ questions: z.array(z.unknown()) })
+    .parse(json(raw, packet.files));
   return parsed.questions.flatMap((entry) => {
     const r = question.safeParse(entry);
     if (!r.success || !locate(packet.files, r.data.evidence)?.unique) return [];
@@ -290,11 +299,26 @@ export async function referee(
   const calculations: z.infer<typeof calculation>[] = [];
   const computed: string[] = [];
   let skipped = 0;
-  const jobs = Object.entries(roles);
+  const { Reanalysis, Challenge, ...independent } = roles;
+  const jobs = Object.entries(independent);
   async function read([role, job]: [string, string]) {
     const evidence =
       role === "Challenge" || role === "Reanalysis"
-        ? { ...packet, readings, computed }
+        ? {
+            ...packet,
+            readings,
+            ...(role === "Challenge"
+              ? {
+                  inputs: calculations.map((c, index) => ({
+                    check: index + 1,
+                    passages: c.sources.map((ref) => {
+                      const span = locate(packet.files, ref);
+                      return [ref.file, span?.start, ref.quote.slice(0, 200)];
+                    }),
+                  })),
+                }
+              : {}),
+          }
         : role === "Referee"
           ? {
               files: packet.files,
@@ -307,21 +331,29 @@ export async function referee(
       (role === "Calculations" || role === "Reanalysis"
         ? ""
         : " Treat the summary as an interpretation to check. Include exact supporting passages with file index (0 is manuscript), the strongest defense and what you could not verify. Do not treat a protocol as a completed study. Say if no concern survives." +
-          (role === "Referee" ? "" : " Use up to 600 words."));
+          (role === "Referee"
+            ? ""
+            : role === "Challenge"
+              ? " Use up to 1000 words."
+              : " Use up to 700 words."));
     const reading = await ask(request(instructions, evidence));
     if (!reading.trim()) throw Error(role + " returned no review.");
     return { role, reading };
   }
-  for (let n = 0; n < jobs.length; n += 2) {
-    const pair = jobs.slice(n, n + 2);
+  const rounds: [string, string][][] = [];
+  for (let n = 0; n < jobs.length; n += 2) rounds.push(jobs.slice(n, n + 2));
+  rounds.push([["Reanalysis", Reanalysis]], [["Challenge", Challenge]]);
+  let completed = 0;
+  for (const pair of rounds) {
     progress(
       "Reading " +
-        (n + 1) +
+        (completed + 1) +
         " of " +
-        jobs.length +
+        Object.keys(roles).length +
         " · " +
         pair.map(([role]) => role).join(" + "),
     );
+    completed += pair.length;
     const results = await Promise.allSettled(pair.map(read));
     for (const response of results) {
       if (response.status === "rejected") throw response.reason;
@@ -332,7 +364,7 @@ export async function referee(
         try {
           planned = z
             .object({ calculations: z.array(z.unknown()) })
-            .parse(json(reading)).calculations;
+            .parse(json(reading, packet.files)).calculations;
         } catch {
           planned = [];
           skipped++;
@@ -349,13 +381,17 @@ export async function referee(
               (c) =>
                 c.method === spec.method &&
                 c.values.join() === spec.values.join() &&
+                JSON.stringify(c.work) === JSON.stringify(spec.work) &&
                 JSON.stringify(c.sources) === JSON.stringify(spec.sources),
             )
           )
             continue;
           calculations.push(spec);
           computed.push(
-            spec.label +
+            "Check " +
+              calculations.length +
+              " · " +
+              spec.label +
               " · " +
               spec.method +
               " [" +
@@ -377,7 +413,7 @@ export async function referee(
   }
   progress("Checking objections against the sources");
   const task =
-    'Adjudicate the independent reports against original texts. For every central claim distinguish what can be reconstructed now, what would require another record and which conclusion would survive. For each consequential concern include a discriminating calculation or a reproducible reanalysis with named inputs, comparison and interpretation, using scientific units. Reject requests for unspecified more data. Include well-supported nonnumerical design and measurement issues. Keep every distinct high-impact finding even if only one reader caught it. The Reanalysis checks were made in parallel with Challenge. Verify their applicability before using them. Use the author challenge to remove defeated objections. Re-evaluate the calculation labels and assumptions against the original passages. The arithmetic is machine computed, the interpretation is not. Preserve the best supported, specific concerns from EACH reading including non-numeric and ethical issues. Bring consequential estimates and uncertainty into the relevant impact. Do not infer errors from simple calculations that ignore design or adjustment. State the defensible scope of the primary claim. Prioritize tests of the conclusion over an inventory of defects. Preserve informative counterexamples, numerical bounds, sensitivity analyses and decision rules from the reports. Distinguish assumptions for a hypothetical scenario from observed inputs. Give the narrowest defensible alternative conclusion, including what would reverse it. Rank validity above cosmetics. For each note name the basis, decisive next test or record and how its result would change the conclusion. Group repeated symptoms of the same error. Distinguish protocols from results. Do not assume missing material is absent from the study. Drop unsupported or duplicate criticisms. Retain distinct, verifiable table-versus-text discrepancies, including secondary results. Do not truncate enumeration after the first example. Prioritize concrete and distinct issues. No quota. Use at most 20. Write an editorial letter in two plain sentences, at most 55 words, leading with what holds up and what could change the conclusion. State actual coverage gaps in limitations. Omit boilerplate and any mention of prior issues on a first draft. Rank issues by consequence. Titles should be specific and under 12 words. Use no Markdown markup. Use plain text in each string. Keep each explanation succinct. Test inferences against contradictory counts and plausible exceptions. Cross-tabulations, identical group membership and missing outcomes cannot be inferred from marginal totals alone without explicit assumptions. Label inferred quantities as conditional, including in titles. Check the direction of changes before saying a conclusion could reverse. Distinguish odds from probability, missing information from error, and design limitations from misreporting. Never propose wording that presumes a correction the author must first verify. For each, copy verbatim contiguous text including punctuation (prefer unique whole sentences), first the manuscript passage to edit, then corroborating sources. edit replaces exactly the first quote, or empty when analysis is needed. Compare each prior issue by zero-based index to this draft, even if no longer raised. Never assume disappearance resolves it. For Resolved or Partly addressed, include evidence from the revised files using an exact passage. Return only JSON shaped {"letter":"...","limitations":"...","issues":[{"title":"...","priority":"Conclusion|Analysis|Clarity","evidence":[{"file":0,"quote":"..."}],"basis":"Contradiction|Inference|Missing evidence|Design limit|Reporting","test":"...","impact":"...","defense":"...","action":"...","edit":""}],"comparisons":[{"index":0,"status":"Resolved|Partly addressed|Still open|Cannot tell","reason":"...","evidence":{"file":0,"quote":"exact revised passage"}}]}. Choose one value per enum. Empty arrays allowed.';
+    'Adjudicate the independent reports against original texts. For every central claim distinguish what can be reconstructed now, what would require another record and which conclusion would survive. For each consequential concern include a discriminating calculation or a reproducible reanalysis with named inputs, comparison and interpretation, using scientific units. Reject requests for unspecified more data. Include well-supported nonnumerical design and measurement issues. Keep every distinct high-impact finding even if only one reader caught it. Challenge has examined both rounds of arithmetic. Recheck the study for yourself. Give a list retain of the original positive check numbers to share with the author. Include only sound, informative calculations supported by the correct population and assumptions. Drop irrelevant or misleading comparisons even when their arithmetic is correct. If none qualify use an empty list. Use these same check numbers in an issue’s checks array for directly relevant retained calculations. Use at most three per issue and an empty array if none apply. Do not reference the numbers in prose. Never cite discarded values as evidence. Use the author challenge to remove defeated objections. Re-evaluate the calculation labels and assumptions against the original passages. The arithmetic is machine computed, the interpretation is not. Preserve the best supported, specific concerns from EACH reading including non-numeric and ethical issues. Bring consequential estimates and uncertainty into the relevant impact. Do not infer errors from simple calculations that ignore design or adjustment. State the defensible scope of the primary claim. Prioritize tests of the conclusion over an inventory of defects. Preserve informative worked counterexamples, numerical bounds, sensitivity analyses and decision rules from the reports, including quantitative exonerations. Where a decisive example can be computed now, include the actual values, units and what they imply. Do not dilute it into a request that the author do the work. Label each scenario. Distinguish a result implied by the supplied values from an AI approximation. Do not use any arithmetic check the challenge refuted unless the original text directly resolves the objection. Distinguish assumptions for a hypothetical scenario from observed inputs. Give the narrowest defensible alternative conclusion, including what would reverse it. Rank validity above cosmetics. For each note name the basis, decisive next test or record and how its result would change the conclusion. Group repeated symptoms of the same error. Distinguish protocols from results. Do not assume missing material is absent from the study. Drop unsupported or duplicate criticisms. Retain distinct, verifiable table-versus-text discrepancies, including secondary results. Do not truncate enumeration after the first example. Prioritize concrete and distinct issues. No quota. Use at most 20. Write an editorial letter in two plain sentences, at most 55 words, leading with what holds up and what could change the conclusion. State actual coverage gaps in limitations. Omit boilerplate and any mention of prior issues on a first draft. Rank issues by consequence. Titles should be specific and under 12 words. Use no Markdown markup. Use plain text in each string. Keep each explanation succinct. Test inferences against contradictory counts and plausible exceptions. Cross-tabulations, identical group membership and missing outcomes cannot be inferred from marginal totals alone without explicit assumptions. Label inferred quantities as conditional, including in titles. Check the direction of changes before saying a conclusion could reverse. Distinguish odds from probability, missing information from error, and design limitations from misreporting. Never propose wording that presumes a correction the author must first verify. For each, copy verbatim contiguous text including punctuation (prefer short, unique excerpts with intact signs, labels and values. For long tables quote distinct short ranges exactly, never retype a whole row from memory or stitch cells together), first the manuscript passage to edit, then corroborating sources. edit replaces exactly the first quote, or empty when analysis is needed. Compare each prior issue by zero-based index to this draft, even if no longer raised. Never assume disappearance resolves it. For Resolved or Partly addressed, include evidence from the revised files using an exact passage. Return only JSON shaped {"letter":"...","limitations":"...","retain":[1,2],"issues":[{"title":"...","checks":[1],"priority":"Conclusion|Analysis|Clarity","evidence":[{"file":0,"quote":"..."}],"basis":"Contradiction|Inference|Missing evidence|Design limit|Reporting","test":"...","impact":"...","defense":"...","action":"...","edit":""}],"comparisons":[{"index":0,"status":"Resolved|Partly addressed|Still open|Cannot tell","reason":"...","evidence":{"file":0,"quote":"exact revised passage"}}]}. Choose one value per enum. Empty arrays allowed.';
   const prior = previous.map(
     ({ title, impact, evidence, action, replies }) => ({
       title,
@@ -390,7 +426,10 @@ export async function referee(
   const result = review
     .extend({ comparisons: version.shape.comparisons })
     .parse(
-      json(await ask(request(task, { ...packet, readings, prior, checks }))),
+      json(
+        await ask(request(task, { ...packet, readings, prior, checks })),
+        packet.files,
+      ),
     );
   if (
     result.comparisons.length !== prior.length ||
@@ -398,6 +437,14 @@ export async function referee(
     result.comparisons.some((c) => c.index >= prior.length)
   )
     throw Error("Revision comparison incomplete. Retry the review.");
+  const { retain, ...evaluation } = result;
+  const kept = new Set(retain);
+  const links = new Map<number, number>();
+  const verified = calculations.filter((_, n) => {
+    if (!kept.has(n + 1)) return false;
+    links.set(n + 1, links.size + 1);
+    return true;
+  });
   const issues = result.issues.flatMap((raw) => {
     const checked = concern.safeParse(raw);
     if (
@@ -405,7 +452,11 @@ export async function referee(
       !checked.data.evidence.every((e) => locate(packet.files, e))
     )
       return [];
-    return [track(checked.data)];
+    const related = Array.from(new Set(checked.data.checks)).flatMap((id) => {
+      const current = links.get(id);
+      return current ? [current] : [];
+    });
+    return [track({ ...checked.data, checks: related.slice(0, 3) })];
   });
   const excluded = result.issues.length - issues.length;
   const lead =
@@ -420,13 +471,13 @@ export async function referee(
     if (e instanceof Error && e.name === "AbortError") throw e;
   }
   return {
-    ...result,
+    ...evaluation,
     letter: excluded
       ? lead
         ? lead.title + ". " + lead.action
         : "No proposed concern could be verified against this draft. Check the extracted text before relying on this review."
       : result.letter,
-    calculations,
+    calculations: verified,
     questions,
     skipped,
     comparisons: verifyComparisons(packet.files, result.comparisons),
@@ -437,6 +488,9 @@ export async function referee(
         ? excluded +
           (excluded === 1 ? " proposed issue was" : " proposed issues were") +
           " omitted because details were incomplete or quotations did not match. "
+        : "") +
+      (calculations.length && !retain
+        ? "No calculation selection was returned. "
         : "") +
       (questions === undefined ? "Follow-up questions unavailable. " : "") +
       result.limitations,
@@ -475,6 +529,7 @@ export async function challenge(
             author,
           }),
         ),
+        packet.files,
       ),
     );
   const ref = citation.safeParse(r);
@@ -538,6 +593,7 @@ export function report(v: Version, previous: Issue[]) {
         i.replies.length ? "Original assessment · " + i.impact : i.impact,
         i.basis,
         i.test,
+        i.checks?.length ? "Related calculations · " + i.checks.join(", ") : "",
         "Strongest defense\n" + i.defense,
         "Next step\n" + i.action,
         i.accepted
@@ -578,11 +634,14 @@ export function report(v: Version, previous: Issue[]) {
           "Recalculated results · Check the groups, units and assumptions against the source.",
         ]
       : []),
-    ...(v.calculations || []).flatMap((c) => {
+    ...(v.calculations || []).flatMap((c, n) => {
       const check = replay(v.files, c);
       return check
         ? [
-            c.label +
+            n +
+              1 +
+              ". " +
+              c.label +
               " · " +
               c.method +
               " [" +
@@ -599,14 +658,6 @@ export function report(v: Version, previous: Issue[]) {
         : [];
     }),
     ...v.files.map((f) => f.name + " · " + f.coverage),
-    ...(v.readings.length
-      ? [
-          "Working notes from earlier readings · These may include objections later rejected.",
-        ]
-      : []),
-    ...v.readings
-      .filter((r) => r.role !== "Calculations" && r.role !== "Reanalysis")
-      .map((r) => r.role + "\n" + r.report),
   ]
     .filter(Boolean)
     .join("\n\n");

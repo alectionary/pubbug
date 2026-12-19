@@ -1,3 +1,4 @@
+import { LinkedChecks } from "./Arithmetic";
 import { rows } from "./rows";
 import {
   ChevronLeft,
@@ -295,10 +296,22 @@ function IssueView({
       ) : (
         <p className={styles.impact}>{i.impact}</p>
       )}
+      <LinkedChecks v={v} issue={i} />
       <div className={styles.paper}>
-        {rows(i.evidence, (e) => e.quote).map(({ value: e, key }) => (
-          <Passage key={key} v={v} e={e} />
-        ))}
+        <Passage v={v} e={first} />
+        {i.evidence.length === 2 && i.evidence[1] && (
+          <Passage v={v} e={i.evidence[1]} />
+        )}
+        {i.evidence.length > 2 && (
+          <details className={styles.support}>
+            <summary>{i.evidence.length - 1} supporting passages</summary>
+            {rows(i.evidence.slice(1), (e) => e.quote).map(
+              ({ value: e, key }) => (
+                <Passage key={key} v={v} e={e} />
+              ),
+            )}
+          </details>
+        )}
       </div>
       {i.state !== "Withdrawn by reviewer" && (
         <div className={styles.takeaway}>
