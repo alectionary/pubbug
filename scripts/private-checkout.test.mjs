@@ -84,3 +84,42 @@ test("private purchases pay for the chosen pack and only the model receives draf
   await grant({ metadata: old, id: "cs_old", success_url: "https://pubbug.org/notebook?checkout=success&pack=shot-1&session_id={CHECKOUT_SESSION_ID}" });
   assert.equal(ledger[4].ref, "cs_old");
 });
+
+test("Neon receives only the private review and incomplete answers return the credit", async t => {
+  const prior = process.env;
+  const original = globalThis.fetch;
+  t.after(() => {
+    process.env = prior;
+    globalThis.fetch = original;
+  });
+  process.env = {
+    PUBBUG_PRIVATE_GEMINI_KEY: "neon-fixture", PUBBUG_PRIVATE_OPENAI_KEY: "unused",
+    PUBBUG_STORE_KEY: "ledger-fixture", PUBBUG_STORE_URL: "https://ledger.invalid",
+  };
+  const draft = "PRIVATE-MARKER Unpublished test draft.";
+  const ledger = [];
+  const calls = [];
+  let finishReason = "STOP";
+  globalThis.fetch = async (url, init) => {
+    if (url === "https://ledger.invalid") {
+      ledger.push(JSON.parse(init.body));
+      return Response.json({ remaining: 0 });
+    }
+    calls.push({url, init});
+    const text = JSON.stringify({ verdict: "clean", summary: "Review complete.", mathFindings: [], qualitativeFindings: [] });
+    return Response.json({ candidates: [{ finishReason, content: { parts: [{ thought: true, text: "internal" }, { text }] } }] });
+  };
+  const run = () => review.POST(request("/api/private-audit", { manuscriptText: draft, shotToken: "fixture" }));
+  assert.equal((await run()).status, 200);
+  finishReason = "MAX_TOKENS";
+  assert.equal((await run()).status, 502);
+  assert.deepEqual(ledger.map(entry => entry.op), ["credit_reserve", "credit_settle", "credit_reserve", "credit_refund"]);
+  assert.ok(!JSON.stringify(ledger).includes("PRIVATE-MARKER"));
+  assert.equal(calls.length, 2);
+  for (const {url, init} of calls) {
+    assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent");
+    assert.equal(init.headers["x-goog-api-key"], "neon-fixture");
+    assert.equal(init.redirect, "error");
+    assert.ok(init.body.includes(draft));
+  }
+});

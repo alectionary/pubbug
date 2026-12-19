@@ -1344,6 +1344,7 @@ export function ManuscriptChecker({
 
             {hasManuscript && <>
               <p>PubBug forwards extracted text, scan findings and your question to <strong>{selectedModel}</strong>. Your PDF file and private notes stay in this tab. PubBug keeps a credit receipt, without draft text or results.</p>
+              {selectedModel?.includes("Google") && <p>Google logs prompts and replies for a limited time to detect abuse. Under its paid API terms, Google does not use them to improve its products. <a href="https://ai.google.dev/gemini-api/terms#paid-services" target="_blank" rel="noreferrer">Google data terms</a></p>}
               {selectedModel?.includes("OpenAI") && <p>OpenAI may keep text for abuse monitoring, normally for up to 30 days. Legal or safety exceptions can extend this. <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noreferrer">OpenAI data controls</a></p>}
               <label className="custody-banner">
                 <input type="checkbox" checked={confirmed} disabled={aiRunning} onChange={e => setConfirmed(e.target.checked)} />

@@ -17,6 +17,10 @@ export interface ManagedModelSlot {
 }
 
 function resolveConfiguredSlots(): ManagedModelSlot[] {
+  const neonKey = process.env.PUBBUG_PRIVATE_GEMINI_KEY?.trim();
+  if (neonKey) {
+    return [{ family: "gemini", transport: "gemini", apiKey: neonKey, model: "gemini-4-neon", label: "Google Gemini 4 Neon" }];
+  }
   const privateKey = process.env.PUBBUG_PRIVATE_OPENAI_KEY?.trim();
   if (privateKey) {
     const model = process.env.PUBBUG_MANAGED_OPENAI_MODEL?.trim() || "gpt-6.3-astra";
@@ -234,13 +238,14 @@ async function invokeManagedSlot(
   }
 
   if (slot.transport === "gemini") {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(slot.model)}:generateContent?key=${encodeURIComponent(slot.apiKey)}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(slot.model)}:generateContent`;
     const res = await fetch(url, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-goog-api-key": slot.apiKey },
+      redirect: "error",
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: promptText }] }],
-        generationConfig: { responseMimeType: "application/json" },
+        generationConfig: { maxOutputTokens: 16000, responseMimeType: "application/json" },
       }),
       signal,
     });
@@ -248,9 +253,11 @@ async function invokeManagedSlot(
       throw new Error(`Gemini provider error: ${await readUpstreamError(res)}`);
     }
     const json = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
     };
-    const text = (json.candidates?.[0]?.content?.parts || [])
+    if (json.candidates?.[0]?.finishReason !== "STOP") throw new Error("Gemini review incomplete");
+    const text = (json.candidates[0].content?.parts || [])
+      .filter(p => !p.thought)
       .map((p) => (typeof p.text === "string" ? p.text : ""))
       .join("");
     if (!text.trim()) throw new Error("Gemini returned an empty response.");
