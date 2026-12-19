@@ -2,7 +2,7 @@
 import { count as track } from "@/lib/participation";
 import { fetchAccountSnapshot, fetchCommunity, hasSessionHint, type AccountMe } from "@/lib/client-cache";
 import { useEffect, useState } from "react";
-import type { WatchItem } from "@/lib/community";
+import { mergeWatches, readWatches } from "@/lib/watchlist";
 
 export function Inbox() {
   const [count, set] = useState<number | null>(null);
@@ -25,18 +25,14 @@ export function Inbox() {
         sessionStorage.setItem("pubbug_invite", "1");
     } catch {}
     async function load() {
-      let localWatchlist: WatchItem[] = [];
-      try {
-        const parsed = JSON.parse(localStorage.getItem("pubbug_local_watchlist") || "[]");
-        if (Array.isArray(parsed)) localWatchlist = parsed;
-      } catch {}
+      const localWatchlist = readWatches();
       let me: AccountMe = { handle: null, entries: [], watchlist: localWatchlist };
       if (hasSessionHint()) {
         const res = await fetchAccountSnapshot();
         if (!res.ok) return;
         const account = res.data as AccountMe;
         if (account.handle) {
-          me = account;
+          me = {...account,watchlist:mergeWatches(account.watchlist ?? [],localWatchlist)};
         } else if (!localWatchlist.length) {
           return;
         }

@@ -41,3 +41,9 @@
 .trigger[aria-expanded=true] svg {transform:rotate(-90deg)}
 @media(hover:hover) and (pointer:fine){.trigger:hover {text-decoration:underline;text-underline-offset:4px}}
 @media(max-width:540px){.actions .trigger {justify-content:flex-start}}
+
+.updates select {min-width:0;max-width:100%;text-overflow:ellipsis}
+.updates article,.updates button {overflow-wrap:anywhere}
+.updates .tabs {border:0;padding:0;flex-wrap:nowrap}
+.updates .tabs button {flex:auto}
+.updates small b {color:var(--green-dark)}

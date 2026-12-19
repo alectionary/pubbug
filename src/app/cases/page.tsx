@@ -1,5 +1,7 @@
+import { subscription } from "@/lib/domain/investigations";
+import { scopeOfFinding } from "@/lib/domain/scope";
 import { reviewStanding } from "@/lib/domain/result-check";
-import { revisionLabel } from "@/lib/domain/finding-context";
+import { revisionLabel, sourceLinks } from "@/lib/domain/finding-context";
 import styles from "./cases.module.css";
 import { Explorer, type ExplorerCase, type ExplorerComment } from "@/components/Explorer";
 import { JsonLd } from "@/components/JsonLd";
@@ -33,52 +35,63 @@ export default async function Page() {
   const data = await community().catch(() => null);
   const cases = unifiedCases(data);
   const counts = resolutionCounts(cases);
-  const explorerCases: ExplorerCase[] = cases.map((c) => ({
-    caseId: c.caseId,
-    slug: c.slug,
-    pbId: c.pbId,
-    origin: c.origin,
-    title: c.title,
-    readingTitle: caseReading(c).title,
-    change: revisionLabel(c),
-    canonicalPath: c.canonicalPath,
-    doi: c.doi,
-    pmid: c.pmid,
-    pmcid: c.pmcid,
-    works: c.works.map((w) => ({
-      doi: w.doi,
-      pmid: w.pmid,
-      pmcid: w.pmcid,
-      citations: w.citations,
-    })),
-    paperTitle: c.paperTitle,
-    journal: c.journal,
-    year: c.year,
-    location: c.location,
-    excerpt: c.excerpt,
-    question: c.question,
-    summary: c.summary,
-    category: c.category,
-    handle: c.handle,
-    credit: c.credit,
-    score: c.score,
-    status: c.status,
-    epistemicClass: c.epistemicClass,
-    reproductions: c.reproductions,
-    challenges: c.challenges,
-    commentCount: c.commentCount,
-    impact: c.impact,
-    evidenceBlocks: c.evidenceBlocks.map((b) => ({ kind: b.kind })),
-    triage: c.triage
-      ? {
-          structuralSeverity: c.triage.structuralSeverity,
-          priorityTier: c.triage.priorityTier,
-          downstreamImpact: { totalCitations: c.triage.downstreamImpact.totalCitations },
-        }
-      : undefined,
-    reviews: reviewStanding(c,data),
-    proofMethod: c.proof?.method ?? null,
-  }));
+  const explorerCases: ExplorerCase[] = cases.map((c) => {
+    const scope = scopeOfFinding(c);
+    const reading = caseReading(c);
+    const retired = scope.inactive || scope.impactWithdrawn;
+    return {
+      ...subscription(c),
+      lead: retired ? scope.caution : reading.lead,
+      boundary: retired ? c.revisionNote || "" : scope.context?.limit || scope.caution,
+      source: sourceLinks(c).paper,
+      revisionHash: scope.revision,
+      revisionNote: scope.revisionNote,
+      response: scope.response,
+      eligible: !retired && !c.corrected && ["open","reproduced","disputed"].includes(c.status) && scope.sourceStatus !== "retracted",
+      caseId: c.caseId,
+      slug: c.slug,
+      pbId: c.pbId,
+      origin: c.origin,
+      title: c.title,
+      readingTitle: reading.title,
+      change: revisionLabel(c),
+      canonicalPath: c.canonicalPath,
+      pmid: c.pmid,
+      pmcid: c.pmcid,
+      works: c.works.map((w) => ({
+        doi: w.doi,
+        pmid: w.pmid,
+        pmcid: w.pmcid,
+        citations: w.citations,
+      })),
+      paperTitle: c.paperTitle,
+      year: c.year,
+      location: c.location,
+      excerpt: c.excerpt,
+      question: c.question,
+      summary: c.summary,
+      category: c.category,
+      handle: c.handle,
+      credit: c.credit,
+      score: c.score,
+      status: c.status,
+      epistemicClass: c.epistemicClass,
+      reproductions: c.reproductions,
+      challenges: c.challenges,
+      commentCount: c.commentCount,
+      impact: c.impact,
+      evidenceBlocks: c.evidenceBlocks.map((b) => ({ kind: b.kind })),
+      triage: c.triage
+        ? {
+            structuralSeverity: c.triage.structuralSeverity,
+            priorityTier: c.triage.priorityTier,
+            downstreamImpact: { totalCitations: c.triage.downstreamImpact.totalCitations },
+          }
+        : undefined,
+      reviews: reviewStanding(c,data),
+      proofMethod: c.proof?.method ?? null,
+    };
+  });
   const explorerComments: ExplorerComment[] = (data?.comments ?? []).map((entry) => ({
     number: entry.number,
     handle: entry.handle,
@@ -109,9 +122,9 @@ export default async function Page() {
               "Questions about published research, with the evidence and review history for each result.",
             path: "/cases",
             items: cases.slice(0, 50).map((c) => ({
-              name: `${c.title} (${c.journal}${c.year > 0 ? `, ${c.year}` : ""})`,
+              name: `${caseReading(c).title} (${c.journal}${c.year > 0 ? `, ${c.year}` : ""})`,
               path: c.canonicalPath,
-              description: c.summary || c.question,
+              description: caseReading(c).lead,
             })),
           }),
           breadcrumbJsonLd([
@@ -124,7 +137,7 @@ export default async function Page() {
       <p className={styles.lead}>Each case examines one result. Open the finding for the evidence, or the paper for all its cases.</p>
       {!data && <SyncStatus state="static-ledger" label="Showing saved cases. Community reviews are unavailable."/>}
       <div className={styles.outcomes} role="group" aria-label="Case outcomes">
-        <span>{counts.outstanding} unresolved</span>
+        <a href="/cases?status=unresolved">{counts.outstanding} unresolved</a>
         {Object.entries(counts).filter(([status, total]) => status !== "outstanding" && total > 0).map(([status,total]) =>
           <a key={status} href={"/cases?status="+status}>{total} {status}</a>)}
       </div>
