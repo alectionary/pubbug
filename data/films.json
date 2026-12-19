@@ -55,23 +55,11 @@
     "caption": "Follow the pale band and the clusters on either side of it.",
     "aspect": "1280 / 720"
   },
-  "BSN-P-08981C9D": {
-    "slug": "xu-2020-colorectal-rescue",
-    "revision": "2df1ed7c7691c6f1270d3cb0d0ceebfd669e94defb07f77cb50a42a74f628887",
-    "caption": "Watch where the cells line up across treatment labels. The original images could show how much of each field overlaps.",
-    "aspect": "1080 / 1080"
-  },
   "BSN-P-53D873B1": {
     "slug": "yeh-2022-doppler-image-duplication",
     "revision": "84abe1ea611183c1525619e39b39fdb9694533f72f8e9922981b23c786161d48",
     "caption": "Compare the marks between the hind legs. These scans show the animals before treatment.",
     "aspect": "1280 / 720"
-  },
-  "BSN-P-519F57CC": {
-    "slug": "zhang-2022-pancreatic-migration",
-    "revision": "91e3da008e011bb4ebc03e38abacb4159426ff64f62541ce70806e76cc054d1a",
-    "caption": "Follow the gaps as well as the clusters. The original photographs could settle which experiment each field belongs to.",
-    "aspect": "1080 / 1080"
   },
   "BSN-P-C64922AB": {
     "slug": "zhu-2025-oral-cancer-image-duplication",

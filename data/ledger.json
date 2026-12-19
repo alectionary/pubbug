@@ -25058,7 +25058,7 @@
         "sourceAnchored": true,
         "stamped": true,
         "revisionNotarized": true,
-        "ogApproved": true,
+        "ogApproved": false,
         "waybackArchived": false,
         "pubbugSynced": true,
         "reviewReceipted": false,
@@ -25095,13 +25095,16 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [],
+      "drift": [
+        "revised-og-unapproved"
+      ],
       "publication": {
         "discoveredAt": null,
         "archive": "https://pubbug.org/proof/BSN-P-08981C9D/2df1ed7c7691c6f1270d3cb0d0ceebfd669e94defb07f77cb50a42a74f628887/proof.zip",
         "sha256": "68e1fe4a18fb005a8d3eb9a7296169e32382043598f6ab0ff8a45f173befe94c"
       },
-      "history": []
+      "history": [],
+      "journalEvents": []
     },
     {
       "caseId": "BSN-P-66AEEA2E",
@@ -29078,7 +29081,7 @@
         "sourceAnchored": true,
         "stamped": true,
         "revisionNotarized": true,
-        "ogApproved": true,
+        "ogApproved": false,
         "waybackArchived": false,
         "pubbugSynced": true,
         "reviewReceipted": false,
@@ -29115,13 +29118,16 @@
         "postCorrectionCount": 0
       },
       "postCorrections": [],
-      "drift": [],
+      "drift": [
+        "revised-og-unapproved"
+      ],
       "publication": {
         "discoveredAt": null,
         "archive": "https://pubbug.org/proof/BSN-P-519F57CC/91e3da008e011bb4ebc03e38abacb4159426ff64f62541ce70806e76cc054d1a/proof.zip",
         "sha256": "bf738bd6fadc7b92b1a5775c27115d83b74d691e53ff104a88f4b906bda772c4"
       },
-      "history": []
+      "history": [],
+      "journalEvents": []
     },
     {
       "caseId": "BSN-P-BFFEDAF3",

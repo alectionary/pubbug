@@ -7,7 +7,8 @@ const load = name => JSON.parse(readFileSync(new URL(name, import.meta.url)));
 
 test("a claim about how the data got there needs its own evidence", () => {
   for (const phrase of [
-    "Keyboard mashing", "3 mice became 10", "Real harm was hidden", "Sculpted clones",
+    "Keyboard mashing", "3 mice became 10", "Real harm was hidden", "Sculpted clones", "Genuine cohorts scatter randomly",
+    "Printed plots hide copied columns", "Genuine early runs always jitter", "Hand-poked changes",
     "The team covered up the result.", "Why won’t the authors respond?",
     "FRAUD?", "They made the numbers up", "The authors manipulated the data",
     "They skipped counting Days 5 and 6", "No claim of intent. The lab hid the deaths.",
