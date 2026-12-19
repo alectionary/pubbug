@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { require } from "./load-engine.mjs";
 
 const { NextRequest } = require("next/server");
@@ -93,9 +94,13 @@ test("Neon receives only the private review and incomplete answers return the cr
     globalThis.fetch = original;
   });
   process.env = {
-    PUBBUG_PRIVATE_GEMINI_KEY: "neon-fixture", PUBBUG_PRIVATE_OPENAI_KEY: "unused",
+    PUBBUG_NEON_API_KEY: "neon-fixture", PUBBUG_PRIVATE_OPENAI_KEY: "unused",
     PUBBUG_STORE_KEY: "ledger-fixture", PUBBUG_STORE_URL: "https://ledger.invalid",
   };
+  const { getManagedAiCapabilities } = require("@/lib/managed-ai");
+  assert.equal(getManagedAiCapabilities().managedAiConfigured, false);
+  process.env.PUBBUG_NEON_PAID = "1";
+  assert.equal(getManagedAiCapabilities().standardModelLabel, "Google Gemini 4 Neon");
   const draft = "PRIVATE-MARKER Unpublished test draft.";
   const ledger = [];
   const calls = [];
@@ -121,5 +126,13 @@ test("Neon receives only the private review and incomplete answers return the cr
     assert.equal(init.headers["x-goog-api-key"], "neon-fixture");
     assert.equal(init.redirect, "error");
     assert.ok(init.body.includes(draft));
+  }
+});
+
+test("both credit screens preserve the current tab at checkout", () => {
+  for (const screen of ["ManuscriptChecker", "DeepAuditRunner"]) {
+    const source = readFileSync(new URL("../src/components/" + screen + ".tsx", import.meta.url), "utf8");
+    assert.doesNotMatch(source, /window\.location(?:\.(?:assign|replace)\(|(?:\.href)?\s*=)|["']\/api\/credits\/checkout["']/, screen);
+    assert.match(source, /useCreditCheckout\(/, screen);
   }
 });

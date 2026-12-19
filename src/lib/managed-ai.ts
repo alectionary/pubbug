@@ -17,8 +17,9 @@ export interface ManagedModelSlot {
 }
 
 function resolveConfiguredSlots(): ManagedModelSlot[] {
-  const neonKey = process.env.PUBBUG_PRIVATE_GEMINI_KEY?.trim();
+  const neonKey = process.env.PUBBUG_NEON_API_KEY?.trim();
   if (neonKey) {
+    if (process.env.PUBBUG_NEON_PAID !== "1") return [];
     return [{ family: "gemini", transport: "gemini", apiKey: neonKey, model: "gemini-4-neon", label: "Google Gemini 4 Neon" }];
   }
   const privateKey = process.env.PUBBUG_PRIVATE_OPENAI_KEY?.trim();

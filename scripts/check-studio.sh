@@ -31,3 +31,4 @@ NODE_PATH="$PWD/.browsertest/node_modules" node scripts/manuscript.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-notes.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/community-studio.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-browser.cjs
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/paid-review.cjs

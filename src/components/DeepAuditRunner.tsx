@@ -1,5 +1,7 @@
 "use client";
 
+import { useCreditCheckout } from "./useCreditCheckout";
+
 import { useCallback, useEffect, useState } from "react";
 import {
   Check,
@@ -24,7 +26,6 @@ import {
   buildSuperValidatorPass1Prompt,
   formatSuperValidationMarkdown,
   parseDeepAuditJson,
-  type CreditPackId,
   type DeepAuditResult,
   type SuperValidationInput,
 } from "@/lib/validator";
@@ -57,8 +58,6 @@ export function DeepAuditRunner({
   const [voucherMsg, setVoucherMsg] = useState("");
   const [hostedBusy, setHostedBusy] = useState(false);
   const [hostedError, setHostedError] = useState("");
-  const [checkoutBusy, setCheckoutBusy] = useState<CreditPackId | null>(null);
-  const [checkoutNotice, setCheckoutNotice] = useState("");
 
   const [byokConfigs, setByokConfigs] = useState<Partial<Record<ByokProvider, ByokConfig>>>({});
   const [byokProvider, setByokProvider] = useState<ByokProvider>("openai");
@@ -118,31 +117,7 @@ export function DeepAuditRunner({
     setByokError("");
   }
 
-  async function startCheckout(packId: CreditPackId) {
-    setCheckoutBusy(packId);
-    setCheckoutNotice("");
-    setHostedError("");
-    try {
-      const res = await fetch("/api/credits/checkout", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ packId, returnPath: "/validate" }),
-      });
-      const data = (await res.json()) as { checkoutUrl?: string; error?: string };
-      if (!res.ok || !data.checkoutUrl) {
-        setCheckoutNotice(
-          data.error ||
-            "Paid checkout isn't turned on here yet. Use your own agent or API key next to this panel for free.",
-        );
-        return;
-      }
-      window.location.assign(data.checkoutUrl);
-    } catch {
-      setCheckoutNotice("Couldn't reach checkout. Try your own agent or API key for free.");
-    } finally {
-      setCheckoutBusy(null);
-    }
-  }
+  const { checkoutBusy, checkoutNotice, startCheckout } = useCreditCheckout("/validate", refreshCredits);
 
   async function redeemVoucher() {
     if (!voucherCode.trim()) return;
@@ -349,6 +324,8 @@ export function DeepAuditRunner({
             PubBug runs both reviews and refunds your credit if the provider fails.
           </p>
 
+          {credits?.capabilities.stripeEnabled && credits.capabilities.hostedRunEnabled && <>
+          <p>Stripe opens in a new tab. Your review stays here.</p>
           <div className="sv-pack-grid">
             {CREDIT_PACKS.map((pack) => (
               <button
@@ -372,6 +349,7 @@ export function DeepAuditRunner({
             ))}
           </div>
 
+          </>}
           <div className="sv-hosted-actions">
             <button
               type="button"

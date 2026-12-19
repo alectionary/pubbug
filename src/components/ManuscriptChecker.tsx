@@ -1,5 +1,7 @@
 "use client";
 
+import { useCreditCheckout } from "./useCreditCheckout";
+
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -28,7 +30,6 @@ import {
   CREDIT_PACKS,
   MANAGED_AUDIT_TIERS,
   tierCreditCost,
-  type CreditPackId,
   type ManagedAiCapabilities,
   type ManagedAuditTierId,
   type UnifiedCreditWallet,
@@ -129,7 +130,7 @@ export function ManuscriptChecker({
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletNotice, setWalletNotice] = useState("");
   const [managedTier, setManagedTier] = useState<ManagedAuditTierId>("standard");
-  const [checkoutBusy, setCheckoutBusy] = useState<CreditPackId | null>(null);
+  const { checkoutBusy, checkoutNotice, startCheckout } = useCreditCheckout("/notebook", loadCreditsWallet);
   const [shotToken, setShotToken] = useState("");
   const [voucherCode, setVoucherCode] = useState("");
   const [voucherBusy, setVoucherBusy] = useState(false);
@@ -178,10 +179,10 @@ export function ManuscriptChecker({
       setWalletLoading(true);
       if (checkoutState === "success") {
         setWalletNotice(
-          "Check your balance below. Refresh if payment confirmation is still pending.",
+          "Return to your original tab to continue your review. Your balance updates when Stripe confirms payment.",
         );
       } else {
-        setWalletNotice("Checkout cancelled. You were not charged.");
+        setWalletNotice("Checkout cancelled. Return to your original tab to continue your review.");
       }
       try {
         const res = await fetch("/api/credits", { cache: "no-store" });
@@ -568,31 +569,6 @@ export function ManuscriptChecker({
       setAuthError(err instanceof Error ? err.message : "Could not sign in.");
     } finally {
       setAuthBusy(false);
-    }
-  }
-
-  async function handleBuyPack(packId: CreditPackId) {
-    setCheckoutBusy(packId);
-    setWalletNotice("");
-    try {
-      const res = await fetch("/api/credits/checkout", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ packId, returnPath: "/notebook" }),
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        checkoutUrl?: string;
-        error?: string;
-      };
-      if (!res.ok || !json.checkoutUrl) {
-        throw new Error(json.error || "Could not open Stripe Checkout.");
-      }
-      window.location.assign(json.checkoutUrl);
-    } catch (err) {
-      setWalletNotice(
-        err instanceof Error ? err.message : "Could not start checkout.",
-      );
-      setCheckoutBusy(null);
     }
   }
 
@@ -1170,6 +1146,7 @@ export function ManuscriptChecker({
               })}
             </div>
 
+            {checkoutNotice && <p className="notice" role="status">{checkoutNotice}</p>}
             {walletLoading && <p role="status">Loading credit wallet…</p>}
             {walletNotice && (
               <p className="notice" role="status">
@@ -1208,7 +1185,7 @@ export function ManuscriptChecker({
               </div>
 
               {capabilities.billingConfigured && wallet?.handle && <>
-              <p>Checkout opens in this tab. Save your review first and reopen your draft after payment.</p>
+              <p>Stripe opens in a new tab. Your draft and notes stay here.</p>
               <div className="credit-pack-grid">
                 {CREDIT_PACKS.map((pack) => (
                   <div key={pack.id} className="credit-pack-card">
@@ -1228,7 +1205,7 @@ export function ManuscriptChecker({
                       disabled={
                         !capabilities.billingConfigured || checkoutBusy !== null
                       }
-                      onClick={() => void handleBuyPack(pack.id)}
+                      onClick={() => { setConfirmed(false); void startCheckout(pack.id); }}
                     >
                       {checkoutBusy === pack.id
                         ? "Opening Stripe…"
