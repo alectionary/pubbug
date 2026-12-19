@@ -1,5 +1,5 @@
 "use client";
-import { Example as RevisionExample } from "@/app/ci/Example";
+import { HomeChecker } from "./HomeChecker";
 import { TitleLookup } from "./TitleLookup";
 import { AuditDesk } from "./AuditDesk";
 import { publicSource } from "@/lib/domain/audit-desk";
@@ -123,19 +123,21 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
           </details>
         </div>}
       </section>
-      {!searching ? following ? <Following items={findings} live={live}/> : <>
+      {!following && <div hidden={searching}>
         <section className={styles.author} aria-labelledby="draft-check">
-          <div>
+          <div className={styles.authorIntro}>
             <h2 id="draft-check">Catch mistakes before you publish</h2>
-            <p>A coauthor changes the count from 6 to 3. The percentage still says 75%. PubBug flags the mismatch so you can check the numbers before you submit.</p>
+            <p>Does 3 out of 8 come to 75%? Change the count or percentage to see the math. PubBug allows for rounding and assumes each person counts equally.</p>
             <div className={styles.draftLinks}>
               <a href="/notebook">Check a draft privately</a>
               <a href="/author-review">Review my manuscript</a>
               <a href="/ci">Check every revision on GitHub</a>
             </div>
           </div>
-          <RevisionExample/>
+          <HomeChecker/>
         </section>
+      </div>}
+      {!searching ? following ? <Following items={findings} live={live}/> : <>
         <Findings weekly={weekly} items={findings} live={live}/>
         {coverage}
         <Investigation items={findings} live={live}/>
