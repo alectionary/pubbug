@@ -1,0 +1,350 @@
+.page {
+  max-width: 1032px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+.trail,
+.byline,
+.respond,
+.links,
+.downloads,
+.links a,
+.caseLink,
+.respond > a,
+.support {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trail {
+  color: var(--dim);
+  font-size: 14px;
+  margin-bottom: 30px;
+}
+.trail span {
+  color: var(--muted);
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(256px, 29%);
+  grid-template-areas: "intro rail" "body rail";
+  column-gap: clamp(32px, 6vw, 82px);
+  align-items: start;
+}
+.intro {
+  grid-area: intro;
+}
+.intro h1 {
+  margin: 12px 0 18px;
+  font: 500 clamp(36px, 4vw, 52px)/1.07 var(--serif);
+  letter-spacing: -0.032em;
+}
+.eyebrow,
+.kind,
+.tools > span {
+  font: 600 12px/1.5 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.095em;
+  color: var(--dim);
+}
+.kind {
+  color: var(--green);
+}
+.byline {
+  gap: 6px 16px;
+  font-size: 15px;
+}
+.byline time {
+  color: var(--dim);
+}
+.assessment {
+  font-size: 14px;
+}
+.assessment p {
+  margin: 8px 0 0;
+}
+.assessment > p:first-child a {
+  display: inline-block;
+  color: var(--dim);
+  background: var(--well);
+  border-radius: 5px;
+  padding: 3px 9px;
+  text-decoration: none;
+}
+.assessment a:hover {
+  text-decoration: underline;
+}
+.assessment details {
+  margin-top: 12px;
+}
+.rail {
+  grid-area: rail;
+  min-width: 0;
+}
+.paper {
+  background: var(--surface);
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.paper h2 {
+  margin: 0 0 15px;
+  font: 550 14px var(--sans);
+  letter-spacing: 0;
+  color: var(--dim);
+}
+.paper p {
+  font: 500 21px/1.24 var(--serif);
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.paper strong {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 550;
+}
+.paper a svg {
+  vertical-align: middle;
+}
+.caseLink {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 15px;
+  justify-content: space-between;
+  font-weight: 550;
+}
+.tools {
+  padding: 20px 2px 0;
+  font-size: 14px;
+}
+.tools strong {
+  display: block;
+  margin: 3px 0 14px;
+  font-weight: 450;
+}
+.links {
+  gap: 4px 18px;
+  align-items: start;
+  flex-direction: column;
+}
+.links a {
+  min-height: 36px;
+}
+.links button {
+  margin-bottom: 7px;
+}
+.body {
+  grid-area: body;
+  min-width: 0;
+}
+.context,
+.original,
+.files {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.page .body h2 {
+  font-size: 22px;
+  margin: 24px 0 10px;
+}
+.context .eyebrow + h2,
+.original .eyebrow + section h2:first-child {
+  margin-top: 12px;
+}
+.context p,
+.text p {
+  font: 400 17px/1.65 var(--sans);
+  color: var(--ink);
+  margin: 0 0 12px;
+}
+.context table {
+  width: 100%;
+  margin: 18px 0;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.context th,
+.context td {
+  text-align: right;
+  white-space: normal;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+}
+.context th {
+  text-align: left;
+  font-weight: 500;
+}
+.context thead th {
+  font-size: 14px;
+  color: var(--dim);
+  background: var(--well);
+}
+.context thead th:not(:first-child) {
+  text-align: right;
+}
+.context td {
+  font-family: var(--mono);
+}
+.context caption {
+  caption-side: bottom;
+  text-align: left;
+  font: 400 13px/1.45 var(--sans);
+  color: var(--dim);
+  padding-top: 9px;
+}
+.original blockquote {
+  margin: 12px 0 20px;
+  padding: 2px 0 2px 18px;
+  border-left: 3px solid var(--control);
+  border-radius: 0;
+  background: none;
+}
+.original blockquote p {
+  font-size: 16px;
+  color: var(--dim);
+}
+.text p {
+  white-space: pre-wrap;
+}
+.text p:last-child {
+  margin-bottom: 0;
+}
+.text h3 {
+  margin: 22px 0 6px;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.text code {
+  font: 13px/1.4 var(--mono);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--dim);
+}
+.support {
+  margin-top: 16px;
+  font-size: 15px;
+  width: fit-content;
+}
+.values {
+  font-size: 15px;
+}
+.values div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.values dd {
+  margin: 0;
+  text-align: right;
+  font-family: var(--mono);
+}
+.respond {
+  justify-content: space-between;
+  gap: 18px;
+  margin: 26px 0;
+  font-size: 15px;
+  font-weight: 550;
+}
+.page .files h2 {
+  margin-top: 0;
+}
+.files {
+  scroll-margin-top: 85px;
+  font-size: 15px;
+}
+.downloads {
+  gap: 8px 18px;
+}
+.files details {
+  margin: 16px 0 32px;
+}
+.files summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.files summary + div {
+  margin-top: 12px;
+}
+@media (max-width: 780px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "intro" "rail" "body";
+  }
+  .trail {
+    margin-bottom: 18px;
+  }
+  .paper {
+    margin-top: 20px;
+    padding: 16px;
+  }
+  .paper h2 {
+    margin-bottom: 9px;
+  }
+  .paper p {
+    font-size: 19px;
+    margin-bottom: 10px;
+  }
+  .caseLink {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .tools {
+    padding-top: 14px;
+  }
+  .tools strong {
+    display: inline;
+    margin-left: 10px;
+  }
+  .links {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px 15px;
+    margin-top: 10px;
+  }
+  .links button {
+    margin-bottom: 0;
+  }
+  .context,
+  .original {
+    margin-top: 18px;
+    padding-top: 18px;
+  }
+  .context th,
+  .context td {
+    padding: 9px 5px;
+    font-size: 14px;
+  }
+  .context thead th {
+    font-size: 13px;
+  }
+  .context table {
+    table-layout: fixed;
+  }
+  .text p,
+  .context p {
+    font-size: 16px;
+  }
+}
+@media print {
+  .grid {
+    display: block;
+  }
+  .links,
+  .respond,
+  .downloads,
+  .files details,
+  .body :global(.paper-thread) {
+    display: none;
+  }
+  .context table,
+  .paper {
+    break-inside: avoid;
+  }
+}

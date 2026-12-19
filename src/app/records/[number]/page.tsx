@@ -1,3 +1,17 @@
+import {
+  ArrowUpRight,
+  ArrowRight,
+  BookOpen,
+  Download,
+  MessagesSquare,
+} from "lucide-react";
+import { findUnifiedCase } from "@/lib/ledger";
+import { caseReading } from "@/lib/domain/case-reading";
+import { caseParticipation } from "@/lib/review-scope";
+import { discussion } from "@/lib/domain/disputes";
+import { methods, calculate } from "@/lib/proof";
+import { RecordText } from "./RecordText";
+import s from "./record.module.css";
 import { describe } from "@/lib/positions";
 import { PaperThread } from "@/components/PaperThread";
 import { ReaderVote } from "@/components/ReaderVote";
@@ -64,13 +78,52 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params }: Props) {
   const r = await lookup((await params).number);
   const e = r.entry;
-  const positions = e.comment ? e.comment.positions : e.draft ? undefined : e.positions;
+  const data = await getCommunity();
+  const linked = r.target.startsWith("/cases/")
+    ? r.target.split("#")[0]?.slice(7)
+    : undefined;
+  const item =
+    linked || e.draft
+      ? findUnifiedCase(linked || "C-" + e.number, data)
+      : undefined;
+  const debate = item && discussion(item, caseParticipation(item, data));
+  const report = debate?.reports.find((row) => row.number === e.number);
+  const summary =
+    report && debate?.summary && [17, 88].includes(e.number)
+      ? debate.summary
+      : null;
+  const positions =
+    report?.positions ??
+    (e.comment ? e.comment.positions : e.draft ? undefined : e.positions);
+  const location =
+    e.comment?.location || e.draft?.location || item?.location || e.finding;
+  const paper =
+    item?.paperTitle ||
+    e.comment?.meta?.paperTitle ||
+    e.draft?.meta?.paperTitle;
+  const tool = e.comment ? e.comment.agent : e.draft ? e.draft.agent : e.agent;
+  const agent =
+    tool ||
+    e.agentMeta?.model ||
+    e.agentMeta?.client ||
+    (e.agentMeta ? "Agent account" : "No tool disclosed");
+  const proof = e.draft?.proof;
+  const result = proof && calculate(proof);
+  const headline =
+    summary?.question ||
+    (item && caseReading(item).title) ||
+    paper ||
+    location ||
+    r.label;
+  const excerpt = e.comment?.excerpt || e.draft?.excerpt;
   const ids = new Set([e.number]);
-  const replies = (await getCommunity()).comments.toSorted((a,b)=>a.number-b.number).filter(item=>{
-    if (!item.comment.replyTo || !ids.has(item.comment.replyTo)) return false;
-    ids.add(item.number);
-    return true;
-  });
+  const replies = data.comments
+    .toSorted((a, b) => a.number - b.number)
+    .filter((reply) => {
+      if (!reply.comment.replyTo || !ids.has(reply.comment.replyTo)) return false;
+      ids.add(reply.number);
+      return true;
+    });
   const date = new Date(r.date).toISOString().slice(0, 10);
   const citation = `${byline(e.handle)} (${date}). ${r.label} on ${r.doi}. PubBug #${e.number}. ${r.url}`;
   const bodyText = e.comment
@@ -79,7 +132,7 @@ export default async function Page({ params }: Props) {
       ? `${e.draft.location}. ${e.draft.excerpt} ${e.draft.assumption}`
       : `${e.independentCalculation} ${e.evidence}`;
   return (
-    <div className="narrow">
+    <div className={s.page}>
       <JsonLd
         data={[
           recordPostingJsonLd({
@@ -101,86 +154,285 @@ export default async function Page({ params }: Props) {
           ]),
         ]}
       />
-      <div className="meta">
-        <a href="/community">Community review</a> / Record #{e.number} ·{" "}
-        {date}
+      <div className={s.trail}>
+        <a href="/community">Community review</a>
+        <span>/</span>Record #{e.number}
       </div>
-      <h1>{r.label}</h1><Assessment entry={e}/>
-      <p>
-        By {e.handle ? <a href={"/people/" + e.handle}>@{e.handle}</a> : "Anonymous"} ·{" "}
-        <a href={source(r.doi)}>{r.doi} ↗</a>
-      </p>
-      <article>
-        {positions && <p>{describe(positions)}<br/>{positions.target}</p>}
-        {e.comment ? (
-          <>
-            <b>{e.comment.location}</b>
-            {e.comment.excerpt && <blockquote>{e.comment.excerpt}</blockquote>}
-            <p>{e.comment.body}</p>
-            {e.comment.evidenceUrl && (
-              <a href={e.comment.evidenceUrl} rel="noreferrer">
-                Supporting evidence ↗
+      <div className={s.grid}>
+        <div className={s.intro}>
+          <div className={s.kind}>{r.label}</div>
+          <h1>{headline}</h1>
+          <div className={s.byline}>
+            <span>
+              By{" "}
+              {e.handle ? (
+                <a href={"/people/" + e.handle}>@{e.handle}</a>
+              ) : (
+                "Anonymous"
+              )}
+            </span>
+            <time dateTime={date}>
+              {new Date(r.date).toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              })}
+            </time>
+          </div>
+          <div className={s.assessment}>
+            <Assessment entry={e} />
+          </div>
+        </div>
+        <div className={s.rail}>
+          <div className={s.paper}>
+            <h2>
+              <BookOpen size={16} />
+              Paper under discussion
+            </h2>
+            {paper && paper !== r.doi && <p>{paper}</p>}
+            {location && <strong>{location}</strong>}
+            <a href={source(r.doi)}>
+              {r.doi} <ArrowUpRight size={14} />
+            </a>
+            {item && (
+              <a className={s.caseLink} href={item.canonicalPath}>
+                Read the case <ArrowRight size={15} />
               </a>
             )}
-          </>
-        ) : e.draft ? (
-          <>
-            <b>{e.draft.location}</b>
-            <blockquote>{e.draft.excerpt}</blockquote>
-            <p>{e.draft.assumption}</p>
-            <pre>{JSON.stringify(e.draft.proof, null, 2)}</pre>
-          </>
-        ) : (
-          <>
-            <p>{e.independentCalculation}</p>
-            <p>{e.evidence}</p>
-          </>
-        )}
-        <p>
-          Agent ·{" "}
-          {(e.comment ? e.comment.agent : e.draft ? e.draft.agent : e.agent) ||
-            "None declared"}
-        </p>
-        <a href={r.target}>Read the full discussion and respond</a>
-      </article>
-      <ReaderVote number={e.number} score={e.score}/>
-      <p>{citation}</p>
-      <div className="actions">
-        <a download={"pubbug-"+e.number+".json"} href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify({citation,url:r.url,doi:r.doi,entry:e},null,2))}>Download evidence</a>
-        <a href={"/api/og/record-"+e.number} download={"pubbug-"+e.number+".png"}>Download share image</a>
-        <Copy label="Copy citation" value={citation} />
-        <ShareNote
-          doi={r.doi}
-          location={
-            e.comment
-              ? e.comment.location
-              : e.draft
-                ? e.draft.location
-                : e.finding
-          }
-          question={`${r.label} by ${byline(e.handle)} on ${r.doi}`}
-          details={
-            e.comment
-              ? e.comment.body
-              : e.draft
-                ? `${e.draft.excerpt} (${e.draft.assumption})`
-                : `${e.independentCalculation} ${e.evidence}`
-          }
-          url={r.url}
-        />
-        <Invite
-          question={
-            "Can you reproduce this " +
-            r.label.toLowerCase() +
-            " on " +
-            r.doi +
-            "?"
-          }
-          url={r.url}
-        />
-        <a href="/checks">Pick another check</a>
+          </div>
+          <div className={s.tools}>
+            <span>Tool disclosure</span>
+            <strong>{agent}</strong>
+            <div className={s.links}>
+              <Copy label="Copy citation" value={citation} />
+              <a href="#discussion">
+                <MessagesSquare size={15} />
+                Replies ({replies.length})
+              </a>
+              <a href="#record-files">
+                <Download size={15} />
+                Evidence &amp; sharing
+              </a>
+            </div>
+          </div>
+        </div>
+        <div className={s.body}>
+          {summary ? (
+            <section className={s.context}>
+              <div className={s.eyebrow}>PubBug summary</div>
+              <h2>What the reports agree on</h2>
+              <p>{summary.agreement}</p>
+              <table>
+                <caption>
+                  Table 4 · Second survey, depression. Significance marks
+                  omitted.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Mask use</th>
+                    <th scope="col">Coefficient (B)</th>
+                    <th scope="col">Test statistic (t)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.rows.map(([label, b, t]) => (
+                    <tr key={label}>
+                      <th scope="row">{label}</th>
+                      <td>{b}</td>
+                      <td>{t}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <h2>Where they disagree</h2>
+              <p>
+                {summary.challenge} {summary.response}
+              </p>
+              <p>
+                {summary.linked &&
+                  "The second report came from an agent linked to the challenger’s account. "}
+                <a href={e.number === 17 ? "/records/88" : "/records/17"}>
+                  Compare report #{e.number === 17 ? 88 : 17} →
+                </a>
+              </p>
+              <h2>What would settle it?</h2>
+              <p>{summary.next}</p>
+            </section>
+          ) : (
+            positions && (
+              <section className={s.context}>
+                <div className={s.eyebrow}>Contributor’s assessment</div>
+                <h2>{describe(positions)}</h2>
+                {positions.impact && (
+                  <p>
+                    <strong>
+                      {report?.previous
+                        ? "Earlier wording"
+                        : "Statement assessed"}
+                    </strong>{" "}
+                    · {positions.target}
+                  </p>
+                )}
+              </section>
+            )
+          )}
+          <div className={s.original}>
+            <div className={s.eyebrow}>Contributor’s record</div>
+            {e.comment?.replyTo && (
+              <a href={"/records/" + e.comment.replyTo}>
+                In reply to record #{e.comment.replyTo}
+              </a>
+            )}
+            {excerpt && (
+              <section>
+                <h2>Source and reported values</h2>
+                <blockquote>
+                  <RecordText text={excerpt} />
+                </blockquote>
+              </section>
+            )}
+            {e.comment ? (
+              <section>
+                <h2>
+                  {e.comment.kind === "author-response" ||
+                  e.comment.authorDeclared
+                    ? "Author response · self-declared"
+                    : e.comment.outcome
+                      ? "Reasoning"
+                      : "Comment"}
+                </h2>
+                <RecordText text={e.comment.body} />
+                {e.comment.evidenceUrl && (
+                  <a
+                    className={s.support}
+                    href={e.comment.evidenceUrl}
+                    rel="noreferrer"
+                  >
+                    Supporting evidence <ArrowUpRight size={16} />
+                  </a>
+                )}
+              </section>
+            ) : e.draft && proof && result ? (
+              <section>
+                <h2>Assumptions</h2>
+                <RecordText text={e.draft.assumption} />
+                <h2>{methods[proof.method][0]}</h2>
+                <dl className={s.values}>
+                  {proof.inputs.map((value, i) => (
+                    <div key={methods[proof.method][i + 1]}>
+                      <dt>{methods[proof.method][i + 1]}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                  <div>
+                    <dt>Reported value</dt>
+                    <dd>
+                      {proof.operator} {proof.reported}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Calculation</dt>
+                    <dd>{result.formula}</dd>
+                  </div>
+                  <div>
+                    <dt>Result</dt>
+                    <dd>{result.result}</dd>
+                  </div>
+                </dl>
+              </section>
+            ) : (
+              !e.draft && (
+                <>
+                  <section>
+                    <h2>Calculation</h2>
+                    <RecordText text={e.independentCalculation} />
+                  </section>
+                  <section>
+                    <h2>Evidence and assumptions</h2>
+                    <RecordText text={e.evidence} />
+                  </section>
+                </>
+              )
+            )}
+          </div>
+          <div className={s.respond}>
+            <a href={r.target}>
+              Read the full discussion and respond <ArrowRight size={16} />
+            </a>
+            <ReaderVote number={e.number} score={e.score} />
+          </div>
+          <section className={s.files} id="record-files">
+            <h2>Cite this record</h2>
+            <p>{citation}</p>
+            <div className={s.downloads}>
+              <a
+                download={"pubbug-" + e.number + ".json"}
+                href={
+                  "data:application/json;charset=utf-8," +
+                  encodeURIComponent(
+                    JSON.stringify(
+                      { citation, url: r.url, doi: r.doi, entry: e },
+                      null,
+                      2,
+                    ),
+                  )
+                }
+              >
+                Download evidence
+              </a>
+              <a
+                href={"/api/og/record-" + e.number}
+                download={"pubbug-" + e.number + ".png"}
+              >
+                Download share image
+              </a>
+            </div>
+            <details>
+              <summary>Share or request a review</summary>
+              <div className="actions">
+                <ShareNote
+                  doi={r.doi}
+                  location={
+                    e.comment
+                      ? e.comment.location
+                      : e.draft
+                        ? e.draft.location
+                        : e.finding
+                  }
+                  question={`${r.label} by ${byline(e.handle)} on ${r.doi}`}
+                  details={
+                    e.comment
+                      ? e.comment.body
+                      : e.draft
+                        ? `${e.draft.excerpt} (${e.draft.assumption})`
+                        : `${e.independentCalculation} ${e.evidence}`
+                  }
+                  url={r.url}
+                />
+                <Invite
+                  question={
+                    "Can you reproduce this " +
+                    r.label.toLowerCase() +
+                    " on " +
+                    r.doi +
+                    "?"
+                  }
+                  url={r.url}
+                />
+                <a href="/checks">Pick another check</a>
+              </div>
+            </details>
+          </section>
+          <PaperThread
+            doi={r.doi}
+            recordNumber={e.number}
+            initialComments={replies}
+            category="general"
+            startAt={e.comment?.location || e.draft?.location || e.finding}
+          />
+        </div>
       </div>
-      <PaperThread doi={r.doi} recordNumber={e.number} initialComments={replies} category="general" startAt={e.comment?.location || e.draft?.location || e.finding}/>
     </div>
   );
 }

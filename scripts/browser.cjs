@@ -78,6 +78,13 @@ async function main() {
         await accountPage(page, base + "/records/" + n);
         assert.ok(!(await (await page.request.get(base+"/api/community")).text()).includes("checker-"+width));
         await page.getByText(/By Anonymous/).first().waitFor();
+        await page.getByRole("heading", { name: "Paper under discussion" }).waitFor();
+        await page.getByText("Contributor’s record", { exact: true }).waitFor();
+        const download = await page.locator('a[download="pubbug-' + n + '.json"]').getAttribute("href");
+        const saved = JSON.parse(decodeURIComponent(download.slice(download.indexOf(",") + 1)));
+        assert.equal(saved.entry.number, n);
+        assert.equal(saved.entry.handle, "");
+        assert.ok((await page.locator("main").innerText()).includes(saved.entry.comment.body));
         await page.getByText("Copy citation").click();
         assert.ok(
           (await page.evaluate(() => navigator.clipboard.readText())).includes(
