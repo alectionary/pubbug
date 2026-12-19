@@ -6,14 +6,12 @@ import {
   type Proof,
 } from "../proof";
 import { getErrorMessage, isRecord } from "../guards";
-import type { ManagedAuditTierId } from "./credits";
 
 export type CustodyClass =
   | "browser-only"
-  | "user-managed-ai"
-  | "pubbug-zero-retention";
+  | "user-managed-ai";
 
-export type ExecutionLane = "byok" | "companion" | "credits" | "local";
+export type ExecutionLane = "byok" | "companion" | "local";
 
 export type AuditFocusId = "presubmit" | "referee" | "stats" | "methods";
 
@@ -91,18 +89,11 @@ export const CUSTODY_DESCRIPTIONS: Record<
     retention: "Zero network requests. Nothing leaves this tab.",
   },
   "user-managed-ai": {
-    badge: "Private AI · Your provider (zero PubBug hop)",
+    badge: "Private AI · Your agent or model",
     summary:
       "Your manuscript goes directly from your browser or local companion to your chosen AI provider or local Ollama model.",
     retention:
-      "Never sent to PubBug servers, never logged, never added to the public tracker.",
-  },
-  "pubbug-zero-retention": {
-    badge: "Private AI · PubBug Credits",
-    summary:
-      "PubBug sends the text to the selected provider for review.",
-    retention:
-      "PubBug keeps the credit receipt. The AI provider’s retention policy applies.",
+      "PubBug does not receive or publish your draft. Your provider’s data policy applies.",
   },
 };
 
@@ -154,7 +145,6 @@ export interface RejectedMathClaim {
 }
 
 export interface CrossModelSynthesis {
-  tier: ManagedAuditTierId;
   models: Array<{
     label: string;
     verdict: "issues_found" | "needs_review" | "clean";
@@ -621,7 +611,6 @@ export function synthesizeCrossModelAudit(
       ...second.rejectedMathClaims,
     ],
     crossModel: {
-      tier: "cross_model",
       models,
       agreedMathCount,
       singleModelMathCount,

@@ -110,7 +110,7 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
     href: "/notebook",
     title: "Private AI manuscript check",
     summary: "Check the numbers in your browser. Choose whether to share draft text for an AI review.",
-    inputs: "PDF or pasted text · BYOK or credits",
+    inputs: "PDF or pasted text · Your agent, API key or local model",
     pillar: "workbench",
     privacy: "private-manuscript",
     icon: "notebook",

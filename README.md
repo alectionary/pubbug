@@ -12,6 +12,12 @@ Choose **Paste text** on [PubBug](https://pubbug.org/validate), paste `3 of 8 (7
 
 Session JSON imports open as a separate copy. PubBug recalculates the proofs, marks imported reports and resets decisions for a fresh review. A match between two blind runs requires the same located quote, location, assumptions and calculation. Check the original paper even when both runs agree.
 
+## Check an unpublished draft
+
+Open the [private notebook](https://pubbug.org/notebook) to check a PDF or pasted text locally. No account is needed. The draft, notes and findings are never posted to PubBug. For optional AI review, copy a request to your own agent and paste its JSON reply back for verification, or send text directly to your provider or local model. Your provider’s charges and data policy may apply. Running once does not save the key.
+
+For repeated checks, save the [private review skill](https://pubbug.org/private-review.md) as `SKILL.md` in your agent’s `pubbug-private-review` folder. Choose a [local tool](https://pubbug.org/agents#offline) and a local agent if the draft must stay on the device. Public registration and contribution tools are separate.
+
 ## Audit with Codex, Claude Code, or Google Antigravity
 
 [Download for Windows](https://github.com/dnncha/pubbug/releases/download/windows-v1.1.0/PubBug-Setup.exe) · [Download PubBug Companion for Mac](https://github.com/dnncha/pubbug/releases/download/companion-v1.1.0/PubBug-Companion.dmg) · [Open Audit Studio](https://pubbug.org/studio)

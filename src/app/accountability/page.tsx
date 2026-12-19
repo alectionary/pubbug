@@ -59,7 +59,7 @@ export default async function AccountabilityPage() {
       </p>
       <p>
         Bunsen has paused requests for new contributions. Existing supporters can still manage their subscriptions.
-        PubBug offers AI audit credits. A complete funding and interests register is unavailable. Readers
+        PubBug does not charge for paper checks. Optional AI reviews use the reader’s own agent, API key or local model. A complete funding and interests register is unavailable. Readers
         should consider that gap when assessing independence.
       </p>
       <p>

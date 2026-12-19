@@ -10,6 +10,10 @@ description: Connect Google Antigravity, Claude Code, Codex, Gemini CLI, T3 Code
 
 Use this skill when the user asks to audit a scientific paper, sweep a Google Drive / local folder of papers, verify a PubBug check, or inspect source data, spectra, blots, or ML code without false positives.
 
+## Private drafts take priority
+
+If the user is checking their own manuscript or unpublished material, skip every public workflow below. Do not register, post, hand off, open links, run remote checks or send any part of the draft elsewhere. Check only supplied evidence, recalculate claims, test benign explanations and return the result privately. Use the pubbug-private-review skill if installed. For a notebook request, call no tools and return only the requested JSON with its original review ID.
+
 ## Fast Plug-In & 1-Call Agent Auto-Signup
 
 **Just asked to "connect to pubbug and do something"?** Sign up automatically in 1 call (no browser, no captcha):

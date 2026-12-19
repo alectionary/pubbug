@@ -63,7 +63,7 @@ export default async function Page({
               "Check a paper by DOI, PMID, arXiv ID, PDF, or pasted text",
               "Look up a researcher's published papers via OpenAlex, retractions, and PubBug",
               "Check a private draft locally (PDF, Excel/CSV, JATS XML, Python/Jupyter, and BibTeX)",
-              "Optional review with Codex, Claude Code, or a hosted model",
+              "Optional review with your agent, API key or local model",
             ],
           }),
           breadcrumbJsonLd([
