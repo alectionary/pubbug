@@ -558,7 +558,9 @@ type SemFitColKind =
   | "cmin_df"
   | "gfi"
   | "agfi"
+  | "rfi"
   | "nfi"
+  | "ifi"
   | "cfi"
   | "tli"
   | "pcfi"
@@ -578,9 +580,11 @@ function classifySemFitHeader(raw: string): SemFitColKind | null {
   if (/^(?:df|d\.f\.)$/i.test(h)) return "df";
   if (/^agfi$/i.test(h)) return "agfi";
   if (/^gfi$/i.test(h)) return "gfi";
+  if (/^rfi$/i.test(h)) return "rfi";
   if (/^pnfi$/i.test(h)) return "pnfi";
   if (/^pcfi$/i.test(h)) return "pcfi";
   if (/^nfi$/i.test(h)) return "nfi";
+  if (/^ifi$/i.test(h)) return "ifi";
   if (/^cfi$/i.test(h)) return "cfi";
   if (/^(?:tli|nnfi)$/i.test(h)) return "tli";
   if (/^rmsea(?:\s*\([^)]*\))?$/i.test(h)) return "rmsea";
@@ -664,8 +668,10 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       localN = localNs[0];
     }
 
-    // Track per-row implied null non-centrality D0 = chi2_0 - df_0 for nested CFA comparison tables
+    // Track per-row implied null non-centrality D0 = chi2_0 - df_0, N-free baseline RMSEA, and ML ladder rows
     const d0Intervals: Array<{ label: string; lo: number; hi: number; cfi: string; chi2: string; df: string }> = [];
+    const baseRmseaIntervals: Array<{ label: string; lo: number; hi: number; rmsea: string; tli: string }> = [];
+    const ladderRows: Array<{ label: string; chi2: number; df: number; rowLine: string }> = [];
 
     // Scan subsequent data rows of this table
     for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
@@ -702,8 +708,11 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       const cminDf = getVal("cmin_df");
       const gfi = getVal("gfi");
       const agfi = getVal("agfi");
+      const rfi = getVal("rfi");
       const nfi = getVal("nfi");
+      const ifi = getVal("ifi");
       const cfi = getVal("cfi");
+      const tli = getVal("tli");
       const pcfi = getVal("pcfi");
       const pnfi = getVal("pnfi");
       const rmsea = getVal("rmsea");
@@ -711,13 +720,131 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
 
       // Collect implied null D0 = (chi2 - df) / (1 - CFI) interval on non-subgroup rows
       const rowLabel = offset === 0 ? (cells[0] ?? "") : "";
+      const isSubgroupRow =
+        SUBGROUP_ROW_CUE.test(rowLabel) || SUBGROUP_ROW_CUE.test(headerCells[0] ?? "");
+
+      // Estimator-robust Grade-A Fit-Index Lattice checks (hold under ML, MLR, WLSMV):
+      // 1) Zero class: RMSEA = 0 <=> chi2 <= df <=> CFI = 1 <=> TLI >= 1
+      const rmseaDecimals = rmsea?.rawNum.split(".")[1]?.length ?? 0;
+      if (rmsea && cfi && rmsea.value === 0 && rmseaDecimals >= 3 && cfi.value < 0.992) {
+        const key = `zero-rmsea-cfi:${rmsea.rawNum}:${cfi.rawNum}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-tbl-zero-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Fit-index lattice violation: RMSEA = 0.000 requires CFI = 1.000",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `RMSEA = ${rmsea.rawNum}, CFI = ${cfi.rawNum}`,
+            computed: "RMSEA = 0 ⇔ χ² ≤ df ⇔ CFI = 1 (estimator-robust)",
+            explanation: `RMSEA = 0 occurs if and only if χ² ≤ df, which forces CFI = 1.000 across ML, MLR, and WLSMV alike; reported RMSEA = ${rmsea.rawNum} beside CFI = ${cfi.rawNum} is impossible.`,
+            assumption: "Applies when RMSEA and CFI come from the same estimator variant.",
+          });
+        }
+      }
+      if (chi2 && df && rmsea && df.value > 0 && chi2.value <= df.value - 0.5 && rmsea.value > 0.006) {
+        const key = `zero-chi2-rmsea:${chi2.rawNum}:${df.rawNum}:${rmsea.rawNum}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-tbl-zero-chi2-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Fit-index lattice violation: χ² ≤ df requires RMSEA = 0",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `χ² = ${chi2.rawNum}, df = ${df.rawNum}, RMSEA = ${rmsea.rawNum}`,
+            computed: "χ² ≤ df ⇒ RMSEA = 0 (estimator-robust)",
+            explanation: `Because RMSEA = sqrt(max(0, (χ² − df) / (df·N))), any model with χ² (${chi2.rawNum}) ≤ df (${df.rawNum}) must have RMSEA = 0; reported ${rmsea.rawNum}.`,
+            assumption: "Applies when χ², df, and RMSEA come from the same estimator variant.",
+          });
+        }
+      }
+      // 2) TLI > CFI when CFI < 1 (estimator-robust: (1-TLI)/(1-CFI) = df0/df > 1)
+      if (tli && cfi && cfi.value > 0 && cfi.value < 0.992 && tli.value - cfi.value > Math.max(0.005, halfUlp(tli.rawNum) + halfUlp(cfi.rawNum) + 0.002)) {
+        const key = `tli-gt-cfi:${tli.rawNum}:${cfi.rawNum}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-tbl-tli-cfi-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Impossible SEM fit index: TLI exceeds CFI while CFI < 1",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `CFI = ${cfi.rawNum}, TLI = ${tli.rawNum}`,
+            computed: "(1 − TLI) / (1 − CFI) = df₀ / df > 1 ⇒ TLI < CFI whenever CFI < 1",
+            explanation: `For any non-trivial model nested below the independence baseline (df < df₀), (1 − TLI)/(1 − CFI) = df₀/df > 1 forces TLI < CFI whenever CFI < 1 (holds under ML, MLR, and WLSMV). Reported TLI (${tli.rawNum}) > CFI (${cfi.rawNum}).`,
+            assumption: "Applies when CFI and TLI come from the same estimator variant and baseline.",
+          });
+        }
+      }
+      // 3) Incremental ordering: RFI <= NFI and CFI <= IFI (when chi2 >= df)
+      if (rfi && nfi && rfi.value - nfi.value > Math.max(0.005, halfUlp(rfi.rawNum) + halfUlp(nfi.rawNum) + 0.002)) {
+        const key = `rfi-gt-nfi:${rfi.rawNum}:${nfi.rawNum}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-tbl-rfi-nfi-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Impossible incremental ordering: RFI exceeds NFI",
+            severity: "HIGH",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `RFI = ${rfi.rawNum}, NFI = ${nfi.rawNum}`,
+            computed: "RFI ≤ NFI whenever df < df₀",
+            explanation: `Because (1 − RFI)/(1 − NFI) = df₀/df > 1, RFI can never exceed NFI for a non-trivial model; reported RFI (${rfi.rawNum}) > NFI (${nfi.rawNum}).`,
+            assumption: "Applies when RFI and NFI come from the same model and baseline.",
+          });
+        }
+      }
+      if (cfi && ifi && cfi.value < 0.995 && cfi.value - ifi.value > Math.max(0.005, halfUlp(cfi.rawNum) + halfUlp(ifi.rawNum) + 0.002)) {
+        const key = `cfi-gt-ifi:${cfi.rawNum}:${ifi.rawNum}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-tbl-cfi-ifi-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Impossible incremental ordering: CFI exceeds IFI",
+            severity: "HIGH",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `CFI = ${cfi.rawNum}, IFI = ${ifi.rawNum}`,
+            computed: "CFI ≤ IFI whenever χ² ≥ df",
+            explanation: `For χ² ≥ df, IFI = (χ²₀ − χ²)/(χ²₀ − df) is always at least CFI = 1 − (χ² − df)/(χ²₀ − df₀); reported CFI (${cfi.rawNum}) > IFI (${ifi.rawNum}).`,
+            assumption: "Applies when CFI and IFI describe the same model with χ² ≥ df.",
+          });
+        }
+      }
+
+      // Track N-free baseline RMSEA = RMSEA / sqrt(1 - TLI) (estimator-robust!)
+      if (!isSubgroupRow && rmsea && tli && rmsea.value > 0.008 && tli.value > 0.1 && tli.value < 0.985) {
+        const rLo = Math.max(0.001, rmsea.value - halfUlp(rmsea.rawNum) - 0.0005);
+        const rHi = rmsea.value + halfUlp(rmsea.rawNum) + 0.0005;
+        const omTLiLo = Math.max(0.002, 1 - (tli.value + halfUlp(tli.rawNum) + 0.0005));
+        const omTLiHi = 1 - Math.max(0, tli.value - halfUlp(tli.rawNum) - 0.0005);
+        baseRmseaIntervals.push({
+          label: rowLabel || `Row ${r - i}`,
+          lo: rLo / Math.sqrt(omTLiHi),
+          hi: rHi / Math.sqrt(omTLiLo),
+          rmsea: rmsea.rawNum,
+          tli: tli.rawNum,
+        });
+      }
+
+      // Track unscaled ML factor-ladder rows for monotone chi2 check
+      if (!isRobustTable && !isSubgroupRow && chi2 && df && /\b\d+[- ]?factor\b/i.test(rowLabel)) {
+        ladderRows.push({
+          label: rowLabel,
+          chi2: chi2.value,
+          df: df.value,
+          rowLine,
+        });
+      }
+
       if (
         !isRobustTable &&
         chi2 &&
         df &&
         cfi &&
-        !SUBGROUP_ROW_CUE.test(rowLabel) &&
-        !SUBGROUP_ROW_CUE.test(headerCells[0] ?? "") &&
+        !isSubgroupRow &&
         chi2.value > df.value + 5 &&
         cfi.value > 0.1 &&
         cfi.value < 0.995
@@ -982,6 +1109,64 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
               explanation: `Because CFI = 1 − (χ² − df) / D₀ uses the same independence baseline D₀ = χ²₀ − df₀ across all nested CFA models on the same items, the rounding intervals for D₀ must overlap. Here ${minHi.label} (upper bound ${Math.round(minHi.hi)}) and ${maxLo.label} (lower bound ${Math.round(maxLo.lo)}) are disjoint by >20%.`,
               assumption:
                 "Applies when all models in the table were fitted to the exact same observed indicators and sample using unscaled ML.",
+            });
+          }
+        }
+      }
+    }
+
+    // 4. Estimator-robust N-free baseline RMSEA = RMSEA / sqrt(1 - TLI) consistency across same-data nested rows
+    if (baseRmseaIntervals.length >= 2 && d0Intervals.length >= 2) {
+      const dfVals = d0Intervals.map((x) => Number(x.df));
+      const dfRatio = Math.max(...dfVals) / Math.max(1, Math.min(...dfVals));
+      if (dfRatio <= 1.35) {
+        let maxLo = baseRmseaIntervals[0];
+        let minHi = baseRmseaIntervals[0];
+        for (const iv of baseRmseaIntervals) {
+          if (maxLo && iv.lo > maxLo.lo) maxLo = iv;
+          if (minHi && iv.hi < minHi.hi) minHi = iv;
+        }
+        if (maxLo && minHi && maxLo.lo > minHi.hi * 1.25) {
+          const key = `base-rmsea:${minHi.label}:${maxLo.label}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-tbl-base-rmsea-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Nested CFA rows imply incompatible N-free baseline RMSEA (RMSEA / √(1 − TLI))",
+              severity: "HIGH",
+              excerpt: `${minHi.label} (RMSEA=${minHi.rmsea}, TLI=${minHi.tli}) vs ${maxLo.label} (RMSEA=${maxLo.rmsea}, TLI=${maxLo.tli})`,
+              reported: `Baseline RMSEA ∈ [${minHi.lo.toFixed(3)}, ${minHi.hi.toFixed(3)}] vs [${maxLo.lo.toFixed(3)}, ${maxLo.hi.toFixed(3)}]`,
+              computed: "RMSEA / √(1 − TLI) is a single dataset constant across all models on the same data (estimator-robust)",
+              explanation: `Because RMSEA / √(1 − TLI) equals the independence-model RMSEA (requiring neither χ² nor N), all models fitted to the same data must share one overlapping interval. Here ${minHi.label} and ${maxLo.label} are disjoint by >25%.`,
+              assumption: "Applies when all compared models were fitted to the same observed items and sample.",
+            });
+          }
+        }
+      }
+    }
+
+    // 5. Nested factor-merge ladder: under unscaled ML, higher df (more constrained k-factor) cannot have strictly lower χ²
+    if (ladderRows.length >= 2) {
+      const sorted = ladderRows.toSorted((a, b) => a.df - b.df);
+      for (let k = 0; k + 1 < sorted.length; k++) {
+        const lessConstrained = sorted[k];
+        const moreConstrained = sorted[k + 1];
+        if (!lessConstrained || !moreConstrained) continue;
+        if (moreConstrained.df > lessConstrained.df && moreConstrained.chi2 < lessConstrained.chi2 - 1.0) {
+          const key = `ladder-mono:${lessConstrained.label}:${moreConstrained.label}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-tbl-ladder-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Non-monotone ML χ² in nested factor-comparison ladder",
+              severity: "HIGH",
+              excerpt: `${lessConstrained.label} (df=${lessConstrained.df}, χ²=${lessConstrained.chi2}) vs ${moreConstrained.label} (df=${moreConstrained.df}, χ²=${moreConstrained.chi2})`,
+              reported: `More constrained model (${moreConstrained.label}, df=${moreConstrained.df}) has lower χ² (${moreConstrained.chi2}) than ${lessConstrained.label} (${lessConstrained.chi2})`,
+              computed: "χ²(restricted) ≥ χ²(general) always under unscaled ML",
+              explanation: `Under unscaled ML on the same data, adding factor-merge constraints (increasing df from ${lessConstrained.df} to ${moreConstrained.df}) cannot lower χ²; reported χ² dropped from ${lessConstrained.chi2} to ${moreConstrained.chi2}.`,
+              assumption: "Applies to nested k-factor models estimated via unscaled ML on the same indicators.",
             });
           }
         }

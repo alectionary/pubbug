@@ -14,6 +14,15 @@ const SAS_EXT_RE = /\.sas$/i;
 const MPLUS_OUT_EXT_RE = /\.out$/i;
 const MPLUS_INP_EXT_RE = /\.inp$/i;
 const SEM_MODEL_EXT_RE = /\.(?:r|rmd|py|inp|sas)$/i;
+const MPLUS_SENTINEL_CODES = [-9999, -999, -99, 99, 999, 9999];
+
+function isMplusMissingSentinel(v: number): boolean {
+  return MPLUS_SENTINEL_CODES.some((s) => Math.abs(v - s) < 0.001);
+}
+
+function isLikertScaleBound(v: number): boolean {
+  return v >= 0 && v <= 10;
+}
 
 function isRFile(name: string, content: string): boolean {
   if (R_EXT_RE.test(name)) return true;
@@ -378,6 +387,104 @@ function auditMplusOutHeywoodAndIc(
     }
   }
 
+  // 3. Undeclared missing-value sentinel codes (-999, -99, 99, 999, 9999) on Likert items in Mplus SAMPLE STATISTICS
+  let inSampleStats = false;
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = (lines[i] ?? "").trim();
+    if (/^UNIVARIATE\s+SAMPLE\s+STATISTICS/i.test(trimmed) || /^Variable\s+Mean\s+Variance/i.test(trimmed)) {
+      inSampleStats = true;
+      continue;
+    }
+    if (inSampleStats && /^(?:MODEL\s+FIT|TESTS\s+OF\s+MODEL|MODEL\s+RESULTS|RESULTS\s+SAVING)/i.test(trimmed)) {
+      inSampleStats = false;
+      continue;
+    }
+    if (inSampleStats) {
+      // Mplus univariate stats row: VAR  Mean  Var  Skew  Kurt  Minimum  Maximum  ...
+      const m = trimmed.match(
+        /^([A-Za-z_][A-Za-z0-9_]*)\s+(-?\d+\.\d+)\s+\d+\.\d+\s+-?\d+\.\d+\s+-?\d+\.\d+\s+(-?\d+\.\d+)\s+(-?\d+\.\d+)/,
+      );
+      if (m?.[1] && m[2] && m[3] && m[4]) {
+        const varName = m[1];
+        const minVal = Number(m[3]);
+        const maxVal = Number(m[4]);
+        // Skip age/year/income-like variables where 99 can be legitimate
+        if (/age|year|yr|income|salary|score|total|sum|weight|height/i.test(varName)) {
+          continue;
+        }
+        if (
+          (isMplusMissingSentinel(minVal) && isLikertScaleBound(maxVal)) ||
+          (isMplusMissingSentinel(maxVal) && isLikertScaleBound(minVal))
+        ) {
+          findings.push({
+            id: `mplus-miss-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "mplus_out_undeclared_missing",
+            severity: "CRITICAL",
+            title: `Possible undeclared missing-value sentinel (${minVal} / ${maxVal}) on ${varName}`,
+            snippet: trimmed.slice(0, 160),
+            explanation: `Variable ${varName} has a Likert-range bound alongside a classic missing-value sentinel (min=${minVal}, max=${maxVal}) in Mplus univariate sample statistics, suggesting a missing code was not declared in MISSING ARE.`,
+          });
+        }
+      }
+    }
+  }
+
+  // 4. Mplus STDYX R-SQUARE check: R^2 = 1 - standardized residual variance
+  const stdResid = new Map<string, number>();
+  let inStdyx = false;
+  let inStdyxResid = false;
+  let inR2 = false;
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = (lines[i] ?? "").trim();
+    if (/^STDYX\s+Standardization/i.test(trimmed)) {
+      inStdyx = true;
+      inStdyxResid = false;
+      inR2 = false;
+      continue;
+    }
+    if (inStdyx && /^Residual\s+Variances$/i.test(trimmed)) {
+      inStdyxResid = true;
+      inR2 = false;
+      continue;
+    }
+    if (inStdyx && /^R-SQUARE$/i.test(trimmed)) {
+      inStdyxResid = false;
+      inR2 = true;
+      continue;
+    }
+    if (inStdyx && /^(?:STDY\b|STD\b|QUALITY|TECHNICAL|TOTAL,\s+TOTAL\s+INDIRECT)/i.test(trimmed)) {
+      inStdyx = false;
+      inStdyxResid = false;
+      inR2 = false;
+      continue;
+    }
+    if (inStdyxResid) {
+      const m = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s+(\d+\.\d+)\s+\d+\.\d+/);
+      if (m?.[1] && m[2]) stdResid.set(m[1].toUpperCase(), Number(m[2]));
+    }
+    if (inR2) {
+      const m = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s+(\d+\.\d+)\s+\d+\.\d+/);
+      if (m?.[1] && m[2]) {
+        const rv = stdResid.get(m[1].toUpperCase());
+        const r2 = Number(m[2]);
+        if (rv !== undefined && Math.abs(r2 - (1 - rv)) > 0.015) {
+          findings.push({
+            id: `mplus-r2-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "mplus_out_r2_resid_mismatch",
+            severity: "HIGH",
+            title: `Mplus STDYX R-SQUARE contradicts 1 − residual variance (${m[1]})`,
+            snippet: trimmed.slice(0, 160),
+            explanation: `For ${m[1]}, STDYX standardized residual variance is ${rv.toFixed(3)}, implying R² = ${(1 - rv).toFixed(3)} rather than reported ${r2.toFixed(3)}.`,
+          });
+        }
+      }
+    }
+  }
+
   return findings;
 }
 
@@ -409,11 +516,40 @@ function auditMplusOrLavaanEstimatorPitfalls(
     });
   }
 
-  // 2. R lavaan: ordered = ... paired with estimator = "ML"
-  if (
-    isRFile(file.name, full) &&
-    /\b(?:cfa|sem|lavaan)\s*\(/i.test(full)
-  ) {
+  // 1b. Mplus .inp: USEVARIABLES extras absent from MODEL and all non-VARIABLE sections
+  if (MPLUS_INP_EXT_RE.test(file.name) || (/\bVARIABLE\s*:/i.test(full) && /\bMODEL\s*:/i.test(full))) {
+    const useMatch = full.match(/\bUSEVARIABLES\s*(?:ARE|IS|=)\s*([^;]+);/i);
+    if (useMatch?.[1]) {
+      // Strip the USEVARIABLES statement itself and NAMES statement to see where each var is referenced
+      const stripped = full
+        .replace(/\bNAMES\s*(?:ARE|IS|=)\s*[^;]+;/gi, "")
+        .replace(/\bUSEVARIABLES\s*(?:ARE|IS|=)\s*[^;]+;/gi, "")
+        .replace(/!.*$/gm, "");
+      const tokens = useMatch[1]
+        .replace(/!.*$/gm, "")
+        .split(/\s+/)
+        .filter((t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t)); // skip shorthand ranges y1-y9
+      const unused = tokens.filter(
+        (tok) => !new RegExp(`\\b${tok}\\b`, "i").test(stripped),
+      );
+      if (unused.length > 0 && !/-/.test(useMatch[1])) {
+        const idx = lines.findIndex((l) => /\bUSEVARIABLES\b/i.test(l));
+        findings.push({
+          id: `mplus-usevar-${file.name}-${idx + 1}`,
+          file: file.name,
+          line: idx >= 0 ? idx + 1 : 1,
+          rule: "mplus_unused_usevariables",
+          severity: "MEDIUM",
+          title: `Mplus USEVARIABLES includes variable(s) unused in MODEL: ${unused.join(", ")}`,
+          snippet: (lines[idx >= 0 ? idx : 0] ?? "").trim().slice(0, 160),
+          explanation: `Variable(s) ${unused.join(", ")} appear in USEVARIABLES but not in MODEL, AUXILIARY, CLUSTER, GROUPING, WEIGHT, or DEFINE; Mplus brings them into the model as uncorrelated outcomes, inflating df and misfit.`,
+        });
+      }
+    }
+  }
+
+  // 2. R lavaan checks
+  if (isRFile(file.name, full) && /\b(?:cfa|sem|lavaan)\s*\(/i.test(full)) {
     for (let i = 0; i < lines.length; i++) {
       const win = lines.slice(i, Math.min(lines.length, i + 4)).join(" ");
       if (
@@ -435,6 +571,52 @@ function auditMplusOrLavaanEstimatorPitfalls(
             "lavaan does not support continuous ML/MLR estimation for declared ordered categorical indicators (DWLS/WLSMV/ULS is required); verify how the published fit statistics were actually estimated.",
         });
         break;
+      }
+    }
+
+    // 2b. Bare lavaan() without auto.var = TRUE or explicit ~~ variances
+    for (let i = 0; i < lines.length; i++) {
+      const l = (lines[i] ?? "").replace(/#.*$/, "");
+      if (/\blavaan\s*\(/.test(l) && !/library\s*\(\s*lavaan/i.test(l)) {
+        const win = lines.slice(i, Math.min(lines.length, i + 5)).join(" ");
+        if (!/\bauto\.var\s*=\s*(?:TRUE|T)\b/.test(win) && !/~~/.test(full)) {
+          findings.push({
+            id: `lavaan-autovar-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "lavaan_bare_no_autovar",
+            severity: "HIGH",
+            title: "Bare lavaan() call without auto.var = TRUE or explicit ~~ variances",
+            snippet: l.trim().slice(0, 160),
+            explanation:
+              "Unlike sem()/cfa()/growth(), bare lavaan() defaults to auto.var = FALSE, fixing residual variances to zero unless explicit ~~ variance statements are written.",
+          });
+        }
+      }
+    }
+
+    // 2c. Naive fitMeasures() requesting only unsuffixed cfi/tli/rmsea under robust MLR/MLM/WLSMV
+    if (/\bestimator\s*=\s*["'](?:MLR|MLM|MLMV|WLSMV|ULSMV)["']/i.test(full)) {
+      for (let i = 0; i < lines.length; i++) {
+        const l = (lines[i] ?? "").replace(/#.*$/, "");
+        if (
+          /\bfitMeasures\s*\(/.test(l) &&
+          /["'](?:cfi|tli|rmsea|chisq)["']/i.test(l) &&
+          !/\.(?:robust|scaled)\b/i.test(l)
+        ) {
+          findings.push({
+            id: `lavaan-naive-fit-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "lavaan_naive_fit_under_robust",
+            severity: "MEDIUM",
+            title: "fitMeasures() extracts unsuffixed naive fit indices under robust estimator",
+            snippet: l.trim().slice(0, 160),
+            explanation:
+              "Under MLR/MLM/WLSMV in lavaan, requesting unsuffixed \"cfi\", \"tli\", \"rmsea\", or \"chisq\" from fitMeasures() returns unscaled naive indices rather than .robust / .scaled versions.",
+          });
+          break;
+        }
       }
     }
   }

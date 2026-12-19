@@ -1,0 +1,1650 @@
+/**
+ * Next-wave pure-TypeScript deterministic forensics for SEM, CFA, EFA,
+ * PLS-SEM, mediation path tables, contingency sub-blocks, and cross-table
+ * partition moments.
+ *
+ * All implementations are original TypeScript written from published
+ * mathematical identities (MIT-compatible, zero external runtime dependencies).
+ */
+
+import type { AdvancedFinding } from "./advanced";
+import { pFromChi2, pFromZ } from "./statcheck";
+
+interface NumCell {
+  val: number;
+  raw: string;
+  lo: number;
+  hi: number;
+  decimals: number;
+}
+
+function parseNumInterval(raw: string): NumCell | null {
+  const cleaned = raw
+    .trim()
+    .replace(/[−–—]/g, "-")
+    .replace(/,/g, "");
+  if (!cleaned || /^[<>≤≥]/.test(cleaned)) return null;
+  const m = cleaned.match(/^(-?(?:\d+(?:\.\d+)?|\.\d+))(?:\s*[*†‡]+)?$/);
+  if (!m?.[1]) return null;
+  const numStr = m[1];
+  const val = Number(numStr);
+  if (!Number.isFinite(val)) return null;
+  const dot = numStr.indexOf(".");
+  const decimals = dot === -1 ? 0 : numStr.length - dot - 1;
+  const half = 0.5 * Math.pow(10, -decimals);
+  return { val, raw: numStr, lo: val - half, hi: val + half, decimals };
+}
+
+function normVarKey(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function mulPosIntervals(
+  a: [number, number],
+  b: [number, number],
+): [number, number] {
+  return [a[0] * b[0], a[1] * b[1]];
+}
+
+function divPosIntervals(
+  num: [number, number],
+  den: [number, number],
+): [number, number] {
+  return [num[0] / Math.max(1e-9, den[1]), num[1] / Math.max(1e-9, den[0])];
+}
+
+function intervalsOverlap(
+  a: [number, number],
+  b: [number, number],
+  relSlack = 0.02,
+): boolean {
+  const loA = a[0] * (1 - relSlack);
+  const hiA = a[1] * (1 + relSlack);
+  const loB = b[0] * (1 - relSlack);
+  const hiB = b[1] * (1 + relSlack);
+  return Math.max(loA, loB) <= Math.min(hiA, hiB);
+}
+
+// ---------------------------------------------------------------------------
+// 1. Path-table coherence (sign, C.R. <-> p, ratio coherence, AMOS loop closure)
+// ---------------------------------------------------------------------------
+
+interface PathRow {
+  line: string;
+  src: string;
+  dst: string;
+  est: NumCell;
+  se: NumCell;
+  cr: NumCell;
+  pRaw: string | null;
+}
+
+function parseArrowPath(raw: string): { src: string; dst: string } | null {
+  const m = raw.match(/^(.+?)\s*(?:-+\s*>|→|⇒)\s*(.+)$/);
+  if (!m?.[1] || !m[2]) return null;
+  // Skip multi-hop indirect paths like A -> M -> Y
+  if (/(?:-+\s*>|→|⇒)/.test(m[2])) return null;
+  const src = normVarKey(m[1]);
+  const dst = normVarKey(m[2]);
+  if (!src || !dst || src === dst) return null;
+  return { src, dst };
+}
+
+function sameFuzzyNodeName(a: string, b: string): boolean {
+  if (a === b) return true;
+  const ta = a.split(" ").filter((w) => w.length > 2);
+  const tb = b.split(" ").filter((w) => w.length > 2);
+  if (ta.length === 0 || tb.length === 0) return false;
+  const overlap = ta.filter((w) => tb.includes(w)).length;
+  return overlap / Math.min(ta.length, tb.length) >= 0.65;
+}
+
+export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    if (hdr.length < 4) continue;
+
+    // Skip odds-ratio / hazard-ratio / composite-reliability / Bayesian tables
+    if (hdr.some((h) => /\b(?:OR|HR|Exp\s*\(B\)|AVE|posterior|HDI)\b/i.test(h))) {
+      continue;
+    }
+
+    const estCol = hdr.findIndex((h) =>
+      /^(?:path\s+coeff(?:icient)?|est(?:imate)?|β|beta|b|std\.?\s*est(?:imate)?|coeff(?:icient)?|original\s+sample(?:\s*\(o\))?)$/i.test(
+        h,
+      ),
+    );
+    const seCol = hdr.findIndex((h) =>
+      /^(?:s\.?e\.?|std\.?\s*err(?:or)?|stdev|standard\s+error|standard\s+deviation(?:\s*\(stdev\))?)$/i.test(
+        h,
+      ),
+    );
+    const crCol = hdr.findIndex((h) =>
+      /^(?:c\.?r\.?|critical\s+ratio|z|z[- ]?value|t|t[- ]?value|t[- ]?stat(?:istic)?|est\.?\/s\.?e\.?)$/i.test(
+        h,
+      ),
+    );
+    const pCol = hdr.findIndex((h) => /^(?:p|p[- ]?value|sig\.?)$/i.test(h));
+
+    if (estCol === -1 || seCol === -1 || crCol === -1) continue;
+    // Skip if table context mentions bootstrap SE beside ML C.R.
+    const ctx = lines
+      .slice(Math.max(0, i - 4), Math.min(lines.length, i + 20))
+      .join(" ");
+    const hasBootstrapSe = /\bbootstrap(?:ped)?\s+(?:s\.?e\.?|standard\s+error)/i.test(
+      ctx,
+    );
+
+    const rows: PathRow[] = [];
+    for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      if (cells.length <= Math.max(estCol, seCol, crCol)) continue;
+      const est = parseNumInterval(cells[estCol] ?? "");
+      const se = parseNumInterval(cells[seCol] ?? "");
+      const cr = parseNumInterval(cells[crCol] ?? "");
+      if (!est || !se || !cr || se.val <= 0) continue;
+      const arrow = parseArrowPath(cells[0] ?? "");
+      rows.push({
+        line: rowLine,
+        src: arrow?.src ?? "",
+        dst: arrow?.dst ?? "",
+        est,
+        se,
+        cr,
+        pRaw: pCol >= 0 ? (cells[pCol] ?? null) : null,
+      });
+    }
+    if (rows.length < 2) continue;
+
+    // Step 1: Sign rule (impossible if Est and C.R. have strictly opposite signs)
+    for (const row of rows) {
+      if (
+        (row.est.lo > 0 && row.cr.hi < 0) ||
+        (row.est.hi < 0 && row.cr.lo > 0)
+      ) {
+        const key = `path-sign:${row.est.raw}:${row.cr.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-path-sign-${findings.length + 1}`,
+            detector: "sem_path_coherence",
+            label: "SEM path estimate and C.R./t/z statistic have opposite signs",
+            severity: "CRITICAL",
+            excerpt: row.line.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `Estimate = ${row.est.raw}, SE = ${row.se.raw}, C.R. = ${row.cr.raw}`,
+            computed: "sign(C.R.) must equal sign(Estimate) because SE > 0",
+            explanation: `Because SE (${row.se.raw}) is strictly positive, the test statistic C.R. = Estimate / SE cannot have the opposite sign of the reported estimate (${row.est.raw} vs ${row.cr.raw}).`,
+            assumption: "Applies to signed path coefficients and critical ratios (not unsigned |T| columns).",
+          });
+        }
+      }
+
+      // Step 2: Scale-free C.R. <-> p-value check (only when p is exact numeric)
+      if (row.pRaw && !/^[<>≤≥]/.test(row.pRaw.trim())) {
+        const pCell = parseNumInterval(row.pRaw);
+        if (pCell && pCell.val >= 0 && pCell.val <= 1) {
+          const zLo = Math.max(0, Math.min(Math.abs(row.cr.lo), Math.abs(row.cr.hi)));
+          const zHi = Math.max(Math.abs(row.cr.lo), Math.abs(row.cr.hi));
+          const p2Hi = pFromZ(zLo);
+          const p2Lo = pFromZ(zHi);
+          const p1Hi = p2Hi / 2;
+          const p1Lo = p2Lo / 2;
+          const matchesTwo = pCell.hi >= p2Lo - 0.015 && pCell.lo <= p2Hi + 0.015;
+          const matchesOne = pCell.hi >= p1Lo - 0.015 && pCell.lo <= p1Hi + 0.015;
+          if (!matchesTwo && !matchesOne && Math.abs(pCell.val - pFromZ(Math.abs(row.cr.val))) > 0.03) {
+            const key = `path-p:${row.cr.raw}:${pCell.raw}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-path-p-${findings.length + 1}`,
+                detector: "sem_path_coherence",
+                label: "SEM path p-value inconsistent with critical ratio (C.R./z)",
+                severity: "HIGH",
+                excerpt: row.line.replace(/\s+/g, " ").trim().slice(0, 180),
+                reported: `C.R. = ${row.cr.raw}, p = ${pCell.raw}`,
+                computed: `Two-tailed normal p = ${pFromZ(Math.abs(row.cr.val)).toFixed(4)}`,
+                explanation: `The reported p-value (${pCell.raw}) is inconsistent with C.R. = ${row.cr.raw} under both two-tailed (${pFromZ(Math.abs(row.cr.val)).toFixed(4)}) and one-tailed (${(pFromZ(Math.abs(row.cr.val)) / 2).toFixed(4)}) tests.`,
+                assumption: "Assumes large-sample normal/t p-value from the printed C.R./z statistic.",
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // Step 3: Ratio coherence classification (handles signed z, |t|, and Wald chi2 = z^2)
+    const isCoherentRow = (row: PathRow): boolean => {
+      if (row.se.lo <= 0) return true;
+      const ratioLo = Math.min(Math.abs(row.est.lo), Math.abs(row.est.hi)) / row.se.hi;
+      const ratioHi = Math.max(Math.abs(row.est.lo), Math.abs(row.est.hi)) / Math.max(1e-6, row.se.lo);
+      const crLo = Math.min(Math.abs(row.cr.lo), Math.abs(row.cr.hi));
+      const crHi = Math.max(Math.abs(row.cr.lo), Math.abs(row.cr.hi));
+      if (intervalsOverlap([ratioLo, ratioHi], [crLo, crHi], 0.05)) return true;
+      // Also allow Wald chi2 = (est / se)^2
+      if (intervalsOverlap([ratioLo * ratioLo, ratioHi * ratioHi], [crLo, crHi], 0.05)) return true;
+      return false;
+    };
+
+    const coherentCount = rows.filter(isCoherentRow).length;
+    const coherentFrac = coherentCount / rows.length;
+
+    if (coherentFrac >= 0.8) {
+      for (const row of rows) {
+        if (!isCoherentRow(row)) {
+          const calc = row.est.val / row.se.val;
+          const key = `path-ratio:${row.est.raw}:${row.se.raw}:${row.cr.raw}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-path-ratio-${findings.length + 1}`,
+              detector: "sem_path_coherence",
+              label: "SEM path row violates Estimate / SE = C.R. in ratio-coherent table",
+              severity: "HIGH",
+              excerpt: row.line.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `Estimate = ${row.est.raw}, SE = ${row.se.raw}, C.R. = ${row.cr.raw}`,
+              computed: `Estimate / SE = ${calc.toFixed(3)}`,
+              explanation: `${coherentCount} of ${rows.length} rows in this path table satisfy Estimate / SE = C.R., but this row gives ${row.est.raw} / ${row.se.raw} = ${calc.toFixed(3)} vs reported ${row.cr.raw}.`,
+              assumption: "Table is ratio-coherent (Estimate, SE, and C.R. on one scale).",
+            });
+          }
+        }
+      }
+    } else if (coherentFrac <= 0.2 && !hasBootstrapSe) {
+      // Step 4: Scale-ratio loop closure for AMOS mixed standardized-β / unstandardized SE+CR tables:
+      //   k(x -> y) = (C.R. * SE) / β = SD(y) / SD(x)
+      //   Around any triangle X -> M, M -> Y, X -> Y: k(X->M) * k(M->Y) must overlap k(X->Y).
+      const edges: Array<{
+        row: PathRow;
+        kInterval: [number, number];
+        kMid: number;
+      }> = [];
+      for (const row of rows) {
+        if (!row.src || !row.dst) continue;
+        const absEstLo = Math.min(Math.abs(row.est.lo), Math.abs(row.est.hi));
+        const absEstHi = Math.max(Math.abs(row.est.lo), Math.abs(row.est.hi));
+        const absCrLo = Math.min(Math.abs(row.cr.lo), Math.abs(row.cr.hi));
+        const absCrHi = Math.max(Math.abs(row.cr.lo), Math.abs(row.cr.hi));
+        if (absEstLo <= 0.005 || row.se.lo <= 0) continue;
+        const num = mulPosIntervals([absCrLo, absCrHi], [row.se.lo, row.se.hi]);
+        const kInt = divPosIntervals(num, [absEstLo, absEstHi]);
+        edges.push({
+          row,
+          kInterval: kInt,
+          kMid: (Math.abs(row.cr.val) * row.se.val) / Math.abs(row.est.val),
+        });
+      }
+
+      for (const e1 of edges) {
+        for (const e2 of edges) {
+          if (e1 === e2 || !sameFuzzyNodeName(e1.row.dst, e2.row.src)) continue;
+          const direct = edges.find(
+            (e3) =>
+              e3 !== e1 &&
+              e3 !== e2 &&
+              sameFuzzyNodeName(e3.row.src, e1.row.src) &&
+              sameFuzzyNodeName(e3.row.dst, e2.row.dst),
+          );
+          if (!direct) continue;
+
+          const prod = mulPosIntervals(e1.kInterval, e2.kInterval);
+          // Require clear separation (> 1.5x beyond full rounding intervals)
+          if (!intervalsOverlap(prod, direct.kInterval, 0.15)) {
+            const ratioDiscrepancy =
+              Math.max(prod[0] / Math.max(1e-6, direct.kInterval[1]), direct.kInterval[0] / Math.max(1e-6, prod[1]));
+            if (ratioDiscrepancy < 1.5) continue;
+            const key = `loop:${e1.row.src}:${e1.row.dst}:${e2.row.dst}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-path-loop-${findings.length + 1}`,
+                detector: "sem_path_coherence",
+                label: "SEM path table violates scale-ratio loop closure (k(X→M)·k(M→Y) ≠ k(X→Y))",
+                severity: "HIGH",
+                excerpt: `${e1.row.src}→${e1.row.dst} (k≈${e1.kMid.toFixed(3)}) × ${e2.row.src}→${e2.row.dst} (k≈${e2.kMid.toFixed(3)}) vs ${direct.row.src}→${direct.row.dst} (k≈${direct.kMid.toFixed(3)})`,
+                reported: `k(X→M)·k(M→Y) ∈ [${prod[0].toFixed(3)}, ${prod[1].toFixed(3)}] vs k(X→Y) ∈ [${direct.kInterval[0].toFixed(3)}, ${direct.kInterval[1].toFixed(3)}]`,
+                computed: "For standardized β beside unstandardized SE & C.R., k = C.R.·SE/β = σ_y/σ_x must multiply to 1 around any closed loop",
+                explanation: `Even when standardized β is printed beside unstandardized SE and C.R. (common in AMOS), the implied scale ratio k = C.R.·SE/β = σ_y/σ_x must satisfy k(X→M)·k(M→Y) = k(X→Y). Here the product interval [${prod[0].toFixed(3)}, ${prod[1].toFixed(3)}] and direct interval [${direct.kInterval[0].toFixed(3)}, ${direct.kInterval[1].toFixed(3)}] are disjoint by ${ratioDiscrepancy.toFixed(1)}×.`,
+                assumption:
+                  "Assumes single-group ML estimation where Estimate, SE, and C.R. come from one fitted model (not mixed bootstrap SEs).",
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+// ---------------------------------------------------------------------------
+// 2. Indirect-effect algebra (CI width vs SE bounds, CI ordering, sign/claim)
+// ---------------------------------------------------------------------------
+
+export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const nextLine = lines[i + 1] ?? "";
+    const subHdr = nextLine.includes("\t")
+      ? nextLine.split("\t").map((c) => c.trim())
+      : [];
+
+    const hasIndirectHdr =
+      hdr.some((h) => /indirect|effect|path/i.test(h)) &&
+      hdr.some((h) => /^(?:s\.?e\.?|std\.?\s*err|boot\s*s\.?e\.?)$/i.test(h)) &&
+      (hdr.some((h) => /ci|llci|ulci|lower|upper/i.test(h)) ||
+        subHdr.some((h) => /lower|upper|llci|ulci/i.test(h)));
+
+    if (!hasIndirectHdr) continue;
+
+    // Determine column indices (handling two-row header like "Path | Path indirect | SE. | 95% BC CI" / "Lower | Upper")
+    const hasSubRow =
+      subHdr.length >= 2 &&
+      subHdr.some((h) => /^(?:lower|llci|ll)$/i.test(h)) &&
+      subHdr.some((h) => /^(?:upper|ulci|ul)$/i.test(h));
+
+    const estCol = hdr.findIndex((h) =>
+      /^(?:path\s+indirect|indirect(?:\s+effect)?|est(?:imate)?|effect|β|b)$/i.test(
+        h,
+      ),
+    );
+    const seCol = hdr.findIndex((h) =>
+      /^(?:s\.?e\.?|std\.?\s*err(?:or)?|boot\s*s\.?e\.?)$/i.test(h),
+    );
+    let loCol = hdr.findIndex((h) => /^(?:lower|llci|ci\s*95%\s*llci|bootllci|ll)$/i.test(h));
+    let hiCol = hdr.findIndex((h) => /^(?:upper|ulci|bootulci|ul)$/i.test(h));
+    if ((loCol === -1 || hiCol === -1) && hasSubRow) {
+      const ciHdrIdx = hdr.findIndex((h) => /ci/i.test(h));
+      if (ciHdrIdx >= 0) {
+        loCol = ciHdrIdx;
+        hiCol = ciHdrIdx + 1;
+      }
+    }
+    if (estCol === -1 || seCol === -1 || loCol === -1 || hiCol === -1) continue;
+
+    // Detect CI level (default 95%)
+    const levelMatch = line.match(/\b(90|95|99)\s*%/);
+    const level = levelMatch?.[1] === "90" ? 0.9 : levelMatch?.[1] === "99" ? 0.99 : 0.95;
+    const distFreeCeiling = 2 / Math.sqrt(1 - level); // 8.944 at 95%, 6.325 at 90%, 20 at 99%
+    const [bandLo, bandHi] =
+      level === 0.9 ? [2.1, 5.5] : level === 0.99 ? [3.3, 8.5] : [2.5, 6.5];
+
+    const startR = hasSubRow ? i + 2 : i + 1;
+    for (let r = startR; r < Math.min(lines.length, startR + 30); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      if (cells.length <= Math.max(estCol, seCol, loCol, hiCol)) continue;
+
+      const estRaw = cells[estCol] ?? "";
+      const est = parseNumInterval(estRaw);
+      const se = parseNumInterval(cells[seCol] ?? "");
+      const lo = parseNumInterval(cells[loCol] ?? "");
+      const hi = parseNumInterval(cells[hiCol] ?? "");
+      if (!est || !se || !lo || !hi) continue;
+
+      // 1. CI ordering & point-estimate containment
+      const tol = 0.002 + (est.hi - est.lo);
+      if (lo.val > hi.val + tol || est.val < lo.val - tol || est.val > hi.val + tol) {
+        const key = `ind-ci-ord:${est.raw}:${lo.raw}:${hi.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-ind-ci-${findings.length + 1}`,
+            detector: "sem_indirect_algebra",
+            label: "Indirect-effect estimate lies outside its own confidence interval",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `Effect = ${est.raw}, CI [${lo.raw}, ${hi.raw}]`,
+            computed: `Must satisfy ${lo.raw} ≤ ${est.raw} ≤ ${hi.raw}`,
+            explanation: `The indirect effect (${est.raw}) lies outside its printed confidence interval [${lo.raw}, ${hi.raw}].`,
+            assumption: "Applies to confidence intervals for the printed indirect-effect point estimate.",
+          });
+        }
+      }
+
+      // 2. CI width vs SE (using full rounding interval arithmetic; skip SE = 0.00)
+      if (se.val > 0 && se.lo > 0) {
+        const wLo = Math.max(0, lo.hi <= hi.lo ? hi.lo - lo.hi : 0);
+        const wHi = Math.max(0, hi.hi - lo.lo);
+        const ratioMin = wLo / se.hi;
+        const ratioMax = wHi / se.lo;
+
+        if (ratioMin > distFreeCeiling + 0.05) {
+          const key = `ind-wse-imp:${se.raw}:${lo.raw}:${hi.raw}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-ind-wse-${findings.length + 1}`,
+              detector: "sem_indirect_algebra",
+              label: "Indirect-effect CI width exceeds distribution-free Chebyshev ceiling relative to SE",
+              severity: "CRITICAL",
+              excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `SE = ${se.raw}, ${Math.round(level * 100)}% CI [${lo.raw}, ${hi.raw}]`,
+              computed: `W / SE ≥ ${ratioMin.toFixed(2)} > distribution-free ceiling ${distFreeCeiling.toFixed(2)}`,
+              explanation: `For any sampling distribution, a central ${Math.round(level * 100)}% CI satisfies width / SE ≤ ${distFreeCeiling.toFixed(2)}. Here width / SE is at least ${ratioMin.toFixed(2)} even after accounting for rounding.`,
+              assumption: "Assumes SE and CI describe the same indirect-effect row on the same scale.",
+            });
+          }
+        } else if (ratioMin > bandHi || (ratioMax > 0 && ratioMax < bandLo)) {
+          const key = `ind-wse-band:${se.raw}:${lo.raw}:${hi.raw}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-ind-wse-${findings.length + 1}`,
+              detector: "sem_indirect_algebra",
+              label: "Indirect-effect CI width is inconsistent with reported SE",
+              severity: "HIGH",
+              excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `SE = ${se.raw}, ${Math.round(level * 100)}% CI [${lo.raw}, ${hi.raw}]`,
+              computed: `W / SE ∈ [${ratioMin.toFixed(2)}, ${ratioMax.toFixed(2)}] (expected ~3.8–4.4, conservative band [${bandLo}, ${bandHi}])`,
+              explanation: `The reported ${Math.round(level * 100)}% CI width (${(hi.val - lo.val).toFixed(3)}) divided by SE (${se.raw}) lies in [${ratioMin.toFixed(2)}, ${ratioMax.toFixed(2)}] after rounding, outside the plausible bootstrap/Monte Carlo band [${bandLo}, ${bandHi}].`,
+              assumption:
+                "Assumes SE and CI belong to the same row/metric (e.g., not unstandardized SE beside standardized CI).",
+            });
+          }
+        }
+      }
+
+      // 3. Starred significance despite CI strictly spanning zero
+      if (/\*/.test(estRaw) && lo.hi < -0.001 && hi.lo > 0.001) {
+        const key = `ind-ci-zero:${estRaw}:${lo.raw}:${hi.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-ind-zero-${findings.length + 1}`,
+            detector: "sem_indirect_algebra",
+            label: "Indirect effect marked significant while CI spans zero",
+            severity: "MEDIUM",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `Effect = ${estRaw}, CI [${lo.raw}, ${hi.raw}]`,
+            computed: "Significant mediation requires CI excluding 0",
+            explanation: `The indirect effect is starred as significant (${estRaw}), yet its printed confidence interval [${lo.raw}, ${hi.raw}] strictly includes 0.`,
+            assumption: "Applies when significance stars correspond to the printed confidence interval level.",
+          });
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+// ---------------------------------------------------------------------------
+// 3. Reliability & Validity bounds (CR vs AVE Spearman-Brown, k_min, Fornell-Larcker)
+// ---------------------------------------------------------------------------
+
+export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  const checkCrAvePair = (
+    label: string,
+    cr: NumCell,
+    ave: NumCell,
+    k: number | null,
+    excerpt: string,
+  ) => {
+    if (ave.val <= 0 || ave.val >= 1 || cr.val <= 0 || cr.val >= 1) return;
+
+    // 1. Grade-A Floor: AVE <= CR (for same-signed loadings)
+    if (ave.lo > cr.hi + 0.005) {
+      const key = `ave-gt-cr:${label}:${ave.raw}:${cr.raw}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        findings.push({
+          id: `sem-rel-floor-${findings.length + 1}`,
+          detector: "sem_reliability_bounds",
+          label: `Impossible reliability: AVE exceeds CR (${label})`,
+          severity: "CRITICAL",
+          excerpt: excerpt.slice(0, 180),
+          reported: `${label}: AVE = ${ave.raw}, CR = ${cr.raw}`,
+          computed: "AVE ≤ CR always for same-signed construct indicators",
+          explanation: `Composite Reliability (CR) is always at least AVE for same-signed loadings (equality holds only for k = 1). Reported AVE (${ave.raw}) > CR (${cr.raw}) is mathematically impossible.`,
+          assumption: "Applies to reflective constructs with same-signed factor loadings.",
+        });
+      }
+      return;
+    }
+
+    // 2. Grade-A Spearman-Brown Ceiling: CR <= k*AVE / (1 + (k-1)*AVE)
+    //    Equivalently: k_min = CR*(1 - AVE) / (AVE*(1 - CR))
+    const aveMax = Math.min(0.9999, ave.hi);
+    const crMin = Math.max(0.0001, cr.lo);
+    const kMin = (crMin * (1 - aveMax)) / (aveMax * (1 - crMin));
+
+    if (k !== null && k >= 2) {
+      const crCeiling = (k * aveMax) / (1 + (k - 1) * aveMax);
+      if (cr.lo > crCeiling + 0.005) {
+        const key = `cr-ceil:${label}:${k}:${ave.raw}:${cr.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-rel-ceil-${findings.length + 1}`,
+            detector: "sem_reliability_bounds",
+            label: `Impossible CR for reported AVE and item count k=${k} (${label})`,
+            severity: "CRITICAL",
+            excerpt: excerpt.slice(0, 180),
+            reported: `${label}: k = ${k}, AVE = ${ave.raw}, CR = ${cr.raw}`,
+            computed: `Max possible CR = ${crCeiling.toFixed(3)} (requires at least k ≥ ${Math.ceil(kMin)} items)`,
+            explanation: `By Cauchy-Schwarz, a ${k}-item reflective scale with AVE = ${ave.raw} cannot exceed CR = k·AVE / (1 + (k − 1)·AVE) = ${crCeiling.toFixed(3)}. Achieving CR = ${cr.raw} with AVE = ${ave.raw} requires at least ${Math.ceil(kMin)} items.`,
+            assumption: "Applies to reflective constructs with k same-signed standardized indicators.",
+          });
+        }
+      }
+    } else if (kMin > 45) {
+      // Even without explicit k column, k_min > 45 items for a single construct is impossible in typical scales (e.g. PMC10561420 AVE=0.070, CR=0.902 -> k_min=122)
+      const key = `cr-kmin:${label}:${ave.raw}:${cr.raw}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        findings.push({
+          id: `sem-rel-kmin-${findings.length + 1}`,
+          detector: "sem_reliability_bounds",
+          label: `CR and AVE imply an implausible minimum item count (k ≥ ${Math.ceil(kMin)})`,
+          severity: "HIGH",
+          excerpt: excerpt.slice(0, 180),
+          reported: `${label}: AVE = ${ave.raw}, CR = ${cr.raw}`,
+          computed: `Minimum items k_min = CR(1−AVE) / [AVE(1−CR)] ≥ ${Math.ceil(kMin)}`,
+          explanation: `By the exact Spearman-Brown ceiling CR ≤ k·AVE / (1 + (k − 1)·AVE), pairing CR = ${cr.raw} with AVE = ${ave.raw} mathematically requires at least ${Math.ceil(kMin)} items on this single construct (often indicating a decimal-shift typo such as 0.070 for 0.70).`,
+          assumption: "Applies to reflective constructs with fewer than ~45 items.",
+        });
+      }
+    }
+  };
+
+  // A. Horizontal stacked CR / AVE rows (like PMC10561420: "CR\t0.903\t..." followed by "AVE\t0.70\t...")
+  for (let i = 0; i < lines.length - 1; i++) {
+    const l1 = lines[i] ?? "";
+    const l2 = lines[i + 1] ?? "";
+    if (!l1.includes("\t") || !l2.includes("\t")) continue;
+    const c1 = l1.split("\t").map((c) => c.trim());
+    const c2 = l2.split("\t").map((c) => c.trim());
+    const isCr1 = /^(?:c\.?r\.?|composite\s+reliability)$/i.test(c1[0] ?? "");
+    const isAve2 = /^ave$/i.test(c2[0] ?? "");
+    const isAve1 = /^ave$/i.test(c1[0] ?? "");
+    const isCr2 = /^(?:c\.?r\.?|composite\s+reliability)$/i.test(c2[0] ?? "");
+
+    if ((isCr1 && isAve2) || (isAve1 && isCr2)) {
+      const crCells = isCr1 ? c1 : c2;
+      const aveCells = isAve2 ? c2 : c1;
+      const count = Math.min(crCells.length, aveCells.length);
+      for (let col = 1; col < count; col++) {
+        const cr = parseNumInterval(crCells[col] ?? "");
+        const ave = parseNumInterval(aveCells[col] ?? "");
+        if (cr && ave) {
+          checkCrAvePair(`Col ${col}`, cr, ave, null, `${l1} | ${l2}`);
+        }
+      }
+    }
+  }
+
+  // B. Vertical validity tables with Construct | (optional Items/k) | CR | AVE
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const crCol = hdr.findIndex((h) =>
+      /^(?:c\.?r\.?|composite\s+reliability)(?:\s*\([^)]*\))?$/i.test(h),
+    );
+    const aveCol = hdr.findIndex((h) =>
+      /^(?:ave|average\s+variance\s+extracted)(?:\s*\([^)]*\))?$/i.test(h),
+    );
+    const kCol = hdr.findIndex((h) =>
+      /^(?:items|number\s+of\s+items|no\.?\s+of\s+items|k)$/i.test(h),
+    );
+    if (crCol === -1 || aveCol === -1) continue;
+
+    for (let r = i + 1; r < Math.min(lines.length, i + 30); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      const cr = parseNumInterval(cells[crCol] ?? "");
+      const ave = parseNumInterval(cells[aveCol] ?? "");
+      const kCell = kCol >= 0 ? parseNumInterval(cells[kCol] ?? "") : null;
+      const k =
+        kCell && Number.isInteger(kCell.val) && kCell.val >= 2 && kCell.val <= 100
+          ? kCell.val
+          : null;
+      if (cr && ave) {
+        checkCrAvePair(cells[0] || `Row ${r - i}`, cr, ave, k, rowLine);
+      }
+    }
+  }
+
+  // C. Fornell-Larcker table with explicit AVE column + √AVE diagonal + off-diagonal r
+  //    (e.g., PMC9239756: "AVE | PU | PI | PR | PC | TI | OC | PV | PA")
+  const claimsDiscriminantOk =
+    /\bdiscriminant\s+validity\b.{0,120}\b(?:achieved|established|confirmed|supported|satisfied|acceptable|good|met|adequate|verified)\b/i.test(
+      text,
+    ) ||
+    /\b(?:good|adequate|acceptable|satisfactory)\s+discriminant\s+validity\b/i.test(
+      text,
+    );
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    if (hdr.length < 4 || !/^ave$/i.test(hdr[0] ?? "")) continue;
+
+    // Header shifted by 1 when row 1 starts with ConstructName | AVE | diag1 ...
+    const dataRows: Array<{ name: string; ave: NumCell; cells: (NumCell | null)[] }> = [];
+    for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      const ave = parseNumInterval(cells[1] ?? "");
+      if (!ave || ave.val <= 0 || ave.val > 1) continue;
+      dataRows.push({
+        name: cells[0] || `Row ${r - i}`,
+        ave,
+        cells: cells.slice(2).map((c) => parseNumInterval(c)),
+      });
+    }
+    if (dataRows.length < 3) continue;
+
+    // Verify diagonal entries match sqrt(AVE)
+    let diagMatches = 0;
+    for (let r = 0; r < dataRows.length; r++) {
+      const dr = dataRows[r];
+      const diag = dr?.cells[r];
+      if (!dr || !diag) continue;
+      const sqrtAve = Math.sqrt(dr.ave.val);
+      if (Math.abs(diag.val - sqrtAve) <= 0.015) {
+        diagMatches++;
+      } else if (Math.abs(diag.val - dr.ave.val) > 0.015 && diag.val <= 1) {
+        const key = `fl-diag:${dr.name}:${diag.raw}:${dr.ave.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-fl-diag-${findings.length + 1}`,
+            detector: "sem_reliability_bounds",
+            label: `Fornell-Larcker diagonal disagrees with √AVE (${dr.name})`,
+            severity: "HIGH",
+            excerpt: `${dr.name}: AVE = ${dr.ave.raw}, diagonal = ${diag.raw}`,
+            reported: `AVE = ${dr.ave.raw}, diagonal = ${diag.raw}`,
+            computed: `√AVE = ${sqrtAve.toFixed(3)}`,
+            explanation: `In a Fornell-Larcker table, the diagonal equals √AVE (${sqrtAve.toFixed(3)}) or AVE (${dr.ave.raw}); printed ${diag.raw} matches neither.`,
+            assumption: "Applies when column 1 is AVE and the diagonal prints √AVE.",
+          });
+        }
+      }
+    }
+
+    // If diagonal is confirmed √AVE and prose claims discriminant validity was achieved, flag r > both √AVEs
+    if (diagMatches >= Math.max(2, dataRows.length - 1) && claimsDiscriminantOk) {
+      for (let r = 0; r < dataRows.length; r++) {
+        const dr = dataRows[r];
+        const diagR = dr?.cells[r];
+        if (!dr || !diagR) continue;
+        for (let c = 0; c < r; c++) {
+          const dc = dataRows[c];
+          const diagC = dc?.cells[c];
+          const corr = dr.cells[c];
+          if (!dc || !diagC || !corr) continue;
+          if (Math.abs(corr.val) > Math.max(diagR.val, diagC.val) + 0.004) {
+            const key = `fl-claim:${dr.name}:${dc.name}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-fl-claim-${findings.length + 1}`,
+                detector: "sem_reliability_bounds",
+                label: `Discriminant-validity claim contradicted by Fornell-Larcker table (${dr.name}–${dc.name})`,
+                severity: "MEDIUM",
+                excerpt: `${dr.name}–${dc.name}: |r| = ${corr.raw} > √AVE(${dr.name}) = ${diagR.raw} and √AVE(${dc.name}) = ${diagC.raw}`,
+                reported: `|r| = ${corr.raw} (√AVE = ${diagR.raw}, ${diagC.raw})`,
+                computed: `Fornell-Larcker requires |r| < min(${diagR.raw}, ${diagC.raw})`,
+                explanation: `The text reports that discriminant validity was established, but in the Fornell-Larcker table the correlation between ${dr.name} and ${dc.name} (${corr.raw}) exceeds both constructs' √AVE values (${diagR.raw} and ${diagC.raw}).`,
+                assumption: "Applies when the authors rely on the Fornell-Larcker criterion without acknowledging the violation.",
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+// ---------------------------------------------------------------------------
+// 4. PLS-SEM inner-model identities (SmartPLS / WarpPLS / ADANCO / SEMinR)
+// ---------------------------------------------------------------------------
+
+const PLS_SOFTWARE_CUE = /\b(?:smartpls|pls[- ]?sem|warppls|adanco|seminr)\b/i;
+
+export function scanPlsSemIdentities(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (!PLS_SOFTWARE_CUE.test(text)) return findings;
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+
+    // A. SmartPLS path table: Original sample (O) | STDEV | T statistics
+    const oCol = hdr.findIndex((h) => /^original\s+sample(?:\s*\(o\))?$|^o$/i.test(h));
+    const sdCol = hdr.findIndex((h) =>
+      /^(?:standard\s+deviation(?:\s*\(stdev\))?|stdev)$/i.test(h),
+    );
+    const tCol = hdr.findIndex((h) =>
+      /^t\s*(?:statistics?|values?)(?:\s*\(\|o\/stdev\|\))?$/i.test(h),
+    );
+    if (oCol >= 0 && sdCol >= 0 && tCol >= 0) {
+      for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+        const rowLine = lines[r] ?? "";
+        if (!rowLine.includes("\t")) break;
+        const cells = rowLine.split("\t").map((c) => c.trim());
+        const o = parseNumInterval(cells[oCol] ?? "");
+        const sd = parseNumInterval(cells[sdCol] ?? "");
+        const t = parseNumInterval(cells[tCol] ?? "");
+        if (!o || !sd || !t || sd.lo <= 0) continue;
+        const tLo = Math.min(Math.abs(o.lo), Math.abs(o.hi)) / sd.hi;
+        const tHi = Math.max(Math.abs(o.lo), Math.abs(o.hi)) / sd.lo;
+        const repLo = Math.min(Math.abs(t.lo), Math.abs(t.hi));
+        const repHi = Math.max(Math.abs(t.lo), Math.abs(t.hi));
+        if (!intervalsOverlap([tLo, tHi], [repLo, repHi], 0.03)) {
+          const calc = Math.abs(o.val) / sd.val;
+          const key = `pls-t:${o.raw}:${sd.raw}:${t.raw}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-pls-t-${findings.length + 1}`,
+              detector: "sem_pls_identities",
+              label: "PLS-SEM bootstrap T statistic contradicts |O / STDEV|",
+              severity: "CRITICAL",
+              excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `O = ${o.raw}, STDEV = ${sd.raw}, T = ${t.raw}`,
+              computed: `|O / STDEV| = ${calc.toFixed(3)}`,
+              explanation: `In SmartPLS/PLS-SEM, T = |Original sample (O) / STDEV|. Dividing |${o.raw}| by ${sd.raw} yields ${calc.toFixed(3)}, contradicting reported T = ${t.raw}.`,
+              assumption: "Applies to standard SmartPLS bootstrap tables using Original Sample (O).",
+            });
+          }
+        }
+      }
+    }
+
+    // B. f² ceiling (f² <= R² / (1 - R²)) and VIF < 1 and PLSpredict RMSE < MAE
+    const r2Col = hdr.findIndex((h) => /^(?:r2|r²|r\s*square)$/i.test(h));
+    const f2Col = hdr.findIndex((h) => /^(?:f2|f²|f\s*square)$/i.test(h));
+    const vifCol = hdr.findIndex((h) => /^(?:inner\s+|outer\s+)?vif$/i.test(h));
+    const rmseCol = hdr.findIndex((h) => /^(?:pls[- ]?sem\s+)?rmse$/i.test(h));
+    const maeCol = hdr.findIndex((h) => /^(?:pls[- ]?sem\s+)?mae$/i.test(h));
+
+    if (r2Col >= 0 || f2Col >= 0 || vifCol >= 0 || (rmseCol >= 0 && maeCol >= 0)) {
+      for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+        const rowLine = lines[r] ?? "";
+        if (!rowLine.includes("\t")) break;
+        const cells = rowLine.split("\t").map((c) => c.trim());
+
+        if (r2Col >= 0 && f2Col >= 0 && !/\bwarppls\b/i.test(text)) {
+          const r2 = parseNumInterval(cells[r2Col] ?? "");
+          const f2 = parseNumInterval(cells[f2Col] ?? "");
+          if (r2 && f2 && r2.val >= 0 && r2.hi < 0.995) {
+            const ceil = r2.hi / (1 - r2.hi);
+            if (f2.lo > ceil + 0.01) {
+              const key = `pls-f2:${r2.raw}:${f2.raw}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                findings.push({
+                  id: `sem-pls-f2-${findings.length + 1}`,
+                  detector: "sem_pls_identities",
+                  label: "PLS-SEM f² exceeds mathematical ceiling R² / (1 − R²)",
+                  severity: "CRITICAL",
+                  excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+                  reported: `R² = ${r2.raw}, f² = ${f2.raw}`,
+                  computed: `f² ≤ R² / (1 − R²) = ${ceil.toFixed(3)}`,
+                  explanation: `Because Cohen's f² = (R² − R²_excl) / (1 − R²) and R²_excl ≥ 0, f² can never exceed R² / (1 − R²) = ${ceil.toFixed(3)}; reported f² = ${f2.raw}.`,
+                  assumption: "Applies to standard Cohen f² in PLS-SEM (not WarpPLS |β·r| effect sizes).",
+                });
+              }
+            }
+          }
+        }
+
+        if (vifCol >= 0) {
+          const vif = parseNumInterval(cells[vifCol] ?? "");
+          if (vif && vif.val > 0 && vif.hi < 0.995) {
+            const key = `pls-vif:${vif.raw}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-pls-vif-${findings.length + 1}`,
+                detector: "sem_pls_identities",
+                label: "Impossible Variance Inflation Factor (VIF < 1.0)",
+                severity: "CRITICAL",
+                excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+                reported: `VIF = ${vif.raw}`,
+                computed: "VIF = 1 / (1 − R²_j) ≥ 1.0",
+                explanation: `A Variance Inflation Factor cannot be less than 1.0; reported VIF = ${vif.raw}.`,
+                assumption: "Applies to VIF columns (not tolerance = 1 / VIF).",
+              });
+            }
+          }
+        }
+
+        if (rmseCol >= 0 && maeCol >= 0) {
+          const rmse = parseNumInterval(cells[rmseCol] ?? "");
+          const mae = parseNumInterval(cells[maeCol] ?? "");
+          if (rmse && mae && rmse.val >= 0 && mae.val >= 0 && rmse.hi < mae.lo - 0.002) {
+            const key = `pls-rmse-mae:${rmse.raw}:${mae.raw}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-pls-rmse-${findings.length + 1}`,
+                detector: "sem_pls_identities",
+                label: "Impossible PLSpredict error: RMSE is smaller than MAE",
+                severity: "CRITICAL",
+                excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+                reported: `RMSE = ${rmse.raw}, MAE = ${mae.raw}`,
+                computed: "RMSE ≥ MAE always by Cauchy-Schwarz",
+                explanation: `On the same set of prediction errors, RMSE is always at least MAE; reported RMSE (${rmse.raw}) < MAE (${mae.raw}).`,
+                assumption: "Applies when RMSE and MAE summarize the same model's predictions.",
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+// ---------------------------------------------------------------------------
+// 5. EFA variance algebra (100 * eigenvalue / % variance = constant integer p)
+// ---------------------------------------------------------------------------
+
+export function scanEfaVarianceAlgebra(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const eigCol = hdr.findIndex((h) => /^(?:total|eigenvalue|initial\s+eigenvalues?)$/i.test(h));
+    const pctCol = hdr.findIndex((h) => /^%?\s*(?:of\s+)?variance(?:\s*%)?$/i.test(h));
+    const cumCol = hdr.findIndex((h) => /^cumulative\s*%?$/i.test(h));
+    if (eigCol === -1 || pctCol === -1) continue;
+
+    // Guardrail: skip covariance-matrix extraction
+    const ctx = lines.slice(Math.max(0, i - 5), i + 2).join(" ");
+    if (/\bcovariance\s+matrix\b/i.test(ctx)) continue;
+
+    // Detect SPSS/JATS 2-row rowspan corner header ("Component" above "Total | % of Variance | Cumulative %")
+    const prevLine = lines[i - 1] ?? "";
+    const firstDataRow = lines[i + 1] ?? "";
+    const firstDataCells = firstDataRow.includes("\t")
+      ? firstDataRow.split("\t").map((c) => c.trim())
+      : [];
+    const hasRowspanOffset =
+      eigCol === 0 &&
+      (/^(?:component|factor)\b/i.test(prevLine.trim()) ||
+        (firstDataCells.length === hdr.length + 1 && firstDataCells[0] === "1"));
+    const colOff = hasRowspanOffset ? 1 : 0;
+
+    const impliedP: Array<{ row: string; pLo: number; pHi: number; eig: string; pct: string }> = [];
+    let runningPct = 0;
+    for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      const eig = parseNumInterval(cells[eigCol + colOff] ?? "");
+      const pct = parseNumInterval((cells[pctCol + colOff] ?? "").replace(/%/g, ""));
+      const cum =
+        cumCol >= 0
+          ? parseNumInterval((cells[cumCol + colOff] ?? "").replace(/%/g, ""))
+          : null;
+      if (!eig || !pct || eig.val <= 0 || pct.val <= 0) continue;
+
+      runningPct += pct.val;
+      const pLo = (100 * Math.max(1e-6, eig.lo)) / pct.hi;
+      const pHi = (100 * eig.hi) / Math.max(1e-6, pct.lo);
+      impliedP.push({ row: rowLine, pLo, pHi, eig: eig.raw, pct: pct.raw });
+
+      if (cum && cum.lo > 100.5) {
+        const key = `efa-cum100:${cum.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-efa-cum-${findings.length + 1}`,
+            detector: "sem_efa_algebra",
+            label: "EFA/PCA cumulative variance exceeds 100%",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `Cumulative % = ${cum.raw}%`,
+            computed: "Cumulative variance ≤ 100%",
+            explanation: `Cumulative variance explained in EFA/PCA cannot exceed 100%; reported ${cum.raw}%.`,
+            assumption: "Applies to correlation-matrix EFA/PCA variance-explained tables.",
+          });
+        }
+      }
+    }
+
+    // Check that all rows imply a single common integer item count p = 100 * eig / %var
+    if (impliedP.length >= 2) {
+      let maxLo = impliedP[0];
+      let minHi = impliedP[0];
+      for (const item of impliedP) {
+        if (maxLo && item.pLo > maxLo.pLo) maxLo = item;
+        if (minHi && item.pHi < minHi.pHi) minHi = item;
+      }
+      if (maxLo && minHi && maxLo.pLo > minHi.pHi + 0.5) {
+        const key = `efa-p:${minHi.eig}:${maxLo.eig}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-efa-p-${findings.length + 1}`,
+            detector: "sem_efa_algebra",
+            label: "EFA/PCA eigenvalue and % variance rows imply conflicting item counts p",
+            severity: "HIGH",
+            excerpt: `eig=${minHi.eig} (${minHi.pct}%) vs eig=${maxLo.eig} (${maxLo.pct}%)`,
+            reported: `p ∈ [${minHi.pLo.toFixed(1)}, ${minHi.pHi.toFixed(1)}] vs [${maxLo.pLo.toFixed(1)}, ${maxLo.pHi.toFixed(1)}]`,
+            computed: "100 × eigenvalue / % variance must equal one constant integer p across all rows",
+            explanation: `Under correlation-matrix extraction, % variance = 100 × eigenvalue / p. These rows imply incompatible item counts p (${minHi.pHi.toFixed(1)} vs ${maxLo.pLo.toFixed(1)}).`,
+            assumption: "Applies to initial or rotated correlation-matrix eigenvalue tables where both columns belong to the same extraction stage.",
+          });
+        }
+      }
+    }
+    void runningPct;
+  }
+
+  return findings;
+}
+
+// ---------------------------------------------------------------------------
+// 6. Normality moment inequality (excess kurtosis >= skew^2 - 2)
+// ---------------------------------------------------------------------------
+
+export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const skewCol = hdr.findIndex((h) => /^skew(?:ness)?(?:\s*\([^)]*\))?$/i.test(h));
+    const kurtCol = hdr.findIndex((h) =>
+      /^(?:excess\s+)?kurt(?:osis)?(?:\s*\([^)]*\))?$/i.test(h),
+    );
+    if (skewCol === -1 || kurtCol === -1) continue;
+
+    for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      const sk = parseNumInterval(cells[skewCol] ?? "");
+      const ku = parseNumInterval(cells[kurtCol] ?? "");
+      if (!sk || !ku) continue;
+      // Guardrail: use conservative min |skew| and add 0.15 margin for SPSS small-n G2 adjustment
+      const absSkMin = Math.min(Math.abs(sk.lo), Math.abs(sk.hi));
+      const minExcessKurt = absSkMin * absSkMin - 2;
+      if (ku.hi < minExcessKurt - 0.15) {
+        const key = `norm-moment:${sk.raw}:${ku.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-norm-moment-${findings.length + 1}`,
+            detector: "sem_normality_bounds",
+            label: "Impossible skewness–kurtosis pair (violates excess kurtosis ≥ skew² − 2)",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `Skewness = ${sk.raw}, Kurtosis = ${ku.raw}`,
+            computed: `Excess kurtosis must be ≥ ${minExcessKurt.toFixed(3)} (raw kurtosis ≥ ${(minExcessKurt + 3).toFixed(3)})`,
+            explanation: `For any real distribution, Pearson's moment inequality requires excess kurtosis ≥ skew² − 2 (${minExcessKurt.toFixed(3)}). Reported kurtosis (${ku.raw}) violates this lower bound under both excess and raw (+3) conventions.`,
+            assumption: "Applies to sample skewness and kurtosis from the same variable (with margin for SPSS bias-adjusted G2).",
+          });
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+// ---------------------------------------------------------------------------
+// 7. Pure-TS Correlation-Matrix-to-Path Replay (exact + 5-point disattenuation envelope)
+// ---------------------------------------------------------------------------
+
+function solveLinearSystem(A: number[][], b: number[]): number[] | null {
+  const n = b.length;
+  const M = A.map((row, idx) => [...row, b[idx] ?? 0]);
+  for (let col = 0; col < n; col++) {
+    let pivot = col;
+    for (let r = col + 1; r < n; r++) {
+      if (Math.abs(M[r]?.[col] ?? 0) > Math.abs(M[pivot]?.[col] ?? 0)) {
+        pivot = r;
+      }
+    }
+    const pivVal = M[pivot]?.[col] ?? 0;
+    if (Math.abs(pivVal) < 1e-10) return null;
+    if (pivot !== col) {
+      const tmp = M[col];
+      M[col] = M[pivot] ?? [];
+      M[pivot] = tmp ?? [];
+    }
+    const pivRow = M[col] ?? [];
+    for (let c = col; c <= n; c++) {
+      pivRow[c] = (pivRow[c] ?? 0) / pivVal;
+    }
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue;
+      const row = M[r] ?? [];
+      const factor = row[col] ?? 0;
+      for (let c = col; c <= n; c++) {
+        row[c] = (row[c] ?? 0) - factor * (pivRow[c] ?? 0);
+      }
+    }
+  }
+  return M.map((row) => row[n] ?? 0);
+}
+
+function isMatrixPsd(R: number[][]): boolean {
+  // Cholesky test with tiny jitter for rounding
+  const n = R.length;
+  const L: number[][] = Array.from({ length: n }, () => Array<number>(n).fill(0));
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j <= i; j++) {
+      let sum = 0;
+      for (let k = 0; k < j; k++) {
+        sum += (L[i]?.[k] ?? 0) * (L[j]?.[k] ?? 0);
+      }
+      const val = (R[i]?.[j] ?? 0) - sum;
+      if (i === j) {
+        if (val <= 1e-6) return false;
+        const rowI = L[i];
+        if (rowI) rowI[j] = Math.sqrt(val);
+      } else {
+        const rowI = L[i];
+        const diagJ = L[j]?.[j] ?? 1;
+        if (rowI) rowI[j] = val / diagJ;
+      }
+    }
+  }
+  return true;
+}
+
+function maxVifOf(Rxx: number[][]): number {
+  const k = Rxx.length;
+  if (k <= 1) return 1;
+  let maxVif = 1;
+  for (let j = 0; j < k; j++) {
+    const e = Array<number>(k).fill(0);
+    e[j] = 1;
+    const col = solveLinearSystem(Rxx, e);
+    if (!col) return Number.POSITIVE_INFINITY;
+    const diag = col[j] ?? 1;
+    if (diag > maxVif) maxVif = diag;
+  }
+  return maxVif;
+}
+
+export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  // 1. Extract lower-triangular construct correlation matrix with numbered rows "1. Name\t1\t..."
+  let varNames: string[] = [];
+  let R: number[][] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    // Look for numbered correlation header "\t1\t2\t3\t4"
+    const numCols = hdr.filter((h) => /^\d+$/.test(h)).map(Number);
+    if (numCols.length < 3 || numCols.length > 10 || numCols[0] !== 1) continue;
+    const m = numCols.length;
+    const firstColIdx = hdr.findIndex((h) => h === "1");
+    if (firstColIdx < 1) continue;
+
+    // Skip two-triangle or partial/Spearman matrices
+    const ctx = lines.slice(Math.max(0, i - 3), i + 2).join(" ");
+    if (/\b(?:below\s+the\s+diagonal|above\s+the\s+diagonal|partial\s+correlat|spearman|within[- ]level|between[- ]level)\b/i.test(ctx)) {
+      continue;
+    }
+
+    const candNames: string[] = [];
+    const candR: number[][] = Array.from({ length: m }, (_, r) =>
+      Array.from({ length: m }, (__, c) => (r === c ? 1 : Number.NaN)),
+    );
+    let ok = true;
+    for (let r = 0; r < m; r++) {
+      const rLine = lines[i + 1 + r] ?? "";
+      if (!rLine.includes("\t")) {
+        ok = false;
+        break;
+      }
+      const cells = rLine.split("\t").map((c) => c.trim());
+      const rawName = (cells[0] ?? "").replace(/^\d+\.\s*/, "").trim();
+      if (!rawName) {
+        ok = false;
+        break;
+      }
+      candNames.push(normVarKey(rawName));
+      for (let c = 0; c < r; c++) {
+        const cell = parseNumInterval(cells[firstColIdx + c] ?? "");
+        if (!cell || Math.abs(cell.val) > 1) {
+          ok = false;
+          break;
+        }
+        const rowR = candR[r];
+        const rowC = candR[c];
+        if (rowR) rowR[c] = cell.val;
+        if (rowC) rowC[r] = cell.val;
+      }
+      if (!ok) break;
+    }
+    if (ok && isMatrixPsd(candR)) {
+      varNames = candNames;
+      R = candR;
+      break;
+    }
+  }
+
+  if (varNames.length < 3) return findings;
+
+  const matchVarIdx = (label: string): number => {
+    const k = normVarKey(label);
+    const exact = varNames.findIndex((v) => v === k);
+    if (exact >= 0) return exact;
+    const tokens = k.split(" ").filter((w) => w.length > 2);
+    if (tokens.length === 0) return -1;
+    let best = -1;
+    let bestScore = 0;
+    for (let idx = 0; idx < varNames.length; idx++) {
+      const vt = (varNames[idx] ?? "").split(" ").filter((w) => w.length > 2);
+      const hits = vt.filter((w) => tokens.includes(w)).length;
+      const score = vt.length > 0 ? hits / Math.min(vt.length, tokens.length) : 0;
+      if (score >= 0.65 && score > bestScore) {
+        bestScore = score;
+        best = idx;
+      }
+    }
+    return best;
+  };
+
+  // 2. Collect reported direct paths (X -> Y, standardized β) grouped by outcome Y
+  const byOutcome = new Map<
+    number,
+    Array<{ predIdx: number; beta: NumCell; line: string }>
+  >();
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const estCol = hdr.findIndex((h) =>
+      /^(?:path\s+coeff(?:icient)?|est(?:imate)?|β|beta|std\.?\s*est(?:imate)?|original\s+sample(?:\s*\(o\))?)$/i.test(
+        h,
+      ),
+    );
+    if (estCol === -1) continue;
+    for (let r = i + 1; r < Math.min(lines.length, i + 30); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      const arrow = parseArrowPath(cells[0] ?? "");
+      const est = parseNumInterval(cells[estCol] ?? "");
+      if (!arrow || !est || Math.abs(est.val) > 1.2) continue;
+      const pIdx = matchVarIdx(arrow.src);
+      const yIdx = matchVarIdx(arrow.dst);
+      if (pIdx === -1 || yIdx === -1 || pIdx === yIdx) continue;
+      const list = byOutcome.get(yIdx) ?? [];
+      if (!list.some((x) => x.predIdx === pIdx)) {
+        list.push({ predIdx: pIdx, beta: est, line: rowLine });
+      }
+      byOutcome.set(yIdx, list);
+    }
+  }
+
+  // 3. Replay each outcome equation over exact R AND a 5-point disattenuation envelope (ρ ∈ [0.65, 1.00])
+  const relGrid = [0.65, 0.75, 0.85, 0.92, 1.0];
+  for (const [yIdx, preds] of byOutcome.entries()) {
+    if (preds.length < 2 || preds.length > 6) continue;
+    const pIdxs = preds.map((p) => p.predIdx);
+    const Rxx = pIdxs.map((r) => pIdxs.map((c) => R[r]?.[c] ?? 0));
+    const rxy = pIdxs.map((r) => R[r]?.[yIdx] ?? 0);
+    if (!isMatrixPsd(Rxx) || maxVifOf(Rxx) > 10) continue;
+
+    const exactBeta = solveLinearSystem(Rxx, rxy);
+    if (!exactBeta) continue;
+
+    // Build disattenuation envelope by scaling off-diagonals r_ij -> r_ij / sqrt(rho_i * rho_j)
+    // (uniform + per-predictor reliability endpoints)
+    const envMin = exactBeta.map((v) => v);
+    const envMax = exactBeta.map((v) => v);
+    for (const rho of relGrid) {
+      const RxxDis = Rxx.map((row, a) =>
+        row.map((v, b) => (a === b ? 1 : v / rho)),
+      );
+      const rxyDis = rxy.map((v) => v / rho);
+      if (!isMatrixPsd(RxxDis) || maxVifOf(RxxDis) > 12) continue;
+      const bDis = solveLinearSystem(RxxDis, rxyDis);
+      if (!bDis) continue;
+      for (let j = 0; j < bDis.length; j++) {
+        const val = bDis[j] ?? 0;
+        if (val < (envMin[j] ?? val)) envMin[j] = val;
+        if (val > (envMax[j] ?? val)) envMax[j] = val;
+      }
+    }
+
+    for (let j = 0; j < preds.length; j++) {
+      const pr = preds[j];
+      if (!pr) continue;
+      const bExact = exactBeta[j] ?? 0;
+      const lo = envMin[j] ?? bExact;
+      const hi = envMax[j] ?? bExact;
+
+      const oppositeSignClear =
+        Math.abs(pr.beta.val) >= 0.15 &&
+        ((pr.beta.val > 0 && hi < -0.005) || (pr.beta.val < 0 && lo > 0.005));
+      const farOutside =
+        pr.beta.val > hi + 0.18 || pr.beta.val < lo - 0.18;
+
+      if (oppositeSignClear || farOutside) {
+        const key = `mat-path:${varNames[pr.predIdx]}:${varNames[yIdx]}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-mat-path-${findings.length + 1}`,
+            detector: "sem_matrix_path_replay",
+            label: `Reported SEM path (${varNames[pr.predIdx]} → ${varNames[yIdx]}) contradicts published correlation matrix`,
+            severity: oppositeSignClear ? "CRITICAL" : "HIGH",
+            excerpt: pr.line.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `β = ${pr.beta.raw}`,
+            computed: `Replayed β = ${bExact.toFixed(3)} (disattenuation envelope [${lo.toFixed(3)}, ${hi.toFixed(3)}])`,
+            explanation: `Solving β = Rxx⁻¹·rxy from the paper's own correlation matrix yields standardized β = ${bExact.toFixed(3)} (disattenuation envelope [${lo.toFixed(3)}, ${hi.toFixed(3)}] across reliabilities 0.65–1.00), which ${oppositeSignClear ? "has the opposite sign from" : "sharply contradicts"} reported β = ${pr.beta.raw}.`,
+            assumption:
+              "Assumes all direct predictors of the outcome are listed in the correlation table without omitted covariates or latent interactions.",
+          });
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+// ---------------------------------------------------------------------------
+// 8. Cross-table complete-partition pooled SD check (gated on Σ n_g = N AND mean match)
+// ---------------------------------------------------------------------------
+
+export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  // Skip weighted/adjusted/EMM manuscripts
+  if (/\bestimated\s+marginal\s+means?\b|\bsurvey[- ]weight/i.test(text)) {
+    return findings;
+  }
+
+  // 1. Collect total-sample (variable, M, SD, optional N from caption) rows
+  interface TotalRow {
+    varKey: string;
+    label: string;
+    mean: NumCell;
+    sd: NumCell;
+    n: number | null;
+    tableLine: number;
+  }
+  const totals: TotalRow[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    // Skip split/subgroup tables (which have Gender / Group / N columns)
+    if (hdr.some((h) => /^(?:gender|sex|group|arm|n)$/i.test(h))) continue;
+
+    const mCol = hdr.findIndex((h) => /^(?:mean|m)$/i.test(h));
+    const sdCol = hdr.findIndex((h) => /^(?:sd|s\.?d\.?|std\.?\s*dev(?:iation)?)$/i.test(h));
+    const nameCol = hdr.findIndex((h) => /^(?:factors?|variables?|constructs?|scales?|dimensions?)$/i.test(h));
+    if (mCol === -1 || sdCol === -1 || nameCol === -1) continue;
+
+    const capCtx = lines.slice(Math.max(0, i - 3), i + 1).join(" ");
+    const capNMatch = capCtx.match(/\b[Nn]\s*=\s*(\d{2,6})\b/);
+    const capN = capNMatch?.[1] ? Number(capNMatch[1]) : null;
+
+    for (let r = i + 1; r < Math.min(lines.length, i + 30); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      const mean = parseNumInterval(cells[mCol] ?? "");
+      const sd = parseNumInterval(cells[sdCol] ?? "");
+      const label = (cells[nameCol] ?? "").trim();
+      if (mean && sd && sd.val > 0 && label.length >= 3) {
+        totals.push({
+          varKey: normVarKey(label),
+          label,
+          mean,
+          sd,
+          n: capN,
+          tableLine: i,
+        });
+      }
+    }
+  }
+
+  if (totals.length === 0) return findings;
+
+  const findTotalMatch = (subLabel: string, splitTableLine: number): TotalRow | null => {
+    const sk = normVarKey(subLabel);
+    const sTokens = sk.split(" ").filter((w) => w.length > 2);
+    if (sTokens.length === 0) return null;
+    let best: TotalRow | null = null;
+    let bestScore = 0;
+    for (const t of totals) {
+      if (Math.abs(t.tableLine - splitTableLine) < 3) continue;
+      if (t.varKey === sk) return t;
+      const tTokens = t.varKey.split(" ").filter((w) => w.length > 2);
+      const hits = sTokens.filter((w) => tTokens.includes(w)).length;
+      const score = hits / Math.min(sTokens.length, Math.max(1, tTokens.length));
+      if (score >= 0.5 && hits >= 1 && score > bestScore) {
+        bestScore = score;
+        best = t;
+      }
+    }
+    return best;
+  };
+
+  // 2. Scan 2-group split tables: Factors | Gender/Group | N | Mean | Std. Deviation
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const grpCol = hdr.findIndex((h) => /^(?:gender|sex|group)$/i.test(h));
+    const nCol = hdr.findIndex((h) => /^n$/i.test(h));
+    const mCol = hdr.findIndex((h) => /^(?:mean|m)$/i.test(h));
+    const sdCol = hdr.findIndex((h) => /^(?:sd|s\.?d\.?|std\.?\s*dev(?:iation)?)$/i.test(h));
+    if (grpCol === -1 || nCol === -1 || mCol === -1 || sdCol === -1) continue;
+
+    // Collect pairs of rows (Male / Female or Group1 / Group2)
+    for (let r = i + 1; r < Math.min(lines.length - 1, i + 40); r++) {
+      const r1 = lines[r] ?? "";
+      const r2 = lines[r + 1] ?? "";
+      if (!r1.includes("\t") || !r2.includes("\t")) continue;
+      const c1 = r1.split("\t").map((c) => c.trim());
+      const c2 = r2.split("\t").map((c) => c.trim());
+
+      // Row 1 has factor label in col 0; Row 2 may shift left by 1 (omitting repeated factor label)
+      const label = (c1[0] ?? "").trim();
+      if (!label || /^(?:male|female|men|women|total)$/i.test(label)) continue;
+      const g1 = (c1[grpCol] ?? "").trim();
+      const n1 = parseNumInterval(c1[nCol] ?? "");
+      const m1 = parseNumInterval(c1[mCol] ?? "");
+      const s1 = parseNumInterval(c1[sdCol] ?? "");
+
+      const shift = c2.length < c1.length && /^(?:male|female|men|women)/i.test(c2[0] ?? "") ? -1 : 0;
+      const g2 = (c2[grpCol + shift] ?? "").trim();
+      const n2 = parseNumInterval(c2[nCol + shift] ?? "");
+      const m2 = parseNumInterval(c2[mCol + shift] ?? "");
+      const s2 = parseNumInterval(c2[sdCol + shift] ?? "");
+
+      if (!n1 || !m1 || !s1 || !n2 || !m2 || !s2) continue;
+      if (n1.val < 5 || n2.val < 5 || s1.val <= 0 || s2.val <= 0) continue;
+      if (!/^(?:male|female|men|women)$/i.test(g1) || !/^(?:male|female|men|women)$/i.test(g2) || g1.toLowerCase() === g2.toLowerCase()) {
+        continue;
+      }
+
+      const tot = findTotalMatch(label, i);
+      if (!tot) continue;
+
+      const N = n1.val + n2.val;
+      // Gate 1: Complete partition (when total N is known, require exact sum)
+      if (tot.n !== null && Math.abs(N - tot.n) > 0) continue;
+
+      // Exact pooled mean and pooled SD
+      const pooledMean = (n1.val * m1.val + n2.val * m2.val) / N;
+      // Gate 2: Weighted mean must match total mean within rounding + 0.02
+      const meanTol = 0.02 + (tot.mean.hi - tot.mean.lo);
+      if (Math.abs(pooledMean - tot.mean.val) > meanTol) continue;
+
+      const ssWithin = (n1.val - 1) * s1.val * s1.val + (n2.val - 1) * s2.val * s2.val;
+      const ssBetween =
+        n1.val * (m1.val - pooledMean) ** 2 + n2.val * (m2.val - pooledMean) ** 2;
+      const pooledSd = Math.sqrt((ssWithin + ssBetween) / (N - 1));
+
+      // Flag when reported total SD disagrees with exact pooled SD by > 12% and > 0.05
+      if (
+        Math.abs(tot.sd.val - pooledSd) > 0.05 &&
+        Math.abs(tot.sd.val - pooledSd) / pooledSd > 0.12
+      ) {
+        const key = `pooled-sd:${tot.varKey}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-pooled-sd-${findings.length + 1}`,
+            detector: "sem_partition_moments",
+            label: `Cross-table pooled SD impossibility (${label})`,
+            severity: "CRITICAL",
+            excerpt: `Total (N=${N}): M=${tot.mean.raw}, SD=${tot.sd.raw} vs ${g1} (n=${n1.raw}, ${m1.raw}±${s1.raw}) & ${g2} (n=${n2.raw}, ${m2.raw}±${s2.raw})`,
+            reported: `Total SD = ${tot.sd.raw}`,
+            computed: `Exact pooled SD = ${pooledSd.toFixed(3)} (pooled M = ${pooledMean.toFixed(3)} matches ${tot.mean.raw})`,
+            explanation: `The two subgroups (${n1.raw} + ${n2.raw} = ${N}) form a complete partition whose weighted mean (${pooledMean.toFixed(3)}) matches the reported total mean (${tot.mean.raw}), so the pooled SD is mathematically fixed at ${pooledSd.toFixed(3)} — contradicting reported SD = ${tot.sd.raw}.`,
+            assumption:
+              "Applies when both tables report raw sample SDs on the exact same variable and complete N partition.",
+          });
+        }
+      }
+      r++; // advance past second row of pair
+    }
+  }
+
+  return findings;
+}
+
+// ---------------------------------------------------------------------------
+// 9. Multi-row f (%) contingency sub-block χ²(df) replay (catches PMC11053199)
+// ---------------------------------------------------------------------------
+
+const SURVEY_WEIGHT_CUE =
+  /\b(?:survey[- ]?weight|weighted|rao[- ]?scott|complex\s+sample|mcnemar|mantel[- ]?haenszel|cochran[- ]?armitage|multiple[- ]?response|check\s+all\s+that\s+apply)\b/i;
+
+function computeContingencyStats(grid: number[][]): {
+  pearson: number;
+  yates: number | null;
+  g2: number;
+  df: number;
+  N: number;
+} {
+  const r = grid.length;
+  const c = grid[0]?.length ?? 0;
+  const rowSums = grid.map((row) => row.reduce((a, b) => a + b, 0));
+  const colSums = Array<number>(c).fill(0);
+  for (const row of grid) {
+    for (let j = 0; j < c; j++) {
+      colSums[j] = (colSums[j] ?? 0) + (row[j] ?? 0);
+    }
+  }
+  const N = rowSums.reduce((a, b) => a + b, 0);
+  let pearson = 0;
+  let g2 = 0;
+  for (let i = 0; i < r; i++) {
+    for (let j = 0; j < c; j++) {
+      const o = grid[i]?.[j] ?? 0;
+      const e = ((rowSums[i] ?? 0) * (colSums[j] ?? 0)) / Math.max(1, N);
+      if (e > 0) {
+        pearson += ((o - e) * (o - e)) / e;
+        if (o > 0) g2 += 2 * o * Math.log(o / e);
+      }
+    }
+  }
+  let yates: number | null = null;
+  if (r === 2 && c === 2 && N > 0) {
+    const a = grid[0]?.[0] ?? 0;
+    const b = grid[0]?.[1] ?? 0;
+    const cc = grid[1]?.[0] ?? 0;
+    const d = grid[1]?.[1] ?? 0;
+    const denom = (a + b) * (cc + d) * (a + cc) * (b + d);
+    if (denom > 0) {
+      const num = Math.max(0, Math.abs(a * d - b * cc) - N / 2);
+      yates = (N * num * num) / denom;
+    }
+  }
+  return { pearson, yates, g2, df: (r - 1) * (c - 1), N };
+}
+
+export function scanContingencySubBlockChi2(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (SURVEY_WEIGHT_CUE.test(text)) return findings;
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  // Look for contingency table headers containing X2(df) / χ2(df) and f (%) count columns
+  const countPctRe = /^(\d{1,6})\s*\(\s*\d+(?:\.\d+)?\s*%?\s*\)$/;
+  const chiDfRe = /^(\d+(?:\.\d+)?)\s*\(\s*(\d+)\s*\)$/;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdrCells = line.split("\t").map((c) => c.trim());
+    const chi2Col = hdrCells.findIndex((h) =>
+      /(?:X2|χ2|χ²|chi-?square)\s*\(\s*df\s*\)/i.test(h),
+    );
+    if (chi2Col < 2) continue;
+
+    // Scan sub-blocks below this header (each sub-block starts with a variable label line followed by >=2 count(%) rows)
+    let r = i + 1;
+    while (r < Math.min(lines.length, i + 40)) {
+      const blockRows: number[][] = [];
+      let repChi2: number | null = null;
+      let repDf: number | null = null;
+      let blockLabel = "";
+      let firstRowText = "";
+
+      // Consume optional single-cell sub-header like "Gender"
+      if (lines[r] && !lines[r]?.includes("\t") && (lines[r]?.trim().length ?? 0) > 0 && (lines[r]?.trim().length ?? 0) < 50) {
+        blockLabel = lines[r]?.trim() ?? "";
+        r++;
+      }
+
+      while (r < Math.min(lines.length, i + 40)) {
+        const rl = lines[r] ?? "";
+        if (!rl.includes("\t")) break;
+        const cells = rl.split("\t").map((c) => c.trim());
+        const counts: number[] = [];
+        for (let col = 1; col < Math.min(cells.length, chi2Col); col++) {
+          const cm = (cells[col] ?? "").match(countPctRe);
+          if (cm?.[1]) counts.push(Number(cm[1]));
+        }
+        if (repChi2 === null && chi2Col < cells.length) {
+          const xm = (cells[chi2Col] ?? "").match(chiDfRe);
+          if (xm?.[1] && xm[2]) {
+            repChi2 = Number(xm[1]);
+            repDf = Number(xm[2]);
+          }
+        }
+        if (counts.length >= 2) {
+          if (!firstRowText) firstRowText = rl;
+          blockRows.push(counts);
+          r++;
+        } else {
+          break;
+        }
+      }
+
+      if (blockRows.length >= 2 && repChi2 !== null && repDf !== null) {
+        const reportedChi2 = repChi2;
+        const colCount = blockRows[0]?.length ?? 0;
+        if (colCount >= 2 && blockRows.every((row) => row.length === colCount)) {
+          const st = computeContingencyStats(blockRows);
+          const candidates = [st.pearson, st.g2, ...(st.yates !== null ? [st.yates] : [])];
+          const minAbsDiff = Math.min(...candidates.map((c) => Math.abs(reportedChi2 - c)));
+          const minRelDiff = Math.min(
+            ...candidates.map((c) => Math.abs(reportedChi2 - c) / Math.max(1, c)),
+          );
+          const maxChi2Bound = st.N * Math.min(blockRows.length - 1, colCount - 1);
+
+          if (repChi2 > maxChi2Bound + 0.5) {
+            const key = `ctg-bound:${blockLabel}:${repChi2}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-ctg-bound-${findings.length + 1}`,
+                detector: "sem_contingency_replay",
+                label: "Reported contingency χ² exceeds mathematical upper bound N·min(r−1, c−1)",
+                severity: "CRITICAL",
+                excerpt: `${blockLabel}: ${firstRowText}`.slice(0, 180),
+                reported: `χ²(${repDf}) = ${repChi2}`,
+                computed: `Max possible χ² = ${maxChi2Bound} (N = ${st.N})`,
+                explanation: `For an ${blockRows.length}×${colCount} table with N = ${st.N}, χ² cannot exceed N·min(r−1, c−1) = ${maxChi2Bound}.`,
+                assumption: "Applies to unweighted contingency counts.",
+              });
+            }
+          } else if (minAbsDiff > 1.0 && minRelDiff > 0.15) {
+            const pCalc = pFromChi2(st.pearson, st.df);
+            const pRep = pFromChi2(repChi2, repDf);
+            const sigFlip = (pCalc >= 0.05 && pRep < 0.05) || (pCalc < 0.05 && pRep >= 0.05);
+            const dfMismatch = repDf !== st.df && repDf !== 1; // allow df=1 linear-by-linear
+            if (dfMismatch || sigFlip) {
+              const key = `ctg-chi2:${blockLabel}:${repChi2}:${repDf}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                findings.push({
+                  id: `sem-ctg-chi2-${findings.length + 1}`,
+                  detector: "sem_contingency_replay",
+                  label: `Contingency sub-block χ²(${repDf}) contradicts printed counts (${blockLabel || "Table"})`,
+                  severity: sigFlip ? "CRITICAL" : "HIGH",
+                  excerpt: `${blockLabel}: ${firstRowText}`.slice(0, 180),
+                  reported: `χ²(${repDf}) = ${repChi2} (${blockRows.length}×${colCount} block, N = ${st.N})`,
+                  computed: `Pearson χ²(${st.df}) = ${st.pearson.toFixed(2)} (p = ${pCalc.toFixed(3)}), G² = ${st.g2.toFixed(2)}${st.yates !== null ? `, Yates = ${st.yates.toFixed(2)}` : ""}`,
+                  explanation: `Recomputing χ² from the printed ${blockRows.length}×${colCount} counts (N = ${st.N}) gives df = ${st.df} and Pearson χ² = ${st.pearson.toFixed(2)} (p = ${pCalc.toFixed(3)}), contradicting reported χ²(${repDf}) = ${repChi2} across Pearson, Yates, and likelihood-ratio G² tests.`,
+                  assumption:
+                    "Applies when all categories of the contingency block are displayed and unweighted.",
+                });
+              }
+            }
+          }
+        }
+      } else {
+        r++;
+      }
+    }
+  }
+
+  return findings;
+}
+
+/** Run all next-wave pure-TS SEM / CFA / PLS / EFA / contingency / partition detectors. */
+export function scanSemAdvanced(text: string): AdvancedFinding[] {
+  if (!text || text.trim().length < 20) return [];
+  return [
+    ...scanSemPathTableCoherence(text),
+    ...scanSemIndirectEffects(text),
+    ...scanSemReliabilityBounds(text),
+    ...scanPlsSemIdentities(text),
+    ...scanEfaVarianceAlgebra(text),
+    ...scanNormalityMomentBounds(text),
+    ...scanCorrMatrixToPathReplay(text),
+    ...scanCrossTablePartitionMoments(text),
+    ...scanContingencySubBlockChi2(text),
+  ];
+}

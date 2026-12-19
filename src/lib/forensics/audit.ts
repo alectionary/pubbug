@@ -18,6 +18,7 @@ import {
 import { scanClinicalAndMatrixTables } from "./clinical-tables";
 import { scanRegressionTables } from "./stat-table";
 import { scanSemFitIndices } from "./sem-fit";
+import { scanSemAdvanced } from "./sem-advanced";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
 
 export interface AuditCoverage {
@@ -115,6 +116,11 @@ export async function runDeterministicAudit(
     () => scanSemFitIndices(scanBody),
     [],
   );
+  const semAdvancedChecks = runIsolated(
+    "sem_advanced",
+    () => scanSemAdvanced(scanBody),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -123,6 +129,7 @@ export async function runDeterministicAudit(
     ...clinicalResult.findings,
     ...regTableResult.findings,
     ...semFitChecks,
+    ...semAdvancedChecks,
   ];
   const logicChecks = runIsolated(
     "logic_checks",
