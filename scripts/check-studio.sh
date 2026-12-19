@@ -28,6 +28,7 @@ curl -fsS --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:3974/ap
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/audit-entry.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/quick-check.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/manuscript.cjs
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/author-review.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-notes.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/community-studio.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-browser.cjs

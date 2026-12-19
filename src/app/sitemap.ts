@@ -32,6 +32,7 @@ const staticRoutes: readonly {
   { path: "/supplements", changeFrequency: "weekly", priority: 0.85 },
   { path: "/screen", changeFrequency: "weekly", priority: 0.85 },
   { path: "/ci", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/author-review", changeFrequency: "weekly", priority: 0.9 },
   { path: "/notebook", changeFrequency: "weekly", priority: 0.85 },
   { path: "/extension", changeFrequency: "monthly", priority: 0.8 },
   { path: "/companion", changeFrequency: "monthly", priority: 0.8 },
