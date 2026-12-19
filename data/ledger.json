@@ -38875,6 +38875,273 @@
           "date": "2026-12-18T20:01:31.210904+00:00"
         }
       ]
+    },
+    {
+      "caseId": "BSN-P-9DAB8993",
+      "type": "paper",
+      "slug": "qian-2026-microplastic-energy",
+      "publicSlug": "qian-2026-microplastic-energy",
+      "canonicalUrl": "https://pubbug.org/cases/qian-2026-microplastic-energy",
+      "aliases": [
+        "/audits/qian-2026-microplastic-energy/"
+      ],
+      "doi": "10.1038/s41586-026-11141-y",
+      "pmcid": "PMC13668708",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41586-026-11141-y",
+          "pmcid": "PMC13668708",
+          "pmid": "42875572",
+          "shortCitation": "Qian et al. (2026)",
+          "title": "Intrinsic physicochemical activity at microplastic–water interfaces",
+          "journal": "Nature",
+          "year": 2026,
+          "citations": 3,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13668708/",
+            "https://pubmed.ncbi.nlm.nih.gov/42875572/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-19",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "source-data",
+      "headline": "Four numbers in a microplastics study don't add up",
+      "summary": "Four spreadsheet results disagree with their energy pairs. The published curves follow the listed results. Both calculations still show unusually low energies near polyethylene.",
+      "claimRevisionHash": "ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-11141-y/MediaObjects/41586_2026_11141_MOESM5_ESM.xlsx",
+          "sheet": "Fig 3a and Fig 3c",
+          "locations": [
+            "Figure 3c, C5 and C6. Figure 3a, C11 and C12.",
+            "Page 654, Figure 3c, dashed PE* curve"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Check cell C5 in Fig 3c"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 3,
+          "citationsPerYear": 3
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.159,
+        "impactOutcome": "no-material-effect",
+        "coreOverturn": false,
+        "impactNote": "The low end changes shape. Eight of 126 snapshots still fall below 100 kcal/mol.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (3 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-9DAB8993/ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe/reproduce.py",
+          "runtime": "Python 3 with PyMuPDF 2.3, SciPy, NumPy and openpyxl",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "41586_2026_11141_MOESM5_ESM.xlsx",
+              "artifactSha256": "7222e9f42d5f8d90757a3c095fcc7f544cae158642370b46d178be0025e865e8",
+              "artifactType": "xlsx",
+              "location": "Figure 3c, C5 and C6. Figure 3a, C11 and C12.",
+              "sheet": "Fig 3a and Fig 3c",
+              "cellRange": "Fig 3a A11:C12 and Fig 3c A5:C6",
+              "tableRef": null,
+              "figurePanel": "Figure 3c"
+            },
+            {
+              "artifactName": "published.pdf",
+              "artifactSha256": "505f2235df78221bc35685acf8ffd73c2ffde7b1de6a12a373fb0d5319aa163e",
+              "artifactType": "pdf",
+              "location": "Page 654, Figure 3c, dashed PE* curve",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 3c"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "table_math_contradiction",
+          "detectorVersion": "1.2.0",
+          "benchmarkCorpusId": "bunsen-math-rounding-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 1000,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.00368,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "no-material-effect",
+          "counterfactualSummary": "The mean in the stronger field model falls from 139.82 to 139.53 kcal/mol. The low energies persist.",
+          "whatStillStands": "The low energies persist. This check leaves the laboratory evidence for radicals intact and cannot establish why the values differ.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": true,
+          "scope": "isolated-paper",
+          "firstAuthorPapersChecked": 1,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": 1,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 5,
+          "total": 5,
+          "complete": true,
+          "missing": []
+        }
+      },
+      "investigationPacket": {
+        "question": "Which energies reproduce the low end of the published curves?",
+        "location": "Figure 3c, C5 and C6. Figure 3a, C11 and C12.; Page 654, Figure 3c, dashed PE* curve",
+        "whatStillStands": "The low energies persist. This check leaves the laboratory evidence for radicals intact and cannot establish why the values differ.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13668708.1/PMC13668708.1.xml",
+            "sha256": "4e4f956b36a7b98aca73883adb77385f79e5a07adbc98c1ba06f3ada9d5fc1dc"
+          },
+          {
+            "name": "Fig 3a and Fig 3c",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-11141-y/MediaObjects/41586_2026_11141_MOESM5_ESM.xlsx",
+            "sha256": "7222e9f42d5f8d90757a3c095fcc7f544cae158642370b46d178be0025e865e8"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "94b027c8c02c1b0f8ff9305718ea06bbb22d06b56f6352d1bd108f11c0532a5b"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "1f61b454fde818ce388c97801923d719c96291af7b4723fb3c68d00bcc05e579"
+          },
+          {
+            "name": "comparison.vtt",
+            "url": null,
+            "sha256": "35da6fe382c1e4a6eb2890dc0a81572a7e92886227e8083d6dd6aaf2dd6db917"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "fd27bc400e416c90f88873787019e54681196bfa4b93b23d18e11c08d5aacd86"
+          },
+          {
+            "name": "41586_2026_11141_MOESM5_ESM.xlsx",
+            "url": null,
+            "sha256": "7222e9f42d5f8d90757a3c095fcc7f544cae158642370b46d178be0025e865e8"
+          },
+          {
+            "name": "published.pdf",
+            "url": null,
+            "sha256": "505f2235df78221bc35685acf8ffd73c2ffde7b1de6a12a373fb0d5319aa163e"
+          },
+          {
+            "name": "story.json",
+            "url": null,
+            "sha256": "ea8923c9c563b3679e64e14376e8fc27cba614354da60c44e04dc70e7ab8a32d"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-9DAB8993/ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-9DAB8993/ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": true,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": true,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "4a507251a0cfba2eacc5746b1b482de903f9d2e2c5598817e1ef067b902fa4ef",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-9DAB8993/ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe/proof.zip",
+        "sha256": "a9c6bbdbf4ef69c2a6b33ea381790f2bc3bcf3a8facdb75b02827d6ed741435a"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Four numbers in a microplastics study don't add up",
+          "revision": "ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe",
+          "date": "2026-12-19T01:21:06.587601+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe",
+          "date": "2026-12-19T01:21:06.587601+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe",
+          "date": "2026-12-19T01:21:06.587601+00:00"
+        }
+      ]
     }
   ]
 }

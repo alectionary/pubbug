@@ -1,0 +1,225 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-19T01:20:18.369Z",
+  "workbook": {
+    "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-11141-y/MediaObjects/41586_2026_11141_MOESM5_ESM.xlsx",
+    "sheet": "Fig 3a and Fig 3c",
+    "sha256": "7222e9f42d5f8d90757a3c095fcc7f544cae158642370b46d178be0025e865e8",
+    "seconds": 100,
+    "width": 1080,
+    "height": 1080
+  },
+  "findings": [
+    {
+      "title": "One subtraction gives two answers",
+      "location": "Figure 3c, C5 and C6. Figure 3a, C11 and C12.",
+      "published": "C5 lists 65.70 kcal/mol.",
+      "required": "The two energies give 49.70 kcal/mol.",
+      "delta": "A gap of 16 kcal/mol",
+      "printLabel": "Listed energy",
+      "checkLabel": "From the inputs",
+      "explanation": "Open the spreadsheet for Figure 3 and choose the tab marked Fig 3c. In row 5, columns A and B give the energies before and after the electron leaves. Subtract A5 from B5 and multiply by 627.5095 to convert the answer to kilocalories per mole. You get 49.70. Cell C5 says 65.70.\n\nThe gap is 16. In the next row it is 20. Two rows in Fig 3a differ by 8 and −1.01, taking the listed value minus our calculation. Those two rows appear again in Fig 3c. Counting each pair once, we could check 632 pairs. The other 628 agree within 0.00001 kilocalories per mole. Two further rows for PVC lack both inputs.",
+      "takeaway": "The paper draws attention to energies below 130 kilocalories per mole. In the first polyethylene model, row 11 moves below that mark when we redo the calculation. Row 12 moves above it. The count stays at four out of 171, but a reader trying to identify the arrangement of water molecules in those four snapshots now has two different lists."
+    },
+    {
+      "title": "The curve follows the listed values",
+      "location": "Page 654, Figure 3c, dashed PE* curve",
+      "published": "One small peak near 67 kcal/mol.",
+      "required": "Two smaller peaks near 50 and 82 kcal/mol.",
+      "delta": "The low end changes shape",
+      "printLabel": "Published curve",
+      "checkLabel": "Rebuilt from the pairs",
+      "explanation": "Was the discrepancy confined to the spreadsheet? We traced the curves in the published PDF and drew our own from the energy pairs. Look at the dashed curve in Figure 3c. Where the paper shows a small rise near 67, our reconstruction shows two smaller peaks near 50 and 82. When we used the listed results instead, the published shape returned. A second calculation confirmed the match.\n\nThe second model shows what the largest gaps do to the argument. The team removed positively charged sodium ions to model a stronger electric field near the plastic. The paper suggests that this makes it easier to remove an electron. The spreadsheet lists 65.70 and 67.59 for two snapshots. The energy pairs give 49.70 and 47.59. In those two cases, the published numbers make electron removal look harder.",
+      "takeaway": "Across all 126 snapshots in that model, the average falls only from 139.82 to 139.53 kilocalories per mole when we recalculate. Eight snapshots fall below 100 either way. The model still predicts unusually low energies, and the laboratory evidence for radicals stands on its own."
+    }
+  ],
+  "context": {
+    "about": "The puzzle was how the radicals could form. A hydroxide ion becomes a hydroxyl radical when it loses an electron. The researchers calculated how much energy it would take to remove that electron in hundreds of snapshots of water near plastic. In a few snapshots near polyethylene, the energy was unusually low. Those rare cases matter because they help explain how the reaction might start.",
+    "whatWeChecked": "Open the spreadsheet for Figure 3 and choose the tab marked Fig 3c. In row 5, columns A and B give the energies before and after the electron leaves. Subtract A5 from B5 and multiply by 627.5095 to convert the answer to kilocalories per mole. You get 49.70. Cell C5 says 65.70.",
+    "whatStillStands": "The low energies persist. This check leaves the laboratory evidence for radicals intact and cannot establish why the values differ."
+  },
+  "canonicalUrl": "https://pubbug.org/cases/qian-2026-microplastic-energy",
+  "verdict": "Four energy differences disagree with their inputs",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Naixin Qian, Ruoqi Zhao, Kwing Yeung Chan, Vinh Gia Vuong, Xin Gao, Zhilun Zhao, R. Allen LaCour, Yifan Dai, Phoebe A. Stapleton, Beizhan Yan, Teresa Head-Gordon, Wei Min",
+    "shortCitation": "Qian et al. (2026)",
+    "title": "Intrinsic physicochemical activity at microplastic–water interfaces",
+    "journal": "Nature",
+    "year": 2026,
+    "volume": "658",
+    "pages": "650–657",
+    "publishedDate": "2026-10-14",
+    "doi": "10.1038/s41586-026-11141-y",
+    "pmcid": "PMC13668708",
+    "pmid": "42875572",
+    "citations": 3,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-19",
+    "sampleDesign": "Laboratory experiments and molecular simulations",
+    "software": "Q-Chem 6.0",
+    "sourceXmlUrl": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13668708.1/PMC13668708.1.xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "4e4f956b36a7b98aca73883adb77385f79e5a07adbc98c1ba06f3ada9d5fc1dc",
+    "sourceXmlBytes": 192622
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-19T01:20:18.369Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 3,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 3,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7221776748"
+    }
+  },
+  "record": "No linked correction in the Crossref record or retraction flag in OpenAlex at review. Priority remains open.",
+  "references": [
+    [
+      "Paper",
+      "https://doi.org/10.1038/s41586-026-11141-y"
+    ],
+    [
+      "Figure 3 workbook",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-11141-y/MediaObjects/41586_2026_11141_MOESM5_ESM.xlsx"
+    ],
+    [
+      "Figure 3, page 654",
+      "https://www.nature.com/articles/s41586-026-11141-y.pdf#page=5"
+    ],
+    [
+      "Peer review, figure R1",
+      "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-11141-y/MediaObjects/41586_2026_11141_MOESM2_ESM.pdf"
+    ],
+    [
+      "Simulation examples",
+      "https://github.com/Ruo7Zhao/microplastic_water_interface"
+    ]
+  ],
+  "sourceHashes": {
+    "comparison.jpg": "94b027c8c02c1b0f8ff9305718ea06bbb22d06b56f6352d1bd108f11c0532a5b",
+    "comparison.mp4": "1f61b454fde818ce388c97801923d719c96291af7b4723fb3c68d00bcc05e579",
+    "comparison.vtt": "35da6fe382c1e4a6eb2890dc0a81572a7e92886227e8083d6dd6aaf2dd6db917",
+    "reproduce.py": "fd27bc400e416c90f88873787019e54681196bfa4b93b23d18e11c08d5aacd86",
+    "41586_2026_11141_MOESM5_ESM.xlsx": "7222e9f42d5f8d90757a3c095fcc7f544cae158642370b46d178be0025e865e8",
+    "published.pdf": "505f2235df78221bc35685acf8ffd73c2ffde7b1de6a12a373fb0d5319aa163e",
+    "story.json": "ea8923c9c563b3679e64e14376e8fc27cba614354da60c44e04dc70e7ab8a32d"
+  },
+  "tldr": {
+    "summary": "Four spreadsheet results disagree with their energy pairs. The published curves follow the listed results. Both calculations still show unusually low energies near polyethylene.",
+    "metrics": [
+      {
+        "value": "632",
+        "label": "Distinct pairs checked"
+      },
+      {
+        "value": "4",
+        "label": "Differences above 0.00001 kcal/mol"
+      },
+      {
+        "value": "8",
+        "label": "Below 100 in either PE* calculation"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Energy in kcal/mol",
+    "columns": [
+      "Cell",
+      "Listed",
+      "Rebuilt",
+      "Gap"
+    ],
+    "rows": [
+      [
+        "3a C11",
+        "136.29",
+        "128.29",
+        "+8.00"
+      ],
+      [
+        "3a C12",
+        "129.99",
+        "131.00",
+        "−1.01"
+      ],
+      [
+        "3c C5",
+        "65.70",
+        "49.70",
+        "+16.00"
+      ],
+      [
+        "3c C6",
+        "67.59",
+        "47.59",
+        "+20.00"
+      ]
+    ],
+    "note": "Rounded to two decimal places. The two PE rows repeat in Fig 3c. Fig 3a K103 and K149 have no input pair."
+  },
+  "comparisons": [
+    {
+      "id": "energies",
+      "title": "The four differences",
+      "description": "Listed minus recalculated, in kcal/mol.",
+      "columns": [
+        "Cell",
+        "Listed",
+        "Rebuilt",
+        "Gap"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "3a C11",
+            "136.29",
+            "128.29",
+            "+8.00"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "3a C12",
+            "129.99",
+            "131.00",
+            "−1.01"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "3c C5",
+            "65.70",
+            "49.70",
+            "+16.00"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "3c C6",
+            "67.59",
+            "47.59",
+            "+20.00"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Check cell C5 in Fig 3c",
+      "expression": "(B5 − A5) × 627.5095 ≈ 49.70 kcal/mol"
+    }
+  ],
+  "pythonScript": "from decimal import Decimal as D\nfor cell,a,b,c in [('3a C11','-30702.69527255','-30702.4908232631','136.293869799653'),('3a C12','-45932.61323684','-45932.4044755068','129.989719813714'),('3c C5','-53552.4745211146','-53552.3953170806','65.7012837745982'),('3c C6','-57672.7065935048','-57672.6307518898','67.5913339068091')]:\n    rebuilt=(D(b)-D(a))*D('627.5095')\n    print(cell,'listed, rebuilt, gap in kcal/mol',format(D(c),'.2f'),format(rebuilt,'.2f'),format(D(c)-rebuilt,'+.2f'))\n",
+  "pythonVerificationStdout": "3a C11 listed, rebuilt, gap in kcal/mol 136.29 128.29 +8.00\n3a C12 listed, rebuilt, gap in kcal/mol 129.99 131.00 -1.01\n3c C5 listed, rebuilt, gap in kcal/mol 65.70 49.70 +16.00\n3c C6 listed, rebuilt, gap in kcal/mol 67.59 47.59 +20.00"
+}

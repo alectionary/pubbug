@@ -90,5 +90,11 @@
     "revision": "7ab46e46022d50920f07dc7a75ef512dd5b6cbf28658647a0d611ace163b72c7",
     "caption": "Look at the tissue in the panel labelled 4A. Its caption describes a pathway analysis.",
     "aspect": "1280 / 720"
+  },
+  "BSN-P-9DAB8993": {
+    "revision": "ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe",
+    "slug": "qian-2026-microplastic-energy",
+    "caption": "The listed values give one peak near 67. Recalculating gives two smaller peaks nearby. Music by Erik Satie, Gymnopédie No. 1, arranged for PubBug from Evin Robertson’s Mutopia score.",
+    "aspect": "1080 / 1080"
   }
 }
