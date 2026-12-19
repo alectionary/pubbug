@@ -7,7 +7,7 @@ const normalize = text => text.normalize("NFKC").replace(/[\u200b-\u200d\ufeff]/
 
 export function concern(value, attributed = []) {
   if (typeof value !== "string") return null;
-  let text = normalize(value);
+  const text = normalize(value);
   for (const statement of attributed) {
     if (statement && text === normalize(statement)) return null;
   }
