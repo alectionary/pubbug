@@ -2,6 +2,49 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const base = process.env.PUBBUG_API_URL;
 
+async function checkAdditionalCases(browser, reader, outside) {
+  const author = await browser.newPage({extraHTTPHeaders:{"x-real-ip":"192.0.2.83"}});
+  const submit = (page, data) => page.request.post(base+"/api/account", {headers:{origin:base}, data});
+  const authorHandle = "worksheet-author";
+  assert.ok((await submit(author,{op:"register",handle:authorHandle,password:"test-only-submitter"})).ok());
+  const draft = {doi:"10.1234/second-reading",location:"Table 7 · hidden submitter conclusion",
+    excerpt:"3 of 8 participants",assumption:"All eight participants gave one response.",agent:"manual",
+    proof:{method:"percent",inputs:[3,8],operator:"=",reported:"75.0"}};
+  const posted = await submit(author,{op:"submitAnonymous",consent:true,as:authorHandle,body:{draft}});
+  assert.ok(posted.ok(),await posted.text());
+  const id = "C-"+(await posted.json()).number;
+  await author.goto(base+"/second-reading",{waitUntil:"networkidle"});
+  await author.getByLabel("Find a question").fill(id);
+  await author.locator('main a[href="/second-reading/'+id+'"]').click();
+  assert.ok(!(await author.locator("main").innerText()).includes("hidden submitter conclusion"));
+  const stale = await author.request.get(base+"/api/second-reading/"+id+"?revision=stale");
+  assert.equal(stale.status(),409);
+  for (const item of [{caseId:id,doi:draft.doi},outside]) {
+    const path = "/second-reading/"+item.caseId;
+    if (item === outside) await author.goto(base+path,{waitUntil:"networkidle"});
+    await author.getByLabel("Your interpretation").fill("My reading of the source.");
+    const comparison = author.waitForResponse(r => r.url().includes("/api"+path+"?revision="));
+    await author.getByRole("button",{name:"Compare with PubBug"}).click();
+    const result = await (await comparison).json();
+    assert.equal(result.location,item === outside ? outside.location : draft.location);
+    const comment = {doi:item.doi,caseId:item.caseId,claimRevisionHash:item.claimRevisionHash,
+      kind:"methodology",location:result.location,agent:"manual",excerpt:"Values at the indicated location.",
+      outcome:"Challenge",positions:{observation:"Challenge",target:result.target},
+      body:"I read this comparison differently after accounting for the reference group."};
+    const post = (page,as,changes) => submit(page,{op:"submit",consent:true,as,body:{comment:{...comment,...changes}}});
+    const reply = (changes) => post(reader,"reader-studytest",changes);
+    if (item !== outside) assert.equal((await post(author,authorHandle)).status(),400);
+    assert.equal((await reply({location:"A different table"})).status(),400);
+    assert.equal((await reply({doi:"10.1234/different"})).status(),400);
+    assert.equal((await reply({claimRevisionHash:"a".repeat(64)})).status(),400);
+    const accepted = await reply();
+    assert.ok(accepted.ok(),await accepted.text());
+    const live = await (await author.request.get(base+"/api/cases")).json();
+    assert.equal(live.cases.find(c => c.caseId === item.caseId).challenges,(item.challenges || 0)+1);
+  }
+  await author.close();
+}
+
 async function main() {
   assert.equal(base, "http://127.0.0.1:3973");
   assert.ok(process.env.PUBBUG_DB);
@@ -22,6 +65,18 @@ async function main() {
       const button = name => page.getByRole("button",{name,exact:true});
       await page.goto(base+"/second-reading",{waitUntil:"networkidle"});
       await fit();
+      const ledger = await (await page.request.get(base+"/api/cases")).json();
+      const links = page.locator('main a[href^="/second-reading/"]');
+      assert.deepEqual((await links.evaluateAll(list => list.map(a => a.pathname))).toSorted(),
+        ledger.cases.map(item => "/second-reading/"+item.caseId).toSorted());
+      const search = page.getByLabel("Find a question");
+      const outside = ledger.cases.find(item => item.caseId === "BSN-P-934C7723");
+      await search.fill("https://doi.org/"+outside.doi);
+      await page.locator('main a[href="/second-reading/BSN-P-934C7723"]').waitFor();
+      await page.getByLabel("Only show the accuracy study sample").check();
+      assert.equal(await page.locator('main a[href="/second-reading/BSN-P-934C7723"]').count(),0);
+      await button("Clear filters").click();
+      await search.fill("BSN-P-20055E30");
       await page.getByLabel("Area of expertise").selectOption("Diagnostic accuracy");
       assert.equal(await page.locator("main li").count(), 1);
       await page.getByRole("link",{name:/Start private reading/}).click();
@@ -73,6 +128,7 @@ async function main() {
         assert.ok(entry?.anonymous && entry.comment.caseId === "BSN-P-20055E30");
         assert.equal(entry.comment.outcome, "Unsure");
         assert.equal(entry.comment.claimRevisionHash.length, 64);
+        await checkAdditionalCases(browser, page, outside);
       }
       await button("Clear notes").click();
       await button("Clear this draft").click();

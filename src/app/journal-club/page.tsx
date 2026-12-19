@@ -11,7 +11,7 @@ export const metadata = buildMetadata({
 });
 
 export default function Page() {
-  const task = readings.find(r => r.id === pilot);
+  const task = readings.find(r => r.id === pilot && r.inSample);
   return <div className={s.page}>
     <span className={s.kicker}>Journal club · 30 minutes</span>
     <h1>One paper, two readings</h1>

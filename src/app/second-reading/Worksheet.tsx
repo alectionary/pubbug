@@ -64,7 +64,7 @@ export function Worksheet({ item }: { item: Reading }) {
     try {
       const result = await fetch("/api/second-reading/" + item.id + "?revision=" + item.revision, {cache:"no-store", credentials:"omit"});
       if (result.status === 409) {
-        fail("This version is no longer available for comparison. Download your notes and choose another question.");
+        fail("This version is no longer available for comparison. Download your notes before reloading to check for a newer version.");
         return;
       }
       if (!result.ok) throw Error();
@@ -79,7 +79,7 @@ export function Worksheet({ item }: { item: Reading }) {
     <section className={s.step}>
       <span className={s.kicker}>01 / Your reading</span>
       <h2>What does the source tell you?</h2>
-      <p>AI helped us examine this paper. We’ll keep our interpretation hidden while you read. If you can’t tell, say what’s missing.</p>
+      <p>{item.community ? "A community member submitted this finding." : "PubBug uses AI to help check papers."} We’ll keep the finding hidden while you read. If you can’t tell, say what’s missing.</p>
       {draft.locked ? <div className={s.first}>
         <p>{draft.note}</p>
         {draft.evidence && <p><strong>Evidence and method</strong><br/>{draft.evidence}</p>}
@@ -111,7 +111,10 @@ export function Worksheet({ item }: { item: Reading }) {
     {comparison && <section className={s.step}>
       <span className={s.kicker}>02 / Compare interpretations</span>
       <h2 ref={heading} tabIndex={-1}>{comparison.title}</h2>
+      {comparison.notice && <p><strong>{comparison.notice}</strong></p>}
       <p>{comparison.lead}</p>
+      {comparison.answer && <p>{comparison.answer}</p>}
+      {comparison.lead !== comparison.caution && <p className={s.hint}>{comparison.caution}</p>}
       {comparison.revisionNote && <div className={s.first}><strong>What PubBug revised</strong><p>{comparison.revisionNote}</p></div>}
       <div className="actions">
         <a href={comparison.path} target="_blank" rel="noreferrer">Full finding and discussion ↗</a>

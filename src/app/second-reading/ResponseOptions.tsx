@@ -30,7 +30,7 @@ function PublicDraft({ item, comparison, note, evidence, response }: Props) {
   const [impact, choose] = useState<Stance>();
   const [preview, show] = useState<CommentData>();
   const [posted, finish] = useState(false);
-  const assessment = interest === "No relevant ties" && comparison.location.length <= 120;
+  const assessment = interest === "No relevant ties" && comparison.canAssess;
   const positions = assessment && stance ? { observation: stance, impact, target: comparison.target } : undefined;
   const body = [text.trim(), exposure, interest].filter(Boolean).join("\n\n");
   const ready = text.trim().length >= 40 && body.length <= 2000 && excerpt.trim().length >= 4 &&

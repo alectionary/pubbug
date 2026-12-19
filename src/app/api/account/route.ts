@@ -1,5 +1,6 @@
 import { overall } from "@/lib/positions";
 import { impactTarget } from "@/lib/domain/disputes";
+import { readingCase } from "@/lib/reading-case";
 import { pinReview } from "@/lib/pin-review";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -21,9 +22,9 @@ import { lookupPaperMetadata } from "@/lib/forensics/paper-fetch";
 
 const stance = z.enum(["Verify","Challenge","Unsure"]);
 const positions = z.object({ observation:stance, impact:stance.optional(), target:z.string().max(8000) }).strict().optional();
-function validPositions(p: z.infer<typeof positions>, id?: string, revision?: string, action?: string) {
+function validPositions(p: z.infer<typeof positions>, id?: string, revision?: string, action?: string, candidates = STATIC_CASES) {
   if (!p) return true;
-  const found = STATIC_CASES.find(c => c.caseId === id);
+  const found = candidates.find(c => c.caseId === id);
   return found && revision === found.claimRevisionHash && p.target === impactTarget(found) && (!p.impact || !!p.target) && overall(p) === action;
 }
 const name = "pubbug_session";
@@ -123,7 +124,7 @@ const command = z.union([
             "correction",
             "general",
           ]),
-          location: text.min(2).max(120),
+          location: text.min(2),
           excerpt: text.max(500).default(""),
           body: text.min(1).max(2000),
           evidenceUrl: text.max(300).optional(),
@@ -244,19 +245,14 @@ async function request(req: NextRequest) {
           !/^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(cm.doi)
         )
           return fail("Provide a valid DOI, PMID or arXiv identifier.");
-        if (
-          cm.outcome &&
-          !leads.some(
-            (c) =>
-              c.doi.toLowerCase() === cm.doi.toLowerCase() &&
-              c.location === cm.location,
-          ) &&
-          !STATIC_CASES.some(
-            (c) =>
-              c.doi.toLowerCase() === cm.doi.toLowerCase() &&
-              c.location === cm.location,
-          )
-        )
+        const submitted = cm.caseId?.startsWith("C-") ? await readingCase(cm.caseId) : undefined;
+        const candidates = submitted ? [submitted] : STATIC_CASES;
+        const matchesLocation = (c: {doi: string; location: string}) =>
+          c.doi.toLowerCase() === cm.doi.toLowerCase() && c.location === cm.location;
+        if (cm.location.length > 120 && !(cm.outcome && cm.caseId && cm.claimRevisionHash &&
+          candidates.some(c => c.caseId === cm.caseId && c.claimRevisionHash === cm.claimRevisionHash && matchesLocation(c))))
+          return fail("Use the original source location or shorten it to 120 characters.");
+        if (cm.outcome && !leads.some(matchesLocation) && !candidates.some(matchesLocation))
           return fail("Choose an open check and its original source location.");
         if (
           cm.outcome &&
@@ -300,9 +296,16 @@ async function request(req: NextRequest) {
             return fail("Enter a valid evidence URL or leave it blank.");
           }
         }
-        if (!validPositions(cm.positions,cm.caseId,cm.claimRevisionHash,cm.outcome)) return fail("Check the current assessment and your selections before submitting.");
-        const scope = pinReview(cm);
+        if (!validPositions(cm.positions,cm.caseId,cm.claimRevisionHash,cm.outcome,candidates)) return fail("Check the current assessment and your selections before submitting.");
+        const scope = pinReview(cm, candidates);
         if (!scope) return fail("The finding changed or is ambiguous. Reload the case before submitting.");
+        if (submitted && cm.outcome) {
+          const account = await store({ op: "me", token });
+          if (!account.ok) return fail("Couldn’t check your contributions. Please try again.", 503);
+          const { entries } = await account.json() as { entries: {number: number}[] };
+          if (entries.some(entry => "C-" + entry.number === submitted.caseId))
+            return fail("You submitted this report. Disclose your involvement to leave a discussion comment.");
+        }
         Object.assign(cm, scope);
         const meta = process.env.PUBBUG_LIVE === "0" || (input.numeric && input.aiReview) ? undefined : await lookupPaperMetadata(cm.doi).catch(() => undefined);
         forward = {

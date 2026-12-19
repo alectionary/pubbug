@@ -5,26 +5,47 @@ const { readings, sample, pilot, comparison, readingFor } = require("../src/lib/
 const { STATIC_CASES } = require("../src/lib/ledger.ts");
 const { GET } = require("../src/app/api/second-reading/[id]/route.ts");
 
-test("questions respect the fixed sample and reveal no editorial answer in the sheet", () => {
-  for (const entry of sample.sample) {
-    const current = STATIC_CASES.find(c => c.caseId === entry.caseId);
-    const task = readings.find(r => r.id === entry.caseId);
-    if (!current || (current.claimRevisionHash ?? null) !== entry.revision || current.impactWithdrawn ||
-      ["withdrawn", "overturned", "retracted"].includes(current.baseStatus)) {
-      assert.equal(task, undefined);
-      continue;
-    }
-    assert.ok(task?.question && task.place && task.source.startsWith("https://"), entry.caseId);
-    assert.ok(!JSON.stringify(task).includes(entry.title));
-    assert.equal(task.doi, current.doi);
-    assert.equal(task.revision, entry.revision || "original");
-    assert.ok(comparison(task.id, task.revision)?.lead);
-    assert.equal(comparison(task.id, "different"), null);
-    for (const change of [{origin:"community"}, {baseStatus:"withdrawn"}, {impactWithdrawn:true}, {sourceStatus:"retracted"}, {claimRevisionHash:"updated"}]) {
-      assert.equal(readingFor({...current,...change}), null);
-    }
-  }
+test("every current finding has one source-first reading, independently of the accuracy sample", () => {
+  assert.deepEqual(readings.map(r => r.id).toSorted(), STATIC_CASES.map(c => c.caseId).toSorted());
   assert.equal(new Set(readings.map(r => r.id)).size, readings.length);
+  for (const current of STATIC_CASES) {
+    const task = readingFor(current);
+    const entry = sample.sample.find(s => s.caseId === current.caseId);
+    assert.equal(task.inSample, !!entry && entry.revision === (current.claimRevisionHash ?? null));
+    assert.ok(task.question.endsWith("?") && task.place && task.source.startsWith("https://"), current.caseId);
+    assert.equal(task.doi, current.doi);
+    assert.equal(task.revision, current.claimRevisionHash || "original");
+    const result = comparison(current, task.revision);
+    assert.ok(result?.lead, current.caseId);
+    assert.ok(!JSON.stringify(task).includes(result.lead), current.caseId);
+    assert.equal(comparison(current, "different"), null);
+    if (current.baseStatus === "retracted") assert.match(result.notice, /retracted/);
+    if (current.corrected) assert.match(result.notice, /correction/);
+  }
+  assert.ok(readings.some(r => !r.inSample));
+});
+
+test("revisions and future findings stay open without carrying over the study prompt or its result", () => {
+  const c = STATIC_CASES.find(row => row.caseId === pilot);
+  const updated = {...c, claimRevisionHash:"a".repeat(64), location:"Table 4 · reported result is wrong"};
+  for (const next of [updated, {...updated, caseId:"BSN-P-00000000"}, {...updated, origin:"community",caseId:"C-123",source:"https://example.test/answer"}]) {
+    const task = readingFor(next);
+    assert.equal(task.inSample, false);
+    assert.equal(task.reviewed, false);
+    assert.equal(task.place, "Table 4");
+    assert.ok(!JSON.stringify(task).includes("wrong"));
+    assert.notEqual(task.question, readingFor(c).question);
+    assert.ok(!task.source.includes("example.test"));
+    assert.equal(comparison(next, c.claimRevisionHash), null);
+    assert.ok(comparison(next, task.revision));
+  }
+  for (const change of [{baseStatus:"withdrawn"}, {baseStatus:"overturned"}, {impactWithdrawn:true}]) {
+    const inactive = {...c, ...change};
+    const result = comparison(inactive, readingFor(inactive).revision);
+    assert.equal(result.canAssess, false);
+    assert.equal(result.target, "");
+    assert.equal(result.title, inactive.paperTitle);
+  }
 });
 
 test("comparison requires the exact reading and provides the revision notice", async () => {

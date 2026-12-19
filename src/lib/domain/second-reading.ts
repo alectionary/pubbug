@@ -1,72 +1,82 @@
-import { campaigns } from "./campaigns";
+import prompts from "../../../data/reading-prompts.json";
+import { source } from "../community";
 import { STATIC_CASES, type UnifiedCase } from "../ledger";
+import { campaigns } from "./campaigns";
 import { caseReading } from "./case-reading";
 import { impactTarget } from "./disputes";
-import { sourceLinks } from "./finding-context";
+import { journalLabel, revisionLabel, sourceLinks } from "./finding-context";
+import { scopeOfFinding } from "./scope";
 
 export const pilot = "BSN-P-20055E30";
 const registered = campaigns.find(c => c.id === "second-reading-2026-12");
 if (!registered) throw Error("Missing registered second reading sample");
 export const sample = registered;
 
-const prompts: Record<string, [string, string, string]> = {
-  [pilot]: ["Diagnostic accuracy", "Table 2 · EAT-10 cut-off of 3, OD row", "What does a negative swallowing screen mean for the people in this study?"],
-  "BSN-P-B3394769": ["Clinical statistics", "Table 2 · Cardiovascular disease", "How would you report the odds ratio and its uncertainty for immediate orthostatic hypotension?"],
-  "BSN-P-23B39DAC": ["Clinical statistics", "Methods and Table 4 · Symptom scores", "Which symptom scores and summaries does the trial’s rating scale allow?"],
-  "BSN-P-70A89289": ["Clinical statistics", "Supplementary Table S37 · Page 79", "Which coronary events belong in each treatment group, and how are they counted?"],
-  "PB-001": ["Exposure assessment", "Discussion · Reference dose for a 60 kg adult", "How does the estimated exposure compare with the reference dose?"],
-  "BSN-P-11FA48FF": ["Microscopy", "Figure 6A · Panels 1 and 3", "What can the cell images tell us about the effect of reducing TrkA activity?"],
-  "BSN-P-2E8CC414": ["Laboratory data", "Figure 5A · Growth measurements in the source workbook", "How were the individual growth measurements obtained and combined?"],
-  "BSN-P-2ED8A993": ["Diffraction", "Figure 4d · 0 V and −0.1 V", "How do the diffraction profiles vary across the measured angles?"],
-  "BSN-P-D3C7E382": ["Spectroscopy", "Supplementary Figure 29b · Positions 4 and 5", "Which features of the emission spectra vary with position?"],
-  "BSN-P-C30F7EC6": ["Spectroscopy", "Figure 3B · Aqueous and organic chambers", "How does the figure distinguish the signals from the two chambers?"],
-  "BSN-P-28E919BC": ["Spectroscopy", "Figure 3c · Infrared slices 4 and 7", "How do the infrared measurements compare after accounting for the plotting scale?"],
-  "BSN-P-C516830B": ["Spectroscopy", "Figure 2c · Iron K-edge, two and three hours", "What evidence is there for a change in the iron environment over time?"],
-  "BSN-P-1636163F": ["Spectroscopy", "Figure 2d and Supplementary Figure 2c", "What do the Raman measurements show at each excitation wavelength?"],
-  "BSN-P-66AEEA2E": ["Diffraction", "Supplementary Figure 4 · Fresh and used catalyst", "What can the diffraction scans tell us about changes after catalyst use?"],
-  "BSN-P-BB9F338E": ["Spectroscopy", "Figure 4c · Five and ten minutes", "Which features of the infrared spectra change over those five minutes?"],
-  "BSN-P-419CB60C": ["Electrochemistry", "Figure 5a–d · Durability measurements", "What is the relationship between the reported voltage and resistance measurements?"],
-  "BSN-P-27B95CBB": ["Diffraction", "Figure 5a · Before and after the first charge", "How would you describe the material’s diffraction pattern at each charge state?"],
-  "BSN-P-9E7DFEF7": ["Diffraction", "Figure 1b · Source workbook, columns E–H", "What do the X-ray readings show after 30 hours and after 60 days in air?"],
+const companions: Record<string, [string, string]> = {
+  "BSN-P-EE25C8D0": ["Guideline", "https://pmc.ncbi.nlm.nih.gov/articles/PMC11104284/"],
+  "BSN-P-D5000A80": ["Guideline (PDF)", "https://kdigo.org/wp-content/uploads/2026/04/KDIGO-2026-Anemia-in-CKD-Guideline.pdf#page=52"],
+  "BSN-P-02248D2B": ["University report (PDF)", "https://www.jikei.ac.jp/news/pdf/jhs.pdf#page=13"],
+  "BSN-P-AB969723": ["Registry results", "https://clinicaltrials.gov/study/NCT01983293?tab=results"],
 };
 
+function sourceQuestion(c: UnifiedCase) {
+  const match = c.location.match(/\b(?:supplementary\s+|extended data\s+)?(?:table|fig(?:ure)?\.?|page|appendix|section|panel|sheet)\s+(?:S?\d+(?:\.\d+)*[a-z]?|[A-Z])\b/i);
+  const place = match?.[0] || c.location.match(/\b(abstract|methods|results|discussion|supplement)\b/i)?.[0] || "Results and methods";
+  const method = c.proof?.method;
+  const question = method === "percent" || method === "frequency"
+    ? "Which observations enter the numerator and denominator, and what percentage do you get?"
+    : method === "sum" || method === "sum4"
+      ? "Which groups contribute to the total, and how would you combine them?"
+      : method === "ratio" || method === "oddsRatio2x2"
+        ? "Which groups are being compared, and what ratio do the source values give?"
+        : method
+          ? "How would you calculate the reported result from the source values and methods?"
+          : "What does this part of the paper show, and how would you check it against the methods?";
+  return { field: method ? "Statistics" : "Research methods", place, question };
+}
+
 export function readingFor(c: UnifiedCase) {
-  const entry = sample.sample.find(s => s.caseId === c.caseId);
-  const prompt = prompts[c.caseId];
-  if (!entry || !prompt || entry.revision !== (c.claimRevisionHash ?? null) ||
-    c.impactWithdrawn || ["withdrawn", "overturned", "retracted"].includes(c.baseStatus) ||
-    c.sourceStatus === "retracted" || c.origin === "community") return null;
-  const [field, place, question] = prompt;
+  const revision = c.claimRevisionHash ?? null;
+  const prompt = prompts[c.caseId as keyof typeof prompts];
+  const community = c.origin === "community";
+  const current = !community && prompt?.revision === revision;
+  const { field, place, question } = current ? prompt : sourceQuestion(c);
+  const inSample = !community && sample.sample.some(s => s.caseId === c.caseId && s.revision === revision);
   return {
     id: c.caseId,
-    revision: entry.revision || "original",
+    alias: c.pbId,
+    revision: revision || "original",
     field, place, question,
     paper: c.paperTitle,
     doi: c.doi,
     journal: c.journal,
     year: c.year,
-    source: c.caseId === pilot ? "https://pmc.ncbi.nlm.nih.gov/articles/PMC4282313/#tbl2" : sourceLinks(c).paper,
+    source: community ? source(c.doi) : current && c.caseId === pilot
+      ? "https://pmc.ncbi.nlm.nih.gov/articles/PMC4282313/#tbl2" : sourceLinks(c).paper,
+    companion: current ? companions[c.caseId] : undefined,
     path: "/second-reading/" + c.caseId,
-    reviewed: sample.results.some(r => r.caseId === c.caseId && r.revision === entry.revision),
+    community,
+    inSample,
+    reviewed: inSample && sample.results.some(r => r.caseId === c.caseId && r.revision === revision),
   };
 }
 
-export const readings = Object.keys(prompts).flatMap(id => {
-  const c = STATIC_CASES.find(row => row.caseId === id);
-  const reading = c && readingFor(c);
-  return reading ? [reading] : [];
-});
+export const readings = STATIC_CASES.map(readingFor);
+export type Reading = ReturnType<typeof readingFor>;
 
-export type Reading = (typeof readings)[number];
-
-export function comparison(id: string, revision: string) {
-  const c = STATIC_CASES.find(row => row.caseId === id);
-  if (!c || readingFor(c)?.revision !== revision) return null;
+export function comparison(c: UnifiedCase | undefined, revision: string) {
+  if (!c || (c.claimRevisionHash || "original") !== revision) return null;
   const { title, lead } = caseReading(c);
+  const scope = scopeOfFinding(c);
+  const canAssess = !scope.inactive && !scope.impactWithdrawn;
   return {
-    title, lead,
+    title, lead: lead || scope.caution,
+    caution: scope.caution,
+    notice: [journalLabel(c), revisionLabel(c)].filter(Boolean).join(" · "),
     revisionNote: c.revisionNote,
-    target: impactTarget(c),
+    answer: canAssess ? c.answer?.answer : undefined,
+    canAssess,
+    target: canAssess ? impactTarget(c) : "",
     path: c.canonicalPath,
     location: c.location,
     update: sourceLinks(c).update,

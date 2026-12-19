@@ -45,6 +45,7 @@
 .list {list-style: none; margin: 12px 0 24px; padding: 0}
 .list li {margin: 0; padding: 0; border-top: 1px solid var(--line)}
 .list a {display: block; color: var(--dim); text-decoration: none; font-size: 15px; padding: 23px 0}
+.list span {display: block; margin-top: 5px}
 .list strong {display: block; font-size: 15px; color: var(--green-dark); margin-top: 10px}
 .list h2 {margin-bottom: 7px; font-size: clamp(23px, 3.2vw, 29px)}
 .list a:is(:hover,:focus-visible) h2 {text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px}
@@ -71,3 +72,5 @@
   .source h2 {font-size: 16px}
   .page :global(.actions) {gap: 10px}
 }
+.page label.sample {display: flex; align-items: center; gap: 9px; font-size: 14px; cursor: pointer; min-height: 44px; margin-bottom: 10px}
+.sample input {width: 18px; height: 18px; margin: 0; accent-color: var(--green-dark)}
