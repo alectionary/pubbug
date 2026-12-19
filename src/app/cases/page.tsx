@@ -1,5 +1,5 @@
 import { revisionLabel } from "@/lib/domain/finding-context";
-import { Plus } from "lucide-react";
+import styles from "./cases.module.css";
 import { Explorer, type ExplorerCase, type ExplorerComment } from "@/components/Explorer";
 import { JsonLd } from "@/components/JsonLd";
 import { SyncStatus } from "@/components/SurfaceChrome";
@@ -15,16 +15,16 @@ import { community } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "Open investigation cases · Reproducible scientific ledger",
+  title: "Browse research findings and corrections",
   description:
-    "Browse PubBug's open scientific investigation ledger: reproducible math proofs, source-data anomalies, figure checks, and methods questions indexed by DOI.",
+    "Find a question about a paper’s numbers, figures or methods. Read the evidence, corrections and discussion for each result.",
   path: "/cases",
   ogImage: {
     url: "/api/og/page-cases",
     width: 1200,
     height: 630,
     type: "image/png",
-    alt: "PubBug Open Investigation Cases",
+    alt: "Research findings and corrections",
   },
 });
 
@@ -98,13 +98,13 @@ export default async function Page() {
     },
   }));
   return (
-    <div className="narrow-wide">
+    <div className={styles.directory}>
       <JsonLd
         data={[
           collectionListJsonLd({
-            name: "PubBug Open Investigation Cases",
+            name: "Research findings and corrections",
             description:
-              "Unified ledger of scientific verification cases indexed by DOI with typed evidence blocks and epistemic status.",
+              "Questions about published research, with the evidence and review history for each result.",
             path: "/cases",
             items: cases.slice(0, 50).map((c) => ({
               name: `${c.title} (${c.journal}${c.year > 0 ? `, ${c.year}` : ""})`,
@@ -118,43 +118,21 @@ export default async function Page() {
           ]),
         ]}
       />
-      <div className="page-head">
-        <div>
-          <div className="eyebrow-row">
-            <SyncStatus
-              state={data ? "live" : "static-ledger"}
-              label={
-                data
-                  ? "Community reviews included"
-                  : "Saved cases only · Community reviews unavailable"
-              }
-            />
-          </div>
-          <h1>Investigation cases</h1>
-          <p className="page-lead" style={{ marginBottom: 0 }}>
-            Open a case to see how someone checked a result. Choose the paper’s title to read all its cases and comments.
-          </p>
-        </div>
-        <div className="actions">
-          <a className="run" href="/checks">
-            Find a case to review
-          </a>
-          <a className="run" href="/literature">Explore later papers</a>
-          <a className="run" href="/api/cases">
-            JSON API
-          </a>
-          <a className="cta" href="/contribute">
-            <Plus size={15} aria-hidden="true" /> Report a calculation
-          </a>
-        </div>
-      </div>
-
-      <p className="actions" aria-label="Case outcomes">
-        <strong>{counts.outstanding} still open</strong>
+      <h1>Browse findings</h1>
+      <p className={styles.lead}>Each case examines one result. Open the finding for the evidence, or the paper for all its cases.</p>
+      {!data && <SyncStatus state="static-ledger" label="Showing saved cases. Community reviews are unavailable."/>}
+      <div className={styles.outcomes} role="group" aria-label="Case outcomes">
+        <span>{counts.outstanding} unresolved</span>
         {Object.entries(counts).filter(([status, total]) => status !== "outstanding" && total > 0).map(([status,total]) =>
           <a key={status} href={"/cases?status="+status}>{total} {status}</a>)}
-      </p>
+      </div>
       <Explorer cases={explorerCases} comments={explorerComments} />
+      <div className={styles.links}>
+        <a href="/checks">Find a case to review</a>
+        <a href="/contribute">Report a calculation</a>
+        <a href="/literature">Explore later papers</a>
+        <a href="/api/cases">Cases in JSON</a>
+      </div>
     </div>
   );
 }

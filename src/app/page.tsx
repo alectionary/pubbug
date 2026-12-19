@@ -22,7 +22,7 @@ export const metadata = buildMetadata({
   title: "PubBug · Does the result hold up?",
   absoluteTitle: true,
   description:
-    "Find a paper, repeat a calculation and see what other readers found. Share your result or explain why you got a different answer.",
+    "Look up a research paper by title or DOI. See which results readers checked, how they checked them and whether the journal published a correction.",
   path: "/",
 });
 
@@ -62,5 +62,5 @@ export default async function Page({ searchParams }: {
     source: c.source, location: c.location, question: c.question,
   })).toSorted((a,b) => rank(a.film ? a.caseId : a.id) - rank(b.film ? b.caseId : b.id) || b.year - a.year);
   const weekly = leads.find(item => item.slug === scheduled(currentWeek()));
-  return <PaperDirectory coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length}/>} weekly={weekly ? {slug:weekly.slug, question:weekly.question} : null} following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
+  return <PaperDirectory browsePapers={params.papers==="1"} coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length}/>} weekly={weekly ? {slug:weekly.slug, question:weekly.question} : null} following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }

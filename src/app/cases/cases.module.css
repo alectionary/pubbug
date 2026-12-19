@@ -1,0 +1,37 @@
+.directory {max-width: 1000px; margin: auto}
+.directory h1 {
+  margin: 0;
+  font: 500 clamp(34px, 4vw, 48px)/1.08 var(--serif);
+  letter-spacing: -.025em;
+}
+.lead {margin: 8px 0; max-width: 66ch; color: var(--dim); line-height: 1.5}
+.outcomes, .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  align-items: center;
+  font-size: 14px;
+}
+.outcomes a, .links a {display: inline-flex; align-items: center; min-height: 40px}
+.links {margin-top: 20px}
+.directory :global(.tracker-section) {margin: 14px 0 0; padding: 0; border: 0}
+.directory :global(.tracker-summary) {font: 500 14px var(--sans); flex-wrap: wrap}
+.directory :global(.tracker-row) {padding: 20px; align-items: baseline}
+.directory :global(.tracker-row) h3 {font: 500 clamp(21px, 2vw, 25px)/1.22 var(--serif); letter-spacing: -.015em}
+.directory :global(.tracker-main) > a {position: relative; z-index: 2; display: block; width: fit-content; margin-block: 6px}
+.directory :global(.case-source-link) {font-size: 14px; color: var(--green-dark); text-decoration: none}
+.directory :global(.case-source-link):hover {text-decoration: underline}
+.directory :global(.tracker-main) details {margin: 4px 0 0; max-width: 100%; width: fit-content; font-size: 13px; color: var(--dim)}
+.directory :global(.tracker-main) summary {cursor: pointer; padding: 6px 0; font-weight: 500}
+.directory :global(.tracker-search) input {font-size: 16px}
+.directory :global(.tracker-tab) {min-height: 38px}
+@media (max-width: 720px) {
+  .directory :global(.tracker-row) {padding: 16px 12px; row-gap: 4px; column-gap: 10px}
+  .directory :global(.tracker-toolbar-top) {padding: 10px; gap: 6px}
+  .directory :global(.tracker-tabs) {gap: 0}
+  .directory :global(.tracker-tab) {padding-inline: 8px}
+  .directory :global(.tracker-search) {flex-basis: 100%}
+  .directory :global(.tracker-summary) {font-size: 13px}
+  .directory :global(.tracker-status) {margin-left: 18px}
+  .outcomes {column-gap: 14px}
+}

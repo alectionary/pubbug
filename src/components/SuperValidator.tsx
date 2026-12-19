@@ -1,15 +1,11 @@
 "use client";
 import { paperLink } from "@/lib/community";
-
-
 import { useMemo, useState } from "react";
 import {
   Info,
   FileSpreadsheet,
   FileText,
-
   LockKeyhole,
-
 } from "lucide-react";
 import { paperMatcher, type PaperIdentifierCarrier } from "@/lib/domain/paper-id";
 import { STATUS_LABELS } from "@/lib/ledger-labels";
@@ -48,18 +44,15 @@ import {
 } from "@/lib/validator";
 import { Replay } from "./Replay";
 import { AuditLibrary } from "./AuditLibrary";
+import { CheckReport, type DraftFiles } from "./CheckReport";
 import { DeepAuditRunner } from "./DeepAuditRunner";
 
 type TargetMode = "paper" | "collaborator" | "draft";
 type PaperInputTab = "Paper ID" | "PDF" | "Paste text";
 
-interface DraftBundleResult {
-  filesProcessed: string[];
+interface DraftBundleResult extends DraftFiles {
   textReport: PaperAuditReport | null;
-  sheets: SpreadsheetReport[];
   codeReport: CodeAuditReport | null;
-  xmlFindings: Array<{ file: string; severity: string; location: string; detail: string }>;
-  bibDois: string[];
   totalFlags: number;
 }
 
@@ -192,6 +185,7 @@ export function SuperValidator({
   const [target, setTarget] = useState<TargetMode>(initialTarget);
   const [agent, selectAgent] = useState("local");
   const studio = "/studio?agent=" + agent;
+  const local = agent === "local";
 
   const [mode, choose] = useState<PaperInputTab>(initialMode);
   const [id, edit] = useState(initialQuery);
@@ -271,10 +265,10 @@ export function SuperValidator({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           input: raw,
-          ...(extraText.trim() ? { extraText: extraText.trim() } : {}),
+          ...(!overrideId && extraText.trim() ? { extraText: extraText.trim() } : {}),
         }),
       });
-      const repoTrim = githubUrl.trim();
+      const repoTrim = overrideId ? "" : githubUrl.trim();
       const codePromise = repoTrim
         ? fetch("/api/code-audit", {
             method: "POST",
@@ -329,10 +323,10 @@ export function SuperValidator({
       const report = buildLocalTextAudit(
         file.name,
         fullText,
-        `Local browser PDF (${pages.length} pages · zero upload)`,
+        "Local PDF",
       );
       setPaperReport(report);
-      setStatusLine(`Checked ${file.name} locally (${pages.length} pages, zero upload).`);
+      setStatusLine(`Checked ${pages.length} ${pages.length === 1 ? "page" : "pages"} in your browser.`);
     } catch (e) {
       warn(e instanceof Error ? e.message : "Could not read the PDF. Try pasting the text.");
       setStatusLine("");
@@ -351,9 +345,9 @@ export function SuperValidator({
     const localNums = checkNumbers(body);
     showQuick(localNums);
     const report = buildLocalTextAudit(
-      "Pasted manuscript passage",
+      "Your passage",
       body,
-      "Local browser text scan (zero upload)",
+      "Checked in your browser",
     );
     setPaperReport(report);
     setStatusLine(`Checked ${body.length.toLocaleString()} characters locally in your browser.`);
@@ -414,8 +408,9 @@ export function SuperValidator({
       }
       const sheets: SpreadsheetReport[] = [];
       const codeFiles: Array<{ name: string; content: string }> = [];
-      const xmlFindings: DraftBundleResult["xmlFindings"] = [];
-      const bibDois = new Set<string>();
+      const xmlChecks: DraftFiles["xmlChecks"] = [];
+      const identifiers = new Set<string>();
+      let hasBibliography = false;
 
       for (const f of files) {
         const lower = f.name.toLowerCase();
@@ -430,20 +425,14 @@ export function SuperValidator({
           sheets.push(analyzeCsvText(await f.text(), f.name));
         } else if (lower.endsWith(".xml") || lower.endsWith(".nxml")) {
           const res = screenJatsXml(await f.text(), f.name);
-          for (const item of res.findings) {
-            xmlFindings.push({
-              file: f.name,
-              severity: item.severity,
-              location: item.location,
-              detail: item.detail,
-            });
-          }
+          xmlChecks.push({ file: f.name, tables: res.tablesExtracted, consistent: res.consistent, findings: res.findings });
         } else if (lower.endsWith(".py") || lower.endsWith(".ipynb")) {
           codeFiles.push({ name: f.name, content: await f.text() });
         } else if (lower.endsWith(".bib") || lower.endsWith(".ris")) {
+          hasBibliography = true;
           const parsedRefs = parseReferenceFile(await f.text());
           for (const ident of parsedRefs.identifiers) {
-            bibDois.add(ident);
+            identifiers.add(ident);
           }
         } else {
           const plain = await f.text();
@@ -456,7 +445,7 @@ export function SuperValidator({
         ? buildLocalTextAudit(
             files[0]?.name || "Private draft manuscript",
             combinedText,
-            `Private local pre-submission check (${filesProcessed.length} input${filesProcessed.length === 1 ? "" : "s"} · zero upload)`,
+            "Private draft",
           )
         : null;
       const codeReport = codeFiles.length
@@ -468,19 +457,19 @@ export function SuperValidator({
         (textReport?.totalFlags || 0) +
         sheetAnomalies +
         (codeReport?.findings.length || 0) +
-        xmlFindings.length;
+        xmlChecks.reduce((n, file) => n + file.findings.length, 0);
 
       setDraftResult({
         filesProcessed,
         textReport,
         sheets,
         codeReport,
-        xmlFindings,
-        bibDois: [...bibDois],
+        xmlChecks,
+        bibliography: hasBibliography ? [...identifiers] : null,
         totalFlags,
       });
       setStatusLine(
-        `Private draft check finished: ${filesProcessed.length} input(s), ${totalFlags} flag(s) to review.`,
+        `Checked in this browser. ${totalFlags === 1 ? "One flag" : totalFlags + " flags"} to review.`,
       );
     } catch (e) {
       warn(e instanceof Error ? e.message : "Could not process draft files locally.");
@@ -496,12 +485,7 @@ export function SuperValidator({
       mode: "paper",
       title: paperReport.paper.title,
       ...(paperReport.paper.doi ? { identifier: paperReport.paper.doi } : {}),
-      sourceText: [
-        paperReport.paper.fullTextExcerpt || paperReport.paper.abstract,
-        extraText.trim(),
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
+      sourceText: paperReport.paper.fullTextExcerpt || paperReport.paper.abstract,
       deterministicSummary: summarizeDeterministicSignals({
         audit: paperReport,
         code: paperCodeReport,
@@ -535,7 +519,7 @@ export function SuperValidator({
         collaborator: collabReport,
       }),
     };
-  } else if (draftResult) {
+  } else if (draftResult?.textReport) {
     deepInput = {
       mode: "draft",
       title: "Private manuscript draft",
@@ -550,8 +534,16 @@ export function SuperValidator({
   }
 
   const activeAudit = paperReport || draftResult?.textReport || null;
+  const hasExcerpt = activeAudit?.paper.fullTextSource.endsWith("+ User Excerpt");
+  const scope = activeAudit && {
+    full_text: activeAudit.paper.fullTextTruncated ? "Partial text" : "Full text",
+    abstract_only: hasExcerpt ? "Abstract" : "Abstract only",
+    pasted_text: target === "draft" ? "Draft text" : mode === "PDF" ? "Text from PDF" : "Pasted text",
+    metadata_only: hasExcerpt ? "Paper details" : "Paper details only",
+  }[activeAudit.coverage.scope];
   const activeCode = paperCodeReport || draftResult?.codeReport || null;
   const flags = draftResult?.totalFlags ?? ((activeAudit?.totalFlags || 0) + (activeCode?.findings.length || 0));
+  const mismatches = quickResults?.filter(row => row.mismatch).length ?? 0;
   const remainingNumbers = quickResults
     ? quickResults.slice(5).filter((row) => row.mismatch)
     : activeAudit?.numberChecks ?? [];
@@ -566,7 +558,11 @@ export function SuperValidator({
         <div className={styles.entry}>
           <div>
             <h1>{target === "paper" ? "Check a research paper" : target === "draft" ? "Check your draft" : "Look up a researcher"}</h1>
-            {target === "paper" && <p className={styles.lead}>See what other readers found and check whether the numbers add up.</p>}
+            {target === "paper" && <p className={styles.lead}>{mode === "Paper ID"
+              ? "Find earlier checks and scan the available text for numbers that don’t add up."
+              : mode === "PDF"
+                ? "Check the text in a PDF. Scanned images and figures need a separate review."
+                : "Paste the sentence or table with its counts, units and percentages."}</p>}
             {target === "paper" && (
               <>
                 <div className={styles.controls}>
@@ -591,7 +587,7 @@ export function SuperValidator({
                     <summary>{agent === "local" ? "Use an AI assistant" : "Change assistant"}</summary>
                     <label className={styles.agent}>
                       Review with
-                    <select value={agent} disabled={busy} onChange={(e) => selectAgent(e.target.value)}>
+                    <select value={agent} disabled={busy} onChange={(e) => {clearResults(); selectAgent(e.target.value);}}>
                       <option value="local">PubBug · free</option>
                       <option value="codex">Codex</option>
                       <option value="claude">Claude Code</option>
@@ -624,7 +620,10 @@ export function SuperValidator({
                         disabled={busy}
                         id="paper-id"
                         required
-                        placeholder="Paste a DOI or paper ID"
+                        placeholder="10.1038/s41467-024-52161-4"
+                        aria-describedby="paper-id-help"
+                        autoComplete="off"
+                        spellCheck={false}
                         value={id}
                         onChange={(e) => {
                           changePaper(e.target.value);
@@ -634,23 +633,32 @@ export function SuperValidator({
                         {busy ? "Checking…" : agent === "local" ? "Check paper" : "Load paper"}
                       </button>
                     </div>
-                    {agent !== "local" && <small>Open the paper in Studio. You can connect your agent and review the source before it runs.</small>}
+                    <p className={styles.hint} id="paper-id-help">
+                      {local ? "PubBug looks up this ID in public research databases." : "Open the paper in Studio to review the source before running your assistant."}
+                      {" "}Have a title? <a href="/?papers=1">Find the paper</a>
+                    </p>
                     <div aria-live="polite">
                       <PriorCases rows={preview} />
                     </div>
                     {agent === "local" && id.trim() && <details className="sv-extra-attach">
-                      <summary>Include a table or GitHub repository</summary>
+                      <summary>{extraText.trim() || githubUrl.trim() ? "Additional material included in this check" : "Include a published table or GitHub repository"}</summary>
                       <div className="sv-extra-fields">
+                        <p className={styles.hint}>PubBug receives the link and text below when you check the paper. For unpublished work, <a href="/notebook">check a private draft</a>.</p>
+                        <label htmlFor="paper-repo">Public GitHub repository</label>
                         <input
+                          id="paper-repo"
                           type="url"
-                          placeholder="GitHub repo URL to audit for ML/data leakage (https://github.com/owner/repo)"
+                          placeholder="https://github.com/owner/repo"
                           value={githubUrl}
                           disabled={busy}
                           onChange={(e) => { clearResults(); setGithubUrl(e.target.value); }}
                         />
+                        <label htmlFor="paper-excerpt">Published table or passage</label>
                         <textarea
-                          rows={2}
-                          placeholder="Optional extra table rows or supplementary text to include in the scan"
+                          id="paper-excerpt"
+                          rows={3}
+                          maxLength={40000}
+                          placeholder="Include column headings and units"
                           value={extraText}
                           disabled={busy}
                           onChange={(e) => { clearResults(); setExtraText(e.target.value); }}
@@ -658,7 +666,7 @@ export function SuperValidator({
                       </div>
                     </details>}
                     {!id.trim() && <div className={styles.sample}>
-                      No paper handy? <button type="button" disabled={busy} onClick={() => changePaper("10.1038/s41467-024-52161-4")}>Try a published example</button>
+                      <button type="button" disabled={busy} onClick={() => changePaper("10.1038/s41467-024-52161-4")}>Try a published example</button>
                     </div>}
                   </form>
                 ) : mode === "PDF" ? (
@@ -702,7 +710,7 @@ export function SuperValidator({
                     <small role="status">
                       {busy
                         ? statusLine || "Reading PDF…"
-                        : "PubBug reads the PDF in your browser."}
+                        : local ? "The PDF stays in your browser." : "Studio opens the extracted text. You choose when to run your assistant."}
                     </small>
                   </div>
                 ) : (
@@ -712,12 +720,12 @@ export function SuperValidator({
                       <textarea
                         rows={4}
                         value={text}
-                        placeholder="3 of 8 (75.0%) · t(28) = 1.20, p = .004 · Sensitivity 82%, Specificity 88%, Accuracy 94.5%"
+                        placeholder="For example, 3 of 8 participants (75%) responded."
                         onKeyDown={(e) => {
                           if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && text.trim()) {
                             e.preventDefault();
                             if (agent === "local") runPastedTextSuperValidate();
-                          else transferToStudio("passage", text);
+                            else transferToStudio("passage", text);
                           }
                         }}
                         onChange={(e) => {
@@ -742,12 +750,12 @@ export function SuperValidator({
                         Try example
                       </button>
                     </div>
-                    <small>Text checks run in your browser. Nothing is published.</small>
+                    <p className={styles.hint}>{local ? "This check runs in your browser. Nothing is published." : "Studio opens your text. You choose when to run your assistant."}</p>
                     {quickResults && (
                       <section aria-label="Local arithmetic" className="quick-check">
                         <strong role="status">
                           {quickResults.length
-                            ? `${quickResults.filter((c) => c.mismatch).length} of ${quickResults.length} calculations need review`
+                            ? `${mismatches} of ${quickResults.length} ${quickResults.length === 1 ? "calculation" : "calculations"} ${mismatches === 1 ? "needs" : "need"} review`
                             : "No simple calculation found. See the other checks below."}
                         </strong>
                         {quickResults.slice(0, 5).map(({ excerpt, proof, assumption, mismatch }) => (
@@ -842,14 +850,14 @@ export function SuperValidator({
                       <span>
                         {busy
                           ? statusLine || "Scanning draft files locally…"
-                          : "Drop PDF + .xlsx/.csv source data + .py/.ipynb code + .xml + .bib"}
+                          : "Drop a PDF, spreadsheet, code, JATS XML or reference file here"}
                       </span>
                     </span>
                     <span className="run">Select draft files</span>
                     <input
                       type="file"
                       multiple
-                      accept=".pdf,.xlsx,.csv,.tsv,.xml,.nxml,.py,.ipynb,.bib,.txt"
+                      accept=".pdf,.xlsx,.csv,.tsv,.xml,.nxml,.py,.ipynb,.bib,.ris,.txt"
                       disabled={busy}
                       onChange={(e) => {
                         if (e.target.files?.length) void runPrivateDraftFiles(e.target.files);
@@ -889,19 +897,20 @@ export function SuperValidator({
                     className="run"
                     disabled={busy}
                     onClick={() => {
+                      clearResults();
                       setDraftText(DEMO_PASSAGE);
                       const report = buildLocalTextAudit(
                         "Sample unpublished draft",
                         DEMO_PASSAGE,
-                        "Private local pre-submission check (zero upload)",
+                        "Private draft",
                       );
                       setDraftResult({
                         filesProcessed: ["Sample unpublished draft"],
                         textReport: report,
                         sheets: [],
                         codeReport: null,
-                        xmlFindings: [],
-                        bibDois: [],
+                        xmlChecks: [],
+                        bibliography: null,
                         totalFlags: report.totalFlags,
                       });
                     }}
@@ -938,15 +947,16 @@ export function SuperValidator({
 
         {(activeAudit || activeCode || draftResult || collabReport) && (
           <section className="sv-report" aria-label="Check results">
-            {activeAudit && (
-              <div className="card sv-report-card">
+            {(draftResult || activeAudit || activeCode) && (
+              <CheckReport draftResult={draftResult} activeCode={activeCode} clear={clearResults}>
+                {activeAudit && <>
                 <div className="sv-report-head">
                   <div>
                     <div className="meta">
                       <span className={flags ? "pill pill-challenge" : "pill"}>
                         {flags} automated {flags === 1 ? "flag" : "flags"}
                       </span>
-                      <span className="pill">{activeAudit.coverage.scope === "full_text" && activeAudit.paper.fullTextTruncated ? "partial text" : activeAudit.coverage.scope.replaceAll("_", " ")}</span>
+                      <span className="pill">{scope}{hasExcerpt && " plus supplied text"}</span>
                       <span className="pill">
                         {activeAudit.coverage.detectorsRun} checks
                       </span>
@@ -964,18 +974,19 @@ export function SuperValidator({
                   <div className="actions">
                     {activeAudit.paper.doi && <WatchButton key={activeAudit.paper.doi} doi={activeAudit.paper.doi} title={activeAudit.paper.title} />}
                     <button type="button" className="run" onClick={clearResults}>
-                      Clear
+                      Clear results
                     </button>
                   </div>
                 </div>
 
+                {flags > 0 && <p className={styles.guidance}>Check each flag against the paper. Rounding, different groups or missing context can explain a mismatch.</p>}
                 {!activeAudit.scannedCharCount && (
-                  <p className="notice">No readable text was available. Add a PDF or paste the results to check the paper.</p>
+                  <p className="notice">No readable text was available. Choose PDF or Paste text to check the results.</p>
                 )}
                 {activeAudit.paper.fullTextFallbackReason && <p className="notice">{activeAudit.paper.fullTextFallbackReason}</p>}
                 {activeAudit.paper.fullTextTruncated && <p className="notice">Only the start of the paper was scanned. Paste later sections to check them separately.</p>}
                 {activeAudit.coverage.detectorErrors.length > 0 && (
-                  <p className="notice">Incomplete scan. These checks failed: {activeAudit.coverage.detectorErrors.join(", ")}.</p>
+                  <p className="notice">The scan was incomplete. These checks failed to run ({activeAudit.coverage.detectorErrors.join(", ")}).</p>
                 )}
                 <PriorCases rows={activeAudit.existingFindings} />
                 {activeAudit.paper.doi && (
@@ -1138,106 +1149,6 @@ export function SuperValidator({
                   </div>
                 )}
 
-                {draftResult && draftResult.sheets.length > 0 && (
-                  <div className="sv-group">
-                    <h3>
-                      Source spreadsheet check (
-                      {draftResult.sheets.reduce((n, s) => n + s.anomalies.length, 0)} anomalies)
-                    </h3>
-                    <div className="sv-list">
-                      {draftResult.sheets.flatMap((sheet) =>
-                        sheet.anomalies.length > 0 ? (
-                          sheet.anomalies.map((an) => (
-                            <article key={`${sheet.filename}:${an.id}`} className="sv-finding-card">
-                              <div className="meta">
-                                <span className="pill pill-challenge">{an.severity}</span>
-                                <span>
-                                  {sheet.filename} · {an.sheet} · {an.location}
-                                </span>
-                              </div>
-                              <strong>{an.title}</strong>
-                              <p>{an.detail}</p>
-                            </article>
-                          ))
-                        ) : (
-                          <article key={sheet.filename} className="sv-finding-card">
-                            <div className="meta">
-                              <span className="pill pill-verified">Clean spreadsheet</span>
-                              <span>{sheet.filename}</span>
-                            </div>
-                            <small>
-                              {sheet.summary.sheetCount} sheets, {sheet.summary.numericCellCount}{" "}
-                              numeric cells checked, 0 automated anomalies.
-                            </small>
-                          </article>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {activeCode && (
-                  <div className="sv-group">
-                    <h3>
-                      ML &amp; analysis code checks ({activeCode.findings.length}{" "}
-                      leakage or eval flags in {activeCode.filesScanned} file{activeCode.filesScanned === 1 ? "" : "s"})
-                    </h3>
-                    <div className="sv-list">
-                      {activeCode.findings.length > 0 ? (
-                        activeCode.findings.map((f) => (
-                          <article key={f.id} className="sv-finding-card">
-                            <div className="meta">
-                              <span className="pill pill-challenge">{f.severity}</span>
-                              <span>
-                                {f.file}:{f.line}
-                              </span>
-                            </div>
-                            <strong>{f.title}</strong>
-                            <pre className="sv-code-line">{f.snippet}</pre>
-                            <p>{f.explanation}</p>
-                          </article>
-                        ))
-                      ) : (
-                        <article className="sv-finding-card">
-                          <span className="pill pill-verified">0 leakage patterns flagged</span>
-                        </article>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {draftResult && draftResult.xmlFindings.length > 0 && (
-                  <div className="sv-group">
-                    <h3>JATS XML table checks ({draftResult.xmlFindings.length})</h3>
-                    <div className="sv-list">
-                      {draftResult.xmlFindings.map((x) => (
-                        <article
-                          key={`xml:${x.file}:${x.location}:${x.detail}`}
-                          className="sv-finding-card"
-                        >
-                          <div className="meta">
-                            <span className="pill">{x.severity}</span>
-                            <span>
-                              {x.file} · {x.location}
-                            </span>
-                          </div>
-                          <p>{x.detail}</p>
-                        </article>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {draftResult && draftResult.bibDois.length > 0 && (
-                  <div className="sv-group">
-                    <h3>Extracted BibTeX references ({draftResult.bibDois.length} DOIs)</h3>
-                    <p className="sv-muted">
-                      Screen all {draftResult.bibDois.length} citations for retractions and PubBug cases in the{" "}
-                      <a href="/screen">Reference &amp; BibTeX Screener</a>
-                    </p>
-                  </div>
-                )}
-
                 {flags === 0 && activeAudit.scannedCharCount > 0 && !activeAudit.coverage.detectorErrors.length && (
                   <div className="sv-clean-box">
                     <Info size={18} />
@@ -1260,7 +1171,8 @@ export function SuperValidator({
                     </div>
                   </div>
                 )}
-              </div>
+                </>}
+              </CheckReport>
             )}
 
             {collabReport && (

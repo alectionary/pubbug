@@ -33,6 +33,7 @@ import {
   type CommentKind,
 } from "@/lib/community";
 import { normalizeIdentifier } from "@/lib/proof";
+import { paperIdentifier } from "@/lib/domain/paper-directory";
 
 export type ExplorerCase = {
   caseId: string;
@@ -89,8 +90,9 @@ export type ExplorerComment = {
   };
 };
 
-function isDirectIdentifier(raw: string) {
-  return /^(?:10\.\d{4,9}\/\S+|PMID:\d{5,9})$/i.test(normalizeIdentifier(raw));
+function includesQuery(text: string, query: string) {
+  const searchable = text.toLowerCase();
+  return query.split(/\s+/).every(word => searchable.includes(word));
 }
 
 type GroupKey =
@@ -293,14 +295,7 @@ export function Explorer({
   }, [allCases, comments]);
 
   const q = normalizeIdentifier(query).toLowerCase();
-  const trimmed = query.trim();
-  const directId = /^\d{5,9}$/.test(trimmed)
-    ? "PMID:" + trimmed
-    : /^\d{4}\.\d{4,5}(?:v\d+)?$/i.test(trimmed)
-      ? normalizeIdentifier("arXiv:" + trimmed)
-      : isDirectIdentifier(query)
-        ? normalizeIdentifier(query)
-        : "";
+  const directId = paperIdentifier(query);
 
   const matchingCases = useMemo(() => {
     if (group === "comments") return [];
@@ -313,7 +308,7 @@ export function Explorer({
       if (statusFilter !== "all" && c.status !== statusFilter) return false;
       if (kind !== "all" && c.epistemicClass !== kind) return false;
       if (!q || match?.(c)) return true;
-      return [
+      return includesQuery([
         c.caseId,
         c.slug,
         c.pbId || "",
@@ -334,10 +329,7 @@ export function Explorer({
         IMPACT_TIER_LABELS[c.impact.impactTier],
         DOMAIN_RISK_LABELS[c.impact.domainRisk],
         c.year,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(q);
+      ].join(" "), q);
     });
     return list.toSorted((a, b) => {
       if (sortBy === "impact") {
@@ -377,7 +369,7 @@ export function Explorer({
         return false;
       }
       if (!q) return true;
-      return [
+      return includesQuery([
         comment.doi,
         comment.meta?.paperTitle || "",
         comment.meta?.journal || "",
@@ -387,10 +379,7 @@ export function Explorer({
         commentKinds[comment.kind] || "",
         handle,
         "D-" + number,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(q);
+      ].join(" "), q);
     });
   }, [comments, group, journalFilter, q]);
 
@@ -454,7 +443,7 @@ export function Explorer({
                 <input
                   type="search"
                   aria-label="Search cases and discussions"
-                  placeholder="Search paper, journal, DOI, or ID…"
+                  placeholder="Title, journal, DOI or case ID"
                   value={query}
                   onChange={(e) => set(e.target.value)}
                 />
@@ -476,7 +465,7 @@ export function Explorer({
                 <span>
                   {group === "comments"
                     ? `${totalMatches} discussion posts`
-                    : `Showing ${visibleCases.length} of ${matchingCases.length} cases`}
+                    : `${visibleCases.length} of ${matchingCases.length} ${matchingCases.length === 1 ? "case" : "cases"}`}
                 </span>
                 {hasFilters && (
                   <button
@@ -573,10 +562,10 @@ export function Explorer({
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortMode)}
                 >
-                  <option value="impact">Biggest impact</option>
+                  <option value="impact">Estimated impact</option>
                   <option value="citations">Most cited</option>
                   <option value="velocity">Citations / year</option>
-                  <option value="open">Needs check first</option>
+                  <option value="open">Awaiting review first</option>
                   <option value="verified">Most reported matches</option>
                   <option value="newest">Featured first</option>
                   <option value="year">Publication year</option>
@@ -585,11 +574,9 @@ export function Explorer({
             <details className="impact-explainer" hidden={group === "comments"}>
               <summary>How impact tiers and sorting work</summary>
               <p>
-                <strong>High</strong>, <strong>Major</strong>, and{" "}
-                <strong>Bounded</strong> impact tiers combine whether the finding
-                overturns the paper&apos;s core claim or primary data with measurable
-                exposure: total citations, citation pace (citations/year), and
-                clinical, diagnostic, or guideline stakes.
+                PubBug estimates how much a finding could change a conclusion. The ranking also weighs
+                citations and possible effects on care or guidelines. A higher rank tells you where to
+                look first. It doesn’t tell you whether the finding is correct.
               </p>
             </details>
             </div>
@@ -631,23 +618,6 @@ export function Explorer({
                     {c.change && <a href={c.canonicalPath+"#revision"}><strong>{c.change}</strong></a>}
                     {c.doi && <a className="case-source-link" href={paperLink(c.doi)}>{c.paperTitle || c.doi}</a>}
                     <div className="tracker-meta">
-                      <span className={impactPillClass(c.impact.impactTier)}>
-                        {IMPACT_TIER_LABELS[c.impact.impactTier]}
-                      </span>
-                      {c.impact.totalCitations !== null && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="tracker-citations">
-                            {formatCitationsShort(
-                              c.impact.totalCitations,
-                              c.impact.citationsPerYear,
-                            )}
-                          </span>
-                        </>
-                      )}
-                      <span aria-hidden="true">·</span>
-                      <span>{DOMAIN_RISK_LABELS[c.impact.domainRisk]}</span>
-                      <span aria-hidden="true">·</span>
                       <span className="tracker-journal">
                         {c.journal}
                         {c.year > 0 ? ` · ${c.year}` : ""}
@@ -680,6 +650,27 @@ export function Explorer({
                         </>
                       )}
                     </div>
+                    <details className="tracker-control">
+                      <summary>Impact and citations</summary>
+                      <div className="tracker-meta">
+                        <span className={impactPillClass(c.impact.impactTier)}>
+                          {IMPACT_TIER_LABELS[c.impact.impactTier]}
+                        </span>
+                        {c.impact.totalCitations !== null && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="tracker-citations">
+                              {formatCitationsShort(
+                                c.impact.totalCitations,
+                                c.impact.citationsPerYear,
+                              )}
+                            </span>
+                          </>
+                        )}
+                        <span aria-hidden="true">·</span>
+                        <span>{DOMAIN_RISK_LABELS[c.impact.domainRisk]}</span>
+                      </div>
+                    </details>
                   </div>
                   {isCommunityProof && (
                     <div className="tracker-control">
@@ -758,7 +749,7 @@ export function Explorer({
             {!matchingCases.length && !matchingComments.length && (
               <div className="tracker-empty">
                 <p>
-                  No results match these filters.
+                  No results match. Try fewer words or clear the filters.
                   {directId && (
                     <>
                       {" "}

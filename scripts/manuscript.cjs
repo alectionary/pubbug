@@ -142,6 +142,19 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       assert.equal(await page.getByLabel("Methods, controls and exclusions").inputValue(), "");
       assert.equal(await page.locator('[aria-label="Private results"]').count(), 0);
       await page.goto(base + "/validate?mode=draft", { waitUntil: "networkidle" });
+      const fileReport = page.getByRole("region", {name:"Check results"});
+      for (const [name, content, expected] of [
+        ["table.csv", "a,b\n1,2\n3,4\n5,6", /numeric cells checked/],
+        ["script.py", "print(2+2)", /Code checks/],
+        ["references.bib", "@article{test, doi={10.1234/onlybib}, title={Local title}}", /10\.1234\/onlybib/],
+        ["result.xml", "<article><body><p>3 of 8 (75.0%) responded.</p></body></article>", /37\.5/],
+      ]) {
+        await page.locator("input[type=file]").setInputFiles({name, mimeType:"text/plain", buffer:Buffer.from(content)});
+        await fileReport.waitFor();
+        assert.match(await fileReport.innerText(), expected, "No file result for " + name);
+        await fileReport.getByRole("button",{name:"Clear results"}).click();
+        await fileReport.waitFor({state:"detached"});
+      }
       await page.getByLabel("Or paste draft results").fill("PRIVATE-TWO-PASS We observed improvement in 3 of 8 (75.0%) participants in the same study group.");
       await page.getByRole("button", { name: "Check my draft" }).click();
       await page.getByText("Get a second opinion with AI").click();

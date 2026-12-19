@@ -24,7 +24,9 @@ export function EvidenceRecord({
   data,
   fair,
   citation,
+  children,
 }: {
+  children: React.ReactNode;
   item: UnifiedCase;
   data: CommunitySnapshot | null;
   fair: ReturnType<typeof interpretation>;
@@ -78,16 +80,15 @@ export function EvidenceRecord({
           </a>
         </p>
       ) : null}
-      {task && <p><a href={task.path}>Review the source privately</a> or copy the question for a colleague.</p>}
       {fair && !e.impactWithdrawn && (
         <details id="interpretation">
           <summary>What else could explain this?</summary>
           <p>{fair.alternative}</p>
           <p>
-            <strong>What still holds</strong> · {fair.stands}
+            <strong>What still holds</strong> {fair.stands}
           </p>
           <p>
-            <strong>How to check</strong> · {check}
+            <strong>How to check</strong> {check}
           </p>
           <a href={c.source}>Read the source</a>
           {e.context && (
@@ -98,6 +99,8 @@ export function EvidenceRecord({
           )}
         </details>
       )}
+      {children}
+      {task && <p><a href={task.path}>Review the source privately</a> or copy the question for a colleague.</p>}
       <ResearchSupport
         key={c.caseId + (e.revision || "")}
         item={{

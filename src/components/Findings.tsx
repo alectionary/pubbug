@@ -2,10 +2,10 @@
 import { Evidence, SizeComparison, useDiscovery } from "./Discovery";
 import { Follow, ShareFinding } from "./Investigation";
 import type { Proof } from "@/lib/proof";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { count, progress, recordEvent } from "@/lib/participation";
 import { paperLink } from "@/lib/community";
-import styles from "./PaperRecord.module.css";
+import styles from "./Directory.module.css";
 
 export type Finding = {
   change?: string; authorReply?: boolean;
@@ -76,46 +76,61 @@ export function Findings({items, live, weekly}: {weekly:{slug:string;question:st
   useEffect(() => { count("feed"); }, []);
   const [expanded,expand] = useState<string[]>([]);
   return <section className={styles.stream} aria-label="Findings">
-    <div className={styles.feedHead}>
-      <h2>Findings</h2>
-      <a href="/?following=1">Following</a>
-    </div>
     {controls}
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
-    {!visible.length && <p>No findings in this view right now.</p>}
-    {visible.slice(0,limit).map((item,index) => <Fragment key={item.path}>
-    <article className={styles.story}>
-      <div className={styles.byline}>{[item.journal,item.year || null].filter(Boolean).join(" · ")}<span>{item.status}</span>
-        {item.walkthrough && <a className={styles.watch} href={item.path+"#walkthrough"}>View walkthrough</a>}
-        {item.film && <a className={styles.watch} href={item.path+"#film"} aria-label={"Watch the comparison. "+item.title}>
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 1L11 6L2 11Z"/></svg>Watch the comparison
-        </a>}
+    {!visible.length && <p>No findings match these filters.</p>}
+    <div className={styles.reading}>
+    <div>
+    {visible.slice(0,limit).map(item => <article key={item.path} className={styles.story}>
+      <div className={styles.byline}>
+        <span>{[item.journal,item.year || null].filter(Boolean).join(" · ")}</span>
+        <span>{item.status}</span>
       </div>
       {item.change && <a href={item.path+"#revision"}><strong>{item.change}</strong></a>}
       <h3><a href={item.path}>{item.title}</a></h3>
       {item.lead && item.lead !== item.title && <p>{item.lead}</p>}
-      {item.boundary && <p><strong>What this means</strong> · {item.boundary}</p>}
+      {item.boundary && <p className={styles.limit}>{item.boundary}</p>}
       {item.authorReply && <a href={item.path+"#author-replies"}>Read the author response · self-declared</a>}
       {item.response && <p><b>Author response</b> {item.response}</p>}
       {item.revision && view==="Responses & revisions" && <p><b>What changed</b> {item.revision}</p>}
       <SizeComparison item={item}/>
       <div className={styles.evidenceRow}>
+      <a className={styles.read} href={item.path}>Read the finding</a>
       <Evidence key={view} item={item} math={view==="Run calculations"}/>
       <details className={styles.more} onToggle={event=>{const open=event.currentTarget.open; expand(old=>open ? [...old,item.path] : old.filter(path=>path!==item.path));}}>
         <summary>Source and reviews{live && item.reviews+item.challenges>0 ? " ("+(item.reviews+item.challenges)+")" : ""}</summary>
         <a className={styles.citation} href={paperLink(item.doi)}>{item.paper}</a>
         {live && !!(item.reviews || item.challenges) && <p><a href={item.path+"#review"}>{item.reviews} {item.reviews===1 ? "reported match" : "reported matches"} · {item.challenges} {item.challenges===1 ? "challenge" : "challenges"}</a></p>}
-        <a href={item.path+item.target}>Check the evidence</a> · <a href={item.path+"#verify"}>Share your result</a> · <a href={"/studio?check="+encodeURIComponent(item.slug)+"#load"}>Investigate with AI</a>
+        <div className={styles.links}>
+          <a href={item.path+item.target}>Check the evidence</a>
+          <a href={item.path+"#verify"}>Share your result</a>
+          <a href={"/studio?check="+encodeURIComponent(item.slug)+"#load"}>Investigate with AI</a>
+        </div>
         {expanded.includes(item.path) && <><Follow item={item} items={items}/><ShareFinding item={item}/></>}
       </details>
       </div>
-    </article>
-    {index === 0 && view === "Featured" && <aside className={styles.investigate}>
-      {weekly && <div><strong>This week’s investigation</strong><a href={"/weekly/"+weekly.slug}>{weekly.question}</a></div>}
-      <div><strong>When PubBug changes its mind</strong><a href="/cases/PB-021#revision">Why three percentages can look impossible when studies are pooled</a><a href="/outcomes">See revisions and journal updates →</a><a href="/literature">Check where later papers used a result →</a></div>
-    </aside>}
-    </Fragment>)}
+    </article>)}
     {visible.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
-    <div className={styles.archive}><a href="/cases">Browse cases</a><a href="/outcomes">What changed</a><a href="/investigations">Investigations</a><a href="/investigations/blacklight#results">Blacklight results</a></div>
+    </div>
+    <aside className={styles.investigate} aria-label="More from PubBug">
+      {weekly && <div>
+        <h3>This week’s investigation</h3>
+        <a href={"/weekly/"+weekly.slug}>{weekly.question}</a>
+      </div>}
+      <div>
+        <h3>What changed</h3>
+        <a href="/cases/PB-021#revision">Why PubBug withdrew a claim about three percentages</a>
+        <a href="/outcomes">Corrections and revisions</a>
+        <a href="/literature">How later papers used a result</a>
+      </div>
+      <div>
+        <h3>Explore the evidence</h3>
+        <a href="/cases">Browse cases</a>
+        <a href="/investigations">Investigations</a>
+        <a href="/investigations/blacklight#results">Blacklight results</a>
+        <a href="/context">How to read an AI audit</a>
+      </div>
+    </aside>
+    </div>
   </section>;
 }

@@ -32,9 +32,9 @@ export function AuditLibrary({studio}: {studio: string}) {
       }
     })();
   }, []);
-  return <section className="example audit-library" aria-label="Live bug example and recent audits">
+  return <section className="example audit-library" aria-label="Worked example and recent checks">
     {papers.length ? <>
-      <div className="example-top"><strong>Recent audits</strong><a href="/studio">Open Studio</a></div>
+      <div className="example-top"><strong>Recent checks</strong><a href="/studio">Open Studio</a></div>
       <small>Saved locally in this browser</small>
       {papers.map(s => <a className="library-paper" key={s.id} href={"/studio#resume="+encodeURIComponent(s.id)}>
         <strong>{s.title}</strong>
@@ -42,7 +42,7 @@ export function AuditLibrary({studio}: {studio: string}) {
       </a>)}
     </> : <>
       <div className="example-top">
-        <span>Try it yourself</span>
+        <span>Try a calculation</span>
         <a href="/cases/PB-003">Read the evidence</a>
       </div>
       <h2>How many patients felt comfortable during an endoscopy?</h2>
