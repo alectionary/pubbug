@@ -132,3 +132,32 @@ test("uncertain replies can request missing materials without a quote", async ()
     /outside/,
   );
 });
+test("a detailed report survives six or more matching passages and a malformed neighbor", async () => {
+  const evidence = example.files[0].text
+    .split("\n")
+    .filter((t) => t.length >= 5)
+    .map((quote) => ({ file: 0, quote }));
+  assert.ok(evidence.length > 5);
+  const issues = Array.from({ length: 16 }, (_, n) => ({
+    ...issue,
+    title: "Check " + n,
+    evidence,
+  }));
+  const r = await referee(
+    example,
+    [],
+    async () =>
+      JSON.stringify({ ...example, issues: [...issues, { evidence: [] }] }),
+    () => {},
+    [],
+  );
+  assert.equal(r.issues.length, 16);
+  assert.match(r.limitations, /omitted/);
+  const saved = restore(
+    JSON.stringify({
+      format: "pubbug.author.v1",
+      history: [{ ...example, ...r }],
+    }),
+  );
+  assert.deepEqual(saved[0].issues[0].evidence, evidence);
+});

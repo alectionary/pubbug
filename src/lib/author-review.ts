@@ -2,11 +2,11 @@ import { z } from "zod";
 
 export const roles = {
   Statistics:
-    "Recalculate reported statistics and assess uncertainty, multiplicity and missingness.",
+    "Check the main estimate and its uncertainty, reference groups and modeled contrasts. Examine adjustment, missingness and multiplicity. Distinguish odds from probability. Show calculations and assumptions.",
   Methods:
     "Check design, confounding, exclusions, planned endpoints and controls against the protocol.",
   Reproduction:
-    "Reconstruct results from supplied tables, data and scripts. Show arithmetic and distinguish inspection from execution.",
+    "Independently reconcile EVERY table with the prose. Check each descriptive row, including minor outcomes and zero claims. Distinguish any occurrence from the highest frequency category. Sum categories and compare denominators. List each distinct discrepancy and its arithmetic, even if a more important discrepancy exists. Distinguish inspection from execution.",
   Literature:
     "Compare citations, novelty and attribution to supplied references and excerpts. Identify sources that still need retrieval.",
   Challenge:
@@ -53,7 +53,7 @@ const citation = z.object({
 const concern = z.object({
   title: required,
   priority: z.enum(["Conclusion", "Analysis", "Clarity"]),
-  evidence: z.array(citation).min(1).max(5),
+  evidence: z.array(citation).min(1),
   impact: required,
   defense: required,
   action: required,
@@ -81,7 +81,7 @@ export function track(c: Concern): Issue {
 const review = z.object({
   letter: required,
   limitations: required,
-  issues: z.array(concern).max(15),
+  issues: z.array(z.unknown()),
 });
 const version = z.object({
   files: z.array(source).min(1),
@@ -224,7 +224,7 @@ export async function reconstruct(files: Source[], ask: Ask) {
     json(
       await ask(
         request(
-          "Reconstruct the study before criticism. Mark unknowns explicitly. Return only JSON with short string values for these keys " +
+          "Reconstruct the study before criticism. Describe the authors’ stated design and claims neutrally, without suggesting errors or briefing later reviewers on potential criticisms. Mark unknowns explicitly. Return only JSON with short string values for these keys " +
             JSON.stringify(fields),
           files,
         ),
@@ -251,7 +251,7 @@ export async function referee(
     const reading = await ask(
       request(
         job +
-          " Work independently. In at most 180 words, report only material concerns, exact supporting passages with file index (0 is manuscript), the strongest defense and what you could not verify. Say if no concern survives.",
+          " Work independently. Start with the original files. Treat the study summary as an interpretation to check. Focus on the assigned task and look beyond the abstract. In up to 500 words, report material concerns from your specific remit, exact supporting passages with file index (0 is manuscript), the strongest defense and what you could not verify. Say if no concern survives.",
         packet,
       ),
     );
@@ -260,7 +260,7 @@ export async function referee(
   }
   progress("Checking objections against the sources");
   const task =
-    'Adjudicate the independent reports against original texts. Drop unsupported or duplicate criticisms. Write a short editorial letter leading with what holds up and what could change the conclusion. Rank issues by consequence. For each, copy verbatim contiguous text including punctuation (prefer unique whole sentences), first the manuscript passage to edit, then corroborating sources. edit replaces exactly the first quote, or empty when analysis is needed. Compare each prior issue by zero-based index to this draft, even if no longer raised. Never assume disappearance resolves it. For Resolved or Partly addressed, include evidence from the revised files using an exact passage. Return only JSON shaped {"letter":"...","limitations":"...","issues":[{"title":"...","priority":"Conclusion|Analysis|Clarity","evidence":[{"file":0,"quote":"..."}],"impact":"...","defense":"...","action":"...","edit":""}],"comparisons":[{"index":0,"status":"Resolved|Partly addressed|Still open|Cannot tell","reason":"...","evidence":{"file":0,"quote":"exact revised passage"}}]}. Choose one value per enum. Empty arrays allowed.';
+    'Adjudicate the independent reports against original texts. Drop unsupported or duplicate criticisms. Retain distinct, verifiable table-versus-text discrepancies, including secondary results. Do not truncate enumeration after the first example. Keep at most 15 issues. Write an editorial letter in two plain sentences, at most 55 words, leading with what holds up and what could change the conclusion. State actual coverage gaps in limitations. Omit boilerplate and any mention of prior issues on a first draft. Rank issues by consequence. Titles should be specific and under 12 words. Use no Markdown markup. Use plain text in each string. Keep each explanation succinct. Test inferences against contradictory counts and plausible exceptions. Cross-tabulations, identical group membership and missing outcomes cannot be inferred from marginal totals alone without explicit assumptions. Label inferred quantities as conditional, including in titles. Check the direction of changes before saying a conclusion could reverse. Distinguish odds from probability, missing information from error, and design limitations from misreporting. Never propose wording that presumes a correction the author must first verify. For each, copy verbatim contiguous text including punctuation (prefer unique whole sentences), first the manuscript passage to edit, then corroborating sources. edit replaces exactly the first quote, or empty when analysis is needed. Compare each prior issue by zero-based index to this draft, even if no longer raised. Never assume disappearance resolves it. For Resolved or Partly addressed, include evidence from the revised files using an exact passage. Return only JSON shaped {"letter":"...","limitations":"...","issues":[{"title":"...","priority":"Conclusion|Analysis|Clarity","evidence":[{"file":0,"quote":"..."}],"impact":"...","defense":"...","action":"...","edit":""}],"comparisons":[{"index":0,"status":"Resolved|Partly addressed|Still open|Cannot tell","reason":"...","evidence":{"file":0,"quote":"exact revised passage"}}]}. Choose one value per enum. Empty arrays allowed.';
   const prior = previous.map(
     ({ title, impact, evidence, action, replies }) => ({
       title,
@@ -281,19 +281,28 @@ export async function referee(
     result.comparisons.some((c) => c.index >= prior.length)
   )
     throw Error("Revision comparison incomplete. Retry the review.");
-  const issues = result.issues
-    .filter((i) => i.evidence.every((e) => locate(packet.files, e)))
-    .map(track);
+  const issues = result.issues.flatMap((raw) => {
+    const checked = concern.safeParse(raw);
+    if (
+      !checked.success ||
+      !checked.data.evidence.every((e) => locate(packet.files, e))
+    )
+      return [];
+    return [track(checked.data)];
+  });
   const excluded = result.issues.length - issues.length;
   return {
     ...result,
+    letter: excluded
+      ? "Some proposed concerns could not be matched to the draft. Only those with matching passages are shown."
+      : result.letter,
     comparisons: verifyComparisons(packet.files, result.comparisons),
     readings,
     issues,
     limitations:
       (excluded
         ? excluded +
-          " proposed issues omitted because quotations did not match. Treat the letter as provisional. "
+          " proposed issues omitted because details were incomplete or quotations did not match. "
         : "") + result.limitations,
   };
 }
