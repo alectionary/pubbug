@@ -46,8 +46,15 @@ test("article checks run before deposits and require the current claim", t => {
   writeFileSync(join(root, "public/audits/example/reproduce.txt"), "Updated scope");
   assert.match(publish().stderr, /Archive changed/);
   const editorialUpdate = { date: "2026-03-01", clarification: "The count could include a repeat visit." };
-  save("public/audits/ledger.json", { schema: 1, cases: [{...paper, editorialUpdate}] });
+  const writeDetector = method => save("public/audits/ledger.json", {
+    schema: 1, cases: [{...paper, editorialUpdate}], calibrations: [{detectorId: "workbook_collapse", method}],
+  });
+  writeDetector("Keyboard digit runs");
+  assert.match(publish().stderr, /calibrations.workbook_collapse/);
+  assert.deepEqual(current(), first);
+  writeDetector("Consecutive digits and repeated rows.");
   assert.equal(publish().status, 0);
+  assert.equal(JSON.parse(readFileSync(join(root, "data/ledger.json"), "utf8")).calibrations[0].method, "Consecutive digits and repeated rows.");
   assert.deepEqual(readFileSync(archive), original);
   assert.deepEqual(current().publication, first.publication);
   save("public/audits/example/evidence.json", {changed: true});

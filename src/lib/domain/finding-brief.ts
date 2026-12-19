@@ -163,7 +163,7 @@ export const TRIAGE_PRESETS: readonly {
   {
     id: "headline",
     label: "Headline-reversing",
-    description: "Findings that contradict a main claim or expose a synthetic artifact.",
+    description: "Findings that contradict a main claim or show matching measurements across groups.",
   },
   {
     id: "p0",

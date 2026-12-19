@@ -16,10 +16,12 @@ incoming = json.loads((source / "ledger.json").read_text())
 if incoming["schema"] != records["schema"]:
     raise ValueError("Unknown schema")
 selected = [case for case in incoming["cases"] if case["type"] == "paper" and (len(sys.argv) == 2 or case["caseId"] in sys.argv[2:])]
+if "calibrations" in incoming:
+    records["calibrations"] = incoming["calibrations"]
 candidates = {**index, **{case["caseId"]: case for case in selected}}
 subprocess.run(
     ["node", str(root / "scripts/check-articles.mjs"), "--incoming"],
-    input=json.dumps(list(candidates.values())), text=True, check=True,
+    input=json.dumps({**records, "cases": list(candidates.values())}), text=True, check=True,
 )
 for case in selected:
     key, rev, slug = case["caseId"], case["claimRevisionHash"], case["publicSlug"]

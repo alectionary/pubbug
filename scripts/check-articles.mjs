@@ -4,7 +4,11 @@ import { readFileSync } from "node:fs";
 const read = name => JSON.parse(readFileSync(new URL("../data/" + name + ".json", import.meta.url), "utf8"));
 const openings = read("article-openings");
 const bodies = read("article-bodies");
-const cases = process.argv.includes("--incoming") ? JSON.parse(readFileSync(0, "utf8")) : read("ledger").cases;
+const ledger = process.argv.includes("--incoming") ? JSON.parse(readFileSync(0, "utf8")) : read("ledger");
+const cases = Array.isArray(ledger) ? ledger : ledger.cases;
+for (const detector of ledger.calibrations || []) {
+  checkLanguage([detector.method, detector.caveats], "calibrations." + detector.detectorId);
+}
 const normalize = text => typeof text === "string" ? text.trim().replace(/\s+/g," ").toLowerCase() : "";
 for (const name of ["claim-context", "films", "checks", "finding-comparisons", "replays", "cases"]) {
   for (const [id, record] of Object.entries(read(name))) {
@@ -17,6 +21,9 @@ const errors = [];
 for (const c of cases) {
   if (c.type !== "paper") continue;
   const id = c.caseId;
+  if (c.triage?.structuralSeverity === "synthetic-artifact") {
+    throw Error(id + " unsupported allegation in triage.structuralSeverity. Classify the observed discrepancy.");
+  }
   const opening = openings[id];
   const body = bodies[id];
   const packet = c.investigationPacket;

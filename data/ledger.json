@@ -117,7 +117,7 @@
       "version": "1.0.0",
       "epistemicClass": "artifact-anomaly",
       "evidenceBlockKind": "data_workbook",
-      "method": "Paper-level Source Data collapse scorer combining compounded formula drags, live scaling/PRNG formulas, keyboard digit runs, precision-backfill mixes, exact/constant-factor clones, clean internal controls, and anti-Luksza cross-sheet reconstruction filtering.",
+      "method": "Compares workbook formulas, runs of consecutive digits, decimal precision and columns related by a fixed factor. Checks other sheets for shared inputs and values that can be reconstructed from them.",
       "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
       "benchmarkRef": "https://bunsen.science/audits/methodology/",
       "negativeControlsTested": 50,
@@ -125,7 +125,7 @@
       "empiricalFpr": 0,
       "fprUpper95Ci": 0.05816,
       "status": "calibrated",
-      "caveats": "Requires plot-to-workbook verification and clean internal-control contrast to distinguish upload copy-paste errors from multi-figure data defects."
+      "caveats": "Compare the plotted values with the workbook and check the calculation steps. A shared control or an export error could also produce repeated values."
     },
     {
       "detectorId": "ml_leakage_reexec",
@@ -1474,7 +1474,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "preclinical-or-materials",
           "guidelineOrTrialRefs": 0,
@@ -1483,13 +1483,13 @@
           "citationsPerYear": 35.8
         },
         "priorityTier": "P1",
-        "impactTier": "major",
-        "impactRank": 2.124,
-        "impactOutcome": "alters-effect-size",
-        "coreOverturn": true,
-        "impactNote": "Eleven high-frequency resistance curves algebraically mirror voltage across 129,822 readings",
+        "impactTier": "bounded",
+        "impactRank": 1.039,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Eleven resistance curves closely track voltage across 129,822 readings",
         "xEligible": true,
-        "rationale": "synthetic-artifact in preclinical-or-materials (215 citations) -> P1"
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (215 citations) -> P1"
       },
       "proofStandard": {
         "openScript": {
@@ -1526,8 +1526,8 @@
         },
         "impactTest": {
           "present": true,
-          "outcome": "alters-effect-size",
-          "counterfactualSummary": "Eleven high-frequency resistance curves algebraically mirror voltage across 129,822 readings",
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Eleven resistance curves closely track voltage across 129,822 readings",
           "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
           "scriptTested": false
         },
@@ -1675,7 +1675,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "drug-or-diagnostics",
           "guidelineOrTrialRefs": 0,
@@ -1683,14 +1683,14 @@
           "totalCitations": 28,
           "citationsPerYear": 28
         },
-        "priorityTier": "P0",
-        "impactTier": "major",
-        "impactRank": 2.09,
-        "impactOutcome": "reverses-headline",
-        "coreOverturn": true,
-        "impactNote": "Reports 89% accuracy on 3 patients, three conflicting sex counts, and constant-step scores across 26 specialties",
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 0.941,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Three sex totals for one cohort and constant offsets across five metrics",
         "xEligible": true,
-        "rationale": "synthetic-artifact in drug-or-diagnostics (28 citations) -> P0"
+        "rationale": "panel-or-table-integrity in drug-or-diagnostics (28 citations) -> P1"
       },
       "proofStandard": {
         "openScript": {
@@ -1757,8 +1757,8 @@
         },
         "impactTest": {
           "present": true,
-          "outcome": "reverses-headline",
-          "counterfactualSummary": "Reports 89% accuracy on 3 patients, three conflicting sex counts, and constant-step scores across 26 specialties",
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Three sex totals for one cohort and constant offsets across five metrics",
           "whatStillStands": "The conceptual prompting pipeline does not depend on the disputed tables, and the hallucination summary in Main Fig. 4 (MOESM7) shows no internal arithmetic conflict. However, every main empirical benchmark, specialty breakdown, human rating table, and hospital cohort summary contains unresolved arithmetic or cross-file contradictions. Raw patient records, model outputs, and scoring logs are required to verify the reported performance.",
           "scriptTested": false
         },
@@ -16561,7 +16561,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "preclinical-or-materials",
           "guidelineOrTrialRefs": 0,
@@ -16570,13 +16570,13 @@
           "citationsPerYear": 73.8
         },
         "priorityTier": "P1",
-        "impactTier": "major",
-        "impactRank": 2.411,
-        "impactOutcome": "alters-effect-size",
-        "coreOverturn": true,
-        "impactNote": "Two Raman maps in Figure 3c share all 900 grid values identically",
+        "impactTier": "bounded",
+        "impactRank": 1.179,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Two Raman maps in Figure 3c share all 900 grid values",
         "xEligible": true,
-        "rationale": "synthetic-artifact in preclinical-or-materials (443 citations) -> P1"
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (443 citations) -> P1"
       },
       "proofStandard": {
         "openScript": {
@@ -16613,8 +16613,8 @@
         },
         "impactTest": {
           "present": true,
-          "outcome": "alters-effect-size",
-          "counterfactualSummary": "Two Raman maps in Figure 3c share all 900 grid values identically",
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Two Raman maps in Figure 3c share all 900 grid values",
           "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
           "scriptTested": false
         },
@@ -18229,7 +18229,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "other",
           "guidelineOrTrialRefs": 0,
@@ -18238,13 +18238,13 @@
           "citationsPerYear": 20.4
         },
         "priorityTier": "P1",
-        "impactTier": "major",
-        "impactRank": 1.916,
-        "impactOutcome": "reverses-headline",
-        "coreOverturn": true,
-        "impactNote": "Nine demographic statistics match across two supposedly separate survey cohorts",
+        "impactTier": "bounded",
+        "impactRank": 0.862,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Nine demographic statistics match across two different survey reports",
         "xEligible": true,
-        "rationale": "synthetic-artifact in other (102 citations) -> P1"
+        "rationale": "panel-or-table-integrity in other (102 citations) -> P1"
       },
       "proofStandard": {
         "openScript": {
@@ -18281,8 +18281,8 @@
         },
         "impactTest": {
           "present": true,
-          "outcome": "reverses-headline",
-          "counterfactualSummary": "Nine demographic statistics match across two supposedly separate survey cohorts",
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Nine demographic statistics match across two different survey reports",
           "whatStillStands": "A common table template, coding choices or a transcription error could help explain the overlap. The tables alone cannot identify its origin.",
           "scriptTested": true
         },

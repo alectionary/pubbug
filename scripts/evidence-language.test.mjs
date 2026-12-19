@@ -7,7 +7,7 @@ const load = name => JSON.parse(readFileSync(new URL(name, import.meta.url)));
 
 test("a claim about how the data got there needs its own evidence", () => {
   for (const phrase of [
-    "Keyboard mashing", "3 mice became 10", "Real harm was hidden", "Sculpted clones", "Genuine cohorts scatter randomly",
+    "Keyboard digit runs", "Findings that expose a synthetic artifact.", "Keyboard mashing", "3 mice became 10", "Real harm was hidden", "Sculpted clones", "Genuine cohorts scatter randomly",
     "Printed plots hide copied columns", "Genuine early runs always jitter", "Hand-poked changes",
     "The team covered up the result.", "Why won’t the authors respond?",
     "FRAUD?", "They made the numbers up", "The authors manipulated the data",
@@ -36,7 +36,7 @@ import { fileURLToPath } from "node:url";
 
 test("a new accusation fails before the importer can write any evidence", () => {
   const entry = load("../data/ledger.json").cases.find(c => c.editorialUpdate);
-  for (const patch of [{headline: "3 mice became 10"}, {investigationPacket: {question: "Fraud?"}}, {triage: {impactNote: "Keyboard mashing"}}]) {
+  for (const patch of [{headline: "3 mice became 10"}, {investigationPacket: {question: "Fraud?"}}, {triage: {impactNote: "Keyboard mashing"}}, {epistemicClass: "artifact-anomaly", triage: {structuralSeverity: "synthetic-artifact"}}]) {
     const result = spawnSync(process.execPath, [fileURLToPath(new URL("./check-articles.mjs", import.meta.url)), "--incoming"], {
       input: JSON.stringify([{...entry, ...patch}]), encoding: "utf8",
     });
