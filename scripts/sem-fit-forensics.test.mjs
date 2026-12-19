@@ -196,3 +196,23 @@ test("logic-checks detects Fear et al. (2015) FDR threshold contradiction and CA
   );
   assert.equal(cleanHits.length, 0);
 });
+
+test("parseTablesFromText terminates immediately on tab-only / whitespace-only empty table rows (PMC11053199 regression)", () => {
+  const { parseTablesFromText, scanClinicalAndMatrixTables } = tsReq(
+    "../src/lib/forensics/clinical-tables.ts",
+  );
+  const tabOnlyText = [
+    "Table 1 Empty row regression",
+    "\t\t",
+    "ColA\tColB\tColC",
+    "x\t1\t2",
+    "   \t   ",
+    "y\t3\t4",
+  ].join("\n");
+  const t0 = Date.now();
+  const parsed = parseTablesFromText(tabOnlyText);
+  const full = scanClinicalAndMatrixTables(tabOnlyText);
+  assert.ok(Date.now() - t0 < 500, "parseTablesFromText should finish in <500ms");
+  assert.equal(parsed.length, 1);
+  assert.equal(full.tablesParsed, 1);
+});

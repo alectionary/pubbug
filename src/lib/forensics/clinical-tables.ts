@@ -83,6 +83,10 @@ export function parseTablesFromText(text: string): ParsedTextTable[] {
 
   while (i < lines.length) {
     const raw = lines[i] ?? "";
+    if (!raw.trim()) {
+      i++;
+      continue;
+    }
     const mode: "tab" | "pipe" | "spaces" | null = raw.includes("\t")
       ? "tab"
       : raw.includes("|") && (raw.match(/\|/g)?.length ?? 0) >= 2
@@ -113,6 +117,10 @@ export function parseTablesFromText(text: string): ParsedTextTable[] {
         block.push(cells);
       }
       i++;
+    }
+    if (i === start) {
+      i++;
+      continue;
     }
 
     const headerRow = block[0];
