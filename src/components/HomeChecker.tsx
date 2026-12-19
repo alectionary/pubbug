@@ -1,72 +1,88 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { CircleAlert, CircleCheck, Calculator, Play, RotateCcw } from "lucide-react";
-import { Example } from "@/app/ci/Example";
-import { checkResults, examples, sampleParagraph } from "@/lib/domain/home-check";
+import { Fragment, useRef, useState } from "react";
+import { ChevronDown, TriangleAlert } from "lucide-react";
+import { checkResults, sampleParagraph } from "@/lib/domain/home-check";
 import styles from "./HomeChecker.module.css";
 
 export function HomeChecker() {
   const [text, setText] = useState(sampleParagraph);
   const [previous, setPrevious] = useState<string>();
-  const [watch, setWatch] = useState(false);
+  const [active, setActive] = useState<number>();
   const input = useRef<HTMLTextAreaElement>(null);
+  const mirror = useRef<HTMLDivElement>(null);
   const results = checkResults(text);
-  const flagged = results.filter(result => result.state === "flag").length;
-  const isExample = examples.some(([, value]) => value === text);
-  function edit(value: string) {
+  const flagged = results.filter(result => result.state === "flag");
+  const checked = results.filter(result => result.state !== "empty").length;
+  const example = text === sampleParagraph;
+  function edit(value: string, undo?: string) {
     setText(value);
-    setPrevious(undefined);
+    setPrevious(undo);
+    setActive(undefined);
   }
-  function replace(value: string) {
-    edit(value);
+  function replace(value: string, undo?: string) {
+    edit(value, undo);
     input.current?.focus();
   }
   return <div className={styles.checker} data-home-checker="">
-    <div className={styles.top}>
-      <strong>Check a paragraph</strong>
-      <button type="button" aria-pressed={watch} onClick={() => setWatch(!watch)}>
-        {watch ? "Back to my result" : <><Play size={14} aria-hidden="true"/>Watch example</>}
-      </button>
-    </div>
-    {watch ? <Example/> : <>
+    <div className={styles.source}>
+      <div className={styles.toolbar}>
+        <label htmlFor="reported-result">Paste a paragraph</label>
+        {previous !== undefined && <button type="button" onClick={() => replace(previous)}>Undo change</button>}
+        {text && <button type="button" onClick={() => replace("", text)}>Clear</button>}
+        {!example && <button type="button" onClick={() => replace(sampleParagraph, text || previous)}>Reset</button>}
+      </div>
       <div className={styles.editor}>
-        <div className={styles.examples} role="group" aria-label="Try an example">
-          {examples.map(([label, value]) => <button type="button" key={label} aria-pressed={text === value} onClick={() => {
-            if (text && !isExample) setPrevious(text);
-            setText(value);
-            input.current?.focus();
-          }}>{label}</button>)}
+        <div aria-hidden="true" ref={mirror}>
+          {flagged.map(({start,excerpt},i) => {
+            const prior = flagged[i-1];
+            return <Fragment key={start}>{text.slice(prior ? prior.start + prior.excerpt.length : 0,start)}<mark>{excerpt}</mark></Fragment>;
+          })}
+          {text.slice(flagged.reduce((end,row) => row.start + row.excerpt.length,0))}{"\u200b"}
         </div>
-        <label htmlFor="reported-result">Paste a paragraph or edit the example</label>
-        <textarea id="reported-result" ref={input} rows={Math.min(6, Math.max(3, Math.ceil(text.length / 42), text.split("\n", 6).length))} spellCheck={false} autoComplete="off" autoCorrect="off" value={text}
-          placeholder="3 of 8 (75.0%) responded." onPaste={event => {
-            if (!isExample) return;
+        <textarea id="reported-result" ref={input} spellCheck={false} autoComplete="off" autoCorrect="off" value={text}
+          placeholder="Paste text from a paper or manuscript…"
+          onScroll={event => {if (mirror.current) mirror.current.scrollTop = event.currentTarget.scrollTop;}}
+          onPaste={event => {
+            if (!example || event.currentTarget.selectionStart !== event.currentTarget.selectionEnd) return;
             event.preventDefault();
             edit(event.clipboardData.getData("text/plain"));
           }}
-          onChange={e => edit(e.target.value)}/>
+          onChange={event => edit(event.target.value)}/>
       </div>
-      <div role="status" aria-atomic="true">
-        {results.length > 1 && <div className={styles.summary}>{results.length} results found · {flagged} flagged for review</div>}
-        {results.map(({state, message, detail, edit:change, start, excerpt}, index) => {
-          const Icon = state === "empty" ? Calculator : state === "flag" ? CircleAlert : CircleCheck;
-          return <div key={start} className={styles.result} data-state={state}>
-            <div className={styles.status}><Icon size={20} aria-hidden="true"/>{message}</div>
-            {excerpt && <button type="button" className={styles.excerpt} aria-label={"Select result " + (index + 1) + " in paragraph: " + excerpt} onClick={() => {
-              input.current?.focus();
-              input.current?.setSelectionRange(start, start + excerpt.length);
-            }}>{excerpt}</button>}
-            {detail && <div className={styles.math}>{detail}</div>}
-            {change && <button type="button" onClick={() => {setPrevious(text); setText(change.corrected); input.current?.focus();}}>Use {change.suggestion}</button>}
-          </div>;
-        })}
+      <div className={styles.cite}>{example ? <>
+        <span>Adapted from <a href="https://doi.org/10.3389/fpsyg.2023.1261955">Wei (2023), §4.1</a></span>
+        <a href="/cases/PB-002">PubBug analysis ↗</a>
+      </> : "Checked locally in this browser"}</div>
+    </div>
+    <div className={styles.report}>
+      <div role="status" className={styles.summary}>
+        {checked} {checked === 1 ? "check" : "checks"}
+        {checked > 0 && <span data-flag={flagged.length > 0}>{flagged.length} {flagged.length === 1 ? "discrepancy" : "discrepancies"}</span>}
       </div>
-      <div className={styles.actions}>
-        {previous !== undefined && <button type="button" onClick={() => replace(previous)}>Undo change</button>}
-        {text && <button type="button" onClick={() => replace("")}>Clear</button>}
-        <button type="button" onClick={() => replace(sampleParagraph)} disabled={text === sampleParagraph}><RotateCcw size={14} aria-hidden="true"/>Reset</button>
-      </div>
-    </>}
+      {results[0]?.excerpt && <div className={styles.head}><span>Statistic</span><span>Reported</span><span>Recomputed</span></div>}
+      {results.map(({state, message, detail, comparison, edit:change, start, excerpt}, index) => {
+        if (!excerpt) return <p className={styles.note} key={start}>{message}</p>;
+        const open = active === start;
+        return <div className={styles.result} key={start}>
+          <button type="button" className={styles.row} aria-expanded={open} aria-label={"Select result " + (index + 1) + " in paragraph: " + excerpt + ". " + message + " " + (comparison?.computed ?? "")} onClick={() => {
+            setActive(open ? undefined : start);
+            if (open) return;
+            input.current?.focus();
+            input.current?.setSelectionRange(start, start + excerpt.length);
+          }}>
+            <span>{comparison?.label ?? excerpt}</span>
+            <span>{comparison?.reported ?? "—"}</span>
+            <span data-flag={state === "flag"}>{state === "flag" && <TriangleAlert size={14} aria-hidden="true"/>}{comparison?.computed ?? "Unchecked"}</span>
+            <ChevronDown size={14} aria-hidden="true"/>
+          </button>
+          {(open || change || !comparison) && <div className={styles.detail}>
+            {(open || !comparison) && <span>{detail ?? message}</span>}
+            {change && <button type="button" onClick={() => replace(change.corrected,text)}>Use {change.suggestion}</button>}
+          </div>}
+        </div>;
+      })}
+      {example && <p className={styles.note}>The time and interaction effects still meet the 0.05 threshold. Neither meets the reported 0.001 threshold.</p>}
+    </div>
   </div>;
 }

@@ -127,16 +127,13 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
       </section>
       {!following && <div hidden={searching}>
         <section className={styles.author} aria-labelledby="draft-check">
-          <div className={styles.authorIntro}>
-            <h2 id="draft-check">Catch mistakes before you publish</h2>
-            <p>Paste a paragraph from your paper. PubBug finds calculations, confidence intervals and p-values it can check. Select a result to see it in the original text.</p>
-            <div className={styles.draftLinks}>
-              <a href="/notebook">Check a draft privately</a>
-              <a href="/author-review">Review my manuscript</a>
-              <a href="/ci">Check every revision on GitHub</a>
-            </div>
-          </div>
+          <h2 id="draft-check">Check a results section</h2>
           <HomeChecker/>
+          <div className={styles.draftLinks}>
+            <a href="/notebook">Check a full draft</a>
+            <a href="/author-review">Manuscript review</a>
+            <a href="/ci">GitHub Actions</a>
+          </div>
         </section>
       </div>}
       {!searching ? following ? <Following items={findings} live={live}/> : <>

@@ -1,22 +1,14 @@
 import { calculate } from "../proof";
 import { pFromChi2, pFromF, pFromR, pFromT, pFromZ, runStatCheckSummary } from "../forensics/statcheck";
-import { checkPercentage, percentagePattern, sampleResult } from "./home-percentage";
+import { checkPercentage, percentagePattern } from "./home-percentage";
 
-export const sampleParagraph = "At follow-up, 3 of 8 (75.0%) participants in the first group responded, compared with 6 of 10 (60%) in the second.";
-
-export const examples = [
-  ["Paragraph", sampleParagraph],
-  ["Percentage", sampleResult],
-  ["Arithmetic", "24 + 18 = 40"],
-  ["Ratio", "45 / 12 = 3.25"],
-  ["Confidence interval", "OR = 1.8 (95% CI 1.1–1.5)"],
-  ["p-value", "t(28) = 1.20, p = .004"],
-] as const;
+export const sampleParagraph = "For English achievement, the analysis showed effects of group, F(1, 58) = 94.35, p < 0.001, and time, F(1, 58) = 10.89, p < 0.001. The group × time interaction was also significant, F(1, 58) = 8.37, p < 0.001.";
 
 type Check = {
   state: "empty" | "flag" | "match";
   message: string;
   detail?: string;
+  comparison?: {label:string; reported:string; computed:string};
   edit?: { suggestion: string; corrected: string } | undefined;
 };
 
@@ -42,6 +34,7 @@ function arithmetic(match: RegExpExecArray): Check {
     return {
       state:result.mismatch ? "flag" : "match",
       message:result.mismatch ? "Check the arithmetic" : "The arithmetic matches",
+      comparison:{label:line.split("=")[0]?.trim() ?? line, reported, computed:suggestion},
       detail:result.formula + " gives " + result.result + " · Reported " + reported,
       edit,
     };
@@ -63,6 +56,7 @@ function confidenceInterval(match: RegExpExecArray): Check {
   return {
     state:mismatch ? "flag" : "match",
     message:mismatch ? "The estimate falls outside the interval" : "The estimate fits the interval",
+    comparison:{label:match[0].split(/[ :=0-9]/)[0] + " " + match[1], reported:low + "–" + high, computed:mismatch ? "Outside CI" : "Within CI"},
     detail:match[1] + " compared with " + low + " to " + high + ", allowing for rounding. Check that both refer to the same analysis.",
   };
 }
@@ -90,6 +84,11 @@ function probability(match: RegExpExecArray): Check {
   return {
     state:flagged ? "flag" : "match",
     message:flagged ? "Review the reported p-value" : "The p-value is compatible with rounding",
+    comparison:{
+      label:text.split(/[,;]\s*p/i)[0] ?? text,
+      reported:"p " + match[5] + " " + match[6],
+      computed:"p ≈ " + Number(Math.min(1,computed).toPrecision(3)),
+    },
     detail:tails + " p ≈ " + Number(Math.min(1,computed).toPrecision(5)) + " · Reported p " + match[5] + " " + match[6] + ". Check for adjustments or a different test.",
   };
 }
@@ -103,6 +102,7 @@ function percentage(match: RegExpExecArray): Check {
   return {
     state:calculation.mismatch ? "flag" : "match",
     message,
+    comparison:{label:calculation.formula.split(" ×")[0] ?? "Proportion", reported:calculation.reported + "%", computed:calculation.suggestion + "%"},
     detail:calculation.formula + " " + calculation.display + "% · Reported " + calculation.reported + "%. Assumes an unweighted count.",
     edit:calculation.mismatch ? {suggestion:calculation.suggestion + "%", corrected:match[0].replace(/\d+(?:\.\d+)?(?=\s*%)/,calculation.suggestion)} : undefined,
   };
@@ -137,6 +137,6 @@ export function checkResults(text: string): Finding[] {
       found.push({...result, start, excerpt, line:before.split("\n").length});
     }
   }
-  if (!found.length) return notice("No check recognized. Try an example or use whole counts like 3 of 8 (75%).");
+  if (!found.length) return notice("No supported results found. Include the test statistic and p-value, an estimate with its interval, or counts with a percentage.");
   return found.toSorted((a,b) => a.start-b.start);
 }

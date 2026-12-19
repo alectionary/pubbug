@@ -1,16 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { require } from "./load-engine.mjs";
-const { checkResults, examples } = require("../src/lib/domain/home-check.ts");
+const { checkResults, sampleParagraph } = require("../src/lib/domain/home-check.ts");
 const one = text => checkResults(text)[0];
 
-test("all examples reproduce a discrepancy and only arithmetic offers an edit", () => {
-  for (const [label,text] of examples) {
-    const result = one(text);
-    assert.equal(result.state,"flag",label);
-    if (["p-value","Confidence interval"].includes(label)) assert.equal(result.edit,undefined);
-    else assert.equal(one(result.edit.corrected).state,"match");
-  }
+test("Wei 2023 section 4.1 compares the three achievement tests without changing published values", () => {
+  const rows = checkResults(sampleParagraph);
+  assert.deepEqual(rows.map(row=>row.state),["match","flag","flag"]);
+  assert.deepEqual(rows.map(row=>row.comparison.label),["F(1, 58) = 94.35","F(1, 58) = 10.89","F(1, 58) = 8.37"]);
+  assert.ok(rows.every(row=>row.comparison.reported==="p < 0.001" && !row.edit));
+  assert.deepEqual(rows.map(row=>row.comparison.computed),["p ≈ 9.02e-14","p ≈ 0.00166","p ≈ 0.00536"]);
 });
 
 test("several results stay independent and edits preserve surrounding lines", () => {
