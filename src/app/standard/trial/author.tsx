@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
+import { Steps } from "../steps"
 import { counts } from "../../../../public/standard/0.2/counts.mjs"
 import { replay } from "../../../../public/standard/0.2/check.mjs"
 import { displayNumber } from "./numbers"
@@ -25,6 +26,12 @@ type Operation = keyof typeof methods
 type Report = { summary: string; receipt: string; test?: string }
 
 const places = (value: string) => value.split(".")[1]?.length ?? 0
+function percentage(value: number, reported: string) {
+  const decimals = Math.min(20, places(reported) + 1)
+  const rounded = Number(value.toFixed(decimals))
+  return (rounded === value ? "" : "about ") + rounded + "%"
+}
+
 function draft(form: FormData, operation: Operation) {
   const get = (key: string) => String(form.get(key) ?? "").trim()
   const [name, scale, ...labels] = methods[operation]
@@ -66,6 +73,8 @@ export function Author() {
   const [text, setText] = useState("")
   const [picked, setPicked] = useState<ReturnType<typeof counts>[number]>()
   const form = useRef<HTMLDetailsElement>(null)
+  const restart = useRef<() => void>(null)
+  const [selection, select] = useState(0)
   const found = counts(text)
   const [op, setOp] = useState<Operation>("percent")
   const [report, setReport] = useState<Report>()
@@ -86,8 +95,8 @@ export function Author() {
       const answer = await replay(bytes, undefined, undefined)
       if (!("low" in answer)) throw new Error("This check needs a source file. Run the test with its original file using the offline kit.")
       const value = displayNumber(answer.low) + (answer.low === answer.high ? "" : " to " + displayNumber(answer.high))
-      const status = answer.status === "compatible" ? "Compatible under these assumptions." :
-        answer.status === "uncertain" ? "Rounding could change the answer." : "Outside the stated limits."
+      const status = answer.status === "compatible" ? "The numbers agree under these assumptions." :
+        answer.status === "uncertain" ? "Rounding could change the answer." : "The numbers fall outside the expected range."
       setReport({
         summary: status + " Calculated " + value + " " + answer.unit + ".",
         receipt: JSON.stringify(answer,null,2)+"\n",
@@ -101,64 +110,69 @@ export function Author() {
   }
   return <div className={s.editor}>
     <label>Paste a sentence or abstract
-      <textarea maxLength={24000} value={text} onChange={event => { clear(); setText(event.target.value) }} placeholder="For example, 13 of 21 (62%) or 5/14 (38%)." />
+      <textarea maxLength={24000} value={text} onChange={event => { clear(); setText(event.target.value) }} placeholder="13 of 21 (62%)" />
     </label>
     <div className={s.links}>
-      <button type="button" className={s.secondary} onClick={() => setText("13 of 21 (62%) in one group and 5/14 (38%) in another.")}>Try a sample sentence</button>
-      {text && <button type="button" className={s.secondary} onClick={() => setText("")}>Clear passage</button>}
+      <button type="button" className={s.secondary} onClick={() => { clear(); setText("13 of 21 (62%) in one group and 5/14 (38%) in another.") }}>Try a sample sentence</button>
+      {text && <button type="button" className={s.secondary} onClick={() => { clear(); setText("") }}>Clear passage</button>}
     </div>
     <div aria-live="polite">
-      {text && !found.length && <p>No count, total and percentage in this format. You can enter the numbers below.</p>}
+      {text && !found.length && <p>PubBug couldn’t find a percentage written like “13 of 21 (62%)”. You can enter the numbers below.</p>}
       {found.map(row => <div key={row.position} className={s.receipt}>
         <strong>{row.excerpt}</strong>
-        {row.calculated === null ? <p>This wording gives a bound or approximation. Find the exact counts before checking a percentage.</p> : <>
-        <p>{displayNumber(row.calculated)}% by simple division. {row.status === "compatible" ? "Agrees after rounding." :
-          row.truncated ? "The printed number fits if the extra digits were dropped. Check the rounding convention." : "Check the denominator or weighting."}</p>
+        {row.calculated === null ? <p>This wording gives an estimate or a limit. Find the exact counts before checking the percentage.</p> : <>
+        <p>{row.count} out of {row.total} is {percentage(row.calculated, row.reported)}. {row.status === "compatible" ? "Agrees after rounding." :
+          row.truncated ? "The printed number fits if the extra digits were dropped. Check the rounding convention." : "The percentage differs. Check which total the authors used and whether they gave some observations more weight."}</p>
         <button type="button" className={s.secondary} onClick={() => {
           clear()
           setOp("percent")
           setPicked(row)
+          select(n => n + 1)
           if (form.current) {
             form.current.open = true
-            form.current.scrollIntoView({block:"start"})
+            restart.current?.()
           }
-        }}>Use these counts</button>
+        }}>Add the source and save</button>
         </>}
       </div>)}
     </div>
     <details ref={form} id="compose">
-      <summary>Write a test from a paper</summary>
-      <form onChange={clear} onSubmit={event => {
-        event.preventDefault()
-        void run(new FormData(event.currentTarget))
-      }}>
-        <fieldset disabled={busy} className={s.questions}>
-          <label>Calculation<select value={op} onChange={e => { setPicked(undefined); setOp(e.target.value as Operation) }}>
-            {Object.entries(methods).map(([id,[label]]) => <option key={id} value={id}>{label}</option>)}
-          </select></label>
-          {labels.map((label,i) => <label key={op+label+(picked?.excerpt ?? "")}>{label}<input required inputMode="decimal" maxLength={32} defaultValue={picked ? [picked.count,picked.total][i] : undefined} name={"input"+i}/></label>)}
-          {scale === "rates" && <label>Scale for all rates<select name="unit"><option value="fraction">0 to 1</option><option value="%">0 to 100%</option></select></label>}
-          {!scale && <label>Result unit<input required name="unit" placeholder="e.g. seconds" /></label>}
-          {op === "F" && <label>Reported operator<select name="operator"><option value="=">Equals</option><option value="<">Less than</option></select></label>}
-          <label key={op+(picked?.excerpt ?? "")}>Published result{scale && scale !== "rates" ? " (" + scale + ")" : ""}<input required name="reported" defaultValue={picked?.reported} inputMode="decimal" maxLength={32}/></label>
-          <label>Paper URL<input required type="url" name="url" placeholder="https://doi.org/…" /></label>
-          <label>Authors and year<input required name="credit" /></label>
-          <label>Exact location<input required name="locator" placeholder="Table, row and column" /></label>
-          <label>Access to this source<select name="access"><option value="open">Open</option><option value="restricted">Restricted</option><option value="unavailable">Unavailable</option></select></label>
-          <label>What did the paper report?<input required name="statement" /></label>
-          <label>What are you testing?<input required name="question" /></label>
-          <label>Which people, materials or conditions?<input required name="scope" /></label>
-          <label>What assumption matters most?<input required name="assumption" /></label>
-          <label>What would change your conclusion?<input required name="change" /></label>
-          <label>Your name or pseudonym<input required name="author" /></label>
-          <label>Intended URL for this record<input required type="url" name="address" placeholder="https://example.org/my-check" /></label>
-        </fieldset>
-        <p className={s.note}>Keep all printed decimal places, including zeros. State input units in the scope. You can reserve an address for later. Nothing is published here.</p>
-        <button disabled={busy}>Check and prepare files</button>
-      </form>
+      <summary>Enter numbers by hand or save a check</summary>
+      <Steps busy={busy} clear={clear} finish="Check and prepare files" restart={restart} submit={values => void run(values)}
+        steps={[
+          {title: "Which numbers are you checking?", fields: <>
+            <p className={s.note}>Copy all decimal places from the paper, including zeros.</p>
+            <label>Calculation<select value={op} onChange={e => { setPicked(undefined); setOp(e.target.value as Operation) }}>
+              {Object.entries(methods).map(([id,[label]]) => <option key={id} value={id}>{label}</option>)}
+            </select></label>
+            {labels.map((label,i) => <label key={op+label+selection}>{label}<input required inputMode="decimal" maxLength={32} defaultValue={picked ? [picked.count,picked.total][i] : undefined} name={"input"+i}/></label>)}
+            {scale === "rates" && <label>Scale for all rates<select name="unit"><option value="fraction">0 to 1</option><option value="%">0 to 100%</option></select></label>}
+            {!scale && <label>Result unit<input required name="unit" placeholder="e.g. seconds" /></label>}
+            {op === "F" && <label>Reported operator<select name="operator"><option value="=">Equals</option><option value="<">Less than</option></select></label>}
+            <label key={op+selection}>Published result{scale && scale !== "rates" ? " (" + scale + ")" : ""}<input required name="reported" defaultValue={picked?.reported} inputMode="decimal" maxLength={32}/></label>
+          </>},
+          {title: "Where did you find them?", fields: <>
+            <label>Paper URL<input required type="url" name="url" placeholder="https://doi.org/…" /></label>
+            <label>Authors and year<input required name="credit" /></label>
+            <label>Exact location<input required name="locator" placeholder="Table, row and column" /></label>
+            <label>Access to this source<select name="access"><option value="open">Open</option><option value="restricted">Restricted</option><option value="unavailable">Unavailable</option></select></label>
+          </>},
+          {title: "What does this check tell us?", fields: <>
+            <label>What did the paper report?<input required name="statement" /></label>
+            <label>What are you testing?<input required name="question" /></label>
+            <label>Which people or conditions? Include the units.<input required name="scope" /></label>
+            <label>What assumption matters most?<input required name="assumption" /></label>
+            <label>What would change your conclusion?<input required name="change" /></label>
+          </>},
+          {title: "Who should get credit?", fields: <>
+            <label>Your name or pseudonym<input required name="author" /></label>
+            <label>Intended URL for this record<input required type="url" name="address" placeholder="https://example.org/my-check" /></label>
+            <p className={s.note}>You can plan an address for later. These files stay private until you share them.</p>
+          </>},
+        ]} />
     </details>
     <details>
-      <summary>Recheck a saved 0.2 calculation</summary>
+      <summary>Open a saved calculation</summary>
       <label>Printed comparison JSON<input type="file" accept=".json" disabled={busy} onChange={event => {
         const file = event.target.files?.[0]
         if (file) void run(file)

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 import { replay, inspect } from "../../../../public/standard/0.2/check.mjs"
 import s from "../standard.module.css"
 import { displayNumber } from "./numbers"
@@ -22,6 +22,38 @@ export type Paper = {
 }
 type Printed = { status: string; low: number; high: number; reported: string; unit: string }
 
+const subscribeToHydration = () => () => undefined
+
+export function Example({ paper }: { paper: Paper }) {
+  const ready = useSyncExternalStore(subscribeToHydration, () => true, () => false)
+  const [changed, setChanged] = useState(false)
+  const test = structuredClone(paper.test)
+  const [count, total] = test.record.sources[0].series?.entries ?? []
+  if (!count || !total) throw new Error("Missing experiment counts")
+  const published = count.value
+  if (changed) count.value -= 1
+  const result = inspect(test)
+  if (typeof result === "function") throw new Error("Expected a percentage")
+  const rounded = Math.round(result.low)
+  return <div className={s.example} data-changed={changed}>
+    <div className={s.figures} aria-hidden="true">
+      {Array.from({ length: total.value }, (_, i) => <span key={i} data-counted={i < count.value} />)}
+    </div>
+    <div>
+      <div aria-live="polite" aria-atomic="true">
+        <strong className={s.caption}>{changed ? "What if one fewer qualified?" : "The published count"}</strong>
+        <div className={s.calculation}>{count.value} out of {total.value} ≈ {result.low.toFixed(1)}%</div>
+        <p>{result.status === "compatible"
+          ? <>That rounds to <strong>{rounded}%</strong>, just as the paper says.</>
+          : <>That would round to <strong>{rounded}%</strong>. The paper still says {result.reported}%.</>}</p>
+      </div>
+      <button type="button" className={s.secondary} disabled={!ready} onClick={() => setChanged(!changed)}>
+        {changed ? "Restore the published count" : "Try " + (published - 1) + " instead of " + published}
+      </button>
+    </div>
+  </div>
+}
+
 function PrintCheck({ paper }: { paper: Paper }) {
   const test = structuredClone(paper.test)
   const [reported, setReported] = useState(test.recipe.reported)
@@ -42,14 +74,14 @@ function PrintCheck({ paper }: { paper: Paper }) {
       <input inputMode="decimal" maxLength={32} value={reported} onChange={e => setReported(e.target.value)} />
     </label>
     <div className={s.receipt} aria-live="polite">
-      {changed && <strong>Hypothetical edit. </strong>}
+      {changed && <strong>Your edit. </strong>}
       {result ? <>
         {result.low === result.high ? (test.recipe.operation === "frequency" ? "Nearest possible percentage " : "Calculated ") + displayNumber(result.low) : "Allowed range " + displayNumber(result.low) + " to " + displayNumber(result.high)} {result.unit}.
-        {result.status === "compatible" ? " Compatible at the displayed precision." : result.status === "uncertain" ? " Input rounding could change the answer." : " Outside the range, even allowing for rounding."}
+        {result.status === "compatible" ? " The numbers agree after rounding." : result.status === "uncertain" ? " Input rounding could change the answer." : " The numbers differ even after rounding."}
       </> : "Enter a number using the printed decimal places."}
     </div>
     {changed && <button className={s.secondary} onClick={() => setReported(paper.test.recipe.reported)}>Restore published value</button>}
-    <p className={s.note}>We transcribed these numbers by hand. {test.record.claims[0].assumptions[0]}</p>
+    <p className={s.note}>We copied these numbers from the paper. {test.record.claims[0].assumptions[0]}</p>
   </>
 }
 
@@ -91,7 +123,7 @@ function WorkbookCheck({ paper }: { paper: Paper }) {
 }
 
 export function Reader({ papers }: { papers: Paper[] }) {
-  const [id, setId] = useState("BSN-P-36F657D3")
+  const [id, setId] = useState("SOCIAL")
   const current = papers.find(p => p.id === id)
   if (!current) return null
   return <div className={s.experiment}>
@@ -100,7 +132,7 @@ export function Reader({ papers }: { papers: Paper[] }) {
         {["control","xlsx","print"].map(kind => <optgroup key={kind} label={
           kind === "control" ? "Published percentages" : kind === "xlsx" ? "Publisher workbooks" : "Printed comparisons"
         }>
-          {papers.filter(p => p.kind === kind).map(p => <option key={p.id} value={p.id}>{p.id} · {p.title}</option>)}
+          {papers.filter(p => p.kind === kind).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
         </optgroup>)}
       </select>
     </label>

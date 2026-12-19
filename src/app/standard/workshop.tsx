@@ -1,5 +1,6 @@
 "use client"
 
+import { Steps } from "./steps"
 import { useState } from "react"
 import { check, fingerprint, read } from "../../../public/standard/0.1/check.mjs"
 import { project } from "../../../public/standard/0.1/mira.mjs"
@@ -19,18 +20,18 @@ export function Experiment() {
     <div className={s.experiment}>
       <div className={s.links}>
         <button type="button" onClick={() => setChanged(false)} aria-pressed={!changed}>Published estimates</button>
-        <button type="button" onClick={() => setChanged(true)} aria-pressed={changed}>Try a hypothetical edit</button>
+        <button type="button" onClick={() => setChanged(true)} aria-pressed={changed}>Try a larger result</button>
       </div>
       <div aria-live="polite">
-        <p className={s.note}>{changed ? "Simulation only. We replaced the largest estimate, 0.37, with 0.90. No lab reported this edit." : "We used the two printed means and all 17 replication estimates."}</p>
+        <p className={s.note}>{changed ? "We changed 0.37 to 0.90 for this example. No lab reported 0.90." : "We used the two printed means and all 17 replication estimates."}</p>
         <div className={s.measure}>Original difference <strong>{first.toFixed(2)} points</strong></div>
         <div className={s.track}><div style={{ width: first * 100 + "%" }} /></div>
         <div className={s.measure}>Largest replication estimate <strong>{largest.actual.toFixed(2)} points</strong></div>
         <div className={s.track} data-change={changed}><div style={{ width: largest.actual * 100 + "%" }} /></div>
-        <strong className={s.answer}>{conclusion.reconsider ? "The weighting argument needs another look." : "Even giving one lab all the weight falls short."}</strong>
+        <strong className={s.answer}>{conclusion.reconsider ? "Now the average could reach 0.82." : "Even the largest difference falls short."}</strong>
         <p>{conclusion.reconsider
-          ? "The maximum no longer matches the record. A weighted average could now reach 0.82. The original subtraction still holds."
-          : "Give the lab with the biggest difference 100% of the weight and the average reaches just 0.37. With nonnegative weights adding to one, a weighted average can never exceed its largest input."}</p>
+          ? "With one result above 0.82 and others below it, you could choose weights that give 0.82. The original subtraction stays the same."
+          : "If you counted only the lab with the biggest difference, you’d get 0.37 points. Giving any other lab a share of the average can only bring that down."}</p>
       </div>
       <details>
         <summary>Inspect all 17 published estimates</summary>
@@ -51,12 +52,12 @@ const questions = [
   ["assumption", "What assumption matters most?"],
   ["wouldChange", "What finding would change your mind?"],
   ["omissions", "What did you leave unchecked?"],
-  ["url", "Where is the source? (https://…)"],
+  ["url", "Link to the source (https://…)"],
   ["locator", "Which table, figure, cells or passage?"],
   ["credit", "Who produced the source?"],
   ["lineage", "Which dataset or sample did they use?"],
   ["name", "Your name, alias or “Anonymous”"],
-  ["record", "Where will this record live? (permanent HTTPS address)"],
+  ["record", "Permanent HTTPS address for this record"],
 ] as const
 
 function save(text: string, name: string) {
@@ -104,27 +105,31 @@ export function Editor({ example }: { example: string }) {
         <button type="button" disabled={busy} aria-pressed={!simple} onClick={() => { clear(); setSimple(false) }}>Check JSON</button>
       </div>
       <p className={s.note}>Your draft stays in this tab. Download your file before leaving.</p>
-      <form hidden={!simple} onChange={clear} onSubmit={event => {
-        event.preventDefault()
-        const f = Object.fromEntries(new FormData(event.currentTarget))
-        const data = JSON.stringify({
-          format: "open-result/0.1", record: f.record, revision: 1,
-          question: f.question, scope: f.scope, omissions: f.omissions,
-          contributors: [{ name: f.name, role: "Observer" }],
-          sources: [{ id: "source", url: f.url, locator: f.locator, credit: f.credit, lineage: f.lineage, access: f.access }],
-          claims: [{ id: "finding", kind: "observation", statement: f.statement, sources: ["source"], requires: [],
-            method: f.method, uncertainty: f.uncertainty, assumptions: [f.assumption], wouldChange: f.wouldChange }],
-        }, null, 2) + "\n"
-        void inspect(data)
-      }}>
-        <fieldset disabled={busy} className={s.questions}>
-          {questions.map(([name, label]) => <label key={name}>{label}
-            <input name={name} type={name === "record" || name === "url" ? "url" : "text"} required />
-          </label>)}
-          <label>Source access<select name="access"><option value="open">Open</option><option value="restricted">Restricted</option><option value="unavailable">Unavailable</option></select></label>
-        </fieldset>
-        <button type="submit" disabled={busy}>Check my record</button>
-      </form>
+      <div hidden={!simple}>
+        <Steps busy={busy} clear={clear} finish="Check my record" steps={([
+          ["What did you find?", 0, 4], ["What are the limits?", 4, 8],
+          ["Where is the evidence?", 8, 12], ["Who should get credit?", 12, 14],
+        ] as const).map(([title, from, to]) => ({
+          title,
+          fields: <>
+            {questions.slice(from, to).map(([name, label]) => <label key={name}>{label}
+              <input name={name} type={name === "record" || name === "url" ? "url" : "text"} required />
+            </label>)}
+            {from === 8 && <label>Source access<select name="access"><option value="open">Open</option><option value="restricted">Restricted</option><option value="unavailable">Unavailable</option></select></label>}
+          </>,
+        }))} submit={form => {
+          const f = Object.fromEntries(form)
+          const data = JSON.stringify({
+            format: "open-result/0.1", record: f.record, revision: 1,
+            question: f.question, scope: f.scope, omissions: f.omissions,
+            contributors: [{ name: f.name, role: "Observer" }],
+            sources: [{ id: "source", url: f.url, locator: f.locator, credit: f.credit, lineage: f.lineage, access: f.access }],
+            claims: [{ id: "finding", kind: "observation", statement: f.statement, sources: ["source"], requires: [],
+              method: f.method, uncertainty: f.uncertainty, assumptions: [f.assumption], wouldChange: f.wouldChange }],
+          }, null, 2) + "\n"
+          void inspect(data)
+        }} />
+      </div>
       {!simple && <div>
         <label>Open Result JSON
           <textarea spellCheck={false} rows={11} value={draft} disabled={busy} onChange={e => { clear(); setDraft(e.target.value) }} />
