@@ -6,9 +6,9 @@ import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Report a reproducible scientific finding",
+  title: "Report a calculation",
   description:
-    "Submit a source-linked statistical calculation, GRIM check, p-value replay, or post-publication comment for independent peer verification on PubBug.",
+    "Share a source-linked calculation, GRIM check or p-value check so others can repeat or challenge it on PubBug.",
   path: "/contribute",
 });
 
@@ -51,7 +51,7 @@ export default async function Page({
       <div className="page-head">
         <div>
           <h1>Report a calculation</h1>
-          <p className="page-lead">Show where you found the numbers and how you used them. When you submit your report, anyone can read it, repeat the calculation or challenge it.</p>
+          <p className="page-lead">Show where you got the numbers and how you calculated the result. Published reports are open for anyone to repeat or challenge.</p>
           <p>Have a sentence from the paper? <a href="/validate?mode=text">Paste it to fill in the numbers</a>. For a figure or spreadsheet, <a href="/lab">inspect the source file</a>.</p>
         </div>
       </div>

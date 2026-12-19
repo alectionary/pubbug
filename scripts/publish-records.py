@@ -16,10 +16,12 @@ incoming = json.loads((source / "ledger.json").read_text())
 if incoming["schema"] != records["schema"]:
     raise ValueError("Unknown schema")
 selected = [case for case in incoming["cases"] if case["type"] == "paper" and (len(sys.argv) == 2 or case["caseId"] in sys.argv[2:])]
+if "calibrations" in incoming:
+    records["calibrations"] = incoming["calibrations"]
 candidates = {**index, **{case["caseId"]: case for case in selected}}
 subprocess.run(
     ["node", str(root / "scripts/check-articles.mjs"), "--incoming"],
-    input=json.dumps(list(candidates.values())), text=True, check=True,
+    input=json.dumps({**records, "cases": list(candidates.values())}), text=True, check=True,
 )
 for case in selected:
     key, rev, slug = case["caseId"], case["claimRevisionHash"], case["publicSlug"]
@@ -47,7 +49,13 @@ for case in selected:
             for name, content in files.items():
                 archive.writestr(zipfile.ZipInfo(name), content, compress_type=zipfile.ZIP_DEFLATED)
     with zipfile.ZipFile(bundle) as archive:
-        if set(archive.namelist()) != set(files) or any(archive.read(k) != v for k,v in files.items()):
+        pinned = old and old["claimRevisionHash"] == rev and old.get("publication", {}).get("sha256")
+        if pinned and hashlib.sha256(bundle.read_bytes()).hexdigest() != pinned:
+            raise ValueError("Archived bundle checksum mismatch " + key)
+        changed = {k for k in files if k not in archive.namelist() or archive.read(k) != files[k]}
+        if pinned and case.get("editorialUpdate"):
+            changed.discard("reproduce.txt")
+        if sorted(archive.namelist()) != sorted(files) or changed:
             raise ValueError("Archive changed " + key)
     base = f"https://pubbug.org/proof/{key}/{rev}/"
     packet = case["investigationPacket"]

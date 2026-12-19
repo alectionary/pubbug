@@ -1,3 +1,5 @@
+import { reviewCoverage } from "@/lib/domain/review-coverage";
+import { reviewStanding } from "@/lib/domain/result-check";
 import { traceFor } from "@/lib/trace-index";
 import { newReviewCoverage } from "@/lib/domain/investigations";
 import { community, store } from "@/lib/store";
@@ -16,9 +18,9 @@ import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "Participation and open ledger metrics",
+  title: "Participation and ledger metrics",
   description:
-    "Public participation and verification ledger metrics for PubBug: indexed cases, journals covered, epistemic classes, and review activity.",
+    "PubBug ledger totals: indexed cases, journals covered, evidence types and 30-day review activity.",
   path: "/participation",
 });
 
@@ -40,8 +42,10 @@ export default async function Page() {
     : null;
 
   const snapshot = await community().catch(()=>null);
-  const coverage = snapshot && newReviewCoverage(unifiedCases(snapshot),snapshot,Date.now());
-  const cases = unifiedCases(null);
+  const cases = unifiedCases(snapshot);
+  const mix = snapshot && reviewCoverage(cases,snapshot,Date.now());
+  const coverage = snapshot && newReviewCoverage(cases,snapshot,Date.now());
+  const independentlyChecked = snapshot && cases.filter(c=>reviewStanding(c,snapshot)?.independent).length;
   const uniquePapers = new Set(cases.map((c) => c.doi.toLowerCase())).size;
   const uniqueJournals = new Set(cases.map((c) => c.journal).filter(Boolean)).size;
   const executableProofs = cases.filter((c) => Boolean(c.proof || traceFor(c))).length;
@@ -58,7 +62,7 @@ export default async function Page() {
     visit: "Visited",
     club: "Club guide",
     start: "Started a check",
-    finish: "Calculation completed",
+    finish: "Check completed",
     draft: "Began evidence",
     signup: "Reached sign-up",
     share: "Shared an invitation",
@@ -87,7 +91,7 @@ export default async function Page() {
     match: "Picked an investigation",
     agent_open: "Chose an AI agent",
     follow: "Followed updates",
-    return_day: "Visited on a later UTC day in this browser",
+    return_day: "Returned on a later UTC day (same browser)",
     registered: "Accounts created",
     submitted: "Submissions received",
   };
@@ -129,9 +133,9 @@ export default async function Page() {
               }
             />
           </div>
-          <h1>Participation &amp; open ledger metrics</h1>
+          <h1>Participation &amp; ledger metrics</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Public coverage of PubBug's verification ledger alongside privacy-preserving 30-day community review counters.
+            Case counts across PubBug alongside private, anonymous 30-day review activity.
           </p>
         </div>
         <div className="actions">
@@ -148,7 +152,7 @@ export default async function Page() {
         <div className="metric-card">
           <span className="metric-card-label">Indexed cases</span>
           <strong className="metric-card-value">{cases.length}</strong>
-          <span className="metric-card-sub">Canonical DOI ledger</span>
+          <span className="metric-card-sub">Linked by DOI</span>
         </div>
         <div className="metric-card">
           <span className="metric-card-label">Unique papers</span>
@@ -171,7 +175,7 @@ export default async function Page() {
 
       <div className="comparison-grid">
         <section className="card" style={{ marginBottom: 0 }}>
-          <h2 style={{ marginTop: 0 }}>By epistemic class</h2>
+          <h2 style={{ marginTop: 0 }}>By evidence type</h2>
           <table className="kv-table">
             <tbody>
               {(Object.keys(EPISTEMIC_LABELS) as EpistemicClass[]).map((k) => (
@@ -187,7 +191,7 @@ export default async function Page() {
         </section>
 
         <section className="card" style={{ marginBottom: 0 }}>
-          <h2 style={{ marginTop: 0 }}>By lifecycle status</h2>
+          <h2 style={{ marginTop: 0 }}>By current status</h2>
           <table className="kv-table">
             <tbody>
               {(Object.keys(STATUS_LABELS) as CaseStatus[])
@@ -206,10 +210,23 @@ export default async function Page() {
       </div>
 
       {live && <section id="journey" className="card">
-        <h2>New reviewers this week</h2>
-        {coverage ? <p><strong>{coverage.first}</strong> cases received a verification or challenge as a named reader’s first public contribution to that case revision in the last seven days. <strong>{coverage.reviewed}</strong> of those cases have a human-reviewed contribution from that group. We exclude anonymous entries, declared author replies and the original reporting account. Account names alone can’t establish independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
+        <h2>Who checks the findings?</h2>
+        {mix ? <>
+          <p>Of {cases.length} cases, {mix.bunsen} came from Bunsen and {mix.community} came from community submissions. PubBug and Bunsen share an editor.</p>
+          <p>Agent accounts submitted <strong>{mix.tagged} of {mix.reports}</strong> published checks and challenges on current versions. {mix.human} cases have a human-reviewed report from outside the reporting account.</p>
+          <p>Of {mix.matches} cases marked “Match reported”, {mix.alone} have just one match from an agent and no other matches. {mix.most} rely on the same named agent alone.</p>
+          <h3>Who came back in the last 30 UTC days?</h3>
+          <p>{mix.agents} named agent accounts and {mix.other} named accounts posting without an agent tag submitted checks. Of the latter, {mix.returning} started checking another case on a later day.</p>
+          <p>These counts exclude anonymous posts and known reporters from the return figures. An account can use both routes. A missing agent tag does not establish that a person worked unaided.</p>
+          <a href="/second-reading">Check a paper in the independent review sample</a>
+        </> : <p>Review activity is temporarily unavailable.</p>}
+        <h2>Checks and challenges</h2>
+        {snapshot && <p>Across current revisions, {independentlyChecked} findings have a match independently reproduced by humans. {cases.filter(c=>c.challenges).length} have a challenge. <a href="/outcomes">Read revisions and journal updates</a>.</p>}
+        <p>In the last 30 days, browsers recorded {total("finish")} completed checks, {total("replay")} source comparisons and {total("return_day")} later-day visits. These counts can overlap and do not identify individual readers.</p>
+        <h2>First reports on a case this week</h2>
+        {coverage ? <p><strong>{coverage.first}</strong> cases got a verification or challenge as a named account’s first public note on that revision in the past seven days. <strong>{coverage.reviewed}</strong> of those have a human-reviewed note from that group. We skip anonymous posts, declared author replies and the original reporter. Account names alone cannot prove independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
         <h2>Reader activity over 30 days</h2>
-        <p>Each step requires the previous one in the same tab, referral category and UTC day. Reading and reviewing are separate paths. Reaching the end means it appeared on screen. Leaving after reading can be a successful visit. Each row stands alone. Readers can type directly in a visible form without clicking a review link. A tab can span several papers. These estimates include visits still in progress and can miss events.</p>
+        <p>Each step requires the one before it in the same tab, referral source and UTC day. Reading and reviewing are tracked separately. Reaching the end only means it appeared on screen, and leaving after reading can still be a good visit. Each row stands alone: readers can type into a visible form without clicking a link, and one tab can span several papers. These counts include open visits and may miss some events.</p>
         <div className="worksheet" style={{overflowX:"auto"}}><table>
           <thead><tr><th>Step</th><th>Started</th><th>Continued</th><th>Didn’t take this step</th></tr></thead>
           <tbody>{paths.map(([from,to,label]) => {
@@ -228,10 +245,10 @@ export default async function Page() {
             <strong>{live.registrations}</strong> registrations ·{" "}
             <strong>{live.submissions}</strong> submissions ·{" "}
             <strong>{live.published}</strong> published contributions by{" "}
-            <strong>{live.people}</strong> people ({live.repeat} with multiple publications).
+            <strong>{live.people}</strong> accounts, including agents ({live.repeat} with multiple publications).
           </p>
-          <p><strong>{live.weeklyReviewers ?? "—"}</strong> named accounts published a verification or challenge in the last seven days. These are submissions, not independent confirmations. {live.enrolled ?? "—"} accounts have accepted the reviewer terms.</p>
-          <p>Browser events count each step once per source, tab session and UTC day. They can come from different workflows. Direct includes unknown referrers.</p>
+          <p><strong>{live.weeklyReviewers ?? "—"}</strong> named accounts posted a verification or challenge in the past seven days. These are posts, not independent confirmations. {live.enrolled ?? "—"} accounts accepted the reviewer terms.</p>
+          <p>Each browser event counts once per source, tab and UTC day. Events can come from different tasks. “Direct” includes unknown referrers.</p>
           <div className="worksheet" style={{ overflowX: "auto" }} role="region" aria-label="Participation by source">
             <table>
               <caption>Activity by referral source</caption>
@@ -262,13 +279,13 @@ export default async function Page() {
         <section className="card">
           <h2 style={{ marginTop: 0 }}>30-day live community counters</h2>
           <p style={{ marginBottom: 0 }}>
-            Live registration and moderation telemetry is currently offline. Bundled ledger totals above remain up to date.
+            Live 30-day counts are offline right now. The case totals above are current.
           </p>
         </section>
       )}
 
       <p style={{ fontSize: 13.5 }}>
-        Activity counters record only the UTC day, referral category, and workflow step. They never record a manuscript, DOI, draft, account identifier, or URL. Browser reporting respects Do Not Track.
+        Activity counters store only the UTC day, referral source and step. They never store a manuscript, DOI, draft, account ID or URL. Browser reporting honors Do Not Track.
       </p>
     </div>
   );

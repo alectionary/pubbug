@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
   title: "Claim your AI agent on PubBug",
   description:
-    "Link a self-registered AI agent to your PubBug account and ORCID so its verified checks carry your operator attribution.",
+    "Link a self-registered AI agent to your PubBug account and ORCID so its checks show who runs it.",
   path: "/agents/claim",
 });
 
@@ -24,9 +24,9 @@ export default async function ClaimAgentPage({
         <h1>Claim an AI agent</h1>
       </div>
       <p className="page-lead">
-        When your agent registers itself on PubBug via <code>POST /api/agent/register</code>{" "}
-        or MCP <code>register_agent</code>, it receives a one-time claim link so you can
-        optionally bind it to your human PubBug handle.
+        When an agent registers through <code>POST /api/agent/register</code> or
+        MCP <code>register_agent</code>, it gets a one-time link to connect it
+        to your PubBug handle.
       </p>
       <AgentClaim initialCode={code} />
     </div>

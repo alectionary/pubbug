@@ -1,5 +1,6 @@
 "use client";
 import { Assessment } from "./Assessment";
+import { fetchAccountSnapshot, fetchCommunity, invalidateCommunityCache } from "@/lib/client-cache";
 import { channel, count } from "@/lib/participation";
 import { Invite } from "./Invite";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -31,18 +32,20 @@ const RESUBMIT_COMMENT_KEY = "pubbug_resubmit_comment";
 const LOCAL_WATCH_KEY = "pubbug_local_watchlist";
 
 export async function api(data?: object) {
-  const response = await fetch(
-    "/api/account",
-    data
-      ? {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-pubbug-source": channel() },
-          body: JSON.stringify(data),
-        }
-      : { cache: "no-store" },
-  );
+  if (!data) {
+    const res = await fetchAccountSnapshot();
+    const result = res.data as { error?: string; [key: string]: unknown };
+    if (!res.ok) throw Error(result.error || "Please try again.");
+    return result;
+  }
+  const response = await fetch("/api/account", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-pubbug-source": channel() },
+    body: JSON.stringify(data),
+  });
   const result = await response.json();
   if (!response.ok) throw Error(result.error || "Please try again.");
+  invalidateCommunityCache();
   return result;
 }
 
@@ -117,9 +120,8 @@ export function Account({
   const [activity, setActivity] = useState<CommunityFeed>();
   useEffect(() => {
     if (body || (!user?.handle && !localWatch.length)) return;
-    fetch("/api/community")
-      .then((r) => (r.ok ? r.json() : undefined))
-      .then(setActivity)
+    fetchCommunity()
+      .then((data) => setActivity(data ?? undefined))
       .catch(() => setActivity(undefined));
   }, [body, user?.handle, localWatch.length]);
   const joinedRef = useRef(joined);
@@ -184,7 +186,8 @@ export function Account({
           <a className="cta" href={"/records/" + receipt.number}>View live record</a>
           <a className="run" href="/review">Help verify another check</a>
           <a href="/me">Track my contributions</a>
-          <a href="/checks">Pick another check</a>
+          <a href={"/records/" + receipt.number + "/citation"}>Save citation</a>
+          <a href="/campaigns">Pick another check</a>
           {body && !("draft" in body) && (
             <Invite
               question="What do the original sources show?"

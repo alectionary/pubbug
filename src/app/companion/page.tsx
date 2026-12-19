@@ -9,9 +9,9 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "PubBug desktop and companion app for Mac and Windows",
+  title: "PubBug desktop app for Mac and Windows",
   description:
-    "Download PubBug for Mac or Windows, connect Codex, Claude Code, Gemini CLI, OpenCode, or Antigravity locally with zero-click pairing, and review privacy details.",
+    "Download PubBug for Mac or Windows to pair Codex, Claude Code, Gemini CLI, OpenCode or Antigravity locally. Includes privacy and signing details.",
   path: "/companion",
   ogImage: {
     url: "/api/og/page-companion",
@@ -57,16 +57,16 @@ export default function Page() {
       </div>
       <h1>PubBug desktop and companion</h1>
       <p className="page-lead">
-        Run full-paper AI cross-checks locally using your existing{" "}
+        Check full papers locally with your signed-in{" "}
         <strong>Codex</strong>, <strong>Claude Code</strong>,{" "}
-        <strong>Gemini CLI</strong>, <strong>OpenCode</strong>, or{" "}
-        <strong>Antigravity</strong> login. No PubBug account and zero-click pairing on launch.
+        <strong>Gemini CLI</strong>, <strong>OpenCode</strong> or{" "}
+        <strong>Antigravity</strong> account. No PubBug login needed; the app pairs automatically on launch.
       </p>
 
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Download for your computer</h2>
         <p>
-          Both installers bundle Node and Codex so you can start immediately, and auto-detect Claude Code, Gemini CLI, OpenCode, or Antigravity already installed on your machine.
+          Each installer bundles Node and Codex and finds Claude Code, Gemini CLI, OpenCode or Antigravity if installed.
         </p>
         <div className="comparison-grid" style={{ marginTop: 14, marginBottom: 14 }}>
           <div className="card" style={{ marginBottom: 0, background: "var(--canvas)" }}>
@@ -98,21 +98,19 @@ export default function Page() {
       </section>
 
       <section className="card">
-        <h2>Terminal launcher (Mac, Linux, Windows)</h2>
+        <h2>Run from a terminal</h2>
         <p>
-          Already have Node 22.13+ and a signed-in agent CLI? Start the local
-          companion and open Studio already paired in one command:
+          With Node 22.13+ and a signed-in agent CLI, one command starts the companion and opens Studio already paired:
         </p>
         <pre>{terminalCmd}</pre>
         <div className="actions" style={{ marginBottom: 14 }}>
           <Copy label="Copy launch command" value={terminalCmd} />
         </div>
-        <h3>Offline pre-submission check (CLI &amp; GitHub Actions)</h3>
+        <h3>Offline pre-submission check (CLI &amp; CI)</h3>
         <p>
-          Verify a local manuscript folder (<code>.tex</code>, <code>.md</code>,{" "}
+          Check a local folder (<code>.tex</code>, <code>.md</code>,{" "}
           <code>.xlsx</code>, <code>.csv</code>, <code>.py</code>,{" "}
-          <code>.ipynb</code>, <code>.bib</code>) offline with a JSON
-          Verification Receipt:
+          <code>.ipynb</code>, <code>.bib</code>) offline and save a JSON receipt:
         </p>
         <pre>{ciCmd}</pre>
         <div className="actions">
@@ -123,37 +121,32 @@ export default function Page() {
       <section className="card">
         <h2 id="privacy">Privacy policy</h2>
         <p>
-          Studio extracts PDF text, inspects Excel/CSV source data, analyzes
-          images/spectra, and parses Zotero <code>.bib</code> files locally in
-          your browser. Papers and reviews are stored in browser IndexedDB on
-          your device. Clear site data for pubbug.org to remove local sessions.
-          Uninstalling the companion leaves browser data and provider sign-ins
-          in place.
+          Studio reads PDFs, Excel/CSV files, images, spectra and Zotero{" "}
+          <code>.bib</code> files inside your browser. It saves papers and reviews
+          in your browser’s IndexedDB. Clear site data for pubbug.org to erase them.
+          Uninstalling the companion leaves browser data and tool logins alone.
         </p>
         <p>
-          When you look up a DOI, PubMed ID or arXiv ID, PubBug receives the
-          identifier and queries public research services for the paper. Our
-          hosting provider{" "}
-          <a href="https://vercel.com/legal/privacy-policy">Vercel</a> processes
-          web requests. PubBug uses IP addresses to limit repeated requests.
+          When you look up a DOI, PubMed ID or arXiv ID, PubBug sends that ID to
+          public research services. Our host,{" "}
+          <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, processes
+          web requests, and PubBug uses IP addresses to rate-limit traffic.
         </p>
         <p>
-          The companion listens only on your computer at <code>127.0.0.1:3976</code>.
-          Auto-pairing passes a single-use 6-digit code in the browser URL
-          fragment (<code>#pair=…</code>), which browsers never transmit over
-          HTTP, and rotates the code immediately on exchange. When you run an
-          agent review, the selected tool sends paper text, attached summaries,
-          and any included prior reviews directly to its provider under your
-          account. See the privacy policies for{" "}
+          The companion runs only on your computer at <code>127.0.0.1:3976</code>.
+          It pairs with a one-time 6-digit code in the URL fragment (
+          <code>#pair=…</code>), which browsers never send over HTTP, then rotates
+          the code right away. When you run an AI review, that tool sends your
+          paper text, summaries and any included prior reviews straight to its
+          provider under your account. Read the privacy policies for{" "}
           <a href="https://openai.com/policies/privacy-policy/">OpenAI</a>,{" "}
-          <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, and{" "}
-          <a href="https://policies.google.com/privacy">Google</a>. Only use
-          material you have permission to share.
+          <a href="https://www.anthropic.com/legal/privacy">Anthropic</a> and{" "}
+          <a href="https://policies.google.com/privacy">Google</a>. Only share
+          files you are allowed to upload.
         </p>
         <p>
-          Quit the companion from its tray or menu bar icon to stop the local
-          service. Reviews stay private until you choose to export or share
-          them.
+          Quit from the tray or menu bar icon to stop the companion. Reviews stay
+          private until you export or share them.
         </p>
       </section>
 
@@ -177,7 +170,7 @@ export default function Page() {
           release currently carries that signature.
         </p>
         <p>
-          <a href="https://github.com/dnncha">Donncha O'Toole</a> is the
+          <a href="https://github.com/dnncha">Donncha (dnncha)</a> is the
           committer, reviewer and release approver. External changes require
           maintainer review, including changes to dependencies and build
           scripts. Only builds from the{" "}

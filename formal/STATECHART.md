@@ -126,9 +126,9 @@ stateDiagram-v2
 
 ---
 
-## Part 3: Private AI Manuscript Check & Credit Ledger (`PrivateAuditCredits.tla`)
+## Part 3: Legacy credit ledger (`PrivateAuditCredits.tla`)
 
-Exhaustively verified by TLC via `node scripts/formal-verify.mjs --only credits --prove-guards`. Models both direct user-managed AI (`RunByokDirect`) and prepaid zero-retention managed AI credit runs (`PurchaseCredits`, `ReserveRun`, `SettleRun`, `RefundRun`):
+The public application no longer exposes payments or a hosted AI relay. The historical ledger model remains testable with `node scripts/formal-verify.mjs --only credits --prove-guards`. It covers both direct user-managed AI (`RunByokDirect`) and prepaid zero-retention managed AI credit runs (`PurchaseCredits`, `ReserveRun`, `SettleRun`, `RefundRun`):
 
 - `InvNoNegativeBalance`: wallet balance never goes negative.
 - `InvAccountingConservation`: `balance + reserved + settled = purchasedTotal` across all interleaved purchases, retries, settlements, and provider-failure refunds.

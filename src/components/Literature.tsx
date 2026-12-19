@@ -1,3 +1,4 @@
+import { paperLink } from "@/lib/community";
 import type { Literature } from "@/lib/domain/literature";
 
 export function CitingPapers({scan}: {scan:Literature | null}) {
@@ -15,6 +16,7 @@ export function CitingPapers({scan}: {scan:Literature | null}) {
         <strong>{row.kind==="result_candidate" ? "Possible match to this result" : "Possible use of the study"}</strong>
         <p><a href={"https://pmc.ncbi.nlm.nih.gov/articles/"+row.pmc+"/"}>{row.title}</a> {row.year}</p>
         <blockquote>{row.excerpt}</blockquote>
+        {row.pmc && <a href={paperLink(row.pmc)}>Check this later paper on PubBug</a>}
         <small>Matched words · {[...new Set([...row.signals,...row.matches])].join(", ")} · <a href={row.xml}>Source XML</a></small>
       </article>)}
       {leads.length>5 && <details><summary>More possible uses</summary>{leads.slice(5).map(row =>

@@ -1,20 +1,28 @@
+import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
+import { hasAuthorReply } from "@/lib/domain/accountability";
+import { scopeOfFinding } from "@/lib/domain/scope";
+import { reviewStanding } from "@/lib/domain/result-check";
+import { scheduled, currentWeek } from "@/lib/weekly";
+import { leads } from "@/lib/checks";
 import { impactTarget } from "@/lib/domain/disputes";
 import { subscription } from "@/lib/domain/investigations";
 import { traceFor } from "@/lib/trace-index";
+import { findingVisual } from "@/lib/domain/finding-visual";
 import { filmFor } from "@/lib/domain/films";
 import { caseReading } from "@/lib/domain/case-reading";
 import { community } from "@/lib/store";
 import { redirect } from "next/navigation";
+import { Coverage } from "@/components/Coverage";
 import { PaperDirectory } from "@/components/PaperDirectory";
 import { paperDirectory } from "@/lib/domain/paper-directory";
 import { STATUS_LABELS, unifiedCases } from "@/lib/ledger";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "PubBug · Does the science hold up?",
+  title: "PubBug · Does the result hold up?",
   absoluteTitle: true,
   description:
-    "Find a paper, repeat a calculation and see what other readers found. Share your result or explain why you got a different answer.",
+    "Check your draft privately before you publish. Look up a paper by title or DOI to see what readers checked and whether the journal published a correction.",
   path: "/",
 });
 
@@ -32,9 +40,19 @@ export default async function Page({ searchParams }: {
   const cases = unifiedCases(snapshot);
   const picks = ["BSN-P-18D730A1", "PB-001", "BSN-P-3F1D3400", "BSN-P-8DE30EA2", "PB-004", "PB-003", "PB-007"];
   const rank = (id: string) => picks.includes(id) ? picks.indexOf(id) : picks.length;
+  function sharing(c: (typeof cases)[number]) {
+    const { context, caution, inactive, impactWithdrawn } = scopeOfFinding(c);
+    return {
+      boundary: context?.limit,
+      change: revisionLabel(c),
+      authorReply: hasAuthorReply(c, snapshot),
+      ...(inactive || impactWithdrawn ? { title: caution, lead: "" } : {}),
+      invitation: inactive || impactWithdrawn ? caution : [revisionLabel(c) || journalLabel(c), caseReading(c).title, context?.limit || caution].filter(Boolean).join(" · "),
+    };
+  }
   const findings = cases.map(c => ({
-    ...caseReading(c), film: filmFor(c)?.slug, ...subscription(c), paper: c.paperTitle,
-    year: c.year, status: !snapshot && c.status === "open" ? "Review unavailable" : STATUS_LABELS[c.status],
+    ...caseReading(c), ...sharing(c), walkthrough: !filmFor(c) && Boolean(findingVisual(c) || (traceFor(c) && !["withdrawn","overturned","retracted"].includes(c.baseStatus))), film: filmFor(c)?.slug, caption: filmFor(c)?.caption, aspect:filmFor(c)?.aspect, assumption: c.proof ? c.assumption : "", ...subscription(c), paper: c.paperTitle,
+    year: c.year, status: snapshot && c.status==="reproduced" ? reviewStanding(c,snapshot)?.independent ? "Human reproduction recorded" : "Match reported · independent human check pending" : !snapshot && c.status === "open" ? "Review unavailable" : journalLabel(c) || STATUS_LABELS[c.status],
     caseId: c.caseId, hash: c.claimRevisionHash, community: c.origin==="community",
     id: c.pbId || c.caseId, response: c.response, revision: c.revisionNote,
     eligible: ["open","reproduced","disputed"].includes(c.status) && !c.corrected, impact:impactTarget(c),
@@ -43,5 +61,6 @@ export default async function Page({ searchParams }: {
     target: traceFor(c) ? "#replay" : c.proof ? "#calculation" : "#repeat",
     source: c.source, location: c.location, question: c.question,
   })).toSorted((a,b) => rank(a.film ? a.caseId : a.id) - rank(b.film ? b.caseId : b.id) || b.year - a.year);
-  return <PaperDirectory following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
+  const weekly = leads.find(item => item.slug === scheduled(currentWeek()));
+  return <PaperDirectory browsePapers={params.papers==="1"} coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length}/>} weekly={weekly ? {slug:weekly.slug, question:weekly.question} : null} following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }

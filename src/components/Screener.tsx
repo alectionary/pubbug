@@ -1,13 +1,18 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Download, FileUp, ListChecks, ShieldAlert } from "lucide-react";
 import { paperLink } from "@/lib/community";
+import { compareWatch, readWatch, snapshot, watchKey, type ReferenceWatch } from "@/lib/domain/reference-watch";
 import { PrivacyBadge } from "./SurfaceChrome";
 
 type LookupFinding = {
   id: string;
   title: string;
   category: string;
+  status: string;
+  revision: string | null;
+  explanation: string;
+  update: string;
   corrected: boolean;
   challenged: boolean;
   url: string;
@@ -96,6 +101,23 @@ function escCsv(v: unknown) {
   return '"' + String(v ?? "").replaceAll('"', '""') + '"';
 }
 
+function readSavedList() {
+  try {
+    return localStorage.getItem(watchKey);
+  } catch {
+    return null;
+  }
+}
+
+function listenForChanges(refresh:()=>void) {
+  window.addEventListener("storage",refresh);
+  window.addEventListener(watchKey,refresh);
+  return ()=>{
+    window.removeEventListener("storage",refresh);
+    window.removeEventListener(watchKey,refresh);
+  };
+}
+
 export function Screener({
   initialSource = "",
   initialIds = "",
@@ -116,6 +138,20 @@ export function Screener({
   );
   const [dragging, setDragging] = useState(false);
   const ranInitial = useRef(false);
+  const watch = readWatch(useSyncExternalStore(listenForChanges, readSavedList, ()=>null));
+  const [storageError,storageFailed] = useState(false);
+  const delta = watch && data ? compareWatch(watch,data.results) : null;
+
+  function remember(next: ReferenceWatch | null) {
+    try {
+      if (next) localStorage.setItem(watchKey,JSON.stringify(next));
+      else localStorage.removeItem(watchKey);
+      window.dispatchEvent(new Event(watchKey));
+      storageFailed(false);
+    } catch {
+      storageFailed(true);
+    }
+  }
   const detectedIds = mode === "list" ? extractIdentifiers(text) : [];
 
   const executeScreen = useCallback(
@@ -123,10 +159,12 @@ export function Screener({
       activeMode,
       refDoi,
       listText,
+      savedIds,
     }: {
       activeMode: "list" | "references";
       refDoi: string;
       listText: string;
+      savedIds?: string[];
     }) => {
       setData(null);
       setFilter("all");
@@ -139,7 +177,7 @@ export function Screener({
           if (!id) throw Error("Enter a paper DOI or PMID to screen its references.");
           body = { sourceDoi: id, checkRetractions: true };
         } else {
-          const ids = extractIdentifiers(listText);
+          const ids = savedIds ?? extractIdentifiers(listText);
           if (!ids.length)
             throw Error(
               "No DOIs, PMIDs or arXiv IDs found. Paste one per line or upload a .bib / .ris file.",
@@ -226,6 +264,15 @@ export function Screener({
     return true;
   });
 
+  function recheck() {
+    if (!watch) return;
+    const savedIds = watch.rows.map(r=>r.query);
+    const listText = savedIds.join("\n");
+    setMode("list");
+    setText(listText);
+    void executeScreen({activeMode:"list",refDoi:"",listText,savedIds});
+  }
+
   function exportCsv() {
     if (!data) return;
     const header = [
@@ -249,7 +296,7 @@ export function Screener({
           r.title,
           r.journal,
           r.year || "",
-          r.retractionChecked ? r.retracted : "unknown",
+          r.retractionChecked || r.retracted ? r.retracted : "unknown",
           r.findingsCount - r.openCheckCount,
           r.openCheckCount,
           r.communityChecked,
@@ -274,13 +321,23 @@ export function Screener({
       <div className="intro-compact">
         <div className="eyebrow-row">
           <PrivacyBadge boundary="identifier-lookup" />
-          <span className="pill">Up to 100 references per run</span>
+          <span className="pill">Up to 100 papers at a time</span>
         </div>
-        <h1>Screen a reference list or library</h1>
+        <h1>Screen a reference list</h1>
         <p className="page-lead">
-          Check up to 100 papers at once for PubBug cases, shared-source clusters, and OpenAlex retractions. Accepts Zotero, EndNote, and Mendeley exports.
+          Look up up to 100 papers for PubBug cases, related reports, and OpenAlex retractions. Paste IDs or drop a Zotero, EndNote, or Mendeley export.
         </p>
       </div>
+
+      {storageError && <p role="alert">This browser could not access the saved list. You can still screen references and export a copy.</p>}
+      {watch && <section className="card">
+        <h2>Saved references</h2>
+        <p>{watch.rows.length} saved here on {watch.date.slice(0,10)}. Recheck before you submit or cite. This sends the saved IDs to PubBug and OpenAlex only when you choose to run it.</p>
+        <div className="actions">
+          <button type="button" className="cta" disabled={busy} onClick={recheck}>Recheck saved list</button>
+          <button type="button" className="run" disabled={busy} onClick={()=>remember(null)}>Forget saved list</button>
+        </div>
+      </section>}
 
       <div className="segmented-tabs" role="tablist" aria-label="Screening mode" style={{ marginBottom: 16 }}>
         <button
@@ -383,7 +440,7 @@ export function Screener({
         ) : (
           <>
             <label>
-              Paper DOI or PMID whose cited references you want to screen
+              Paper DOI or PMID to check its references
               <input
                 value={sourceDoi}
                 disabled={busy}
@@ -404,7 +461,7 @@ export function Screener({
       {busy && (
         <div className="loading-card" role="status" aria-live="polite">
           <span className="pulse-dot" aria-hidden="true" />
-          <span>Checking PubBug index and OpenAlex retraction status…</span>
+          <span>Checking PubBug and OpenAlex for retractions…</span>
         </div>
       )}
 
@@ -420,9 +477,25 @@ export function Screener({
               </a>
             </p>
           )}
-          {data.sourcePaper && data.sourcePaper.total > data.count && <p className="notice">Resolved {data.count} distinct identifiers from {data.sourcePaper.total} indexed references. Only the first 100 references are searched.</p>}
-          <p role="status">OpenAlex returned retraction status for {data.results.filter(r => r.retractionChecked).length} of {data.count} papers. Missing records remain unverified.</p>
-          {data.results.some(r => !r.communityChecked) && <p className="notice">Community records were unavailable for this screen.</p>}
+          {data.sourcePaper && data.sourcePaper.total > data.count && <p className="notice">Found {data.count} IDs out of {data.sourcePaper.total} indexed references. Only the first 100 are checked.</p>}
+          <p role="status">OpenAlex returned retraction status for {data.results.filter(r => r.retractionChecked).length} of {data.count} papers. The rest are unchecked.</p>
+          {data.results.some(r => !r.communityChecked) && <p className="notice">Community records could not be loaded for this run.</p>}
+          {data.count>0 && <section className="card">
+            {delta && watch && <>
+              <h2>Since {watch.date.slice(0,10)}</h2>
+              <p role="status">{delta.changes.size ? "Updates found for " + delta.changes.size + " of " + data.count + "." : "No changes found in the records we could compare."}</p>
+              {delta.incomplete && <p>Some checks were unavailable. Recheck later to compare the missing records.</p>}
+              {data.results.filter(r=>delta.changes.has(r.query)).map(r=><p key={r.query}>
+                <a href={paperLink(r.doi)}>{r.title}</a> · {delta.changes.get(r.query)?.join(" · ")}
+              </p>)}
+            </>}
+            {!watch && <h2>Check again before you cite</h2>}
+            <p>Save one list of identifiers and result summaries in this browser. The original file stays private. No account or automatic checks.</p>
+            {!watch || delta ? <button className="run" type="button" disabled={Boolean(delta?.incomplete)}
+              onClick={()=>remember(snapshot(data.results,new Date().toISOString()))}>
+              {watch ? "Use these results for future comparisons" : "Save reference list"}
+            </button> : <p>Forget your saved list first to store a different set of references.</p>}
+          </section>}
           <div className="stats-strip">
             <div className="stat-box">
               <strong>{data.count}</strong>
@@ -511,7 +584,7 @@ export function Screener({
                     <ShieldAlert size={13} /> Retracted
                   </b>
                 )}
-                {!r.retractionChecked && <span className="pill pill-challenge">Retraction status unknown</span>}
+                {!r.retractionChecked && !r.retracted && <span className="pill pill-challenge">Retraction status unknown</span>}
                 {r.openCheckCount > 0 && <span className="pill">{r.openCheckCount} open question{r.openCheckCount === 1 ? "" : "s"}</span>}
                 {r.findingsCount > r.openCheckCount && (
                   <b className="pill pill-challenge">
@@ -539,16 +612,18 @@ export function Screener({
                   {r.findings.map((f) => (
                     <li key={f.id}>
                       <a href={f.url.replace("https://pubbug.org", "")}>
-                        <b>{f.id.startsWith("CHK-") ? "Open question" : f.id}</b> · {f.title}
+                        <b>{f.id.startsWith("CHK-") ? "Finding" : f.id}</b> · {f.title}
                       </a>
+                      {["withdrawn","overturned","retracted"].includes(f.status) && <strong> · {f.status}</strong>}
+                      {f.explanation && <p>{f.explanation}</p>}
                     </li>
                   ))}
                 </ul>
               )}
               <div className="actions">
-                <a href={paperLink(r.doi)}>Open dossier &amp; discussion</a>
+                <a href={paperLink(r.doi)}>Open paper record</a>
                 <a href={"/audit?q=" + encodeURIComponent(r.doi)}>
-                  Run automated scan
+                  Scan this paper
                 </a>
               </div>
             </article>
@@ -557,12 +632,11 @@ export function Screener({
       )}
 
       <details className="disclosure-clean">
-        <summary>Public batch API for Zotero, publishers &amp; CI</summary>
+        <summary>Batch API for Zotero, publishers &amp; CI</summary>
         <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
           <p>
-            Query up to 100 DOIs, PMIDs or arXiv IDs in one CORS-enabled request
-            with no API key:
-        </p>
+            Check up to 100 DOIs, PMIDs, or arXiv IDs in one CORS request. No API key needed:
+          </p>
         <pre>{`curl -X POST https://pubbug.org/api/lookup \\
   -H 'Content-Type: application/json' \\
   -d '{"identifiers":["10.1055/a-2870-7457","10.1161/CIR.0000000000001193"],"checkRetractions":true}'`}</pre>

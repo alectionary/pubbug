@@ -1,0 +1,72 @@
+{
+  "BSN-P-3FB31568": {
+    "revision": "123a9356e46f7aff6b6f3eddf81cc6b858af79fb5d326ab300fa39378608cf35",
+    "topic": "Cancer research",
+    "question": "What do the matching liver cancer plots establish?",
+    "limit": "The dots match. That leaves Figure 4A unable to support the single-gene claim on its own. The match cannot establish intent.",
+    "check": "Compare the isolated dots in Figures 3A and 4A. The original plotting data and the intended caption could distinguish a misplaced panel from a problem with the analysis."
+  },
+  "BSN-P-23D59126": {
+    "revision": "ceec465e2f18af41b3b4d5c5dc07451bf48a55f8b016313db94d0104d1976101",
+    "topic": "Cancer research",
+    "question": "What does the overlap in the bowel cancer images tell us?",
+    "limit": "The overlap concerns one tissue example. It cannot tell us whether the other samples were scored correctly or why the images match.",
+    "check": "Compare the small clusters of nuclei in Figure 8A, Case 1. Nearby tissue sections can look alike. The slides and stain records could distinguish separate sections from a labeling error."
+  },
+  "BSN-P-86450DD0": {
+    "revision": "746bc39445f576d15418a6e535ebd58f2fb64d3777050a7f8052a5bea96a8d85",
+    "topic": "Vaccine trials",
+    "question": "What did the AZD1222 trial find about protection?",
+    "limit": "The trial estimated 74% efficacy against symptomatic COVID-19 (95% confidence interval 65.3% to 80.5%). One ICU admission leaves that separate outcome uncertain.",
+    "check": "Read the interval for ICU admission alongside the interval for symptomatic disease. The single admission gives little precision about intensive care. It cannot settle the other outcome."
+  },
+  "BSN-P-D58EA847": {
+    "revision": "8caf3f54796beb339b311a7192051112a0f04851caee9962cebb22989ff7a6b0",
+    "topic": "Vaccine trials",
+    "question": "Whose counts disagree in the BBIBP-CorV trial?",
+    "limit": "Both counts are for placebo groups. The discrepancy cannot tell us how many vaccine recipients had severe events.",
+    "check": "In Table 5, compare the four placebo rows with their total. Ask for a tally of people and a separate tally of events over the same 28 days. One person can have several events."
+  },
+  "BSN-P-6D6418CF": {
+    "revision": "2cfed878a0491adcbe984ac18634ad876ef1ec3a8c6a601de5cb155000f8ea35",
+    "topic": "Vaccine trials",
+    "question": "Was the pain more severe?",
+    "limit": "The schedules differed in how often people reported pain. All the pain reports were grade 1. These counts do not measure protection.",
+    "check": "Compare the grade as well as the number of reports in each group of 84. Keep pain and fever separate."
+  },
+  "BSN-P-77CF7457": {
+    "revision": "9d7e67e9dee04cce9451f194f5670187cad28b0cb1ae4bcfdd2a3a7cdf8d977c",
+    "topic": "Vaccine trials",
+    "question": "What did the early BCG results show?",
+    "limit": "The early results favored BCG but missed the trial’s stricter interim threshold. That leaves the later analysis a separate question.",
+    "check": "Compare 0.039 with the prespecified interim threshold of 0.0054. A final analysis needs its own follow-up and decision rule."
+  },
+  "BSN-P-BD0593E9": {
+    "revision": "1499841b2f398ed55590a0cfda63efbbcf09afc3bccaa51c2c992b861c6ab83b",
+    "topic": "Preclinical research",
+    "question": "How much of the animal study depends on that cell?",
+    "limit": "The formula concerns one swab measurement. The check found no corresponding problem in the transmission experiment or the monkey data.",
+    "check": "Trace the day 3 formula back to the day 1 value. The original swab measurement would allow a new calculation."
+  },
+  "BSN-P-A2AF22C3": {
+    "revision": "66cebe970f77b5cc07e899f01f43a52a073aac8890e8aaa93e0b01e64064aecc",
+    "topic": "Vaccine surveys",
+    "question": "Does the survey total also fail to add up?",
+    "limit": "The inconsistent counts concern part-time workers. The overall survey totals add up. The survey measured intentions, not vaccine performance.",
+    "check": "Add the two responses for part-time workers and compare them with the group size. The adjusted analysis needs the original regression output."
+  },
+  "BSN-P-2381B32D": {
+    "revision": "c48ff0ee8e6534180400c2c903bdd0fdd249b36f2c20db9f002037caa67b2f66",
+    "topic": "Vaccine surveys",
+    "question": "Does the discrepancy change overall acceptance?",
+    "limit": "The comparison between mortality groups needs clarification. The overall acceptance rate and pooled association with trust reproduce.",
+    "check": "Check the reference group and statistical adjustments before comparing the published estimate with the raw counts. Check which comparison the journal correction covers."
+  },
+  "BSN-P-6C65F64A": {
+    "revision": "cbd79fc6747fa1221f4e96e7a5b5adb154f01c452cd1956a4b3b2d796e0e7349",
+    "topic": "Vaccine surveys",
+    "question": "Did the study measure actual vaccination?",
+    "limit": "People reported intentions. The reanalysis narrows the possible explanations for those answers. It cannot show who later got vaccinated.",
+    "check": "Separate the difference in reported intentions from the proposed reasons for it. To measure uptake, researchers would need follow-up observations."
+  }
+}

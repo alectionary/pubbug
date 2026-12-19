@@ -10,13 +10,13 @@ import {
 import checksData from "../../../../data/checks.json";
 
 export const metadata = buildMetadata({
-  title: "Source data forensics checker (.xlsx, .csv, .tsv)",
+  title: "Source data spreadsheet checker (.xlsx, .csv, .tsv)",
   description:
-    "Screen published .xlsx, .csv, or .tsv Source Data workbooks locally in your browser for duplicate columns, constant offsets, affine-scaled curves, and P = J × V errors.",
+    "Check published .xlsx, .csv, or .tsv Source Data files in your browser for duplicate columns, constant shifts, rescaled curves, and P = J × V errors.",
   path: "/tools/source-data-checker",
-  ogTitle: "Source Data Forensics Checker · PubBug",
+  ogTitle: "Source Data Checker · PubBug",
   ogDescription:
-    "Drop a supported workbook to scan locally for identical columns, constant shifts, and linear curve scaling.",
+    "Drop a spreadsheet to scan in your browser for duplicate columns, constant shifts, and rescaled curves.",
   ogImage: {
     url: "/api/og/tool-source-data-checker",
     width: 1200,
@@ -32,15 +32,15 @@ export default function Page() {
       <JsonLd
         data={[
           webApplicationJsonLd({
-            name: "PubBug Source Data Forensics Checker",
+            name: "PubBug Source Data Checker",
             description:
-              "Browser-local forensics checker for published .xlsx, .csv, and .tsv Source Data workbooks.",
+              "Check published .xlsx, .csv, and .tsv Source Data spreadsheets in your browser.",
             path: "/tools/source-data-checker",
             featureList: [
-              "Exact duplicate column detection",
-              "Approximate constant offset detection",
-              "Affine-scaled noisy curve screening",
-              "Fuel-cell power density (P = J × V) verification",
+              "Duplicate column detection",
+              "Constant offset detection",
+              "Rescaled noisy curve screening",
+              "Fuel-cell power density (P = J × V) check",
             ],
           }),
           breadcrumbJsonLd([
@@ -53,17 +53,15 @@ export default function Page() {
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
         <a href="/tools">Tools</a>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">Source Data Forensics</span>
+        <span className="breadcrumb-id">Source Data</span>
       </nav>
       <div className="eyebrow-row">
         <PrivacyBadge boundary="local-browser" />
         <span className="pill">Up to 50,000 rows × 200 cols</span>
       </div>
-      <h1>Source data forensics checker</h1>
+      <h1>Source data checker</h1>
       <p className="page-lead">
-        Drop a published <code>.xlsx</code>, <code>.csv</code>, or{" "}
-        <code>.tsv</code> Source Data file to detect duplicate columns, constant offsets, affine-scaled noisy curves, and fuel-cell{" "}
-        <code>P = J × V</code> mismatches locally in your browser.
+        Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file to look for duplicate columns, constant shifts, rescaled curves, and <code>P = J × V</code> mismatches. Everything runs in your browser.
       </p>
       <div className="tool-links" aria-label="Switch tool">
         <a aria-current="page" href="/tools/source-data-checker">
@@ -79,40 +77,31 @@ export default function Page() {
       <h2>What this checks</h2>
       <ul>
         <li>
-          <strong>Exact duplicates:</strong> non-monotonic columns with
-          different headers and at least ten distinct readings each, matching over at least 15 consecutive shared numeric rows. The comparison covers only the overlap. Header filters exclude likely axes and summaries.
+          <strong>Exact duplicates:</strong> non-monotonic columns with different headers and at least 10 distinct values that match across at least 15 shared rows in a row. Only the overlap is compared. Header filters skip likely axes and summary columns.
         </li>
         <li>
-          <strong>Approximate offsets:</strong> differently labeled series shifted
-          by nearly the same amount over the compared range. Check the maximum residual before describing a match.
+          <strong>Constant offsets:</strong> differently labeled series shifted by nearly the same amount across the shared range. Check the largest residual before calling two columns a match.
         </li>
         <li>
-          <strong>Affine curve scaling:</strong> positive slopes over at least 25 shared points with{" "}
-          <code>y₂ ≈ a·y₁ + b</code> with <code>R² ≥ 0.99999</code> and
-          second-difference correlation <code>r ≥ 0.9995</code>, avoiding
-          smooth theoretical lines.
+          <strong>Rescaled curves (affine scaling):</strong> positive slopes over at least 25 shared points matching <code>y₂ ≈ a·y₁ + b</code> with <code>R² ≥ 0.99999</code> and second-difference correlation <code>r ≥ 0.9995</code>. This filter avoids smooth theoretical curves.
         </li>
         <li>
-          <strong>Power density (P = J × V):</strong> polarization sheets
-          with at least five deviations above 2% and a maximum below 200%. Only the first recognized column set is checked. Confirm matching area units and the current sign. The calculation skips nonpositive power and products below 0.000001 in the reported power units.
+          <strong>Power density (P = J × V):</strong> polarization sheets with at least 5 deviations over 2% and a largest gap under 200%. Only the first matching column set is checked. Check that area units and current sign match. Nonpositive power values and products below 0.000001 (in reported power units) are skipped.
         </li>
       </ul>
-      <p><a href="/outcomes#workbooks">Run a comparison from a published workbook</a> or <a href="/tools/duplicate-spectrum-checker">compare two spectra</a>.</p>
-      <h2>What to check before reporting</h2>
+      <p><a href="/outcomes#workbooks">Try a published workbook</a> or <a href="/tools/duplicate-spectrum-checker">compare two spectra</a>.</p>
+      <h2>Before you report a match</h2>
       <p>
-        Matching columns can reflect shared reference baselines, deliberate
-        normalization, plotting offsets, or export mistakes. Always compare
-        flagged columns against the figure legend, methods section, and any
-        published corrections before drawing conclusions.
+        Matching columns can come from a shared baseline, normal scaling, plotting offsets, or an export slip. Check the figure legend, methods, and any corrections before you draw a conclusion.
       </p>
       <article>
-        <small>Live open checks</small>
+        <small>Open checks</small>
         <h3>
           <a href="/checks">
-            Browse {checksData.length} open Source Data &amp; paper checks
+            Browse {checksData.length} open paper and source-data checks
           </a>
         </h3>
-        <a href="/checks">Review published source data</a>
+        <a href="/checks">Open checks</a>
       </article>
     </div>
   );

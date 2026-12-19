@@ -46,7 +46,7 @@ export const PRIORITY_META: Record<PriorityTier, PriorityMeta> = {
     label: "Priority 1 · High impact",
     shortLabel: "P1",
     description:
-      "Headline-reversing or synthetic-artifact finding with material downstream impact.",
+      "A main claim or the independence of important measurements needs review.",
     tone: "high",
     rank: 1,
   },
@@ -77,10 +77,10 @@ export const SEVERITY_META: Record<StructuralSeverity, SeverityMeta> = {
     rank: 0,
   },
   "synthetic-artifact": {
-    label: "Synthetic artifact",
-    shortLabel: "Synthetic",
+    label: "Measurement overlap",
+    shortLabel: "Overlap",
     description:
-      "Source data or figures contain machine-cloned, fabricated, or affine-copied artifacts.",
+      "Values or image regions match across labels. The original measurements could clarify why.",
     isHeadline: true,
     rank: 1,
   },
@@ -163,7 +163,7 @@ export const TRIAGE_PRESETS: readonly {
   {
     id: "headline",
     label: "Headline-reversing",
-    description: "Findings that contradict a main claim or expose a synthetic artifact.",
+    description: "Findings that contradict a main claim or show matching measurements across groups.",
   },
   {
     id: "p0",
@@ -183,7 +183,7 @@ export const TRIAGE_PRESETS: readonly {
   {
     id: "needs-check",
     label: "Needs first check",
-    description: "Open findings with zero independent reproductions or challenges.",
+    description: "Open findings with no reported matches or challenges.",
   },
 ];
 

@@ -204,11 +204,12 @@ test("public/mcp.tgz runs standalone local tools without repo checkout", async (
       { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "scan_local_folder", arguments: { folderPath: work } } },
       { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "xray_local_file", arguments: { filePath: csvPath } } },
       { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "audit_local_code", arguments: { filePath: pyPath } } },
+      { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "audit_local_dossier", arguments: { targetPath: pyPath } } },
     ];
     child.stdin.end(requests.map((r) => JSON.stringify(r)).join("\n") + "\n");
 
     await new Promise((resolve) => child.once("close", resolve));
-    assert.equal(lines.length, 4);
+    assert.equal(lines.length, 5);
     assert.equal(lines[0].result.serverInfo.name, "pubbug");
     const scanned = JSON.parse(lines[1].result.content[0].text);
     assert.ok(scanned.count >= 2);
@@ -216,6 +217,10 @@ test("public/mcp.tgz runs standalone local tools without repo checkout", async (
     assert.equal(xrayed.filePath, csvPath);
     const audited = JSON.parse(lines[3].result.content[0].text);
     assert.equal(audited.findings.length, 1);
+    const dossier = JSON.parse(lines[4].result.content[0].text);
+    assert.equal(dossier.filesScanned, 1);
+    assert.equal(dossier.receipt.status, "needs_review");
+    assert.equal(dossier.codeFindings[0].rule, "presplit_scaling");
     assert.equal(audited.findings[0].rule, "presplit_scaling");
   } finally {
     await rm(work, { recursive: true, force: true });

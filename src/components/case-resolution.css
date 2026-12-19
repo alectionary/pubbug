@@ -27,3 +27,8 @@
 .literature-lead blockquote { margin: 10px 0; line-height: 1.65; }
 .literature-lead small { color: var(--dim); }
 #citing-papers { scroll-margin-top: 6rem; }
+
+.result-check {margin:24px 0;border-block:1px solid var(--line);padding:16px 0;display:grid;gap:14px;font:400 15px/1.5 var(--sans);overflow-wrap:anywhere}
+.result-check summary {cursor:pointer;color:var(--green-dark);font-weight:600}
+.result-check .actions {margin:0;display:flex;flex-wrap:wrap;gap:10px}
+.result-check details p {font:inherit;margin:10px 0}

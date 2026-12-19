@@ -1,0 +1,66 @@
+[
+  {
+    "name": "gpu-img-2500",
+    "kind": "Figures",
+    "papers": 481,
+    "checked": 2778,
+    "flags": 22,
+    "sha256": "6bc44810d8b7a5ec4ecd59c159366936f4e5b12be7420759fa7c13a63ac2928b"
+  },
+  {
+    "name": "gpu-s3-flag-10k",
+    "kind": "Figures",
+    "papers": 10000,
+    "checked": 63223,
+    "flags": 535,
+    "sha256": "d2ab9f9ef1f105f4e530198a9068302844643c0b284b7c2a402961edad8d9cce"
+  },
+  {
+    "name": "gpu-s3-flag-2023",
+    "kind": "Figures",
+    "papers": 15000,
+    "checked": 95482,
+    "flags": 756,
+    "sha256": "254115fb29476ba9d2955fe7d06b48362af25c512c8393c7efb91e8defc482f4"
+  },
+  {
+    "name": "oa-flagship-w1",
+    "kind": "Files",
+    "papers": 98,
+    "checked": 270,
+    "flags": 16,
+    "sha256": "5d825f230a56e074fecfc0e3ff305036c8a0b5b74ff3162b210d47693a24d5b3"
+  },
+  {
+    "name": "v42-s3-flag-1822",
+    "kind": "Files",
+    "papers": 20000,
+    "checked": 52828,
+    "flags": 3339,
+    "sha256": "3b186804d0d2972acdb09f8bc94c0494d5ffeb627422b797fc732d47a6ebdb51"
+  },
+  {
+    "name": "w2-gpu-img-prestige",
+    "kind": "Figures",
+    "papers": 611,
+    "checked": 3817,
+    "flags": 23,
+    "sha256": "72bca3849efb0021106032d49420dfeb27b657307d476569ecb04e97a3cff844"
+  },
+  {
+    "name": "w2-gpu-img-prestige-v2",
+    "kind": "Figures",
+    "papers": 12000,
+    "checked": 79116,
+    "flags": 510,
+    "sha256": "fe2b2080fbaf3a1686c691b916553b2a87c656d1a9e762d9e48f3822fc4aa7af"
+  },
+  {
+    "name": "w2-xlsx-prestige",
+    "kind": "Files",
+    "papers": 179,
+    "checked": 586,
+    "flags": 32,
+    "sha256": "13660378e70d2827f6701e067a0809fbc9e3464c3442195b057dae753f94457b"
+  }
+]

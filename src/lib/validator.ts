@@ -3,146 +3,6 @@ import type { CollaboratorReport } from "./forensics/collaborator";
 import type { SpreadsheetReport } from "./forensics/xray-sheet";
 import type { CodeAuditReport } from "./forensics/code-audit";
 
-export type CreditPackId = "shot-1" | "pack-5" | "pack-20" | "collab-3";
-
-export interface CreditPack {
-  id: CreditPackId;
-  name: string;
-  credits: number;
-  priceUsd: number;
-  priceCents: number;
-  perShotLabel: string;
-  tagline: string;
-  bestFor: string;
-  highlighted?: boolean | undefined;
-}
-
-export const CREDIT_PACKS: readonly CreditPack[] = [
-  {
-    id: "shot-1",
-    name: "Single Paper Shot",
-    credits: 1,
-    priceUsd: 9,
-    priceCents: 900,
-    perShotLabel: "$9 / audit",
-    tagline: "Pay once, no subscription",
-    bestFor: "Check one paper or your own draft before submission",
-  },
-  {
-    id: "pack-5",
-    name: "5-Credit Lab Pack",
-    credits: 5,
-    priceUsd: 35,
-    priceCents: 3500,
-    perShotLabel: "$7 / audit",
-    tagline: "Save 22%",
-    bestFor: "Your manuscript plus key references or reviewer checks",
-    highlighted: true,
-  },
-  {
-    id: "collab-3",
-    name: "Collaborator Deep Pack",
-    credits: 3,
-    priceUsd: 25,
-    priceCents: 2500,
-    perShotLabel: "$8.33 / audit",
-    tagline: "3 deep runs",
-    bestFor: "Deep-audit top flagged papers from a collaborator screen",
-  },
-  {
-    id: "pack-20",
-    name: "20-Credit Research Pack",
-    credits: 20,
-    priceUsd: 100,
-    priceCents: 10000,
-    perShotLabel: "$5 / audit",
-    tagline: "Save 44%",
-    bestFor: "Labs, editors, due diligence, and multi-paper sweeps",
-  },
-] as const;
-
-export function findCreditPack(id: string): CreditPack | undefined {
-  return CREDIT_PACKS.find((p) => p.id === id);
-}
-
-export interface HostedProviderConfig {
-  provider: "openrouter" | "anthropic" | "openai" | "gemini";
-  apiKey: string;
-  model: string;
-  label: string;
-}
-
-export function getHostedValidatorConfig(): {
-  stripeEnabled: boolean;
-  webhookEnabled: boolean;
-  hostedRunEnabled: boolean;
-  provider: HostedProviderConfig | null;
-  voucherEnabled: boolean;
-} {
-  const stripeEnabled = Boolean(process.env.STRIPE_SECRET_KEY?.trim());
-  const webhookEnabled = Boolean(process.env.STRIPE_WEBHOOK_SECRET?.trim());
-  const voucherEnabled = Boolean(process.env.PUBBUG_CREDIT_CODES?.trim());
-
-  let provider: HostedProviderConfig | null = null;
-  if (process.env.PUBBUG_HOSTED_LLM_KEY?.trim()) {
-    const rawProvider = (process.env.PUBBUG_HOSTED_LLM_PROVIDER || "openrouter").trim().toLowerCase();
-    const mapped: HostedProviderConfig["provider"] =
-      rawProvider === "anthropic" || rawProvider === "openai" || rawProvider === "gemini"
-        ? rawProvider
-        : "openrouter";
-    provider = {
-      provider: mapped,
-      apiKey: process.env.PUBBUG_HOSTED_LLM_KEY.trim(),
-      model:
-        process.env.PUBBUG_HOSTED_LLM_MODEL?.trim() ||
-        (mapped === "anthropic"
-          ? "claude-sonnet-4-6"
-          : mapped === "openai"
-            ? "gpt-5.4"
-            : mapped === "gemini"
-              ? "gemini-2.5-pro"
-              : "anthropic/claude-sonnet-4.6"),
-      label: mapped,
-    };
-  } else if (process.env.OPENROUTER_API_KEY?.trim()) {
-    provider = {
-      provider: "openrouter",
-      apiKey: process.env.OPENROUTER_API_KEY.trim(),
-      model: process.env.PUBBUG_HOSTED_LLM_MODEL?.trim() || "anthropic/claude-sonnet-4.6",
-      label: "OpenRouter",
-    };
-  } else if (process.env.ANTHROPIC_API_KEY?.trim()) {
-    provider = {
-      provider: "anthropic",
-      apiKey: process.env.ANTHROPIC_API_KEY.trim(),
-      model: process.env.PUBBUG_HOSTED_LLM_MODEL?.trim() || "claude-sonnet-4-6",
-      label: "Anthropic",
-    };
-  } else if (process.env.OPENAI_API_KEY?.trim()) {
-    provider = {
-      provider: "openai",
-      apiKey: process.env.OPENAI_API_KEY.trim(),
-      model: process.env.PUBBUG_HOSTED_LLM_MODEL?.trim() || "gpt-5.4",
-      label: "OpenAI",
-    };
-  } else if (process.env.GEMINI_API_KEY?.trim()) {
-    provider = {
-      provider: "gemini",
-      apiKey: process.env.GEMINI_API_KEY.trim(),
-      model: process.env.PUBBUG_HOSTED_LLM_MODEL?.trim() || "gemini-2.5-pro",
-      label: "Google Gemini",
-    };
-  }
-
-  return {
-    stripeEnabled,
-    webhookEnabled,
-    hostedRunEnabled: Boolean(provider),
-    provider,
-    voucherEnabled,
-  };
-}
-
 export interface SuperValidationInput {
   mode: "paper" | "collaborator" | "draft";
   title: string;
@@ -193,7 +53,7 @@ export const SUPER_VALIDATOR_SYSTEM_PROMPT = [
 export function buildSuperValidatorPass1Prompt(input: SuperValidationInput): string {
   const modeGuidance =
     input.mode === "draft"
-      ? "The author is privately validating their own unpublished manuscript before submission. Catch every real error they should fix before referees see it, and separate genuine blockers from harmless conventions."
+      ? "The author is privately validating their own unpublished manuscript before submission. Do not publish, submit, call tools, open links or share this draft. Use only the evidence provided. Separate reproducible errors from open questions and harmless conventions."
       : input.mode === "collaborator"
         ? "This is a due-diligence screening dossier for a prospective collaborator's publication record. Summarize concrete, verifiable risk signals (retractions, PubBug cases, repeated statistical or methodological patterns) without speculating on individual intent."
         : "Audit this paper end-to-end as a hostile but fair quantitative referee and forensic metascientist.";
@@ -205,7 +65,7 @@ export function buildSuperValidatorPass1Prompt(input: SuperValidationInput): str
     "1. Arithmetic & Statistics: count/percentage granularity, GRIM integer means, StatCheck p-values, ANOVA partial eta-squared, OR/HR/RR vs 95% CI symmetry, 2x2 counts, non-PSD correlation matrices, 10x/unit slips.",
     "2. Logical & Structural Consistency: sample size N drift between Abstract/Methods/Tables/df, mutually exclusive percentages > 100%, contradictory conclusions vs tables, impossible bounds (p>1, |r|>1, SD<0, inverted CIs), reversed timelines.",
     "3. ML & Code Leakage: Accuracy outside [Sens, Spec], F1 > 2PR/(P+R), pre-split SMOTE/scaling/PCA/feature selection, test-set tuning, train-set evaluation.",
-    "4. Source Data & Spreadsheets: live random formulas, cloned/constant-shifted columns, partial-series reuse, duplicate table rows, hidden sheets.",
+    "4. Source Data & Spreadsheets: live random formulas, identical/constant-shifted columns, partial-series reuse, duplicate table rows, hidden sheets.",
     "5. Design, Controls & Overclaiming: missing control arms, post-hoc subgroup switching, causal claims from observational/correlational data, unadjusted multiple comparisons.",
     "6. Citation & Prior Notice Integrity: retracted citations, errata/corrections, duplicate/non-independent datasets.",
     "7. Anti-FP Pre-Check: note any weighting, missingness, one-sided tests, or adjusted models that could explain an apparent discrepancy.",
@@ -281,6 +141,7 @@ export function buildSinglePromptForExternalAgent(input: SuperValidationInput): 
 }
 
 export function summarizeDeterministicSignals(opts: {
+  privateDraft?: boolean;
   audit?: PaperAuditReport | null | undefined;
   sheet?: SpreadsheetReport | null | undefined;
   code?: CodeAuditReport | null | undefined;
@@ -291,7 +152,7 @@ export function summarizeDeterministicSignals(opts: {
   if (opts.audit) {
     const a = opts.audit;
     lines.push(
-      `Paper: ${a.paper.title} (${a.paper.doi || a.paper.identifier})`,
+      opts.privateDraft ? "Private draft" : `Paper: ${a.paper.title} (${a.paper.doi || a.paper.identifier})`,
       `Coverage: ${a.coverage.scope}, ${a.scannedCharCount} chars, ${a.coverage.tablesParsed} tables parsed, ${a.coverage.detectorsRun} deterministic detectors run.`,
       `Retracted: ${a.paper.isRetracted ? "YES" : "No"} | Retracted references: ${a.paper.retractedReferences.length} | Publisher updates: ${a.paper.updates.length} | Existing PubBug cases: ${a.existingFindings.length}`,
     );
@@ -327,7 +188,7 @@ export function summarizeDeterministicSignals(opts: {
   if (opts.sheet) {
     const s = opts.sheet;
     lines.push(
-      `Spreadsheet: ${s.filename} (${s.summary.sheetCount} sheets, ${s.summary.hiddenSheetCount} hidden, ${s.summary.anomalyCount} anomalies, ${s.summary.partialReuseCount} partial-series matches)`,
+      `Spreadsheet: ${opts.privateDraft ? "local file" : s.filename} (${s.summary.sheetCount} sheets, ${s.summary.hiddenSheetCount} hidden, ${s.summary.anomalyCount} anomalies, ${s.summary.partialReuseCount} partial-series matches)`,
     );
     for (const an of s.anomalies.slice(0, 12)) {
       lines.push(`- [Sheet ${an.severity}] ${an.sheet} ${an.location}: ${an.title}. ${an.detail}`);
@@ -338,7 +199,7 @@ export function summarizeDeterministicSignals(opts: {
     const c = opts.code;
     lines.push(`Code audit: ${c.source} (${c.filesScanned} files scanned, ${c.findings.length} leakage/eval findings)`);
     for (const f of c.findings.slice(0, 10)) {
-      lines.push(`- [Code ${f.severity}] ${f.file}:${f.line} ${f.title}. ${f.explanation}`);
+      lines.push(`- [Code ${f.severity}] ${opts.privateDraft ? "local file" : f.file}:${f.line} ${f.title}. ${f.explanation}`);
     }
   }
 
@@ -401,11 +262,12 @@ export function parseDeepAuditJson(
       "DROPPED_BENIGN",
     ]);
 
-    const rawFindings = Array.isArray(parsed.findings) ? parsed.findings : [];
+    if (!Array.isArray(parsed.findings) || typeof parsed.executiveSummary !== "string" || !parsed.executiveSummary.trim()) throw new Error();
+    const rawFindings = parsed.findings;
     const findings: DeepAuditFinding[] = [];
     for (let i = 0; i < rawFindings.length; i++) {
       const item = rawFindings[i];
-      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error();
       const rec = item as Record<string, unknown>;
       const cat =
         typeof rec.category === "string" && allowedCategories.has(rec.category)
@@ -420,7 +282,7 @@ export function parseDeepAuditJson(
           ? (rec.verdict as DeepAuditFinding["verdict"])
           : "NEEDS_SOURCE_CHECK";
       const headline = typeof rec.headline === "string" ? rec.headline.trim() : "";
-      if (!headline) continue;
+      if (!headline) throw new Error();
       findings.push({
         id: typeof rec.id === "string" && rec.id.trim() ? rec.id.trim() : `SV-${i + 1}`,
         category: cat,
@@ -443,10 +305,7 @@ export function parseDeepAuditJson(
       mode: meta.mode,
       model: meta.model,
       passesCompleted: 2,
-      executiveSummary:
-        typeof parsed.executiveSummary === "string" && parsed.executiveSummary.trim()
-          ? parsed.executiveSummary.trim()
-          : "Completed 2-pass forensic audit and hostile anti-false-positive challenge.",
+      executiveSummary: parsed.executiveSummary.trim(),
       findings,
       droppedCount,
       coverageLimits:
@@ -457,136 +316,9 @@ export function parseDeepAuditJson(
       rawPass2,
       completedAt: new Date().toISOString(),
     };
-  } catch {
-    return {
-      mode: meta.mode,
-      model: meta.model,
-      passesCompleted: 2,
-      executiveSummary: rawPass2.slice(0, 600) || "Completed 2-pass forensic review.",
-      findings: [],
-      droppedCount: 0,
-      coverageLimits:
-        "The model returned unstructured text instead of JSON. Review the raw Pass 2 challenge transcript below.",
-      rawPass1: meta.rawPass1,
-      rawPass2,
-      completedAt: new Date().toISOString(),
-    };
+  } catch (cause) {
+    throw new Error("The second review returned an incomplete report. No conclusion was drawn. Check the model settings and try again.", { cause });
   }
-}
-
-async function callHostedModel(
-  cfg: HostedProviderConfig,
-  systemPrompt: string,
-  userPrompt: string,
-): Promise<string> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 50000);
-  try {
-    if (cfg.provider === "anthropic") {
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "content-type": "application/json",
-          "x-api-key": cfg.apiKey,
-          "anthropic-version": "2023-06-01",
-        },
-        body: JSON.stringify({
-          model: cfg.model,
-          max_tokens: 4096,
-          temperature: 0.1,
-          system: systemPrompt,
-          messages: [{ role: "user", content: userPrompt }],
-        }),
-      });
-      if (!res.ok) {
-        throw new Error(`Hosted Anthropic error (${res.status}).`);
-      }
-      const data = (await res.json()) as {
-        content?: Array<{ type?: string; text?: string }>;
-      };
-      return (data.content ?? [])
-        .filter((b) => b.type === "text" && typeof b.text === "string")
-        .map((b) => b.text)
-        .join("\n")
-        .trim();
-    }
-
-    if (cfg.provider === "gemini") {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        signal: controller.signal,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 4096 },
-        }),
-      });
-      if (!res.ok) {
-        throw new Error(`Hosted Gemini error (${res.status}).`);
-      }
-      const data = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
-      return (data.candidates?.[0]?.content?.parts ?? [])
-        .map((p) => p.text || "")
-        .join("\n")
-        .trim();
-    }
-
-    const endpoint =
-      cfg.provider === "openrouter"
-        ? "https://openrouter.ai/api/v1/chat/completions"
-        : "https://api.openai.com/v1/chat/completions";
-    const headers: Record<string, string> = {
-      "content-type": "application/json",
-      authorization: `Bearer ${cfg.apiKey}`,
-    };
-    if (cfg.provider === "openrouter") {
-      headers["HTTP-Referer"] = "https://pubbug.org";
-      headers["X-Title"] = "PubBug Paper check";
-    }
-    const res = await fetch(endpoint, {
-      method: "POST",
-      signal: controller.signal,
-      headers,
-      body: JSON.stringify({
-        model: cfg.model,
-        temperature: 0.1,
-        max_tokens: 4096,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-      }),
-    });
-    if (!res.ok) {
-      throw new Error(`Hosted ${cfg.label} error (${res.status}).`);
-    }
-    const data = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    return (data.choices?.[0]?.message?.content || "").trim();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-export async function runHostedSuperValidator(
-  cfg: HostedProviderConfig,
-  input: SuperValidationInput,
-): Promise<DeepAuditResult> {
-  const pass1Prompt = buildSuperValidatorPass1Prompt(input);
-  const rawPass1 = await callHostedModel(cfg, SUPER_VALIDATOR_SYSTEM_PROMPT, pass1Prompt);
-  const pass2Prompt = buildSuperValidatorChallengePrompt(input, rawPass1);
-  const rawPass2 = await callHostedModel(cfg, SUPER_VALIDATOR_SYSTEM_PROMPT, pass2Prompt);
-  return parseDeepAuditJson(rawPass2, {
-    mode: input.mode,
-    model: `${cfg.label} · ${cfg.model}`,
-    rawPass1,
-  });
 }
 
 export function formatSuperValidationMarkdown(opts: {

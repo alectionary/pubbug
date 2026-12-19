@@ -16,7 +16,7 @@ export function PrivacyBadge({
   const Icon =
     boundary === "local-browser"
       ? Lock
-      : boundary === "isolated-preflight"
+      : boundary === "isolated-preflight" || boundary === "private-manuscript"
         ? ShieldCheck
         : boundary === "identifier-lookup"
           ? Globe

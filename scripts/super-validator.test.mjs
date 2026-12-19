@@ -6,17 +6,13 @@ const { NextRequest } = require("next/server");
 const { runLogicChecks } = require("../src/lib/forensics/logic-checks.ts");
 const { parseCollaboratorQuery } = require("../src/lib/forensics/collaborator.ts");
 const {
-  CREDIT_PACKS,
   buildSuperValidatorChallengePrompt,
   buildSuperValidatorPass1Prompt,
   formatSuperValidationMarkdown,
   parseDeepAuditJson,
 } = require("../src/lib/validator.ts");
 const auditRoute = require("../src/app/api/audit/route.ts");
-const creditsRoute = require("../src/app/api/credits/route.ts");
-const checkoutRoute = require("../src/app/api/credits/checkout/route.ts");
 const collabRoute = require("../src/app/api/validate/collaborator/route.ts");
-const deepRoute = require("../src/app/api/validate/deep/route.ts");
 const mcpRoute = require("../src/app/api/mcp/route.ts");
 
 function jsonReq(url, body, headers = {}) {
@@ -67,8 +63,7 @@ test("parseCollaboratorQuery classifies ORCID, OpenAlex IDs, and researcher name
   });
 });
 
-test("validator prompts, credit packs, and Pass 2 JSON parser work deterministically", () => {
-  assert.ok(CREDIT_PACKS.length >= 4);
+test("validator prompts and Pass 2 JSON parser work deterministically", () => {
   const input = {
     mode: "paper",
     title: "Test Paper",
@@ -81,6 +76,9 @@ test("validator prompts, credit packs, and Pass 2 JSON parser work deterministic
   const p2 = buildSuperValidatorChallengePrompt(input, "Candidate 1");
   assert.ok(p2.includes("HOSTILE OVERTURN"));
 
+  for (const badReply of ["Not JSON", "{}", '{"executiveSummary":"All clear","findings":[{}]}']) {
+    assert.throws(() => parseDeepAuditJson(badReply, { mode: "draft", model: "fake", rawPass1: "Candidate 1" }), /No conclusion/);
+  }
   const parsed = parseDeepAuditJson(
     "```json\n" +
       JSON.stringify({
@@ -140,26 +138,10 @@ test("Super Validator API routes validate payloads and expose MCP tools/prompts"
   assert.ok(Array.isArray(auditData.logicChecks));
   assert.ok(auditData.logicChecks.length >= 2);
 
-  const creditsGet = await creditsRoute.GET(new NextRequest("https://pubbug.org/api/credits"));
-  assert.equal(creditsGet.status, 200);
-  const creditsData = await creditsGet.json();
-  assert.ok(Array.isArray(creditsData.packs));
-  assert.equal(typeof creditsData.capabilities.stripeEnabled, "boolean");
-
-  const badCheckout = await checkoutRoute.POST(
-    jsonReq("https://pubbug.org/api/credits/checkout", { packId: "invalid" }),
-  );
-  assert.equal(badCheckout.status, 400);
-
   const badCollab = await collabRoute.POST(
     jsonReq("https://pubbug.org/api/validate/collaborator", { query: "a" }),
   );
   assert.equal(badCollab.status, 400);
-
-  const badDeep = await deepRoute.POST(
-    jsonReq("https://pubbug.org/api/validate/deep", { mode: "paper", title: "x", sourceText: "short" }),
-  );
-  assert.equal(badDeep.status, 400);
 
   const mcpInfo = await mcpRoute.GET(new NextRequest("https://pubbug.org/api/mcp"));
   const mcpJson = await mcpInfo.json();

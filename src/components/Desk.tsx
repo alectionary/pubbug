@@ -181,7 +181,7 @@ export function Desk() {
           const fields=new FormData(e.currentTarget);
           run({op:"qualify",confidentiality:fields.has("confidentiality"),scope:fields.has("scope")});
         }}>
-          <h2>Before viewing unpublished work</h2>
+          <h2>Before reviewing a report</h2>
           <p>Reviewers can see private submissions. Only review work you can assess independently. You can skip any submission.</p>
           <label className="attest"><input required type="checkbox" name="confidentiality"/>I will keep submissions private and won't paste them into external tools.</label>
           <label className="attest"><input required type="checkbox" name="scope"/>I will check primary sources, disclose conflicts by stepping aside and stay within my expertise.</label>
@@ -240,7 +240,7 @@ export function Desk() {
                   Paper dossier ↗
                 </a>
               </div>
-              {item.comment.agent && <small>Agent · {item.comment.agent}</small>}
+              {item.comment.agent && <small>Tool used · {item.comment.agent}</small>}
             </>
           ) : draft ? (
             <>
@@ -279,7 +279,7 @@ export function Desk() {
               )}
               {(item.draft ? item.draft.agent : item.agent) && (
                 <small>
-                  Agent · {item.draft ? item.draft.agent : item.agent}
+                  Tool used · {item.draft ? item.draft.agent : item.agent}
                 </small>
               )}
             </>

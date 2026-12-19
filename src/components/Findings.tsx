@@ -1,13 +1,16 @@
 "use client";
+import { Evidence, SizeComparison, useDiscovery } from "./Discovery";
 import { Follow, ShareFinding } from "./Investigation";
 import type { Proof } from "@/lib/proof";
 import { useEffect, useState } from "react";
 import { count, progress, recordEvent } from "@/lib/participation";
 import { paperLink } from "@/lib/community";
-import styles from "./PaperRecord.module.css";
+import styles from "./Directory.module.css";
 
 export type Finding = {
-  film?: string | undefined; title: string; lead: string; path: string; paper: string; doi: string;
+  change?: string; authorReply?: boolean;
+  boundary?: string | undefined; invitation?: string;
+  aspect?:string | undefined; walkthrough?:boolean; caption?: string | undefined; assumption?: string; film?: string | undefined; title: string; lead: string; path: string; paper: string; doi: string;
   journal: string; year: number;
   eligible:boolean; impact:string; caseId:string; hash?:string | undefined; community:boolean; group:string; open:boolean; proof?:Proof | undefined; slug:string; target:string;
   location:string; question:string; source:string; version:string;
@@ -27,7 +30,7 @@ export function FindingView() {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest("a");
       if (link?.hash === "#verify") progress("review_open");
-      else if (link?.closest(".case-primary-actions") && link.hash !== "#discussion") progress("evidence_open");
+      else if (link?.closest(".case-primary-actions, .result-check") && !["#discussion","#investigation"].includes(link.hash)) progress("evidence_open");
     }
     document.addEventListener("click", trackLink);
     return () => document.removeEventListener("click", trackLink);
@@ -68,41 +71,66 @@ export function Feedback() {
   );
 }
 
-export function Findings({items, live}: {items: Finding[]; live: boolean}) {
-  const [limit, setLimit] = useState(3);
+export function Findings({items, live, weekly}: {weekly:{slug:string;question:string}|null; items: Finding[]; live: boolean}) {
+  const {view,controls,visible,limit,setLimit} = useDiscovery(items);
   useEffect(() => { count("feed"); }, []);
   const [expanded,expand] = useState<string[]>([]);
-  const [view,setView] = useState("Featured");
-  const visible = items.filter(x=>view==="Featured" || (view==="Open questions" ? x.open : view==="Responses & revisions" ? x.response || x.revision : x.challenges || x.reviews));
   return <section className={styles.stream} aria-label="Findings">
-    <div className={styles.feedHead}>
-      <h2>Findings</h2>
-      <a href="/?following=1">Following</a>
-      <select aria-label="Filter findings" value={view} onChange={event=>{setView(event.target.value);setLimit(3);}}>
-        {["Featured","Open questions","Responses & revisions","Reader reviews"].map(name=><option key={name}>{name}</option>)}
-      </select>
-    </div>
+    {controls}
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
-    {!visible.length && <p>No findings in this view right now.</p>}
+    {!visible.length && <p>No findings match these filters.</p>}
+    <div className={styles.reading}>
+    <div>
     {visible.slice(0,limit).map(item => <article key={item.path} className={styles.story}>
-      <div className={styles.byline}>{[item.journal,item.year || null].filter(Boolean).join(" · ")}<span>{item.status}</span>
-        {item.film && <a className={styles.watch} href={item.path+"#film"} aria-label={"Watch the comparison. "+item.title}>
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 1L11 6L2 11Z"/></svg>Watch the comparison
-        </a>}
+      <div className={styles.byline}>
+        <span>{[item.journal,item.year || null].filter(Boolean).join(" · ")}</span>
+        <span>{item.status}</span>
       </div>
+      {item.change && <a href={item.path+"#revision"}><strong>{item.change}</strong></a>}
       <h3><a href={item.path}>{item.title}</a></h3>
       {item.lead && item.lead !== item.title && <p>{item.lead}</p>}
+      {item.boundary && <p className={styles.limit}>{item.boundary}</p>}
+      {item.authorReply && <a href={item.path+"#author-replies"}>Read the author response · self-declared</a>}
       {item.response && <p><b>Author response</b> {item.response}</p>}
       {item.revision && view==="Responses & revisions" && <p><b>What changed</b> {item.revision}</p>}
+      <SizeComparison item={item}/>
+      <div className={styles.evidenceRow}>
+      <a className={styles.read} href={item.path}>Read the finding</a>
+      <Evidence key={view} item={item} math={view==="Run calculations"}/>
       <details className={styles.more} onToggle={event=>{const open=event.currentTarget.open; expand(old=>open ? [...old,item.path] : old.filter(path=>path!==item.path));}}>
         <summary>Source and reviews{live && item.reviews+item.challenges>0 ? " ("+(item.reviews+item.challenges)+")" : ""}</summary>
         <a className={styles.citation} href={paperLink(item.doi)}>{item.paper}</a>
-        {live && !!(item.reviews || item.challenges) && <p><a href={item.path+"#review"}>{item.reviews} {item.reviews===1 ? "reproduction" : "reproductions"} · {item.challenges} {item.challenges===1 ? "challenge" : "challenges"}</a></p>}
-        <a href={item.path+item.target}>Check the evidence</a> · <a href={item.path+"#verify"}>Verify or challenge</a> · <a href={"/studio?check="+encodeURIComponent(item.slug)+"#load"}>Investigate with AI</a>
+        {live && !!(item.reviews || item.challenges) && <p><a href={item.path+"#review"}>{item.reviews} {item.reviews===1 ? "reported match" : "reported matches"} · {item.challenges} {item.challenges===1 ? "challenge" : "challenges"}</a></p>}
+        <div className={styles.links}>
+          <a href={item.path+item.target}>Check the evidence</a>
+          <a href={item.path+"#verify"}>Share your result</a>
+          <a href={"/studio?check="+encodeURIComponent(item.slug)+"#load"}>Investigate with AI</a>
+        </div>
         {expanded.includes(item.path) && <><Follow item={item} items={items}/><ShareFinding item={item}/></>}
       </details>
+      </div>
     </article>)}
     {visible.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
-    <div className={styles.archive}><a href="/cases">Browse cases</a><a href="/outcomes">What changed</a><a href="/investigations">Investigations</a><a href="/investigations/blacklight#results">Blacklight results</a></div>
+    </div>
+    <aside className={styles.investigate} aria-label="More from PubBug">
+      {weekly && <div>
+        <h3>This week’s investigation</h3>
+        <a href={"/weekly/"+weekly.slug}>{weekly.question}</a>
+      </div>}
+      <div>
+        <h3>What changed</h3>
+        <a href="/cases/PB-021#revision">Why PubBug withdrew a claim about three percentages</a>
+        <a href="/outcomes">Corrections and revisions</a>
+        <a href="/literature">How later papers used a result</a>
+      </div>
+      <div>
+        <h3>Explore the evidence</h3>
+        <a href="/cases">Browse cases</a>
+        <a href="/investigations">Investigations</a>
+        <a href="/investigations/blacklight#results">Blacklight results</a>
+        <a href="/context">How to read an AI audit</a>
+      </div>
+    </aside>
+    </div>
   </section>;
 }

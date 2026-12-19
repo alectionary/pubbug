@@ -57,7 +57,7 @@ export function Nav() {
     <a
       className={className}
       href={href}
-      aria-current={isActive(pathname, href) ? "page" : undefined}
+      aria-current={href !== "/?following=1" && isActive(pathname, href) ? "page" : undefined}
       onClick={closeMenu}
     >
       {label}
@@ -70,9 +70,9 @@ export function Nav() {
         <BrandMark size={22} />
         <span>PubBug</span>
       </a>
-      {navLink("/", "Findings")}
-      {navLink("/tools", "Tools")}
-      {navLink("/me", "My papers")}
+      {navLink("/", "Discover")}
+      {navLink("/studio", "Investigate")}
+      {navLink("/?following=1", "Following")}
       <details className="nav-more" ref={menuRef}>
         <summary>
           <span>Menu</span>

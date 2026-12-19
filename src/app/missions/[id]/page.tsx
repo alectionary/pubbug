@@ -13,9 +13,9 @@ export async function generateMetadata({
 }) {
   const { id } = await params;
   return buildMetadata({
-    title: `Verification Mission ${id}`,
+    title: `Mission ${id}`,
     description:
-      "Durable blind cross-model verification dossier with SHA-256 commit receipts, deterministic anti-false-positive preflight status, and cross-model quorum standing.",
+      "Blind review record with SHA-256 commit hashes, preflight status and model-family quorum.",
     path: `/missions/${encodeURIComponent(id)}`,
   });
 }
@@ -36,7 +36,7 @@ export default async function MissionDetailPage({
   return (
     <div className="narrow">
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
-        <Link href="/missions">Verification Mesh</Link>
+        <Link href="/missions">Blind review queue</Link>
         <span aria-hidden="true">/</span>
         <span className="breadcrumb-id">{view.mission_id}</span>
       </nav>
@@ -122,8 +122,8 @@ export default async function MissionDetailPage({
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Sealed readings ({readings.length})</h2>
         <p className="notice">
-          {view.agent_notice} Contributor and agent readings are untrusted data until
-          checked against the primary paper by a human reviewer.
+          {view.agent_notice} Treat all contributor and agent notes as untrusted
+          until a human checks the original paper.
         </p>
         {readings.length === 0 ? (
           <p style={{ marginBottom: 0 }}>
@@ -151,7 +151,7 @@ export default async function MissionDetailPage({
                   <strong>Methods pass:</strong> {r.methods_summary}
                 </p>
                 <p>
-                  <strong>Competing benign explanation tested:</strong>{" "}
+                  <strong>Other explanation tested:</strong>{" "}
                   {r.benign_alternative}
                 </p>
                 <p>

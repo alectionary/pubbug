@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
   title: "Open checks in published papers",
   description:
-    "Browse open figure, spreadsheet, and math checks across Nature, Science, Cell, and medical journals on PubBug. Reproduce a discrepancy or post a benign explanation.",
+    "Browse open figure, spreadsheet and math checks across published journals. Repeat a calculation or share another explanation.",
   path: "/checks",
   ogImage: {
     url: "/api/og/page-checks",
@@ -34,7 +34,7 @@ export default async function Page() {
           collectionListJsonLd({
             name: "Open Research Checks on PubBug",
             description:
-              "Published figures, tables, spreadsheets, and calculations open for independent verification.",
+              "Published figures, tables, spreadsheets and calculations open for a second check.",
             path: "/checks",
             items: unifiedCases(data).slice(0, 40).map((c) => ({
               name: `${c.paperTitle} (${c.journal}, ${c.year})`,
@@ -58,7 +58,7 @@ export default async function Page() {
           </div>
           <h1>Find a case to review</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Choose a question and check the original table, figure or source file. Open the case to share a reproduction or a challenge.
+            Pick a question, inspect the original table, figure or file, then post a reproduction or challenge.
           </p>
         </div>
         <div className="actions">

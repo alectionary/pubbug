@@ -1,21 +1,16 @@
+import { community } from "@/lib/store";
+import { reviewStanding } from "@/lib/domain/result-check";
 import { JsonLd } from "@/components/JsonLd";
-import {
-  PRIORITY_META,
-  SEVERITY_META,
-  isHeadlineFinding,
-} from "@/lib/domain/finding-brief";
 import {
   DETECTOR_CALIBRATIONS,
   unifiedCases,
-  type PriorityTier,
-  type StructuralSeverity,
 } from "@/lib/ledger";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Methodology & detector calibrations",
+  title: "How PubBug checks a paper",
   description:
-    "See how PubBug checks a result, tests for false alarms and decides which findings need review first.",
+    "How PubBug checks a result, measures false alarms and tracks challenges and corrections.",
   path: "/methodology",
   ogImage: {
     url: "/api/og/page-methodology",
@@ -37,42 +32,27 @@ const VERIFICATION_STAGES = [
     step: "02",
     title: "Show where the numbers came from",
     detail:
-      "A case points readers to the table row, figure panel or spreadsheet cells they need to check. It explains which conclusions still hold. A digital fingerprint (SHA-256) lets readers verify a copy of an archived file.",
+      "A case points to the table row, figure panel or spreadsheet cells to check, and notes which conclusions still hold. A SHA-256 fingerprint lets you confirm you have the same archived file.",
   },
   {
     step: "03",
     title: "Invite another explanation",
     detail:
-      "Anyone can challenge a finding. For example, a percentage may make sense if the authors counted only the patients who returned for a follow-up visit.",
+      "Anyone can challenge a finding. A percentage might make sense, for example, if the authors counted only patients who came back for follow-up.",
   },
   {
     step: "04",
     title: "Check automated reports",
     detail:
-      "Before a person signs off on an automated report, other AI models independently look for ways the authors’ methods could explain the result.",
+      "Before a person signs off on an automated report, other AI models look for ways the authors’ methods could explain the result.",
   },
 ] as const;
-
-const PRIORITY_ORDER: readonly PriorityTier[] = ["P0", "P1", "P2", "P3"];
-const SEVERITY_ORDER: readonly StructuralSeverity[] = [
-  "headline-reversing",
-  "synthetic-artifact",
-  "panel-or-table-integrity",
-  "minor-reporting",
-];
 
 function formatRate(value: number | null): string {
   if (value === null) return "—";
   if (value === 0) return "0.00%";
   const pct = value * 100;
   return pct < 0.01 ? `${pct.toFixed(4)}%` : `${pct.toFixed(2)}%`;
-}
-
-function priorityPillClass(tier: PriorityTier): string {
-  if (tier === "P0") return "pill pill-p0";
-  if (tier === "P1") return "pill pill-p1";
-  if (tier === "P2") return "pill pill-p2";
-  return "pill pill-muted";
 }
 
 function calibrationStatusClass(status: string): string {
@@ -82,16 +62,12 @@ function calibrationStatusClass(status: string): string {
   return "pill pill-challenge";
 }
 
-export default function MethodologyPage() {
-  const cases = unifiedCases(null);
+export default async function MethodologyPage() {
+  const data = await community().catch(() => null);
+  const cases = unifiedCases(data);
   const totalCases = cases.length;
-  const headlineCount = cases.filter((c) => isHeadlineFinding(c)).length;
-  const p0Count = cases.filter((c) => c.triage?.priorityTier === "P0").length;
-  const fullProofCount = cases.filter(
-    (c) => c.proofStandard?.completeness.complete,
-  ).length;
   const calibratedCount = DETECTOR_CALIBRATIONS.length;
-  const reproducedCount = cases.filter((c) => c.status === "reproduced").length;
+  const reproducedCount = data ? cases.filter(c => reviewStanding(c, data)?.independent).length : "Unavailable";
 
   return (
     <div className="narrow-wide">
@@ -104,14 +80,15 @@ export default function MethodologyPage() {
 
       <section className="method-hero">
         <div className="eyebrow-row">
-          <span className="pill">Transparency &amp; calibration</span>
+          <span className="pill">Methods &amp; calibration</span>
         </div>
         <h1>How PubBug checks a paper</h1>
         <p className="page-lead">
-          Suppose a table says that 3 of 8 patients improved. The paper gives 75%. Dividing
-          3 by 8 gives 37.5%. Which patients did the authors count? If only four
-          returned for follow-up, both percentages could describe the same three people.
+          Say a table reports that 3 of 8 patients improved, yet the text says 75%.
+          Three divided by eight is 37.5%. If only four patients came back for
+          follow-up, both figures could describe the same three people.
         </p>
+        <p><a href="/accountability">Ownership, appeals and independent checks</a> · <a href="/campaigns">Search audit campaigns</a> · <a href="/api/changes">Revision feed</a></p>
       </section>
 
       <section className="section-block" aria-label="Case and review counts">
@@ -120,25 +97,15 @@ export default function MethodologyPage() {
             <strong>{totalCases}</strong>
             <span>Total cases</span>
           </div>
-          <div className="card method-stat">
-            <strong>{headlineCount}</strong>
-            <span>Headline-reversing or synthetic</span>
-          </div>
-          <div className="card method-stat">
-            <strong>{p0Count}</strong>
-            <span>Priority P0 findings</span>
-          </div>
-          <div className="card method-stat">
-            <strong>{fullProofCount}</strong>
-            <span>5/5 proof-standard cases</span>
-          </div>
+          <div className="card method-stat"><strong>{cases.filter(c=>c.revised).length}</strong><span>Cases revised by PubBug</span></div>
+          <div className="card method-stat"><strong>{data?cases.filter(c=>c.challenges).length:"Unavailable"}</strong><span>Cases with challenges on this version</span></div>
           <div className="card method-stat">
             <strong>{calibratedCount}</strong>
             <span>Calibrated detectors</span>
           </div>
           <div className="card method-stat">
             <strong>{reproducedCount}</strong>
-            <span>Independently reproduced</span>
+            <span>Findings with a match independently reproduced by humans</span>
           </div>
         </div>
       </section>
@@ -159,10 +126,9 @@ export default function MethodologyPage() {
       <section className="section-block">
         <h2>Detector calibrations</h2>
         <p className="method-sub">
-          We test each check on examples that should pass. When the check flags
-          one, that counts as a false positive. The table shows how often this
-          happened and the upper 95% confidence bound for that rate. We use
-          the Clopper-Pearson method to calculate the bound.
+          We run each check on clean examples that should pass. Every flag there
+          counts as a false positive. The table lists how often that happened and
+          the upper 95% Clopper-Pearson confidence bound for that rate.
         </p>
         <div className="method-table-wrap">
           <table className="method-table">
@@ -211,72 +177,25 @@ export default function MethodologyPage() {
       </section>
 
       <section className="section-block">
-        <h2>How we rate findings and set priorities</h2>
-        <div className="method-rubric-grid">
-          <div className="card">
-            <h3>Structural severity</h3>
-            <div className="method-rubric-list">
-              {SEVERITY_ORDER.map((key) => {
-                const item = SEVERITY_META[key];
-                return (
-                  <div key={key} className="method-rubric-item">
-                    <div className="method-rubric-head">
-                      <span
-                        className={
-                          item.isHeadline
-                            ? "pill pill-headline"
-                            : "pill pill-muted"
-                        }
-                      >
-                        {item.shortLabel}
-                      </span>
-                      <strong>{item.label}</strong>
-                    </div>
-                    <p>{item.description}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="card">
-            <h3>Priority tiers</h3>
-            <div className="method-rubric-list">
-              {PRIORITY_ORDER.map((tier) => {
-                const item = PRIORITY_META[tier];
-                return (
-                  <div key={tier} className="method-rubric-item">
-                    <div className="method-rubric-head">
-                      <span className={priorityPillClass(tier)}>
-                        {item.shortLabel}
-                      </span>
-                      <strong>{item.label}</strong>
-                    </div>
-                    <p>{item.description}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <h2>What can these tests tell us?</h2>
+        <p>These controls test individual checks under specific assumptions. A low false alarm rate here cannot tell us how often a published interpretation is wrong.</p>
       </section>
-
       <section className="section-block">
         <div className="card method-policy">
           <h2>Evidence and intent</h2>
           <p>
-            A mismatch alone tells us nothing about intent. A copying error, a
-            software bug or a step the authors left out of the methods can all
-            produce the same pattern. A PubBug case makes no allegation of misconduct.
+            A mismatch alone says nothing about intent. A typo, a software bug or
+            an omitted method step can look the same. PubBug cases never allege
+            misconduct.
           </p>
           <p>
-            Check the original paper, its supplements and any publisher notices.
-            If you find a correction or get a different answer, share the link or
-            show your calculation in the discussion on the paper or case.
+            Check the paper, its supplements and any publisher notices first. If
+            you spot a correction or get a different answer, post the link or
+            your working on the paper or case.
           </p>
           <div className="actions">
             <a className="cta" href="/cases">
-              Browse investigation cases
+              Browse cases
             </a>
             <a className="run" href="/moderation">
               Read review policy

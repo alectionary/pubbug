@@ -1,0 +1,1082 @@
+{
+  "BSN-P-EE25C8D0": {
+    "revision": "e3a6cd2999061dcebc7c4b470d353989713bb6c0c8337782a4ed63e4a10523ec",
+    "field": "Clinical guidelines",
+    "place": "2023 ACC/AHA/ACCP/HRS guideline, Table 16 and ROCKET AF bleeding results",
+    "question": "How does Table 16 express bleeding risk, and which measure in the ROCKET AF trial is comparable?"
+  },
+  "BSN-P-D2ED6B06": {
+    "revision": "a007e6f8933f8cf82c5c0d4127e6ebe9de955aa7ce25ffea1608a215f9e269ca",
+    "field": "Clinical guidelines",
+    "place": "Table 6 · CHARGE-AF score · Diabetes row",
+    "question": "How would you report the risk estimate for diabetes and its uncertainty in the CHARGE-AF model?"
+  },
+  "BSN-P-ACC1100C": {
+    "revision": "5fbf49713a3f268b6816fe85c43ba611969a83b5415c1d218e943b1600ecc727",
+    "field": "Statistics",
+    "place": "Abstract, Results 3.3, Table 1 & Conclusion",
+    "question": "How do the four psychological measures vary by sex under the coding used in Table 1?"
+  },
+  "BSN-P-2A07AAE0": {
+    "revision": "593fd5d6fa6794d8a7ced989673cb9694d12122a2fc334d7e338d59754329651",
+    "field": "Clinical statistics",
+    "place": "POISE trial · Results and outcome tables",
+    "question": "What conclusions would you draw from the primary outcome, deaths and strokes considered separately?"
+  },
+  "BSN-P-D5000A80": {
+    "revision": "b07f622cbfeb5b4cd36906565bafc8b35e5c42e49ad9a0af00859bc337e57004",
+    "field": "Clinical guidelines",
+    "place": "KDIGO 2026, pages S52 and S54 and the trial’s physical function results",
+    "question": "How did physical function at one year compare between the groups assigned different blood count targets?"
+  },
+  "BSN-P-6D6418CF": {
+    "revision": "2cfed878a0491adcbe984ac18634ad876ef1ec3a8c6a601de5cb155000f8ea35",
+    "field": "Clinical statistics",
+    "place": "Table 5 & Discussion · Phase 2 injection-site pain",
+    "question": "How often did participants report injection-site pain under each schedule in phase 2?"
+  },
+  "BSN-P-A253D0EE": {
+    "revision": "2e5fc8b57da038b0c85f28afcdb2ae87e8c36fe3a9ef921f559ec03f21113563",
+    "field": "Diagnostic accuracy",
+    "place": "Table 2 · External validation · Carcinogenicity",
+    "question": "What balanced accuracy do the two class rates imply for carcinogenicity prediction?"
+  },
+  "BSN-P-2381B32D": {
+    "revision": "c48ff0ee8e6534180400c2c903bdd0fdd249b36f2c20db9f002037caa67b2f66",
+    "field": "Statistics",
+    "place": "Table 2 · Mortality per million · High vs. low (general vaccine question)",
+    "question": "Which reference group and odds ratio describe the association between mortality level and stated vaccine acceptance?"
+  },
+  "BSN-P-B9643B96": {
+    "revision": "8bc38eed9fa8b1d82d687d18fb6019f441f595476d22db93e6cd39f6deb39848",
+    "field": "Diagnostic accuracy",
+    "place": "Table 2 · External validation · NIS",
+    "question": "How does the mix of positive and negative cases affect the overall accuracy of the NIS model?"
+  },
+  "BSN-P-86450DD0": {
+    "revision": "746bc39445f576d15418a6e535ebd58f2fb64d3777050a7f8052a5bea96a8d85",
+    "field": "Clinical statistics",
+    "place": "Results and supplement · ICU admissions by trial group",
+    "question": "How precisely can the trial estimate the difference between groups in ICU admissions?"
+  },
+  "BSN-P-9360AE52": {
+    "revision": "ac357ecbddff422598107925cb98b04677278942c56b53b010ad61e270ad38ce",
+    "field": "Statistics",
+    "place": "Table 4 · Second survey, depression",
+    "question": "Under the survey’s coding, which direction does each depression estimate point?"
+  },
+  "BSN-P-E494F121": {
+    "revision": "d118ba1d1ae2346b534fc826b3855c4285f4311b4e10a0b6fe440943864c1aa6",
+    "field": "Clinical statistics",
+    "place": "TAPAS · One-year outcomes and follow-up methods",
+    "question": "What does the one-year follow-up tell you about cardiac death and reinfarction after clot aspiration?"
+  },
+  "BSN-P-FFA42054": {
+    "revision": "4a349b55d7ea72241975162c6669245b82d99014d5d55fbec2f213bc4f6da148",
+    "field": "Diagnostic accuracy",
+    "place": "Abstract · Diagnostic performance (N = 748, 241 insulin-resistant)",
+    "question": "Given the prevalence in this study, how often would a positive TyG test indicate insulin resistance?"
+  },
+  "BSN-P-0CC860AC": {
+    "revision": "33225cdd07ae91cc9002ad168c2d17c707ed82572cd44acd8cfc8f3d2f05159a",
+    "field": "Clinical guidelines",
+    "place": "Table 11, apixaban",
+    "question": "How does the guideline describe the role of kidney function in the apixaban dose criteria?"
+  },
+  "BSN-P-77CF7457": {
+    "revision": "9d7e67e9dee04cce9451f194f5670187cad28b0cb1ae4bcfdd2a3a7cdf8d977c",
+    "field": "Clinical statistics",
+    "place": "Methods and Results · Interim analysis of the primary outcome",
+    "question": "Which stopping rule applies at this analysis, and how should the primary result be interpreted?"
+  },
+  "BSN-P-41A33851": {
+    "revision": "5a362b2e044dccb34819794a1f6728ef9d222f73d09c02608f7631241c879954",
+    "field": "Statistics",
+    "place": "Figure 2, advanced economies, 1946 to 2009, highest debt group",
+    "question": "How does the weighting of countries and years affect estimated growth in the highest debt group?"
+  },
+  "BSN-P-5F938CE0": {
+    "revision": "7ebbbb45ea2443d295aba0a2adbc3123a18e2d3bc2f12956dfc53777fe91a28c",
+    "field": "Clinical statistics",
+    "place": "Abstract and Table 2 · Delirium subgroup comparison",
+    "question": "What does an exact comparison of the delirium counts tell you about the two groups?"
+  },
+  "BSN-P-02248D2B": {
+    "revision": "6b65b48680efb6ed791e8e0c5c7cdb1eac94de9e6aa6b1f6546f88902730bed1",
+    "field": "Clinical statistics",
+    "place": "University final report, PDF page 13, dataset ④",
+    "question": "How are recorded events distributed by site, clinician and treatment group in the university report?"
+  },
+  "BSN-P-63E0139A": {
+    "revision": "8f4bb59f0e46063d6d7f78132874564af462e5b408ae5771e99c8f9153ebdf7e",
+    "field": "Clinical guidelines",
+    "place": "Recommendations 15–17",
+    "question": "What baseline risk and follow-up period would you use to calculate the absolute difference in deep vein clots?"
+  },
+  "BSN-P-70A89289": {
+    "revision": "cce73ed2b4d247f806e54f2b661d319345f8213208c0ab468f2d67af6e63b3fc",
+    "field": "Clinical statistics",
+    "place": "Supplementary Table S37 · Page 79",
+    "question": "Which coronary events belong in each treatment group, and how are they counted?"
+  },
+  "BSN-P-D58EA847": {
+    "revision": "8caf3f54796beb339b311a7192051112a0f04851caee9962cebb22989ff7a6b0",
+    "field": "Clinical statistics",
+    "place": "Table 5 · Overall adverse events within 0 to 28 days · Grade 3 · Placebo",
+    "question": "How many placebo recipients had a grade 3 event by day 28 across the study schedules?"
+  },
+  "BSN-P-3C6CA5D6": {
+    "revision": "e74a05d3e0959a419ef516ddfa1e117dc8011affd79f2d8df5475acd76bee7ad",
+    "field": "Statistics",
+    "place": "Study 3, Data rows 2 to 13489",
+    "question": "How do starting mileage and miles driven compare across the assigned groups?"
+  },
+  "BSN-P-CB35ABAB": {
+    "revision": "9ba9ce5fb66f042413798f04fab00da27c70e05934e589c06e1bcc533222a2bc",
+    "field": "Diagnostic accuracy",
+    "place": "Table 7 · Logistic regression (LR) · Pima dataset",
+    "question": "What F1 score is consistent with the precision and recall for logistic regression on the Pima data?"
+  },
+  "BSN-P-4531041C": {
+    "revision": "9ea39f96328f18f593ea37b5d94389b84bfcc4c6c5114b59ef888d5898c8e36c",
+    "field": "Statistics",
+    "place": "Results · self-regulation, group effect after Table 2",
+    "question": "What probability follows from the reported F statistic and degrees of freedom for self-regulation?"
+  },
+  "BSN-P-612384B0": {
+    "revision": "7fe012730e6cb0b02898c4178a6f45c957aec45a8b056d75a175656ae9994a5a",
+    "field": "Clinical statistics",
+    "place": "Tables 2 and 3",
+    "question": "What do the summary measures in each table tell you about the change in liver enzymes?"
+  },
+  "BSN-P-EDEFA460": {
+    "revision": "a23b3e6f05b9b0ae825d5246041f595b9275d371538b31e0bdf67683181fc894",
+    "field": "Clinical statistics",
+    "place": "Tables 1, 3 and 5",
+    "question": "How strong is the evidence for differences in postoperative events when you compare the group counts?"
+  },
+  "BSN-P-771F60B2": {
+    "revision": "d10ccee11a93a27fee4cdd4c503a3a54ba4522196694a999d235e9533123086b",
+    "field": "Statistics",
+    "place": "Review Table 1 vs Wang (2020) Tables 1 & 4",
+    "question": "Which associations in the review are supported by the measures and comparisons in the original survey?"
+  },
+  "BSN-P-A9B143D3": {
+    "revision": "efce56dea83dd30e046b74c51f5c7a6254776c607153269c8b5077cf60113878",
+    "field": "Statistics",
+    "place": "Tables 1–5 · Age, sex and occupation",
+    "question": "What unadjusted odds ratios follow from the counts for age, sex and occupation?"
+  },
+  "BSN-P-1A9F7B84": {
+    "revision": "08f5e5b39d6f8dc933b092214e1877935324133406d3df62ca83758f8996dfa8",
+    "field": "Statistics",
+    "place": "Figure 3 · Combined anxiety and depression",
+    "question": "Which group sizes and reference categories could account for the estimates of anxiety and depression together?"
+  },
+  "BSN-P-D61AEB14": {
+    "revision": "af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5",
+    "field": "Diagnostic accuracy",
+    "place": "Table 1 and Supplementary Figures 15–17 · Age-related macular degeneration",
+    "question": "Which studies contribute to each estimate of accuracy, sensitivity and specificity?"
+  },
+  "BSN-P-A2AF22C3": {
+    "revision": "66cebe970f77b5cc07e899f01f43a52a073aac8890e8aaa93e0b01e64064aecc",
+    "field": "Statistics",
+    "place": "Table 1 · Current employment status · Part-time",
+    "question": "How many part-time workers answered the question, and which responses enter the denominator?"
+  },
+  "BSN-P-6C65F64A": {
+    "revision": "cbd79fc6747fa1221f4e96e7a5b5adb154f01c452cd1956a4b3b2d796e0e7349",
+    "field": "Statistics",
+    "place": "Studies 1 and 2 · Indirect effects on vaccination intentions",
+    "question": "Which indirect effects can you reproduce under the authors’ mediation model?"
+  },
+  "BSN-P-AB969723": {
+    "revision": "1bf28d17b2ed4be913391ee8be2b22bacd82ca8051d6ff83878e23849429c500",
+    "field": "Clinical statistics",
+    "place": "ClinicalTrials.gov primary outcome table · Improved responders",
+    "question": "What treatment difference and uncertainty can you estimate from the registry’s responder counts?"
+  },
+  "BSN-P-495784A9": {
+    "revision": "005a646a906f41b9539baa0145f7e910ee4084dcbb4ef0eda130a49ea2f52510",
+    "field": "Clinical statistics",
+    "place": "Allocation list and Table 2",
+    "question": "Which participants appear in the allocation record and which enter the analysis?"
+  },
+  "BSN-P-78968A29": {
+    "revision": "d283557f6385da6152210c633064802c00d068f16146532d331f97aa644fd11e",
+    "field": "Statistics",
+    "place": "Results and Table 1",
+    "question": "How many distinct participants contribute to the review after accounting for the cohorts in Table 1?"
+  },
+  "BSN-P-D1D9C0F9": {
+    "revision": "0f84e3f5cdf2e2f8cfc8f2162c21b7fb5ff721eed58ae98499460721ced410e0",
+    "field": "Diagnostic accuracy",
+    "place": "Table 3 row 36 · Significant fibrosis (≥F2), DLRE 5 images, training (n = 266)",
+    "question": "What is the chance of a correct negative classification for significant fibrosis in the training set?"
+  },
+  "BSN-P-8CB6C4F1": {
+    "revision": "f10496d314f86808750a9826482c6e6f0643dd6ca9bb50bba505a8418be92745",
+    "field": "Statistics",
+    "place": "Chapter 2, Table 2-4, US years of life lost, 1990 and 2019",
+    "question": "How are years of life lost combined across categories in each year?"
+  },
+  "BSN-P-44A8E8AF": {
+    "revision": "6d67fcf837380e51af1524563fe065532912f27e0410602389341b584b3bd3a6",
+    "field": "Clinical statistics",
+    "place": "Table 2, one and 24 hours",
+    "question": "How would you compare the frequency of sore throat between groups at each time point?"
+  },
+  "BSN-P-5E831F13": {
+    "revision": "629262802931fe9c2c06e1edf6cffcdd77dcf9031ee8b1d2d7dcd1e45bb3abbf",
+    "field": "Laboratory data",
+    "place": "Supplementary Fig. 9b · Loaded vs empty LNP bins",
+    "question": "How do particle size distributions compare between loaded and empty particles across the bins?"
+  },
+  "BSN-P-36F657D3": {
+    "revision": "ed9d3357ad9a2d51711bb7098da773641cec7f37fdf63356d263adc8b9f451a4",
+    "field": "Laboratory data",
+    "place": "Extended Data Fig. 1c · Source Data",
+    "question": "How do the individual measurements in the workbook contribute to each plotted group?"
+  },
+  "BSN-P-B626A826": {
+    "revision": "662b73241c5e3998d2d9e93704a8a605278f0d5664f29b3c366e6f2b52963ff7",
+    "field": "Diagnostic accuracy",
+    "place": "Tables 3 and 4 · PHQ-2 performance",
+    "question": "What likelihood ratio follows from the PHQ-2 results, and how does it relate to predictive value?"
+  },
+  "BSN-P-2C65C81B": {
+    "revision": "91f9df72d3f7cff731b72b418a04a957eb5565db5a21f0fe8ea046313006bf97",
+    "field": "Diagnostic accuracy",
+    "place": "Table 3 · Independent validation · qCSI",
+    "question": "What overall accuracy is consistent with the qCSI class rates in independent validation?"
+  },
+  "BSN-P-20055E30": {
+    "revision": "d00b57e626968db4c08b72c8c4ddde190fbc285e2db3cf8cd5c84a405b46aa66",
+    "field": "Diagnostic accuracy",
+    "place": "Table 2 · EAT-10 cut-off of 3, OD row",
+    "question": "What does a negative swallowing screen mean for the people in this study?"
+  },
+  "BSN-P-BFFEDAF3": {
+    "revision": "2270f3cad16abcb08f27813e8878345ca6cd0db16a8b7037ef8a5dc74db1aa8d",
+    "field": "Electrochemistry",
+    "place": "Fig. 6a · Fe/Fe vs Cu/Cu catalyst curves",
+    "question": "How do the workbook units and plotting scale relate to the peaks for each catalyst?"
+  },
+  "BSN-P-FB5D757A": {
+    "revision": "1fd156d786d1da4d6448b29e065f284d710ccab021b6abd9fb3673219f40aa54",
+    "field": "Diagnostic accuracy",
+    "place": "Table 2 · Random forest (RF) · Injury class (I)",
+    "question": "Which F1 scores are possible given the precision and recall for the injury class?"
+  },
+  "BSN-P-A4DA33A8": {
+    "revision": "7095aba20124ab1e5f351bc090b7277669d47b51511cc3730017a7e5e7dd4355",
+    "field": "Statistics",
+    "place": "Tables 2 and 3 · Anxiety severity",
+    "question": "What uncertainty would you expect around anxiety severity given the number of students in each group?"
+  },
+  "BSN-P-18D730A1": {
+    "revision": "e8fc764ebc5d64df8eede019c6c129ced80639f3272f29d1a615550f4cf71476",
+    "field": "Diagnostic accuracy",
+    "place": "Public X-ray archive and the two training notebooks",
+    "question": "What information about the diagnostic classes is available to the model from the image files and preprocessing?"
+  },
+  "BSN-P-46E70709": {
+    "revision": "0de4254eacc386c8892969cc55ac5bec94f692faba4cab1460c820b4c02da10e",
+    "field": "Electrochemistry",
+    "place": "Fig. 2c (2023) vs Fig. 3b (2022) · Fuel-cell durability",
+    "question": "How do the operating conditions, current and power compare between the two fuel-cell reports?"
+  },
+  "BSN-P-924DF2BC": {
+    "revision": "92305f823a6cde1295d142f0a05f18279d94e869e8729370060f72cf7d120cac",
+    "field": "Clinical statistics",
+    "place": "Table 1 and Results · Baseline characteristics and delirium",
+    "question": "How would you analyse the group counts for delirium and the spread of baseline measurements?"
+  },
+  "BSN-P-3F1D3400": {
+    "revision": "d597271a45a74ae2e65790fccccfc951c27cc4c7829581389f3c4374f3aefc04",
+    "field": "Clinical guidelines",
+    "place": "Table 2, Pulmonary Embolism, and reference 111",
+    "question": "Which population contributed the pulmonary embolism estimate in the cited study?"
+  },
+  "BSN-P-B1965392": {
+    "revision": "2fa1e586c94eb72279efee229486e685f61fc6a41949792997469ec2deb6c92b",
+    "field": "Spectroscopy",
+    "place": "Supp. Fig. 21 (Aug 2019) vs Fig. 1e (Feb 2019) · Cu LMM Auger",
+    "question": "What do the two copper scans show after accounting for calibration and the source of each measurement?"
+  },
+  "BSN-P-82FB5E91": {
+    "revision": "45f4dc7a9f1cd35f96fd9425f4e94683b34c578ca0b236fed2b65f4f2ae992e2",
+    "field": "Diagnostic accuracy",
+    "place": "Data section, Table 4 and the released bacterial pneumonia training and test folders",
+    "question": "Which features of the training and test files could a classifier use to distinguish the groups?"
+  },
+  "BSN-P-3489C9A9": {
+    "revision": "e40027961188ff77dd9d6ba18d539e908f38970cdbf8e07bd9e5657eae0496cd",
+    "field": "Laboratory data",
+    "place": "Fig. 1h & Extended Data Fig. 6b · Efferocytosis traces",
+    "question": "Which measurements represent distinct controls, and how are the controls used across the panels?"
+  },
+  "BSN-P-3E3DA9DE": {
+    "revision": "861554bb433a34bc6b7ee61678b5913dd017ad5b3003e26ccafc06d2d8d95416",
+    "field": "Electrochemistry",
+    "place": "Figure 6b–d · ten product-to-power ratios",
+    "question": "How does the reported power relate to voltage and current density under each condition?"
+  },
+  "BSN-P-B4C4EEA2": {
+    "revision": "787ea506c741e0c800f8a633f2ed404080b1ab6b821bf7b0142b81e3bae901f3",
+    "field": "Clinical statistics",
+    "place": "Table 3, page 8",
+    "question": "How do the stiffness and function scores change across visits in the knee trial?"
+  },
+  "BSN-P-4CEBEDCE": {
+    "revision": "c527f02b0381abd730bb419e8acc6f7461e93bd76646775c96c2a5c056256727",
+    "field": "Laboratory data",
+    "place": "Fig. 1b (2025) vs Fig. 1d (2023) · Tensile load-displacement",
+    "question": "Which materials and test conditions does each load-displacement series describe?"
+  },
+  "BSN-P-3FEE9ADD": {
+    "revision": "1bafafb583046d1ce2fc4620a7a3ebd34ed0c53d83a478c2951599031e31bef0",
+    "field": "Electrochemistry",
+    "place": "Fig. 2f · Polarization & power-density curve",
+    "question": "What power density do you calculate from the polarization data using the stated units?"
+  },
+  "BSN-P-4A844F4D": {
+    "revision": "8fd385ad8be708a66fa08ec63ba58d334d1172c3f599d4b329e41d136c76b091",
+    "field": "Statistics",
+    "place": "Table 2 · BRCS resilience scale",
+    "question": "How would you calculate the mean square for resilience from the analysis of variance?"
+  },
+  "BSN-P-E1513471": {
+    "revision": "07903f5f7d2822eabbd82eb736cdca402ff1eab1b869cd2b3a25415b2b2f7ac4",
+    "field": "Laboratory data",
+    "place": "Figure 3e, C4 to F9 and L4 to S9",
+    "question": "How does the share of carbon in each soil fraction vary by year?"
+  },
+  "BSN-P-26E89F1D": {
+    "revision": "38470dee43ebc90dd909da81ea477e6ee4aebe80dffca1e8f71da711283e7312",
+    "field": "Statistics",
+    "place": "Fig. 5f · Slow-band PLV modulation",
+    "question": "What is the experimental unit for slow-band modulation, and how are measurements grouped by mouse?"
+  },
+  "BSN-P-BF57E03F": {
+    "revision": "49ee5a431057fd7003f0bc22068bdb1e4fe3cbde5de2ae266c49f9cc0f8d9a58",
+    "field": "Electrochemistry",
+    "place": "Figs. 4c, 6a, 6b · SAN-CeHP-PBI power density",
+    "question": "Which area and units convert current and voltage to the plotted power density in each panel?"
+  },
+  "BSN-P-ABD97C5E": {
+    "revision": "597fc3fa15e8c14c7376121fcb1c7510b3d9663d2a58a59f15ede0002a3f58d6",
+    "field": "Spectroscopy",
+    "place": "Fig. 2a · O-H stretch (-0.31 V vs -0.51 V)",
+    "question": "How does the shape of the O–H stretch vary with voltage across the measured range?"
+  },
+  "BSN-P-B213D7F1": {
+    "revision": "070090ce563272a710df98ad1459be3a04286ad9be357aeca8efce6e9cd4d93f",
+    "field": "Diffraction",
+    "place": "Figure 3a, page 4",
+    "question": "What features distinguish the diffraction traces after accounting for the display offsets?"
+  },
+  "BSN-P-2ED8A993": {
+    "revision": "6659c52c554a2e47ceb20457940f055d3acea2537c0c9b5608a4f78e02c22c19",
+    "field": "Diffraction",
+    "place": "Figure 4d · 0 V and −0.1 V",
+    "question": "How do the diffraction profiles vary across the measured angles?"
+  },
+  "BSN-P-D12FA3ED": {
+    "revision": "7f6aea4e5cedaccd14e9ab327c4a342010b9991c81875d31ec9efa1f5fd93a24",
+    "field": "Electrochemistry",
+    "place": "Fig. 5j · F4DEE-1 vs F4DEE-4 pouch-cell cycles",
+    "question": "How does the performance of each pouch cell evolve over the charge cycles?"
+  },
+  "BSN-P-463F8684": {
+    "revision": "916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935",
+    "field": "Statistics",
+    "place": "Section 2.3 · Algorithm 1, Theorem 2 and supporting file S1, page 5",
+    "question": "Which tickets can the stated selection rule choose, and under what assumptions does the theorem apply?"
+  },
+  "BSN-P-BCAA3F4E": {
+    "revision": "53a59649553f4f7e38a18471c9b15647c917c01a953fb457308ce561d2e6b0c2",
+    "field": "Microscopy",
+    "place": "Figure 1F, WT BM → WT, and Figure 2E, TRAF6 MC-WT",
+    "question": "Which tissue fields and experimental groups are represented in the two lung panels?"
+  },
+  "BSN-P-85D75937": {
+    "revision": "c07bf269042703899f5fa32c5cc77922da0821f49e77565e0de2c9e38000c726",
+    "field": "Spectroscopy",
+    "place": "Figure 5h · both sides of the peak",
+    "question": "How do the Raman profiles compare on either side of the main peak?"
+  },
+  "BSN-P-D3B0AD5D": {
+    "revision": "17db7d0585b21685f00146807beb164db33899fea75e6f61762ab98fef7838c3",
+    "field": "Spectroscopy",
+    "place": "Supplementary Figure 4b · h-ZIS and Pt3.0-ZIS",
+    "question": "How do the Raman features of the two samples compare after accounting for background and display offsets?"
+  },
+  "BSN-P-27B95CBB": {
+    "revision": "43651bebfe9303a0d71a9b6b0608a8944784065abd0b9ec2b3f63a48b403638f",
+    "field": "Diffraction",
+    "place": "Figure 5a · Before and after the first charge",
+    "question": "How would you describe the material’s diffraction pattern at each charge state?"
+  },
+  "BSN-P-62CF22AC": {
+    "revision": "e96a43035f41d8ac9a3f61b91bf82754e2c24316f073050f8520ec81384ec588",
+    "field": "Electrochemistry",
+    "place": "Figs. 4a–4b · Pt methanol oxidation CVs",
+    "question": "How do the voltammograms change under compression and tension?"
+  },
+  "BSN-P-C1627500": {
+    "revision": "b8943b2f6856f73005162b4e9575f3af48915a2c5df0d925ffa9f096da3e9b87",
+    "field": "Diffraction",
+    "place": "Fig. 3a · Fresh vs 3-month NFPP-E PXRD",
+    "question": "What do the diffraction data tell you about the material after three months of storage?"
+  },
+  "BSN-P-E41F86DB": {
+    "revision": "3ab07239f1d63e47ac9edce40d2b83180ea8433751ddc8877d317f2d9f6bc5bb",
+    "field": "Clinical statistics",
+    "place": "Figure 5 and Discussion",
+    "question": "What change in response probability does the SmartDelay odds ratio imply at the observed baseline risk?"
+  },
+  "BSN-P-0D7628ED": {
+    "revision": "7c549bd299f1c9eb81be89f173dc56eeee6aa8121757f52054adf11af6bcee48",
+    "field": "Clinical statistics",
+    "place": "Patients and methods and Table 1 in Gao and Jia",
+    "question": "Which age distributions are possible given the ranges and group counts in the two reports?"
+  },
+  "BSN-P-7F3349DF": {
+    "revision": "586b7367a74de06e4d478cd771e5167ddbe6f52891720cdf7ff60a1b10571905",
+    "field": "Laboratory data",
+    "place": "Table 7, all four columns",
+    "question": "How much of the white cell count does each reported category account for?"
+  },
+  "BSN-P-934C7723": {
+    "revision": "79b3fb905522dcbb12dfd9f4e833c118c87e9c16db38a5760f0dc95da2deed7b",
+    "field": "Clinical statistics",
+    "place": "Results and Table 2 · Major clinical endpoints, pages 4 and 6",
+    "question": "Which group serves as the reference for each endpoint, and how do the ratios relate to survival?"
+  },
+  "BSN-P-D7A52D8D": {
+    "revision": "d08c22b82310b350abf0a896c0991d3fb73cef90f004fd95db987c65a1801368",
+    "field": "Clinical statistics",
+    "place": "Tables 2 and 3",
+    "question": "How do baseline weights enter the comparison between exercise groups?"
+  },
+  "BSN-P-2680D016": {
+    "revision": "59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133",
+    "field": "Clinical statistics",
+    "place": "Table 1 and Table 2",
+    "question": "How do the laboratory measures vary between ICU groups and time points?"
+  },
+  "BSN-P-F497A2BE": {
+    "revision": "884a09c3b3747551cefd483d51416696065834884808031ae129a940c52a0fe9",
+    "field": "Clinical statistics",
+    "place": "Table 3 and Table 5",
+    "question": "What difference in recurrence can you estimate from the reported cervical cancer counts?"
+  },
+  "BSN-P-993C07CA": {
+    "revision": "f8a3c4a1ef5105679066209ae27eab28d9681282ecfffc97894d05d1f2565814",
+    "field": "Clinical statistics",
+    "place": "Figure 4 and Figure S4C",
+    "question": "How does the diet trial define and plot change from baseline in each panel?"
+  },
+  "BSN-P-BD0593E9": {
+    "revision": "1499841b2f398ed55590a0cfda63efbbcf09afc3bccaa51c2c992b861c6ab83b",
+    "field": "Laboratory data",
+    "place": "Data file S1, sheet 1D",
+    "question": "How are the swab measurements for each hamster and collection day calculated?"
+  },
+  "BSN-P-7A493A93": {
+    "revision": "740c36058da2afd5d27dab103c8be9da0d4d1695dc1c48c84ba406981c9f8d8f",
+    "field": "Clinical statistics",
+    "place": "Pages 893–895 · Table 1, Methods and outcome estimates",
+    "question": "How would you reproduce the baseline comparisons using the methods reported for the two groups?"
+  },
+  "BSN-P-6588EF48": {
+    "revision": "bbc42a134fd8b43674cbab58b479dc58a2b848ad0887973fa852b48c1dc55847",
+    "field": "Clinical statistics",
+    "place": "Baseline and outcome tables across three reports",
+    "question": "Which participants and measurements do the three caesarean reports describe?"
+  },
+  "BSN-P-0BAEC76E": {
+    "revision": "8d9323b481131c00efcfbc2c374ff582cb9120cd288a7baf82505b478eb1b315",
+    "field": "Clinical statistics",
+    "place": "Abstract and Table 2",
+    "question": "How often did participants experience nausea under each treatment in the breast cancer trial?"
+  },
+  "BSN-P-FED79D58": {
+    "revision": "196bca9004dfacb654d1ed46ba23c85c472737ab0474423b12c217bb497762be",
+    "field": "Statistics",
+    "place": "Review entries for off-pump and on-pump bypass surgery",
+    "question": "Which surgical groups and outcomes do the review entries refer to in the original bypass trial?"
+  },
+  "BSN-P-B0BFEDEC": {
+    "revision": "c0cf5de79b6013c18bb4f751f9fff0159ee88d3ec53eec2a771a87e1c4237f77",
+    "field": "Spectroscopy",
+    "place": "Fig. 3a · Operando Raman (1.7 V vs 1.8 V)",
+    "question": "Which Raman features vary between 1.7 V and 1.8 V?"
+  },
+  "BSN-P-98FF0E94": {
+    "revision": "3975fd85e75fe68865fcb40da61840f020160b1592bb8e8bcc308a6db6f5257a",
+    "field": "Clinical statistics",
+    "place": "Results and S7 Table",
+    "question": "Which participants meet the study’s stated criteria for a good response?"
+  },
+  "BSN-P-BFE038FC": {
+    "revision": "53f4047db74b13c0f06cd6c45f831f1efbcecebaded6b250b50741474847f4ae",
+    "field": "Clinical statistics",
+    "place": "Figure 2 and section 2.5",
+    "question": "How would you estimate the number of days with cold symptoms for each quercetin group?"
+  },
+  "BSN-P-158341CF": {
+    "revision": "0145d9571db8efffa01865d11ce66fb388057a60d968acbd2e2fd2e703f4ce68",
+    "field": "Clinical statistics",
+    "place": "Table 2, page 490",
+    "question": "How are the placebo estimate and its confidence limits calculated?"
+  },
+  "BSN-P-7018E8C8": {
+    "revision": "78bc09db2b1eb2847e595e6244be2384a4319b9e8e563b7b082b42fe32950345",
+    "field": "Clinical statistics",
+    "place": "Table 3 and the pain comparison",
+    "question": "How do the pain scores compare between the fibromyalgia groups using the reported scale?"
+  },
+  "BSN-P-C568F0B2": {
+    "revision": "ec1719017e93fc6ffb73a225c6ad76b3012a5704692b91735482f27f4766b04f",
+    "field": "Clinical statistics",
+    "place": "Tables 4B and 4C",
+    "question": "How are individual health scores distributed across the two antibiotic groups?"
+  },
+  "BSN-P-FF09A8A8": {
+    "revision": "9e2e119d4d124f29966e83fd9120eb9f0566d494eac47f146bd8b6891ac8363e",
+    "field": "Electrochemistry",
+    "place": "Supplementary Fig. 23b · Na2Mn3O7 KIE LSV",
+    "question": "How does the current vary between water and heavy water over the voltage range?"
+  },
+  "BSN-P-0806FA0A": {
+    "revision": "6128f0751dc3d6f50d0d033942545f85773fcf22815de901716a84a3aa146479",
+    "field": "Spectroscopy",
+    "place": "Figure 3c Raman maps and Figure 3a-1 spectra",
+    "question": "How do the Raman maps relate to the spectra and spatial sampling described in the methods?"
+  },
+  "BSN-P-067FB82D": {
+    "revision": "107655c2a1b937eda2681f850e4ed6222f4c6e5f574f1686a13954e69c145ff9",
+    "field": "Spectroscopy",
+    "place": "Fig. 2k · Operando Raman (2.472 V vs 2.592 V)",
+    "question": "What changes do the Raman readings show between 2.472 V and 2.592 V?"
+  },
+  "BSN-P-EF030955": {
+    "revision": "45aceb597902c1d6878ab11bea0d4337aa862a815b848666e6cf3167947cb05c",
+    "field": "Spectroscopy",
+    "place": "Fig. 1g · Pd XPS (Ga2O3-1.3 nm vs NiOx-bulk)",
+    "question": "How do the palladium spectra vary with the support material and baseline treatment?"
+  },
+  "BSN-P-7B74D4F1": {
+    "revision": "ca185519749f4f7d8ae6508361b7f352889aa510ad0470cec00c36239739a875",
+    "field": "Laboratory data",
+    "place": "Supplementary Figure 21, C4:C2354 and E4:E2354",
+    "question": "What changes can you measure before and after 15 days in ethanol?"
+  },
+  "BSN-P-23B39DAC": {
+    "revision": "38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84",
+    "field": "Clinical statistics",
+    "place": "Methods and Table 4 · Symptom scores",
+    "question": "Which symptom scores and summaries does the trial’s rating scale allow?"
+  },
+  "BSN-P-0F21B1AB": {
+    "revision": "f7323dfc6cc679ac2c661f99181bf3a242a1cb608a5cf22dc6167dc84467d6bb",
+    "field": "Clinical statistics",
+    "place": "Supplementary Tables S6 to S10",
+    "question": "How would you assess the strength of the subgroup comparisons given the reported counts?"
+  },
+  "BSN-P-5F2CE27D": {
+    "revision": "859663ca1d3adbded95be5bc8b3bc10d6de47d6725e2fae34130f2760032e1b2",
+    "field": "Spectroscopy",
+    "place": "Supplementary Fig. 10a · CsPbBr3 Stern-Volmer PL",
+    "question": "How does the emission intensity change across the concentrations used for the Stern–Volmer analysis?"
+  },
+  "BSN-P-BB9F338E": {
+    "revision": "e17bcc1330b1d8386f9050f5db96c976c0c1e077d28cd2b5acc5790633a769de",
+    "field": "Spectroscopy",
+    "place": "Figure 4c · Five and ten minutes",
+    "question": "Which features of the infrared spectra change over those five minutes?"
+  },
+  "BSN-P-66AEEA2E": {
+    "revision": "c29d6d4bfb39ed0783df6084330758e4951f005b0a800b54e08b4d3df5060ed9",
+    "field": "Diffraction",
+    "place": "Supplementary Figure 4 · Fresh and used catalyst",
+    "question": "What can the diffraction scans tell us about changes after catalyst use?"
+  },
+  "BSN-P-EB3EE888": {
+    "revision": "b696be44d43ab34fa1787e9253478c94f36f935f27a47125ba10dad919fc9e9b",
+    "field": "Laboratory data",
+    "place": "Figure 3B and Figure 3C",
+    "question": "What precision and variability do you observe in the source values for the inflammation measures?"
+  },
+  "BSN-P-05843B27": {
+    "revision": "5b39da1051fff9ec6c64fcfe8bee753681056f36cc9680fcfbb81a7c7ab84323",
+    "field": "Spectroscopy",
+    "place": "Supplementary Figure 7a, G3:H323 and M3:N323",
+    "question": "What spectral features distinguish the two catalyst measurements?"
+  },
+  "BSN-P-C516830B": {
+    "revision": "8c3d9706e118c93d62259a809bb6ea2b0cfb71e7cc1cdfeb1e24615f230c0ac1",
+    "field": "Spectroscopy",
+    "place": "Figure 2c · Iron K-edge, two and three hours",
+    "question": "What evidence is there for a change in the iron environment over time?"
+  },
+  "BSN-P-A534CAA0": {
+    "revision": "ca224fdb07f0fd90fe524caeb1e1714b015f49eaee4e43dfce8c3e865070cf9a",
+    "field": "Spectroscopy",
+    "place": "Fig. 4c · Infrared 0.80 V vs 0.70 V",
+    "question": "How do the infrared spectra at the two voltages compare across the recorded range?"
+  },
+  "BSN-P-DCE50756": {
+    "revision": "100b403a93c13ecc0c0a36f68de23ee1fd5f520303ccce01aca5eb644740c8c7",
+    "field": "Spectroscopy",
+    "place": "Figures 1G and 2G · energy and intensity readings",
+    "question": "What energy calibration and intensity scale would you use to compare these spectra?"
+  },
+  "BSN-P-837CF85B": {
+    "revision": "f328c626fd948040e7865deec1e599567d7a7da2229cdca3441376109501914e",
+    "field": "Spectroscopy",
+    "place": "Fig. 2c · Li 1s XPS spectra",
+    "question": "How do the lithium peak positions and shapes vary between samples?"
+  },
+  "BSN-P-0982D40B": {
+    "revision": "1759f848f60e073f6d90e74f80f03b0ea8284200dcfd5f6880677bf1d000b911",
+    "field": "Laboratory data",
+    "place": "Figure 3D and S4B",
+    "question": "What do the underlying rows tell you about the precision and independence of the plotted observations?"
+  },
+  "BSN-P-86A82CC0": {
+    "revision": "0105ee6ff49d4595bba15e53f6a5e18493dc8afe24f236ee102e539634130871",
+    "field": "Diffraction",
+    "place": "Supplementary Fig. 37 · Variable-temp PXRD (338 K vs 348 K)",
+    "question": "How does the diffraction pattern vary between 338 K and 348 K?"
+  },
+  "BSN-P-10061487": {
+    "revision": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
+    "field": "Diagnostic accuracy",
+    "place": "Page 14 · heart.py, CSV lines 329 and 1092 and Cleveland data line 38",
+    "question": "How does the model process records that describe the same patient measurements?"
+  },
+  "BSN-P-03038A33": {
+    "revision": "6467f7fd2c4f0001b66f56668b779e57a39ba44c119da1a4c147be9afc2e5242",
+    "field": "Laboratory data",
+    "place": "Figure 4B and 4D to 4G, and S4E",
+    "question": "How do the individual measurements relate across panels and what normalization is described?"
+  },
+  "BSN-P-63A6C4D1": {
+    "revision": "9d96adda348ddc7bdbdc7f1680c2f517706610273a5a3b9fd7540adff03fd6c2",
+    "field": "Electrochemistry",
+    "place": "Fig. 2d · Co HSACs RRDE polarization curves",
+    "question": "How do the polarization curves vary by catalyst across the measured potential range?"
+  },
+  "BSN-P-FD39B426": {
+    "revision": "7e6b810ba372f47d4866c3d32426a6f685fac987edede68309a6a43dc904514a",
+    "field": "Spectroscopy",
+    "place": "Fig. 6b · Upconversion spectra (2.5, 4.5, 9.5 nm)",
+    "question": "How does particle size affect the shape and intensity of the emission spectra?"
+  },
+  "BSN-P-BADA4DB4": {
+    "revision": "90e36791e9a6d260b239ce41523aa36fb9737e421283938dd1a07e69f0c3d451",
+    "field": "Electrochemistry",
+    "place": "Fig. 12d · 20/30/40/50 mV/s",
+    "question": "How does the current response vary as the scan rate increases?"
+  },
+  "BSN-P-94ECB4CB": {
+    "revision": "162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1",
+    "field": "Clinical statistics",
+    "place": "Table 3, week 0 and week 12",
+    "question": "What correlation between baseline and follow-up is consistent with the reported spread in triglyceride changes?"
+  },
+  "BSN-P-F993534E": {
+    "revision": "895068456f97bc99a365e05ad189452342a2d16a2e0e743d401e426ff51d3b22",
+    "field": "Clinical statistics",
+    "place": "Tables 3 and 4",
+    "question": "How precisely can the vitamin D trial estimate changes in blood sugar from these tables?"
+  },
+  "BSN-P-791EE2BE": {
+    "revision": "29c10668d239f1b7e76b30c1d4cd5f45ace40b7551dc31c67ae68c04405cfc1c",
+    "field": "Diffraction",
+    "place": "Fig. 1a · Zeolite Pt-A-6h vs Pt-A-12h PXRD",
+    "question": "What differences can you resolve between the zeolite diffraction scans after six and twelve hours?"
+  },
+  "BSN-P-419CB60C": {
+    "revision": "833425c675be8585e8bc4bf6ab38287c0c3de880d353d960a4a9301ef32fe8bb",
+    "field": "Electrochemistry",
+    "place": "Figure 5a–d · Durability measurements",
+    "question": "What is the relationship between the reported voltage and resistance measurements?"
+  },
+  "BSN-P-1636163F": {
+    "revision": "ee515334d97e5bc59ffb6e6f56d229bc8f8562fa5ff635b2a5e45c9c5593a221",
+    "field": "Spectroscopy",
+    "place": "Figure 2d and Supplementary Figure 2c",
+    "question": "What do the Raman measurements show at each excitation wavelength?"
+  },
+  "BSN-P-BDC266A1": {
+    "revision": "85fccea4d2b7a711d2add54c82520cb468cc1717178479898dd1f46c1771a0e3",
+    "field": "Spectroscopy",
+    "place": "Supplementary Fig. 8b · Graphene Raman (Cu vs Pt)",
+    "question": "How does the choice of copper or platinum affect the graphene Raman profiles?"
+  },
+  "BSN-P-3C08FE51": {
+    "revision": "19ee85234412fab5125a88aea9598ae31dbb5209e7f3ba769478ec4958b101ae",
+    "field": "Laboratory data",
+    "place": "Supplementary Figs. 6b–6c · BDA-HBPs vs HDA-HBPs TGA/DTG",
+    "question": "How do the two materials respond to the temperature ramp in the thermal analysis?"
+  },
+  "BSN-P-4188575E": {
+    "revision": "7a865eb9c9fc7c213d054b157d6606209055c1a58959022d0b0edff9941e5ece",
+    "field": "Spectroscopy",
+    "place": "Supplementary Figures 13 and 23 · spectra",
+    "question": "Which spectra serve as references, and how were the other measurements normalized?"
+  },
+  "BSN-P-252D0B62": {
+    "revision": "7dae530c878a53bb6e47b2f06d39d28a2776f4b8b45f711c2f8a2601f0c5f810",
+    "field": "Spectroscopy",
+    "place": "Supplementary Fig. 17b · 0-cycle vs 50-cycle UV-Vis",
+    "question": "How do the absorption peaks and intensities change over 50 cycles?"
+  },
+  "BSN-P-50D2A902": {
+    "revision": "12be7b398d01a4ec7d59f5cbf3404476e95d18dcb28c523d6d0f8faee7536948",
+    "field": "Laboratory data",
+    "place": "Figure 7, rows 2 to 19",
+    "question": "How do individual mouse weights vary between groups over time?"
+  },
+  "BSN-P-A6C4E19B": {
+    "revision": "93c87ff13aecbc1fc1df9f64dc37ade02c14ba3adb951ff5cce2a174df8cf54a",
+    "field": "Laboratory data",
+    "place": "Fig. 7d · Vesicle 02 vs Vesicle 04 Wetted FRAP",
+    "question": "How do the recovery kinetics compare between the two vesicles after normalization?"
+  },
+  "BSN-P-0ED8D9E5": {
+    "revision": "468aaee30bcaa6f181ddfdaa1359d43a627f6cff8cc6f4fcf6a3e6ad467d6e46",
+    "field": "Laboratory data",
+    "place": "Figure 2d · depth scans in C through G",
+    "question": "Which features of the profiles vary with depth and measurement scale?"
+  },
+  "BSN-P-E7BC00C3": {
+    "revision": "50e86827819f65be4ddea3a2c5d7ba395c054b5c469379db5311c2a6716b3718",
+    "field": "Spectroscopy",
+    "place": "Fig. 7A · UV-Vis absorbance (pH 10.1 vs pH 10.27)",
+    "question": "How does the absorbance spectrum change across the two pH conditions?"
+  },
+  "BSN-P-32EAC91B": {
+    "revision": "4751e1a9d74f32b350853fa9a548cb6cbfd873cbb8885aecad5b40ac79afdedd",
+    "field": "Laboratory data",
+    "place": "Fig. 2f · Vecuronium vs Acetylcholine control",
+    "question": "What do the vecuronium and acetylcholine control curves each measure?"
+  },
+  "BSN-P-63C33875": {
+    "revision": "e9b819371210aea49d8939e365631c646fbc1e291de76d3769932850b318f36d",
+    "field": "Electrochemistry",
+    "place": "Figure 4l, rows 4 to 404",
+    "question": "How does the capacitor response change across the recorded runs?"
+  },
+  "BSN-P-B4A510EA": {
+    "revision": "a0afcabed8a6cd77ec6ad7a3720a304c8f07d14e9de80f9e2851de5abe73080f",
+    "field": "Electrochemistry",
+    "place": "Fig. 6e · 100 h AEMWE durability (1,000 vs 2,000 mA/cm²)",
+    "question": "How does the voltage evolve over 100 hours at each current density?"
+  },
+  "BSN-P-1231DCDC": {
+    "revision": "5cc67f779fad756f66e5aee35e497c7df0805c4a89cdd1cde4340a225b295214",
+    "field": "Electrochemistry",
+    "place": "Figure 5a · resistance runs in C–D and K–L",
+    "question": "How are resistance and voltage measured or derived for each run?"
+  },
+  "BSN-P-C658A965": {
+    "revision": "adccbcc4c86d55915cb50bbd86d726bfa8f39a6b0796290afd65ea0eb45365da",
+    "field": "Diffraction",
+    "place": "Figs. 3a–3b · E-beam dose GIWAXS profiles",
+    "question": "What differences do you see in the scattering profiles with increasing electron dose?"
+  },
+  "BSN-P-7038A279": {
+    "revision": "6060e10670e87278546b0e187ac19f70d57b2c36831eb9d027c711c5e031e3b0",
+    "field": "Electrochemistry",
+    "place": "Supplementary Fig. 30a · Day 1 vs Day 3 LSV",
+    "question": "How does current density vary between the first and third days at comparable potentials?"
+  },
+  "BSN-P-9E7DFEF7": {
+    "revision": "38c181fb8dcf3f87e152e560cb7d7bd737f1f0dea5e798df5f9baf65e90d6620",
+    "field": "Diffraction",
+    "place": "Figure 1b · Source workbook, columns E–H",
+    "question": "What do the X-ray readings show after 30 hours and after 60 days in air?"
+  },
+  "BSN-P-5B7A49E0": {
+    "revision": "09c2782dd90a5bf7110200226dbfbe61be8f4b9d7f7dd3cd92a6db1c6af318ac",
+    "field": "Spectroscopy",
+    "place": "Figure 3 ESR and Supplementary Figure 16 current",
+    "question": "How does the ESR signal evolve over time, and what does the current measurement add?"
+  },
+  "BSN-P-902A6C28": {
+    "revision": "90448125a469c796b751c0495cf872b7a80903f13b56e1636674372e72755b84",
+    "field": "Spectroscopy",
+    "place": "Fig. 1d · PAAm vs VH5 FTIR transmittance",
+    "question": "How do the infrared bands compare across the two materials after accounting for the plotting baseline?"
+  },
+  "BSN-P-D3C7E382": {
+    "revision": "734754c642c8819d2557ef52d63b69d137dd9051ebd063df9d5fff4c5dec7157",
+    "field": "Spectroscopy",
+    "place": "Supplementary Figure 29b · Positions 4 and 5",
+    "question": "Which features of the emission spectra vary with position?"
+  },
+  "BSN-P-1AD41D78": {
+    "revision": "ec6ef4e9e06061d1462f2fabbad6557467835924649171516a194610c22281c4",
+    "field": "Laboratory data",
+    "place": "Supplementary Figure 4b, dataset description and Source Data 4, sheet Fig. 7 (b)",
+    "question": "Which participants and measurements contribute to the supplementary figure and source data?"
+  },
+  "BSN-P-519F57CC": {
+    "revision": "91e3da008e011bb4ebc03e38abacb4159426ff64f62541ce70806e76cc054d1a",
+    "field": "Microscopy",
+    "place": "Figure 3I, BxPC-3 with RSC96 shATG7, and Figure 5B, BxPC-3 with RO",
+    "question": "Which cell fields and experimental conditions are represented in the two pancreatic cancer panels?"
+  },
+  "BSN-P-379E253E": {
+    "revision": "11f10df899e1ea890052052a660b382d0482a1955de482baa13bb11e26c2d7aa",
+    "field": "Laboratory data",
+    "place": "Figure 3B, rows 5 to 21",
+    "question": "How does the spreadsheet derive the individual plant measurements and group totals?"
+  },
+  "BSN-P-748E2A50": {
+    "revision": "c9191b50b1c628298a03b7afd8359b91d93eadeba569da2f83014202558d5243",
+    "field": "Laboratory data",
+    "place": "Figures 5b and 5g · Source values",
+    "question": "What units and normalization would you use to compare the series in each panel?"
+  },
+  "BSN-P-6057C225": {
+    "revision": "87562c1aebd3388af5781d06069886b50db418d75d423ba8dfa2c5dc3d65f652",
+    "field": "Diffraction",
+    "place": "Figures 3b and 3e · diffraction scans",
+    "question": "Which features vary between the diffraction scans across the angle range?"
+  },
+  "BSN-P-08981C9D": {
+    "revision": "2df1ed7c7691c6f1270d3cb0d0ceebfd669e94defb07f77cb50a42a74f628887",
+    "field": "Microscopy",
+    "place": "Figure 4F, SW620 si-circ, and Figure 7D, SW620 si-circ + in-miR",
+    "question": "What do the cell fields show under each inhibitor condition?"
+  },
+  "BSN-P-F70E4E8F": {
+    "revision": "88de47139f4c1d58b01a23e4fb018a69472a84520068bbccacae2d013311f595",
+    "field": "Spectroscopy",
+    "place": "Supplementary Fig. S8 · UV-Vis kinetic aliquots",
+    "question": "How do the optical spectra vary across the reaction time points?"
+  },
+  "BSN-P-675948CF": {
+    "revision": "3aa12add46a1b03014082e9613b1be153a05556e125a3e685c7b561ddf769b6e",
+    "field": "Diffraction",
+    "place": "Figure 5e and Figure 4b",
+    "question": "What changes in the X-ray readings can you identify before and after the reaction?"
+  },
+  "BSN-P-50300A40": {
+    "revision": "d761dc9fd9391e345db7c1c3bf29b4eccca7ae785dc5eb54e745ac5af5b6f019",
+    "field": "Spectroscopy",
+    "place": "Supplementary Figures 2, 13 and 23 · optical comparisons",
+    "question": "How do the optical profiles vary with experimental conditions in the three figures?"
+  },
+  "BSN-P-951E28E1": {
+    "revision": "8613cf0a09d53312ac7ce5cb9367c60e39fc8e33ed0e608311a6030c3976655b",
+    "field": "Spectroscopy",
+    "place": "Figure 2f absorbance and Figure 3c photocurrent",
+    "question": "How are the AMCI absorbance and photocurrent series normalized against the comparison samples?"
+  },
+  "BSN-P-98D5055E": {
+    "revision": "239cc41dc9a25add7302df9baf342dffc687625eaa9335509b5d9ae71802dc43",
+    "field": "Laboratory data",
+    "place": "Fig. 5i · Neuron 1 ECL brightness trace",
+    "question": "How is the brightness trace for neuron 1 calculated from the recorded signal?"
+  },
+  "BSN-P-A8D85194": {
+    "revision": "bbc33fa1804abb370ce296401a9a624c81791a4b356ad96176a115ec4c7e153f",
+    "field": "Statistics",
+    "place": "Table 1 vs Table 4 · Gender (N=307)",
+    "question": "Which survey respondents contribute to each table’s demographic breakdown?"
+  },
+  "BSN-P-28E919BC": {
+    "revision": "166115a41f2c46e4c235657dadf63b6573940663e4b1605b98d7e90147aa7b80",
+    "field": "Spectroscopy",
+    "place": "Figure 3c · Infrared slices 4 and 7",
+    "question": "How do the infrared measurements compare after accounting for the plotting scale?"
+  },
+  "BSN-P-855FE25D": {
+    "revision": "ea45596d7be0d44d6acb0756ae39365fe7278c84385732d87066ad516468c03b",
+    "field": "Laboratory data",
+    "place": "Cell survival and membrane assays",
+    "question": "How do the workbook values vary across samples and assay types?"
+  },
+  "BSN-P-11FA48FF": {
+    "revision": "1e188a5c00c5f010e945b5e3e1ad7dd61391975efe3b74d164e7541545908cdb",
+    "field": "Microscopy",
+    "place": "Figure 6A · Panels 1 and 3",
+    "question": "What can the cell images tell us about the effect of reducing TrkA activity?"
+  },
+  "BSN-P-E8A13889": {
+    "revision": "d0504f4daf18b35ec6c3a08e612cf697d4bddbbafc59c4a0e777ceb7232439e3",
+    "field": "Spectroscopy",
+    "place": "Fig. 3b · Operando Raman (−0.1 V vs 0.3 V)",
+    "question": "What changes in the Raman spectrum can you resolve between −0.1 V and 0.3 V?"
+  },
+  "BSN-P-C30F7EC6": {
+    "revision": "6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d",
+    "field": "Spectroscopy",
+    "place": "Figure 3B · Aqueous and organic chambers",
+    "question": "How does the figure distinguish the signals from the two chambers?"
+  },
+  "BSN-P-057D42DD": {
+    "revision": "7b1822067d366b77aa01f7bfb4eeeff8b4f0160558e33be8fd39c78496d7e43f",
+    "field": "Laboratory data",
+    "place": "Figure 6 and the associated workbook",
+    "question": "How are the immune cell measurements calculated for each mouse and condition?"
+  },
+  "BSN-P-3FB31568": {
+    "revision": "123a9356e46f7aff6b6f3eddf81cc6b858af79fb5d326ab300fa39378608cf35",
+    "field": "Microscopy",
+    "place": "Figures 3 and 4",
+    "question": "Which experiments, samples and controls are shown in each figure?"
+  },
+  "BSN-P-A3D8ECA8": {
+    "revision": "02dbbc066bd1ddf2b8b04af24a3ccd6c9042742ba5ec2a9e4b82c9d9c619d77f",
+    "field": "Laboratory data",
+    "place": "Figure 5C, V4 to AA18",
+    "question": "How are daily parasite growth readings derived in the source workbook?"
+  },
+  "BSN-P-39AABA4E": {
+    "revision": "c9cac492bfada840d42242d44e85a70b3165eec3e15dfbba32dd81b74be974da",
+    "field": "Laboratory data",
+    "place": "Figure 2D and 2E",
+    "question": "How were the worm measurements obtained and normalized across the two panels?"
+  },
+  "BSN-P-F2E3BEF6": {
+    "revision": "bd0cfac3de7a223b5799c82c5cbf66d1c4f4557bc5bd2ec2edab5a848a4d4824",
+    "field": "Laboratory data",
+    "place": "Figures 5, 6 and their supplements",
+    "question": "What reference measurements are used to quantify the blots across these figures?"
+  },
+  "BSN-P-516D5B97": {
+    "revision": "db59b8b39b64911248672b20d063dd56c242553aca45ca584718d8574f27c9d6",
+    "field": "Laboratory data",
+    "place": "Figures 2 to 7 and 9C",
+    "question": "What precision and rounding do you observe in the muscle measurements across the source files?"
+  },
+  "BSN-P-E595D40C": {
+    "revision": "913c8b034c40d7a00ad3a550c683ee69862d10faf70f69fe91ae98b960b58086",
+    "field": "Laboratory data",
+    "place": "Source sheets and Figure 3G",
+    "question": "How are the cancer study measurements recorded and rounded in the underlying sheets?"
+  },
+  "BSN-P-C423451C": {
+    "revision": "376a4e7d16e0f1b5544c73e185d6dc658173f5800bf288c88a89102b414550f3",
+    "field": "Microscopy",
+    "place": "Figure 5 · Author manuscript",
+    "question": "Which regions of tissue are represented in the control and treatment panels?"
+  },
+  "BSN-P-70CD6910": {
+    "revision": "cb1f4b98ca991dd49bc3eb8076cf6ac3404ff4d2d20aa00a302c8a4b72a7eb40",
+    "field": "Laboratory data",
+    "place": "Figure 6B",
+    "question": "How do the two protein measurements vary across individual samples?"
+  },
+  "BSN-P-2E8CC414": {
+    "revision": "1fa813c8391921ccd4bae1b03f6b58b0fa37ea9103e27c9a0a8c988783bc0da6",
+    "field": "Laboratory data",
+    "place": "Figure 5A · Growth measurements in the source workbook",
+    "question": "How were the individual growth measurements obtained and combined?"
+  },
+  "BSN-P-8DE30EA2": {
+    "revision": "a65af8de30f6a48639833fe880b9e484c8dd99b2d8c1564e8be9d2f5a1f617cb",
+    "field": "Statistics",
+    "place": "Supplement, Extended Analysis, preterm delivery plot and main paper, Table 2",
+    "question": "Which participants contribute to the placebo denominator for preterm delivery in each analysis?"
+  },
+  "BSN-P-6A6ECFF6": {
+    "revision": "a50a826e8f878cf93fda21a886a3a31312ba7295b7d36ea07c504b423a282d81",
+    "field": "Laboratory data",
+    "place": "Figure 4D, B4 to G13",
+    "question": "How do the readings vary between drought conditions and across replicates?"
+  },
+  "BSN-P-DECC0C7E": {
+    "revision": "788ffe3b3b5443c8c97cdcc9b397a042961a44734cda2f151f4fb9ff03eb3b76",
+    "field": "Microscopy",
+    "place": "Figs. 7a & 9a · 3D AFM topography",
+    "question": "Which surface features distinguish the two atomic force microscopy scans?"
+  },
+  "BSN-P-23D59126": {
+    "revision": "ceec465e2f18af41b3b4d5c5dc07451bf48a55f8b016313db94d0104d1976101",
+    "field": "Microscopy",
+    "place": "Figure 8A · Case 1",
+    "question": "Which tissue regions and markers does each panel show for case 1?"
+  },
+  "BSN-P-C8FCBE74": {
+    "revision": "dd6342994a7bc3720c9f5dabfab5dfeeac291284b3710f3b8adca427127e4054",
+    "field": "Laboratory data",
+    "place": "Figures 2E and 2I",
+    "question": "How do the measurements compare across the two liver experiments after accounting for normalization?"
+  },
+  "BSN-P-53D873B1": {
+    "revision": "84abe1ea611183c1525619e39b39fdb9694533f72f8e9922981b23c786161d48",
+    "field": "Microscopy",
+    "place": "Figure 6A and 6E",
+    "question": "How are the baseline scans assigned to groups in each panel?"
+  },
+  "BSN-P-C64922AB": {
+    "revision": "7ab46e46022d50920f07dc7a75ef512dd5b6cbf28658647a0d611ace163b72c7",
+    "field": "Microscopy",
+    "place": "Figures 1 and 4, 3 and 6",
+    "question": "Which samples and controls are represented across the four sets of images?"
+  },
+  "BSN-P-4FD2F3EA": {
+    "revision": "63e3a40955050f650aee95b41cdd9ad747018557c82c73dd324bbd31d5964f7b",
+    "field": "Clinical statistics",
+    "place": "Table 1 · CVVHD column · Chronic kidney disease (CKD)",
+    "question": "What denominator would you use to estimate the proportion with chronic kidney disease in the CVVHD group?"
+  },
+  "BSN-P-C26CAE38": {
+    "revision": "857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088",
+    "field": "Clinical statistics",
+    "place": "Results · comfort scores 0–1",
+    "question": "How many participants or observations contribute to the reported proportion with a comfort score of 0 or 1?"
+  },
+  "BSN-P-B3394769": {
+    "revision": "e7db3265df52f529b2762ba32fcd7129292da02778f55959923f5f6b8cb59fba",
+    "field": "Clinical statistics",
+    "place": "Table 2 · Cardiovascular disease",
+    "question": "How would you report the odds ratio and its uncertainty for immediate orthostatic hypotension?"
+  },
+  "BSN-P-6D506554": {
+    "revision": "90fba3d3bffb99207c57cbdf8d885bd047aaf61e8bd5d13ddb2d32eb0163219c",
+    "field": "Clinical statistics",
+    "place": "Results and Tables 1 and 2 · travel times and correlations",
+    "question": "How are patients distributed between hospitals, and which travel times enter the correlations?"
+  },
+  "BSN-P-46FD69C1": {
+    "revision": "ee11f7b140ea44d7eddfb3017f9a95dfc1e135a3a1dc9e5e96dfefd47e73ac10",
+    "field": "Laboratory data",
+    "place": "Figure 5, S19 and Table S9",
+    "question": "How do the blood profiles vary between samples and how were they processed?"
+  },
+  "BSN-P-9DAB8993": {
+    "revision": "ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe",
+    "field": "Laboratory data",
+    "place": "Figure 3c, C5–C6 and Figure 3a, C11–C12 · Page 654",
+    "question": "How do the microplastics measurements in the workbook relate to the plotted PE* curve?"
+  },
+  "BSN-P-C1167536": {
+    "revision": "27487fdc4da04139cad9cd6a943c3e7a5ea722b1fa931e64e5afa8c446867a1e",
+    "field": "Microscopy",
+    "place": "Figures 3B and 4B",
+    "question": "Which mouse groups and tissue sections do the two panels represent?"
+  },
+  "BSN-P-86780896": {
+    "revision": "18108c45910bfa98099721b477c6e400fe2a8b8b0401385b501fdd3ac88c5255",
+    "field": "Laboratory data",
+    "place": "Figure 2E and Figure 7C",
+    "question": "How do the control measurements vary in precision and distribution across the two experiments?"
+  },
+  "PB-001": {
+    "revision": null,
+    "field": "Exposure assessment",
+    "place": "Discussion · Reference dose for a 60 kg adult",
+    "question": "How does the estimated exposure compare with the reference dose?"
+  }
+}

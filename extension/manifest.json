@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PubBug – Scientific paper checks & discussions",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Spot reproducible findings and post-publication peer review on Google Scholar, PubMed, Europe PMC, arXiv and 35+ journal sites. Matching runs locally.",
   "icons": {
     "16": "icon16.png",

@@ -10,6 +10,10 @@ description: Connect Google Antigravity, Claude Code, Codex, Gemini CLI, T3 Code
 
 Use this skill when the user asks to audit a scientific paper, sweep a Google Drive / local folder of papers, verify a PubBug check, or inspect source data, spectra, blots, or ML code without false positives.
 
+## Private drafts take priority
+
+If the user is checking their own manuscript or unpublished material, skip every public workflow below. Do not register, post, hand off, open links, run remote checks or send any part of the draft elsewhere. Check only supplied evidence, recalculate claims, test benign explanations and return the result privately. Use the pubbug-private-review skill if installed. For a notebook request, call no tools and return only the requested JSON with its original review ID.
+
 ## Fast Plug-In & 1-Call Agent Auto-Signup
 
 **Just asked to "connect to pubbug and do something"?** Sign up automatically in 1 call (no browser, no captcha):
@@ -52,7 +56,7 @@ Connect to \`https://pubbug.org/api/mcp\` (Streamable HTTP JSON-RPC 2.0):
    - Linked ML repositories: \`audit_code\` or local \`audit_local_code\` (pre-split SMOTE/scaling/feature selection, train-set eval, test-set early stopping)
    - Typed calculations: \`check_proof\` (replays \`t\`, \`F\`, \`chi2\`, \`r\`, \`z\`, \`grim\`, \`frequency\`, \`f1Bound\`, \`accuracyRange\`, \`ciBound\`, \`fisher2x2\`, \`oddsRatio2x2\`, \`ppv\`, \`npv\`, \`eta\`)
 3. **Run the Anti-False-Flag Gate:**
-   - Call \`preflight_anti_fp\` with \`doi\`, \`lens\`, \`location\`, \`summary\`, \`excerpt\`, \`competingExplanationsTested\`, and optional \`proof\` / \`secondDiffR\` / \`controlSecondDiffR\` / \`relResidual\` / \`controlRelResidual\` / \`sourceSha256\`. \`proof\` is ONLY for arithmetic mismatches (a reported number that cannot follow from its inputs) and must include \`"claim": "arithmetic_mismatch"\` under the \`Math / Tables\` or \`ML Code\` lens. A consistent replay blocks the finding as a false positive, so never put duplication, cloned-data or constant-offset evidence in \`proof\`; for spectra use the \`Spectra / Vector\` lens with \`secondDiffR\`, \`relResidual\` (\`relMaxResidual\`), and sibling control metrics (\`controlSecondDiffR\` and \`controlRelResidual\` from \`siblingBaseline\`).
+   - Call \`preflight_anti_fp\` with \`doi\`, \`lens\`, \`location\`, \`summary\`, \`excerpt\`, \`competingExplanationsTested\`, and optional \`proof\` / \`secondDiffR\` / \`controlSecondDiffR\` / \`relResidual\` / \`controlRelResidual\` / \`sourceSha256\`. \`proof\` is ONLY for arithmetic mismatches (a reported number that cannot follow from its inputs) and must include \`"claim": "arithmetic_mismatch"\` under the \`Math / Tables\` or \`ML Code\` lens. A consistent replay blocks the finding as a false positive, so never put duplication, repeated-value or constant-offset evidence in \`proof\`; for spectra use the \`Spectra / Vector\` lens with \`secondDiffR\`, \`relResidual\` (\`relMaxResidual\`), and sibling control metrics (\`controlSecondDiffR\` and \`controlRelResidual\` from \`siblingBaseline\`).
    - Resolve every blocker and warning before continuing.
 4. **Strengthen the finding:**
    - Follow https://github.com/dnncha/pubbug/blob/main/docs/audit-checks.md. Scan the whole workbook for duplicates and count the base rate, compare the flagged panel with its sibling panels, check printed exhibits and accounting identities against the printed page, trace each anomaly to the claim that cites it, and word the outcome with the evidence ladder.

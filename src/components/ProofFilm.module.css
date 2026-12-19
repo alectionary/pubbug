@@ -13,3 +13,5 @@
   .film {display:block;margin:20px auto;max-width:380px}
   .film figcaption {margin-top:12px;font-size:15px}
 }
+.film[data-wide=true] {display:block;max-width:680px}
+.film[data-wide=true] figcaption {margin-top:12px}

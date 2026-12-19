@@ -1,0 +1,173 @@
+.tools {
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.tools details {
+  margin: 0;
+  scroll-margin-top: 5rem;
+}
+.tools details + details {
+  border-top: 1px solid var(--line);
+}
+.tools label {
+  margin: 0;
+  font-size: 15px;
+}
+.tools summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  list-style: none;
+  font: 550 16px/1.35 var(--sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tools summary::-webkit-details-marker {
+  display: none;
+}
+.tools summary:hover,
+.tools details[open] > summary {
+  color: var(--green-dark);
+}
+.tools summary svg:last-child {
+  margin-left: auto;
+  flex: none;
+}
+.tools details[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.tools .choices summary {
+  font-size: 15px;
+}
+.tools .choices,
+.panel,
+.panel label:not(.option),
+.pair {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+.tools .choices {
+  padding: 0 0 14px;
+  gap: 4px;
+}
+.choices > details,
+.receipt {
+  background: var(--wash);
+  padding-inline: 16px;
+  border-radius: var(--radius-sm);
+}
+.choices > div {
+  padding: 12px 16px 0;
+}
+.tools .choices .orcid summary {
+  font-size: 14px;
+  font-weight: 450;
+  justify-content: start;
+  min-height: 44px;
+}
+.tools .orcid summary svg:last-child {
+  margin-left: 0;
+}
+.tools .choices > div p,
+.tools .panel p,
+.receipt p {
+  margin: 0;
+  color: var(--ink);
+  font: 400 15px/1.55 var(--sans);
+}
+.tools .choices > div p,
+.tools .panel p + p {
+  margin: 6px 0 12px;
+}
+.tools .panel {
+  padding: 4px 0 18px;
+}
+.tools .panel .hint,
+.panel label .hint {
+  color: var(--dim);
+  font: 400 14px/1.5 var(--sans);
+}
+.panel fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.panel legend,
+.panel label:not(.option) {
+  font-weight: 550;
+  gap: 6px;
+}
+.panel .option {
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 40px;
+}
+.panel input[type="radio"] {
+  accent-color: var(--green-dark);
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.panel input:not([type="radio"]),
+.panel textarea {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font: 400 16px/1.45 var(--sans);
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+}
+.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.panel output:empty {
+  display: none;
+}
+.panel output {
+  font-weight: 500;
+}
+.panel .submit {
+  background: var(--action);
+  color: var(--action-ink);
+  padding: 11px 18px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: 550 15px/1.5 var(--sans);
+  justify-self: start;
+  cursor: pointer;
+}
+.panel .submit:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.tools :is(input, textarea, summary, button, a):focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 3px;
+}
+.tools .panel [role="alert"] {
+  color: var(--red);
+}
+.receipt {
+  padding: 10px 0 20px;
+}
+.receipt code {
+  display: block;
+  margin-top: 8px;
+}
+@media (max-width: 420px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+  .panel .submit {
+    justify-self: stretch;
+  }
+}

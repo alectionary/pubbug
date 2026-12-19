@@ -11,9 +11,9 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Scientific paper forensics tools and statistical calculators",
+  title: "Paper-checking tools and statistical calculators",
   description:
-    "Free browser-local tools for checking scientific papers: GRIM test, p-value checker, 2×2 Fisher & OR, PPV/NPV, source data spreadsheets, and retraction screening.",
+    "Free tools that run in your browser: GRIM test, p-value checker, 2×2 Fisher & OR, PPV/NPV, spreadsheet checks, and retraction screening.",
   path: "/tools",
   ogImage: {
     url: "/api/og/page-tools",
@@ -30,9 +30,9 @@ export default function Tools() {
       <JsonLd
         data={[
           collectionListJsonLd({
-            name: "PubBug Scientific Forensics Tools & Statistical Calculators",
+            name: "PubBug paper-checking tools and calculators",
             description:
-              "Browser-local calculators and paper checking tools for verifying published research.",
+              "Browser tools and calculators for checking published research.",
             path: "/tools",
             items: [
               ...WORKBENCH_TOOLS.map((t) => ({
@@ -59,8 +59,8 @@ export default function Tools() {
         <div>
           <h1>What do you want to check?</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Check each tool’s label to see where it processes your data, or{" "}
-            <a href="#calculators">jump to statistical calculators</a>.
+            Each tool’s badge tells you whether your files stay in this browser or leave it. Or{" "}
+            <a href="#calculators">skip to the calculators</a>.
           </p>
         </div>
         <div className="actions">
@@ -93,7 +93,7 @@ export default function Tools() {
 
       <h2 id="calculators">Statistical calculators</h2>
       <p>
-        Each calculator runs locally in your browser with a real worked example. Edit any input to test an assumption live.
+        Each calculator runs in your browser and opens with a worked example. Change any number to see the result update.
       </p>
       <div className="calc-directory">
         {calculators.map((t) => (

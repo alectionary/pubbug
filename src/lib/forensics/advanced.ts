@@ -16,6 +16,8 @@ export interface AdvancedFinding {
     | "corr_matrix"
     | "regression_table"
     | "cross_table_dup"
+    | "estimate_se_z"
+    | "grantham_score"
     | "sem_fit_algebra"
     | "sem_ic_comparability"
     | "sem_path_coherence"
@@ -417,7 +419,7 @@ export function scanCarlisleBaseline(text: string): AdvancedFinding[] {
         excerpt: `${pValues.length} baseline pairs (n1=${n1}, n2=${n2}): ${samples.slice(0, 3).join("; ")}`,
         reported: `Mean baseline p = ${meanP.toFixed(3)} across ${pValues.length} variables`,
         computed: `Expected 0.500 (uniformity p = ${combinedP.toExponential(2)})`,
-        explanation: `Under genuine simple randomization, baseline p-values are Uniform(0,1) with mean 0.50. These ${pValues.length} variables are far closer between arms than expected by chance.`,
+        explanation: `Under simple randomization with continuous, correctly calibrated tests, the expected mean baseline p-value is 0.50. These ${pValues.length} variables are far closer between arms than expected by chance.`,
         assumption:
           "Assumes simple randomization of independent variables. Stratified/minimized randomization or correlated measurements can legitimately raise mean baseline p.",
       });

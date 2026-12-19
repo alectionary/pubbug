@@ -1,6 +1,4 @@
 "use client";
-import { caseReading } from "@/lib/domain/case-reading";
-
 import { useState, useEffect, useMemo } from "react";
 import { ReaderVote } from "./ReaderVote";
 import {
@@ -10,19 +8,19 @@ import {
   IMPACT_TIER_LABELS,
   impactPillClass,
   matchesImpactFilter,
+  type CaseImpactSummary,
   type ImpactFilter,
 } from "@/lib/impact";
 import {
   EVIDENCE_LABELS,
   EPISTEMIC_LABELS,
-  type EpistemicClass,
   STATUS_LABELS,
-  unifiedCases,
-  paperMatcher,
   type CaseStatus,
-  type CommunitySnapshot,
-  type UnifiedCase,
-} from "@/lib/ledger";
+  type EpistemicClass,
+  type EvidenceBlockKind,
+} from "@/lib/ledger-labels";
+import { paperMatcher, type PaperIdentifierCarrier } from "@/lib/domain/paper-id";
+import type { PriorityTier, StructuralSeverity } from "@/lib/ledger";
 import {
   TRIAGE_PRESETS,
   matchesTriagePreset,
@@ -32,11 +30,69 @@ import { Search, X } from "lucide-react";
 import {
   commentKinds,
   paperLink,
+  type CommentKind,
 } from "@/lib/community";
 import { normalizeIdentifier } from "@/lib/proof";
+import { paperIdentifier } from "@/lib/domain/paper-directory";
 
-function isDirectIdentifier(raw: string) {
-  return /^(?:10\.\d{4,9}\/\S+|PMID:\d{5,9})$/i.test(normalizeIdentifier(raw));
+export type ExplorerCase = {
+  caseId: string;
+  slug: string;
+  pbId?: string | undefined;
+  origin: "curated" | "bunsen" | "community";
+  title: string;
+  readingTitle: string;
+  change?: string;
+  canonicalPath: string;
+  doi: string;
+  pmid?: string | undefined;
+  pmcid?: string | undefined;
+  works: Array<PaperIdentifierCarrier & { citations?: number | null | undefined }>;
+  paperTitle: string;
+  journal: string;
+  year: number;
+  location: string;
+  excerpt: string;
+  question: string;
+  summary: string;
+  category?: string | undefined;
+  handle?: string | undefined;
+  credit?: string | undefined;
+  score?: number | undefined;
+  status: CaseStatus;
+  epistemicClass: EpistemicClass;
+  reproductions: number;
+  challenges: number;
+  commentCount: number;
+  impact: CaseImpactSummary;
+  evidenceBlocks: Array<{ kind: EvidenceBlockKind }>;
+  triage?: {
+    structuralSeverity: StructuralSeverity;
+    priorityTier: PriorityTier;
+    downstreamImpact: { totalCitations: number | null };
+  } | undefined;
+  proofMethod: string | null;
+};
+
+export type ExplorerComment = {
+  number: number;
+  handle: string;
+  created: number;
+  score?: number | undefined;
+  comment: {
+    doi: string;
+    kind: CommentKind;
+    location: string;
+    excerpt: string;
+    body: string;
+    authorDeclared?: boolean | undefined;
+    meta?: { paperTitle?: string | undefined; journal?: string | undefined } | undefined;
+  };
+};
+
+function includesQuery(text: string, query: string) {
+  const searchable = text.toLowerCase();
+  return query.split(/\s+/).every(word => searchable.includes(word));
 }
 
 type GroupKey =
@@ -76,7 +132,7 @@ function legacyMethodGroup(method: string): "stats" | "diagnostic" | "counts" | 
   return "ci";
 }
 
-function matchesGroup(c: UnifiedCase, group: GroupKey): boolean {
+function matchesGroup(c: ExplorerCase, group: GroupKey): boolean {
   if (group === "all") return true;
   if (group === "comments") return false;
   if (
@@ -87,10 +143,10 @@ function matchesGroup(c: UnifiedCase, group: GroupKey): boolean {
   ) {
     return c.evidenceBlocks.some((b) => b.kind === group);
   }
-  return Boolean(c.proof && legacyMethodGroup(c.proof.method) === group);
+  return Boolean(c.proofMethod && legacyMethodGroup(c.proofMethod) === group);
 }
 
-function orderScore(c: UnifiedCase): number {
+function orderScore(c: ExplorerCase): number {
   if (c.origin === "community") return 100000 + (parseInt(c.slug.replace(/\D/g, ""), 10) || 0);
   if (c.pbId) return 50000 + (parseInt(c.pbId.replace(/\D/g, ""), 10) || 0);
   return c.year * 10;
@@ -98,7 +154,7 @@ function orderScore(c: UnifiedCase): number {
 
 const SHORT_STATUS: Record<CaseStatus, string> = {
   open: "Awaiting review",
-  reproduced: "Reproduced",
+  reproduced: "Match reported",
   disputed: "Disputed",
   overturned: "Overturned",
   withdrawn: "Withdrawn",
@@ -126,7 +182,13 @@ function statusDotClass(status: CaseStatus) {
   return "tracker-dot dot-open";
 }
 
-export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
+export function Explorer({
+  cases: allCases,
+  comments,
+}: {
+  cases: ExplorerCase[];
+  comments: ExplorerComment[];
+}) {
   const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
   const [kind, setKind] = useState<"all" | EpistemicClass>("all");
@@ -138,7 +200,6 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
   const [journalFilter, setJournalFilter] = useState("");
   const [sortBy, setSortBy] = useState<SortMode>("impact");
   const [showAll, setShowAll] = useState(false);
-  const comments = useMemo(() => snapshot?.comments ?? [], [snapshot]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -226,8 +287,6 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
     if (location.href !== url.href) history.replaceState(history.state, "", url);
   }, [ready, kind, group, preset, impactFilter, journalFilter, sortBy, statusFilter, query]);
 
-  const allCases = useMemo(() => unifiedCases(snapshot), [snapshot]);
-
   const journals = useMemo(() => {
     const setJ = new Set<string>();
     for (const c of allCases) if (c.journal) setJ.add(c.journal);
@@ -236,32 +295,25 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
   }, [allCases, comments]);
 
   const q = normalizeIdentifier(query).toLowerCase();
-  const trimmed = query.trim();
-  const directId = /^\d{5,9}$/.test(trimmed)
-    ? "PMID:" + trimmed
-    : /^\d{4}\.\d{4,5}(?:v\d+)?$/i.test(trimmed)
-      ? normalizeIdentifier("arXiv:" + trimmed)
-      : isDirectIdentifier(query)
-        ? normalizeIdentifier(query)
-        : "";
+  const directId = paperIdentifier(query);
 
   const matchingCases = useMemo(() => {
     if (group === "comments") return [];
     const match = directId ? paperMatcher(directId) : null;
     const list = allCases.filter((c) => {
       if (!matchesGroup(c, group)) return false;
-      if (!matchesTriagePreset(c, preset)) return false;
+      if (!matchesTriagePreset(c as unknown as Parameters<typeof matchesTriagePreset>[0], preset)) return false;
       if (!matchesImpactFilter(c.impact, impactFilter)) return false;
       if (journalFilter && c.journal !== journalFilter) return false;
       if (statusFilter !== "all" && c.status !== statusFilter) return false;
       if (kind !== "all" && c.epistemicClass !== kind) return false;
       if (!q || match?.(c)) return true;
-      return [
+      return includesQuery([
         c.caseId,
         c.slug,
         c.pbId || "",
         c.title,
-        caseReading(c).title,
+        c.readingTitle,
         c.journal,
         c.doi,
         c.pmid ? "PMID:" + c.pmid : "",
@@ -277,10 +329,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
         IMPACT_TIER_LABELS[c.impact.impactTier],
         DOMAIN_RISK_LABELS[c.impact.domainRisk],
         c.year,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(q);
+      ].join(" "), q);
     });
     return list.toSorted((a, b) => {
       if (sortBy === "impact") {
@@ -320,7 +369,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
         return false;
       }
       if (!q) return true;
-      return [
+      return includesQuery([
         comment.doi,
         comment.meta?.paperTitle || "",
         comment.meta?.journal || "",
@@ -330,10 +379,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
         commentKinds[comment.kind] || "",
         handle,
         "D-" + number,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(q);
+      ].join(" "), q);
     });
   }, [comments, group, journalFilter, q]);
 
@@ -397,7 +443,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                 <input
                   type="search"
                   aria-label="Search cases and discussions"
-                  placeholder="Search paper, journal, DOI, or ID…"
+                  placeholder="Title, journal, DOI or case ID"
                   value={query}
                   onChange={(e) => set(e.target.value)}
                 />
@@ -419,7 +465,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                 <span>
                   {group === "comments"
                     ? `${totalMatches} discussion posts`
-                    : `Showing ${visibleCases.length} of ${matchingCases.length} cases`}
+                    : `${visibleCases.length} of ${matchingCases.length} ${matchingCases.length === 1 ? "case" : "cases"}`}
                 </span>
                 {hasFilters && (
                   <button
@@ -516,11 +562,11 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortMode)}
                 >
-                  <option value="impact">Biggest impact</option>
+                  <option value="impact">Estimated impact</option>
                   <option value="citations">Most cited</option>
                   <option value="velocity">Citations / year</option>
-                  <option value="open">Needs check first</option>
-                  <option value="verified">Most reproduced</option>
+                  <option value="open">Awaiting review first</option>
+                  <option value="verified">Most reported matches</option>
                   <option value="newest">Featured first</option>
                   <option value="year">Publication year</option>
                 </select>
@@ -528,11 +574,9 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
             <details className="impact-explainer" hidden={group === "comments"}>
               <summary>How impact tiers and sorting work</summary>
               <p>
-                <strong>High</strong>, <strong>Major</strong>, and{" "}
-                <strong>Bounded</strong> impact tiers combine whether the finding
-                overturns the paper&apos;s core claim or primary data with measurable
-                exposure: total citations, citation pace (citations/year), and
-                clinical, diagnostic, or guideline stakes.
+                PubBug estimates how much a finding could change a conclusion. The ranking also weighs
+                citations and possible effects on care or guidelines. A higher rank tells you where to
+                look first. It doesn’t tell you whether the finding is correct.
               </p>
             </details>
             </div>
@@ -569,27 +613,11 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                   />
                   <div className="tracker-main">
                     <h3>
-                      <a href={c.canonicalPath}>{caseReading(c).title}</a>
+                      <a href={c.canonicalPath}>{c.readingTitle}</a>
                     </h3>
+                    {c.change && <a href={c.canonicalPath+"#revision"}><strong>{c.change}</strong></a>}
                     {c.doi && <a className="case-source-link" href={paperLink(c.doi)}>{c.paperTitle || c.doi}</a>}
                     <div className="tracker-meta">
-                      <span className={impactPillClass(c.impact.impactTier)}>
-                        {IMPACT_TIER_LABELS[c.impact.impactTier]}
-                      </span>
-                      {c.impact.totalCitations !== null && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="tracker-citations">
-                            {formatCitationsShort(
-                              c.impact.totalCitations,
-                              c.impact.citationsPerYear,
-                            )}
-                          </span>
-                        </>
-                      )}
-                      <span aria-hidden="true">·</span>
-                      <span>{DOMAIN_RISK_LABELS[c.impact.domainRisk]}</span>
-                      <span aria-hidden="true">·</span>
                       <span className="tracker-journal">
                         {c.journal}
                         {c.year > 0 ? ` · ${c.year}` : ""}
@@ -622,6 +650,27 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
                         </>
                       )}
                     </div>
+                    <details className="tracker-control">
+                      <summary>Impact and citations</summary>
+                      <div className="tracker-meta">
+                        <span className={impactPillClass(c.impact.impactTier)}>
+                          {IMPACT_TIER_LABELS[c.impact.impactTier]}
+                        </span>
+                        {c.impact.totalCitations !== null && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="tracker-citations">
+                              {formatCitationsShort(
+                                c.impact.totalCitations,
+                                c.impact.citationsPerYear,
+                              )}
+                            </span>
+                          </>
+                        )}
+                        <span aria-hidden="true">·</span>
+                        <span>{DOMAIN_RISK_LABELS[c.impact.domainRisk]}</span>
+                      </div>
+                    </details>
                   </div>
                   {isCommunityProof && (
                     <div className="tracker-control">
@@ -700,7 +749,7 @@ export function Explorer({ snapshot }: { snapshot: CommunitySnapshot | null }) {
             {!matchingCases.length && !matchingComments.length && (
               <div className="tracker-empty">
                 <p>
-                  No results match these filters.
+                  No results match. Try fewer words or clear the filters.
                   {directId && (
                     <>
                       {" "}

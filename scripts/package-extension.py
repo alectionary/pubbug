@@ -10,38 +10,45 @@ args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 folder = root / "extension"
 ids = json.loads((root / "data/identifiers.json").read_text())
+data = root / "data"
+openings = json.loads((data / "article-openings.json").read_text())
+ledger = json.loads((data / "ledger.json").read_text())["cases"]
+cases = json.loads((data / "cases.json").read_text())
 items = []
-for case in json.loads((root / "data/cases.json").read_text()):
-    extra = ids.get(case["id"], {})
-    keys = [case["doi"].lower()]
-    if extra.get("pmid"):
-        keys.append("pmid:" + extra["pmid"])
-    if extra.get("pmcid"):
-        keys.append(extra["pmcid"].lower())
-    items.append(
-        dict(
-            id=case["id"],
-            doi=case["doi"],
-            paperTitle=case["paperTitle"],
-            keys=keys,
-            title=case["title"],
-            corrected=bool(case.get("corrected")),
-            kind="finding",
-        )
-    )
-for check in json.loads((root / "data/checks.json").read_text()):
-    doi = check["doi"].lower()
-    items.append(
-        dict(
-            id="CHK-" + check["slug"],
-            doi=check["doi"],
-            paperTitle=check["title"],
-            keys=[doi],
-            title=check["question"],
-            corrected=False,
-            kind="check",
-        )
-    )
+
+
+def add(identifier, doi, paper, title, works, corrected):
+    keys = [doi.lower()]
+    for work in [*works, ids.get(identifier, {})]:
+        if work.get("doi"):
+            keys.append(work["doi"].lower())
+        if work.get("pmid"):
+            keys.append("pmid:" + str(work["pmid"]))
+        if work.get("pmcid"):
+            keys.append(work["pmcid"].lower())
+    items.append(dict(id=identifier, doi=doi, paperTitle=paper, keys=list(dict.fromkeys(keys)),
+                      title=title, corrected=corrected, kind="check" if identifier.startswith("CHK-") else "finding"))
+
+
+for case in ledger:
+    if case["type"] != "paper":
+        continue
+    alias = next((s[6:] for s in case["aliases"] if s.startswith("/pcve/PB-")), None)
+    identifier = alias or "CHK-" + case["slug"]
+    reading = openings[case["caseId"]]
+    if reading["revision"] != case["claimRevisionHash"]:
+        raise ValueError("Wrong revision for " + identifier)
+    title = reading["title"]
+    if case["status"] in ("withdrawn", "overturned", "retracted"):
+        title = case["status"].capitalize() + " · " + case["works"][0]["title"]
+    add(identifier, case["doi"], case["works"][0]["title"], title, case["works"], case["status"] == "corrected")
+known = {c["id"] for c in items}
+for case in cases:
+    if case["id"] not in known:
+        add(case["id"], case["doi"], case["paperTitle"], case["title"], [], bool(case.get("corrected")))
+for check in json.loads((data / "checks.json").read_text()):
+    if "CHK-" + check["slug"] not in known:
+        add("CHK-" + check["slug"], check["doi"], check["title"], check["question"], [], False)
 index = (json.dumps(items, ensure_ascii=False, indent=2) + "\n").encode()
 bundle = io.BytesIO()
 with zipfile.ZipFile(bundle, "w") as archive:

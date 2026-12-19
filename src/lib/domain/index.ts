@@ -10,5 +10,4 @@ export * from "./agent-mesh";
 export * from "./citation-gate";
 export * from "./agent-discovery";
 export * from "./agent-passport";
-export * from "./credits";
 export * from "./private-audit";

@@ -1,3 +1,5 @@
+import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
+import { hasAuthorReply } from "@/lib/domain/accountability";
 import { PaperView } from "@/components/Findings";
 import { CitationTrail } from "@/components/CitationTrail";
 import { caseReading } from "@/lib/domain/case-reading";
@@ -170,18 +172,20 @@ export async function generateMetadata({ params }: Props) {
   });
 }
 
-function PaperCase({ c, live }: { c: UnifiedCase; live: boolean }) {
+function PaperCase({ c, live, reply }: { c: UnifiedCase; live: boolean; reply: boolean }) {
   const { title: subject, lead: detail } = caseReading(c);
   return (
     <article id={c.caseId} className={styles.case}>
       <div className={styles.byline}>
         <b className={statusPillClass(c.status)}>
-          {!live && c.status === "open" ? "Review unavailable" : STATUS_LABELS[c.status]}
+          {!live && c.status === "open" ? "Review unavailable" : journalLabel(c) || STATUS_LABELS[c.status]}
         </b>
         <span>{c.location}</span>
       </div>
+      {revisionLabel(c) && <a href={c.canonicalPath+"#revision"}><strong>{revisionLabel(c)}</strong></a>}
       <h3><a href={c.canonicalPath}>{subject}</a></h3>
       {detail && detail !== subject && <p>{detail}</p>}
+      {reply && <a href={c.canonicalPath+"#author-replies"}>Read the author response · self-declared</a>}
       {c.response && <p><b>Author response</b> {c.response}</p>}
       <div className={styles.caseFoot}>
         <a href={c.canonicalPath}>Read the full finding</a>
@@ -192,7 +196,7 @@ function PaperCase({ c, live }: { c: UnifiedCase; live: boolean }) {
         <p>{c.pbId || c.caseId} · {c.category || EVIDENCE_LABELS[c.evidenceBlocks[0]?.kind || "methods_text"]}</p>
         {c.handle && <p>Reported by <a href={"/people/" + c.handle}>@{c.handle}</a></p>}
         {c.credit && <p><a href={c.credit}>Original analysis</a></p>}
-        {live && <p>{c.reproductions} reproductions · {c.challenges} challenges</p>}
+        {live && <p>{c.reproductions} reported {c.reproductions === 1 ? "match" : "matches"} · {c.challenges} challenges</p>}
         {c.revisionNote && <p>{c.revisionNote}</p>}
         {c.history?.map(rev => <p key={rev}><a href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>Earlier version {rev.slice(0,10)}</a></p>)}
       </details>
@@ -329,7 +333,7 @@ export default async function Page({ params }: Props) {
           ]),
         ]}
       />
-      <div className={styles.back}><a href="/">All papers</a> / Paper record</div>
+      <div className={styles.back}><a href="/?papers=1">All papers</a> / Paper record</div>
       <div>
         <div className="meta">
           {journal && (
@@ -356,37 +360,35 @@ export default async function Page({ params }: Props) {
 
         <h1>{title}</h1>
 
-        {meta && meta.authors.length > 0 && (
-          <p className="authors-line">
-            {meta.authors.slice(0, 12).join(", ")}
-            {meta.authors.length > 12 &&
-              ` + ${meta.authors.length - 12} more authors`}
-          </p>
-        )}
-
-        <div className="id-strip">
-          <code>{canonicalDoi}</code>
-          {pmid && (
-            <a
-              href={"https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/"}
-              target="_blank"
-              rel="noreferrer"
-            >
-              PMID:{pmid} ↗
-            </a>
-          )}
-          {pmcid && (
-            <a
-              href={"https://pmc.ncbi.nlm.nih.gov/articles/" + pmcid + "/"}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {pmcid} ↗
-            </a>
-          )}
+        <div className={styles.source}>
           <a href={sourceUrl} target="_blank" rel="noreferrer">
-            Read original <ExternalLink size={13} />
+            Read original <ExternalLink size={13} aria-hidden="true"/>
           </a>
+          <details>
+            <summary>Authors and paper IDs</summary>
+            {meta && meta.authors.length > 0 && <p>{meta.authors.join(", ")}</p>}
+            <div className="id-strip">
+              <code>{canonicalDoi}</code>
+              {pmid && (
+                <a
+                  href={"https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/"}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  PMID:{pmid} ↗
+                </a>
+              )}
+              {pmcid && (
+                <a
+                  href={"https://pmc.ncbi.nlm.nih.gov/articles/" + pmcid + "/"}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {pmcid} ↗
+                </a>
+              )}
+            </div>
+          </details>
           <a
             href={pubpeerUrl}
             target="_blank"
@@ -406,10 +408,10 @@ export default async function Page({ params }: Props) {
       {!data && <p role="status">Live reviews and discussion are unavailable. Only saved cases are shown.</p>}
       <PaperView/>
       <div className={styles.tabs} aria-label="On this paper">
-        <a href="#cases">Cases ({casesForPaper.length})</a>
-        <a href="#updates">Journal updates</a>
-        {data && <a href="#discussion">Discussion ({paperComments.length})</a>}
-        <a href="#sources">Sources and citation</a>
+        <a href="#cases">Findings ({casesForPaper.length})</a>
+        <a href="#updates">Updates</a>
+        {data && <a href="#discussion">Discussion{paperComments.length > 0 && " (" + paperComments.length + ")"}</a>}
+        <a href="#sources">Sources</a>
       </div>
       <div className={styles.layout}>
         <aside className={styles.rail} aria-label="Work on this paper">
@@ -423,7 +425,7 @@ export default async function Page({ params }: Props) {
             <summary>More ways to check</summary>
             <div className={styles.railLinks}>
               <a href={"/contribute?doi=" + query}>Report a calculation</a>
-              <a href={"/studio?q=" + query}>Audit with an agent</a>
+              <a href={"/studio?q=" + query}>Investigate with AI</a>
               <a href={"/lab?q=" + query}>Inspect figures and data</a>
               <a href={"/screen?source=" + query}>Check references</a>
               <a href={"/audit?q=" + query}>Quick statistical scan</a>
@@ -479,9 +481,9 @@ export default async function Page({ params }: Props) {
             <p>{r.result}. The cause remains open.</p><p>{r.question}</p>
           </aside>)}
           <section id="cases">
-            <h2 className={styles.sectionTitle}>Cases on this paper</h2>
-            {casesForPaper.length === 0 && <p>{data ? "No one has posted a case here yet. The paper’s results may still need checking." : "No saved cases are available."} <a href={"/validate?q=" + query}>Start a check</a></p>}
-            {casesForPaper.map(c => <PaperCase key={c.caseId} c={c} live={Boolean(data)} />)}
+            <h2 className={styles.sectionTitle}>Findings on this paper</h2>
+            {casesForPaper.length === 0 && <p>{data ? "We haven’t published a finding on this paper yet. Its results may still need checking." : "No saved cases are available."} <a href={"/validate?q=" + query}>Check a result</a> · <a href={"/studio?q=" + query}>Investigate with AI</a></p>}
+            {casesForPaper.map(c => <PaperCase key={c.caseId} c={c} live={Boolean(data)} reply={hasAuthorReply(c,data)} />)}
           </section>
           <section id="updates">
             <h2 className={styles.sectionTitle}>Journal updates</h2>

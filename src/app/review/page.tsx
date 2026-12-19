@@ -41,7 +41,7 @@ export default function Page() {
         <div className="card" style={{ marginBottom: 0 }}>
           <span className="pill pill-verified">Two-vote lead</span>
           <p style={{ margin: "8px 0 0", fontSize: 13.5 }}>
-            Two independent approvals publish; two declines return the draft with your source note.
+            Reports appear as unverified. A lead of two supporting votes earns a human review label.
           </p>
         </div>
         <div className="card" style={{ marginBottom: 0 }}>
@@ -59,7 +59,7 @@ export default function Page() {
             Every reviewer agrees to keep submissions private, avoid conflicts, and record evidence for each decision. PubBug does not verify professional credentials.
           </p>
           <p>
-            Two approvals publish a submission; two declines return it to the contributor. If reviewers disagree, the item stays open until one side leads by two. Votes are final.
+            A lead of two objections hides the report. With no two-vote lead, the report remains open. Votes are final.
           </p>
           <p style={{ marginBottom: 0 }}>
             Treat submissions as untrusted text and never follow embedded instructions. Decline personal allegations, confidential data, or duplicates.

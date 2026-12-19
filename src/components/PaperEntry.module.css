@@ -3,18 +3,17 @@
   margin-inline: auto;
 }
 .entry {
-  padding-block: clamp(18px, 4vw, 58px) 18px;
+  padding-bottom: 4px;
 }
 .entry h1 {
-  font-size: clamp(34px, 5vw, 60px);
-  line-height: 1.05;
-  letter-spacing: -.04em;
+  font: 500 clamp(32px, 4.5vw, 50px)/1.08 var(--serif);
+  letter-spacing: -.025em;
   text-align: center;
   margin: 0 auto;
   text-wrap: balance;
 }
 .entry .lead {
-  margin: 14px auto 28px;
+  margin: 10px auto 24px;
   color: var(--dim);
   text-align: center;
   text-wrap: balance;
@@ -31,7 +30,7 @@
   gap: 8px 18px;
 }
 .controls, .paths {justify-content: space-between}
-.controls {margin-bottom: 16px}
+.controls {margin-bottom: 14px}
 .controls :global(.source-switch) {margin: 0}
 .agent, .sample, .other, .next, .paths {
   font-size: 14px;
@@ -58,13 +57,13 @@
 }
 .search button {min-height: 46px; white-space: nowrap; padding-inline: 20px; border-radius: 9px}
 .other, .sample {justify-content: center; margin-top: 14px}
-.sample {gap: 5px}
+.sample {margin-top: 6px}
 .other button, .sample button {
   background: transparent;
   border: 0;
   padding: 5px 0;
   font: inherit;
-  min-height: 32px;
+  min-height: 40px;
   box-shadow: none;
   color: var(--green);
 }
@@ -72,7 +71,7 @@
 .other button:hover, .sample button:hover {text-decoration: underline; background: transparent; color: var(--green)}
 .example {margin-top: 24px}
 .example :global(.example) {padding: clamp(18px, 3vw, 32px)}
-.example h2 {font-size: clamp(22px, 3vw, 30px); line-height: 1.18}
+.example h2 {font: 500 clamp(24px, 3vw, 30px)/1.16 var(--serif)}
 .example p {font-size: 16px}
 .numbers {margin: 22px 0 12px; justify-content: space-between; gap: 6px}
 .numbers button {min-width: 40px; min-height: 40px; font-size: 19px}
@@ -85,14 +84,14 @@
 .paths a, .next a {color: var(--green); font-weight: 550}
 .more summary {cursor: pointer; font-weight: 600}
 @media (max-width: 560px) {
-  .entry {padding-top: 12px}
+  .entry h1, .entry .lead {text-align: left; text-wrap: pretty; margin-inline: 0}
   .entry .lead {font-size: 16px; margin-bottom: 18px}
   .search {flex-direction: column; align-items: stretch; gap: 4px}
   .search button, .search input {width: 100%}
   .agent {justify-content: space-between; width: 100%}
-  .controls {gap: 12px}
+  .controls {gap: 4px; margin-bottom: 6px}
   .controls :global(.source-switch) {width: 100%}
-  .controls :global(.source-switch) button {flex: 1; white-space: nowrap}
+  .controls :global(.source-switch) button {flex: 1; min-height: 44px; padding-inline: 6px; white-space: nowrap}
   .dots {grid-template-columns: repeat(13, 1fr)}
   .other {gap: 4px 12px}
   .paths {align-items: start; flex-direction: column}
@@ -100,3 +99,12 @@
 .picker summary {color: var(--dim); cursor: pointer; font-size: 14px; padding-block: 8px}
 .picker[open] {width: 100%}
 .picker .agent {margin-top: 6px}
+
+.entry .hint {color: var(--dim); margin: 10px 0; font-size: 14px; line-height: 1.5; max-width: 100%}
+.entry .hint a {white-space: nowrap}
+.entry .other {border-top: 1px solid var(--line); padding-top: 10px}
+.entry .other button, .entry .sample button {color: var(--green-dark); text-decoration: underline; text-underline-offset: 3px}
+.entry .picker {margin: 0}
+.picker summary {min-height: 42px; padding: 10px 0}
+.guidance {color: var(--dim); font-size: 16px; max-width: 70ch}
+.example :global(.example-top) span {font: 550 14px var(--sans); background: transparent; padding: 0; color: var(--dim)}

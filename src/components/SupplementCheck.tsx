@@ -74,7 +74,7 @@ function buildShareSummary(report: SupplementReport): string {
     lines.push(`- ${hs.state} sheet: ${hs.sheet}`);
   }
   lines.push(
-    "Note: Sequence or column matches establish arithmetic equivalence only. Check the paper's Methods and code for disclosed simulations or shared references. Verify locally at https://pubbug.org/supplements",
+    "Note: Sequence or column matches only show that the numbers align. Check the paper's Methods and code for disclosed simulations or shared baselines. Check locally at https://pubbug.org/supplements",
   );
   return lines.join("\n");
 }
@@ -233,11 +233,9 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
             <PrivacyBadge boundary="local-browser" />
             <span className="pill">Safe for unpublished lab data</span>
           </div>
-          <h1>Screen source spreadsheets &amp; PRNG seeds</h1>
+          <h1>Check spreadsheets and PRNG seeds</h1>
           <p className="page-lead">
-            Drop an <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code>{" "}
-            source file (or paste numeric columns) to check locally for NumPy and
-            Python PRNG seeds, cloned or shifted curves, live <code>=RAND()</code> formulas, and hidden sheets.
+            Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file (or paste columns) to look for NumPy and Python PRNG seeds, identical or shifted curves, live <code>=RAND()</code> formulas, and hidden sheets. Everything stays in your browser.
           </p>
         </>
       )}
@@ -245,8 +243,7 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
       <div className="card">
         <div className="meta">
           <ShieldCheck size={16} />
-          <strong>Nothing leaves your browser.</strong> All parsing and PRNG
-          replay runs locally on your machine.
+          <strong>Nothing leaves your browser.</strong> All checks and PRNG replay run on your device.
         </div>
 
         <div className="actions">
@@ -289,7 +286,7 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
             type="text"
             value={seedInput}
             onChange={(e) => setSeedInput(e.target.value)}
-            placeholder="Default tests 0 to 100 plus common seeds (42, 1234, 1337, 2024 to 2026, 12345...)"
+            placeholder="Tests 0-100 plus common seeds (42, 1234, 1337, 2024-2026, 12345…)"
           />
         </label>
 
@@ -342,14 +339,9 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
 
             {totalFlags === 0 && (
               <div className="output">
-                <b>No automated anomalies flagged</b>
+                <b>No issues flagged</b>
                 <p>
-                  No common NumPy/Python MT19937 seed match, cloned or
-                  constant-shifted column pair, live <code>RAND()</code>{" "}
-                  formula, or hidden sheet was detected across{" "}
-                  {report.columnCount} numeric columns. This checks common seeds
-                  and exact transforms only; it does not prove a dataset is
-                  error-free.
+                  No common NumPy or Python MT19937 seed match, identical or shifted column pair, live <code>RAND()</code> formula, or hidden sheet turned up in {report.columnCount} numeric columns. This checks common seeds and exact transforms only; it does not prove the data is error-free.
                 </p>
               </div>
             )}
@@ -404,10 +396,10 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
                     {p.kind === "exact"
                       ? "Identical columns"
                       : p.kind === "offset"
-                        ? "Constant-shifted columns"
+                        ? "Shifted by a constant"
                         : p.kind === "scaled"
-                          ? "Scalar-scaled columns"
-                          : "Linearly cloned columns"}
+                          ? "Rescaled columns"
+                          : "Linearly matched columns"}
                   </span>
                   <span>
                     {p.sheet} · {p.colA} vs {p.colB}
@@ -436,9 +428,8 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
                   <span>{hs.sheet}</span>
                 </div>
                 <p>
-                  Workbook contains a <code>{hs.state}</code> worksheet named{" "}
-                  <strong>{hs.sheet}</strong>. Inspect whether excluded rows or
-                  intermediate calculations live there.
+                  This workbook has a <code>{hs.state}</code> sheet named{" "}
+                  <strong>{hs.sheet}</strong>. Open it to check for excluded rows or intermediate calculations.
                 </p>
               </article>
             ))}
@@ -447,14 +438,11 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
               <>
                 <p>
                   <small>
-                    A sequence or column match establishes arithmetic
-                    equivalence only. Always inspect the paper&apos;s Methods,
-                    legends, and linked code to rule out disclosed simulations,
-                    shared baselines, or placeholder templates before posting.
+                    A sequence or column match only shows that the numbers align. Check the Methods, figure legends, and code for disclosed simulations, shared baselines, or placeholder templates before commenting.
                   </small>
                 </p>
                 <label style={{ marginTop: 12 }}>
-                  Paper DOI or PMID (to post this source-data finding on PubBug)
+                  Paper DOI or PMID (to open a comment draft on this paper)
                   <input
                     type="text"
                     value={paperDoi}

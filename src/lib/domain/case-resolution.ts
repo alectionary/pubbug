@@ -1,4 +1,5 @@
 import type { Literature } from "./literature";
+import { linkedReporter } from "./result-check";
 import { discussion } from "./disputes";
 import { caseDecision, type CommunitySnapshot, type UnifiedCase } from "../ledger";
 import { caseParticipation } from "../review-scope";
@@ -48,7 +49,10 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
   const replay = buildRecomputeRecordForCase(c, data);
   const attestations = caseAttestations(c, data);
 
-  const support = assessIndependence(attestations.filter(a => a.action !== "challenge"));
+  const support = assessIndependence(attestations.filter((a,index) => {
+    const report=assessments[index-1];
+    return a.action !== "challenge" && (!report || !linkedReporter(c,report.entry));
+  }));
   const events: CaseEvent[] = [];
   const archive = (hash: string) => "/proof/" + c.caseId + "/" + hash + "/record.json";
   for (const hash of new Set(c.history)) {
@@ -76,6 +80,7 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
     events.push({ ...event, id:"journal:"+index, actor:"Bunsen",
       url:event.revision === revision ? c.publication?.archive || c.canonicalPath : archive(event.revision) });
   }
+  if (c.answer) events.push({ id:"answer:"+revision, kind:"Editorial answer", date:c.answer.date, revision, actor:"PubBug", url:c.canonicalPath+"#answer", detail:c.answer.answer });
   const correspondence = c.correspondence;
   if (correspondence?.eventCount) events.push({
     id:"correspondence:"+correspondence.eventCount, kind:"Latest correspondence",
@@ -106,7 +111,7 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
   const resolved = resolution !== "outstanding";
   const disputed = c.baseStatus === "disputed" || attestations.some(a => a.action === "challenge");
   const next = resolved ? "Check whether later papers still use the original result." :
-    debate?.summary ? debate.summary.next : disputed ? "Compare the challenge with the original source. Which explanation fits the evidence?" :
+    c.answer ? c.answer.next : debate?.summary ? debate.summary.next : disputed ? "Compare the challenge with the original source. Which explanation fits the evidence?" :
     explanations.length ? "Check a proposed explanation against the paper and add evidence for or against it." :
     c.investigationPacket.question || c.question;
   return {
@@ -122,7 +127,7 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
     events:events.toSorted((a,b) => (a.date ?? "").localeCompare(b.date ?? "")),
     explanations, substitutions:replay?.would_follow_with ?? [], next,
     graph:{...evidenceLinks(c,cases), downstream, literature},
-    impact:c.proofStandard?.impactTest.counterfactualSummary || c.impact.impactNote || null,
+    impact:c.impactWithdrawn || ["withdrawn","overturned"].includes(c.baseStatus) ? null : c.proofStandard?.impactTest.counterfactualSummary || c.impact.impactNote || null,
     unaffected:c.proofStandard?.impactTest.whatStillStands || c.investigationPacket.whatStillStands || null,
   };
 }

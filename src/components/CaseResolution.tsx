@@ -25,7 +25,7 @@ export function CaseResolution({ record }: {record: Investigation}) {
     </div>
     <dl>
       <div><dt>Case</dt><dd>{record.resolution}</dd></div>
-      <div><dt>Review</dt><dd>{record.discussion?.label || record.consensus}</dd></div>
+      <div><dt>Review</dt><dd>{record.discussion?.label || (record.consensus === "uncontested reproduction" ? "Match reported" : record.consensus)}</dd></div>
       <div><dt>Response</dt><dd>{record.engagement}</dd></div>
     </dl>
 

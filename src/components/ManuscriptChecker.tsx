@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
-  Coins,
   FileText,
   KeyRound,
   Plug,
@@ -12,6 +11,7 @@ import {
   Square,
   Trash2,
 } from "lucide-react";
+import { compareFlags } from "@/lib/domain/revision-check";
 import { inspect, limit, readPages } from "@/app/notebook/check";
 import {
   BYOK_PROVIDERS,
@@ -25,26 +25,16 @@ import {
   type ByokProvider,
 } from "@/lib/byok";
 import {
-  CREDIT_PACKS,
-  MANAGED_AUDIT_TIERS,
-  tierCreditCost,
-  type CreditPackId,
-  type ManagedAiCapabilities,
-  type ManagedAuditTierId,
-  type UnifiedCreditWallet,
-} from "@/lib/domain/credits";
-import {
   AUDIT_FOCUSES,
   buildPrivateManuscriptPrompt,
   CUSTODY_DESCRIPTIONS,
   exportPrivateReview,
   parsePrivateAiAudit,
+  PRIVATE_MANUSCRIPT_AI_CHAR_LIMIT,
   type AuditFocusId,
-  type CustodyClass,
   type ExecutionLane,
   type PrivateAiAuditResult,
 } from "@/lib/domain/private-audit";
-import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { Replay } from "@/components/Replay";
 import { Copy } from "@/components/Submit";
 
@@ -59,15 +49,19 @@ const SAMPLE =
   "Results\n3 of 8 (75.0%) participants responded. In the control group, 2 of 8 (25.0%) responded.\nThe test gave t(28) = 1.20, p = .004.";
 
 const LIMITS_NOTE =
-  "Deterministic checks cover recognised text and statistical patterns. AI review checks cross-section claims, methods, and tables, and replays proposed calculations through PubBug's math engine. Verify each flag against your raw data and figures.";
+  "Local checks cover readable text and known statistical patterns. The AI review checks claims, methods, and tables across sections and replays proposed math through PubBug's calculator. Check every flag against your raw data and figures.";
 
 type DeterministicResult = ReturnType<typeof inspect>;
 
-function Findings({ items }: { items: DeterministicResult["flags"] }) {
-  return items.map(({ label, quote, reason, advice, where }) => (
+function flagKeys(result: DeterministicResult) {
+  return result.flags.map(f => JSON.stringify([f.label, f.quote, f.reason]));
+}
+
+function Findings({ items, added }: { added?: boolean[] | undefined; items: DeterministicResult["flags"] }) {
+  return items.map(({ label, quote, reason, advice, where }, index) => (
     <article className="card" key={JSON.stringify([where, label, quote, reason])}>
       <strong>
-        {where} · {label}
+        {where} · {label}{added && (added[index] ? " · New" : " · Repeated")}
       </strong>
       <blockquote>{quote}</blockquote>
       <p>{reason}</p>
@@ -76,39 +70,47 @@ function Findings({ items }: { items: DeterministicResult["flags"] }) {
   ));
 }
 
-function custodyForLane(lane: ExecutionLane): CustodyClass {
-  if (lane === "credits") return "pubbug-zero-retention";
-  if (lane === "byok" || lane === "companion") return "user-managed-ai";
-  return "browser-only";
-}
-
 function verdictBadge(verdict: PrivateAiAuditResult["verdict"]): {
   label: string;
   className: string;
 } {
   if (verdict === "issues_found") {
-    return { label: "Issues found before submission", className: "pill pill-warn" };
+    return { label: "Issues to check before submitting", className: "pill pill-warn" };
   }
   if (verdict === "clean") {
-    return { label: "No discrepancies flagged", className: "pill pill-verified" };
+    return { label: "No mismatches flagged", className: "pill pill-verified" };
   }
-  return { label: "Needs author review", className: "pill pill-muted" };
+  return { label: "Needs your review", className: "pill pill-muted" };
 }
 
-export function ManuscriptChecker({
-  initialCapabilities,
-}: {
-  initialCapabilities: ManagedAiCapabilities;
-}) {
+export function ManuscriptChecker() {
   const [text, setText] = useState("");
   const [pdfPages, setPdfPages] = useState<string[] | null>(null);
   const [pdfName, setPdfName] = useState("");
   const [notes, setNotes] = useState<string[]>(() => NOTE_FIELDS.map(() => ""));
   const [result, setResult] = useState<DeterministicResult>();
+  const [baseline, setBaseline] = useState<{keys: string[]; matches: number}>();
+  const delta = baseline && result ? compareFlags(baseline.keys, flagKeys(result)) : undefined;
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
-  const [lane, setLane] = useState<ExecutionLane>("byok");
+  const [lane, setLane] = useState<ExecutionLane>("companion");
+  const [reviewId, setReviewId] = useState("");
+  const [reply, setReply] = useState("");
+
+  useEffect(() => {
+    if (!baseline || result || busy || pdfPages || !text.trim() || text.length > limit) return;
+    const timer = setTimeout(() => setResult(inspect([text], false)), 700);
+    return () => clearTimeout(timer);
+  }, [baseline, result, busy, pdfPages, text]);
+
+  function resetAgent() {
+    setAiAudit(null);
+    setAiError("");
+    setConfirmed(false);
+    setReply("");
+    setReviewId("");
+  }
   const [focus, setFocus] = useState<AuditFocusId>("presubmit");
   const [customQuestion, setCustomQuestion] = useState("");
 
@@ -123,22 +125,6 @@ export function ManuscriptChecker({
   const [apiStatus, setApiStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [showKeyEditor, setShowKeyEditor] = useState(false);
 
-  const [capabilities, setCapabilities] = useState<ManagedAiCapabilities>(initialCapabilities);
-  const [wallet, setWallet] = useState<UnifiedCreditWallet | null>(null);
-  const [walletLoading, setWalletLoading] = useState(false);
-  const [walletNotice, setWalletNotice] = useState("");
-  const [managedTier, setManagedTier] = useState<ManagedAuditTierId>("standard");
-  const [checkoutBusy, setCheckoutBusy] = useState<CreditPackId | null>(null);
-  const [shotToken, setShotToken] = useState("");
-  const [voucherCode, setVoucherCode] = useState("");
-  const [voucherBusy, setVoucherBusy] = useState(false);
-
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
-  const [authHandle, setAuthHandle] = useState("");
-  const [authPassword, setAuthPassword] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authError, setAuthError] = useState("");
-
   const [companionState, setCompanionState] = useState<
     "idle" | "checking" | "online" | "offline"
   >("idle");
@@ -149,15 +135,7 @@ export function ManuscriptChecker({
   const [aiError, setAiError] = useState("");
   const [aiAudit, setAiAudit] = useState<PrivateAiAuditResult | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [undoSnapshot, setUndoSnapshot] = useState<{
-    label: string;
-    text: string;
-    pdfPages: string[] | null;
-    pdfName: string;
-    notes: string[];
-    result: DeterministicResult | undefined;
-    aiAudit: PrivateAiAuditResult | null;
-  } | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -177,48 +155,6 @@ export function ManuscriptChecker({
         setApiBaseUrl(cfg?.baseUrl || firstConfigured.defaultBaseUrl || "");
         setApiPersist(cfg?.persist ?? false);
       }
-
-      const params = new URLSearchParams(window.location.search);
-      const checkoutState = params.get("checkout") || params.get("credits");
-      if (checkoutState !== "success" && checkoutState !== "cancelled") return;
-      setLane("credits");
-      setWalletLoading(true);
-      if (checkoutState === "success") {
-        setWalletNotice(
-          "Payment received. Credits are applied to your PubBug wallet as soon as Stripe confirms.",
-        );
-      } else {
-        setWalletNotice("Checkout was cancelled. No charge was made.");
-      }
-      try {
-        const res = await fetch("/api/credits", { cache: "no-store" });
-        if (res.ok && active) {
-          const data = (await res.json()) as UnifiedCreditWallet & {
-            capabilities?: {
-              stripeEnabled?: boolean;
-              hostedRunEnabled?: boolean;
-              voucherEnabled?: boolean;
-            };
-          };
-          setWallet({
-            handle: data.handle ?? null,
-            balance: typeof data.balance === "number" ? data.balance : 0,
-            tokenBalance: typeof data.tokenBalance === "number" ? data.tokenBalance : 0,
-            tokenValid: Boolean(data.tokenValid),
-            transactions: Array.isArray(data.transactions) ? data.transactions : [],
-          });
-          if (data.capabilities) {
-            setCapabilities((prev) => ({
-              ...prev,
-              billingConfigured: Boolean(data.capabilities?.stripeEnabled),
-              voucherEnabled: Boolean(data.capabilities?.voucherEnabled),
-              managedAiConfigured:
-                prev.managedAiConfigured || Boolean(data.capabilities?.hostedRunEnabled),
-            }));
-          }
-        }
-      } catch {}
-      if (active) setWalletLoading(false);
     };
     void hydrate();
     return () => {
@@ -230,57 +166,15 @@ export function ManuscriptChecker({
   const hasManuscript = Boolean(manuscriptSourceText.trim());
   const activeMeta = getByokMeta(apiProvider);
   const activeByok = byokHydrated ? byokConfigs[apiProvider] : undefined;
-  const activeCustody = custodyForLane(lane);
-
-  async function loadCreditsWallet(tokenOverride?: string) {
-    setWalletLoading(true);
-    setWalletNotice("");
-    try {
-      const tok = (tokenOverride ?? shotToken).trim();
-      const query = tok ? `?token=${encodeURIComponent(tok)}` : "";
-      const res = await fetch(`/api/credits${query}`, { cache: "no-store" });
-      if (!res.ok) throw new Error("Could not load credit wallet.");
-      const data = (await res.json()) as UnifiedCreditWallet & {
-        capabilities?: {
-          stripeEnabled?: boolean;
-          hostedRunEnabled?: boolean;
-          voucherEnabled?: boolean;
-        };
-      };
-      setWallet({
-        handle: data.handle ?? null,
-        balance: typeof data.balance === "number" ? data.balance : 0,
-        tokenBalance: typeof data.tokenBalance === "number" ? data.tokenBalance : 0,
-        tokenValid: Boolean(data.tokenValid),
-        transactions: Array.isArray(data.transactions) ? data.transactions : [],
-      });
-      if (data.capabilities) {
-        setCapabilities((prev) => ({
-          ...prev,
-          billingConfigured: Boolean(data.capabilities?.stripeEnabled),
-          voucherEnabled: Boolean(data.capabilities?.voucherEnabled),
-          managedAiConfigured:
-            prev.managedAiConfigured || Boolean(data.capabilities?.hostedRunEnabled),
-        }));
-      }
-    } catch (err) {
-      setWalletNotice(
-        err instanceof Error ? err.message : "Could not reach PubBug credit wallet.",
-      );
-    } finally {
-      setWalletLoading(false);
-    }
-  }
 
   function switchLane(next: ExecutionLane) {
+    setConfirmed(false);
     setLane(next);
     setAiError("");
-    if (next === "credits" && wallet === null && !walletLoading) {
-      void loadCreditsWallet();
-    }
   }
 
   function changeText(value: string) {
+    resetAgent();
     setText(value);
     setPdfPages(null);
     setPdfName("");
@@ -291,20 +185,7 @@ export function ManuscriptChecker({
   }
 
   async function openPdf(file: File) {
-    const hadContent = Boolean(
-      text || pdfPages || result || aiAudit || notes.some(Boolean),
-    );
-    const previous = hadContent
-      ? {
-          label: `Replaced previous review with ${file.name}`,
-          text,
-          pdfPages,
-          pdfName,
-          notes: [...notes],
-          result,
-          aiAudit,
-        }
-      : null;
+    resetAgent();
     setBusy("Opening PDF…");
     setError("");
     setAiError("");
@@ -317,7 +198,7 @@ export function ManuscriptChecker({
       setPdfName(file.name);
       setResult(review);
       setAiAudit(null);
-      setUndoSnapshot(previous);
+      setCustomQuestion("");
     } catch (e) {
       setResult(undefined);
       setPdfPages(null);
@@ -334,6 +215,7 @@ export function ManuscriptChecker({
   }
 
   function selectApiProvider(next: ByokProvider) {
+    setConfirmed(false);
     setApiProvider(next);
     const saved = byokConfigs[next];
     const nextMeta = getByokMeta(next);
@@ -388,6 +270,7 @@ export function ManuscriptChecker({
   }
 
   function handleRemoveByok(provider: ByokProvider) {
+    setConfirmed(false);
     const next = removeByokConfig(provider);
     setByokConfigs(next);
     if (provider === apiProvider) {
@@ -417,7 +300,7 @@ export function ManuscriptChecker({
       setAiError("Upload a PDF or paste your manuscript text above first.");
       return;
     }
-    const config: ByokConfig = activeByok ?? {
+    const config: ByokConfig = {
       provider: apiProvider,
       apiKey: apiKey.trim(),
       model: apiModel.trim() || activeMeta.defaultModel,
@@ -429,14 +312,12 @@ export function ManuscriptChecker({
     if (activeMeta.requiresKey && !config.apiKey) {
       setShowKeyEditor(true);
       setAiError(
-        `Add your ${activeMeta.label} key below to run a direct browser AI review.`,
+        `Add your ${activeMeta.label} key below to run the review straight from your browser.`,
       );
       return;
     }
-    if (!activeByok) {
-      setByokConfigs(saveByokConfig(config));
-    }
-
+    if (!confirmed) return;
+    setConfirmed(false);
     const preScan = ensureDeterministicScan();
     const promptText = buildPrivateManuscriptPrompt({
       manuscriptText: manuscriptSourceText,
@@ -454,6 +335,7 @@ export function ManuscriptChecker({
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    setAiAudit(null);
     setAiRunning(true);
     setAiError("");
     setAiProgress(`Connecting directly to ${activeMeta.label}…`);
@@ -470,6 +352,8 @@ export function ManuscriptChecker({
         controller.signal,
       );
       const parsed = parsePrivateAiAudit(raw, {
+        strict: true,
+        manuscriptText: manuscriptSourceText,
         custodyClass: "user-managed-ai",
         providerLabel: `${activeMeta.label} (direct from browser)`,
         modelsUsed: [config.model || activeMeta.defaultModel],
@@ -485,177 +369,6 @@ export function ManuscriptChecker({
     } finally {
       setAiRunning(false);
       setAiProgress("");
-    }
-  }
-
-  async function runManagedAudit() {
-    if (!hasManuscript) {
-      setAiError("Upload a PDF or paste your manuscript text above first.");
-      return;
-    }
-    const preScan = ensureDeterministicScan();
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setAiRunning(true);
-    setAiError("");
-    setAiProgress(
-      managedTier === "cross_model"
-        ? "Running dual-blind cross-model audit on PubBug zero-retention relay…"
-        : "Running private AI audit on PubBug zero-retention relay…",
-    );
-
-    try {
-      const res = await fetch("/api/private-audit", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          manuscriptText: manuscriptSourceText.slice(0, 200000),
-          focus,
-          tier: managedTier,
-          ...(shotToken.trim() ? { shotToken: shotToken.trim() } : {}),
-          ...(customQuestion.trim() ? { customQuestion: customQuestion.trim() } : {}),
-          preScanFlags: preScan?.flags.slice(0, 25).map((f) => ({
-            where: f.where,
-            label: f.label,
-            quote: f.quote,
-            reason: f.reason,
-          })),
-          contextGuardrails: preScan?.context.slice(0, 8).map((c) => c.advice),
-        }),
-        signal: controller.signal,
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        audit?: PrivateAiAuditResult;
-        creditSource?: "account" | "token";
-        remainingBalance?: number;
-        error?: string;
-      };
-      if (!res.ok || !json.ok || !json.audit) {
-        throw new Error(json.error || `Managed AI request failed (${res.status}).`);
-      }
-      setAiAudit(json.audit);
-      if (wallet && typeof json.remainingBalance === "number") {
-        setWallet(
-          json.creditSource === "token"
-            ? { ...wallet, tokenBalance: json.remainingBalance }
-            : { ...wallet, balance: json.remainingBalance },
-        );
-      }
-      void loadCreditsWallet();
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        setAiError("Stopped.");
-      } else {
-        setAiError(
-          err instanceof Error ? err.message : "Managed AI audit could not complete.",
-        );
-      }
-    } finally {
-      setAiRunning(false);
-      setAiProgress("");
-    }
-  }
-
-  async function handleAccountAuth(e: React.FormEvent) {
-    e.preventDefault();
-    setAuthBusy(true);
-    setAuthError("");
-    try {
-      const res = await fetch("/api/account", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          op: authMode,
-          handle: authHandle.trim().toLowerCase(),
-          password: authPassword,
-        }),
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        handle?: string | null;
-        error?: string;
-      };
-      if (!res.ok || !json.handle) {
-        throw new Error(json.error || "Sign-in failed.");
-      }
-      setAuthPassword("");
-      await loadCreditsWallet();
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : "Could not sign in.");
-    } finally {
-      setAuthBusy(false);
-    }
-  }
-
-  async function handleBuyPack(packId: CreditPackId) {
-    setCheckoutBusy(packId);
-    setWalletNotice("");
-    try {
-      const res = await fetch("/api/credits/checkout", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ packId, returnPath: "/notebook" }),
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        checkoutUrl?: string;
-        error?: string;
-      };
-      if (!res.ok || !json.checkoutUrl) {
-        throw new Error(json.error || "Could not open Stripe Checkout.");
-      }
-      window.location.assign(json.checkoutUrl);
-    } catch (err) {
-      setWalletNotice(
-        err instanceof Error ? err.message : "Could not start checkout.",
-      );
-      setCheckoutBusy(null);
-    }
-  }
-
-  async function handleRedeemVoucher(e: React.FormEvent) {
-    e.preventDefault();
-    const cleaned = voucherCode.trim();
-    if (!cleaned) return;
-    setVoucherBusy(true);
-    setWalletNotice("");
-    try {
-      const res = await fetch("/api/credits", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ code: cleaned }),
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        redeemed?: boolean;
-        creditsAdded?: number;
-        shotToken?: string;
-        balance?: number;
-        error?: string;
-      };
-      if (!res.ok) {
-        throw new Error(json.error || "Could not redeem credit code.");
-      }
-      setVoucherCode("");
-      if (json.shotToken) {
-        setShotToken(json.shotToken);
-        setWalletNotice(
-          `Code redeemed (${json.creditsAdded ?? 0} credits). Save your token: ${json.shotToken}`,
-        );
-        await loadCreditsWallet(json.shotToken);
-      } else {
-        setWalletNotice(
-          json.redeemed
-            ? `Code redeemed. Available balance: ${json.balance ?? 0} credits.`
-            : "Code was already redeemed on your account.",
-        );
-        await loadCreditsWallet();
-      }
-    } catch (err) {
-      setWalletNotice(
-        err instanceof Error ? err.message : "Could not redeem credit code.",
-      );
-    } finally {
-      setVoucherBusy(false);
     }
   }
 
@@ -694,20 +407,7 @@ export function ManuscriptChecker({
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
-  const requiredCredits = tierCreditCost(managedTier);
-  const availableCredits = shotToken.trim()
-    ? wallet?.tokenValid
-      ? wallet.tokenBalance
-      : 0
-    : wallet?.balance ?? 0;
-  const canRunManaged =
-    hasManuscript &&
-    !aiRunning &&
-    !busy &&
-    capabilities.managedAiConfigured &&
-    (managedTier !== "cross_model" || capabilities.crossModelReady) &&
-    availableCredits >= requiredCredits;
-
+  const tooLong = manuscriptSourceText.length > PRIVATE_MANUSCRIPT_AI_CHAR_LIMIT;
   return (
     <div className="narrow manuscript">
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
@@ -715,19 +415,22 @@ export function ManuscriptChecker({
         <span aria-hidden="true">/</span>
         <span className="breadcrumb-id">Private AI manuscript check</span>
       </nav>
-      <div className="eyebrow-row">
-        <PrivacyBadge boundary="isolated-preflight" />
-        <span className="pill">
-          {CUSTODY_DESCRIPTIONS[activeCustody].badge}
-        </span>
-      </div>
-      <h1>Check your manuscript privately with AI</h1>
-      <p className="page-lead">
-        Catch arithmetic slips, impossible p-values, table-text contradictions, and
-        methodological gaps before reviewers do. Run AI with your own API key or
-        local CLI so your draft never touches PubBug servers, or use zero-retention
-        PubBug Credits with no setup.
-      </p>
+      <h1>Catch mistakes before you publish</h1>
+      <p className="page-lead">Check a PDF or paste a passage. Keep the results in this tab to see what changes in your next draft. <a href="/ci">Using GitHub? Check every revision automatically.</a></p>
+      <aside className="custody-banner" aria-label="Manuscript privacy">
+        <ShieldCheck size={22} aria-hidden="true" />
+        <div>
+          <strong>Nothing you check here is published.</strong>
+          <p>Your draft, notes and results stay out of public searches, paper records and community discussions. PubBug won’t notify authors, journals or reviewers.</p>
+          <details>
+            <summary>Who can see my draft?</summary>
+            <p><b>Local check.</b> This browser reads the PDF or pasted text. The scan sends nothing to PubBug or an AI provider.</p>
+            <p><b>Your agent.</b> Copying puts draft text on your clipboard. When you paste it into a chat, that service’s data policies apply. PubBug checks the reply in this tab.</p>
+            <p><b>Optional AI review.</b> Your browser sends text directly to the provider or local model you choose, only with your consent. Your provider’s prices and data policy apply. Only send material you have permission to share.</p>
+            <p><b>When you finish.</b> Clear all removes the draft, question, results, notes and unsaved key from this tab. Remove saved keys separately in the model settings. It cannot erase downloads, clipboard contents or copies you shared elsewhere.</p>
+          </details>
+        </div>
+      </aside>
 
       <article className="card">
         <div
@@ -759,8 +462,7 @@ export function ManuscriptChecker({
                 : "Drop or choose a manuscript PDF · up to 30 MB"}
             </span>
             <span className="dropzone-sub">
-              Parsed locally in your browser · nothing sent anywhere until you run an
-              AI review below
+              Read in this browser · No file upload
             </span>
             <input
               type="file"
@@ -800,7 +502,6 @@ export function ManuscriptChecker({
               }
             }}
             onChange={(e) => {
-              setUndoSnapshot(null);
               changeText(e.target.value);
             }}
           />
@@ -819,13 +520,12 @@ export function ManuscriptChecker({
           >
             Check locally
           </button>
-          {!text && !pdfPages && !result && (
+          {!baseline && !text && !pdfPages && !result && (
             <button
               type="button"
               className="run"
               disabled={Boolean(busy) || aiRunning}
               onClick={() => {
-                setUndoSnapshot(null);
                 setText(SAMPLE);
                 setResult(inspect([SAMPLE], false));
               }}
@@ -839,79 +539,76 @@ export function ManuscriptChecker({
             disabled={
               Boolean(busy) ||
               aiRunning ||
-              !(text || pdfPages || result || aiAudit || notes.some(Boolean))
+              !(baseline || text || pdfPages || result || aiAudit || customQuestion || reply || notes.some(Boolean) || apiKey)
             }
             onClick={() => {
-              setUndoSnapshot({
-                label: "Cleared manuscript, results, and notes",
-                text,
-                pdfPages,
-                pdfName,
-                notes: [...notes],
-                result,
-                aiAudit,
-              });
+              setCustomQuestion("");
+              setBaseline(undefined);
               changeText("");
+              selectApiProvider(apiProvider);
+              setLane("companion");
               setNotes(NOTE_FIELDS.map(() => ""));
             }}
           >
             Clear all
           </button>
         </div>
-        {undoSnapshot && (
-          <div className="undo-toast" role="status" aria-live="polite">
-            <span>{undoSnapshot.label}</span>
-            <div className="actions" style={{ margin: 0 }}>
-              <button
-                type="button"
-                className="run"
-                onClick={() => {
-                  const snap = undoSnapshot;
-                  setUndoSnapshot(null);
-                  setText(snap.text);
-                  setPdfPages(snap.pdfPages);
-                  setPdfName(snap.pdfName);
-                  setNotes(snap.notes);
-                  setResult(snap.result);
-                  setAiAudit(snap.aiAudit);
-                }}
-              >
-                Undo
-              </button>
-              <button
-                type="button"
-                className="chip-btn"
-                onClick={() => setUndoSnapshot(null)}
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        )}
+        {baseline && <p className="notice">Comparing with your saved check in this tab. Edit the text or choose the next PDF to recheck automatically. <button type="button" className="run" onClick={() => setBaseline(undefined)}>Stop comparing</button></p>}
         {busy && <p role="status">{busy}</p>}
         {error && <p role="alert">{error}</p>}
         {text.length > limit && (
           <p role="alert">Paste up to 500,000 characters at a time.</p>
         )}
         <small>
-          Instant local pre-scan checks counts, percentages, confidence intervals,
-          p-values, means, model metrics, and wording offline, then
-          passes context to the AI review below. Checking Excel or CSV source data or
-          figures too?{" "}
+          The local scan checks counts, percentages, confidence intervals, p-values, means, model metrics and wording. Have spreadsheets or figures too?{" "}
           <a href="/lab?lens=sheet">
-            Scan spreadsheets locally in Forensic Lab
+            Open them in Forensic Lab
           </a>
         </small>
       </article>
 
+      {result && (
+        <section aria-label="Private results">
+          <h2 role="status">
+            {result.flags.length
+              ? `${result.flags.length} ${result.flags.length === 1 ? "flag" : "flags"} to review`
+              : result.matches.length
+                ? "No flags in the checks run"
+                : "No flags or matching calculations found"}
+          </h2>
+          <p>
+            {result.coverage} {LIMITS_NOTE}
+          </p>
+          {result.context.map((c) => (
+            <p className="notice" key={c.id}>
+              {c.advice}
+            </p>
+          ))}
+          {delta && baseline && <div className="notice" role="status">
+            <strong>{delta.fresh} new · {delta.repeated} repeated · {delta.missing} no longer detected</strong>
+            <p>Matching calculations went from {baseline.matches} to {result.matches.length}. A flag can disappear when you remove or reword a passage. Check the original numbers before you count it as fixed.</p>
+          </div>}
+          <div className="actions">
+            <button type="button" className="run" onClick={() => setBaseline({keys: flagKeys(result), matches: result.matches.length})}>
+              {baseline ? "Use this check for the next comparison" : "Compare with my next draft"}
+            </button>
+          </div>
+          <Findings items={result.flags} added={delta?.added} />
+          {Boolean(result.matches.length) && (
+            <details>
+              <summary>Matching calculations ({result.matches.length})</summary>
+              <Findings items={result.matches} />
+            </details>
+          )}
+        </section>
+      )}
+
       <section className="card private-ai-card" aria-label="AI manuscript review">
         <div className="private-ai-head">
           <div>
-            <h2>AI forensic manuscript review</h2>
+            <h2>Optional AI review</h2>
             <p className="private-ai-sub">
-              Every mathematical discrepancy an AI proposes is replayed through
-              PubBug&apos;s deterministic engine so hallucinated arithmetic gets
-              filtered out before you see it.
+              PubBug recalculates supported arithmetic. Check the inputs and assumptions against your source data.
             </p>
           </div>
         </div>
@@ -919,36 +616,8 @@ export function ManuscriptChecker({
         <div
           className="custody-lane-grid"
           role="tablist"
-          aria-label="Choose AI execution and privacy route"
+          aria-label="Choose how to review your draft"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={lane === "byok"}
-            className={lane === "byok" ? "custody-lane active" : "custody-lane"}
-            onClick={() => switchLane("byok")}
-          >
-            <span className="custody-lane-title">
-              <KeyRound size={14} /> Your own AI (API key / Ollama)
-            </span>
-            <small>Direct from browser · Never touches PubBug</small>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={lane === "credits"}
-            className={
-              lane === "credits" ? "custody-lane active" : "custody-lane"
-            }
-            onClick={() => switchLane("credits")}
-          >
-            <span className="custody-lane-title">
-              <Coins size={14} /> PubBug Credits (Managed AI)
-            </span>
-            <small>Zero retention, optional dual-model</small>
-          </button>
-
           <button
             type="button"
             role="tab"
@@ -959,9 +628,22 @@ export function ManuscriptChecker({
             onClick={() => switchLane("companion")}
           >
             <span className="custody-lane-title">
-              <Plug size={14} /> Your local CLI (Companion)
+              <Plug size={14} /> Use your agent
             </span>
-            <small>Claude Code / Codex / Gemini on your machine</small>
+            <small>Copy a review request · No API key needed</small>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={lane === "byok"}
+            className={lane === "byok" ? "custody-lane active" : "custody-lane"}
+            onClick={() => switchLane("byok")}
+          >
+            <span className="custody-lane-title">
+              <KeyRound size={14} /> Your own AI key or local model
+            </span>
+            <small>Connect directly · Local models need no key</small>
           </button>
         </div>
 
@@ -971,9 +653,10 @@ export function ManuscriptChecker({
             {AUDIT_FOCUSES.map((item) => (
               <button
                 key={item.id}
+                disabled={aiRunning}
                 type="button"
                 className={focus === item.id ? "chip-btn active" : "chip-btn"}
-                onClick={() => setFocus(item.id)}
+                onClick={() => { resetAgent(); setFocus(item.id); }}
               >
                 {item.shortLabel}
               </button>
@@ -983,22 +666,24 @@ export function ManuscriptChecker({
             Optional focus question for the AI
             <input
               type="text"
+              disabled={aiRunning}
               value={customQuestion}
+              spellCheck={false}
+              autoComplete="off"
               maxLength={500}
               placeholder="e.g. Check whether Table 2 denominators match the Abstract and CONSORT flow"
-              onChange={(e) => setCustomQuestion(e.target.value)}
+              onChange={(e) => { resetAgent(); setCustomQuestion(e.target.value); }}
             />
           </label>
         </div>
 
+        {tooLong && <p role="alert">AI reviews cover up to 200,000 characters. Paste a shorter section to review.</p>}
         {lane === "byok" && (
           <div className="private-lane-body">
             <p className="custody-banner">
               <ShieldCheck size={15} />{" "}
               <span>
-                <b>Zero PubBug server hop:</b> Requests go straight from this browser
-                tab to your provider (or local Ollama). Your draft and key never
-                touch PubBug servers.
+                <b>Direct from your browser.</b> PubBug receives neither your draft nor your key. Run once without saving, or save your settings on this device. Your provider may charge for use.
               </span>
             </p>
 
@@ -1032,7 +717,7 @@ export function ManuscriptChecker({
                 <button
                   type="button"
                   className="chip-btn"
-                  onClick={() => setShowKeyEditor(true)}
+                  onClick={() => { setConfirmed(false); setShowKeyEditor(true); }}
                 >
                   Edit key / model
                 </button>
@@ -1052,7 +737,7 @@ export function ManuscriptChecker({
                     <input
                       type="url"
                       value={apiBaseUrl}
-                      onChange={(e) => setApiBaseUrl(e.target.value)}
+                      onChange={(e) => { setConfirmed(false); setApiBaseUrl(e.target.value); }}
                       placeholder="http://127.0.0.1:11434/v1"
                     />
                   </label>
@@ -1065,7 +750,7 @@ export function ManuscriptChecker({
                     type="password"
                     autoComplete="off"
                     value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
+                    onChange={(e) => { setConfirmed(false); setApiKey(e.target.value); }}
                     placeholder={activeMeta.keyPlaceholder}
                   />
                   <small>{activeMeta.keyHint}</small>
@@ -1075,7 +760,7 @@ export function ManuscriptChecker({
                   <input
                     list={`private-byok-models-${apiProvider}`}
                     value={apiModel}
-                    onChange={(e) => setApiModel(e.target.value)}
+                    onChange={(e) => { setConfirmed(false); setApiModel(e.target.value); }}
                     placeholder={activeMeta.defaultModel}
                   />
                   <datalist id={`private-byok-models-${apiProvider}`}>
@@ -1093,8 +778,7 @@ export function ManuscriptChecker({
                     onChange={(e) => setApiPersist(e.target.checked)}
                   />
                   <span>
-                    Remember key on this device (unchecked = cleared when this tab
-                    closes)
+                    Keep saved settings on this device after closing the tab
                   </span>
                 </label>
                 <div className="actions">
@@ -1106,7 +790,7 @@ export function ManuscriptChecker({
                   >
                     {apiTesting
                       ? "Testing…"
-                      : `Test & connect ${activeMeta.shortLabel}`}
+                      : `Test & save ${activeMeta.shortLabel}`}
                   </button>
                   <button
                     type="button"
@@ -1114,7 +798,7 @@ export function ManuscriptChecker({
                     disabled={apiTesting}
                     onClick={() => void handleSaveByok(false)}
                   >
-                    Save key
+                    Save settings
                   </button>
                 </div>
                 {apiStatus && (
@@ -1130,10 +814,14 @@ export function ManuscriptChecker({
               </div>
             )}
 
+            {hasManuscript && <label className="custody-banner">
+              <input type="checkbox" checked={confirmed} disabled={aiRunning} onChange={e => setConfirmed(e.target.checked)} />
+              <span>I agree to send draft text, scan findings and my question to <strong>{apiProvider === "custom" ? apiBaseUrl.trim() || activeMeta.defaultBaseUrl : activeMeta.label}</strong> ({apiModel.trim() || activeMeta.defaultModel}) for this review. The PDF and my notes stay in this tab.</span>
+            </label>}
             <div className="actions">
               <button
                 type="button"
-                disabled={aiRunning || Boolean(busy) || !hasManuscript}
+                disabled={!confirmed || tooLong || aiRunning || Boolean(busy) || !hasManuscript}
                 onClick={() => void runByokAudit()}
               >
                 Run private AI review with{" "}
@@ -1152,265 +840,53 @@ export function ManuscriptChecker({
           </div>
         )}
 
-        {lane === "credits" && (
-          <div className="private-lane-body">
-            <p className="custody-banner">
-              <ShieldCheck size={15} />{" "}
-              <span>
-                <b>Zero-retention managed relay:</b> Your draft is processed in
-                memory and discarded immediately. PubBug records only your credit
-                debit receipt, never your manuscript, filename, or findings.
-                Failed runs auto-refund immediately. Shares the same balance as
-                Paper check.
-              </span>
-            </p>
-
-            {!capabilities.managedAiConfigured && (
-              <div className="notice" role="status">
-                <b>Managed AI relay is standing by on this deployment.</b> Server
-                provider keys have not been attached yet. Once configured, prepaid
-                credits unlock instant 1-click single-model and dual-blind reviews
-                here.{" "}
-                <button
-                  type="button"
-                  className="journal-link"
-                  onClick={() => switchLane("byok")}
-                >
-                  Run with your own API key or Ollama right now
-                </button>
-              </div>
-            )}
-
-            <div className="credit-tier-grid">
-              {MANAGED_AUDIT_TIERS.map((tier) => {
-                const disabled =
-                  tier.id === "cross_model" &&
-                  capabilities.managedAiConfigured &&
-                  !capabilities.crossModelReady;
-                return (
-                  <button
-                    key={tier.id}
-                    type="button"
-                    disabled={disabled}
-                    className={
-                      managedTier === tier.id
-                        ? "credit-tier-card active"
-                        : "credit-tier-card"
-                    }
-                    onClick={() => setManagedTier(tier.id)}
-                  >
-                    <div className="credit-tier-top">
-                      <strong>{tier.label}</strong>
-                      <span className="pill">
-                        {tier.credits} {tier.credits === 1 ? "credit" : "credits"}
-                      </span>
-                    </div>
-                    <small>{tier.description}</small>
-                  </button>
-                );
-              })}
-            </div>
-
-            {walletLoading && <p role="status">Loading credit wallet…</p>}
-            {walletNotice && (
-              <p className="notice" role="status">
-                {walletNotice}
-              </p>
-            )}
-
-            <div className="credit-wallet-box">
-              <div className="credit-wallet-bar">
-                <div>
-                  {wallet?.handle ? (
-                    <>
-                      <strong>@{wallet.handle}</strong> ·{" "}
-                      <span className="pill pill-verified">
-                        {wallet.balance}{" "}
-                        {wallet.balance === 1 ? "credit" : "credits"} available
-                      </span>
-                    </>
-                  ) : shotToken.trim() && wallet?.tokenValid ? (
-                    <span className="pill pill-verified">
-                      Credit token · {wallet.tokenBalance}{" "}
-                      {wallet.tokenBalance === 1 ? "credit" : "credits"}
-                    </span>
-                  ) : (
-                    <span>Not signed in. Buy as guest or sign in below</span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className="chip-btn"
-                  disabled={walletLoading}
-                  onClick={() => void loadCreditsWallet()}
-                >
-                  <RefreshCw size={12} /> Refresh
-                </button>
-              </div>
-
-              <div className="credit-pack-grid">
-                {CREDIT_PACKS.map((pack) => (
-                  <div key={pack.id} className="credit-pack-card">
-                    <div className="credit-pack-top">
-                      <strong>
-                        {pack.credits}{" "}
-                        {pack.credits === 1 ? "credit" : "credits"}
-                      </strong>
-                      <span>${pack.priceUsd}</span>
-                    </div>
-                    <small>
-                      {pack.perShotLabel} · {pack.bestFor}
-                    </small>
-                    <button
-                      type="button"
-                      className="run"
-                      disabled={
-                        !capabilities.billingConfigured || checkoutBusy !== null
-                      }
-                      onClick={() => void handleBuyPack(pack.id)}
-                    >
-                      {checkoutBusy === pack.id
-                        ? "Opening Stripe…"
-                        : capabilities.billingConfigured
-                          ? `Buy ${pack.name}`
-                          : "Stripe checkout standby"}
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              <div className="credit-auth-fields">
-                <label>
-                  Guest credit token (optional)
-                  <input
-                    type="password"
-                    autoComplete="off"
-                    value={shotToken}
-                    placeholder="pb_shot_..."
-                    onChange={(e) => setShotToken(e.target.value)}
-                    onBlur={() => {
-                      if (shotToken.trim()) void loadCreditsWallet(shotToken);
-                    }}
-                  />
-                </label>
-                {capabilities.voucherEnabled && (
-                  <form
-                    onSubmit={(e) => void handleRedeemVoucher(e)}
-                    style={{ display: "grid", gap: 4 }}
-                  >
-                    <label>
-                      Voucher code
-                      <input
-                        type="text"
-                        value={voucherCode}
-                        placeholder="Enter credit code"
-                        onChange={(e) => setVoucherCode(e.target.value)}
-                      />
-                    </label>
-                    <button
-                      type="submit"
-                      className="run"
-                      disabled={voucherBusy || !voucherCode.trim()}
-                    >
-                      {voucherBusy ? "Redeeming…" : "Redeem code"}
-                    </button>
-                  </form>
-                )}
-              </div>
-            </div>
-
-            {wallet && !wallet.handle && (
-              <form
-                className="credit-auth-box"
-                onSubmit={(e) => void handleAccountAuth(e)}
-              >
-                <div className="credit-auth-head">
-                  <strong>
-                    {authMode === "login"
-                      ? "Sign in to use account credits"
-                      : "Create a PubBug account for credits"}
-                  </strong>
-                  <button
-                    type="button"
-                    className="journal-link"
-                    onClick={() =>
-                      setAuthMode(authMode === "login" ? "register" : "login")
-                    }
-                  >
-                    {authMode === "login"
-                      ? "Need an account?"
-                      : "Already have an account?"}
-                  </button>
-                </div>
-                <div className="credit-auth-fields">
-                  <label>
-                    PubBug handle
-                    <input
-                      type="text"
-                      required
-                      minLength={3}
-                      maxLength={24}
-                      value={authHandle}
-                      placeholder="your-handle"
-                      onChange={(e) => setAuthHandle(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Password (12+ characters)
-                    <input
-                      type="password"
-                      required
-                      minLength={12}
-                      maxLength={128}
-                      value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                    />
-                  </label>
-                </div>
-                <div className="actions">
-                  <button type="submit" disabled={authBusy}>
-                    {authBusy
-                      ? "Working…"
-                      : authMode === "login"
-                        ? "Sign in"
-                        : "Create account"}
-                  </button>
-                </div>
-                {authError && <p role="alert">{authError}</p>}
-              </form>
-            )}
-
-            <div className="actions">
-              <button
-                type="button"
-                disabled={!canRunManaged}
-                onClick={() => void runManagedAudit()}
-              >
-                Run managed AI review ({requiredCredits}{" "}
-                {requiredCredits === 1 ? "credit" : "credits"})
-              </button>
-              {aiRunning && (
-                <button
-                  type="button"
-                  className="run"
-                  onClick={() => abortRef.current?.abort()}
-                >
-                  <Square size={13} /> Stop
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
         {lane === "companion" && (
           <div className="private-lane-body">
+            <p>Copy your draft, local findings and question into a new chat with your agent. Only share text your provider is allowed to process. Paste the JSON reply here to check the calculations in this browser.</p>
+            {!hasManuscript ? <p>Add a PDF or paste text above to start.</p> : !tooLong && !aiRunning && !busy && (
+              <>
+                <Copy
+                  key={manuscriptSourceText + focus + customQuestion}
+                  label="Copy draft and review instructions"
+                  value={() => {
+                    const id = reviewId || crypto.randomUUID();
+                    setReviewId(id);
+                    const scan = ensureDeterministicScan();
+                    return buildPrivateManuscriptPrompt({
+                      reviewId: id, manuscriptText: manuscriptSourceText, focus, customQuestion,
+                      preScanFlags: scan?.flags.map(({ where, label, quote, reason }) => ({ where, label, quote, reason })),
+                      contextGuardrails: scan?.context.map(c => c.advice),
+                    });
+                  }}
+                />
+                {reviewId && <>
+                  <label>Agent’s JSON reply
+                    <textarea rows={4} spellCheck={false} autoComplete="off" maxLength={150000} value={reply} onChange={e => setReply(e.target.value)} />
+                  </label>
+                  <button type="button" disabled={!reply.trim()} onClick={() => {
+                    setAiError("");
+                    try {
+                      const audit = parsePrivateAiAudit(reply, {
+                        strict: true, manuscriptText: manuscriptSourceText, reviewId,
+                        custodyClass: "user-managed-ai", providerLabel: "Your agent",
+                        modelsUsed: ["Imported review"], focus, durationMs: 0,
+                      });
+                      setAiAudit(audit);
+                      setReply("");
+                    } catch (importError) {
+                      setAiError(importError instanceof Error ? importError.message : "Check the JSON reply.");
+                    }
+                  }}>Check agent reply</button>
+                </>}
+              </>
+            )}
+            <p>Prefer to work in your own tools? <a href="/agents#private-review" target="_blank" rel="noopener noreferrer">Set up the private review skill</a> or use the <a href="/agents#offline" target="_blank" rel="noopener noreferrer">local tools</a>. Keep unpublished text out of public submission tools.</p>
+            <details>
+              <summary>Connect an installed agent with Companion</summary>
             <p className="custody-banner">
               <ShieldCheck size={15} />{" "}
               <span>
-                <b>Local machine execution:</b> PubBug Companion bridges your
-                browser on <code>127.0.0.1:3976</code> to your installed Claude
-                Code, Codex, Gemini CLI, OpenCode, or Antigravity subscription.
-                Your draft stays on your laptop.
+                <b>Runs on your computer:</b> PubBug Companion connects this tab on <code>127.0.0.1:3976</code> to your installed Claude Code, Codex, Gemini CLI, OpenCode, or Antigravity account. Your AI tool may send the draft to its provider.
               </span>
             </p>
             <div className="actions">
@@ -1431,16 +907,14 @@ export function ManuscriptChecker({
             </div>
             {companionState === "online" && (
               <p className="byok-ok-note" role="status">
-                Local Companion detected
+                Local Companion is running
                 {companionVersion ? ` (v${companionVersion})` : ""}. Open
-                Pre-submission Studio to stream multi-turn CLI reviews and compare
-                models side by side.
+                Pre-submission Studio to stream CLI reviews and compare models side by side.
               </p>
             )}
             {companionState === "offline" && (
               <p className="notice" role="status">
-                Local Companion is not running on port 3976 yet. Start it with one
-                command below, or switch to{" "}
+                Local Companion isn&apos;t running on port 3976 yet. Start it with the command below, or switch to{" "}
                 <button
                   type="button"
                   className="journal-link"
@@ -1448,7 +922,7 @@ export function ManuscriptChecker({
                 >
                   Your own API key
                 </button>{" "}
-                for zero-install browser AI.
+                with no install.
               </p>
             )}
             <pre>npx -y https://pubbug.org/companion.tgz --open</pre>
@@ -1456,6 +930,7 @@ export function ManuscriptChecker({
               label="Copy command"
               value="npx -y https://pubbug.org/companion.tgz --open"
             />
+            </details>
           </div>
         )}
 
@@ -1481,15 +956,14 @@ export function ManuscriptChecker({
                 {CUSTODY_DESCRIPTIONS[aiAudit.custodyClass].badge}
               </span>
               <small>
-                {aiAudit.modelsUsed.join(" + ")} ·{" "}
-                {(aiAudit.durationMs / 1000).toFixed(1)}s
+                {aiAudit.modelsUsed.join(" + ")}{aiAudit.durationMs > 0 && ` · ${(aiAudit.durationMs / 1000).toFixed(1)}s`}
               </small>
             </div>
-            <h2>AI forensic summary</h2>
+            <h2>AI summary</h2>
             <p style={{ whiteSpace: "pre-line" }}>{aiAudit.summary}</p>
             {aiAudit.crossModel && (
               <div className="notice">
-                <strong>Cross-model blind synthesis:</strong>{" "}
+                <strong>Where the two models agreed:</strong>{" "}
                 {aiAudit.crossModel.agreementSummary}
               </div>
             )}
@@ -1499,7 +973,7 @@ export function ManuscriptChecker({
           {aiAudit.verifiedMathFindings.length > 0 && (
             <section>
               <h3>
-                Deterministically verified math issues (
+                Reproduced math issues (
                 {aiAudit.verifiedMathFindings.length})
               </h3>
               {aiAudit.verifiedMathFindings.map((item) => (
@@ -1551,7 +1025,7 @@ export function ManuscriptChecker({
                   <p>{item.issue}</p>
                   {item.benignCheck && (
                     <small style={{ display: "block", marginBottom: 6 }}>
-                      <b>Benign explanation tested:</b> {item.benignCheck}
+                      <b>Other explanation tested:</b> {item.benignCheck}
                     </small>
                   )}
                   {item.suggestedFix && (
@@ -1567,7 +1041,7 @@ export function ManuscriptChecker({
           {aiAudit.preScanTriage.length > 0 && (
             <details open>
               <summary>
-                AI triage of deterministic pre-scan flags (
+                AI notes on the offline scan flags (
                 {aiAudit.preScanTriage.length})
               </summary>
               {aiAudit.preScanTriage.map((item) => (
@@ -1597,12 +1071,11 @@ export function ManuscriptChecker({
           {aiAudit.rejectedMathClaims.length > 0 && (
             <details>
               <summary>
-                Filtered AI math claims that did not reproduce (
+                AI math claims that didn&apos;t reproduce (
                 {aiAudit.rejectedMathClaims.length})
               </summary>
               <p>
-                PubBug replayed these AI-proposed calculations deterministically
-                and excluded them from verified math issues:
+                PubBug replayed these AI-suggested calculations and left them out of the verified list:
               </p>
               {aiAudit.rejectedMathClaims.map((item) => (
                 <article
@@ -1621,39 +1094,10 @@ export function ManuscriptChecker({
         </section>
       )}
 
-      {result && (
-        <section aria-label="Private results">
-          <h2 role="status">
-            {result.flags.length
-              ? `${result.flags.length} ${result.flags.length === 1 ? "flag" : "flags"} to review`
-              : result.matches.length
-                ? "No flags in the checks run"
-                : "No flags or matching calculations found"}
-          </h2>
-          <p>
-            {result.coverage} {LIMITS_NOTE}
-          </p>
-          {result.context.map((c) => (
-            <p className="notice" key={c.id}>
-              {c.advice}
-            </p>
-          ))}
-          <Findings items={result.flags} />
-          {Boolean(result.matches.length) && (
-            <details>
-              <summary>Matching calculations ({result.matches.length})</summary>
-              <Findings items={result.matches} />
-            </details>
-          )}
-        </section>
-      )}
-
       <details>
         <summary>Review notes and manual checks</summary>
         <p>
-          Compare sample sizes across the abstract, tables and participant flow.
-          Check figure labels against the source files and confirm that exclusions
-          and primary outcomes match the protocol.
+          Compare sample sizes across the abstract, tables, and participant flow. Check figure labels against your source files, and make sure exclusions and primary outcomes match the protocol.
         </p>
         {NOTE_FIELDS.map((f, i) => (
           <label key={f}>
@@ -1683,8 +1127,7 @@ export function ManuscriptChecker({
           Download review
         </button>
         <small>
-          Includes deterministic checks, AI audit results, and your notes. Keep
-          the file private.
+          Includes offline checks, AI results, and your notes. Keep this file private.
         </small>
       </div>
     </div>

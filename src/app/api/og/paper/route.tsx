@@ -15,7 +15,7 @@ const STANDING_BADGE: Record<
 > = {
   retracted: { label: "Retracted", bg: "#3a161b", fg: "#fca5a5" },
   corrected: { label: "Corrected", bg: "#162245", fg: "#93c5fd" },
-  reproduced: { label: "Reproduced", bg: "#122b1d", fg: "#86efac" },
+  reproduced: { label: "Match reported", bg: "#122b1d", fg: "#86efac" },
   disputed: { label: "Disputed", bg: "#33240e", fg: "#fcd34d" },
   overturned: { label: "Overturned", bg: "#33240e", fg: "#fcd34d" },
   open_unverified: { label: "Open check", bg: "#162245", fg: "#8cabff" },

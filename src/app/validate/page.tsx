@@ -1,6 +1,7 @@
 import { PaperContext } from "@/components/PaperContext";
 import { community } from "@/lib/store";
-import { SuperValidator } from "@/components/SuperValidator";
+import { unifiedCases } from "@/lib/ledger";
+import { SuperValidator, type PriorCaseSummary } from "@/components/SuperValidator";
 import { JsonLd } from "@/components/JsonLd";
 import {
   breadcrumbJsonLd,
@@ -29,6 +30,23 @@ export default async function Page({
 }) {
   const { mode, q } = await searchParams;
   const snapshot = await community().catch(() => null);
+  const cases: PriorCaseSummary[] = unifiedCases(snapshot).map((c) => ({
+    canonicalPath: c.canonicalPath,
+    question: c.question,
+    location: c.location,
+    status: c.status,
+    response: c.response,
+    title: c.title,
+    slug: c.slug,
+    doi: c.doi,
+    pmid: c.pmid,
+    pmcid: c.pmcid,
+    works: c.works.map((w) => ({
+      doi: w.doi,
+      pmid: w.pmid,
+      pmcid: w.pmcid,
+    })),
+  }));
   const initialTarget =
     mode === "collaborator" || mode === "draft" ? mode : "paper";
 
@@ -42,10 +60,10 @@ export default async function Page({
               "Check a paper and see the evidence behind each result.",
             path: "/validate",
             featureList: [
-              "Paper validation by DOI, PMID, arXiv ID, PDF, or text",
-              "Collaborator portfolio due diligence via OpenAlex, retractions, and PubBug ledger",
-              "Private zero-upload draft validation for PDF, Excel/CSV, JATS XML, Python/Jupyter, and BibTeX",
-              "Optional review with Codex, Claude Code or a hosted model",
+              "Check a paper by DOI, PMID, arXiv ID, PDF, or pasted text",
+              "Look up a researcher's published papers via OpenAlex, retractions, and PubBug",
+              "Check a private draft locally (PDF, Excel/CSV, JATS XML, Python/Jupyter, and BibTeX)",
+              "Optional review with your agent, API key or local model",
             ],
           }),
           breadcrumbJsonLd([
@@ -56,7 +74,7 @@ export default async function Page({
       />
       <PaperContext query={q} task="Check this paper" />
       <SuperValidator
-        snapshot={snapshot}
+        cases={cases}
         initialTarget={initialTarget}
         initialMode={mode === "text" ? "Paste text" : mode === "pdf" ? "PDF" : "Paper ID"}
         initialQuery={typeof q === "string" ? q : ""}

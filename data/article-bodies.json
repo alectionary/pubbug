@@ -163,9 +163,10 @@
   "BSN-P-D61AEB14": {
     "revision": "af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5",
     "paragraphs": [
-      "For one collection of retinal photographs, the overall success rate depends on how many images show macular degeneration. Even if every image belonged to the harder group, the reported rates would still imply at least 92.4% correct.",
-      "A review can combine accuracy estimates from one set of studies and sensitivity and specificity from others. Even with the same studies, different weights can change which results dominate each estimate. The study list and weights for each calculation would tell readers how to compare the three figures.",
-      "One interval in Table 1 also reaches 1.133. A statistical method that allows the interval to extend past one can produce that limit. It does not mean a test can correctly classify more than 100% of images."
+      "Imagine testing one set of retinal photographs. The test correctly identifies 97.3% of the photographs showing disease and 92.4% of those without it. Overall accuracy for those photographs must fall between the two rates.",
+      "Aggarwal and colleagues combined results from several studies. Supplementary figures 15 and 16 each list eight estimates. Figure 17 lists eleven for accuracy, including two rows from Grassman and colleagues absent from the other plots. Some studies contribute several rows. The authors also gave the estimates different weights.",
+      "The three percentages therefore do not establish an arithmetic error. PubBug withdrew that interpretation. A contributor then pointed us to the rows that explain the difference.",
+      "A separate question remains in Table 1. Five confidence intervals extend above 100%, with one reaching 113.3%. An interval method can produce those limits even when the estimate itself is below 100%. The upper limit does not describe the performance of a test."
     ]
   },
   "BSN-P-E7BC00C3": {
@@ -243,7 +244,7 @@
   "BSN-P-516D5B97": {
     "revision": "db59b8b39b64911248672b20d063dd56c242553aca45ca584718d8574f27c9d6",
     "paragraphs": [
-      "The unusual sequences occur inside decimal numbers. Read the digits of 0.987654 from left to right and each moves one key along the number row. Counting moves like that across the sheets gives a way to assess the pattern beyond a few striking examples.",
+      "Read 0.987654 after the decimal point. Nine differs from eight by one, eight differs from seven by one, and so on. If each digit were independent and equally likely, 18 of the 100 possible ordered pairs would differ by one. That is a comparison model. Actual instruments, rounding and calculations need not follow it.",
       "The sheet for Figure 9C is useful because it comes from the same publication and lacks the same concentration of neighboring digits. A fair comparison also has to account for how many decimal places the instrument or spreadsheet retained.",
       "The digits cannot tell us who entered a value or why. Matching the cells to the original assay output would show where the sequences first appear and whether any change reaches the reported muscle measurements."
     ]
@@ -540,14 +541,14 @@
     "revision": "c9cac492bfada840d42242d44e85a70b3165eec3e15dfbba32dd81b74be974da",
     "paragraphs": [
       "The fluorescence plots describe how individual worms varied within an experiment. A multiplier can move a group average, but it also preserves the ranking of every worm. Even the unusually high and low values stay in the same places.",
-      "Follow the rows in the Figure 2D–E sheet across experiments. In some columns a fixed percentage increase accounts for the second set of readings. In another, subtracting seven after multiplication accounts for the change in baseline as well.",
+      "Follow the rows in the Figure 2D and 2E sheet across experiments. In some columns a fixed percentage increase accounts for the second set of readings. In another, subtracting seven after multiplication accounts for the change in baseline as well.",
       "Those relationships matter to the count of independent animals. The microscopy files and worm identifiers could establish whether the columns describe new animals or different calculations on a shared set of images."
     ]
   },
   "BSN-P-86780896": {
     "revision": "18108c45910bfa98099721b477c6e400fe2a8b8b0401385b501fdd3ac88c5255",
     "paragraphs": [
-      "The control column in Figure 2E contains 60 size measurements. Only two fall outside the recurring pair of values. This leaves very little information about how lysosome size varied from one control animal to the next.",
+      "Read the control column in Figure 2E in its original order. Compare entry 1 with entry 13, entry 2 with entry 14, and so on. The first four decimal places repeat in blocks. The last digit can change, so counting only identical numbers would miss the pattern.",
       "The rescue experiment raises a more immediate issue. Repeating the Figure 7C comparison with and without the sequence in row 102 changes the statistical conclusion about rescue. Excluding a row because its digits look unusual would itself need justification.",
       "The way to decide is to trace that row to the underlying observation. The image measurements for the controls would answer the separate question of whether the two recurring sizes reflect the measurement process."
     ]
@@ -1005,7 +1006,7 @@
     "revision": "dd6342994a7bc3720c9f5dabfab5dfeeac291284b3710f3b8adca427127e4054",
     "paragraphs": [
       "A rescue experiment asks whether an intervention can reverse an earlier effect. The key evidence is what happened in the additional samples after the intervention. Figure 2I appears to offer that second set of observations.",
-      "Match the individual values to Figure 2E in their original order. Reducing each by 40% gives the rescue values, including the high and low observations. The same operation therefore sets the size of the change and preserves the pattern of variation within each group.",
+      "Keep the individual values in their original order and reduce each by 40%. The result closely follows the high and low observations in the other panel. An adjustment applied to a shared measurement would preserve that order.",
       "The sample list and the measurements before normalization would clarify the relationship. If one panel expresses a calculation based on the other, readers need to know that before treating the rescue as independent evidence."
     ]
   },
@@ -1069,7 +1070,7 @@
     "revision": "6467f7fd2c4f0001b66f56668b779e57a39ba44c119da1a4c147be9afc2e5242",
     "paragraphs": [
       "For each group, pair cell 1 with cell 21, cell 2 with cell 22 and so on. The question is whether the relationship found at each position carries over to the corresponding position in other groups.",
-      "Using the same 20 factors across the sheets for Figure 4 and its supplement predicts all but 12 of the 880 later entries examined. The ordering matters. Comparing only the average of each group would hide the way the pattern repeats by position.",
+      "The same factors give a close fit for 868 of 880 pairs across six sheets. Only 694 agree to numerical precision. Averaging the values would lose the information about position that makes this comparison possible.",
       "The microscope records could link each entry to a particular cell and field. That would establish how many distinct cells the researchers observed and whether any calculated values entered the group as additional observations."
     ]
   },
@@ -1108,8 +1109,8 @@
   "BSN-P-46FD69C1": {
     "revision": "ee11f7b140ea44d7eddfb3017f9a95dfc1e135a3a1dc9e5e96dfefd47e73ac10",
     "paragraphs": [
-      "A control profile contains measurements of several blood markers from one donor. The check asks whether a single set of weights can combine three profiles to recover another donor’s values across all the markers. For ten of the profiles, it can.",
-      "That matters because the uncertainty in a patient comparison depends on how many independent control observations it contains. Repeating the analysis with three controls leaves none of the 33 comparisons below the adjusted threshold. The smaller comparison also has less power to detect a difference.",
+      "For each of the ten control profiles, fit one set of weights to the other three profiles across 37 proteins. The same weights can then describe many different markers in that profile quite closely. The residual differences matter. A close fit does not demonstrate that samples were physically mixed.",
+      "The reported comparison depends on how many independent control observations it contains. Using just three controls in a sensitivity check changes the number of results below the adjusted threshold from eight of 33 to zero. A smaller comparison also has less power to detect a difference.",
       "This exercise shows how strongly the result depends on the control records. It cannot determine the correct sample size. Donor and assay records could settle that question for Figure 5. The cell measurements in Figures 1 to 4 are a separate analysis."
     ]
   },
@@ -1360,7 +1361,7 @@
     "revision": "6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d",
     "paragraphs": [
       "The labels CE and OCR identify the two chambers. Follow the electron spin resonance signal across the drawing and compare the height of the lines at each position. The agreement extends through the weak signal on either side of the main features.",
-      "Figure 5C raises a related question about the electrodes after the experiment. The diffraction traces for the anode and cathode have very similar background fluctuations, with a correlation of 0.996. That is a close resemblance. Only the first comparison gives an exact match.",
+      "Figure 5C raises a related question about the electrodes. The fluctuations in the two diffraction traces have a correlation of 0.996. Both comparisons measure the shape of lines in the drawing. Neither tells us how the instruments recorded the signals.",
       "The original instrument files could show how much of each signal came from a separate acquisition. The researchers also measured hydrogen peroxide by other methods, including titration. Those measurements stand separately from the two figures."
     ]
   },
@@ -1440,6 +1441,34 @@
       "We scored the same predictions twice. They agreed with the app’s answer column on 357 of 389 test rows (91.8%). They agreed with the original Cleveland diagnoses on 61 of 389 (15.7%). Those are our measurements of the linked model. The paper reports separate experiments, and these scores do not replace the results in its tables.",
       "Neither score tells us how well the app would work for a new patient. The 389 test rows trace back to 240 distinct Cleveland records. Only four of those records were missing from the training set. A fresh test would need one consistent coding scheme and people whose records the model had never seen.",
       "We used the 29 April 2022 version of the code linked in the paper. We tested the model directly, bypassing the website’s input form. Establishing what the website actually showed anyone would require the version deployed at the time and a record of its inputs and outputs."
+    ]
+  },
+  "BSN-P-463F8684": {
+    "revision": "916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935",
+    "paragraphs": [
+      "Sabri Boughorbel and colleagues wanted to help computers spot rare cases. A system that calls every ticket a loser gets 90% right here and misses every winner. The authors chose a score that rewards getting both groups right. It is called the Matthews correlation coefficient, or MCC. A perfect match scores 1. A score of zero means the predictions and the answers have no correlation.",
+      "The authors show how to pick a cutoff when you know the true chance of winning for every ticket. Here, any chance above one half will do. Theorem 2 goes further. It says the computer will approach the best possible result as it learns from more examples, provided it uses a particular kind of scoring rule during training.",
+      "To test that second promise, draw a ticket at random, record its number and whether it wins, then put it back. Repeat as often as you like. Give the computer the ticket number as its only input. Fit the kind of model the paper suggests, logistic regression, with a single slope and an intercept. Use log loss, which penalizes confident mistakes especially heavily.",
+      "That formula can rank higher numbers first or lower numbers first. It can also give every ticket the same score. What it can never do is rank 10 and 11 above 12, then climb again to pick out 30 and 31. Once the model puts the tickets in order, a cutoff can take only a single stretch from one end.",
+      "Try cutting just after ticket 9 and taking everything above it. You get all 20 winners. You also take 171 losing tickets. That is one of the two best cuts. We checked all 199 gaps in both directions. The highest MCC rounds to 0.0724. That number is a score, not a percentage of correct guesses.",
+      "We gave the method an advantage. We let it choose the best cut with all the answers in view. A model that ties every ticket cannot even make that split. The paper treats its score as undefined when it predicts only one class.",
+      "The gap in the proof is a missing condition. The authors specify a rule for scoring probability estimates that rewards honest answers. Mathematicians call it a proper loss. Log loss qualifies. The earlier theorem they cite also requires the estimates to get closer to the true probabilities on average. A scoring rule alone cannot give a straight line the bends it needs.",
+      "Give the model the position of each ticket within its row and a way to recognize the middle pair, and it can score 1. The original result about cutting at the true probabilities survives. The ticket example is our own test of the guarantee. It says nothing about how well the authors' models performed on their 64 datasets."
+    ]
+  },
+  "BSN-P-9DAB8993": {
+    "revision": "ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe",
+    "paragraphs": [
+      "Naixin Qian and colleagues wanted to know what happens where plastic meets water. They stirred two samples of dye for ten days, one with polystyrene and one without. They measured the strength of the colour by its absorbance. In the sample with plastic, that reading was 89% lower.",
+      "Where did the colour go? Some dye could have stuck to the plastic. But the team also detected signs of hydroxyl radicals, short-lived molecules that can break down the dye. In a test described in their reply to reviewers, adding caffeine, which traps radicals, almost stopped the colour loss.",
+      "The puzzle was how the radicals could form. A hydroxide ion becomes a hydroxyl radical when it loses an electron. The researchers calculated how much energy it would take to remove that electron in hundreds of snapshots of water near plastic. In a few snapshots near polyethylene, the energy was unusually low. Those rare cases matter because they help explain how the reaction might start.",
+      "Open the spreadsheet for Figure 3 and choose the tab marked Fig 3c. In row 5, columns A and B give the energies before and after the electron leaves. Subtract A5 from B5 and multiply by 627.5095 to convert the answer to kilocalories per mole. You get 49.70. Cell C5 says 65.70.",
+      "The gap is 16. In the next row it is 20. Two rows in Fig 3a differ by 8 and −1.01, taking the listed value minus our calculation. Those two rows appear again in Fig 3c. Counting each pair once, we could check 632 pairs. The other 628 agree within 0.00001 kilocalories per mole. Two further rows for PVC lack both inputs.",
+      "Was the discrepancy confined to the spreadsheet? We traced the curves in the published PDF and drew our own from the energy pairs. Look at the dashed curve in Figure 3c. Where the paper shows a small rise near 67, our reconstruction shows two smaller peaks near 50 and 82. When we used the listed results instead, the published shape returned. A second calculation confirmed the match.",
+      "The paper draws attention to energies below 130 kilocalories per mole. In the first polyethylene model, row 11 moves below that mark when we redo the calculation. Row 12 moves above it. The count stays at four out of 171, but a reader trying to identify the arrangement of water molecules in those four snapshots now has two different lists.",
+      "The second model shows what the largest gaps do to the argument. The team removed positively charged sodium ions to model a stronger electric field near the plastic. The paper suggests that this makes it easier to remove an electron. The spreadsheet lists 65.70 and 67.59 for two snapshots. The energy pairs give 49.70 and 47.59. In those two cases, the published numbers make electron removal look harder.",
+      "Across all 126 snapshots in that model, the average falls only from 139.82 to 139.53 kilocalories per mole when we recalculate. Eight snapshots fall below 100 either way. The model still predicts unusually low energies, and the laboratory evidence for radicals stands on its own.",
+      "The public files leave open whether the input columns came from a different run, whether a correction went unreported or whether something else happened. The original Q-Chem output for the four snapshots, matched to the code that drew the curves, could tell us which numbers belong in the graph."
     ]
   }
 }

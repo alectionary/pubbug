@@ -51,7 +51,7 @@ export function StartAudit() {
         <p className="hero-kicker">Open bug tracker for science · Private browser checker</p>
         <h1>Catch bugs in research papers.</h1>
         <p>Check a paper's math, source spreadsheets, figures, or code right in your browser, before you submit, during peer review, or before you cite it.</p>
-        <p className="author-link">Submitting a paper? <a href="/notebook">Check your manuscript privately with AI</a> Bring your own AI key or use zero-retention credits.</p>
+        <p className="author-link">Submitting a paper? <a href="/notebook">Check your own manuscript</a> Scan for free in your browser or review it with your agent.</p>
         <div className="entry-controls">
           <div className="source-switch" role="group" aria-label="Choose a source">
             {["Paper ID", "PDF", "Paste text"].map(label =>

@@ -101,8 +101,8 @@
   },
   "BSN-P-D61AEB14": {
     "revision": "af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5",
-    "title": "Why is pooled accuracy below both sensitivity and specificity?",
-    "lead": "The review reports 79.7% accuracy, 97.3% sensitivity and 92.4% specificity. That combination cannot describe one set of predictions. A review can pool each rate separately, so the first question is how the authors combined studies."
+    "title": "The accuracy figures came from different groups of results",
+    "lead": "A review of AI tests for macular degeneration reported 79.7% accuracy. PubBug questioned how that could be lower than both the 97.3% detection rate and the 92.4% rate for correctly ruling disease out. The supplement explains why that comparison fails."
   },
   "BSN-P-E7BC00C3": {
     "revision": "50e86827819f65be4ddea3a2c5d7ba395c054b5c469379db5311c2a6716b3718",
@@ -152,7 +152,7 @@
   "BSN-P-516D5B97": {
     "revision": "db59b8b39b64911248672b20d063dd56c242553aca45ca584718d8574f27c9d6",
     "title": "Unusual digit sequences appear in 19 muscle study spreadsheets",
-    "lead": "Values such as 0.987654 and 1.098712 recur across eight assays. Nearly half of adjacent digit pairs sit next to each other on a keypad. The sheet for Figure 9C provides a comparison without that pattern."
+    "lead": "The workbook includes values such as 0.987654 and 1.098712. Across 19 sheets, 1,437 of 3,042 neighbouring digit pairs differ by one. That is 47.2%. Figure 9C gives a lower rate of 21.2%."
   },
   "BSN-P-C516830B": {
     "revision": "8c3d9706e118c93d62259a809bb6ea2b0cfb71e7cc1cdfeb1e24615f230c0ac1",
@@ -191,7 +191,7 @@
   },
   "BSN-P-A3D8ECA8": {
     "revision": "02dbbc066bd1ddf2b8b04af24a3ccd6c9042742ba5ec2a9e4b82c9d9c619d77f",
-    "title": "Formulas supply two days of parasite growth data",
+    "title": "Formulas link two days of parasite growth data to earlier entries",
     "lead": "In the workbook for Figure 5C, 42 cells calculate values for days 5 and 6 by multiplying earlier entries by 1.35. The sheet also gives a Cas9 control the label used for the experimental group. The original counts would clarify both issues."
   },
   "BSN-P-6D506554": {
@@ -336,13 +336,13 @@
   },
   "BSN-P-39AABA4E": {
     "revision": "c9cac492bfada840d42242d44e85a70b3165eec3e15dfbba32dd81b74be974da",
-    "title": "A fixed multiplier links worm measurements across seven figures",
+    "title": "Fixed multipliers link worm measurements across seven figures",
     "lead": "In 24 fluorescence columns, scaling measurements from another experiment reproduces the readings for individual worms. Some columns use factors such as 1.10 or 1.32. Another follows the original values multiplied by 3.5 and reduced by 7."
   },
   "BSN-P-86780896": {
     "revision": "18108c45910bfa98099721b477c6e400fe2a8b8b0401385b501fdd3ac88c5255",
-    "title": "Two numbers recur in 58 of 60 control measurements",
-    "lead": "In Figure 2E of the roundworm study, control sizes cycle through 1.23456 and 1.98765. A separate sequence in row 102 affects the result of the rescue experiment in Figure 7C."
+    "title": "A sequence of decimal digits recurs in 58 of 60 control entries",
+    "lead": "In the roundworm study, a block of 12 decimal patterns beginning with 1.23456 and 1.98765 recurs with changes to the final digit. A separate set of values in row 102 affects the rescue comparison in Figure 7C."
   },
   "BSN-P-BDC266A1": {
     "revision": "85fccea4d2b7a711d2add54c82520cb468cc1717178479898dd1f46c1771a0e3",
@@ -391,7 +391,7 @@
   },
   "BSN-P-2E8CC414": {
     "revision": "1fa813c8391921ccd4bae1b03f6b58b0fa37ea9103e27c9a0a8c988783bc0da6",
-    "title": "Spreadsheet formulas generate values described as independent growth measurements",
+    "title": "An antibiotic study spreadsheet uses 232 multiplier formulas",
     "lead": "The antibiotic study describes three independent experiments. In Figure 5A, 232 formulas calculate values by multiplying another cell by 0.9 or 1.2. The lab records could show which columns contain direct measurements."
   },
   "BSN-P-B626A826": {
@@ -501,7 +501,7 @@
   },
   "BSN-P-057D42DD": {
     "revision": "7b1822067d366b77aa01f7bfb4eeeff8b4f0160558e33be8fd39c78496d7e43f",
-    "title": "How did three mouse measurements become ten entries?",
+    "title": "A formula links readings in a study of mouse immune cells",
     "lead": "In a study of immune cells, spreadsheet formulas generate additional values from earlier cells. One formula multiplies a reading by 0.973. To establish how many mice contributed independent observations, readers need the original sample records."
   },
   "BSN-P-23D59126": {
@@ -511,7 +511,7 @@
   },
   "BSN-P-379E253E": {
     "revision": "11f10df899e1ea890052052a660b382d0482a1955de482baa13bb11e26c2d7aa",
-    "title": "Plant study spreadsheets work backwards from the results",
+    "title": "Plant study formulas calculate individual readings from totals",
     "lead": "Formulas in the supplement calculate individual gene activity and assay readings from final values. In Figure 3B the sheet also works backwards to obtain all 98 fresh weights. Original instrument readings would allow an independent check."
   },
   "BSN-P-7038A279": {
@@ -521,7 +521,7 @@
   },
   "BSN-P-BD0593E9": {
     "revision": "1499841b2f398ed55590a0cfda63efbbcf09afc3bccaa51c2c992b861c6ab83b",
-    "title": "A spreadsheet formula puts 37.2 trillion copies in one throat swab",
+    "title": "A formula links day 3 to day 1 in a hamster swab spreadsheet",
     "lead": "In Figure 1D of the nasal vaccine study, a formula links a day 3 value to a day 1 reading about 45,918 times smaller. The check concerns the spreadsheet calculation. It found no corresponding problem in the monkey data or transmission study."
   },
   "BSN-P-0CC860AC": {
@@ -626,13 +626,13 @@
   },
   "BSN-P-C8FCBE74": {
     "revision": "dd6342994a7bc3720c9f5dabfab5dfeeac291284b3710f3b8adca427127e4054",
-    "title": "All 18 values in one liver experiment equal 60% of another set",
-    "lead": "The workbook for Figure 2I reports a rescue experiment. Multiplying each corresponding value in Figure 2E by 0.6 gives the entries in 2I exactly. The sample records could clarify whether the experiments share data."
+    "title": "One factor closely predicts all 18 values in a second liver experiment",
+    "lead": "In Figure 2I the study reports a rescue experiment. Multiplying the corresponding values in Figure 2E by 0.6 gives the entries in 2I to within 0.00005. The sample records could clarify whether the experiments share data."
   },
   "BSN-P-F2E3BEF6": {
     "revision": "bd0cfac3de7a223b5799c82c5cbf66d1c4f4557bc5bd2ec2edab5a848a4d4824",
-    "title": "A formula links most of the blot measurements in a mouse study",
-    "lead": "Of 573 sets of three readings, 513 follow exact formulas to eleven decimal places. In one pattern, multiplying the first reading by 1.03 and subtracting 342 gives the second. The original blot images would help check the measurements."
+    "title": "A linear relationship links most blot readings in a mouse study",
+    "lead": "Of 573 sets of three readings, 513 follow linear relationships to eleven decimal places. In one pattern, multiplying the first reading by 1.03 and subtracting 342 gives the second. The blot images would help check the measurements."
   },
   "BSN-P-53D873B1": {
     "revision": "84abe1ea611183c1525619e39b39fdb9694533f72f8e9922981b23c786161d48",
@@ -656,7 +656,7 @@
   },
   "BSN-P-63C33875": {
     "revision": "e9b819371210aea49d8939e365631c646fbc1e291de76d3769932850b318f36d",
-    "title": "Four later capacitor tests repeat the outlines of earlier runs",
+    "title": "Four capacitor curves follow earlier runs after scaling",
     "lead": "After 50,000 cycles, each of the four remaining tests shares all 401 electric field readings with an earlier run. A constant factor links the polarisation values. The original runs matter because the study reports durability over a million cycles."
   },
   "BSN-P-1636163F": {
@@ -667,11 +667,11 @@
   "BSN-P-03038A33": {
     "revision": "6467f7fd2c4f0001b66f56668b779e57a39ba44c119da1a4c147be9afc2e5242",
     "title": "The same set of multipliers links measurements across six charts",
-    "lead": "The spreadsheets list 40 cells per group. Applying a list of 20 multipliers to the first half predicts 868 of 880 entries examined in the second half. The check concerns the cell measurements behind Figure 4 and its supplement."
+    "lead": "The spreadsheets list 40 cells per group. Applying 20 multipliers to the first half gives 694 matches to numerical precision and another 174 within a wider tolerance across 880 pairs. The check concerns Figure 4 and its supplement."
   },
   "BSN-P-495784A9": {
     "revision": "005a646a906f41b9539baa0145f7e910ee4084dcbb4ef0eda130a49ea2f52510",
-    "title": "The trial lists 110 patients but the allocation sheet stops at 100",
+    "title": "The trial lists 110 patients and the allocation sheet lists 100",
     "lead": "The published file leaves ten assignments unaccounted for. A separate calculation using Table 2 also finds weaker evidence for differences in paralysis and recovery than the paper reports."
   },
   "BSN-P-519F57CC": {
@@ -691,8 +691,8 @@
   },
   "BSN-P-46FD69C1": {
     "revision": "ee11f7b140ea44d7eddfb3017f9a95dfc1e135a3a1dc9e5e96dfefd47e73ac10",
-    "title": "Ten control profiles can be reconstructed from three donors",
-    "lead": "Figure 5 compares blood markers in 16 patients and 13 controls. Ten control profiles are exact combinations of the other three. Using only those three as independent controls changes the number of comparisons meeting the adjusted threshold from eight of 33 to zero."
+    "title": "Three profiles closely predict ten others in a blood study",
+    "lead": "Figure 5 compares blood markers in 16 patients and 13 controls. Weighted combinations of three control profiles approximate ten others, with errors of 2.05% to 6.53%. That fit alone cannot tell us how the samples were prepared."
   },
   "BSN-P-902A6C28": {
     "revision": "90448125a469c796b751c0495cf872b7a80903f13b56e1636674372e72755b84",
@@ -701,7 +701,7 @@
   },
   "BSN-P-50D2A902": {
     "revision": "12be7b398d01a4ec7d59f5cbf3404476e95d18dcb28c523d6d0f8faee7536948",
-    "title": "Two mouse weight series stay exactly 1% apart for 83 days",
+    "title": "Two series of mouse weights stay 1% apart across 85 entries",
     "lead": "All 85 weights in the comparison group equal 99% of the corresponding values for the study treatment. Fixed ratios also recur in two other assays. The original animal records could establish which readings came from separate weighings."
   },
   "BSN-P-B1965392": {
@@ -731,7 +731,7 @@
   },
   "BSN-P-B213D7F1": {
     "revision": "070090ce563272a710df98ad1459be3a04286ad9be357aeca8efce6e9cd4d93f",
-    "title": "Four samples share two pairs of diffraction patterns",
+    "title": "Two pairs of diffraction traces share fine detail in Figure 3a",
     "lead": "In Figure 3a the DNA trace follows the albumin trace after a shift. Insulin and lipase also share small fluctuations until the insulin trace flattens. These comparisons use the lines drawn in the published figure."
   },
   "BSN-P-7F3349DF": {
@@ -846,8 +846,8 @@
   },
   "BSN-P-C30F7EC6": {
     "revision": "6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d",
-    "title": "Two chambers share a single plotted signal",
-    "lead": "Figure 3B of a hydrogen peroxide study shows measurements from a water-based chamber and an organic chamber. All 1,025 points used to draw their two curves coincide."
+    "title": "Two chamber signals follow the same path after alignment",
+    "lead": "Figure 3B shows signals from two chambers in a hydrogen peroxide study. All 1,025 horizontal coordinates match. After a vertical shift of 25.34 points, the two plotted lines differ by at most 0.001 point."
   },
   "BSN-P-0BAEC76E": {
     "revision": "8d9323b481131c00efcfbc2c374ff582cb9120cd288a7baf82505b478eb1b315",
@@ -856,7 +856,7 @@
   },
   "BSN-P-9E7DFEF7": {
     "revision": "38c181fb8dcf3f87e152e560cb7d7bd737f1f0dea5e798df5f9baf65e90d6620",
-    "title": "The 30-hour and 60-day curves share every photon count",
+    "title": "Two time points share all 3,558 exported diffraction readings",
     "lead": "Figure 1b follows a copper material exposed to air. The spreadsheet gives the same 3,558 X-ray readings at 30 hours and at 1,440 hours, or 60 days."
   },
   "BSN-P-98FF0E94": {
@@ -888,5 +888,15 @@
     "revision": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
     "title": "A heart disease model gave opposite answers for 36 of 54 paired records",
     "lead": "A 2022 study linked to an app that tells people whether they have heart disease. We rebuilt its model and found 54 records that appeared in two different forms in the test set. For 36 of them, the model said yes to one version and no to the other."
+  },
+  "BSN-P-463F8684": {
+    "revision": "916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935",
+    "title": "Why more data can't teach one cutoff to pick the winning tickets",
+    "lead": "Lay out 200 numbered tickets in ten rows of 20. The middle two tickets in every row win. You can pick all 20 winners without a mistake. A learning method described in a 2017 paper can miss that simple pattern even with unlimited training data."
+  },
+  "BSN-P-9DAB8993": {
+    "revision": "ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe",
+    "title": "Four numbers in a microplastics study don’t add up",
+    "lead": "When researchers stirred bits of polystyrene into yellow dye, the colour faded. To explain why, they turned to a computer model. Four results disagree with the energy pairs beside them. Recalculating them changes the shape of the graph but leaves the main finding intact."
   }
 }

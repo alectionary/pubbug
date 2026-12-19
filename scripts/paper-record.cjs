@@ -8,10 +8,29 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
     for (const width of [390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 844 } });
       page.setDefaultTimeout(45000);
-      const fit = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), page.url());
+      const fit = async () => {
+        await page.evaluate(async () => { await document.fonts.ready; });
+        const layout = await page.evaluate(() => ({
+          width: document.documentElement.scrollWidth,
+          viewport: innerWidth,
+          overflow: Array.from(document.querySelectorAll("body *"))
+            .filter(el => el.getBoundingClientRect().right > innerWidth + 1)
+            .slice(0, 8).map(el => [el.tagName, el.className, el.getBoundingClientRect().right])
+        }));
+        assert.ok(layout.width <= layout.viewport + 1, page.url() + " " + JSON.stringify(layout));
+      };
       const search = page.getByRole("searchbox", { name: "Find a paper" });
       const local = base.startsWith("http://127.0.0.1:");
       const stages = [];
+      async function expectStages(expected) {
+        if (!local) return;
+        await Promise.all(expected.filter(stage=>!stages.includes(stage)).map(stage=>
+          page.waitForResponse(response=>response.url().endsWith("/api/participation") &&
+            response.request().postDataJSON().stage===stage && response.status()===204)
+        ));
+        for (const stage of expected)
+          assert.equal(stages.filter(s=>s===stage).length,1,stage+" in "+stages);
+      }
       if (local) {
         await page.addInitScript(() => Object.defineProperty(navigator,"webdriver",{get:()=>false}));
         page.on("response",response => {
@@ -26,21 +45,91 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await fit();
       assert.equal(await page.locator('a[href^="/try"],[aria-label="Try a paper check"],[aria-label="Choose a count"]').count(),0);
       assert.ok(await search.isVisible());
+      await page.getByRole("heading",{name:"Does the result hold up?"}).waitFor();
+      await page.getByText("This week’s investigation",{exact:true}).waitFor();
+      if (local) {
+        let calls = 0;
+        await page.route("https://api.crossref.org/**",route=>{
+          calls++;
+          return route.fulfill({headers:{"access-control-allow-origin":"*"},json:{message:{items:[{DOI:"10.1234/fixture",title:["Example result"]}]}}});
+        });
+        await search.fill("A title outside the local directory");
+        const lookup = page.getByRole("button",{name:"Search Crossref by title"});
+        await lookup.waitFor();
+        assert.equal(calls,0);
+        await lookup.click();
+        await page.getByRole("link",{name:"Example result"}).waitFor();
+        assert.equal(calls,1);
+        await search.fill("");
+      }
+      await page.locator('a[href="/cases/PB-021#revision"]').click();
+      await page.locator("#revision[open] p").filter({hasText:/We withdraw/}).waitFor();
+      await fit();
+      await page.goto(base,{waitUntil:"networkidle"});
+      assert.ok(await page.locator('main a[href="/notebook"]').first().isVisible());
+      await page.locator('main a[href="/ci"]').click();
+      await page.getByRole("heading", {name: "Check every manuscript revision"}).waitFor();
+      await fit();
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.getByRole("button", {name: "Copy workflow"}).click();
+      await page.getByText("Copied", {exact:true}).waitFor();
+      const workflow = await page.evaluate(() => navigator.clipboard.readText());
+      assert.match(workflow, /github.event.pull_request.base.sha/);
+      assert.match(workflow, /node ..\/checker\/bin\/revision.mjs/);
+      await page.goto(base,{waitUntil:"networkidle"});
       const tools = page.getByText("More tools",{exact:true});
       await tools.click();
-      for (const href of ["/validate?mode=pdf","/notebook","/screen","/agents"]) {
+      for (const href of ["/validate?mode=pdf","/screen","/agents"]) {
         assert.ok(await page.locator('main details a[href="'+href+'"]').first().isVisible(),href);
       }
       await tools.click();
       const stories = page.getByRole("region",{name:"Findings"}).locator("article");
       const feature = stories.first();
       assert.equal(await feature.locator("button,.math-check").count(),0);
-      if (local) assert.match(await feature.getByRole("link",{name:/Watch the comparison/}).getAttribute("href"),/ozturk-2020-covid-xray-dimensions#film$/);
+      assert.equal(await feature.getByText("Read the finding",{exact:true}).getAttribute("href"),await feature.locator("h3 a").getAttribute("href"));
+      if (local) {
+        await page.getByText("How we count",{exact:true}).click();
+        await page.getByText("Download the scan totals by run").waitFor();
+        await fit();
+        await page.getByText("How we count",{exact:true}).click();
+        await feature.getByText("Watch the comparison",{exact:true}).click();
+        assert.match(await feature.getByRole("link",{name:/Open the video/}).getAttribute("href"),/ozturk-2020-covid-xray-dimensions#film$/);
+        await feature.locator("video[controls] track[kind=captions]").waitFor({state:"attached"});
+        await fit();
+        await feature.getByText("Watch the comparison",{exact:true}).click();
+        await feature.locator("video").waitFor({state:"detached"});
+        await page.getByRole("button",{name:"Filter",exact:true}).click();
+        const filter = page.getByLabel("Filter findings",{exact:true});
+        await filter.selectOption("Run calculations");
+        await feature.getByText("Run the calculation",{exact:true}).click();
+        await feature.locator(".math-check code").waitFor();
+        await fit();
+        await page.getByRole("button",{name:"Filter",exact:true}).click();
+        await page.getByRole("button",{name:"Clear filters",exact:true}).click();
+        await feature.getByText("Watch the comparison",{exact:true}).waitFor();
+        await page.locator("body").click({position:{x:1,y:1}});
+        await page.keyboard.press("/");
+        assert.ok(await search.evaluate(el=>document.activeElement===el));
+        await search.fill("black plastic");
+        await page.locator('#papers a[href="/cases/PB-001"]').waitFor();
+        await fit();
+        await search.fill("");
+      }
       const corrected = stories.filter({hasText:/black plastic/});
       assert.match(await corrected.innerText(), /black plastic/);
       assert.equal(await corrected.locator("button,.math-check").count(),0);
       await corrected.locator("h3 a").click();
       await page.waitForURL(/PB-001$/,{waitUntil:"networkidle"});
+      await page.getByRole("button",{name:"Copy finding with evidence"}).waitFor();
+      if (local) {
+        const stage = page.getByRole("figure",{name:"Calculation walkthrough"});
+        await stage.scrollIntoViewIfNeeded();
+        await stage.locator('[data-step="3"]').waitFor({timeout:18000});
+        assert.match(await stage.innerText(), /420,000/);
+        await fit();
+        await stage.getByRole("button",{name:"Replay calculation"}).click();
+        await stage.locator('[data-step="0"]').waitFor();
+      }
       await page.locator(".case-body").getByText(/actual exposure/).scrollIntoViewIfNeeded();
       if (local) {
         await page.getByRole("button",{name:"I need more context"}).click();
@@ -48,13 +137,17 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       }
       await page.getByRole("link",{name:"Share your review",exact:true}).click();
       await page.waitForURL(/PB-001#verify/);
-      await page.getByLabel("Independent calculation").fill("7000 times 60 = 420000");
-      const ready = local && page.waitForResponse(response => response.url().endsWith("/api/participation") && response.request().postDataJSON().stage === "ready");
-      await page.getByLabel("Source and assumptions").fill("Reference dose for a 60 kg adult.");
-      if (ready) assert.equal((await ready).status(),204);
+      const fillStage = async (label, value, stage) => {
+        const response = local && page.waitForResponse(r =>
+          r.url().endsWith("/api/participation") && r.request().postDataJSON().stage === stage
+        );
+        await page.getByLabel(label).fill(value);
+        if (response) assert.equal((await response).status(), 204, stage);
+      };
+      await fillStage("Independent calculation", "7000 times 60 = 420000", "writing");
+      await fillStage("Source and assumptions", "Reference dose for a 60 kg adult.", "ready");
       await fit();
-      if (local) for (const stage of ["feed","opened","finding","story_end","unclear","review_open","writing","ready"])
-        assert.equal(stages.filter(s => s === stage).length,1,stage + " in " + stages);
+      await expectStages(["feed","opened","finding","story_end","unclear","review_open","writing","ready"]);
       await page.goto(base,{waitUntil:"networkidle"});
       await page.getByRole("button", {name:"All papers",exact:true}).click();
       await page.getByRole("button", {name:"Several cases"}).click();
@@ -64,22 +157,32 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await search.press("Enter");
       await page.waitForURL(/\/paper\//,{waitUntil:"networkidle"});
       await page.locator("#cases").waitFor();
+      await page.getByText("Authors and paper IDs",{exact:true}).click();
+      await page.locator(".id-strip code").filter({hasText:"30831-8"}).waitFor();
+      await fit();
       await page.locator("#cases article").first().waitFor();
       assert.equal(await page.locator("#cases > article").count(), 2);
       await fit();
       await page.waitForLoadState("networkidle");
-      if (local) assert.ok(stages.includes("paper_open"));
+      await expectStages(["paper_open"]);
       await page.locator('#cases h3 a[href="/cases/PB-007"]').click();
       await page.locator(".case-back").click();
       await page.locator("#cases article:target").waitFor();
       await page.getByRole("link", {name:"Check this paper",exact:true}).click();
       await page.locator("#paper-id").waitFor();
+      await page.waitForLoadState("networkidle");
       assert.match(await page.locator("#paper-id").inputValue(), /30831-8$/);
       await fit();
       await page.locator(".breadcrumb-bar a").first().click();
       await page.getByRole("link",{name:"All papers",exact:true}).click();
       await search.waitFor();
       await page.waitForLoadState("networkidle");
+      await page.getByRole("group",{name:"Filter papers"}).waitFor();
+      await page.getByRole("button",{name:"Disputed",exact:true}).click();
+      await search.fill("PB-001");
+      await page.getByRole("button",{name:"search all papers",exact:true}).click();
+      assert.equal(await search.inputValue(),"PB-001");
+      await page.locator('#papers a[href="/cases/PB-001"]').waitFor();
       await search.fill("PB-003");
       await page.locator("#papers a").filter({hasText:/1 case\b/}).waitFor();
       await page.getByRole("button", { name: "Open paper", exact: true }).waitFor();
@@ -89,10 +192,11 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.goto(base + "/?q=10.0000%2Fpubbug-unlisted", {waitUntil:"networkidle"});
       await page.getByRole("button",{name:"Open paper"}).click();
       const empty = page.locator("#cases");
-      await empty.getByText(/No one has posted a case|No saved cases/).waitFor();
+      await empty.getByText(/We haven’t published a finding|No saved cases/).waitFor();
       assert.equal(await empty.locator("article").count(), 0);
-      assert.equal(await empty.getByRole("link", { name: "Start a check" }).getAttribute("href"), "/validate?q=10.0000%2Fpubbug-unlisted");
+      assert.equal(await empty.getByRole("link", { name: "Check a result" }).getAttribute("href"), "/validate?q=10.0000%2Fpubbug-unlisted");
       await fit();
+      assert.equal(await empty.getByRole("link",{name:"Investigate with AI"}).getAttribute("href"),"/studio?q=10.0000%2Fpubbug-unlisted");
       console.log(width, "paper search, two cases, evidence return, check, single case and unlisted paper passed");
       await page.goto(base+"/try?via=invite",{waitUntil:"networkidle"});
       assert.equal(new URL(page.url()).pathname,"/cases/PB-003");

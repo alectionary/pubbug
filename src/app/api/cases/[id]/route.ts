@@ -1,3 +1,4 @@
+import { evidenceRecord } from "@/lib/domain/accountability";
 import { literatureFor } from "@/lib/domain/literature";
 import { caseResolution } from "@/lib/domain/case-resolution";
 import { findUnifiedCase, unifiedCases, toInvestigationPacket } from "@/lib/ledger";
@@ -21,6 +22,7 @@ export async function GET(
   return Response.json(
     {
       ...toInvestigationPacket(found),
+      evidenceRecord:evidenceRecord(found,data),
       investigation: caseResolution(found, data, unifiedCases(data), await literatureFor(found)),
       reviews,
       comments,

@@ -98,7 +98,7 @@ export function Submit({
           const item = sessionStorage.getItem(key);
           history.replaceState(history.state, "", location.pathname + location.search);
           if (!item) {
-            warn("This calculation is no longer available. Paste the result again to start a new report.");
+            warn("That calculation expired. Paste the result again to start a new report.");
             return;
           }
           const draft = JSON.parse(item) as Draft;
@@ -244,7 +244,7 @@ export function Submit({
           };
           validate(clean);
           set(clean);
-          warn("We filled in the calculation. Check the numbers against the paper.");
+          warn("Calculation loaded. Check these numbers against the paper.");
           return;
         }
         if (cleanDoi) {
@@ -285,12 +285,12 @@ export function Submit({
           } catch {}
           setDossierRedirect(paperLink(cleanDoi) + "#compose-comment");
           warn(
-            "This form takes one calculation. You can share your finding in a comment on the paper. Review the draft before you post it.",
+            "This form holds one calculation. Share your finding as a paper comment instead. Review the draft before you post.",
           );
           return;
         }
         throw Error(
-          "We couldn’t find a calculation to import. Look up the paper by DOI and add your finding as a comment.",
+          "No calculation found in that draft. Look up the paper by DOI and add your finding as a comment.",
         );
       }
       const clean = {
@@ -426,8 +426,8 @@ export function Submit({
         </label>
       </div>
       <small>
-        Keep the zeros after the decimal point. Enter 3.00 if the paper says 3.00. For GRIM use one integer observation per
-        participant. For percentages use 0 to 100.{" "}
+        Keep trailing zeros (enter 3.00 if the paper prints 3.00). GRIM expects
+        one whole number per participant. Use 0 to 100 for percentages.{" "}
         {p.method === "accuracyRange" &&
           "Use the same scale for all rates (0 to 1 or 0 to 100) and a single binary confusion matrix."}
         {p.method === "f1Bound" &&
@@ -517,10 +517,10 @@ export function Submit({
             >
               <ShieldCheck size={14} aria-hidden="true" />
               {preflightBusy
-                ? "Checking duplicates, errata & retractions…"
-                : "Run anti-false-flag preflight"}
+                ? "Checking records, errata and retractions…"
+                : "Check duplicates and errata"}
             </button>
-            <small>Checks PubBug records, Crossref errata and retractions for this DOI.</small>
+            <small>Searches PubBug, Crossref errata and retractions for this DOI.</small>
           </div>
           {preflightError && <p role="alert">{preflightError}</p>}
           {preflight && (
@@ -528,10 +528,10 @@ export function Submit({
               <p>
                 <strong>
                   {preflight.status === "PASS"
-                    ? "Preflight passed"
+                    ? "No blockers found"
                     : preflight.status === "WARN_CHECK_CONTEXT"
-                      ? "Check context before posting"
-                      : "Hold: likely false positive or duplicate"}
+                      ? "Review context before posting"
+                      : "Hold: possible false alarm or duplicate"}
                 </strong>{" "}
                 ({preflight.readinessScore}/100)
                 {preflight.pubpeerSearchUrl && (

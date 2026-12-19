@@ -1,0 +1,978 @@
+{
+  "BSN-P-BADA4DB4": {
+    "revision": "90e36791e9a6d260b239ce41523aa36fb9737e421283938dd1a07e69f0c3d451",
+    "leftLabel": "First faster voltage scan",
+    "left": "about 15% taller",
+    "rightLabel": "Fourth faster voltage scan",
+    "right": "about 60% taller",
+    "note": "Increasing the slowest loop by 15%, 30%, 45%, and 60% tracks four faster scans. Where each comparison starts changes the fit."
+  },
+  "BSN-P-419CB60C": {
+    "revision": "833425c675be8585e8bc4bf6ab38287c0c3de880d353d960a4a9301ef32fe8bb",
+    "leftLabel": "Variation explained by voltage",
+    "left": "at least 99.9%",
+    "rightLabel": "Remaining variation",
+    "right": "at most 0.1%",
+    "note": "Each of the 11 runs forms its own straight line with a different slope. Instrument records would show how resistance was computed."
+  },
+  "BSN-P-1AD41D78": {
+    "revision": "ec6ef4e9e06061d1462f2fabbad6557467835924649171516a194610c22281c4",
+    "leftLabel": "One score per patient",
+    "left": "67% or 100%",
+    "rightLabel": "Reported for 3 patients",
+    "right": "89%",
+    "note": "Scoring three patients once cannot give 89%. Eight of nine answers rounds to 89%, so repeated questions or runs may change the total."
+  },
+  "BSN-P-32EAC91B": {
+    "revision": "4751e1a9d74f32b350853fa9a548cb6cbfd873cbb8885aecad5b40ac79afdedd",
+    "leftLabel": "Readings in Figure 2f",
+    "left": "336 paired readings",
+    "rightLabel": "Gap between controls",
+    "right": "about 0.0042 units",
+    "note": "The acetylcholine and vecuronium controls keep small stored differences, so calling them exact duplicates goes too far."
+  },
+  "BSN-P-D5000A80": {
+    "revision": "b07f622cbfeb5b4cd36906565bafc8b35e5c42e49ad9a0af00859bc337e57004",
+    "leftLabel": "Higher target at one year",
+    "left": "35.0 average score",
+    "rightLabel": "Lower target at one year",
+    "right": "35.0 average score",
+    "note": "The guideline describes better physical function with the higher target, though both averages match. It still prefers the lower target."
+  },
+  "BSN-P-EB3EE888": {
+    "revision": "b696be44d43ab34fa1787e9253478c94f36f935f27a47125ba10dad919fc9e9b",
+    "leftLabel": "IL-6 stored value",
+    "left": "654.321789654321",
+    "rightLabel": "IL-8 stored value",
+    "right": "98764.6654328765",
+    "note": "Both Figure 3B values hold long descending digit runs. Donor assay exports are needed to show whether these entries affect the result."
+  },
+  "BSN-P-951E28E1": {
+    "revision": "8613cf0a09d53312ac7ce5cb9367c60e39fc8e33ed0e608311a6030c3976655b",
+    "leftLabel": "Rule applied to RMCI column",
+    "left": "1.2 times, minus 0.012",
+    "rightLabel": "Largest gap to AMCI column",
+    "right": "0.000011 sheet units",
+    "note": "In Figure 3c, that rule predicts the AMCI photocurrent across the curve. Original files are needed for both photocurrent and absorbance."
+  },
+  "BSN-P-A3D8ECA8": {
+    "revision": "02dbbc066bd1ddf2b8b04af24a3ccd6c9042742ba5ec2a9e4b82c9d9c619d77f",
+    "leftLabel": "Formula cells (days 5 and 6)",
+    "left": "42 spreadsheet cells",
+    "rightLabel": "Applied multiplier",
+    "right": "1.35 times (up 35%)",
+    "note": "Figure 5C multiplies earlier values by 1.35 for days 5 and 6 and repeats a group label on a Cas9 control. Original counts would clarify."
+  },
+  "BSN-P-6D506554": {
+    "revision": "90fba3d3bffb99207c57cbdf8d885bd047aaf61e8bd5d13ddb2d32eb0163219c",
+    "leftLabel": "From hospital percentages",
+    "left": "124 to 127 people",
+    "rightLabel": "Reported nearest-hospital total",
+    "right": "201 people",
+    "note": "Even with rounding, both hospitals' percentages stay at least 74 people below 201. A single nearest-hospital definition would clarify."
+  },
+  "BSN-P-86450DD0": {
+    "revision": "746bc39445f576d15418a6e535ebd58f2fb64d3777050a7f8052a5bea96a8d85",
+    "leftLabel": "Vaccine group ICU cases",
+    "left": "0 admissions",
+    "rightLabel": "Placebo group ICU cases",
+    "right": "1 admission",
+    "note": "One admission leaves the interval wide enough for equal risk. The trial's main efficacy result covers a much more common outcome."
+  },
+  "BSN-P-70CD6910": {
+    "revision": "cb1f4b98ca991dd49bc3eb8076cf6ac3404ff4d2d20aa00a302c8a4b72a7eb40",
+    "leftLabel": "Second control set (18 values)",
+    "left": "98% of first set",
+    "rightLabel": "UBL4A and BAG6 entries",
+    "right": "identical values",
+    "note": "Reducing 18 Figure 6B control readings by 2% matches the second set. Sample identifiers and normalization steps would clarify what is shared."
+  },
+  "BSN-P-E8A13889": {
+    "revision": "d0504f4daf18b35ec6c3a08e612cf697d4bddbbafc59c4a0e777ceb7232439e3",
+    "leftLabel": "Rule between voltages",
+    "left": "half, plus 20,000",
+    "rightLabel": "Largest gap (328 points)",
+    "right": "about 0.000005",
+    "note": "Even small fluctuations between peaks match after scaling and shifting. Raw spectra would show any real difference across voltages."
+  },
+  "BSN-P-0D7628ED": {
+    "revision": "7c549bd299f1c9eb81be89f173dc56eeee6aa8121757f52054adf11af6bcee48",
+    "leftLabel": "Reported age spread (both)",
+    "left": "4.9 years",
+    "rightLabel": "Smallest possible spread",
+    "right": "above 4.9 years",
+    "note": "Even placing every patient closest to the average gives a wider spread in each study. Age groups and spread labels need checking."
+  },
+  "BSN-P-77CF7457": {
+    "revision": "9d7e67e9dee04cce9451f194f5670187cad28b0cb1ae4bcfdd2a3a7cdf8d977c",
+    "leftLabel": "Reported interim p-value",
+    "left": "0.039",
+    "rightLabel": "Interim decision threshold",
+    "right": "0.0054",
+    "note": "Infections were 18 of 72 with BCG and 33 of 78 with placebo, using follow-up time too. At 0.039, the early result misses the 0.0054 rule."
+  },
+  "BSN-P-E41F86DB": {
+    "revision": "3ab07239f1d63e47ac9edce40d2b83180ea8433751ddc8877d317f2d9f6bc5bb",
+    "leftLabel": "Reported odds ratio",
+    "left": "2.3",
+    "rightLabel": "Direct probability ratio",
+    "right": "below 1.92",
+    "note": "Figure 5 compares odds, while the text describes probability. Direct response rates stay below twice as likely, still favoring SmartDelay."
+  },
+  "BSN-P-86A82CC0": {
+    "revision": "0105ee6ff49d4595bba15e53f6a5e18493dc8afe24f236ee102e539634130871",
+    "leftLabel": "Gap (348 K minus 338 K)",
+    "left": "35,000 units",
+    "rightLabel": "Largest change in gap",
+    "right": "about 0.00001 units",
+    "note": "Peaks and background match across all 22,509 angles once 35,000 is removed. Temperature logs and original scans would settle heating."
+  },
+  "BSN-P-FED79D58": {
+    "revision": "196bca9004dfacb654d1ed46ba23c85c472737ab0474423b12c217bb497762be",
+    "leftLabel": "Review entries counted",
+    "left": "3 entries",
+    "rightLabel": "Underlying trial cohort",
+    "right": "1 trial, 4,752 people",
+    "note": "At five years the review also swaps the two groups' event rates. Restoring the labels flips which group led, with no clear winner."
+  },
+  "BSN-P-28E919BC": {
+    "revision": "166115a41f2c46e4c235657dadf63b6573940663e4b1605b98d7e90147aa7b80",
+    "leftLabel": "Rule applied to slice 4",
+    "left": "× 1.5625 minus 47.1875",
+    "rightLabel": "Largest gap to slice 7",
+    "right": "0.000008 units",
+    "note": "Across 6,950 points in Figure 3c, peaks and weak slopes follow the same rule. Original slices would show what changed during the run."
+  },
+  "BSN-P-1231DCDC": {
+    "revision": "5cc67f779fad756f66e5aee35e497c7df0805c4a89cdd1cde4340a225b295214",
+    "leftLabel": "Rows on four exact values",
+    "left": "2,500 of 2,501 rows",
+    "rightLabel": "Exception rows remaining",
+    "right": "1 row",
+    "note": "Subtracting a tenth of voltage from resistance in Figure 5a leaves four values. Instrument settings would explain that sharp pattern."
+  },
+  "BSN-P-FF09A8A8": {
+    "revision": "9e2e119d4d124f29966e83fd9120eb9f0566d494eac47f146bd8b6891ac8363e",
+    "leftLabel": "Match after dividing by 1.10",
+    "left": "158 of 176 pairs",
+    "rightLabel": "Largest unrounded gap",
+    "right": "about 0.0000091",
+    "note": "Eighteen pairs in Supplementary Figure 23b miss exact rounding by tiny amounts. Original sweeps would check the isotope ratio."
+  },
+  "BSN-P-6C65F64A": {
+    "revision": "cbd79fc6747fa1221f4e96e7a5b5adb154f01c452cd1956a4b3b2d796e0e7349",
+    "leftLabel": "Paths called significant",
+    "left": "9 indirect effects",
+    "rightLabel": "Recovered in reanalysis",
+    "right": "3 of 9 (danger)",
+    "note": "All three surviving paths involved perceived danger. Lower stated intent after conspiracy claims held up, though actual shots went unmeasured."
+  },
+  "BSN-P-C658A965": {
+    "revision": "adccbcc4c86d55915cb50bbd86d726bfa8f39a6b0796290afd65ea0eb45365da",
+    "leftLabel": "500-dose from 300-dose",
+    "left": "50% plus 15 units",
+    "rightLabel": "1,000-dose from 300-dose",
+    "right": "40% plus 15 units",
+    "note": "Subtracting 15 and rescaling brings both higher-dose curves close to 300-dose in Figure 3a. Raw detector images would show true changes."
+  },
+  "BSN-P-6057C225": {
+    "revision": "87562c1aebd3388af5781d06069886b50db418d75d423ba8dfa2c5dc3d65f652",
+    "leftLabel": "Matching (scan 20 and 21)",
+    "left": "245 of 301 positions",
+    "rightLabel": "Differing positions",
+    "right": "56 of 301 positions",
+    "note": "Figures 3b and 3e also hold six scaled versions of scan 20. Scan timestamps would separate new readings from repeated views."
+  },
+  "BSN-P-98D5055E": {
+    "revision": "239cc41dc9a25add7302df9baf342dffc687625eaa9335509b5d9ae71802dc43",
+    "leftLabel": "Exact match after rounding",
+    "left": "85 of 126 frames",
+    "rightLabel": "Off by one whole unit",
+    "right": "41 of 126 frames",
+    "note": "One scale factor predicts neuron brightness within one unit across Figure 5i. Calibration records would show if each trace is independent."
+  },
+  "BSN-P-BF57E03F": {
+    "revision": "49ee5a431057fd7003f0bc22068bdb1e4fe3cbde5de2ae266c49f9cc0f8d9a58",
+    "leftLabel": "Current times voltage",
+    "left": "1.00 times reference",
+    "rightLabel": "Median reported power",
+    "right": "about 1.05 times",
+    "note": "The excess varies across readings in four series, and Figures 4c, 6a, and 6b share data. Cell area and run records would explain it."
+  },
+  "BSN-P-3C08FE51": {
+    "revision": "19ee85234412fab5125a88aea9598ae31dbb5209e7f3ba769478ec4958b101ae",
+    "leftLabel": "Weight columns matched",
+    "left": "4,651 of 4,651 rows",
+    "rightLabel": "Rate columns matched",
+    "right": "4,651 of 4,651 rows",
+    "note": "Figure S6 labels these BDA-HBPs and HDA-HBPs. Rate may come from weight, so original weighings and sample identifiers would clarify."
+  },
+  "BSN-P-4CEBEDCE": {
+    "revision": "c527f02b0381abd730bb419e8acc6f7461e93bd76646775c96c2a5c056256727",
+    "leftLabel": "Displacements matched",
+    "left": "94 of 94 readings",
+    "rightLabel": "Loads matched",
+    "right": "94 of 94 readings",
+    "note": "The 2023 and 2025 files agree on every pair under different material names. Specimen records would show if one reference was reused."
+  },
+  "BSN-P-39AABA4E": {
+    "revision": "c9cac492bfada840d42242d44e85a70b3165eec3e15dfbba32dd81b74be974da",
+    "leftLabel": "Example multipliers",
+    "left": "1.10 or 1.32 times",
+    "rightLabel": "Multiplier with shift",
+    "right": "3.5 times, minus 7",
+    "note": "Across 24 columns in seven figures, scaling keeps every worm in the same rank order. Microscopy files and worm records would clarify."
+  },
+  "BSN-P-86780896": {
+    "revision": "18108c45910bfa98099721b477c6e400fe2a8b8b0401385b501fdd3ac88c5255",
+    "leftLabel": "Repeating pair in Figure 2E",
+    "left": "58 of 60 controls",
+    "rightLabel": "Values outside that pair",
+    "right": "2 of 60 controls",
+    "note": "Controls alternate between 1.23456 and 1.98765. Separately, keeping or dropping row 102 changes the Figure 7C rescue conclusion."
+  },
+  "BSN-P-F70E4E8F": {
+    "revision": "88de47139f4c1d58b01a23e4fb018a69472a84520068bbccacae2d013311f595",
+    "leftLabel": "30 seconds to 1 minute",
+    "left": "about 2% higher",
+    "rightLabel": "10 seconds to 2 minutes",
+    "right": "about 15% higher",
+    "note": "Simple scaling keeps most of the spectral shape in Figure S8. Dilution volumes and raw spectra would separate concentration from change."
+  },
+  "BSN-P-B4A510EA": {
+    "revision": "a0afcabed8a6cd77ec6ad7a3720a304c8f07d14e9de80f9e2851de5abe73080f",
+    "leftLabel": "Test current densities",
+    "left": "1,000 and 2,000 mA/cm²",
+    "rightLabel": "Largest gap after fit",
+    "right": "about 0.00000723",
+    "note": "One multiplier and offset leave almost no independent variation in Figure 6e. Raw test logs would check whether both runs are separate."
+  },
+  "BSN-P-6A6ECFF6": {
+    "revision": "a50a826e8f878cf93fda21a886a3a31312ba7295b7d36ea07c504b423a282d81",
+    "leftLabel": "Whole-number shifts (4D)",
+    "left": "30 readings",
+    "rightLabel": "Exact midpoints (6H)",
+    "right": "10 values",
+    "note": "All five decimal places stay identical across 30 day 10 and day 20 differences. Field records would separate measured from calculated data."
+  },
+  "BSN-P-791EE2BE": {
+    "revision": "29c10668d239f1b7e76b30c1d4cd5f45ace40b7551dc31c67ae68c04405cfc1c",
+    "leftLabel": "Angle shift (6 and 12 hours)",
+    "left": "0.01 degrees",
+    "rightLabel": "Intensity multiplier",
+    "right": "1.0206 times",
+    "note": "After shifting the angle and raising one intensity by 2.06%, all 2,251 rows agree to four decimals. Original scans would check real change."
+  },
+  "BSN-P-A6C4E19B": {
+    "revision": "93c87ff13aecbc1fc1df9f64dc37ade02c14ba3adb951ff5cce2a174df8cf54a",
+    "leftLabel": "Frames tracked (Figure 7d)",
+    "left": "160 frames",
+    "rightLabel": "Scale factor (02 and 04)",
+    "right": "about 0.9714 times",
+    "note": "A drop of about 2.86% aligns frame-by-frame bumps between vesicles 02 and 04. Raw images and reference signals would clarify what is shared."
+  },
+  "BSN-P-3489C9A9": {
+    "revision": "e40027961188ff77dd9d6ba18d539e908f38970cdbf8e07bd9e5657eae0496cd",
+    "leftLabel": "Control columns (Figure 1h)",
+    "left": "14 columns",
+    "rightLabel": "Distinct control traces",
+    "right": "7 traces",
+    "note": "Every control trace repeats once, and Extended Data Figure 6b shares one across two labels. Run maps would show intended sharing."
+  },
+  "BSN-P-2E8CC414": {
+    "revision": "1fa813c8391921ccd4bae1b03f6b58b0fa37ea9103e27c9a0a8c988783bc0da6",
+    "leftLabel": "Formula multipliers (5A)",
+    "left": "0.9 or 1.2 times",
+    "rightLabel": "Formula cells counted",
+    "right": "232 spreadsheet cells",
+    "note": "Formulas create the spread between columns from one input. Laboratory records are needed for the three independent runs described."
+  },
+  "BSN-P-B626A826": {
+    "revision": "662b73241c5e3998d2d9e93704a8a605278f0d5664f29b3c366e6f2b52963ff7",
+    "leftLabel": "Table 4 likelihood ratio",
+    "left": "0.922",
+    "rightLabel": "From row sensitivity rates",
+    "right": "about 37.8",
+    "note": "A ratio of 0.922 barely shifts the odds, while 37.8 raises them sharply. Separate study pooling could differ from dividing pooled rates."
+  },
+  "BSN-P-02248D2B": {
+    "revision": "6b65b48680efb6ed791e8e0c5c7cdb1eac94de9e6aa6b1f6546f88902730bed1",
+    "leftLabel": "One doctor's records",
+    "left": "9 and 90 events",
+    "rightLabel": "All other doctors",
+    "right": "84 and 84 events",
+    "note": "One doctor's unadjusted counts explain the entire 81-event gap. The paper was retracted after blood pressure data changes were also found."
+  },
+  "BSN-P-E595D40C": {
+    "revision": "913c8b034c40d7a00ad3a550c683ee69862d10faf70f69fe91ae98b960b58086",
+    "leftLabel": "Eleven spreadsheets",
+    "left": "85.2% (digits 3,4,7,8,9)",
+    "rightLabel": "Nine other spreadsheets",
+    "right": "49.7% (digits 3,4,7,8,9)",
+    "note": "Precision and formatting shape digit shares. Figure 3G also reanalyzes to 0.125 instead of 0.016, which needs the test setup checked."
+  },
+  "BSN-P-855FE25D": {
+    "revision": "ea45596d7be0d44d6acb0756ae39365fe7278c84385732d87066ad516468c03b",
+    "leftLabel": "Sheets with repeated patterns",
+    "left": "36 of 63 sheets",
+    "rightLabel": "Remaining sheets",
+    "right": "27 of 63 sheets",
+    "note": "Twenty-one cell wells differ by multiples of ten with identical decimals. Plate exports would clarify survival and damage results."
+  },
+  "BSN-P-63E0139A": {
+    "revision": "8f4bb59f0e46063d6d7f78132874564af462e5b408ae5771e99c8f9153ebdf7e",
+    "leftLabel": "Guideline estimate",
+    "left": "9 fewer per 1,000",
+    "rightLabel": "Trial counts (15/120, 1/103)",
+    "right": "115 fewer per 1,000",
+    "note": "Using the lower on-treatment risk as the starting baseline gives 9 fewer. The guideline recommendations also weigh broader evidence."
+  },
+  "BSN-P-EE25C8D0": {
+    "revision": "e3a6cd2999061dcebc7c4b470d353989713bb6c0c8337782a4ed63e4a10523ec",
+    "leftLabel": "Table 16 heading unit",
+    "left": "yearly rate",
+    "rightLabel": "Matched trial measure",
+    "right": "whole-trial percent",
+    "note": "Labeling whole-trial shares as yearly rates doubles the apparent gap. Both measures still favor rivaroxaban, and the trial reports both."
+  },
+  "BSN-P-DECC0C7E": {
+    "revision": "788ffe3b3b5443c8c97cdcc9b397a042961a44734cda2f151f4fb9ff03eb3b76",
+    "leftLabel": "Plot axes (5 by 5 µm)",
+    "left": "25 µm² area",
+    "rightLabel": "Table 3 (20 by 20 µm)",
+    "right": "400 µm² area",
+    "note": "Figures 7a and 9a share surface features. A smaller crop could sit inside the larger roughness scan, so raw height maps would check both."
+  },
+  "BSN-P-70A89289": {
+    "revision": "cce73ed2b4d247f806e54f2b661d319345f8213208c0ab468f2d67af6e63b3fc",
+    "leftLabel": "Sum of component trials",
+    "left": "149 events",
+    "rightLabel": "Table S37 comparison total",
+    "right": "249 events",
+    "note": "The extra 100 comparison events make the higher target look more protective. The pooled hazard ratio still matches the trial data."
+  },
+  "BSN-P-2A07AAE0": {
+    "revision": "593fd5d6fa6794d8a7ced989673cb9694d12122a2fc334d7e338d59754329651",
+    "leftLabel": "Main cardiac outcome",
+    "left": "favored metoprolol",
+    "rightLabel": "Death or surviving stroke",
+    "right": "45 more on metoprolol",
+    "note": "POISE tested treatment started around surgery and excludes fatal strokes here to avoid double counting. It does not test continuing therapy."
+  },
+  "BSN-P-0806FA0A": {
+    "revision": "6128f0751dc3d6f50d0d033942545f85773fcf22815de901716a84a3aa146479",
+    "leftLabel": "Map grid (C1 and C5)",
+    "left": "30 by 30 squares",
+    "rightLabel": "Identical locations",
+    "right": "900 of 900 squares",
+    "note": "Figure 3c shows zero difference at every square. Scan coordinates and times would tell whether both labels point to one shared map."
+  },
+  "BSN-P-41A33851": {
+    "revision": "5a362b2e044dccb34819794a1f6728ef9d222f73d09c02608f7631241c879954",
+    "leftLabel": "After restoring five countries",
+    "left": "above 0% growth",
+    "rightLabel": "Full revised figure",
+    "right": "2.2% growth",
+    "note": "The original formula omitted five countries and gave one New Zealand year the weight of 19 British years. Weighting drives the rest."
+  },
+  "BSN-P-26E89F1D": {
+    "revision": "38470dee43ebc90dd909da81ea477e6ee4aebe80dffca1e8f71da711283e7312",
+    "leftLabel": "Allowed by setup (9 mice)",
+    "left": "3,936 readings",
+    "rightLabel": "Spreadsheet entries (5f)",
+    "right": "4,144 readings",
+    "note": "The 208 extra entries complicate the slow-rhythm explanation. Brain imaging findings stand separately, and electrode lists would clarify."
+  },
+  "BSN-P-78968A29": {
+    "revision": "d283557f6385da6152210c633064802c00d068f16146532d331f97aa644fd11e",
+    "leftLabel": "Gap (total minus Table 1)",
+    "left": "12,468 entries",
+    "rightLabel": "One study control group",
+    "right": "12,468 entries",
+    "note": "Another group also appears twice. Removing the repeat still leaves atrial fibrillation linked with a higher risk of heart attack."
+  },
+  "BSN-P-837CF85B": {
+    "revision": "f328c626fd948040e7865deec1e599567d7a7da2229cdca3441376109501914e",
+    "leftLabel": "Scale applied (T to S)",
+    "left": "1.10 times (up 10%)",
+    "rightLabel": "Largest gap (90 rows)",
+    "right": "about 0.000005",
+    "note": "All 90 readings in Figure 2c align closely, including quiet regions. Scan identifiers and scaling steps would confirm separate spectra."
+  },
+  "BSN-P-A8D85194": {
+    "revision": "bbc33fa1804abb370ce296401a9a624c81791a4b356ad96176a115ec4c7e153f",
+    "leftLabel": "Two separate surveys",
+    "left": "employees and tourists",
+    "rightLabel": "Matching demographics",
+    "right": "9 summary statistics",
+    "note": "Tables 1 and 4 share three averages, three spreads, and three correlations. This check covers demographics only, not leadership answers."
+  },
+  "BSN-P-EF030955": {
+    "revision": "45aceb597902c1d6878ab11bea0d4337aa862a815b848666e6cf3167947cb05c",
+    "leftLabel": "Shared energies (Figure 1g)",
+    "left": "145 energy values",
+    "rightLabel": "Intensity gap at each",
+    "right": "about 68.52 units",
+    "note": "Gallium oxide and nickel oxide traces match in shape after shifting. Original spectra and corrections would show real signal differences."
+  },
+  "BSN-P-3C6CA5D6": {
+    "revision": "e74a05d3e0959a419ef516ddfa1e117dc8011affd79f2d8df5475acd76bee7ad",
+    "leftLabel": "Reported mileage change gap",
+    "left": "2,428 miles",
+    "rightLabel": "Earlier starting gap",
+    "right": "15,342 miles",
+    "note": "The starting gap ran in the opposite direction before anyone signed. The spreadsheet cannot show why, and PNAS later retracted the study."
+  },
+  "BSN-P-057D42DD": {
+    "revision": "7b1822067d366b77aa01f7bfb4eeeff8b4f0160558e33be8fd39c78496d7e43f",
+    "leftLabel": "Mouse measurements",
+    "left": "3 measurements",
+    "rightLabel": "Spreadsheet entries",
+    "right": "10 entries",
+    "note": "Formulas derive new cells from earlier ones, including one multiplied by 0.973. Sample records are needed to count independent mice."
+  },
+  "BSN-P-379E253E": {
+    "revision": "11f10df899e1ea890052052a660b382d0482a1955de482baa13bb11e26c2d7aa",
+    "leftLabel": "Normal calculation",
+    "left": "weights to final value",
+    "rightLabel": "Figure 3B formulas",
+    "right": "final to 98 weights",
+    "note": "Gene activity and assay sheets also work backward from results. Raw balance and instrument exports are needed for an independent check."
+  },
+  "BSN-P-7038A279": {
+    "revision": "6060e10670e87278546b0e187ac19f70d57b2c36831eb9d027c711c5e031e3b0",
+    "leftLabel": "Day 1 multiplier",
+    "left": "79 times reading",
+    "rightLabel": "Day 3 multiplier",
+    "right": "82 times reading",
+    "note": "All 341 pairs match after scaling and rounding to whole numbers. Unrounded values can still differ, so raw files would check both curves."
+  },
+  "BSN-P-BD0593E9": {
+    "revision": "1499841b2f398ed55590a0cfda63efbbcf09afc3bccaa51c2c992b861c6ab83b",
+    "leftLabel": "Day 1 reference cell",
+    "left": "base swab reading",
+    "rightLabel": "Day 3 linked cell",
+    "right": "about 37.2 trillion",
+    "note": "A formula scales a day 1 hamster swab by 45,918 for day 3 in Figure 1D. Raw day 3 assay data are needed, and monkey data checked out."
+  },
+  "BSN-P-0CC860AC": {
+    "revision": "33225cdd07ae91cc9002ad168c2d17c707ed82572cd44acd8cfc8f3d2f05159a",
+    "leftLabel": "Apixaban product information",
+    "left": "lower dose",
+    "rightLabel": "Table 11 read alone",
+    "right": "double that dose",
+    "note": "The product information reduces the dose for severe kidney impairment alone. Table 11 omits that condition. This is a document check only."
+  },
+  "BSN-P-8CB6C4F1": {
+    "revision": "f10496d314f86808750a9826482c6e6f0643dd6ca9bb50bba505a8418be92745",
+    "leftLabel": "Printed 2019 table",
+    "left": "286,800 years",
+    "rightLabel": "From reported change",
+    "right": "about 2.29M years",
+    "note": "A roughly eightfold gap lasted in 2021 to 2023 tables and one 2024 PDF. The indexed 2024 table fixes it, so the edition matters."
+  },
+  "BSN-P-E494F121": {
+    "revision": "d118ba1d1ae2346b534fc826b3855c4285f4311b4e10a0b6fe440943864c1aa6",
+    "leftLabel": "Strokes with suction",
+    "left": "60 patients",
+    "rightLabel": "Strokes in control group",
+    "right": "36 patients",
+    "note": "An early trial reported 17 fewer cardiac deaths with suction. Larger trials found no clear mortality gain and 24 more strokes in the biggest."
+  },
+  "BSN-P-05843B27": {
+    "revision": "5b39da1051fff9ec6c64fcfe8bee753681056f36cc9680fcfbb81a7c7ab84323",
+    "leftLabel": "First absorption edge",
+    "left": "321 of 321 match",
+    "rightLabel": "Second edge (Figure S7b)",
+    "right": "intensities differ",
+    "note": "Cobalt and nickel share energy and intensity across rows 3 to 323 at the first edge. Original scans would show where the difference went."
+  },
+  "BSN-P-ACC1100C": {
+    "revision": "5fbf49713a3f268b6816fe85c43ba611969a83b5415c1d218e943b1600ecc727",
+    "leftLabel": "Abstract and conclusion",
+    "left": "women higher on 4 of 4",
+    "rightLabel": "Table 1 and Results",
+    "right": "men higher on 3 of 4",
+    "note": "Only event impact scored higher in women in Table 1, while stress, anxiety, and depression were higher in men. Response coding would settle it."
+  },
+  "BSN-P-9360AE52": {
+    "revision": "ac357ecbddff422598107925cb98b04677278942c56b53b010ad61e270ad38ce",
+    "leftLabel": "Three regression estimates",
+    "left": "positive (+)",
+    "rightLabel": "Their three test statistics",
+    "right": "negative (-)",
+    "note": "Dividing by a positive standard error cannot flip a sign. Original output is needed for those three depression rows. Other rows stay consistent."
+  },
+  "BSN-P-E7BC00C3": {
+    "revision": "50e86827819f65be4ddea3a2c5d7ba395c054b5c469379db5311c2a6716b3718",
+    "leftLabel": "Match: pH 9.88 and 10.1",
+    "left": "15 of 51 readings",
+    "rightLabel": "Match: pH 10.1 and 10.27",
+    "right": "51 of 51 readings",
+    "note": "Every wavelength in Figure 7A matches with zero difference between pH 10.1 and 10.27. Original scans would show if readings stopped changing."
+  },
+  "BSN-P-A534CAA0": {
+    "revision": "ca224fdb07f0fd90fe524caeb1e1714b015f49eaee4e43dfce8c3e865070cf9a",
+    "leftLabel": "Raman voltage pair",
+    "left": "3,071 of 3,071 match",
+    "rightLabel": "Infrared (0.80 and 0.70 V)",
+    "right": "6,977 of 6,977 match",
+    "note": "Both voltage pairs agree with zero difference across their full scan lengths. Instrument logs would link each scan to its recorded voltage."
+  },
+  "BSN-P-6D6418CF": {
+    "revision": "2cfed878a0491adcbe984ac18634ad876ef1ec3a8c6a601de5cb155000f8ea35",
+    "leftLabel": "Lowest pain schedule",
+    "left": "6 of 84 people (7%)",
+    "rightLabel": "Highest pain schedule",
+    "right": "25 of 84 people (30%)",
+    "note": "All pain reports were mild grade 1, while fever showed no clear difference. These counts describe tolerability rather than protection."
+  },
+  "BSN-P-771F60B2": {
+    "revision": "d10ccee11a93a27fee4cdd4c503a3a54ba4522196694a999d235e9533123086b",
+    "leftLabel": "Review shared list",
+    "left": "5 categories",
+    "rightLabel": "Intervals above zero on all 4",
+    "right": "2 categories",
+    "note": "Three categories cross zero or reverse on at least one outcome. Estimates were unpooled, and other studies may support broader links."
+  },
+  "BSN-P-924DF2BC": {
+    "revision": "92305f823a6cde1295d142f0a05f18279d94e869e8729370060f72cf7d120cac",
+    "leftLabel": "Reported p-value",
+    "left": "below 0.05",
+    "rightLabel": "Exact test p-value",
+    "right": "about 0.145",
+    "note": "Only eight delirium cases occurred, 2 of 35 versus 6 of 33. Shifting one case changes the picture, and Table 2 spread labels are separate."
+  },
+  "BSN-P-3E3DA9DE": {
+    "revision": "861554bb433a34bc6b7ee61678b5913dd017ad5b3003e26ccafc06d2d8d95416",
+    "leftLabel": "Three closer series (ratio)",
+    "left": "close to 1.0",
+    "rightLabel": "Seven other series (ratio)",
+    "right": "1.05 to 1.122",
+    "note": "Current density times voltage divided by reported power runs 5% to 12.2% high in seven series. Checking units and cell areas would clarify."
+  },
+  "BSN-P-7B74D4F1": {
+    "revision": "ca185519749f4f7d8ae6508361b7f352889aa510ad0470cec00c36239739a875",
+    "leftLabel": "Fresh membrane (column C)",
+    "left": "2,351 readings",
+    "rightLabel": "After 15 days (column E)",
+    "right": "2,351 of 2,351 match",
+    "note": "Both curves carry one sequence in Supplementary Figure 21. Dated sample files are needed to confirm separate scans before and after soaking."
+  },
+  "BSN-P-E1513471": {
+    "revision": "07903f5f7d2822eabbd82eb736cdca402ff1eab1b869cd2b3a25415b2b2f7ac4",
+    "leftLabel": "Four layer shares (48 cells)",
+    "left": "67%, 13%, 15%, 5%",
+    "rightLabel": "Each error bar share",
+    "right": "3% of its mean",
+    "note": "The same fractions rebuild all 48 entries across crops and years. Field plot data would show if observed, and gas panels are separate."
+  },
+  "BSN-P-C8FCBE74": {
+    "revision": "dd6342994a7bc3720c9f5dabfab5dfeeac291284b3710f3b8adca427127e4054",
+    "leftLabel": "Figure 2E (18 values)",
+    "left": "100% original order",
+    "rightLabel": "Figure 2I rescue (18 values)",
+    "right": "60% of Figure 2E",
+    "note": "Every entry is 40% lower in exact order, keeping the same variation. Sample lists and unnormalized data would show if one came from the other."
+  },
+  "BSN-P-F2E3BEF6": {
+    "revision": "bd0cfac3de7a223b5799c82c5cbf66d1c4f4557bc5bd2ec2edab5a848a4d4824",
+    "leftLabel": "Total three-reading sets",
+    "left": "573 sets",
+    "rightLabel": "Exact formula sets",
+    "right": "513 sets (11 decimals)",
+    "note": "Sixty sets fall outside the rules, while one rule uses 1.03 times minus 342. Original blot images and band readings are needed to check."
+  },
+  "BSN-P-D12FA3ED": {
+    "revision": "7f6aea4e5cedaccd14e9ab327c4a342010b9991c81875d31ec9efa1f5fd93a24",
+    "leftLabel": "Shorter series (Figure 5j)",
+    "left": "101 readings",
+    "rightLabel": "Start of longer series",
+    "right": "101 of 101 match",
+    "note": "Labels F4DEE-1 and F4DEE-4 agree with zero difference over shared cycles. Cell serials and logs would separate two cells from two exports."
+  },
+  "BSN-P-46E70709": {
+    "revision": "0de4254eacc386c8892969cc55ac5bec94f692faba4cab1460c820b4c02da10e",
+    "leftLabel": "Current and power matched",
+    "left": "64 pairs (5 decimals)",
+    "rightLabel": "30,000-cycle voltages",
+    "right": "match if shifted 1 row",
+    "note": "After unit conversion, 2022 and 2023 papers share four cycle counts. Shifting one row leaves an unmatched end, so run records would clarify."
+  },
+  "BSN-P-3FEE9ADD": {
+    "revision": "1bafafb583046d1ce2fc4620a7a3ebd34ed0c53d83a478c2951599031e31bef0",
+    "leftLabel": "Printed units (mA)",
+    "left": "0 of 19 within 2%",
+    "rightLabel": "Read as amperes (A)",
+    "right": "2 of 19 within 2%",
+    "note": "Even changing current units by 1,000 leaves 17 of 19 Figure 2f points off by over 2%. A raw table of current, voltage, and area is needed."
+  },
+  "BSN-P-63C33875": {
+    "revision": "e9b819371210aea49d8939e365631c646fbc1e291de76d3769932850b318f36d",
+    "leftLabel": "Later tests after 50,000 cycles",
+    "left": "4 of 4 linked",
+    "rightLabel": "Shared electric field",
+    "right": "401 points per test",
+    "note": "One constant factor links each later loop to an earlier run. Acquisition times and cycle counters are needed for the million-cycle claim."
+  },
+  "BSN-P-03038A33": {
+    "revision": "6467f7fd2c4f0001b66f56668b779e57a39ba44c119da1a4c147be9afc2e5242",
+    "leftLabel": "Second-half entries checked",
+    "left": "880 entries",
+    "rightLabel": "Predicted by 20 multipliers",
+    "right": "868 of 880 entries",
+    "note": "Twelve entries differ across Figure 4 and its supplement charts. Microscope records would show how many distinct cells were measured."
+  },
+  "BSN-P-495784A9": {
+    "revision": "005a646a906f41b9539baa0145f7e910ee4084dcbb4ef0eda130a49ea2f52510",
+    "leftLabel": "Trial patient total",
+    "left": "110 patients",
+    "rightLabel": "Allocation sheet rows",
+    "right": "100 assignments",
+    "note": "Ten assignments are missing from the sheet. Separate Table 2 checks on paralysis and recovery also find weaker evidence than reported."
+  },
+  "BSN-P-BFFEDAF3": {
+    "revision": "2270f3cad16abcb08f27813e8878345ca6cd0db16a8b7037ef8a5dc74db1aa8d",
+    "leftLabel": "Spreadsheet maximum",
+    "left": "1 times file maximum",
+    "rightLabel": "Figure 6b printed peak",
+    "right": "over 5 times maximum",
+    "note": "That peak tracks hydroxylamine against the axis ticks. Units and source files need checking, and ammonia output was measured separately."
+  },
+  "BSN-P-46FD69C1": {
+    "revision": "ee11f7b140ea44d7eddfb3017f9a95dfc1e135a3a1dc9e5e96dfefd47e73ac10",
+    "leftLabel": "All 13 listed controls",
+    "left": "8 of 33 pass threshold",
+    "rightLabel": "3 independent controls",
+    "right": "0 of 33 pass threshold",
+    "note": "Ten control profiles equal exact mixes of the other three. Smaller groups lower power, so donor records are needed for Figure 5."
+  },
+  "BSN-P-902A6C28": {
+    "revision": "90448125a469c796b751c0495cf872b7a80903f13b56e1636674372e72755b84",
+    "leftLabel": "PAAm curve (Figure 1d)",
+    "left": "0 offset (reference)",
+    "rightLabel": "VH5 curve (7,468 points)",
+    "right": "about 14 units below",
+    "note": "Adding about 14 units aligns the main bands and finer features across 7,468 points. Raw spectra without display shifts would show true gaps."
+  },
+  "BSN-P-50D2A902": {
+    "revision": "12be7b398d01a4ec7d59f5cbf3404476e95d18dcb28c523d6d0f8faee7536948",
+    "leftLabel": "Treatment (85 weights)",
+    "left": "100% (reference)",
+    "rightLabel": "Comparison (85 weights)",
+    "right": "99% (1% lower, exact)",
+    "note": "Fixed ratios also appear in two other assays beyond these 83 days. Animal weighing logs would confirm which values came from new weighings."
+  },
+  "BSN-P-B1965392": {
+    "revision": "2fa1e586c94eb72279efee229486e685f61fc6a41949792997469ec2deb6c92b",
+    "leftLabel": "February figure (forward)",
+    "left": "601 readings",
+    "rightLabel": "August supplement (reversed)",
+    "right": "601 of 601 match",
+    "note": "Weak bumps around the main peaks match too. A shared reference scan is possible, and original sample names would distinguish each material."
+  },
+  "BSN-P-EDEFA460": {
+    "revision": "a23b3e6f05b9b0ae825d5246041f595b9275d371538b31e0bdf67683181fc894",
+    "leftLabel": "Listed group size",
+    "left": "170 patients",
+    "rightLabel": "Sum of table rows",
+    "right": "180 entries (10 extra)",
+    "note": "Overall delirium and day seven stay below 0.05, while three other delirium and recovery tests rise above it. A patient list would settle totals."
+  },
+  "BSN-P-44A8E8AF": {
+    "revision": "6d67fcf837380e51af1524563fe065532912f27e0410602389341b584b3bd3a6",
+    "leftLabel": "Reported p (1 and 24 hours)",
+    "left": "below 0.001 and 0.012",
+    "rightLabel": "Exact test (1 and 24 hours)",
+    "right": "0.086 and 0.289",
+    "note": "At 48 hours the exact test gives about 0.039, or 0.117 after adjusting for three checks. Confirming the preset time point would clarify."
+  },
+  "BSN-P-7F3349DF": {
+    "revision": "586b7367a74de06e4d478cd771e5167ddbe6f52891720cdf7ff60a1b10571905",
+    "leftLabel": "Complete cell differential",
+    "left": "about 100% of cells",
+    "rightLabel": "Shortfall in Table 7",
+    "right": "13% to 15% missing",
+    "note": "An omitted cell type could explain part of the gap, though red cell measures disagree too. Adverse events (9 of 70, 26 of 69) are separate."
+  },
+  "BSN-P-6588EF48": {
+    "revision": "bbc42a134fd8b43674cbab58b479dc58a2b848ad0887973fa852b48c1dc55847",
+    "leftLabel": "Baseline with 2021 trial",
+    "left": "10 of 10 averages match",
+    "rightLabel": "Outcomes with vaginal study",
+    "right": "8 counts match",
+    "note": "Recruitment dates and follow-up records are needed before treating these three reports as independent studies of depression after birth."
+  },
+  "BSN-P-B4C4EEA2": {
+    "revision": "787ea506c741e0c800f8a633f2ed404080b1ab6b821bf7b0142b81e3bae901f3",
+    "leftLabel": "Table 3 function rows",
+    "left": "12 stiffness values",
+    "rightLabel": "Ozone and PRP direction",
+    "right": "reverses when rebuilt",
+    "note": "Rebuilding the comparison from function scores flips ozone against platelet-rich plasma. A fresh participant table would confirm."
+  },
+  "BSN-P-F497A2BE": {
+    "revision": "884a09c3b3747551cefd483d51416696065834884808031ae129a940c52a0fe9",
+    "leftLabel": "Reported recurrence p-value",
+    "left": "0.029",
+    "rightLabel": "Recalculated chi-square",
+    "right": "0.157",
+    "note": "Complete tumor response moves the opposite way, from 0.114 to 0.039. Progression-free and overall survival results stay unchanged."
+  },
+  "BSN-P-A4DA33A8": {
+    "revision": "7095aba20124ab1e5f351bc090b7277669d47b51511cc3730017a7e5e7dd4355",
+    "leftLabel": "Reported standard error",
+    "left": "0.120",
+    "rightLabel": "Model floor (39 students)",
+    "right": "at least 0.265",
+    "note": "Only 39 of 7,143 students knew someone infected. This assumes a standard ordered model, so survey weights or clustering could shift the floor."
+  },
+  "BSN-P-1A9F7B84": {
+    "revision": "08f5e5b39d6f8dc933b092214e1877935324133406d3df62ca83758f8996dfa8",
+    "leftLabel": "Reported adjusted odds ratio",
+    "left": "1.91",
+    "rightLabel": "Largest compatible ratio",
+    "right": "at most 1.798",
+    "note": "Assuming equal weights and no interactions across 4,827 rows, the counts cap the odds ratio at 1.798. Other samples or terms could raise it."
+  },
+  "BSN-P-A9B143D3": {
+    "revision": "efce56dea83dd30e046b74c51f5c7a6254776c607153269c8b5077cf60113878",
+    "leftLabel": "From counts (unadjusted)",
+    "left": "1.25 odds ratio",
+    "rightLabel": "Table 5 printed value",
+    "right": "1.77 odds ratio",
+    "note": "Thirteen odds ratios differ from counts, and two more have count conflicts. A 2021 correction left the study figures unchanged."
+  },
+  "BSN-P-158341CF": {
+    "revision": "0145d9571db8efffa01865d11ce66fb388057a60d968acbd2e2fd2e703f4ce68",
+    "leftLabel": "Reported placebo change",
+    "left": "rise of 0.009",
+    "rightLabel": "Reported 95% interval",
+    "right": "-0.047 to -0.039",
+    "note": "The interval midpoint is -0.043, far from a rise of 0.009. Paired before-and-after readings are needed for a valid within-group interval."
+  },
+  "BSN-P-612384B0": {
+    "revision": "7fe012730e6cb0b02898c4178a6f45c957aec45a8b056d75a175656ae9994a5a",
+    "leftLabel": "Stated spread label",
+    "left": "standard deviation",
+    "rightLabel": "ALT p-value as standard error",
+    "right": "0.058",
+    "note": "Reading spreads as standard errors matches baseline waist, though starting eligibility still conflicts. Paired enzyme readings are needed."
+  },
+  "BSN-P-C568F0B2": {
+    "revision": "ec1719017e93fc6ffb73a225c6ad76b3012a5704692b91735482f27f4766b04f",
+    "leftLabel": "Comorbidity scores (4B, 4C)",
+    "left": "33 of 33 in same order",
+    "rightLabel": "Uncommon gene pairs",
+    "right": "22 of 23 match",
+    "note": "Treatment assignments and laboratory records would show whether a table repeated or the same patients entered both antibiotic groups."
+  },
+  "BSN-P-7018E8C8": {
+    "revision": "78bc09db2b1eb2847e595e6244be2384a4319b9e8e563b7b082b42fe32950345",
+    "leftLabel": "Reported trial dropout",
+    "left": "5.9%",
+    "rightLabel": "Missing from analyses",
+    "right": "22% to 40%",
+    "note": "The reported pain effect size of 5.62 fails to match group data, though impact scores still favor treatment. Completed counts are needed."
+  },
+  "BSN-P-0F21B1AB": {
+    "revision": "f7323dfc6cc679ac2c661f99181bf3a242a1cb608a5cf22dc6167dc84467d6bb",
+    "leftLabel": "Reported strong subgroups",
+    "left": "17 comparisons",
+    "rightLabel": "Recalculated below 0.001",
+    "right": "1 of 17 comparisons",
+    "note": "Supplement tables recover totals for 160 participants. Carried-forward values also need comparing against observed follow-up readings."
+  },
+  "BSN-P-934C7723": {
+    "revision": "79b3fb905522dcbb12dfd9f4e833c118c87e9c16db38a5760f0dc95da2deed7b",
+    "leftLabel": "Events (colchicine, placebo)",
+    "left": "8 of 120, 28 of 129",
+    "rightLabel": "Deaths (colchicine, placebo)",
+    "right": "4 of 120, 2 of 129",
+    "note": "Combined events give an exact p-value near 0.001, yet deaths ran higher on colchicine. Survival claims need a separate timing analysis."
+  },
+  "BSN-P-2680D016": {
+    "revision": "59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133",
+    "leftLabel": "Control start and omega-3",
+    "left": "22 of 25 labs match",
+    "rightLabel": "One-month survival counts",
+    "right": "5 and 6 in the paper",
+    "note": "Different groups and times match to the last digit. Fourteen early deaths also appear lost to follow-up, so original records are needed."
+  },
+  "BSN-P-23B39DAC": {
+    "revision": "38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84",
+    "leftLabel": "Table 4 entries checked",
+    "left": "20 entries (0 to 6)",
+    "rightLabel": "Exceed max possible spread",
+    "right": "11 of 20 entries",
+    "note": "Five final p-values also change when recalculated. Symptom forms would show whether ratings were combined or given the wrong spread label."
+  },
+  "BSN-P-94ECB4CB": {
+    "revision": "162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1",
+    "leftLabel": "Highest valid correlation",
+    "left": "1.000",
+    "rightLabel": "Implied by CoQ10 Table 3",
+    "right": "1.292",
+    "note": "Reading all three spreads as standard errors leaves 1.292 unchanged. Paired laboratory data are needed for the coenzyme Q10 group."
+  },
+  "BSN-P-993C07CA": {
+    "revision": "f8a3c4a1ef5105679066209ae27eab28d9681282ecfffc97894d05d1f2565814",
+    "leftLabel": "Actual implied change",
+    "left": "final minus start",
+    "rightLabel": "Plotted in Figure 4",
+    "right": "about 4 times as large",
+    "note": "All 23 participants still favor the diet on blood sugar, though carbs differed and six-month follow-up had no comparison group."
+  },
+  "BSN-P-D7A52D8D": {
+    "revision": "d08c22b82310b350abf0a896c0991d3fb73cef90f004fd95db987c65a1801368",
+    "leftLabel": "Table 3 reference weight",
+    "left": "0 kilograms",
+    "rightLabel": "Adjusted weight advantage",
+    "right": "1.96 kg more loss",
+    "note": "Steady exercise leads all four body-composition measures when adjusted. Both groups gained fitness, with intervals taking under half the time."
+  },
+  "BSN-P-F993534E": {
+    "revision": "895068456f97bc99a365e05ad189452342a2d16a2e0e743d401e426ff51d3b22",
+    "leftLabel": "Blood sugar 95% intervals",
+    "left": "3 of 3 cross zero",
+    "rightLabel": "Week 78 repeating week 52",
+    "right": "over 25 table entries",
+    "note": "Two-group checks from table summaries all sit at or above 0.05. Vitamin D itself rose at week 78, so dated logs are needed for blood sugar."
+  },
+  "BSN-P-BFE038FC": {
+    "revision": "53f4047db74b13c0f06cd6c45f831f1efbcecebaded6b250b50741474847f4ae",
+    "leftLabel": "Subgroup drop highlighted",
+    "left": "31% (fit, over 40)",
+    "rightLabel": "Variance test from Figure 2",
+    "right": "p about 0.121",
+    "note": "Bar estimates are approximate, and Table 3 repeats 18 entries. The main 947-person Table 2 comparison agrees there was no clear benefit."
+  },
+  "BSN-P-7A493A93": {
+    "revision": "740c36058da2afd5d27dab103c8be9da0d4d1695dc1c48c84ba406981c9f8d8f",
+    "leftLabel": "Table 2 odds ratio",
+    "left": "0.12",
+    "rightLabel": "Accompanying 95% interval",
+    "right": "0.78 to 1.03",
+    "note": "The estimate sits outside its own interval, which includes equal odds. Patient counts give p of 0.273 instead of 0.09, neither clear."
+  },
+  "BSN-P-675948CF": {
+    "revision": "3aa12add46a1b03014082e9613b1be153a05556e125a3e685c7b561ddf769b6e",
+    "leftLabel": "Before and after X-ray",
+    "left": "7,346 of 7,346 match",
+    "rightLabel": "Figure 4b error bars (40)",
+    "right": "exactly 5% of value",
+    "note": "Other scans in Figures 5d and 5f are distinct. Scan identifiers and individual repeat runs are needed to judge catalyst stability."
+  },
+  "BSN-P-C30F7EC6": {
+    "revision": "6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d",
+    "leftLabel": "Figure 3B CE and OCR curves",
+    "left": "1,025 of 1,025 match",
+    "rightLabel": "Figure 5C electrodes",
+    "right": "0.996 correlation",
+    "note": "Only Figure 3B matches exactly. Original instrument files are needed, and separate peroxide titration checks stand apart from both figures."
+  },
+  "BSN-P-0BAEC76E": {
+    "revision": "8d9323b481131c00efcfbc2c374ff582cb9120cd288a7baf82505b478eb1b315",
+    "leftLabel": "Table 2 hair loss grade",
+    "left": "lists grade 3",
+    "rightLabel": "Cited scale maximum",
+    "right": "stops at grade 2",
+    "note": "The abstract and Figure 4 also swap group labels for nausea. Following treatment assignments and coding forms would resolve both conflicts."
+  },
+  "BSN-P-9E7DFEF7": {
+    "revision": "38c181fb8dcf3f87e152e560cb7d7bd737f1f0dea5e798df5f9baf65e90d6620",
+    "leftLabel": "30-hour curve (Figure 1b)",
+    "left": "3,558 readings",
+    "rightLabel": "60-day curve (1,440 hours)",
+    "right": "3,558 of 3,558 match",
+    "note": "Every angle has zero difference, matching the drawing. X-ray absorption data in Figures 1c and S1 are distinct and fit copper oxide."
+  },
+  "BSN-P-98FF0E94": {
+    "revision": "3975fd85e75fe68865fcb40da61840f020160b1592bb8e8bcc308a6db6f5257a",
+    "leftLabel": "Labeled good responders",
+    "left": "29 patients",
+    "rightLabel": "Meet both criteria",
+    "right": "17 of 29 patients",
+    "note": "Twelve patients improved but missed one criterion. The main blood sugar result still favors anakinra by about one percentage point."
+  },
+  "BSN-P-82FB5E91": {
+    "revision": "45f4dc7a9f1cd35f96fd9425f4e94683b34c578ca0b236fed2b65f4f2ae992e2",
+    "leftLabel": "Bacterial images",
+    "left": "554 of 554 matched",
+    "rightLabel": "COVID-19 images",
+    "right": "0 of 68 matched",
+    "note": "Four JPEG header patterns identified every bacterial image in the test set without reading pixels. The rule missed 32 training files."
+  },
+  "BSN-P-10061487": {
+    "revision": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
+    "leftLabel": "With app answer column",
+    "left": "357 of 389 (91.8%)",
+    "rightLabel": "With Cleveland diagnoses",
+    "right": "61 of 389 (15.7%)",
+    "note": "Paired test forms got opposite answers on 36 of 54 records. This scores the April 2022 linked code rather than the paper's own tables."
+  },
+  "BSN-P-463F8684": {
+    "revision": "916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935",
+    "leftLabel": "Best single cutoff",
+    "left": "0.0724 MCC",
+    "rightLabel": "Pick the middle two per row",
+    "right": "1.0 MCC",
+    "note": "Taking every ticket above 9 catches all 20 winners and 171 losers. This tests a mathematical guarantee. The 64 datasets are a separate question."
+  },
+  "BSN-P-C1627500": {
+    "revision": "b8943b2f6856f73005162b4e9575f3af48915a2c5df0d925ffa9f096da3e9b87",
+    "leftLabel": "Horizontal positions",
+    "left": "1,431 of 1,431 align",
+    "rightLabel": "Vertical gap",
+    "right": "Varies slightly",
+    "note": "The fresh and three-month curves follow each other even between peaks. The original scans would show what changed during storage."
+  },
+  "BSN-P-FD39B426": {
+    "revision": "7e6b810ba372f47d4866c3d32426a6f685fac987edede68309a6a43dc904514a",
+    "leftLabel": "Figure 6b after rescaling",
+    "left": "3 similar curves",
+    "rightLabel": "Figures 6d and 6e",
+    "right": "Ratios agree",
+    "note": "Dividing green yield by red yield gives the reported ratios. The detector readings could explain why the three spectra look so similar."
+  },
+  "BSN-P-D3C7E382": {
+    "revision": "734754c642c8819d2557ef52d63b69d137dd9051ebd063df9d5fff4c5dec7157",
+    "leftLabel": "Position 4",
+    "left": "Rescale and shift",
+    "rightLabel": "Position 5",
+    "right": "Close, with small gaps",
+    "note": "The formula leaves small differences in intensity. The detector files could show whether those differences are typical measurement noise."
+  },
+  "BSN-P-ABD97C5E": {
+    "revision": "597fc3fa15e8c14c7376121fcb1c7510b3d9663d2a58a59f15ede0002a3f58d6",
+    "leftLabel": "If the offset were constant",
+    "left": "Flat difference",
+    "rightLabel": "At −0.31 V and −0.51 V",
+    "right": "Sloping difference",
+    "note": "The gap changes at a nearly steady rate across much of the plot. Background correction can produce a slope like this."
+  },
+  "BSN-P-85D75937": {
+    "revision": "c07bf269042703899f5fa32c5cc77922da0821f49e77565e0de2c9e38000c726",
+    "leftLabel": "Shared positions in Figure 5h",
+    "left": "408 points",
+    "rightLabel": "Original instrument readings",
+    "right": "Count unknown",
+    "note": "The count includes the ends of curved segments in the drawing. The small rises and dips on either side of the peak follow each other closely."
+  },
+  "BSN-P-B213D7F1": {
+    "revision": "070090ce563272a710df98ad1459be3a04286ad9be357aeca8efce6e9cd4d93f",
+    "leftLabel": "DNA and albumin",
+    "left": "Align after a shift",
+    "rightLabel": "Insulin and lipase",
+    "right": "Align until a flat tail",
+    "note": "The insulin line flattens while the lipase line keeps varying. These comparisons describe the published drawing. Microscopy adds separate evidence."
+  },
+  "BSN-P-D61AEB14": {
+    "revision": "af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5",
+    "leftLabel": "Sensitivity and specificity",
+    "left": "8 estimates each",
+    "rightLabel": "Accuracy",
+    "right": "11 estimates",
+    "note": "Supplementary figures 15–17 combine different sets of results. The rule for a single set of photographs does not apply."
+  }
+}

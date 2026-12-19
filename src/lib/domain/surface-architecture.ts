@@ -6,6 +6,7 @@ export type SurfacePillar =
 
 export type PrivacyBoundary =
   | "local-browser"
+  | "private-manuscript"
   | "isolated-preflight"
   | "identifier-lookup"
   | "server-analyzed";
@@ -26,6 +27,13 @@ export const PRIVACY_BOUNDARIES: Record<PrivacyBoundary, PrivacyBoundaryMeta> = 
     label: "100% browser-local",
     shortLabel: "Local only",
     detail: "Files and text stay on your device. Nothing is uploaded, stored, or sent to AI.",
+    tone: "ok",
+  },
+  "private-manuscript": {
+    id: "private-manuscript",
+    label: "Private manuscript",
+    shortLabel: "Never published",
+    detail: "The free scan stays in your browser. You choose whether to send text to an AI provider. Nothing is published.",
     tone: "ok",
   },
   "isolated-preflight": {
@@ -90,7 +98,7 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
     id: "preflight",
     href: "/preflight",
     title: "Pre-publication gate",
-    summary: "Check Excel, CSV and JATS XML files for errors before peer review. Look for patterns that a random number generator could produce.",
+    summary: "Check Excel, CSV, and JATS XML files before peer review for errors and random-number patterns.",
     inputs: ".xlsx, .csv, .xml, .nxml",
     pillar: "workbench",
     privacy: "isolated-preflight",
@@ -101,10 +109,10 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
     id: "notebook",
     href: "/notebook",
     title: "Private AI manuscript check",
-    summary: "Ask AI to review your draft. PubBug repeats the calculations. Use your own API key, a local command-line tool or zero-retention credits.",
-    inputs: "PDF or pasted text · BYOK or credits",
+    summary: "Check the numbers in your browser. Choose whether to share draft text for an AI review.",
+    inputs: "PDF or pasted text · Your agent, API key or local model",
     pillar: "workbench",
-    privacy: "isolated-preflight",
+    privacy: "private-manuscript",
     icon: "notebook",
     featured: true,
   },
@@ -112,7 +120,7 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
     id: "source-data",
     href: "/tools/source-data-checker",
     title: "Source data forensics",
-    summary: "Find repeated columns, curves that differ only by a shift or change of scale, and unusual formulas.",
+    summary: "Find repeated columns, shifted or rescaled curves, and unusual formulas.",
     inputs: ".xlsx, .csv, .tsv",
     pillar: "workbench",
     privacy: "local-browser",
@@ -154,7 +162,7 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
     id: "audit",
     href: "/audit",
     title: "Quick published paper scan",
-    summary: "Enter a public DOI or paste a result. PubBug sends your input to its server to check the arithmetic or look for retractions.",
+    summary: "Enter a public DOI or paste a result. PubBug sends it to our server to check the math and look for retractions.",
     inputs: "DOI, PMID, arXiv, public text",
     pillar: "workbench",
     privacy: "server-analyzed",
@@ -183,8 +191,11 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     items: [
       { href: "/", label: "Findings", hint: "Read a finding or find a paper", mobileOnly: true },
       { href: "/cases", label: "Browse all findings", hint: "Filter by topic, journal or status" },
-      { href: "/me", label: "My papers", hint: "Follow updates and replies", mobileOnly: true },
+      { href: "/me", label: "My papers", hint: "Follow updates and replies" },
       { href: "/methodology", label: "How checks work", hint: "What the evidence can establish" },
+      { href: "/accountability", label: "Who checks PubBug?", hint: "Challenges, appeals and conflicts" },
+      { href: "/second-reading", label: "Check PubBug’s work", hint: "Read a source before seeing our finding" },
+      { href: "/campaigns", label: "Audit campaigns", hint: "Selection rules and results" },
       { href: "/participation", label: "Reader activity", hint: "Feedback and contributions" },
     ],
   },

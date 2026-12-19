@@ -1,3 +1,4 @@
+import { decisions } from "./decisions";
 import { createHash } from "node:crypto"
 import type { UnifiedCase } from "../ledger"
 import type { caseParticipation } from "../review-scope"
@@ -18,7 +19,7 @@ export type Decision = {
   sources: string[]
   disposition: "retained" | "amended" | "withdrawn" | "reopened"
 }
-const decisions: Decision[] = []
+
 
 export function impactTarget(c: UnifiedCase) {
   return c.impact?.impactNote || c.proofStandard?.impactTest?.counterfactualSummary || ""
@@ -29,6 +30,13 @@ function digest(row: Row) {
   return createHash("sha256").update(JSON.stringify(r
     ? [r.body,r.excerpt,null,null,r.outcome,null]
     : [null,null,row.independentCalculation,row.evidence,null,row.action])).digest("hex")
+}
+
+export function creditedChallenge(c: UnifiedCase, rows: Participation["assessments"]) {
+  const answer = c.answer
+  if (!answer || answer.caseId !== c.caseId || answer.revision !== c.claimRevisionHash || answer.doi !== c.doi) return
+  return rows.find(({entry,outcome}) => entry.number === answer.record && outcome === "Challenge" &&
+    entry.status === "published" && digest(entry) === answer.digest)?.entry
 }
 
 function editorial(c: UnifiedCase, rows: Row[]) {
@@ -51,7 +59,7 @@ function editorial(c: UnifiedCase, rows: Row[]) {
   }
 }
 
-export function discussion(c: UnifiedCase, participation: Participation, history = decisions) {
+export function discussion(c: UnifiedCase, participation: Participation, history:Decision[] = decisions) {
   const rows: Row[] = [...participation.reviews, ...participation.comments.filter(r =>
     r.comment.outcome && !r.comment.replyTo && !r.comment.authorDeclared && r.comment.kind !== "author-response")]
     .filter(r => r.status === "published").toSorted((a,b) => a.number-b.number)
@@ -73,7 +81,7 @@ export function discussion(c: UnifiedCase, participation: Participation, history
     const challenges = reports.filter(r => r.positions?.[subject] === "Challenge" && !(subject === "impact" && r.previous))
     if (!challenges.length) return []
     const wording = subject === "impact" ? target : c.question
-    const log = history.filter(d => d.caseId === c.caseId && d.revision === c.claimRevisionHash &&
+    const log = history.filter(d => d.caseId === c.caseId && d.revision === (c.claimRevisionHash || "original") &&
       d.subject === subject && d.target === wording && d.sources.length && d.reason.trim() && d.editor.trim() &&
       d.records.every(id => reports.some(r => r.number === id)))
     const last = log.at(-1)

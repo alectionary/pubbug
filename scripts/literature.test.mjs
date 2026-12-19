@@ -16,3 +16,13 @@ test("stale, invalid or cross-case discovery results stay off the case", () => {
     assert.equal(parseLiterature(c,{...snapshot,...patch}),null);
   }
 });
+
+test("later-paper suggestions prefer specific results and skip known, duplicate and background citations",()=>{
+  const {nextInvestigations} = require("../src/lib/domain/literature.ts");
+  const c={works:[{pmcid:"PMC1111"}],pmcid:"PMC2222"};
+  const examples=["PMC1111","PMC2222","PMC3333","","PMC4444","PMC4444"].map((pmc,i)=>({
+    pmc,kind:i===2?"citation":i===5?"result_candidate":"paper_candidate"
+  }));
+  const picks=nextInvestigations([{c,scan:{examples}}],[c]);
+  assert.deepEqual(picks.map(x=>x.row),[examples[5]]);
+});
