@@ -49,6 +49,8 @@ export function readingFor(c: UnifiedCase) {
     field, place, question,
     paper: c.paperTitle,
     doi: c.doi,
+    pmid: c.pmid,
+    pmcid: c.pmcid,
     journal: c.journal,
     year: c.year,
     source: community ? source(c.doi) : current && c.caseId === pilot

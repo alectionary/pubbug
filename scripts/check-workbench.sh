@@ -14,3 +14,4 @@ curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_API_URL/api/dat
 node bin/pubbug.mjs replay .browsertest/pubbug.json > .browsertest/results.json
 node -e 'require("node:assert/strict").deepEqual(require("./.browsertest/results.json").map(i => i.id), require("./data/cases.json").map(i => i.id))'
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/workbench.cjs
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/reader-score.cjs

@@ -1,3 +1,4 @@
+import { monitoring } from "./monitor.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:http";
 import {
@@ -58,6 +59,8 @@ CREATE INDEX IF NOT EXISTS validator_credit_txns_handle ON validator_credit_txns
 CREATE TABLE IF NOT EXISTS validator_shot_tokens(token_hash TEXT PRIMARY KEY, token_preview TEXT NOT NULL, credits_remaining INTEGER NOT NULL DEFAULT 0, stripe_session_id TEXT UNIQUE, email TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS credit_runs(run_id TEXT PRIMARY KEY, source TEXT NOT NULL CHECK(source IN ('account','token')), handle TEXT NOT NULL DEFAULT '', token_hash TEXT NOT NULL DEFAULT '', tier TEXT NOT NULL CHECK(tier IN ('standard','cross_model')), cost INTEGER NOT NULL CHECK(cost > 0), state TEXT NOT NULL CHECK(state IN ('reserved','settled','refunded')), model TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS credit_runs_handle ON credit_runs(handle, created_at DESC);`);
+const monitor = monitoring(db);
+if (process.env.PUBBUG_MONITOR === "1") monitor.start();
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
@@ -705,6 +708,7 @@ async function run({
   tier,
   cost: runCost,
 }) {
+  if (op === "monitor_report") return monitor.report(id);
   if(op==="moderation") return activity();
   if (op === "count") {
     if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook","feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","clear","paper_search","no_match","story_end","searching","paper_open","evidence_open","review_open","match","agent_open","follow","return_day","try_view","try_answer","try_source","try_draft","try_publish"].includes(stage)) fail("Unknown step");
@@ -754,6 +758,7 @@ async function run({
     return member
       ? {
           ...member,
+          library: monitor.library(member.handle),
           orcid: sql("SELECT orcid FROM profiles WHERE handle=?").get(member.handle)?.orcid || "",
           qualified: qualified(member.handle),
           entries: rows("handle=?", member.handle).map(progress),
@@ -2025,6 +2030,13 @@ async function run({
             : work;
         }),
     };
+  }
+  if (["monitor_start","monitor_read","monitor_stop"].includes(op)) {
+    if (op === "monitor_start") {
+      limit("monitor:" + as, 12);
+      limit("monitor-ip:" + ip, 60);
+    }
+    return monitor.change(as,op,value,id);
   }
   if (op === "watch") {
     const cleanDoi = String(doi || "").trim().slice(0, 180);

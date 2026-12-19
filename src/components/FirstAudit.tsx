@@ -22,7 +22,7 @@ export function FirstAudit(props: { doi: string; location: string; source: strin
       <article className="card worksheet">
         <h2>What the source data show</h2>
         <p><b>{counts(energy)} of {rows.length} energy gaps</b> match the first difference ({energy(firstRow).toFixed(2)} eV). The intensity difference is {Math.round(intensity(firstRow)).toLocaleString("en-US")} counts across {counts(intensity)} rows. Both comparisons use a tolerance of 0.000001 in the column's units.</p>
-        <Trace/>
+        <Trace rows={rows}/>
         <p>Compare the figure legend with the <a href={"https://doi.org/"+props.doi} target="_blank" rel="noreferrer">methods and corrections</a>. Are the spectra shifted for display? What would distinguish a plotting convention from a shared source trace?</p>
         <div className="actions"><a href={props.source}>Download workbook</a><a href="#evidence">Add a source check</a></div>
         <details onToggle={e=>{if(e.currentTarget.open) track("start")}}><summary>Inspect the underlying values</summary>

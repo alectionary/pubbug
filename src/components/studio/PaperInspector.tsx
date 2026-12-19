@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Calculator,
-  CheckCircle2,
   ClipboardCheck,
   Crosshair,
   Download,
@@ -15,7 +14,7 @@ import {
   Pin,
   Search,
   Send,
-  ShieldAlert,
+  ScanSearch,
   X,
 } from "lucide-react";
 import {
@@ -34,10 +33,10 @@ import {
   extractSections,
   findQuoteSpan,
   findings,
-  summarizeVerification,
+  draftEvidence,
   type Decision,
   type ExportFormat,
-  type ForensicHit,
+  type StudioScan,
   type Session,
 } from "@/lib/studio";
 import {
@@ -45,6 +44,9 @@ import {
   emptyDossierAssets,
   type DossierAssets,
 } from "@/lib/dossier";
+import { calculationLabels } from "@/lib/studio-evidence";
+import { CalculationChecks, CalculationComparison } from "./CalculationChecks";
+import { moveBetweenTabs } from "./tabNavigation";
 import { Copy, Submit } from "../Submit";
 import { EvidencePane, type SubLens } from "./EvidencePane";
 
@@ -60,10 +62,15 @@ const EQUALITY_ONLY = new Set([
 
 export function PaperInspector({
   session,
-  forensics,
+  scan,
+  readingId,
+  sheetIndex,
+  setSheetIndex,
+  selectReading,
   tab,
   onTabChange,
   highlightQuote,
+  highlightOffset,
   onClearHighlight,
   onJumpToQuote,
   onAskAbout,
@@ -75,12 +82,17 @@ export function PaperInspector({
   onUpdateDossierAssets,
 }: {
   session: Session;
-  forensics: ForensicHit[];
+  scan: StudioScan;
+  readingId: string | undefined;
+  sheetIndex: number;
+  setSheetIndex: (index:number) => void;
+  selectReading: (id: string) => void;
   tab: InspectorTab;
   onTabChange: (t: InspectorTab) => void;
   highlightQuote: string;
+  highlightOffset: number | undefined;
   onClearHighlight: () => void;
-  onJumpToQuote: (quote: string) => void;
+  onJumpToQuote: (quote: string, position?: number) => void;
   onAskAbout: (promptText: string, excerpt?: string) => void;
   onDecide: (key: string, decision: Decision) => void;
   onPinDraft: (draft: Draft) => void;
@@ -89,23 +101,20 @@ export function PaperInspector({
   preferredSubLens?: SubLens | undefined;
   onUpdateDossierAssets?: ((next: DossierAssets, summary: string) => void) | undefined;
 }) {
-  const [forensicFilter, setForensicFilter] = useState<string>("all");
   const [paperSearch, setPaperSearch] = useState("");
   const [activeMatch, setActiveMatch] = useState(0);
   const [section, setSection] = useState<{start: number; end: number} | null>(null);
   const [selectedExcerpt, setSelectedExcerpt] = useState("");
+  const canSubmit = !session.practice && (!session.workflow || session.workflow === "audit");
   const [submitDraftKey, setSubmitDraftKey] = useState<string | null>(null);
-  const [forensicSubmitId, setForensicSubmitId] = useState<string | null>(null);
 
   const [calcMethod, setCalcMethod] = useState<ProofMethod>("percent");
-  const [calcInputs, setCalcInputs] = useState<string[]>(["3", "8"]);
+  const [calcInputs, setCalcInputs] = useState<string[]>(["", ""]);
   const [calcOp, setCalcOp] = useState<ProofOperator>("=");
-  const [calcReported, setCalcReported] = useState("75.0");
-  const [calcLocation, setCalcLocation] = useState("Table 1");
+  const [calcReported, setCalcReported] = useState("");
+  const [calcLocation, setCalcLocation] = useState("");
   const [calcExcerpt, setCalcExcerpt] = useState("");
-  const [calcAssumption, setCalcAssumption] = useState(
-    "Assumes unweighted counts and exact printed values.",
-  );
+  const [calcAssumption, setCalcAssumption] = useState("");
 
   const paperBoxRef = useRef<HTMLDivElement>(null);
 
@@ -126,8 +135,11 @@ export function PaperInspector({
 
   const highlightSpan = useMemo(() => {
     if (!highlightQuote) return null;
+    if (highlightOffset !== undefined && highlightOffset >= 0 && session.text.startsWith(highlightQuote, highlightOffset)) {
+      return {start:highlightOffset,end:highlightOffset+highlightQuote.length};
+    }
     return findQuoteSpan(session.text, highlightQuote);
-  }, [session.text, highlightQuote]);
+  }, [session.text, highlightQuote, highlightOffset]);
 
   const effectivePaperSearch = highlightQuote ? "" : paperSearch;
   const effectiveSection = highlightQuote ? null : section;
@@ -155,7 +167,7 @@ export function PaperInspector({
         "mark.studio-mark-active",
       );
       if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.scrollIntoView({ behavior: "instant", block: "center" });
       }
     }, 40);
     return () => clearTimeout(id);
@@ -209,10 +221,10 @@ export function PaperInspector({
     setCalcInputs(draft.proof.inputs.map(String));
     setCalcOp(draft.proof.operator);
     setCalcReported(draft.proof.reported);
-    setCalcLocation(draft.location || "Table 1");
+    setCalcLocation(draft.location);
     setCalcExcerpt(draft.excerpt || "");
     setCalcAssumption(draft.assumption || "");
-    onTabChange("calculator");
+    switchTab("calculator");
   }
 
   const calcProof: Proof = {
@@ -230,293 +242,75 @@ export function PaperInspector({
     calcError = (e as Error).message;
   }
 
-  const filteredForensics = useMemo(() => {
-    if (forensicFilter === "all") return forensics;
-    return forensics.filter((f) => f.kind === forensicFilter);
-  }, [forensics, forensicFilter]);
+  const manualDraft: Draft = {
+    doi: session.doi,
+    location: calcLocation.trim(),
+    excerpt: calcExcerpt.trim(),
+    assumption: calcAssumption.trim(),
+    agent: "manual-calculator",
+    proof: calcProof,
+  };
+  const calcProblem = !calcResult?.mismatch || calcResult.inconclusive ? "" :
+    manualDraft.excerpt.length < 8 ? "Add the exact source passage with the input numbers and reported value." :
+    draftEvidence(session.text,manualDraft).problem ||
+    (!manualDraft.location ? "Add the source location." :
+      manualDraft.assumption.length < 8 ? "Describe the assumption behind this calculation." : "");
+  const flagged = scan.calculations.filter(row => row.outcome === "flagged").length;
+  const tabs = [
+    {id:"forensics", name:"Checks", Icon:ScanSearch, count:flagged},
+    {id:"paper", name:"Paper", Icon:FileText, count:0},
+    {id:"lenses", name:"Files", Icon:Layers, count:countDossierAttachments(dossierAssets)},
+    {id:"findings", name:"Findings", Icon:ClipboardCheck, count:ledger.length},
+    {id:"calculator", name:"Calc", Icon:Calculator, count:0},
+  ] as const;
+  const ledgerVersion = ledgerKey + ledger.map(e=>e.decision).join();
+  const tabBar = useRef<HTMLDivElement>(null);
 
-  const countsByKind = useMemo(() => {
-    const counts: Record<string, number> = {
-      arithmetic: 0,
-      statcheck: 0,
-      grim: 0,
-      phrase: 0,
-      metadata: 0,
-    };
-    for (const f of forensics) counts[f.kind] = (counts[f.kind] || 0) + 1;
-    return counts;
-  }, [forensics]);
+  function switchTab(next: InspectorTab) {
+    onTabChange(next);
+    const button = tabBar.current?.querySelector<HTMLButtonElement>(`#audit-tab-${next}`);
+    button?.focus({preventScroll:true});
+    if (button && window.matchMedia("(max-width:1120px)").matches) {
+      tabBar.current?.scrollIntoView({block:"start",behavior:"instant"});
+    }
+  }
 
-  const receipt = useMemo(
-    () => summarizeVerification(session, forensics),
-    [session, forensics],
-  );
-  const [exportFormat, setExportFormat] = useState<ExportFormat>(() =>
-    session.workflow === "presubmit"
-      ? "presubmit"
-      : session.workflow === "peer-review"
-        ? "peer-review"
-        : "dossier",
-  );
-  const dossierMarkdown = () => exportDossierMarkdown(session);
-  const formattedExport = () => exportWorkflowReport(session, exportFormat, forensics);
+  function pinForReview(draft: Draft) {
+    onPinDraft(draft);
+    setFilter("all");
+    switchTab("findings");
+  }
 
   return (
     <aside id="studio-inspector-pane" className="studio-inspector" aria-label="Paper inspector">
-      <div className="studio-inspector-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "forensics"}
-          className={tab === "forensics" ? "active" : ""}
-          onClick={() => onTabChange("forensics")}
+      <div className="studio-inspector-tabs" role="tablist" tabIndex={-1} aria-label="Inspect the paper" ref={tabBar} onKeyDown={moveBetweenTabs}>
+        {tabs.map(({id,name,Icon,count}) => <button
+          key={id}
+          type="button" role="tab" id={"audit-tab-"+id}
+          aria-controls="audit-pane"
+          aria-selected={tab === id}
+          tabIndex={tab === id ? 0 : -1}
+          className={tab === id ? "active" : ""}
+          onClick={() => onTabChange(id)}
         >
-          <ShieldAlert size={14} />
-          <span>Forensics</span>
-          <b className={forensics.length > 0 ? "tab-badge warn" : "tab-badge"}>
-            {forensics.length}
-          </b>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "paper"}
-          className={tab === "paper" ? "active" : ""}
-          onClick={() => onTabChange("paper")}
-        >
-          <FileText size={14} />
-          <span>Paper</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "lenses"}
-          className={tab === "lenses" ? "active" : ""}
-          onClick={() => onTabChange("lenses")}
-        >
-          <Layers size={14} />
-          <span>Lenses</span>
-          {(() => {
-            const count = countDossierAttachments(dossierAssets);
-            return count > 0 ? <b className="tab-badge">{count}</b> : null;
-          })()}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "findings"}
-          className={tab === "findings" ? "active" : ""}
-          onClick={() => onTabChange("findings")}
-        >
-          <ClipboardCheck size={14} />
-          <span>Findings</span>
-          <b className={ledger.length > 0 ? "tab-badge danger" : "tab-badge"}>
-            {ledger.length}
-          </b>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "calculator"}
-          className={tab === "calculator" ? "active" : ""}
-          onClick={() => onTabChange("calculator")}
-        >
-          <Calculator size={14} />
-          <span>Calc</span>
-        </button>
+          <Icon size={15}/>
+          <span>{name}</span>
+          {count > 0 && <b className={id === "forensics" ? "tab-badge warn" : "tab-badge"}>{count}</b>}
+        </button>)}
       </div>
-
-      <div className="studio-inspector-body">
+      <div className="studio-inspector-body" key={tab} role="tabpanel" tabIndex={0} id="audit-pane" aria-labelledby={"audit-tab-"+tab}>
         {tab === "forensics" && (
-          <div className="inspector-pane">
-            <div className="verification-receipt" aria-label="Verification receipt">
-              {receipt.consistent > 0 ? (
-                <span className="receipt-pill receipt-ok">
-                  <CheckCircle2 size={12} />
-                  {receipt.consistent} consistent
-                </span>
-              ) : receipt.flagged === 0 ? (
-                <span className="receipt-pill receipt-ok">
-                  <CheckCircle2 size={12} />
-                  No automatic flags
-                </span>
-              ) : (
-                <span className="receipt-pill">Text screened locally</span>
-              )}
-              <span className={receipt.flagged > 0 ? "receipt-pill receipt-warn" : "receipt-pill"}>
-                {receipt.flagged} to check
-              </span>
-              {receipt.explained > 0 && (
-                <span className="receipt-pill">{receipt.explained} explained</span>
-              )}
-              {receipt.retained > 0 && (
-                <span className="receipt-pill receipt-danger">{receipt.retained} retained</span>
-              )}
-            </div>
-            <div className="inspector-lead-bar">
-              <small>
-                {forensics.length ? "Browser checks flagged these passages. Use Locate to read the context. Pin a calculation to Findings to keep or explain it." : "Browser checks cover the text shown in Paper."}
-              </small>
-              {forensics.length > 0 && (
-                <div className="inspector-filter-row">
-                  <button
-                    type="button"
-                    className={
-                      forensicFilter === "all" ? "chip-btn active" : "chip-btn"
-                    }
-                    onClick={() => setForensicFilter("all")}
-                  >
-                    All ({forensics.length})
-                  </button>
-                  {(
-                    [
-                      ["arithmetic", "Numbers"],
-                      ["statcheck", "StatCheck"],
-                      ["grim", "GRIM"],
-                      ["phrase", "Phrases"],
-                      ["metadata", "Status"],
-                    ] as const
-                  )
-                    .filter(([k]) => (countsByKind[k] ?? 0) > 0)
-                    .map(([k, label]) => (
-                      <button
-                        key={k}
-                        type="button"
-                        className={
-                          forensicFilter === k ? "chip-btn active" : "chip-btn"
-                        }
-                        onClick={() => setForensicFilter(k)}
-                      >
-                        {label} ({countsByKind[k]})
-                      </button>
-                    ))}
-                </div>
-              )}
-            </div>
-
-            {filteredForensics.length === 0 ? (
-              <div className="inspector-empty">
-                <CheckCircle2 size={20} />
-                <strong>No leads in the loaded text</strong>
-                <p>
-                  These checks can miss tables, images and missing sections. Compare the source with the numbers in the paper.
-                </p>
-                <button className="run" onClick={() => onTabChange("paper")}>Read the paper</button>
-              </div>
-            ) : (
-              <div className="forensic-list">
-                {filteredForensics.map((hit) => {
-                  const hitDraft = hit.draft;
-                  return (
-                  <article
-                    key={hit.id}
-                    className={`forensic-card sev-${hit.severity}`}
-                  >
-                    <div className="forensic-card-head">
-                      <span
-                        className={`pill ${
-                          hit.severity === "critical"
-                            ? "pill-retracted"
-                            : hit.severity === "high"
-                              ? "pill-challenge"
-                              : "pill-muted"
-                        }`}
-                      >
-                        {hit.label}
-                      </span>
-                    </div>
-                    <blockquote className="forensic-quote">
-                      {hit.excerpt}
-                    </blockquote>
-                    {(hit.reported || hit.computed) && (
-                      <div className="forensic-math">
-                        {hit.reported && (
-                          <span>
-                            Reported <code>{hit.reported}</code>
-                          </span>
-                        )}
-                        {hit.computed && (
-                          <span>
-                            Computed <code>{hit.computed}</code>
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <p className="forensic-detail">{hit.detail}</p>
-                    <div className="forensic-actions">
-                      {hit.kind !== "metadata" && (
-                        <button
-                          type="button"
-                          className="chip-btn"
-                          onClick={() => onJumpToQuote(hit.excerpt)}
-                        >
-                          <Crosshair size={12} />
-                          Locate
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="chip-btn"
-                        onClick={() =>
-                          onAskAbout(
-                            `Verify whether "${hit.excerpt}" is a genuine discrepancy (${hit.label}${hit.computed ? `, computed ${hit.computed}` : ""}) or has a benign explanation in context.`,
-                            hit.excerpt,
-                          )
-                        }
-                      >
-                        <MessageSquare size={12} />
-                        Ask about this passage
-                      </button>
-                      {hitDraft && (
-                        <>
-                          <button
-                            type="button"
-                            className="chip-btn"
-                            onClick={() => loadIntoCalculator(hitDraft)}
-                          >
-                            <Calculator size={12} />
-                            Calc
-                          </button>
-                          <button
-                            type="button"
-                            className="chip-btn"
-                            onClick={() => {
-                              onPinDraft(hitDraft);
-                              onTabChange("findings");
-                            }}
-                          >
-                            <Pin size={12} />
-                            Pin to Findings
-                          </button>
-                          <button
-                            type="button"
-                            className="chip-btn"
-                            disabled={!findQuoteSpan(session.text, hitDraft.excerpt)}
-                            onClick={() =>
-                              setForensicSubmitId(
-                                forensicSubmitId === hit.id ? null : hit.id,
-                              )
-                            }
-                          >
-                            <Send size={12} />
-                            {forensicSubmitId === hit.id
-                              ? "Close draft"
-                              : "Submit proof"}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                    {forensicSubmitId === hit.id && hitDraft && (
-                      <div className="inspector-inline-submit">
-                        <Submit initial={hitDraft} />
-                      </div>
-                    )}
-                  </article>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <CalculationChecks
+            scan={scan} session={session} readingId={readingId} selectReading={selectReading}
+            sheetIndex={sheetIndex} setSheetIndex={setSheetIndex}
+            locate={onJumpToQuote}
+            pin={pinForReview}
+            edit={loadIntoCalculator}
+            ask={onAskAbout}
+            read={() => switchTab("paper")}
+            review={() => {setFilter("all");switchTab("findings");}}
+            manual={() => switchTab("calculator")}
+          />
         )}
 
         {tab === "paper" && (
@@ -549,9 +343,9 @@ export function PaperInspector({
               {session.existing.length > 0 && (
                 <div className="paper-existing-row">
                   <AlertTriangle size={13} />
-                  <span>Already reported:</span>
+                  <span>Existing reports</span>
                   {session.existing.map((id) => (
-                    <a key={id} href={"/pcve/" + id}>
+                    <a key={id} href={"/pcve/" + encodeURIComponent(id)}>
                       {id}
                     </a>
                   ))}
@@ -677,7 +471,7 @@ export function PaperInspector({
                     className="chip-btn"
                     onClick={() => {
                       setCalcExcerpt(selectedExcerpt.slice(0, 400));
-                      onTabChange("calculator");
+                      switchTab("calculator");
                       setSelectedExcerpt("");
                     }}
                   >
@@ -707,6 +501,14 @@ export function PaperInspector({
         )}
 
         {tab === "lenses" && (
+          <>
+          {session.dossierSummary && !countDossierAttachments(dossierAssets) && (
+            <details className="saved-file-summary" open>
+              <summary>Saved file summary</summary>
+              <p>Reattach the original files to inspect them again. Attaching files replaces the saved summary in this browser.</p>
+              <pre>{session.dossierSummary}</pre>
+            </details>
+          )}
           <EvidencePane
             session={session}
             assets={dossierAssets ?? emptyDossierAssets()}
@@ -714,52 +516,16 @@ export function PaperInspector({
             onAssetsChange={(next, summary) => onUpdateDossierAssets?.(next, summary)}
             onAskAbout={onAskAbout}
           />
+          </>
         )}
 
         {tab === "findings" && (
           <div className="inspector-pane">
-            <div className="inspector-lead-bar">
-              <small>
-                {pending} to review · {retained} retained · {ledger.length - retained - pending} explained
-                <br />
-                Check the source and assumptions. Retain keeps a finding for export. Explained sets it aside. The full dossier includes private notes and agent reports.
-              </small>
-              <div className="forensic-actions">
-                {retained > 0 && <Copy label="Copy retained evidence" value={() => exportDossierMarkdown(session, true)} />}
-                <Copy label="Copy full dossier" value={dossierMarkdown} />
-                <select
-                  aria-label="Export template"
-                  className="export-template-select"
-                  value={exportFormat}
-                  onChange={(e) => setExportFormat(e.target.value as ExportFormat)}
-                >
-                  <option value="presubmit">Pre-submission receipt</option>
-                  <option value="peer-review">Peer review notes</option>
-                  <option value="author-query">Author query email</option>
-                  <option value="pubpeer">PubPeer neutral draft</option>
-                  <option value="dossier">Full audit dossier</option>
-                </select>
-                <Copy label="Copy template" value={formattedExport} />
-                <button
-                  type="button"
-                  className="chip-btn"
-                  onClick={() => {
-                    const a = document.createElement("a");
-                    a.href = URL.createObjectURL(
-                      new Blob([formattedExport()], { type: "text/markdown" }),
-                    );
-                    a.download =
-                      (session.doi || session.title)
-                        .replace(/[^a-z0-9]+/gi, "-")
-                        .slice(0, 48) + `-${exportFormat}.md`;
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-                  }}
-                >
-                  <Download size={12} />
-                  Download .md
-                </button>
-              </div>
+            <div className="review-heading">
+              <h3>Review the evidence</h3>
+              <p>Check each quote and assumption. Retain the comparisons you can support, or mark them explained.</p>
+              {session.practice && <p>Practice data stays out of public submissions.</p>}
+              {retained > 0 && <Copy key={ledgerVersion} label="Copy retained evidence" value={() => exportDossierMarkdown(session, true)} />}
             </div>
 
             {ledger.length > 0 && (
@@ -783,15 +549,16 @@ export function PaperInspector({
                 <ClipboardCheck size={20} />
                 <strong>No calculations to review yet</strong>
                 <p>
-                  Run an audit with Codex or Claude, or pin a calculation from Forensics to review it here.
+                  Pin a calculation from Checks, or add one with the calculator. Agent suggestions also appear here.
                 </p>
+                <button className="run" onClick={() => switchTab("forensics")}>View checks</button>
               </div>
             ) : (
               <div className="forensic-list">
                 {visible.map((entry) => {
-                  let run: ReturnType<typeof calculate> | null = null;
+                  let run: ReturnType<typeof calculationLabels> | null = null;
                   try {
-                    run = calculate(entry.draft.proof);
+                    run = calculationLabels(entry.draft.proof);
                   } catch {}
                   return (
                     <article
@@ -799,33 +566,25 @@ export function PaperInspector({
                       className={"forensic-card review-" + entry.decision}
                     >
                       <div className="forensic-card-head">
-                        <span className="pill pill-retracted">
-                          {entry.draft.location}
-                        </span>
+                        <strong>{entry.draft.location}</strong>
                         {entry.paired && (
                           <span className="pill pill-verified">
                             Matched in both blind reviews
                           </span>
                         )}
                       </div>
-                      {run && (
-                        <div className="forensic-math">
-                          <code>{run.formula}</code>
-                          <span>
-                            Reported {entry.draft.proof.operator}{" "}
-                            {entry.draft.proof.reported} · Computed{" "}
-                            <b>{run.result}</b>
-                          </span>
-                        </div>
-                      )}
                       <blockquote className="forensic-quote">
                         {entry.draft.excerpt}
                       </blockquote>
+                      {run && <CalculationComparison {...run} />}
+                      {entry.groupQuote && <button type="button" className="chip-btn" onClick={()=>onJumpToQuote(entry.groupQuote || "")}>
+                        <Crosshair size={12}/> Group size · {entry.groupQuote}
+                      </button>}
                       <p className="proof-assumption">{entry.draft.assumption}</p>
                       <small>Sources: {entry.sources.join(" · ")}</small>
                       <div className="forensic-actions" role="group" aria-label="Review decision">
                         {(["pending", "retain", "explained"] as const).map((value, i) => (
-                          <button key={value} type="button" aria-pressed={entry.decision === value} disabled={value === "retain" && !entry.located}
+                          <button key={value} type="button" aria-pressed={entry.decision === value} disabled={value === "retain" && Boolean(entry.problem)}
                             className={entry.decision === value ? "chip-btn active" : "chip-btn"}
                             onClick={() => {
                               onDecide(entry.key, value);
@@ -835,13 +594,13 @@ export function PaperInspector({
                           </button>
                         ))}
                       </div>
-                      {!entry.located && <p className="proof-assumption">Quote missing from loaded text. Check the original and pin a corrected excerpt in the calculator.</p>}
+                      {entry.problem && <p className="proof-assumption" role="status">{entry.problem}</p>}
                       <div className="forensic-actions">
                         <button
                           type="button"
                           className="chip-btn"
                           disabled={!entry.located}
-                          onClick={() => onJumpToQuote(entry.draft.excerpt)}
+                          onClick={() => onJumpToQuote(entry.draft.excerpt,entry.span?.start)}
                         >
                           <Crosshair size={12} />
                           Locate
@@ -854,10 +613,10 @@ export function PaperInspector({
                           <Calculator size={12} />
                           Edit in calc
                         </button>
-                        <button
+                        {canSubmit && <button
                           type="button"
                           className="chip-btn active"
-                          disabled={!entry.located || entry.decision === "explained"}
+                          disabled={Boolean(entry.problem) || entry.decision !== "retain"}
                           onClick={() =>
                             setSubmitDraftKey(
                               submitDraftKey === entry.key ? null : entry.key,
@@ -868,9 +627,9 @@ export function PaperInspector({
                           {submitDraftKey === entry.key
                             ? "Close editor"
                             : "Review for submission"}
-                        </button>
+                        </button>}
                       </div>
-                      {entry.located && entry.decision !== "explained" && submitDraftKey === entry.key && (
+                      {!entry.problem && entry.decision === "retain" && canSubmit && submitDraftKey === entry.key && (
                         <div className="inspector-inline-submit">
                           <Submit initial={entry.draft} />
                         </div>
@@ -881,6 +640,7 @@ export function PaperInspector({
               </div>
             )}
 
+            <ReviewExports key={session.workflow} session={session} scan={scan} retained={retained} ledgerVersion={ledgerVersion}/>
             <div className="inspector-notes">
               <label>
                 Auditor scratchpad
@@ -899,7 +659,7 @@ export function PaperInspector({
           <div className="inspector-pane calc-pane">
             <div className="inspector-lead-bar">
               <small>
-                Live PubBug verification engine · 21 deterministic checks
+                Enter the numbers as printed. Include trailing zeros and leave off the percent sign.
               </small>
             </div>
             <label>
@@ -978,23 +738,24 @@ export function PaperInspector({
               {calcResult ? (
                 <>
                   <b>
-                    {calcResult.result} ·{" "}
+                    {calculationLabels(calcProof,calcResult).computed} ·{" "}
                     {calcResult.inconclusive
                       ? "Inconclusive"
                       : calcResult.mismatch
-                        ? "Discrepancy"
+                        ? "Possible difference"
                         : "Consistent"}
                   </b>
                   <code>{calcResult.formula}</code>
                 </>
               ) : (
-                <small>{calcError}</small>
+                <small>{calcReported && calcInputs.every(value => value.trim()) ? calcError : "Enter all the values to see the calculation."}</small>
               )}
             </div>
 
             <label>
               Location
               <input
+                maxLength={120}
                 value={calcLocation}
                 onChange={(e) => setCalcLocation(e.target.value)}
                 placeholder="Table 2, row 3"
@@ -1004,6 +765,7 @@ export function PaperInspector({
               Source excerpt
               <textarea
                 rows={2}
+                maxLength={400}
                 value={calcExcerpt}
                 onChange={(e) => setCalcExcerpt(e.target.value)}
                 placeholder="Exact quote from paper"
@@ -1013,32 +775,19 @@ export function PaperInspector({
               Assumption
               <textarea
                 rows={2}
+                maxLength={320}
+                placeholder="What has to be true for these numbers to be comparable?"
                 value={calcAssumption}
                 onChange={(e) => setCalcAssumption(e.target.value)}
               />
             </label>
 
+            {calcProblem && <small className="calculation-problem" role="status">{calcProblem}</small>}
             <div className="forensic-actions">
               <button
                 type="button"
-                className="chip-btn active"
-                disabled={!calcResult?.mismatch || calcResult.inconclusive}
-                onClick={() => {
-                  const draft: Draft = {
-                    doi: session.doi,
-                    location: calcLocation.trim() || "Manual check",
-                    excerpt:
-                      calcExcerpt.trim() ||
-                      `${calcResult?.formula || calcMethod} reported ${calcProof.operator} ${calcProof.reported}`,
-                    assumption:
-                      calcAssumption.trim() ||
-                      "Assumes exact printed values and unweighted counts.",
-                    agent: "manual-calculator",
-                    proof: calcProof,
-                  };
-                  onPinDraft(draft);
-                  onTabChange("findings");
-                }}
+                disabled={!calcResult?.mismatch || calcResult.inconclusive || Boolean(calcProblem)}
+                onClick={() => pinForReview(manualDraft)}
               >
                 <Pin size={12} />
                 Pin to Findings
@@ -1062,5 +811,57 @@ export function PaperInspector({
         )}
       </div>
     </aside>
+  );
+}
+
+function ReviewExports({session, scan, retained, ledgerVersion}: {
+  session: Session;
+  scan: StudioScan;
+  retained: number;
+  ledgerVersion: string;
+}) {
+  const [exportFormat, setExportFormat] = useState<ExportFormat>(() =>
+    session.workflow === "presubmit"
+      ? "presubmit"
+      : session.workflow === "peer-review"
+        ? "peer-review"
+        : "dossier",
+  );
+  const external = exportFormat !== "dossier" && exportFormat !== "presubmit";
+  const canExport = !external || retained > 0;
+  const [preview, setPreview] = useState(false);
+  const formattedExport = () => exportWorkflowReport(session, exportFormat, scan);
+  return (
+    <div className="studio-export">
+      <label>Export template
+        <select value={exportFormat} onChange={event => {
+          setExportFormat(event.target.value as ExportFormat);
+          setPreview(false);
+        }}>
+          <option value="dossier">Full audit dossier</option>
+          <option value="presubmit">Pre-submission receipt</option>
+          <option value="peer-review">Peer review notes</option>
+          <option value="author-query">Author query email</option>
+          <option value="pubpeer">PubPeer neutral draft</option>
+        </select>
+      </label>
+      <p>{!canExport ? "Retain a source-backed calculation to prepare this draft." :
+        external ? "Includes retained evidence only. Check it before sharing. Nothing is sent." :
+        "Private export. Includes your notes and file summaries." + (exportFormat === "dossier" ? " Also includes agent reports and unreviewed items." : "")}</p>
+      {canExport && <div className="forensic-actions">
+        <button type="button" className="run" aria-expanded={preview} onClick={() => setPreview(!preview)}>{preview ? "Hide preview" : "Preview"}</button>
+        <Copy key={exportFormat + ledgerVersion} label={exportFormat === "dossier" ? "Copy full dossier" : "Copy template"} value={formattedExport} />
+        <button type="button" className="chip-btn" onClick={() => {
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(new Blob([formattedExport()], {type:"text/markdown"}));
+          link.download = (session.doi || session.title).replace(/[^a-z0-9]+/gi, "-").slice(0, 48) + `-${exportFormat}.md`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href),1000);
+        }}>
+          <Download size={14}/> Download .md
+        </button>
+      </div>}
+      {canExport && preview && <textarea aria-label="Export preview" readOnly rows={12} value={formattedExport()}/>}
+    </div>
   );
 }

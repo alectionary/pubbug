@@ -84,6 +84,9 @@ async function main() {
       await page.getByLabel("Evidence and method (optional)").fill("Source values for the OD row in Table 2.");
       assert.ok(!(await page.locator("main").innerText()).includes("84.7%"));
       await fit();
+      await page.goto(base+"/second-reading",{waitUntil:"networkidle"});
+      await button("Show my drafts").click();
+      await page.getByRole("link",{name:/Resume private reading/}).click();
       await page.reload({waitUntil:"networkidle"});
       assert.equal(await page.getByLabel("Your interpretation").inputValue(),note);
       assert.deepEqual(comparisons, []);

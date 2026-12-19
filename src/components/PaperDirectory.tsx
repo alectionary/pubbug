@@ -1,4 +1,5 @@
 "use client";
+import { HomeChecker } from "./HomeChecker";
 import { TitleLookup } from "./TitleLookup";
 import { AuditDesk } from "./AuditDesk";
 import { publicSource } from "@/lib/domain/audit-desk";
@@ -7,13 +8,14 @@ import { Findings, type Finding } from "./Findings";
 import { count } from "@/lib/participation";
 import { useEffect, useRef, useState } from "react";
 import { Search, X, ChevronRight, ArrowLeft } from "lucide-react";
-import { paperIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
+import { searchIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
 import { paperLink } from "@/lib/community";
 import styles from "./Directory.module.css";
 
 export function PaperDirectory({ browsePapers, coverage, weekly, following, findings, rows, initial, live }: { browsePapers:boolean; coverage:React.ReactNode; weekly:{slug:string;question:string}|null; following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
   const [audit,show] = useState(false);
   const [query, setQuery] = useState(initial);
+  const [blind,hideFindings] = useState(false);
   const [filter, setFilter] = useState("All papers");
   const [limit, setLimit] = useState(12);
   const [browse, setBrowse] = useState(browsePapers || Boolean(initial.trim()));
@@ -31,7 +33,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
     document.addEventListener("keydown",focusSearch);
     return () => document.removeEventListener("keydown",focusSearch);
   },[audit]);
-  const id = paperIdentifier(query);
+  const id = searchIdentifier(query);
   const terms = query.toLowerCase().trim().split(/\s+/);
   const byCase = new Map(findings.map(item=>[item.caseId,item]));
   const matches = (row:PaperRow) => row.caseIds.flatMap(key=>{
@@ -61,6 +63,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
   function reset() {
     clearSearch();
     setBrowse(false);
+    hideFindings(false);
     setFilter("All papers");
   }
   function returnToFeed() {
@@ -87,27 +90,28 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
   }
   const isReport = publicSource(query) || (!id && (/^https?:\/\//i.test(query) || /[.!?]\s+[A-Z]/.test(query) || /\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(query) || query.length>180) && !results.length);
   const searching = browse || Boolean(query.trim());
-  const action = isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Find a paper";
+  const action = blind && results.length ? "Show papers" : isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Find a paper";
   return (
     <div className={styles.directory}>
       {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} items={findings} close={back}/></div>}
       <div hidden={audit}>
       <section className={styles.finder}>
         <h1>{following && !browse ? "Following" : browse ? "Find a paper" : "Does the result hold up?"}</h1>
+        {following && !browse && <p>Track new findings, corrections and replies in this browser.</p>}
         {!following && !browse && <p>See what readers checked, what they found and what changed after publication.</p>}
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
           if (query.trim()) count(results.length ? "paper_search" : "no_match");
-          if (open && direct) window.location.assign(paperLink(direct));
+          if (open && direct && !(blind && results.length)) window.location.assign(paperLink(direct));
           else browseResults();
         }}>
           <Search size={21} aria-hidden="true"/>
-          <input ref={input} aria-keyshortcuts="/" onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !paperIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="Title, topic or DOI" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
+          <input ref={input} aria-keyshortcuts="/" onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="Title, topic, DOI or citation" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={()=>{clearSearch(); input.current?.focus();}}><X size={17}/></button>}
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
-        {!searching && <div className={styles.tools}>
+        {!searching && !following && <div className={styles.tools}>
           <button type="button" onClick={browseResults}>All papers</button>
           <button type="button" onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
           <a href="/second-reading">Check PubBug’s work</a>
@@ -121,12 +125,18 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
             </div>
           </details>
         </div>}
-        {!searching && !following && !browse && <div className={styles.author}>
-          <strong>Catch mistakes before you publish.</strong>
-          <a href="/notebook">Check a draft privately</a>
-          <a href="/ci">Check every revision on GitHub</a>
-        </div>}
       </section>
+      {!following && <div hidden={searching}>
+        <section className={styles.author} aria-labelledby="draft-check">
+          <h2 id="draft-check">Check a results section</h2>
+          <HomeChecker/>
+          <div className={styles.draftLinks}>
+            <a href="/notebook">Check a full draft</a>
+            <a href="/author-review">Manuscript review</a>
+            <a href="/ci">GitHub Actions</a>
+          </div>
+        </section>
+      </div>}
       {!searching ? following ? <Following items={findings} live={live}/> : <>
         <Findings weekly={weekly} items={findings} live={live}/>
         {coverage}
@@ -144,10 +154,14 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
             )}
           </div>}
         </div>
+        {(blind || results.some(row=>row.questions.length>0)) && <label className={styles.blind}>
+          <input type="checkbox" checked={blind} onChange={event=>hideFindings(event.target.checked)}/>
+          Hide findings while I check the paper
+        </label>}
         {!live && <p role="status">Community reviews are unavailable. Showing saved records only.</p>}
         {results.slice(0,limit).map(row => (
           <article key={row.id} className={styles.paperResult}>
-          <a href={paperLink(row.id)} className={styles.row}>
+          <a href={blind ? "/second-reading?q="+encodeURIComponent(row.id) : paperLink(row.id)} className={styles.row}>
             <span className={styles.journal}>{row.journal || "Paper record"}{row.year > 0 && <small>{row.year}</small>}</span>
             <span>
               <strong>{row.title}</strong>
@@ -158,9 +172,15 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
             </span>
             <ChevronRight size={18} aria-hidden="true"/>
           </a>
-          {[...new Set(matches(row))].map(item=><a className={styles.resultLink} key={item.path} href={item.path}>
-            <span>{item.status}</span>{item.title}
-          </a>)}
+          {[...new Set(matches(row))].map((item,index)=><div key={item.path} className={styles.readChoice}>
+            {!blind && <a className={styles.resultLink} href={item.path}>
+              <span>{item.status}</span>{item.title}
+            </a>}
+            {row.id.toLowerCase()===item.doi.toLowerCase() && <a className={styles.worksheet} href={"/second-reading/"+encodeURIComponent(item.caseId)}>
+              {row.questions.length>1 ? "Check result "+(index+1)+" privately" : "Check this result privately"} →
+            </a>}
+            {blind && row.id.toLowerCase()!==item.doi.toLowerCase() && <span>Related paper · <a href={paperLink(item.doi)}>Open the main paper</a></span>}
+          </div>)}
           </article>
         ))}
         {!results.length && <div className={styles.empty}>

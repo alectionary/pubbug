@@ -7,7 +7,7 @@ type Investigation = ReturnType<typeof caseResolution>;
 export function CaseResolution({ record }: {record: Investigation}) {
   const { evidence, independence, graph, events, explanations, substitutions, communityAvailable } = record;
   const closed = record.resolution !== "outstanding";
-  return <section className="card resolution" id="investigation" aria-labelledby="investigation-title">
+  return <><section className="resolution" id="investigation" aria-labelledby="investigation-title">
     <h2 id="investigation-title">{closed ? "After the decision" : "What would settle this?"}</h2>
     <p>{record.next}</p>
     <details>
@@ -47,7 +47,7 @@ export function CaseResolution({ record }: {record: Investigation}) {
         {e.detail && <p>{e.detail}</p>}
       </li>)}</ol>
     </details>
-    <CitingPapers scan={graph.literature}/>
+    <p><a href={"/monitoring?case="+encodeURIComponent(record.caseId)}>See scheduled checks and follow up on this result →</a></p>
     <details>
       <summary>Connected research</summary>
       {graph.works.map(work => <p key={[work.role, work.doi, work.pmid, work.pmcid].join(":")}>{work.role === "primary" ? "Primary paper" : "Companion paper"} · <a href={"/paper/"+encodeURIComponent(work.doi || work.pmid || work.pmcid || "")}>{work.title || work.doi}</a></p>)}
@@ -57,5 +57,7 @@ export function CaseResolution({ record }: {record: Investigation}) {
       {graph.downstream.map(item => <p key={item.id}><a href={item.url}>{item.relationship === "cites" ? "Reported citation" : "Proposed dependency"}</a> · <a href={"#comment-"+item.id}>{item.reason}</a></p>)}
       {communityAvailable && <a href="#compose-comment">Link later work and explain which result it uses</a>}
     </details>
-  </section>;
+  </section>
+  <CitingPapers scan={graph.literature} communityAvailable={communityAvailable}/>
+  </>;
 }

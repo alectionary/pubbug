@@ -1,0 +1,71 @@
+.checks {
+  font: 400 14px/1.5 var(--sans);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.checks h3 {font: 560 clamp(22px, 4.5cqi, 28px)/1.14 var(--serif); margin: 3px 0 7px; letter-spacing: -.025em; text-wrap: pretty}
+.checks p, .notice small {font-size: 14px; line-height: 1.5; margin: 0; color: var(--dim); text-wrap: pretty}
+.notice {margin: 0 0 16px; padding: 10px 12px; background: var(--amber-bg); border: 1px solid var(--amber-line); border-radius: 7px}
+.notice summary {color: var(--amber); font-weight:550; cursor:pointer}
+.notice p {margin: 8px 0 4px; color:var(--ink)}
+.outcomes {margin: 14px 0 6px; display:flex; flex-wrap:wrap; gap:8px}
+.outcomes button {min-height: 38px; border: 1px solid var(--line); background: transparent; padding: 7px 10px; font-size: 13px; font-weight:500; color: var(--dim)}
+.outcomes b {font-weight: 650; font-variant-numeric: tabular-nums}
+.outcomes button:hover {background: var(--well); color: var(--ink)}
+.outcomes [data-outcome=flagged][aria-pressed=true] {border-color: var(--amber-line); background:var(--amber-bg); color:var(--amber)}
+.outcomes [data-outcome=consistent][aria-pressed=true] {border-color:var(--ok-line); background:var(--ok-bg); color:var(--ok)}
+.outcomes [data-outcome=inconclusive][aria-pressed=true] {background:var(--well); color:var(--ink); border-color:var(--control)}
+.outcomes button[aria-pressed=true] {box-shadow:inset 0 -2px currentColor}
+.stepper {display:flex; align-items:center; gap:5px; margin-top:12px}
+.stepper select {margin:0; flex:1; min-width:0; font-size:14px; padding-block:8px; text-overflow:ellipsis}
+.stepper button {padding:8px; min-width:40px; min-height:40px}
+.stepper button:first-child svg {transform: rotate(180deg)}
+.reading {margin: 16px 0 4px; padding: 16px 0 0; border-top: 1px solid var(--line)}
+.reading + .reading {margin-top: 22px}
+.label {display:flex; align-items:baseline; gap:8px; margin-bottom:8px}
+.label strong {font:600 15px/1.5 var(--sans)}
+.label span {color:var(--dim); font-size:13px}
+.reading blockquote {background: none; color:var(--ink); margin:0 0 14px; border:0; border-left:2px solid var(--control); padding:0 0 0 12px; font: 450 16px/1.5 var(--sans); border-radius:0; overflow-wrap:anywhere}
+.math {background: var(--canvas); border:1px solid var(--line); border-radius:9px; margin:8px 0 12px; overflow-wrap:anywhere}
+.math dl {margin:0; display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); padding:14px 0}
+.math dl > div {padding: 0 18px}
+.math dl > div + div {border-left:1px solid var(--line)}
+.math dt {font-size:13px; color:var(--dim); line-height:1.45; font-weight: 500}
+.math dd {font: 550 clamp(19px,4cqi,26px)/1.3 var(--sans); font-variant-numeric:tabular-nums; letter-spacing: -.025em; margin: 3px 0 0; color:var(--ink)}
+.math dl > div + div dd {color:var(--green)}
+.math code {font: 450 13px/1.5 var(--mono); display:block; padding:9px 18px; border-top:1px solid var(--line); color:var(--dim); white-space: pre-wrap}
+.actions {display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:14px}
+.actions button {font-size: 13px; min-height:38px; padding:7px 11px}
+.actions .minor {background:transparent; color:var(--dim); padding-inline:7px}
+.actions .minor:hover {background:var(--well); color:var(--ink)}
+.checks .error {color:var(--red); margin-top:8px}
+@container (max-width: 470px) {
+  .math dl > div, .math code {padding-inline: 12px}
+  .outcomes {gap: 5px}
+  .outcomes button {font-size: 13px; min-height:42px; padding-inline:8px; gap:4px}
+  .outcomes button svg {display:none}
+  .actions button {min-height:42px}
+  .actions .minor {padding: 5px; font-size:13px}
+  .actions .minor svg {display:none}
+  .checks h3 {font-size:23px}
+}
+@container (max-width: 340px) {
+  .checks h3 {font-size:21px}
+  .math dt {font-size:12px}
+  .math dl > div {padding-inline:9px}
+}
+
+.checks :global(.trace) {margin:14px 0; padding:16px; border-radius:10px}
+.checks :global(.trace) p {font:400 13px/1.5 var(--sans); color:#cdd5e7; margin:10px 0 0}
+.checks :global(.trace) button {margin-top:12px; min-height:40px}
+.slider {font-size:14px; color:var(--ink); margin:16px 0 8px}
+.slider input {padding:0; accent-color: var(--green); min-height:30px}
+.arithmetic {display:grid; grid-template-columns:max-content 1fr; gap:8px 16px; font-size:14px; font-variant-numeric:tabular-nums; margin:0 0 14px}
+.arithmetic strong {font-weight:550}
+.actions a {display:inline-flex; align-items:center; gap:4px; color:var(--green); padding:8px}
+@container (max-width:480px) {
+  .arithmetic {grid-template-columns:1fr; gap:4px}
+}
+.groupQuote {min-height:40px; margin:4px 0; padding:7px 11px; display:inline-flex; gap:7px; align-items:center; flex-wrap:wrap; text-align:left; font-size:14px; color:var(--ink); background:var(--surface); border:1px solid var(--line); overflow-wrap:anywhere; white-space:normal}
+.groupQuote span,.groupQuote svg {color:var(--green)}
+.groupQuote:hover {background:var(--wash); color:var(--ink)}

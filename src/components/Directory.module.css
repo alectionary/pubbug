@@ -172,19 +172,15 @@
   .investigate a {padding-block: 9px}
 }
 
-.author {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  padding: 14px 0;
-  border-block: 1px solid var(--line);
-  margin-top: 12px;
-  font-size: 15px;
-}
-.author a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
-@media (max-width: 600px) {
-  .author strong {width: 100%}
-  .author a {padding-block: 5px}
-}
+.author {padding:26px 0 24px;border-top:1px solid var(--line);margin-bottom:20px}
+.author h2 {margin:0 0 18px;font:500 clamp(29px,3vw,36px)/1.12 var(--serif);letter-spacing:-.025em}
+.draftLinks {display:flex;align-items:center;flex-wrap:wrap;gap:0 22px;margin-top:8px;font-size:14px}
+.draftLinks a {display:inline-flex;align-items:center;min-height:40px;color:var(--dim)}
+.draftLinks a:first-child,.draftLinks a:hover {color:var(--accent)}
+.draftLinks a:first-child::after {content:"→";margin-left:6px}
+
+.blind {display:flex;align-items:center;gap:10px;font-size:15px;min-height:48px;color:var(--ink);cursor:pointer}
+.blind input {width:18px;height:18px;accent-color:var(--green-dark);flex:none}
+.readChoice {display:flex;align-items:baseline;gap:0 20px;flex-wrap:wrap}
+.readChoice .resultLink {flex:1 1 420px;min-width:0;overflow-wrap:anywhere}
+.worksheet {display:inline-flex;align-items:center;min-height:44px;font:550 14px var(--sans);color:var(--green-dark);text-underline-offset:4px}

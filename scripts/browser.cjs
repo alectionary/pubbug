@@ -38,8 +38,8 @@ async function main() {
         });
         await fit();
         await page.getByText("501 of 501 energy gaps").waitFor();
-        await page.getByText("Overlay after correcting for the offset").click();
-        await page.getByText(/aligns the traces by row/).waitFor();
+        await page.getByText("Overlay with the intensity offset applied").click();
+        await page.getByText(/aligns 501 of 501 intensities by row/).waitFor();
         await page.getByText("Add a source check").click();
         await page.waitForLoadState("networkidle");
         await fit();

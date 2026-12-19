@@ -2,7 +2,7 @@
 import { count as track } from "@/lib/participation";
 import { fetchAccountSnapshot, fetchCommunity, hasSessionHint, type AccountMe } from "@/lib/client-cache";
 import { useEffect, useState } from "react";
-import type { WatchItem } from "@/lib/community";
+import { mergeWatches, readWatches } from "@/lib/watchlist";
 
 export function Inbox() {
   const [count, set] = useState<number | null>(null);
@@ -25,24 +25,22 @@ export function Inbox() {
         sessionStorage.setItem("pubbug_invite", "1");
     } catch {}
     async function load() {
-      let localWatchlist: WatchItem[] = [];
-      try {
-        const parsed = JSON.parse(localStorage.getItem("pubbug_local_watchlist") || "[]");
-        if (Array.isArray(parsed)) localWatchlist = parsed;
-      } catch {}
+      const localWatchlist = readWatches();
       let me: AccountMe = { handle: null, entries: [], watchlist: localWatchlist };
       if (hasSessionHint()) {
         const res = await fetchAccountSnapshot();
         if (!res.ok) return;
         const account = res.data as AccountMe;
         if (account.handle) {
-          me = account;
+          me = {...account,watchlist:mergeWatches(account.watchlist ?? [],localWatchlist)};
         } else if (!localWatchlist.length) {
           return;
         }
       } else if (!localWatchlist.length) {
         return;
       }
+      const unread = (me as AccountMe & {library?:{alerts?:unknown[]}}).library?.alerts?.length || 0;
+      if (unread && location.pathname!=="/me") set(unread);
       const mine = new Set(me.entries.map((e) => e.number));
       const data = await fetchCommunity();
       if (!data) return;
@@ -62,7 +60,7 @@ export function Inbox() {
       const dates = [...new Map([...events,...watched.map(r => ({number:r.number, publishedAt:r.date, created:r.date}))].map(e => [e.number, e.publishedAt || e.created])).values()];
       if (location.pathname === "/me") {
         localStorage.setItem(key, String(Math.max(seen, ...dates)));
-      } else set(dates.filter((d) => d > seen).length);
+      } else set(unread+dates.filter((d) => d > seen).length);
     }
     load().catch(() => {});
   }, []);

@@ -213,7 +213,7 @@ export default async function Page({ params }: Props) {
   const comments = participation?.comments;
   const responses = participation?.reviews;
 
-  const reviewers = [...new Set(participation?.assessments.map(({entry})=>entry).filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
+
   const trace = traceFor(c);
   const recheck = workbookRecheck(c);
   const scene = trace && !film && !["overturned","withdrawn","retracted"].includes(c.baseStatus) ? traceScene(trace) : null;
@@ -342,7 +342,11 @@ export default async function Page({ params }: Props) {
               </>
             )}
           </div>
-
+          <div className="case-jumps">
+            <a href="#case-evidence">Evidence</a>
+            <a href="#citing-papers">Later papers</a>
+            {comments && <a href="#discussion">Discussion</a>}
+          </div>
         </div>
 
         <article className="case-story" aria-labelledby="case-title">
@@ -478,7 +482,7 @@ export default async function Page({ params }: Props) {
         )}
       </div>
 
-      <div className="case-workspace">
+      <div className="case-workspace" id="case-evidence">
         <div className="case-canvas">
           <article className="card case-evidence-card">
             <section
@@ -856,53 +860,6 @@ export default async function Page({ params }: Props) {
           {c.slug === first && <NumericCheck id="figure7a" />}
           {c.slug === feature && <NumericCheck id="figure1g" />}
 
-          <CaseResolution record={investigation} />
-
-          {comments ? (
-            <PaperThread
-              introduction={debate && <Dispute debate={debate}/>}
-              {...(c.origin === "community" ? { recordNumber: Number(c.slug.slice(2)) } : { scope })}
-              doi={c.doi}
-              initialComments={comments}
-              startAt={c.location}
-              category={commentKindFor(c.group)}
-            />
-          ) : (
-            <p role="status" className="notice">
-              Discussion temporarily unavailable. Reload to try again.
-            </p>
-          )}
-
-          {related.length > 0 && (
-            <section className="case-related">
-              <h2>Related cases</h2>
-              <div className="tracker-box">
-                <div className="tracker-list">
-                  {related.map((item) => (
-                    <article key={item.slug} className="tracker-row">
-                      <span
-                        className="tracker-dot dot-open"
-                        aria-hidden="true"
-                      />
-                      <div className="tracker-main">
-                        <h3>
-                          <a href={item.canonicalPath}>{item.title}</a>
-                        </h3>
-                        <div className="tracker-meta">
-                          <span>
-                            {item.journal}
-                            {item.year > 0 ? ` · ${item.year}` : ""}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{item.group}</span>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </section>
-          )}
         </div>
 
         <aside className="case-rail" aria-label="Verification and paper tools">
@@ -929,11 +886,6 @@ export default async function Page({ params }: Props) {
             <h2 id="review">Did you get the same answer?</h2>
             <p>Show your calculation or explain what you think happened. You can draft here and sign in to publish anonymously or under your name.</p>
             <p className="question case-question">{c.question}</p>
-            {reviewers.length > 0 && (
-              <div className="actions">Reports from {reviewers.map((handle) => (
-                <a key={handle} href={"/people/" + encodeURIComponent(handle)}>@{handle}</a>
-              ))}</div>
-            )}
             <small className="case-tally">
               {!debate ? "Community review unavailable." : debate.reports.length === 0
                 ? "No checks yet. Describe what you could reproduce or explain. Your response will be public."
@@ -945,7 +897,7 @@ export default async function Page({ params }: Props) {
                 target={target}
                 autoOpen
               {...(c.origin === "community" ? {} : { scope })}
-                {...(responses ? { published: responses } : {})}
+                {...(responses ? { published: [] } : {})}
                 question={c.question}
                 id={c.pbId}
                 source={c.source}
@@ -1041,6 +993,66 @@ export default async function Page({ params }: Props) {
 
           <PrivateNotes taskKey={c.slug} />
         </aside>
+      </div>
+      <div className="case-followup">
+        <nav aria-label="Case sections">
+          <strong>{c.pbId || "On this page"}</strong>
+          <a href="#case-title">Finding</a>
+          <a href="#case-evidence">Evidence</a>
+          <a href="#investigation">Case status</a>
+          <a href="#citing-papers">Later papers</a>
+          {comments && <a href="#discussion">Discussion</a>}
+          <a href="#verify">Share a check</a>
+        </nav>
+        <div className="case-reading">
+          <CaseResolution record={investigation} />
+
+          {comments ? (
+            <PaperThread
+              introduction={debate && <Dispute debate={debate} reviews={responses ?? []}/>}
+              {...(c.origin === "community" ? { recordNumber: Number(c.slug.slice(2)) } : { scope })}
+              doi={c.doi}
+              initialComments={comments}
+              startAt={c.location}
+              category={commentKindFor(c.group)}
+            />
+          ) : (
+            <p role="status" className="notice">
+              Discussion temporarily unavailable. Reload to try again.
+            </p>
+          )}
+
+          {related.length > 0 && (
+            <section className="case-related">
+              <h2>Related cases</h2>
+              <div className="tracker-box">
+                <div className="tracker-list">
+                  {related.map((item) => (
+                    <article key={item.slug} className="tracker-row">
+                      <span
+                        className="tracker-dot dot-open"
+                        aria-hidden="true"
+                      />
+                      <div className="tracker-main">
+                        <h3>
+                          <a href={item.canonicalPath}>{item.title}</a>
+                        </h3>
+                        <div className="tracker-meta">
+                          <span>
+                            {item.journal}
+                            {item.year > 0 ? ` · ${item.year}` : ""}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{item.group}</span>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );

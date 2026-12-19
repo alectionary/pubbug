@@ -1,3 +1,4 @@
+import styles from "./coverage.module.css";
 import { reviewCoverage } from "@/lib/domain/review-coverage";
 import { reviewStanding } from "@/lib/domain/result-check";
 import { traceFor } from "@/lib/trace-index";
@@ -62,13 +63,13 @@ export default async function Page() {
     visit: "Visited",
     club: "Club guide",
     start: "Started a check",
-    finish: "Check completed",
+    finish: "Tool result displayed",
     draft: "Began evidence",
     signup: "Reached sign-up",
     share: "Shared an invitation",
     weekly: "Weekly review",
     review: "Review desk",
-    replay: "Ran a source comparison",
+    replay: "Started a trace comparison",
     control: "Tried a shifted control",
     workbook: "Screened a file",
     feed: "Viewed findings feed",
@@ -173,6 +174,22 @@ export default async function Page() {
         </div>
       </div>
 
+      <section className="card" aria-labelledby="coverage-title">
+        <h2 id="coverage-title">How much can readers verify?</h2>
+        <p>Each row counts findings on the current version. A finding can appear in several rows. Coverage measures the work done so far. It cannot tell us how often PubBug is right.</p>
+        <div className={styles.scores}>
+          {[
+            {label:"Calculation or trace available in the browser",value:executableProofs},
+            {label:"Human-reviewed report outside the reporting account",value:mix?.human},
+            {label:"Independent human reproduction recorded",value:independentlyChecked},
+          ].map(({label,value})=><div key={label}>
+            <span>{label}</span>
+            <strong>{typeof value !== "number" || !cases.length ? "Unavailable" : value+" / "+cases.length+" · "+(value*100/cases.length).toFixed(1)+"%"}</strong>
+            {typeof value === "number" && cases.length>0 && <meter aria-label={label} min={0} max={cases.length} value={value}/>}
+          </div>)}
+        </div>
+        <a href="/second-reading">Read a source before seeing PubBug’s answer →</a>
+      </section>
       <div className="comparison-grid">
         <section className="card" style={{ marginBottom: 0 }}>
           <h2 style={{ marginTop: 0 }}>By evidence type</h2>
@@ -222,7 +239,7 @@ export default async function Page() {
         </> : <p>Review activity is temporarily unavailable.</p>}
         <h2>Checks and challenges</h2>
         {snapshot && <p>Across current revisions, {independentlyChecked} findings have a match independently reproduced by humans. {cases.filter(c=>c.challenges).length} have a challenge. <a href="/outcomes">Read revisions and journal updates</a>.</p>}
-        <p>In the last 30 days, browsers recorded {total("finish")} completed checks, {total("replay")} source comparisons and {total("return_day")} later-day visits. These counts can overlap and do not identify individual readers.</p>
+        <p>In the last 30 days, browsers recorded {total("finish")} tool results, {total("replay")} starts of the trace comparison tool and {total("return_day")} later-day visits. Opening an example can count as a result. The trace count excludes private worksheets and readers who checked the original paper elsewhere.</p>
         <h2>First reports on a case this week</h2>
         {coverage ? <p><strong>{coverage.first}</strong> cases got a verification or challenge as a named account’s first public note on that revision in the past seven days. <strong>{coverage.reviewed}</strong> of those have a human-reviewed note from that group. We skip anonymous posts, declared author replies and the original reporter. Account names alone cannot prove independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
         <h2>Reader activity over 30 days</h2>

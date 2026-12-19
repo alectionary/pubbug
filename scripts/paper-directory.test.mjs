@@ -62,3 +62,19 @@ test("full articles follow the reviewed revision and leave community reports int
     assert.equal(caseReading({ ...c, origin: "community", summary: "Reader report" }).lead, "Reader report");
   }
 });
+
+test("citations identify a single paper without changing strict record routes",()=>{
+  const {searchIdentifier} = require("../src/lib/domain/paper-directory.ts");
+  const {referenceIds} = require("../src/lib/domain/reference-input.ts");
+  for (const paper of paperDirectory(unifiedCases(null),null)) {
+    if (!paper.id.startsWith("10.")) continue;
+    assert.equal(searchIdentifier("https://doi.org/"+paper.id+"?ref=test"),paper.id);
+    assert.deepEqual(referenceIds("Study (doi: "+paper.id+")."),[paper.id]);
+  }
+  assert.equal(searchIdentifier("Study. doi:10.1234/abc(2)."),"10.1234/abc(2)");
+  assert.equal(searchIdentifier("10.1234/abc 10.1234/def"),"");
+  assert.equal(searchIdentifier("unpublished observations 12345678"),"");
+  assert.equal(searchIdentifier("https://example.org/?url=10.1234/paper"),"");
+  assert.equal(paperIdentifier("Study. doi:10.1234/abc."),"");
+  assert.deepEqual(referenceIds("PMID: 12345678\nhttps://arxiv.org/pdf/2401.12345v2.pdf\n10.1234%2FABC\n10.1234/abc"),["PMID:12345678","10.48550/arXiv.2401.12345","10.1234/ABC"]);
+});

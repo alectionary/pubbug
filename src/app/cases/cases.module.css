@@ -35,3 +35,20 @@
   .directory :global(.tracker-status) {margin-left: 18px}
   .outcomes {column-gap: 14px}
 }
+.directory :global(.result-tools), .directory :global(.result-actions) {
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:0 18px;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.directory :global(.result-tools) {padding:4px 16px;font-size:14px;border-bottom:1px solid var(--line);color:var(--dim)}
+.directory :global(.result-tools) button {background:none;border:0;padding:0;cursor:pointer;font:inherit;color:var(--green-dark)}
+.directory :global(.result-tools) button:hover {text-decoration:underline}
+.directory :global(.result-tools) :is(a,button) {display:inline-flex;align-items:center;min-height:40px}
+.directory :global(.result-actions) details[open] {flex-basis:100%;padding:10px 14px;background:var(--well);border-radius:8px}
+.directory :global(.result-actions) details p {font:400 16px/1.55 var(--sans);max-width:68ch;color:var(--ink);margin:8px 0}
+.directory :global(.result-actions) details p:nth-of-type(2) {color:var(--dim)}
+.directory :global(.result-actions) summary {min-height:38px;line-height:26px;font-size:14px;color:var(--green-dark)}
+.directory :global(.result-actions) :global(.result-tools) {padding:0;border:0}

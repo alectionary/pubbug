@@ -83,6 +83,7 @@ test("summarizeVerification and exportWorkflowReport support scientist workflows
   assert.match(presubmit, /consistent calculations reproduced/);
   assert.match(presubmit, /Attached source data/);
 
+  session.decisions[studio.findingKey(session.pinnedDrafts[0])] = "retain";
   const referee = studio.exportWorkflowReport(session, "peer-review");
   assert.match(referee, /Peer Review Quantitative Verification Notes/);
   assert.match(referee, /Question for authors/);

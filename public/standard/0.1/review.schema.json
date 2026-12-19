@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pubbug.org/standard/0.1/review.schema.json",
+  "title": "Open Result review 0.1",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "enum": [
+        "open-result-review/0.1"
+      ]
+    },
+    "record": {
+      "type": "string",
+      "pattern": "^https://[^\\s/?#]+[^\\s]*$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "claim": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "contributor": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "name",
+        "role"
+      ],
+      "additionalProperties": false
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "reanalysis",
+        "replication",
+        "critique",
+        "reassessment"
+      ]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "supports",
+        "challenges",
+        "inconclusive",
+        "blocked"
+      ]
+    },
+    "evidence": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "method": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "limits": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "lineage": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 0
+    }
+  },
+  "required": [
+    "format",
+    "record",
+    "sha256",
+    "claim",
+    "contributor",
+    "kind",
+    "outcome",
+    "evidence",
+    "method",
+    "limits",
+    "lineage"
+  ],
+  "additionalProperties": false
+}

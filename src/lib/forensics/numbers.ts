@@ -8,17 +8,18 @@ export function checkNumbers(text: string) {
     excerpt: string;
     proof: Proof;
     assumption: string;
+    groupQuote?: string;
     result: string;
     mismatch: boolean;
   }[] = [];
   const seen = new Set<string>();
-  function add(excerpt: string, proof: Proof, assumption: string) {
+  function add(excerpt: string, proof: Proof, assumption: string, groupQuote?: string) {
     const key = JSON.stringify([excerpt, proof]);
     if (seen.has(key)) return;
     seen.add(key);
     try {
       const { mismatch, result } = calculate(proof);
-      leads.push({ excerpt, proof, assumption, result, mismatch });
+      leads.push({ excerpt, proof, assumption, result, mismatch, ...(groupQuote ? {groupQuote} : {}) });
     } catch {}
   }
   for (const m of text.matchAll(
@@ -88,6 +89,7 @@ const PAPER_BLOCK =
 
 interface GroupSize {
   n: number;
+  quote: string;
   source: string;
 }
 interface GroupTable {
@@ -165,12 +167,12 @@ function extractGroupSizes(text: string): GroupTable {
     }
     return c;
   };
-  const put = (label: string | undefined, n: number, source: string) => {
+  const put = (label: string | undefined, n: number, source: string, quote = source) => {
     if (!label || !(n >= 2 && n <= 1e6)) return;
     const c = canon(label);
     const list = sizes.get(c) ?? [];
     if (!list.some((g) => g.n === n))
-      list.push({ n, source: source.replace(/\s+/g, " ").trim().slice(0, 80) });
+      list.push({ n, quote:quote.trim(), source: source.replace(/\s+/g, " ").trim().slice(0, 80) });
     sizes.set(c, list);
   };
   for (const m of text.matchAll(
@@ -184,6 +186,7 @@ function extractGroupSizes(text: string): GroupTable {
       label,
       Number(rawCount.replace(/,/g, "")),
       label + " (n = " + rawCount + ")",
+      m[0].slice(Math.max(0,rawLabel.lastIndexOf(label ?? ""))),
     );
   }
   for (const sent of text.split(/(?<=[.!?])\s+|\n+/)) {
@@ -319,7 +322,7 @@ function assignPercentsToGroups(
 
 function scanPercentOfN(
   text: string,
-  add: (excerpt: string, proof: Proof, assumption: string) => void,
+  add: (excerpt: string, proof: Proof, assumption: string, groupQuote?: string) => void,
 ) {
   if (!text.includes("%")) return;
   const groups = extractGroupSizes(
@@ -417,6 +420,7 @@ function scanPercentOfN(
               "\". No whole count fits any denominator up to " +
               n +
               " under rounding or truncation.",
+            named.quote,
           );
       }
     }

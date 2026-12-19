@@ -99,7 +99,8 @@ export function buildDossierSummary(assets: DossierAssets): string {
       `Reference export (${assets.bibResult.format}): ${assets.bibResult.totalEntries} entries, ${assets.bibResult.identifiers.length} unique identifiers extracted.`,
     );
   }
-  return lines.join("\n");
+  const summary = lines.join("\n");
+  return summary.length <= 15000 ? summary : summary.slice(0,14900) + "\nPartial summary. Inspect the files for the remaining details.";
 }
 
 export async function ingestDossierFiles(
@@ -127,16 +128,34 @@ export async function ingestDossierFiles(
   for (const file of list) {
     const lower = file.name.toLowerCase();
     try {
+      if (existing && /\.(pdf|tex|md|txt)$/.test(lower)) {
+        errors.push(file.name + " was skipped. Choose New audit to open a different manuscript.");
+        continue;
+      }
+      if (codeReport && /\.(py|ipynb)$/.test(lower)) {
+        errors.push(file.name + " was skipped. Code is already attached. Add related files together in a new audit.");
+        continue;
+      }
+      if ((sheetReport && /\.(xlsx|csv|tsv)$/.test(lower)) || (bibResult && /\.(bib|ris)$/.test(lower))) {
+        errors.push(file.name + " was skipped. Open a separate audit for another spreadsheet or reference list.");
+        continue;
+      }
       if (lower.endsWith(".pdf")) {
-        if (!pdfFile) pdfFile = file;
+        if (pdfFile || textContent) {
+          errors.push(file.name + " was skipped. Open each manuscript in its own audit.");
+          continue;
+        }
+        pdfFile = file;
         notes.push(file.name);
       } else if (lower.endsWith(".tex") || lower.endsWith(".md") || lower.endsWith(".txt")) {
         const raw = (await file.text()).trim();
-        if (raw && !textContent) {
-          textTitle = file.name;
-          textContent = raw.slice(0, 150000);
-          textCoverage = `Local ${lower.slice(lower.lastIndexOf("."))} manuscript (${Math.min(raw.length, 150000).toLocaleString()} chars)`;
+        if (pdfFile || textContent || !raw) {
+          errors.push(file.name + (raw ? " was skipped. Open each manuscript in its own audit." : " contains no text."));
+          continue;
         }
+        textTitle = file.name;
+        textContent = raw.slice(0, 150000);
+        textCoverage = `Local ${lower.slice(lower.lastIndexOf("."))} manuscript (${Math.min(raw.length, 150000).toLocaleString()} characters).${raw.length > 150000 ? " Partial text. Only the first 150,000 characters are included." : ""}`;
         notes.push(file.name);
       } else if (lower.endsWith(".xlsx")) {
         const ab = await file.arrayBuffer();
@@ -175,6 +194,8 @@ export async function ingestDossierFiles(
         defaultLens = "refs";
         attachedNames.push(file.name);
         notes.push(`${file.name} (${bibResult.identifiers.length} IDs)`);
+      } else {
+        errors.push("Unsupported file " + file.name + ". Check the accepted file types.");
       }
     } catch (e) {
       errors.push(e instanceof Error ? e.message : `Could not read ${file.name}.`);

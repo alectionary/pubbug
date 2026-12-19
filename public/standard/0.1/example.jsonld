@@ -1,0 +1,93 @@
+{
+  "@context": {
+    "mira": "http://purl.org/mira-science/mira#",
+    "title": "http://purl.org/dc/terms/title",
+    "content": "http://rdfs.org/sioc/ns#content"
+  },
+  "@graph": [
+    {
+      "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#_question",
+      "@type": "mira:Question",
+      "title": "Can weighting the 17 replication labs differently recover the original difference in cartoon ratings?",
+      "content": "https://pubbug.org/standard/0.1/example.json\nA retrospective check of the published point estimates for the pen task. Ratings run from 0 to 9. Differences are teeth minus lips.\nWe did not inspect participant data, reproduce the random-effects model or survey every study of facial feedback."
+    },
+    {
+      "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#_doc-original",
+      "@type": "mira:SourceDocument",
+      "title": "Strack, Martin and Stepper (1988)",
+      "content": "https://doi.org/10.1037/0022-3514.54.5.768"
+    },
+    {
+      "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#original",
+      "@type": "mira:Evidence",
+      "title": "Study 1, Table 1, mean funniness, teeth and lips columns. Also printed in the first row of the 2016 Figure 4.",
+      "content": "strack-1988-study-1 (open)",
+      "mira:sourceDocument": {
+        "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#_doc-original"
+      },
+      "mira:supports": [
+        {
+          "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#first-gap"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#_doc-repeat",
+      "@type": "mira:SourceDocument",
+      "title": "Wagenmakers et al. (2016), doi:10.1177/1745691616674458. Values transcribed from Figure 4, CC BY 2.0.",
+      "content": "https://www.ejwagenmakers.com/2016/WagenmakersEtAl2016Strack.pdf"
+    },
+    {
+      "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#repeat",
+      "@type": "mira:Evidence",
+      "title": "Page 923, Figure 4, RRR Studies, rightmost column. Point estimates only, excluding the original and the pooled row.",
+      "content": "wagenmakers-2016-rrr (open)",
+      "mira:sourceDocument": {
+        "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#_doc-repeat"
+      },
+      "mira:supports": [
+        {
+          "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#largest"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#first-gap",
+      "@type": "mira:Claim",
+      "title": "The original study reported a difference of 0.82 rating points.",
+      "content": "Subtract the mean for lips from the mean for teeth. A tolerance of 0.000001 covers floating-point arithmetic.\nThe two means use the same scale.\nThe means were rounded to two decimals. The difference is an estimate from one sample.\nA corrected table or a reversal of the group labels would require recalculation.",
+      "mira:addresses": {
+        "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#_question"
+      },
+      "mira:supports": [
+        {
+          "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#weighting"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#largest",
+      "@type": "mira:Claim",
+      "title": "The largest difference among the 17 replication labs was 0.37 points.",
+      "content": "Take the largest of the displayed differences. Use the published difference column to avoid subtracting rounded group means.\nEach listed lab contributes one estimate.\nThese are rounded sample estimates. No upper bound on the population effect follows.\nA missing, misread or corrected difference greater than 0.37, or a downward correction of the largest entry, would change the maximum.",
+      "mira:addresses": {
+        "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#_question"
+      },
+      "mira:supports": [
+        {
+          "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#weighting"
+        }
+      ]
+    },
+    {
+      "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#weighting",
+      "@type": "mira:Claim",
+      "title": "Changing only the weights of these 17 estimates cannot recover the original 0.82 points.",
+      "content": "Every estimate is at most 0.37. Multiply each inequality by its weight, then sum. The weighted average is at most 0.37.\nWeights are nonnegative and sum to one.\nUse the same 17 point estimates on the original rating scale.\nThis bound concerns published numbers. It cannot establish why the estimates differ or whether smiling changes mood.\nAn estimate at least as large as the original would remove this bound as an objection. A different task or outcome needs a separate analysis.",
+      "mira:addresses": {
+        "@id": "urn:sha256:1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba#_question"
+      },
+      "mira:supports": []
+    }
+  ]
+}

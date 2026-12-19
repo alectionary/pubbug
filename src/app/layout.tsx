@@ -157,6 +157,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <a href="/cases">Investigation cases</a>
               <a href="/checks">Review a case</a>
               <a href="/methodology">Methodology</a>
+              <a href="/standard">Open Result Standard</a>
               <a href="/community">Community review</a>
               <a href="/ideas">Ideas &amp; roadmap</a>
               <a href="/contribute">Report a calculation</a>

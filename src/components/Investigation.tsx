@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowRight, Shuffle } from "lucide-react";
 import { studioLink } from "@/lib/assignment";
 import { count } from "@/lib/participation";
@@ -9,85 +9,8 @@ import { Replay } from "./Replay";
 import type { Finding } from "./Findings";
 import s from "./Investigation.module.css";
 
-const key = "pubbug:following:v1";
-type List = Record<string, string[]>;
-type Subject = Pick<Finding,"path"|"journal"|"group"|"doi">;
-function subjects(item: Subject) {
-  return [item.path, "Topic · " + item.group, item.journal && "Journal · " + item.journal, "Paper · " + item.doi].filter(Boolean);
-}
-function read(): List {
-  try {
-    const list = JSON.parse(localStorage.getItem(key) || "{}");
-    return Object.fromEntries(Object.entries(list).filter(([,v]) => Array.isArray(v) && v.every(x => typeof x === "string"))) as List;
-  } catch { return {}; }
-}
-function useList() {
-  const [list,set] = useState<List>({});
-  const [failed,error] = useState(false);
-  useEffect(() => {
-    const sync = () => set(read());
-    sync();
-    window.addEventListener("storage",sync);
-    window.addEventListener(key,sync);
-    return () => {
-      window.removeEventListener("storage",sync);
-      window.removeEventListener(key,sync);
-    };
-  },[]);
-  function save(name:string, versions?:string[]) {
-    const next = read();
-    if (versions) next[name] = versions;
-    else delete next[name];
-    try {
-      localStorage.setItem(key,JSON.stringify(next));
-      window.dispatchEvent(new Event(key));
-      error(false);
-      return true;
-    } catch { error(true); return false; }
-  }
-  return {list,save,failed};
-}
-
-export function Follow({item,items}:{item:Subject;items:(Subject & {version:string})[]}) {
-  const {list,save,failed} = useList();
-  const names = subjects(item);
-  return <details className={s.follow}>
-    <summary>{names.some(n=>list[n]) ? "Following" : "Follow updates"}</summary>
-    <p>Saved in this browser. Catch up in <a href="/?following=1">Following</a>.</p>
-    {names.map(n=><button type="button" aria-pressed={!!list[n]} key={n} onClick={()=>{
-      if (list[n]) save(n);
-      else {
-        if (save(n,items.filter(x=>subjects(x).includes(n)).map(x=>x.version))) count("follow");
-      }
-    }}>{list[n] ? "✓ " : "+ "}{n===item.path ? "This case" : n}</button>)}
-    {failed && <p role="alert">Browser storage is unavailable.</p>}
-  </details>;
-}
-
-export function Following({items,live}:{items:Finding[];live:boolean}) {
-  const {list,save,failed} = useList();
-  const names = Object.keys(list);
-  const related = items.filter(x=>subjects(x).some(n=>list[n]));
-  const changed = (x: Finding) => live && subjects(x).some(n=>list[n] && !list[n].includes(x.version));
-  return <section className={s.updates}>
-
-    <p>{names.length ? "New cases, responses and review activity since you last caught up on this browser." : "Choose Follow updates on a finding to keep up with a case, paper, topic or journal here."}</p>
-    {!live && <p>Live review activity is unavailable.</p>}
-    {names.length>0 && <details><summary>Manage subscriptions ({names.length})</summary>
-      {names.map(n=><button className="run" key={n} onClick={()=>save(n)}>Remove · {items.find(x=>x.path===n)?.title || n}</button>)}</details>}
-    {failed && <p role="alert">Browser storage is unavailable.</p>}
-    {related.toSorted((a,b)=>Number(changed(b))-Number(changed(a))).map(x=><article key={x.path}>
-      <small>{changed(x) && <b>New activity · </b>}{x.status} · {x.group}</small>
-      <h3><a href={x.path}>{x.title}</a></h3>
-      {x.authorReply && <a href={x.path+"#author-replies"}>Read the author response · self-declared</a>}
-      {x.response && <p>{x.response}</p>}
-      {x.change && <p><a href={x.path+"#revision"}>{x.change}</a> {x.revision}</p>}
-      {live && <p>{x.reviews} reported {x.reviews === 1 ? "match" : "matches"} · {x.challenges} challenges · {x.comments} comments</p>}
-      {changed(x) && <button className="run" onClick={()=>subjects(x).filter(n=>list[n]).forEach(n=>save(n,[...(list[n] || []).filter(v=>!v.startsWith(x.path+"|")),x.version]))}>Mark as read</button>}
-    </article>)}
-    <a href="/">Browse findings</a>
-  </section>;
-}
+import { Follow } from "./Following";
+export { Follow, Following } from "./Following";
 
 export function ShareFinding({item}:{item:Pick<Finding,"path"|"title"|"slug"|"invitation">}) {
   return <div className={s.links}>

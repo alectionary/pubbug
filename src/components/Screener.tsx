@@ -1,8 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ReferenceMonitor } from "./ReferenceMonitor";
 import { Download, FileUp, ListChecks, ShieldAlert } from "lucide-react";
 import { paperLink } from "@/lib/community";
 import { compareWatch, readWatch, snapshot, watchKey, type ReferenceWatch } from "@/lib/domain/reference-watch";
+import { referenceIds as extractIdentifiers } from "@/lib/domain/reference-input";
 import { PrivacyBadge } from "./SurfaceChrome";
 
 type LookupFinding = {
@@ -55,36 +57,12 @@ const SAMPLE_LIST = [
   "10.1038/nature12373",
 ].join("\n");
 
-function extractIdentifiers(raw: string): string[] {
-  const found: string[] = [];
-  const seen = new Set<string>();
-  const add = (id: string) => {
-    const clean = id.replace(/[.,;)\]}'"]+$/, "").trim();
-    const key = clean.toLowerCase();
-    if (!clean || seen.has(key)) return;
-    seen.add(key);
-    found.push(clean);
-  };
-  for (const m of raw.matchAll(
-    /\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/gi,
-  )) {
-    if (m[1]) add(m[1]);
-  }
-  for (const m of raw.matchAll(
-    /(?:pmid\s*[:=]\s*|pubmed\.ncbi\.nlm\.nih\.gov\/)(\d{5,9})/gi,
-  )) {
-    if (m[1]) add("PMID:" + m[1]);
-  }
-  for (const m of raw.matchAll(
-    /(?:arxiv\s*[:=]\s*|arxiv\.org\/(?:abs|pdf|html)\/)(\d{4}\.\d{4,5})/gi,
-  )) {
-    if (m[1]) add("10.48550/arXiv." + m[1]);
-  }
-  for (const line of raw.split(/\r?\n/)) {
-    const t = line.trim();
-    if (/^\d{6,9}$/.test(t)) add("PMID:" + t);
-  }
-  return found;
+function complete(row:LookupRow) {
+  return row.communityChecked && (row.retractionChecked || row.retracted);
+}
+
+function flagged(row:LookupRow) {
+  return row.findingsCount>0 || row.commentsCount>0 || row.retracted;
 }
 
 function downloadBlob(content: string, filename: string, mime: string) {
@@ -133,9 +111,10 @@ export function Screener({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [data, setData] = useState<LookupResponse | null>(null);
-  const [filter, setFilter] = useState<"all" | "flagged" | "retracted" | "clean">(
+  const [filter, setFilter] = useState<"all" | "flagged" | "retracted" | "clean" | "incomplete">(
     "all",
   );
+  const [preview,setPreview] = useState(false);
   const [dragging, setDragging] = useState(false);
   const ranInitial = useRef(false);
   const watch = readWatch(useSyncExternalStore(listenForChanges, readSavedList, ()=>null));
@@ -167,6 +146,7 @@ export function Screener({
       savedIds?: string[];
     }) => {
       setData(null);
+      setPreview(false);
       setFilter("all");
       setBusy(true);
       setError("");
@@ -228,7 +208,8 @@ export function Screener({
   }, [initialSource, executeScreen]);
 
   function handleFile(file: File | undefined) {
-    if (!file) return;
+    if (!file || busy) return;
+    setPreview(false);
     setData(null);
     if (file.size > 5000000) {
       setError("Choose a reference file smaller than 5 MB.");
@@ -251,16 +232,19 @@ export function Screener({
       setMode("list");
       setText(ids.join("\n"));
       setError("");
-      void runScreen({ listText: ids.join("\n"), nextMode: "list" });
+      setPreview(true);
     });
     reader.readAsText(file);
   }
 
-  const rows = (data?.results || []).filter((r) => {
-    const flagged = r.findingsCount > 0 || r.commentsCount > 0 || r.retracted;
-    if (filter === "flagged") return flagged;
-    if (filter === "retracted") return r.retracted;
-    if (filter === "clean") return !flagged;
+  const allRows = data?.results || [];
+  const incomplete = allRows.filter(row=>!complete(row));
+  const clear = allRows.filter(row=>complete(row) && !flagged(row));
+  const rows = allRows.filter(row => {
+    if (filter === "flagged") return flagged(row);
+    if (filter === "retracted") return row.retracted;
+    if (filter === "clean") return complete(row) && !flagged(row);
+    if (filter === "incomplete") return !complete(row);
     return true;
   });
 
@@ -276,6 +260,8 @@ export function Screener({
   function exportCsv() {
     if (!data) return;
     const header = [
+      "query",
+      "complete",
       "doi",
       "title",
       "journal",
@@ -292,6 +278,8 @@ export function Screener({
       header.join(","),
       ...data.results.map((r) =>
         [
+          r.query,
+          complete(r),
           r.doi,
           r.title,
           r.journal,
@@ -325,20 +313,21 @@ export function Screener({
         </div>
         <h1>Screen a reference list</h1>
         <p className="page-lead">
-          Look up up to 100 papers for PubBug cases, related reports, and OpenAlex retractions. Paste IDs or drop a Zotero, EndNote, or Mendeley export.
+          Paste citations or drop a reference file. Your browser extracts the identifiers. When you select Screen papers, PubBug receives the IDs and checks OpenAlex for retractions.
         </p>
       </div>
 
       {storageError && <p role="alert">This browser could not access the saved list. You can still screen references and export a copy.</p>}
       {watch && <section className="card">
         <h2>Saved references</h2>
-        <p>{watch.rows.length} saved here on {watch.date.slice(0,10)}. Recheck before you submit or cite. This sends the saved IDs to PubBug and OpenAlex only when you choose to run it.</p>
+        <p>{watch.rows.length} saved here on {watch.date.slice(0,10)}. Recheck before you submit or cite. This local copy is separate from daily account checks.</p>
         <div className="actions">
           <button type="button" className="cta" disabled={busy} onClick={recheck}>Recheck saved list</button>
           <button type="button" className="run" disabled={busy} onClick={()=>remember(null)}>Forget saved list</button>
         </div>
       </section>}
 
+      {watch && !data && <ReferenceMonitor ids={watch.rows.map(r=>r.query)}/>}
       <div className="segmented-tabs" role="tablist" aria-label="Screening mode" style={{ marginBottom: 16 }}>
         <button
           type="button"
@@ -401,6 +390,7 @@ export function Screener({
                 placeholder={"10.1055/a-2870-7457\n10.1038/s41591-020-1124-9\nPMID:32972554"}
               />
             </label>
+            {preview && <p className="notice" role="status">Review the identifiers above. Nothing has been sent. Remove any you want to keep private.</p>}
             {text.trim() && (
               <small>
                 {detectedIds.length === 0
@@ -478,28 +468,18 @@ export function Screener({
             </p>
           )}
           {data.sourcePaper && data.sourcePaper.total > data.count && <p className="notice">Found {data.count} IDs out of {data.sourcePaper.total} indexed references. Only the first 100 are checked.</p>}
-          <p role="status">OpenAlex returned retraction status for {data.results.filter(r => r.retractionChecked).length} of {data.count} papers. The rest are unchecked.</p>
-          {data.results.some(r => !r.communityChecked) && <p className="notice">Community records could not be loaded for this run.</p>}
-          {data.count>0 && <section className="card">
-            {delta && watch && <>
-              <h2>Since {watch.date.slice(0,10)}</h2>
-              <p role="status">{delta.changes.size ? "Updates found for " + delta.changes.size + " of " + data.count + "." : "No changes found in the records we could compare."}</p>
-              {delta.incomplete && <p>Some checks were unavailable. Recheck later to compare the missing records.</p>}
-              {data.results.filter(r=>delta.changes.has(r.query)).map(r=><p key={r.query}>
-                <a href={paperLink(r.doi)}>{r.title}</a> · {delta.changes.get(r.query)?.join(" · ")}
-              </p>)}
-            </>}
-            {!watch && <h2>Check again before you cite</h2>}
-            <p>Save one list of identifiers and result summaries in this browser. The original file stays private. No account or automatic checks.</p>
-            {!watch || delta ? <button className="run" type="button" disabled={Boolean(delta?.incomplete)}
-              onClick={()=>remember(snapshot(data.results,new Date().toISOString()))}>
-              {watch ? "Use these results for future comparisons" : "Save reference list"}
-            </button> : <p>Forget your saved list first to store a different set of references.</p>}
-          </section>}
+          <h2>Screening results</h2>
+          <p role="status">{data.count-incomplete.length} of {data.count} papers have both community and retraction results. No alerts means neither source returned a record or warning. Other issues may still exist.</p>
+          {incomplete.length>0 && <div className="notice">
+            <p>{incomplete.length} {incomplete.length===1 ? "paper needs" : "papers need"} another check. Alerts can still appear when one source is unavailable.</p>
+            <button type="button" className="run" onClick={()=>setFilter("incomplete")}>Show missing checks</button>{" "}
+            <button type="button" className="run" onClick={()=>void executeScreen({activeMode:"list",listText:"",refDoi:"",savedIds:allRows.map(row=>row.query)})}>Retry this list</button>
+          </div>}
+          {data.results.some(r => !r.communityChecked) && <p className="notice">Community records are missing for some papers.</p>}
           <div className="stats-strip">
             <div className="stat-box">
               <strong>{data.count}</strong>
-              <span>Papers checked</span>
+              <span>Papers screened</span>
             </div>
             <div className="stat-box stat-warn">
               <strong>{data.flaggedCount}</strong>
@@ -510,7 +490,7 @@ export function Screener({
               <span>Marked retracted</span>
             </div>
             <div className="stat-box stat-ok">
-              <strong>{data.count - data.flaggedCount}</strong>
+              <strong>{clear.length}</strong>
               <span>No alerts returned</span>
             </div>
           </div>
@@ -519,6 +499,7 @@ export function Screener({
             <div className="filter-pills">
               <button
                 type="button"
+                aria-pressed={filter==="all"}
                 className={filter === "all" ? "pill-btn active" : "pill-btn"}
                 onClick={() => setFilter("all")}
               >
@@ -526,6 +507,7 @@ export function Screener({
               </button>
               <button
                 type="button"
+                aria-pressed={filter==="flagged"}
                 className={filter === "flagged" ? "pill-btn active" : "pill-btn"}
                 onClick={() => setFilter("flagged")}
               >
@@ -533,17 +515,22 @@ export function Screener({
               </button>
               <button
                 type="button"
+                aria-pressed={filter==="retracted"}
                 className={filter === "retracted" ? "pill-btn active" : "pill-btn"}
                 onClick={() => setFilter("retracted")}
               >
                 Retracted ({data.retractedCount})
               </button>
+              <button type="button" className={filter==="incomplete" ? "pill-btn active" : "pill-btn"} aria-pressed={filter==="incomplete"} onClick={()=>setFilter("incomplete")}>
+                Incomplete ({incomplete.length})
+              </button>
               <button
                 type="button"
+                aria-pressed={filter==="clean"}
                 className={filter === "clean" ? "pill-btn active" : "pill-btn"}
                 onClick={() => setFilter("clean")}
               >
-                No alerts ({data.count - data.flaggedCount})
+                No alerts ({clear.length})
               </button>
             </div>
             <div className="actions">
@@ -566,6 +553,7 @@ export function Screener({
             </div>
           </div>
 
+          <p role="status">Showing {rows.length} of {data.count} papers. Both downloads include the full list.</p>
           {!rows.length && <p role="status">No papers match this filter. <button className="run" onClick={() => setFilter("all")}>Show all papers</button></p>}
           {rows.map((r) => (
             <article
@@ -584,6 +572,7 @@ export function Screener({
                     <ShieldAlert size={13} /> Retracted
                   </b>
                 )}
+                {!r.communityChecked && <span className="pill pill-challenge">Community records unavailable</span>}
                 {!r.retractionChecked && !r.retracted && <span className="pill pill-challenge">Retraction status unknown</span>}
                 {r.openCheckCount > 0 && <span className="pill">{r.openCheckCount} open question{r.openCheckCount === 1 ? "" : "s"}</span>}
                 {r.findingsCount > r.openCheckCount && (
@@ -628,6 +617,23 @@ export function Screener({
               </div>
             </article>
           ))}
+          {data.count>0 && <section className="card">
+            {delta && watch && <>
+              <h2>Since {watch.date.slice(0,10)}</h2>
+              <p role="status">{delta.changes.size ? "Updates found for " + delta.changes.size + " of " + data.count + "." : "No changes found in the records we could compare."}</p>
+              {delta.incomplete && <p>Some checks were unavailable. Recheck later to compare the missing records.</p>}
+              {data.results.filter(r=>delta.changes.has(r.query)).map(r=><p key={r.query}>
+                <a href={paperLink(r.doi)}>{r.title}</a> · {delta.changes.get(r.query)?.join(" · ")}
+              </p>)}
+            </>}
+            {!watch && <h2>Check again before you cite</h2>}
+            <p>Save one list of identifiers and result summaries in this browser. The original file stays private. Saving locally won’t start daily checks.</p>
+            {!watch || delta ? <button className="run" type="button" disabled={Boolean(delta?.incomplete)}
+              onClick={()=>remember(snapshot(data.results,new Date().toISOString()))}>
+              {watch ? "Use these results for future comparisons" : "Save reference list"}
+            </button> : <p>Forget your saved list first to store a different set of references.</p>}
+          </section>}
+          {data.count>0 && <ReferenceMonitor ids={data.results.map(r=>r.query)}/>}
         </section>
       )}
 

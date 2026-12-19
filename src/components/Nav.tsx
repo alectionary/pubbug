@@ -1,36 +1,44 @@
 "use client";
-import { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
-import { ChevronDown, ArrowUpRight } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { ArrowUpRight, BookOpen, Bot, ChevronDown, FileCheck2, Users } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
-import { NAV_MENU_GROUPS } from "@/lib/domain/surface-architecture";
+import { NAV_MENU_GROUPS, type SurfacePillar } from "@/lib/domain/surface-architecture";
 import { repo } from "@/lib/proof";
 
-function isActive(pathname: string, href: string) {
-  const clean = href.split("?")[0]?.split("#")[0] || "/";
-  if (clean === "/") return pathname === "/" || pathname.startsWith("/paper/");
-  return pathname === clean || pathname.startsWith(clean + "/");
-}
+const icons = { ledger: BookOpen, workbench: FileCheck2, community: Users, infrastructure: Bot };
+const primary = [["/", "Discover"], ["/studio", "Investigate"], ["/?following=1", "Following"]] as const;
 
 export function Nav() {
+  return <Suspense fallback={<Navigation search="" />}><CurrentNavigation /></Suspense>;
+}
+
+function CurrentNavigation() {
+  const search = useSearchParams();
+  const pathname = usePathname();
+  return <Navigation key={pathname + "?" + search.toString()} search={search.toString()} />;
+}
+
+function Navigation({search}: {search: string}) {
   const pathname = usePathname() || "/";
   const menuRef = useRef<HTMLDetailsElement>(null);
+  const query = new URLSearchParams(search);
+  const following = pathname === "/" && query.get("following") === "1";
+  function isActive(href: string) {
+    if (href === "/?following=1") return following;
+    if (href === "/") return !following && (pathname === "/" || pathname.startsWith("/paper/"));
+    const [path, params] = href.split("?");
+    if (!path || !(pathname === path || pathname.startsWith(path + "/"))) return false;
+    return Array.from(new URLSearchParams(params)).every(([key, value]) => query.get(key) === value);
+  }
+  const currentGroup = NAV_MENU_GROUPS.find(group => group.items.some(item => isActive(item.href)));
+  const [expanded, setExpanded] = useState<SurfacePillar | null>(currentGroup?.pillar ?? "workbench");
 
   useEffect(() => {
-    if (pathname && menuRef.current) menuRef.current.open = false;
-  }, [pathname]);
-
-  useEffect(() => {
-    const isDesktop =
-      /PubBugDesktop/i.test(navigator.userAgent) ||
-      new URLSearchParams(window.location.search).get("desktop") === "1";
-    if (isDesktop) {
+    if (/PubBugDesktop/i.test(navigator.userAgent) || new URLSearchParams(window.location.search).get("desktop") === "1") {
       document.documentElement.dataset.desktop = "true";
     }
-  }, []);
-
-  useEffect(() => {
-    function onPointerDown(e: MouseEvent) {
+    function onOutside(e: Event) {
       const el = menuRef.current;
       if (el?.open && !el.contains(e.target as Node)) el.open = false;
     }
@@ -41,68 +49,68 @@ export function Nav() {
         el.querySelector("summary")?.focus();
       }
     }
-    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("focusin", onOutside);
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("pointerdown", onOutside);
+      document.removeEventListener("focusin", onOutside);
       document.removeEventListener("keydown", onKeyDown);
     };
   }, []);
 
-  const closeMenu = () => {
+  function closeMenu() {
     if (menuRef.current) menuRef.current.open = false;
-  };
+  }
 
   const navLink = (href: string, label: string, className = "nav-main") => (
-    <a
-      className={className}
-      href={href}
-      aria-current={href !== "/?following=1" && isActive(pathname, href) ? "page" : undefined}
-      onClick={closeMenu}
-    >
+    <a key={href} className={className} href={href} aria-current={isActive(href) ? "page" : undefined} onClick={closeMenu}>
       {label}
     </a>
   );
 
   return (
     <nav aria-label="Primary">
-      <a className="brand" href="/" aria-current={pathname === "/" ? "page" : undefined}>
+      <a className="brand" href="/">
         <BrandMark size={22} />
         <span>PubBug</span>
       </a>
-      {navLink("/", "Discover")}
-      {navLink("/studio", "Investigate")}
-      {navLink("/?following=1", "Following")}
+      {primary.map(([href,label]) => navLink(href,label))}
       <details className="nav-more" ref={menuRef}>
         <summary>
           <span>Menu</span>
           <ChevronDown size={14} className="nav-chevron" aria-hidden="true" />
         </summary>
-        <div className="nav-menu-panel nav-menu-grid">
-          {NAV_MENU_GROUPS.map((group) => (
-            <div key={group.title} className="nav-section">
-              <strong>{group.title}</strong>
-              {group.items.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  aria-label={item.label}
-                  className={item.mobileOnly ? "nav-menu-item mobile-only" : "nav-menu-item"}
-                  aria-current={isActive(pathname, item.href) ? "page" : undefined}
-                  onClick={closeMenu}
-                >
-                  <span className="nav-item-label">{item.label}</span>
-                  <span className="nav-item-hint">{item.hint}</span>
-                </a>
-              ))}
-            </div>
-          ))}
+        <div className="nav-menu-panel">
+          <div className="nav-shortcuts">{primary.map(([href,label]) => navLink(href,label))}</div>
+          {NAV_MENU_GROUPS.map(({title,pillar,items}) => {
+            const Icon = icons[pillar];
+            const active = expanded === pillar;
+            const label = <><Icon size={17} strokeWidth={1.8} aria-hidden="true"/>{title}</>;
+            return <div key={pillar} className="nav-section">
+              <strong>{label}</strong>
+              <button type="button" aria-expanded={active} aria-controls={"nav-"+pillar}
+                onClick={() => setExpanded(active ? null : pillar)}>
+                {label}<ChevronDown size={16} aria-hidden="true" />
+              </button>
+              <div id={"nav-"+pillar}>
+                {items.map((item, index) => (
+                  <a key={item.href} href={item.href} className="nav-menu-item"
+                    aria-label={item.label} aria-describedby={"hint-"+pillar+"-"+index}
+                    aria-current={isActive(item.href) ? "page" : undefined} onClick={closeMenu}>
+                    <span className="nav-item-label">{item.label}</span>
+                    <span className="nav-item-hint" id={"hint-"+pillar+"-"+index}>{item.hint}</span>
+                  </a>
+                ))}
+              </div>
+            </div>;
+          })}
           <div className="nav-menu-footer">
             <a href={repo} target="_blank" rel="noreferrer" onClick={closeMenu}>
-              GitHub <ArrowUpRight size={13} aria-hidden="true" />
+              GitHub <ArrowUpRight size={14} aria-hidden="true" />
             </a>
             <a href="https://bunsen.science/" target="_blank" rel="noreferrer" onClick={closeMenu}>
-              Bunsen <ArrowUpRight size={13} aria-hidden="true" />
+              Bunsen <ArrowUpRight size={14} aria-hidden="true" />
             </a>
           </div>
         </div>

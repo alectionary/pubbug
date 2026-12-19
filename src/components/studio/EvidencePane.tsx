@@ -16,6 +16,7 @@ import {
 } from "@/lib/dossier";
 import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
 import type { Session } from "@/lib/studio";
+import { moveBetweenTabs } from "./tabNavigation";
 import { ImageLens } from "../lenses/ImageLens";
 import { SpectraLens } from "../lenses/SpectraLens";
 import { SpreadsheetLens } from "../lenses/SpreadsheetLens";
@@ -48,13 +49,14 @@ export function EvidencePane({
 
   async function ingestFiles(files: FileList | File[]) {
     setError("");
+    setStatus("");
     const result = await ingestDossierFiles(files, assets);
     if (result.errors.length > 0) setError(result.errors.join(" "));
     if (result.notes.length > 0) {
       setStatus(`Attached locally: ${result.notes.join(" · ")}`);
       setSubLens(result.defaultLens);
     }
-    commit(result.assets);
+    if (result.notes.length) commit(result.assets);
   }
 
   function handlePackageProof(
@@ -75,7 +77,7 @@ export function EvidencePane({
     <div className="inspector-pane evidence-pane">
       <div className="inspector-lead-bar">
         <small>
-          Attach supplementary files locally (.xlsx, .csv, figures, .py/.ipynb, .bib/.ris). Files stay in this browser and persist across tab switches.
+          Attach spreadsheets, figures, code or references. This browser saves a summary. Reattach the files after reloading to inspect them again.
         </small>
         <div className="forensic-actions">
           <label className="chip-btn evidence-upload-btn">
@@ -91,7 +93,7 @@ export function EvidencePane({
               }}
             />
           </label>
-          {summary && (
+          {summary && session.text.trim() && (
             <button
               type="button"
               className="chip-btn active"
@@ -111,11 +113,12 @@ export function EvidencePane({
         {error && <small role="alert">{error}</small>}
       </div>
 
-      <div className="inspector-filter-row" role="tablist" aria-label="Evidence lens">
+      <div className="inspector-filter-row" role="tablist" tabIndex={-1} aria-label="Evidence lens" onKeyDown={moveBetweenTabs}>
         <button
           type="button"
           role="tab"
           aria-selected={subLens === "sheet"}
+          tabIndex={subLens === "sheet" ? 0 : -1}
           className={subLens === "sheet" ? "chip-btn active" : "chip-btn"}
           onClick={() => setSubLens("sheet")}
         >
@@ -126,6 +129,7 @@ export function EvidencePane({
           type="button"
           role="tab"
           aria-selected={subLens === "images"}
+          tabIndex={subLens === "images" ? 0 : -1}
           className={subLens === "images" ? "chip-btn active" : "chip-btn"}
           onClick={() => setSubLens("images")}
         >
@@ -136,6 +140,7 @@ export function EvidencePane({
           type="button"
           role="tab"
           aria-selected={subLens === "spectra"}
+          tabIndex={subLens === "spectra" ? 0 : -1}
           className={subLens === "spectra" ? "chip-btn active" : "chip-btn"}
           onClick={() => setSubLens("spectra")}
         >
@@ -146,6 +151,7 @@ export function EvidencePane({
           type="button"
           role="tab"
           aria-selected={subLens === "code"}
+          tabIndex={subLens === "code" ? 0 : -1}
           className={subLens === "code" ? "chip-btn active" : "chip-btn"}
           onClick={() => setSubLens("code")}
         >
@@ -156,6 +162,7 @@ export function EvidencePane({
           type="button"
           role="tab"
           aria-selected={subLens === "refs"}
+          tabIndex={subLens === "refs" ? 0 : -1}
           className={subLens === "refs" ? "chip-btn active" : "chip-btn"}
           onClick={() => setSubLens("refs")}
         >

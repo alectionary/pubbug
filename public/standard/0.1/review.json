@@ -1,0 +1,19 @@
+{
+  "format": "open-result-review/0.1",
+  "record": "https://pubbug.org/standard/0.1/example.json",
+  "sha256": "1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba",
+  "claim": "weighting",
+  "contributor": {
+    "name": "PubBug",
+    "role": "Illustrative self-review"
+  },
+  "kind": "reanalysis",
+  "outcome": "supports",
+  "method": "Give all the weight to the highest estimate, then compare with the original difference.",
+  "evidence": "The most favorable weighting gives 0.37 points, below 0.82.",
+  "limits": "This uses the example’s transcriptions. It supplies no independent data or source check.",
+  "lineage": [
+    "strack-1988-study-1",
+    "wagenmakers-2016-rrr"
+  ]
+}

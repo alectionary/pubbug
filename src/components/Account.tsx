@@ -1,4 +1,5 @@
 "use client";
+import { mergeWatches, readWatches, samePaper, storeWatches, watchKey } from "@/lib/watchlist";
 import { Assessment } from "./Assessment";
 import { fetchAccountSnapshot, fetchCommunity, invalidateCommunityCache } from "@/lib/client-cache";
 import { channel, count } from "@/lib/participation";
@@ -29,7 +30,7 @@ type AccountState = {
 const RESUBMIT_DRAFT_KEY = "pubbug_resubmit_draft";
 const RESUBMIT_REVIEW_KEY = "pubbug_resubmit_review";
 const RESUBMIT_COMMENT_KEY = "pubbug_resubmit_comment";
-const LOCAL_WATCH_KEY = "pubbug_local_watchlist";
+
 
 export async function api(data?: object) {
   if (!data) {
@@ -139,27 +140,32 @@ export function Account({
     if (result.handle) joinedRef.current?.(result.handle);
     else if (hasBodyRef.current) count("signup");
   }, []);
+  const standalone = !body;
   useEffect(() => {
+    const sync = () => setLocalWatch(readWatches());
+    if (standalone) {
+      sync();
+      window.addEventListener("storage",sync);
+      window.addEventListener(watchKey,sync);
+    }
     const timer = setTimeout(() => {
-      try {
-        const raw = localStorage.getItem(LOCAL_WATCH_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) setLocalWatch(parsed);
-        }
-      } catch {}
       void refresh().catch(() =>
         warn("Could not load your account. Reload to try again."),
       );
     }, 0);
-    return () => clearTimeout(timer);
-  }, [refresh]);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("storage",sync);
+      window.removeEventListener(watchKey,sync);
+    };
+  }, [refresh, standalone]);
   async function perform(data: { op: string; [key: string]: unknown }) {
     wait(true);
     quick?.pending(true);
     warn("");
     try {
       const result = await api(data);
+      if (["login","register","logout"].includes(data.op)) window.dispatchEvent(new Event("pubbug-session-change"));
       if (result.number) {
         record({ number: result.number, sent: JSON.stringify(data.body) });
         submitted?.();
@@ -209,7 +215,12 @@ export function Account({
   const handle = user?.handle;
   const publications = activity?.updates || [];
   const saved = user?.watchlist ?? [];
-  const papers = [...saved, ...localWatch.filter((w) => !saved.some((item) => item.doi.toLowerCase() === w.doi.toLowerCase()))];
+  const papers = mergeWatches(saved,localWatch).map(w=>{
+    const account = saved.some(row=>samePaper(row.doi,w.doi));
+    const local = localWatch.some(row=>samePaper(row.doi,w.doi));
+    const updates = publications.filter(r=>samePaper(r.doi,w.doi) && r.date>w.created).toSorted((a,b)=>b.date-a.date);
+    return {title:w.title,doi:w.doi,created:w.created,account,local,updates};
+  }).toSorted((a,b)=>(b.updates[0]?.date || 0)-(a.updates[0]?.date || 0) || b.created-a.created);
   if (quick && body && handle) return (
     <div className="thread-send">
       <label>
@@ -237,15 +248,15 @@ export function Account({
             (w) => (
               <article key={w.doi} className="card">
                 <div className="meta">
-                  <code>{w.doi}</code> ·{" "}
+                  {w.account ? w.local ? "Account and browser" : "Account" : "This browser"} · <code>{w.doi}</code> ·{" "}
                   {new Date(w.created).toLocaleDateString()}
                 </div>
                 <h3>
                   <a href={paperLink(w.doi)}>{w.title}</a>
                 </h3>
                 <div className="actions">
-                  {publications.filter(r => r.doi.toLowerCase() === w.doi.toLowerCase() && r.date > w.created).slice(0,5).map(r =>
-                    <a key={r.number} href={r.url}>{r.label} by {byline(r.handle)}</a>)}
+                  {w.updates.slice(0,5).map(r =>
+                    <a key={r.number} href={r.url}>{new Date(r.date).toLocaleDateString()} · {r.label} by {byline(r.handle)}</a>)}
                   <a href={paperLink(w.doi)}>View paper</a>
                   <a
                     href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}
@@ -257,26 +268,20 @@ export function Account({
                     className="run"
                     disabled={busy}
                     onClick={() => {
-                      if (handle && user?.watchlist?.includes(w)) {
+                      if (handle && w.account) {
                         void perform({
                           op: "unwatch",
                           as: handle,
                           doi: w.doi,
                         });
                       } else {
-                        const next = localWatch.filter(
-                          (x) =>
-                            x.doi.toLowerCase() !== w.doi.toLowerCase(),
-                        );
-                        localStorage.setItem(
-                          LOCAL_WATCH_KEY,
-                          JSON.stringify(next),
-                        );
-                        setLocalWatch(next);
+                        try {
+                          storeWatches(readWatches().filter(x=>!samePaper(x.doi,w.doi)));
+                        } catch { warn("Could not remove the paper from this browser."); }
                       }
                     }}
                   >
-                    Unwatch
+                    {w.account && w.local ? "Unwatch on account" : "Unwatch"}
                   </button>
                 </div>
               </article>

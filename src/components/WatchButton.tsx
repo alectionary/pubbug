@@ -4,54 +4,44 @@ import { Bookmark, BookmarkCheck } from "lucide-react";
 import { api } from "./Account";
 import { normalizeIdentifier } from "@/lib/proof";
 
-const LOCAL_WATCH_KEY = "pubbug_local_watchlist";
-
-function readLocalWatchlist(): Array<{ doi: string; title: string; created: number }> {
-  try {
-    const raw = localStorage.getItem(LOCAL_WATCH_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
+import { readWatches, samePaper, storeWatches, watchKey } from "@/lib/watchlist";
 
 export function WatchButton({ doi, title }: { doi: string; title: string }) {
   const norm = normalizeIdentifier(doi);
   const [handle, setHandle] = useState<string | null>(null);
-  const [watched, setWatched] = useState(false);
+  const [local,setLocal] = useState(false);
+  const [account,setAccount] = useState(false);
+  const [loaded,setLoaded] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const watched = account || local;
 
   useEffect(() => {
     let cancelled = false;
-    const localWatched = readLocalWatchlist().some(
-      (x) => x.doi.toLowerCase() === norm.toLowerCase(),
-    );
-    void (async () => {
+    const sync = () => setLocal(readWatches().some(x=>samePaper(x.doi,norm)));
+    sync();
+    window.addEventListener("storage",sync);
+    window.addEventListener(watchKey,sync);
+    async function load() {
       try {
         const res = await api();
         if (cancelled) return;
-        if (res.handle) {
-          setHandle(res.handle);
-          const list = Array.isArray(res.watchlist) ? res.watchlist : [];
-          setWatched(
-            list.some(
-              (x: { doi: string }) => x.doi.toLowerCase() === norm.toLowerCase(),
-            ),
-          );
-        } else if (localWatched) {
-          setWatched(true);
-        }
+        setHandle(res.handle || null);
+        setAccount(Boolean(res.handle && res.watchlist?.some((x:{doi:string})=>samePaper(x.doi,norm))));
       } catch {
-        if (!cancelled && localWatched) {
-          setWatched(true);
-        }
+        if (cancelled) return;
+        setHandle(null);
+        setAccount(false);
+        setNote("Account unavailable. Changes apply to this browser only.");
+      } finally {
+        if (!cancelled) setLoaded(norm);
       }
-    })();
+    }
+    void load();
     return () => {
       cancelled = true;
+      window.removeEventListener("storage",sync);
+      window.removeEventListener(watchKey,sync);
     };
   }, [norm]);
 
@@ -59,22 +49,21 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
     setBusy(true);
     setNote("");
     try {
-      if (handle) {
+      if (handle && (account || !local)) {
         await api({
           op: watched ? "unwatch" : "watch",
           as: handle,
           doi: norm,
           title,
         });
-        setWatched(!watched);
-        setNote(watched ? "Removed from watchlist." : "Saved to your account watchlist.");
+        setAccount(!account);
+        setNote(watched ? local ? "Removed from account. Still watched in this browser." : "Removed from watchlist." : "Saved to your account watchlist.");
       } else {
-        const list = readLocalWatchlist();
+        const list = readWatches();
         const next = watched
           ? list.filter((x) => x.doi.toLowerCase() !== norm.toLowerCase())
-          : [{ doi: norm, title, created: Date.now() }, ...list].slice(0, 100);
-        localStorage.setItem(LOCAL_WATCH_KEY, JSON.stringify(next));
-        setWatched(!watched);
+          : [{ doi: norm, title, created: Date.now() }, ...list];
+        storeWatches(next);
         setNote(
           watched
             ? "Removed from this browser's watchlist."
@@ -93,14 +82,15 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
       <button
         type="button"
         className={watched ? "run watched" : "run"}
-        disabled={busy}
+        disabled={busy || loaded !== norm}
+        aria-pressed={watched}
         onClick={toggle}
       >
         {watched ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
-        {watched ? "Watching" : "Watch paper"}
+        {account ? "Watching on account" : local ? "Watching in browser" : "Watch paper"}
       </button>
       {watched && <a href="/me">My papers</a>}
-      {note && <small className="inline-note">{note}</small>}
+      {note && <small role="status" className="inline-note">{note}</small>}
     </span>
   );
 }

@@ -5,12 +5,10 @@ import {
   calculate,
   ProofSchema,
   type Draft,
-  type Proof,
 } from "./proof";
 import { getErrorMessage, isRecord } from "./guards";
-import { checkNumbers, scanNumbers } from "./forensics/numbers";
-import { runStatCheck, runStatCheckSummary } from "./forensics/statcheck";
-import { runGrimScan, runGrimSummary } from "./forensics/grim";
+import { calculationLabels, contextLimit, groupEvidence, proofProblem, readCalculations } from "./studio-evidence";
+import { inspectWorkbook } from "./studio-workbook";
 import { runPhraseScan } from "./forensics/phrases";
 import type { CrossrefUpdate, RetractedReference } from "./forensics/paper-fetch";
 import { BUNDLED_MODEL_MANIFEST } from "./model-manifest";
@@ -90,7 +88,7 @@ export const WORKFLOW_MODES: readonly WorkflowMeta[] = [
     id: "presubmit",
     label: "Pre-submission check",
     shortLabel: "Pre-submit",
-    privacyNote: "Private and local. Draft stays on your machine.",
+    privacyNote: "Local checks run in your browser. AI review shares text with your provider.",
     defaultPlaybook: "presubmit",
     description:
       "Check your own manuscript, Excel source data, figures, and code before submitting to a journal or preprint server.",
@@ -99,7 +97,7 @@ export const WORKFLOW_MODES: readonly WorkflowMeta[] = [
     id: "peer-review",
     label: "Peer review co-pilot",
     shortLabel: "Peer review",
-    privacyNote: "Private and local. Unpublished manuscript stays on your machine.",
+    privacyNote: "Check the journal’s confidentiality policy before using an AI provider.",
     defaultPlaybook: "referee",
     description:
       "Verify numbers, denominators, source spreadsheets, and code while refereeing, then export constructive review notes.",
@@ -253,6 +251,7 @@ export type Paper = {
   text: string;
   coverage: string;
   existing: string[];
+  practice?: boolean | undefined;
   authors?: string[] | undefined;
   journal?: string | undefined;
   year?: number | undefined;
@@ -329,6 +328,8 @@ export type Session = Paper & {
 
 export type VerificationReceipt = {
   totalChecked: number;
+  inconclusive: number;
+  notices: number;
   consistent: number;
   flagged: number;
   retained: number;
@@ -367,20 +368,20 @@ export const SAMPLE_PAPERS: {
 }[] = [
   {
     id: "doi-comfort",
-    label: "10.1055/a-2870-7457",
-    subtitle: "Open-access clinical paper (granularity / table percentages)",
+    label: "Patient comfort during enteroscopy",
+    subtitle: "Study percentages · 10.1055/a-2870-7457",
     doi: "10.1055/a-2870-7457",
   },
   {
     id: "doi-ml",
-    label: "10.1038/s41598-023-41190-y",
-    subtitle: "Scientific Reports · Open-access biomedical full text",
-    doi: "10.1038/s41598-023-41190-y",
+    label: "Predicting soccer injuries with GPS",
+    subtitle: "Precision, recall and F1 · 10.1371/journal.pone.0201264",
+    doi: "10.1371/journal.pone.0201264",
   },
   {
     id: "figure1g",
     label: "Feng et al. · Figure 1G",
-    subtitle: "Nature Communications · 501 spreadsheet rows available offline",
+    subtitle: "Source spreadsheet · 501 rows",
   },
 ];
 
@@ -626,7 +627,7 @@ export function prompt(
   if (paper.workflow) {
     payload.workflow = paper.workflow;
   }
-  if (paper.dossierSummary?.trim()) {
+  if (mode !== "Blind review" && paper.dossierSummary?.trim()) {
     payload.attachedEvidenceSummary = paper.dossierSummary.trim().slice(0, 12000);
   }
 
@@ -673,13 +674,13 @@ export function parseReview(
     id: crypto.randomUUID(),
     provider,
     mode,
-    question,
+    question: mode === "Blind review" ? "" : question,
     time: Date.now(),
     threadId: meta?.threadId,
-    playbook: meta?.playbook,
+    playbook: mode === "Blind review" ? "blind" : meta?.playbook,
     model: meta?.model,
     durationMs: meta?.durationMs,
-    selection: meta?.selection,
+    selection: mode === "Blind review" ? undefined : meta?.selection,
   };
   let parsed;
   try {
@@ -737,31 +738,20 @@ export function parseReview(
     const key = findingKey(parsedCand.data);
     if (seenKeys.has(key)) continue;
     seenKeys.add(key);
-    try {
-      const run = calculate(parsedCand.data.proof);
-      if (run.mismatch && !run.inconclusive) {
-        verifiedDrafts.push({
-          ...parsedCand.data,
-          doi: paper.doi,
-          agent: meta?.model ? `${provider}/${meta.model}` : provider,
-          meta: draftMeta,
-        });
-      } else {
-        rejectedDrafts.push({
-          location: parsedCand.data.location,
-          excerpt: parsedCand.data.excerpt,
-          method: parsedCand.data.proof.method,
-          reason: run.inconclusive
-            ? `Inconclusive at printed precision (${run.formula}).`
-            : `Consistent at printed precision (${run.formula} → ${run.result}).`,
-        });
-      }
-    } catch (e) {
+    const { problem } = draftEvidence(paper.text, parsedCand.data);
+    if (problem) {
       rejectedDrafts.push({
         location: parsedCand.data.location,
         excerpt: parsedCand.data.excerpt,
         method: parsedCand.data.proof.method,
-        reason: getErrorMessage(e, "Calculation failed."),
+        reason: problem,
+      });
+    } else {
+      verifiedDrafts.push({
+        ...parsedCand.data,
+        doi: paper.doi,
+        agent: meta?.model ? `${provider}/${meta.model}` : provider,
+        meta: draftMeta,
       });
     }
   }
@@ -787,7 +777,7 @@ export function parseReview(
   };
 }
 
-export function runAllForensics(paper: Paper): ForensicHit[] {
+export function scanStudioSource(paper: Pick<Paper, "doi" | "text" | "title" | "updates" | "retractedReferences" | "isRetracted">) {
   const hits: ForensicHit[] = [];
 
   if (paper.isRetracted) {
@@ -830,133 +820,27 @@ export function runAllForensics(paper: Paper): ForensicHit[] {
     });
   }
 
-  const numberLeads = scanNumbers(paper.text);
-  numberLeads.forEach((lead, idx) => {
-    let formula = "";
-    try {
-      formula = calculate(lead.proof).formula;
-    } catch {}
-    hits.push({
-      id: `num-${idx}`,
-      kind: "arithmetic",
-      severity: "high",
-      label: methods[lead.proof.method][0],
-      excerpt: lead.excerpt,
-      detail: lead.assumption,
-      formula,
-      reported: `${lead.proof.operator} ${lead.proof.reported}`,
-      computed: lead.result,
-      draft: {
-        doi: paper.doi,
-        location: "In-text calculation",
-        excerpt: lead.excerpt,
-        assumption: lead.assumption,
-        agent: "pubbug-deterministic",
-        proof: lead.proof,
-      },
-    });
-  });
-
-  const statLeads = runStatCheck(paper.text).filter((s) => s.isError);
-  statLeads.forEach((s) => {
-    const proof: Proof | undefined =
-      s.testType === "t" && s.df1 !== undefined
-        ? { method: "t", inputs: [s.statistic, s.df1], reported: String(s.reportedP), operator: s.reportedOperator }
-        : s.testType === "F" && s.df1 !== undefined && s.df2 !== undefined
-          ? { method: "F", inputs: [s.statistic, s.df1, s.df2], reported: String(s.reportedP), operator: s.reportedOperator }
-          : s.testType === "chi2" && s.df1 !== undefined
-            ? { method: "chi2", inputs: [s.statistic, s.df1], reported: String(s.reportedP), operator: s.reportedOperator }
-            : s.testType === "r" && s.df1 !== undefined
-              ? { method: "r", inputs: [s.statistic, s.df1], reported: String(s.reportedP), operator: s.reportedOperator }
-              : s.testType === "z"
-                ? { method: "z", inputs: [s.statistic], reported: String(s.reportedP), operator: s.reportedOperator }
-                : undefined;
-
-    let validDraft: Draft | undefined;
-    if (proof) {
-      try {
-        const check = calculate(proof);
-        if (check.mismatch) {
-          validDraft = {
-            doi: paper.doi,
-            location: "In-text test statistic",
-            excerpt: s.rawMatch,
-            assumption: "Assumes standard two-sided test without unreported adjustments or rounding error in the test statistic.",
-            agent: "pubbug-statcheck",
-            proof,
-          };
-        }
-      } catch {}
-    }
-
-    hits.push({
-      id: s.id,
-      kind: "statcheck",
-      severity: s.isDecisionError ? "critical" : "high",
-      label: s.isDecisionError ? "StatCheck · Decision error" : "StatCheck · p-value mismatch",
-      excerpt: s.rawMatch,
-      detail: s.explanation,
-      reported: `p ${s.reportedOperator} ${s.reportedP}`,
-      computed: `p = ${s.computedP.toPrecision(4)}`,
-      draft: validDraft,
-    });
-  });
-
-  const grimLeads = runGrimScan(paper.text);
-  grimLeads.forEach((g) => {
-    const reported = g.mean.toFixed(g.decimals);
-    const proof: Proof = {
-      method: "grim",
-      inputs: [g.n],
-      reported,
-      operator: "=",
-    };
-    let validDraft: Draft | undefined;
-    try {
-      const check = calculate(proof);
-      if (check.mismatch) {
-        validDraft = {
-          doi: paper.doi,
-          location: "In-text mean (GRIM)",
-          excerpt: g.rawMatch,
-          assumption: `Assumes integer-valued scale with one observation per participant and N = ${g.n} with no missing items.`,
-          agent: "pubbug-grim",
-          proof,
-        };
-      }
-    } catch {}
-    hits.push({
-      id: g.id,
-      kind: "grim",
-      severity: "high",
-      label: `GRIM · Impossible mean (N=${g.n})`,
-      excerpt: g.rawMatch,
-      detail: g.explanation,
-      reported: `M = ${reported}`,
-      computed: `${g.nearestPossibleLow.toFixed(2)} or ${g.nearestPossibleHigh.toFixed(2)}`,
-      draft: validDraft,
-    });
-  });
-
-  const phraseLeads = runPhraseScan(paper.text);
-  phraseLeads.forEach((p) => {
+  for (const p of runPhraseScan(paper.text)) {
     hits.push({
       id: p.id,
       kind: "phrase",
-      severity: p.kind === "LLM_ARTIFACT" ? "critical" : "high",
-      label:
-        p.kind === "LLM_ARTIFACT"
-          ? `LLM artifact · "${p.phrase}"`
-          : `Tortured phrase · "${p.phrase}"`,
+      severity: "medium",
+      label: "Wording to inspect",
       excerpt: p.snippet,
-      detail:
-        p.kind === "LLM_ARTIFACT"
-          ? p.canonicalTerm
-          : `Likely synonym-swapped replacement for "${p.canonicalTerm}".`,
+      detail: p.kind === "LLM_ARTIFACT"
+        ? "Read this phrase in context. Wording alone cannot establish who wrote a passage."
+        : `Check whether “${p.canonicalTerm}” is the intended term.`,
     });
-  });
+  }
+  const calculations = readCalculations(paper);
+  const flagged = calculations.filter(row => row.outcome === "flagged");
+  return { calculations, notices: hits, hits: [...flagged,...hits], workbook: inspectWorkbook(paper) };
+}
 
-  return hits;
+export type StudioScan = ReturnType<typeof scanStudioSource>;
+
+export function runAllForensics(paper: Paper): ForensicHit[] {
+  return scanStudioSource(paper).hits;
 }
 
 export function extractSections(text: string): PaperSection[] {
@@ -1059,16 +943,7 @@ function precededByNegation(folded: string, index: number): boolean {
 }
 
 function precededBySignOrComparison(folded: string, index: number): boolean {
-  if (index === 0) return false;
-  const prev = folded[index - 1];
-  if (prev === "-" || prev === "<" || prev === ">" || prev === "\u2264" || prev === "\u2265") {
-    return true;
-  }
-  if (prev === " " && index >= 2) {
-    const before = folded[index - 2];
-    return before === "<" || before === ">" || before === "\u2264" || before === "\u2265";
-  }
-  return false;
+  return /(?:[-≤≥]|[<>]=?)\s*$|\d,$/.test(folded.slice(Math.max(0, index - 12),index));
 }
 
 export function findQuoteSpan(
@@ -1084,7 +959,7 @@ export function findQuoteSpan(
   try {
     const startsWithDigit = /^\d/.test(clean);
     const left = startsWithDigit ? "(?<![\\d.])" : "";
-    const right = /\d$/.test(clean) ? "(?!\\d|\\.\\d)" : "";
+    const right = /\d$/.test(clean) ? "(?!\\d|\\.\\d|,\\d{3}|[eE][+-]?\\d)" : "";
     const re = new RegExp(left + escaped.join("\\s+") + right, "g");
     let match = re.exec(folded);
     while (match) {
@@ -1109,6 +984,37 @@ export function findQuoteSpan(
     }
   } catch {}
   return null;
+}
+
+function tableSpan(text: string, excerpt: string, line: number) {
+  let start = 0;
+  for (let i=1; i<line; i++) {
+    const newline = text.indexOf("\n",start);
+    if (newline < 0) return null;
+    start = newline + 1;
+  }
+  const end = text.indexOf("\n",start);
+  const row = text.slice(start,end < 0 ? text.length : end);
+  if (!excerpt || row.trim() !== excerpt) return null;
+  start += row.indexOf(excerpt);
+  return {start,end:start + excerpt.length};
+}
+
+export function draftEvidence(text: string, draft: Pick<Draft, "excerpt" | "proof"> & {location?:string}) {
+  const { excerpt, proof } = draft;
+  const line = draft.location?.match(/^Table row · line ([1-9]\d*)$/)?.[1];
+  const span = line ? tableSpan(text,excerpt,Number(line)) : findQuoteSpan(text, excerpt);
+  if (!span) return { span, problem: "This quote is missing from the loaded source. Include the exact result in context." };
+  try {
+    const run = calculate(proof);
+    if (run.inconclusive) return { span, problem: `Inconclusive at printed precision (${run.formula}).` };
+    if (!run.mismatch) return { span, problem: `Consistent at printed precision (${run.formula} → ${run.result}).` };
+    const source = text.slice(span.start, span.end);
+    const problem = contextLimit(text, span.start, source.length, proof.method) || proofProblem(source, proof, text, span.start);
+    return { span, problem, groupQuote: groupEvidence(text,source,proof) };
+  } catch (e) {
+    return { span, problem: getErrorMessage(e, "Calculation failed.") };
+  }
 }
 
 export type Decision = "pending" | "retain" | "explained";
@@ -1139,11 +1045,12 @@ export function findings(session: Session) {
     for (const draft of getReviewDrafts(review)) add(draft, review);
   }
   return [...entries.values()].map(({key, draft, sources, blind}) => {
-    const located = !!findQuoteSpan(session.text, draft.excerpt);
+    const {span, problem, groupQuote} = draftEvidence(session.text,draft);
+    const located = !!span;
     return {
-      key, draft, sources: [...sources], located,
-      paired: located && blind.size >= 2,
-      decision: !located && session.decisions?.[key] === "retain" ? "pending" : session.decisions?.[key] || "pending",
+      key, draft, sources: [...sources], located, groupQuote, span,
+      problem, paired: !problem && blind.size >= 2,
+      decision: problem && session.decisions?.[key] === "retain" ? "pending" : session.decisions?.[key] || "pending",
     };
   });
 }
@@ -1170,8 +1077,8 @@ const providerSchema = z.enum([
   "custom",
 ]);
 const savedSession = z.object({
-  title: z.string().min(1), doi: z.string(), text: z.string().min(1).max(150000),
-  coverage: z.string(), existing: z.array(z.string()).default([]),
+  title: z.string().min(1), doi: z.string(), text: z.string().max(150000),
+  coverage: z.string(), practice: z.boolean().optional(), existing: z.array(z.string()).default([]),
   authors: z.array(z.string()).optional(), journal: z.string().optional(), year: z.number().optional(),
   pmid: z.string().optional(), pmcid: z.string().optional(), isRetracted: z.boolean().optional(),
   openAccessUrl: z.string().url().regex(/^https?:\/\//i).optional(),
@@ -1223,54 +1130,30 @@ export function restoreSession(value: unknown): Session {
 
 export function summarizeVerification(
   session: Session,
-  forensics?: ForensicHit[],
+  scan = scanStudioSource(session),
 ): VerificationReceipt {
-  const numChecks = checkNumbers(session.text);
-  const arithFlagged = numChecks.filter((c) => c.mismatch).length;
-  const arithConsistent = numChecks.length - arithFlagged;
-
-  const statSummary = runStatCheckSummary(session.text);
-  const statFlagged = statSummary.findings.length;
-  const statConsistent = statSummary.consistent;
-
-  const grimSummary = runGrimSummary(session.text);
-  const grimFlagged = grimSummary.findings.length;
-  const grimConsistent = grimSummary.consistent;
-
-  const hits = forensics ?? runAllForensics(session);
+  const {calculations, notices} = scan;
   const ledger = findings(session);
-  const retained = ledger.filter((e) => e.decision === "retain").length;
-  const explained = ledger.filter((e) => e.decision === "explained").length;
-  const pending = ledger.filter((e) => e.decision === "pending").length;
-
-  const totalChecked = numChecks.length + statSummary.checked + grimSummary.checked;
-  const consistent = arithConsistent + statConsistent + grimConsistent;
-  const flagged = hits.length;
-
+  function counts(kind?: "arithmetic" | "statcheck" | "grim") {
+    const rows = kind ? calculations.filter(row => row.kind === kind) : calculations;
+    return {
+      checked: rows.length,
+      consistent: rows.filter(row => row.outcome === "consistent").length,
+      flagged: rows.filter(row => row.outcome === "flagged").length,
+      inconclusive: rows.filter(row => row.outcome === "inconclusive").length,
+    };
+  }
+  const {checked, consistent, flagged, inconclusive} = counts();
   return {
-    totalChecked,
+    totalChecked: checked,
     consistent,
     flagged,
-    retained,
-    explained,
-    pending,
-    breakdown: {
-      arithmetic: {
-        checked: numChecks.length,
-        consistent: arithConsistent,
-        flagged: arithFlagged,
-      },
-      statcheck: {
-        checked: statSummary.checked,
-        consistent: statConsistent,
-        flagged: statFlagged,
-      },
-      grim: {
-        checked: grimSummary.checked,
-        consistent: grimConsistent,
-        flagged: grimFlagged,
-      },
-    },
+    inconclusive,
+    notices: notices.length,
+    retained: ledger.filter(e => e.decision === "retain").length,
+    explained: ledger.filter(e => e.decision === "explained").length,
+    pending: ledger.filter(e => e.decision === "pending").length,
+    breakdown: {arithmetic:counts("arithmetic"), statcheck:counts("statcheck"), grim:counts("grim")},
   };
 }
 
@@ -1284,166 +1167,92 @@ export type ExportFormat =
 export function exportWorkflowReport(
   session: Session,
   format: ExportFormat,
-  forensics?: ForensicHit[],
+  screen?: StudioScan,
 ): string {
-  if (format === "dossier") return exportDossierMarkdown(session, false);
-  const hits = forensics ?? runAllForensics(session);
-  const receipt = summarizeVerification(session, hits);
+  if (format === "dossier") return exportDossierMarkdown(session, false, screen);
   const ledger = findings(session);
-  const retained = ledger.filter((e) => e.located && e.decision === "retain");
-  const activeItems = retained.length > 0 ? retained : ledger.filter((e) => e.decision !== "explained");
-  const explainedItems = ledger.filter((e) => e.decision === "explained");
-  const idLabel = session.doi || session.title;
-  const dateIso = new Date().toISOString().slice(0, 10);
+  const retained = ledger.filter(e => !e.problem && e.decision === "retain");
+  const title = session.title + (session.doi ? ` (${session.doi})` : "");
+  const date = new Date().toISOString().slice(0, 10);
 
-  const formatItem = (entry: (typeof ledger)[number], idx: number) => {
-    let calcLine = "";
-    try {
-      const run = calculate(entry.draft.proof);
-      calcLine = `${run.formula} -> ${run.result} (printed ${entry.draft.proof.operator} ${entry.draft.proof.reported})`;
-    } catch {}
+  function formatItem({draft,groupQuote}: (typeof ledger)[number], i: number) {
+    const {reported, computed, formula} = calculationLabels(draft.proof);
     return [
-      `${idx + 1}. **${entry.draft.location}**`,
-      `   - Printed text: "${entry.draft.excerpt}"`,
-      ...(calcLine ? [`   - Independent recalculation: \`${calcLine}\``] : []),
-      `   - Assumptions checked: ${entry.draft.assumption}`,
+      `${i + 1}. **${draft.location}**`,
+      `   “${draft.excerpt}”`,
+      ...(groupQuote ? [`   Group size — “${groupQuote}”`] : []),
+      `   Printed ${reported} · Recalculated ${computed} (${formula})`,
+      `   Assumption to verify — ${draft.assumption}`,
     ].join("\n");
-  };
+  }
 
   if (format === "presubmit") {
+    const scan = screen ?? scanStudioSource(session);
+    const receipt = summarizeVerification(session, scan);
+    const open = ledger.filter(e => e.decision !== "explained" && !e.problem);
+    const explained = ledger.filter(e => e.decision === "explained");
+    const recorded = new Set(ledger.map(e => e.key));
+    const remaining = scan.calculations.filter(row =>
+      row.outcome !== "consistent" && (!row.draft || !recorded.has(findingKey(row.draft))),
+    );
     const lines = [
-      `# Pre-Submission Verification Receipt`,
-      "",
-      `- **Manuscript**: ${session.title}`,
-      ...(session.doi ? [`- **Identifier**: ${session.doi}`] : []),
-      `- **Checked on**: ${dateIso} (local deterministic checks + optional agent review)`,
-      `- **Coverage**: ${session.coverage}`,
-      `- **Verification summary**: ${receipt.consistent} consistent calculations reproduced · ${receipt.flagged} automated leads flagged · ${receipt.explained} explained/cleared · ${activeItems.length} open item${activeItems.length === 1 ? "" : "s"}`,
-      "",
+      "# Pre-Submission Verification Receipt", "",
+      title, date, session.coverage, "",
+      scan.workbook ? scan.workbook.summary + " " + scan.workbook.limitation : receipt.totalChecked === 0
+        ? "No supported calculations were found in the loaded text. Check the original tables, figures and methods manually."
+        : `${receipt.consistent} consistent calculations reproduced · ${receipt.flagged} potential differences · ${receipt.inconclusive} inconclusive.`,
+      "These checks only cover recognizable results in the loaded text. They cannot establish whether the methods or conclusions are sound.", "",
     ];
-    if (activeItems.length === 0 && hits.length === 0) {
-      lines.push(
-        "## Status: No unresolved arithmetic or statistical flags in checked text",
-        "",
-        "All automatically parsed percentages, test statistics, and integer means were internally consistent at printed precision. Manual inspection of figures, tables omitted from text extraction, and raw data files is still recommended.",
-        "",
-      );
-    } else {
-      lines.push("## Items to check before submission", "");
-      if (activeItems.length > 0) {
-        activeItems.forEach((entry, i) => lines.push(formatItem(entry, i), ""));
-      } else {
-        for (const h of hits) {
-          lines.push(`- **[${h.label}]** "${h.excerpt}". ${h.detail}`);
-        }
-        lines.push("");
+    if (open.length || remaining.length) {
+      lines.push("## Items to check before submission", "", ...open.map(formatItem));
+      for (const row of remaining) {
+        lines.push(`- ${row.label} (${row.outcome}) — “${row.excerpt}”. ${row.detail}`);
       }
     }
-    if (explainedItems.length > 0) {
-      lines.push(`## Cleared / explained during self-check (${explainedItems.length})`, "");
-      for (const e of explainedItems) {
-        lines.push(`- ${e.draft.location}: "${e.draft.excerpt}" (${e.draft.assumption})`);
-      }
-      lines.push("");
+    for (const entry of ledger.filter(e => e.problem && e.decision !== "explained")) {
+      lines.push(`- Unverified suggestion at ${entry.draft.location} — ${entry.problem}`);
     }
-    if (session.dossierSummary?.trim()) {
-      lines.push("## Attached source data, figures & code checks", "", session.dossierSummary.trim(), "");
+    if (explained.length) {
+      lines.push("", "## Marked explained by the reviewer", "");
+      for (const e of explained) lines.push(`- ${e.draft.location} — “${e.draft.excerpt}”`);
     }
-    if (session.notes?.trim()) {
-      lines.push("## Author notes", "", session.notes.trim(), "");
+    if (scan.notices.length) {
+      lines.push("", "## Source and wording notices", "");
+      for (const row of scan.notices) lines.push(`- ${row.label} — ${row.excerpt}. ${row.detail}`);
     }
+    if (session.dossierSummary?.trim()) lines.push("", "## Attached source data, figures & code checks", "", session.dossierSummary.trim());
+    if (session.notes?.trim()) lines.push("", "## Author notes", "", session.notes.trim());
     return lines.join("\n");
   }
 
+  if (!retained.length) return "Retain a calculation with a matching source quote in Findings to create this draft.";
+  const items = retained.map(formatItem).join("\n\n");
+  const question = "Could you clarify the inputs, rounding convention or adjustments used here? A footnote or a different analysis group could explain the difference.";
   if (format === "peer-review") {
-    const lines = [
-      `# Peer Review Quantitative Verification Notes`,
-      "",
-      `Manuscript: ${session.title}${session.doi ? ` (${session.doi})` : ""}`,
-      `Date: ${dateIso}`,
-      "",
-      "## Summary of quantitative checks",
-      `Independent recalculation checked ${receipt.totalChecked} parsed numbers/statistics (${receipt.consistent} consistent at printed precision, ${activeItems.length} item${activeItems.length === 1 ? "" : "s"} requiring author clarification${explainedItems.length ? `, ${explainedItems.length} resolved during review` : ""}).`,
-      "",
-    ];
-    if (activeItems.length > 0) {
-      lines.push("## Specific quantitative points for the authors", "");
-      activeItems.forEach((entry, i) => {
-        lines.push(
-          formatItem(entry, i),
-          "   - Question for authors: Could the authors confirm the exact denominator, rounding convention, or statistical model applied here, and update the table/text if this reflects a transcription slip?",
-          "",
-        );
-      });
-    } else if (hits.length > 0) {
-      lines.push("## Automated leads for manual verification", "");
-      for (const h of hits) {
-        lines.push(`- **${h.label}**: "${h.excerpt}". ${h.detail}`);
-      }
-      lines.push("");
-    } else {
-      lines.push("No reproducible arithmetic or test-statistic inconsistencies were identified in the extracted text.", "");
-    }
-    if (session.dossierSummary?.trim()) {
-      lines.push("## Supplementary data / code checks", "", session.dossierSummary.trim(), "");
-    }
-    if (session.notes?.trim()) {
-      lines.push("## Additional referee notes", "", session.notes.trim(), "");
-    }
-    lines.push(
-      "---",
-      "_Scope note: Automated checks cover extracted text and attached files only and do not substitute for domain or methodological evaluation._",
-    );
-    return lines.join("\n");
+    return [
+      "# Peer Review Quantitative Verification Notes", title, date,
+      "These questions cover only the selected passages. I have not independently verified the underlying data.",
+      items, "Question for authors — " + question,
+    ].join("\n\n");
   }
-
   if (format === "author-query") {
-    const lines = [
-      `Subject: Question regarding numerical reporting in ${session.title}`,
-      "",
+    return [
+      `Subject: A question about the numbers in ${session.title}`,
       "Dear Authors,",
-      "",
-      `While reading ${session.title}${session.doi ? ` (DOI: ${session.doi})` : ""}, I attempted to reproduce the following reported value(s) from the published text and noticed a discrepancy that may reflect a rounding, denominator, or transcription detail:`,
-      "",
-    ];
-    if (activeItems.length > 0) {
-      activeItems.forEach((entry, i) => lines.push(formatItem(entry, i), ""));
-    } else if (hits.length > 0) {
-      for (const h of hits.slice(0, 5)) {
-        lines.push(`- ${h.label}: "${h.excerpt}" (${h.detail})`);
-      }
-      lines.push("");
-    }
-    lines.push(
-      "Could you please clarify the underlying denominator, exclusions, or model specification used for these values? If I have misread a table footnote or supplementary file, I would appreciate being pointed to the right passage.",
-      "",
-      "Best regards,",
-    );
-    return lines.join("\n");
+      `While reading ${title}, I tried to reproduce the following results from the printed values.`,
+      items, question, "Best regards,",
+    ].join("\n\n");
   }
 
-  const lines = [
-    `Independent recalculation notes for ${idLabel}`,
-    "",
-    `Scope: ${session.coverage}. These observations report verifiable numerical comparisons from the published text and do not infer intent or cause.`,
-    "",
-  ];
-  if (activeItems.length > 0) {
-    activeItems.forEach((entry, i) => lines.push(formatItem(entry, i), ""));
-  } else if (hits.length > 0) {
-    for (const h of hits.slice(0, 6)) {
-      lines.push(`- **${h.label}**: "${h.excerpt}". ${h.detail}`);
-    }
-    lines.push("");
-  }
-  lines.push(
-    "Alternative explanations such as weighting, subgroup exclusions, rounding precision, or adjusted models should be checked against the primary source and any published errata. Author clarification would be welcome.",
-  );
-  return lines.join("\n");
+  return [
+    `Recalculation notes for ${title}`,
+    "These comparisons cover selected passages only and do not infer intent or cause.",
+    items, question,
+  ].join("\n\n");
 }
 
-export function exportDossierMarkdown(session: Session, retainedOnly = false) {
-  const allDrafts = findings(session).filter(entry => !retainedOnly || (entry.located && entry.decision === "retain"));
+export function exportDossierMarkdown(session: Session, retainedOnly = false, screen?: StudioScan) {
+  const allDrafts = findings(session).filter(entry => !retainedOnly || (!entry.problem && entry.decision === "retain"));
   const lines: string[] = [
     `# PubBug Audit Dossier: ${session.title}`,
     "",
@@ -1455,22 +1264,22 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false) {
   ];
 
   if (allDrafts.length > 0) {
-    lines.push(`## Recalculated mismatches (${allDrafts.length})`, "");
+    lines.push(`## Reviewed and proposed calculations (${allDrafts.length})`, "");
     lines.push("Check the source, denominator and assumptions before drawing conclusions.", "");
-    allDrafts.forEach(({ sources, draft, decision, located }, idx) => {
-      const span = findQuoteSpan(session.text, draft.excerpt);
+    allDrafts.forEach(({ sources, draft, decision, problem, groupQuote, span }, idx) => {
       let calcSummary = "";
       try {
-        const run = calculate(draft.proof);
-        calcSummary = `\`${run.formula}\` → **${run.result}** (reported \`${draft.proof.operator} ${draft.proof.reported}\`)`;
+        const labels = calculationLabels(draft.proof);
+        calcSummary = `\`${labels.formula}\` → **${labels.computed}** (reported \`${labels.reported}\`)`;
       } catch {}
       lines.push(
         `### ${idx + 1}. ${draft.location}`,
         `- **Sources**: ${sources.join(", ")}`,
-        `- **Reviewer decision**: ${decision} · ${located ? "Quote located" : "Quote missing from loaded text"}`,
+        `- **Reviewer decision**: ${decision} · ${problem || "Quote located and numbers matched"}`,
         `- **Calculation**: ${calcSummary}`,
         ...(span ? [`- **Source range**: UTF-16 offsets ${span.start} to ${span.end} (end excluded)`] : []),
         `- **Excerpt**: > ${draft.excerpt}`,
+        ...(groupQuote ? [`- **Group size**: > ${groupQuote}`] : []),
         `- **Assumptions**: ${draft.assumption}`,
         "",
       );
@@ -1478,7 +1287,8 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false) {
   }
 
   if (retainedOnly) return lines.join("\n");
-  const forensics = runAllForensics(session);
+  const {hits:forensics, workbook} = screen ?? scanStudioSource(session);
+  if (workbook) lines.push("## Figure 1G row comparison", "", workbook.summary, workbook.limitation, "");
   if (forensics.length > 0) {
     lines.push(`## Deterministic Forensic Screen (${forensics.length} leads)`, "");
     for (const f of forensics) {
@@ -1510,11 +1320,29 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false) {
     }
   }
 
+  if (session.dossierSummary?.trim()) {
+    lines.push("## Attached file summaries", "", session.dossierSummary.trim(), "");
+  }
   if (session.notes?.trim()) {
     lines.push("## Auditor Notes", "", session.notes.trim(), "");
   }
 
   return lines.join("\n");
+}
+
+export function sourcePaperDoi(source: string) {
+  const lines = source.trimStart().slice(0,1600).split(/\r?\n/,12);
+  const candidates = new Set<string>();
+  for (const [index,line] of lines.entries()) {
+    if (/^\s*(?:\[Page [2-9]\]|(?:\d+\.?\s+)?(?:(?:references|bibliography|literature cited)\b|(?:abstract|introduction|methods|results)\s*(?:[:.]|$)))/i.test(line)) break;
+    const match = /^\s*(doi\s*:\s*|https?:\/\/(?:dx\.)?doi\.org\/)?(10\.\d{4,9}\/[-._;()/:a-z0-9]+)(?=\s|,|$)/i.exec(line);
+    if (!match?.[2] || (index > 0 && !match[1])) continue;
+    if (/10\.\d{4,9}\//i.test(line.slice(match[0].length))) return "";
+    const doi = match[2].replace(/[.;]+$/,"");
+    if (doi.split("(").length !== doi.split(")").length) return "";
+    candidates.add(doi.toLowerCase());
+  }
+  return candidates.size === 1 ? [...candidates][0] ?? "" : "";
 }
 
 export async function extract(file: File): Promise<Paper> {
@@ -1562,10 +1390,9 @@ export async function extract(file: File): Promise<Paper> {
       }
     }
     if (!pages) throw Error("No readable text. Run OCR on the PDF first.");
-    const doiMatch = text.match(/\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/);
     return {
       title: file.name,
-      doi: (doiMatch?.[1] ?? "").replace(/[.,;)]+$/, ""),
+      doi: sourcePaperDoi(text),
       text: text.slice(0, 150000),
       coverage:
         pages +

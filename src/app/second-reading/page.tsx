@@ -13,7 +13,8 @@ export const metadata = buildMetadata({
 
 export const dynamic = "force-dynamic";
 
-export default async function Page() {
+export default async function Page({searchParams}:{searchParams:Promise<{q?:string}>}) {
+  const {q} = await searchParams;
   const snapshot = await community().catch(() => null);
   const items = unifiedCases(snapshot).map(readingFor);
   return <div className={s.page}>
@@ -35,6 +36,6 @@ export default async function Page() {
       <p>Every finding is open for review. We fixed a sample of {sample.sample.length} findings in advance to test our own work. Only decisions about those exact versions enter that study. Other reviews can still lead to corrections.</p>
       <a href="/campaigns">See all versions and outcomes (reveals findings)</a>
     </details>
-    <ReadingList items={items}/>
+    <ReadingList items={items} initial={typeof q === "string" ? q : ""}/>
   </div>;
 }

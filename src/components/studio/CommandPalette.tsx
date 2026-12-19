@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Command, Search } from "lucide-react";
 
 export type StudioCommand = {
@@ -42,22 +42,19 @@ function CommandPaletteDialog({
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
-    const timer = setTimeout(() => inputRef.current?.focus(), 10);
-    return () => clearTimeout(timer);
+  useLayoutEffect(() => {
+    const current = dialog.current;
+    current?.showModal();
+    inputRef.current?.focus();
+    return () => current?.close();
   }, []);
 
   useEffect(() => {
-    function handleMouseDown(e: MouseEvent) {
-      if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
-        onClose();
-      }
-    }
-    document.addEventListener("mousedown", handleMouseDown);
-    return () => document.removeEventListener("mousedown", handleMouseDown);
-  }, [onClose]);
+    const current = dialog.current?.querySelectorAll(".studio-cmd-list button")[cursor];
+    current?.scrollIntoView({block:"nearest"});
+  }, [cursor]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -73,20 +70,30 @@ function CommandPaletteDialog({
   }, [commands, query]);
 
   return (
-    <div
-      className="studio-cmd-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Studio command palette"
+    <dialog
+      className="studio-cmd-box" ref={dialog} aria-label="Studio command palette"
+      onCancel={onClose}
+      onPointerDown={event => {
+        if (event.target !== event.currentTarget) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
+      }}
     >
-      <div className="studio-cmd-box" ref={boxRef}>
         <div className="studio-cmd-input">
           <Search size={15} />
           <input
             ref={inputRef}
+            role="combobox"
+            aria-label="Search commands"
+            aria-expanded="true"
+            aria-controls="studio-commands"
+            aria-activedescendant={filtered[cursor] ? "command-" + cursor : undefined}
+            aria-autocomplete="list"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
+              const results = dialog.current?.querySelector(".studio-cmd-list");
+              if (results) results.scrollTop = 0;
               setCursor(0);
             }}
             onKeyDown={(e) => {
@@ -111,17 +118,21 @@ function CommandPaletteDialog({
                 onClose();
               }
             }}
-            placeholder="Jump to paper, run playbook, switch pane, export…"
+            placeholder="Search papers, review types and commands"
           />
           <kbd>ESC</kbd>
         </div>
-        <div className="studio-cmd-list">
+        <div className="studio-cmd-list" id="studio-commands" role="listbox" aria-label="Commands">
           {filtered.length === 0 ? (
-            <small className="studio-cmd-empty">No matching commands</small>
+            <small role="option" aria-selected={false} aria-disabled="true" className="studio-cmd-empty">No matching commands</small>
           ) : (
             filtered.map((cmd, idx) => (
               <button
                 key={cmd.id}
+                role="option"
+                tabIndex={-1}
+                id={"command-"+idx}
+                aria-selected={idx === cursor}
                 type="button"
                 className={idx === cursor ? "active" : ""}
                 onMouseEnter={() => setCursor(idx)}
@@ -137,8 +148,7 @@ function CommandPaletteDialog({
             ))
           )}
         </div>
-      </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -147,7 +157,12 @@ export function CommandTrigger({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       className="chip-btn"
-      onClick={onClick}
+      onClick={event => {
+        event.currentTarget.focus({preventScroll:true});
+        onClick();
+      }}
+      aria-label="Open commands"
+      aria-keyshortcuts="Meta+k Control+k"
       title="Open command palette (⌘K / Ctrl+K)"
     >
       <Command size={12} aria-hidden="true" />

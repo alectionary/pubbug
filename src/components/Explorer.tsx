@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
+import { FollowOptions, useList } from "./Following";
 import { ReaderVote } from "./ReaderVote";
 import {
   compareImpact,
@@ -32,10 +33,20 @@ import {
   paperLink,
   type CommentKind,
 } from "@/lib/community";
-import { normalizeIdentifier } from "@/lib/proof";
-import { paperIdentifier } from "@/lib/domain/paper-directory";
+import { methods, normalizeIdentifier, type ProofMethod } from "@/lib/proof";
+import { searchIdentifier } from "@/lib/domain/paper-directory";
 
 export type ExplorerCase = {
+  path: string;
+  group: string;
+  version: string;
+  eligible: boolean;
+  lead: string;
+  boundary: string;
+  revisionHash: string | null;
+  revisionNote: string | null;
+  response: string | null;
+  source: string;
   caseId: string;
   slug: string;
   pbId?: string | undefined;
@@ -71,7 +82,8 @@ export type ExplorerCase = {
     priorityTier: PriorityTier;
     downstreamImpact: { totalCitations: number | null };
   } | undefined;
-  proofMethod: string | null;
+  proofMethod: ProofMethod | null;
+  reviews: { independent:number; human:number; automated:number } | null;
 };
 
 export type ExplorerComment = {
@@ -107,7 +119,14 @@ type GroupKey =
   | "ci"
   | "comments";
 
-type StatusFilter = "all" | CaseStatus;
+const reviewLabels = {
+  independent:"Independent human match",
+  human:"Human review",
+  automated:"AI review",
+  pending:"Open without a recorded review"
+};
+
+type StatusFilter = "all" | "unresolved" | CaseStatus;
 
 type SortMode =
   | "impact"
@@ -189,9 +208,17 @@ export function Explorer({
   cases: ExplorerCase[];
   comments: ExplorerComment[];
 }) {
+  const following = useList();
+  const [copy,setCopy] = useState({key:"",message:""});
   const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
   const [kind, setKind] = useState<"all" | EpistemicClass>("all");
+  const [method,setMethod] = useState("");
+  const [review,setReview] = useState("");
+  const available = useMemo(()=>Object.entries(methods).flatMap(([key,[label]])=>{
+    const count = allCases.filter(c=>c.proofMethod===key).length;
+    return count ? [{key,label,count}] : [];
+  }).toSorted((a,b)=>a.label.localeCompare(b.label)),[allCases]);
   const [query, set] = useState("");
   const [group, setGroup] = useState<GroupKey>("all");
   const [preset, setPreset] = useState<TriagePresetId>("all");
@@ -199,7 +226,9 @@ export function Explorer({
   const [impactFilter, setImpactFilter] = useState<ImpactFilter>("all");
   const [journalFilter, setJournalFilter] = useState("");
   const [sortBy, setSortBy] = useState<SortMode>("impact");
-  const [showAll, setShowAll] = useState(false);
+  const searchKey = JSON.stringify([method,review,kind,group,preset,impactFilter,journalFilter,sortBy,statusFilter,query]);
+  const [page,setPage] = useState({key:"",limit:24});
+  const limit = page.key === searchKey ? page.limit : 24;
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -253,14 +282,18 @@ export function Explorer({
       if (jParam) setJournalFilter(jParam);
       const kindParam = params.get("kind");
       if (category !== "comments") {
+        const check = params.get("method");
+        const record = params.get("review");
+        if (check && Object.hasOwn(methods,check)) setMethod(check);
+        if (record && Object.hasOwn(reviewLabels,record)) setReview(record);
         if (kindParam && Object.hasOwn(EPISTEMIC_LABELS, kindParam)) setKind(kindParam as EpistemicClass);
         const status = sParam === "verified" ? "reproduced" : sParam === "challenged" ? "disputed" : sParam;
-        if (status && Object.hasOwn(STATUS_LABELS, status)) setStatusFilter(status as CaseStatus);
+        if (status === "unresolved" || (status && Object.hasOwn(STATUS_LABELS, status))) setStatusFilter(status as CaseStatus);
       } else {
         setPreset("all");
         setImpactFilter("all");
       }
-      setExpanded(["kind", "status", "impact", "journal", "sort", "preset"].some(key => params.has(key)));
+      setExpanded(["review", "method", "kind", "status", "impact", "journal", "sort", "preset"].some(key => params.has(key)));
       setReady(true);
     }, 0);
     return () => clearTimeout(timer);
@@ -270,6 +303,7 @@ export function Explorer({
     if (!ready) return;
     const url = new URL(location.href);
     const filters = {
+      method, review,
       kind: kind === "all" ? "" : kind,
       group: group === "all" ? "" : group,
       preset: preset === "all" ? "" : preset,
@@ -285,7 +319,7 @@ export function Explorer({
     if (query) url.searchParams.set("q", query);
     else url.searchParams.delete("q");
     if (location.href !== url.href) history.replaceState(history.state, "", url);
-  }, [ready, kind, group, preset, impactFilter, journalFilter, sortBy, statusFilter, query]);
+  }, [ready, method, review, kind, group, preset, impactFilter, journalFilter, sortBy, statusFilter, query]);
 
   const journals = useMemo(() => {
     const setJ = new Set<string>();
@@ -295,25 +329,36 @@ export function Explorer({
   }, [allCases, comments]);
 
   const q = normalizeIdentifier(query).toLowerCase();
-  const directId = paperIdentifier(query);
+  const directId = searchIdentifier(query);
 
   const matchingCases = useMemo(() => {
     if (group === "comments") return [];
     const match = directId ? paperMatcher(directId) : null;
     const list = allCases.filter((c) => {
+      if (method && c.proofMethod!==method) return false;
+      if (review && !c.reviews) return false;
+      if (review==="pending" && (c.status!=="open" || c.reviews?.human || c.reviews?.automated || c.reproductions || c.challenges)) return false;
+      if (review==="independent" && (c.status!=="reproduced" || !c.reviews?.independent)) return false;
+      if (review==="human" && !c.reviews?.human) return false;
+      if (review==="automated" && !c.reviews?.automated) return false;
       if (!matchesGroup(c, group)) return false;
       if (!matchesTriagePreset(c as unknown as Parameters<typeof matchesTriagePreset>[0], preset)) return false;
       if (!matchesImpactFilter(c.impact, impactFilter)) return false;
       if (journalFilter && c.journal !== journalFilter) return false;
-      if (statusFilter !== "all" && c.status !== statusFilter) return false;
+      if (statusFilter === "unresolved") {
+        if (!["open","disputed","reproduced"].includes(c.status)) return false;
+      } else if (statusFilter !== "all" && c.status !== statusFilter) return false;
       if (kind !== "all" && c.epistemicClass !== kind) return false;
-      if (!q || match?.(c)) return true;
+      if (match) return match(c);
+      if (!q) return true;
       return includesQuery([
         c.caseId,
         c.slug,
         c.pbId || "",
         c.title,
         c.readingTitle,
+        c.lead,
+        c.group,
         c.journal,
         c.doi,
         c.pmid ? "PMID:" + c.pmid : "",
@@ -360,7 +405,7 @@ export function Explorer({
       }
       return orderScore(b) - orderScore(a);
     });
-  }, [allCases, kind, group, preset, impactFilter, journalFilter, statusFilter, q, sortBy, directId]);
+  }, [allCases, method, review, kind, group, preset, impactFilter, journalFilter, statusFilter, q, sortBy, directId]);
 
   const matchingComments = useMemo(() => {
     if (group !== "comments") return [];
@@ -368,6 +413,7 @@ export function Explorer({
       if (journalFilter && (comment.meta?.journal || "") !== journalFilter) {
         return false;
       }
+      if (directId) return normalizeIdentifier(comment.doi).toLowerCase() === directId.toLowerCase();
       if (!q) return true;
       return includesQuery([
         comment.doi,
@@ -381,10 +427,10 @@ export function Explorer({
         "D-" + number,
       ].join(" "), q);
     });
-  }, [comments, group, journalFilter, q]);
+  }, [comments, group, journalFilter, q, directId]);
 
   const hasFilters = Boolean(
-    q ||
+    method || review || q ||
       kind !== "all" ||
       impactFilter !== "all" ||
       journalFilter ||
@@ -393,8 +439,25 @@ export function Explorer({
       preset !== "all",
   );
   const visibleCases =
-    showAll ? matchingCases : matchingCases.slice(0, 24);
+    matchingCases.slice(0, limit);
   const totalMatches = matchingCases.length + matchingComments.length;
+
+  function download() {
+    const rows = matchingCases.map(c=>({
+      caseId:c.caseId, finding:c.readingTitle, summary:c.lead, limit:c.boundary,
+      status:SHORT_STATUS[c.status], revision:c.change, revisionHash:c.revisionHash,
+      revisionNote:c.revisionNote, response:c.response, location:c.location,
+      paper:c.paperTitle, doi:c.doi,
+      journal:c.journal, year:c.year || null, source:c.source,
+      url:new URL(c.path,location.origin).href
+    }));
+    const file = new Blob([JSON.stringify({retrieved:new Date().toISOString(),results:rows},null,2)],{type:"application/json"});
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = "pubbug-findings.json";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  }
 
   return (
     <>
@@ -427,6 +490,8 @@ export function Explorer({
                     onClick={() => {
                       setGroup(key);
                       if (key === "comments") {
+                        setMethod("");
+                        setReview("");
                         setStatusFilter("all");
                         setPreset("all");
                         setImpactFilter("all");
@@ -464,7 +529,7 @@ export function Explorer({
               <div className="tracker-summary" role="status">
                 <span>
                   {group === "comments"
-                    ? `${totalMatches} discussion posts`
+                    ? `${Math.min(limit,totalMatches)} of ${totalMatches} discussion posts`
                     : `${visibleCases.length} of ${matchingCases.length} ${matchingCases.length === 1 ? "case" : "cases"}`}
                 </span>
                 {hasFilters && (
@@ -478,6 +543,8 @@ export function Explorer({
                       setGroup("all");
                       setKind("all");
                       setPreset("all");
+                      setMethod("");
+                      setReview("");
                       setStatusFilter("all");
                       setJournalFilter("");
                     }}
@@ -515,6 +582,17 @@ export function Explorer({
             )}
 
               <div className="tracker-filters">
+                {group !== "comments" && <>
+                  <select aria-label="Filter by calculation" value={method} onChange={e=>setMethod(e.target.value)}>
+                    <option value="">Any calculation</option>
+                    {available.map(({key,label,count})=><option key={key} value={key}>{label} ({count})</option>)}
+                    {method && !available.some(item=>item.key===method) && <option value={method}>{methods[method as ProofMethod][0]} (0)</option>}
+                  </select>
+                  <select aria-label="Filter by review" value={review} onChange={e=>setReview(e.target.value)}>
+                    <option value="">Any review history</option>
+                    {Object.entries(reviewLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+                  </select>
+                </>}
                 {group !== "comments" && (
                   <select aria-label="Filter by case type" value={kind} onChange={e => setKind(e.target.value as typeof kind)}>
                     <option value="all">All case types</option>
@@ -554,6 +632,7 @@ export function Explorer({
                   }
                 >
                   <option value="all">All statuses</option>
+                  <option value="unresolved">Unresolved</option>
                   {Object.entries(SHORT_STATUS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
                 <select
@@ -571,6 +650,10 @@ export function Explorer({
                   <option value="year">Publication year</option>
                 </select>
               </div>
+            {group !== "comments" && <p style={{margin:"0 14px 12px",fontSize:14}}>
+              {review && !allCases.some(c=>c.reviews) ? "Review history is unavailable. Clear the review filter to see saved findings." : "A review can agree or disagree. An independent human match means another person reproduced this result. The match applies only to that result."}
+              {" "}<a href="/tools">Check your own numbers</a>
+            </p>}
             <details className="impact-explainer" hidden={group === "comments"}>
               <summary>How impact tiers and sorting work</summary>
               <p>
@@ -582,6 +665,17 @@ export function Explorer({
             </div>
           </div>
 
+          <div className="result-tools">
+            <button type="button" onClick={async()=>{
+              try {
+                await navigator.clipboard.writeText(location.href);
+                setCopy({key:searchKey,message:"Link copied"});
+              } catch { setCopy({key:searchKey,message:"Copy the address from your browser."}); }
+            }}>Copy search link</button>
+            {matchingCases.length>0 && <button type="button" onClick={download}>Download {matchingCases.length} {matchingCases.length===1 ? "finding" : "findings"} (JSON)</button>}
+            <a href="/?following=1">Following</a>
+            <span role="status">{copy.key===searchKey && copy.message}</span>
+          </div>
           {directId && (
             <div className="tracker-direct-bar">
               <span>
@@ -629,6 +723,9 @@ export function Explorer({
                             c.evidenceBlocks[0]?.kind || "methods_text"
                           ]}
                       </span>
+                      {c.proofMethod && c.category !== methods[c.proofMethod][0] && <span>· {methods[c.proofMethod][0]}</span>}
+                      {c.reviews && c.reviews.independent>0 && c.status==="reproduced" ? <span>· Independent human match</span> : c.reviews && c.reviews.human>0 && <span>· Human review</span>}
+                      {c.reviews && c.reviews.automated>0 && <span>· AI review</span>}
                       {c.pbId && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -650,6 +747,20 @@ export function Explorer({
                         </>
                       )}
                     </div>
+                    <div className="tracker-control result-actions">
+                      <details>
+                        <summary>What the check found</summary>
+                        {c.lead && <p>{c.lead}</p>}
+                        {c.boundary && <p>{c.boundary}</p>}
+                        {c.response && <p><strong>Response</strong> · {c.response}</p>}
+                        <p><strong>Where to look</strong> · {c.location}</p>
+                        <div className="result-tools">
+                          <a href={c.canonicalPath}>Read the finding</a>
+                          {/^https?:\/\//i.test(c.source) && <a href={c.source} target="_blank" rel="noreferrer">Open source ↗</a>}
+                          {c.eligible && <a href={c.path+"#verify"}>Verify or challenge</a>}
+                        </div>
+                      </details>
+                      <FollowOptions state={following} item={c} items={allCases}/>
                     <details className="tracker-control">
                       <summary>Impact and citations</summary>
                       <div className="tracker-meta">
@@ -671,6 +782,7 @@ export function Explorer({
                         <span>{DOMAIN_RISK_LABELS[c.impact.domainRisk]}</span>
                       </div>
                     </details>
+                    </div>
                   </div>
                   {isCommunityProof && (
                     <div className="tracker-control">
@@ -689,7 +801,7 @@ export function Explorer({
               );
             })}
 
-            {matchingComments.map(
+            {matchingComments.slice(0,limit).map(
               ({ number, comment, handle, created, score }) => {
                 const isAuthor =
                   comment.kind === "author-response" || comment.authorDeclared;
@@ -769,14 +881,14 @@ export function Explorer({
             )}
           </div>
 
-          {!showAll && matchingCases.length > visibleCases.length && (
+          {totalMatches > limit && (
             <div className="tracker-more">
               <button
                 type="button"
                 className="run"
-                onClick={() => setShowAll(true)}
+                onClick={() => setPage({key:searchKey,limit:limit+24})}
               >
-                Show all {matchingCases.length} cases
+                Show {Math.min(24,totalMatches-limit)} more {group==="comments" ? "posts" : "findings"}
               </button>
             </div>
           )}

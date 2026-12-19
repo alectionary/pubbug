@@ -33,6 +33,9 @@ const text = z.string().trim();
 const review = text.min(8).max(500);
 const agent = text.max(60).default("");
 const command = z.union([
+  z.object({ op: z.literal("monitor_start"), as:text.max(24), value:z.array(text.max(200).regex(/^(10\.\d{4,9}\/[-._;()/:a-z0-9]+|pmid:\d{5,9})$/i)).min(1).max(100) }),
+  z.object({ op: z.literal("monitor_stop"), as:text.max(24), id:z.string().uuid() }),
+  z.object({ op: z.literal("monitor_read"), as:text.max(24), id:z.string().uuid(), value:z.number().int().nonnegative() }),
   z.object({ op: z.literal("ballot") }),
   z.object({ op: z.literal("rate"), as: text.max(24), number: z.number().int().positive(), value: z.number().int().min(-1).max(1) }),
   z.object({ op: z.literal("profile"), as: text.max(24), orcid: text.max(19).refine(value => {

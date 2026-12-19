@@ -1,31 +1,41 @@
 import { paperLink } from "@/lib/community";
 import type { Literature } from "@/lib/domain/literature";
 
-export function CitingPapers({scan}: {scan:Literature | null}) {
+const number = (value:number) => value.toLocaleString("en");
+
+export function CitingPapers({scan, communityAvailable}: {scan:Literature | null; communityAvailable:boolean}) {
   if (!scan) return <details id="citing-papers"><summary>Later papers</summary>
     <p>No current scan is available for this claim. Other papers may still use the result.</p></details>;
   const leads = scan.examples.filter(row => row.kind !== "citation");
   const references = scan.examples.filter(row => row.kind === "citation");
-  return <details id="citing-papers" open={leads.length>0}>
-    <summary>Later papers · {scan.candidates ? scan.candidates+" possible "+(scan.candidates===1?"use":"uses")+" to check" : scan.indexed+" citations indexed"}</summary>
-    <p>{scan.provider} listed {scan.total.toLocaleString("en")} citing works on {scan.updated.slice(0,10)}. PubBug indexed {scan.indexed.toLocaleString("en")} and checked {scan.checked.toLocaleString("en")} full texts from PubMed Central.{scan.pending>0 && " "+scan.pending.toLocaleString("en")+" await checking."}</p>
-    <p>{scan.partial && "The citation search is incomplete. "}A citation can provide background. Even a paper that uses the study’s data may rely on a different result.</p>
-    {leads.length>0 ? <>
-      <p>PubBug looks for words about reuse near a reference to this paper. [source] marks that reference. Check the original passage before reporting a dependency.</p>
-      {leads.slice(0,5).map(row => <article className="literature-lead" key={row.work}>
-        <strong>{row.kind==="result_candidate" ? "Possible match to this result" : "Possible use of the study"}</strong>
-        <p><a href={"https://pmc.ncbi.nlm.nih.gov/articles/"+row.pmc+"/"}>{row.title}</a> {row.year}</p>
+  return <section id="citing-papers" aria-labelledby="later-heading">
+    <h2 id="later-heading">Later papers</h2>
+    <p>{scan.candidates ? <><strong>{number(scan.candidates)} possible {scan.candidates===1?"use":"uses"}</strong> in {number(scan.checked)} full texts. A paper may cite the study without using the result in question.</> : <>No matching passage found in {number(scan.checked)} full texts so far. Unavailable text and indirect references can hide a dependency.</>} {scan.partial && "The citation search is incomplete."}</p>
+    <details className="scan-method">
+      <summary>How PubBug checked these citations</summary>
+      <p>{scan.provider} listed {number(scan.total)} citing works on {scan.updated.slice(0,10)}. PubBug indexed {number(scan.indexed)} and checked {number(scan.checked)} full texts from PubMed Central.{scan.pending>0 && " "+number(scan.pending)+" await checking."}</p>
+      <p>PubBug looks for words about reuse near a reference to the original paper. [source] marks that reference. Check the original passage before reporting a dependency.</p>
+    </details>
+    {leads.map((row,index) => <details className="citation-entry" key={row.work} open={index===0}>
+      <summary>
+        <span className="citation-index">{String(index+1).padStart(2,"0")}</span>
+        <span><span className="citation-meta">{row.year && row.year+" · "}{row.kind==="result_candidate" ? "Possible match to this result" : "Possible use of the study"}</span>
+          <span className="citation-title">{row.title}</span></span>
+      </summary>
+      <div className="citation-body">
         <blockquote>{row.excerpt}</blockquote>
-        {row.pmc && <a href={paperLink(row.pmc)}>Check this later paper on PubBug</a>}
-        <small>Matched words · {[...new Set([...row.signals,...row.matches])].join(", ")} · <a href={row.xml}>Source XML</a></small>
-      </article>)}
-      {leads.length>5 && <details><summary>More possible uses</summary>{leads.slice(5).map(row =>
-        <p key={row.work}><a href={"https://pmc.ncbi.nlm.nih.gov/articles/"+row.pmc+"/"}>{row.title}</a> · {row.excerpt}</p>)}</details>}
-      {scan.candidates>leads.length && <p>Showing the first {leads.length} matches.</p>}
-    </> : <p>No matching passage found so far. Unavailable text and indirect references can hide a dependency.</p>}
-    {references.length>0 && <details><summary>Sample citations</summary><ul>
+        <div className="citation-actions">
+          {row.pmc && <><a href={"https://pmc.ncbi.nlm.nih.gov/articles/"+row.pmc+"/"}>Read paper ↗</a>
+          <a href={paperLink(row.pmc)}>Check on PubBug</a></>}
+          <a href={row.xml}>Source XML</a>
+        </div>
+        <small>Matched words · {[...new Set([...row.signals,...row.matches])].join(", ")}</small>
+      </div>
+    </details>)}
+    {scan.candidates>leads.length && <p>Showing {leads.length} of {number(scan.candidates)} matches.</p>}
+    {references.length>0 && <details className="scan-method"><summary>Sample citations</summary><ul>
       {references.slice(0,5).map(row => <li key={row.work}><a href={(row.work.startsWith("W") ? "https://openalex.org/" : "https://w3id.org/oc/meta/")+row.work}>{row.title}</a> {row.year}</li>)}
     </ul></details>}
-    <a href="#compose-comment">Add evidence about a later paper</a>
-  </details>;
+    {communityAvailable && <a className="add-citation" href="#compose-comment">Add evidence about a later paper →</a>}
+  </section>;
 }

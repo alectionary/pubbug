@@ -34,6 +34,8 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.locator("#verify").waitFor();
       await page.getByRole("button", { name: "Watch paper", exact: true }).first().click();
       await page.locator("nav[aria-label=Primary] summary").click();
+      const explore = page.getByRole("button", { name: "Explore research", exact: true });
+      if (await explore.isVisible() && await explore.getAttribute("aria-expanded") === "false") await explore.click();
       await page.getByRole("link", { name: "My papers", exact: true }).first().click();
       await page.getByRole("heading", { name: "Watched papers" }).waitFor();
       await page.getByRole("button", { name: "Unwatch", exact: true }).click();
